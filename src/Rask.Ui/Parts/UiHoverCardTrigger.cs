@@ -13,7 +13,9 @@ public sealed partial class UiHoverCardTrigger : Component
     protected override Component? Render()
     {
         Component?[] written = [.. Children ?? []];
-        var element = written is [Element own and not UiDrawing] ? own : (HTMLSpanElement)Span.TabIndex(0)[written];
-        return PopupScope.Here is { } scope ? TriggerButton.Asked(element, "hover-card-trigger", [], "anchor-name:--" + scope.Id) : element;
+        var anchor = "anchor-name:--" + PopupScope.Here?.Id;
+        return written is [Element own and not UiDrawing]
+            ? TriggerButton.Asked(own, "hover-card-trigger", [], anchor)
+            : Span.TabIndex(0).Data("slot", "hover-card-trigger").Style(anchor)[written];
     }
 }

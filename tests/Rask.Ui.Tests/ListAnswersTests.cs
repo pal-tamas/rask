@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Rask.Testing;
 using static UiTests.Companies;
@@ -15,7 +14,6 @@ public sealed class Freight
 
     public ICollection<string> Labels { get; set; } = [];
 
-    [Required]
     public string? Lane { get; set; }
 
     public int? Company { get; set; }
@@ -166,6 +164,15 @@ public sealed partial class ListAnswersTests : ComponentTest
     }
 
     [Fact]
+    public void Text_that_is_never_null_can_not_be_cleared()
+    {
+        var bare = new Text();
+        var page = Render(() => Ui.Combobox.Bind(() => bare.Align).Items(["left", "right"]));
+
+        Assert.Empty(page.FindAll("[data-slot=\"combobox-clear\"]"));
+    }
+
+    [Fact]
     public async Task A_disabled_row_and_a_locked_list_take_no_pick()
     {
         var page = Render(() => Ui.Select.Bind(() => _order.Lane)[Ui.SelectTrigger, Ui.SelectContent[Ui.SelectItem["North"], Ui.SelectItem.Disabled()["South"]]]);
@@ -183,7 +190,8 @@ public sealed partial class ListAnswersTests : ComponentTest
     {
         var saved = false;
         var page = Render(() => Form.Model(_order).OnSubmit(() => saved = true)[
-            Ui.Field.Bind(() => _order.Lane)[Ui.Combobox.Items(["North"])], Ui.Button.Type(Ui.ButtonType.Submit)["Save"]]);
+            Ui.Field[Ui.FieldLabel["Lane"], Ui.Combobox.Bind(() => _order.Lane).Items(["North"]).Validate(static lane => lane is null ? ["Pick one."] : [])],
+            Ui.Button.Submit["Save"]]);
         await page.On("form").Submit();
         var refused = page.FindAll("[data-slot=\"field-error\"]").Count;
 

@@ -97,7 +97,11 @@ public sealed partial class ListQuestionsTests : ComponentTest
             return Ui.Combobox.Bind(() => _order.Company).Items(companies.Among(Enumerable.Range(1, step)));
         });
 
-        await page.Settled();
+        for (var read = 0; read < 4; read++)
+        {
+            page.Render();
+            await page.Settled();
+        }
 
         Assert.Equal([NameOf(1), NameOf(2), NameOf(3)], Rows(page));
         Assert.Equal(3, companies.Asked.Count);

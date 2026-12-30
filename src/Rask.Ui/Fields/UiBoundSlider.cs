@@ -77,8 +77,8 @@ public sealed partial class UiBoundSlider<T> : UiBound<T>
         {
             _ when type == typeof(int[]) => Array.ConvertAll(values, static value => (int)Math.Round(value)),
             _ when type == typeof(double[]) => values,
-            _ when type == typeof(decimal[]) => Array.ConvertAll(values, static value => (decimal)value),
-            _ when type.IsPrimitive || type == typeof(decimal) => Convert.ChangeType((decimal)values[0], type, CultureInfo.InvariantCulture),
+            _ when type == typeof(decimal[]) => Array.ConvertAll(values, SliderTrack.Exact),
+            _ when type.IsPrimitive || type == typeof(decimal) => Convert.ChangeType(SliderTrack.Exact(values[0]), type, CultureInfo.InvariantCulture),
             _ => throw new InvalidOperationException($"Ui.Slider holds a number, or an int[], double[] or decimal[]; not a {typeof(T).Name}."),
         };
         return (T)written;

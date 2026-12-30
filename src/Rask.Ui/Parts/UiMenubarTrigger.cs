@@ -11,6 +11,8 @@ public sealed partial class UiMenubarTrigger : UiOverlayTrigger
 
     private protected override string TriggerSlot => "menubar-trigger";
 
-    private protected override Element Drawn() =>
-        (HTMLButtonElement)Button.Type(Rask.Core.ButtonType.Button).Role("menuitem").Class(UiLook.MenubarTrigger, Class).Disabled(Disabled == true).Data("rask-bar-item", "")[Children ?? []];
+    // Said in its own chain: what is set on an element after the chain that made it is not drawn.
+    private protected override Element Drawn((string Name, string? Value)[] asks, string? style) =>
+        (HTMLButtonElement)Button.Type(Rask.Core.ButtonType.Button).Role("menuitem").Class(UiLook.MenubarTrigger, Class).Style(style).Disabled(Disabled == true)
+            .Data(("slot", TriggerSlot), ("rask-bar-item", "")).Attributes(asks)[Children ?? []];
 }

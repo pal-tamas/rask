@@ -50,5 +50,12 @@ internal static class Answers
 
     /// <summary>Whether choosing nothing is an answer: the member can hold none, and no rule asks for one.</summary>
     internal static bool MayBeNone(Type type, LambdaExpression? bound) =>
-        (!type.IsValueType || Nullable.GetUnderlyingType(type) is not null) && (bound is null || !RaskValidation.IsRequired(bound));
+        (!type.IsValueType || Nullable.GetUnderlyingType(type) is not null) && (bound is null || (TakesNull(bound, type) && !RaskValidation.IsRequired(bound)));
+
+    // A `string` is not a `string?`, though both are one type at run time: a member declared to hold text is never emptied to null.
+    private static bool TakesNull(LambdaExpression bound, Type type)
+    {
+        var body = bound.Body is UnaryExpression { NodeType: ExpressionType.Convert } cast ? cast.Operand : bound.Body;
+        return body is not MemberExpression { Member: System.Reflection.PropertyInfo member } || BoundFieldHandlers.IsNullableProperty(member, Nullable.GetUnderlyingType(type), type);
+    }
 }

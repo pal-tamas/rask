@@ -296,6 +296,7 @@ async Task Sliders(IPage page)
     await page.GotoAsync(url + "/docs/slider");
     var slider = Example(page, "slider-controlled").Locator("[data-slot=slider]");
     var says = Example(page, "slider-controlled").Locator("span").First;
+    await slider.ScrollIntoViewIfNeededAsync();
     var box = (await slider.BoundingBoxAsync())!;
     var y = box.Y + box.Height / 2;
     await page.Mouse.MoveAsync(box.X + box.Width * 0.3f, y);
@@ -311,6 +312,7 @@ async Task Sliders(IPage page)
     await Assert("up to its neighbour", async () => await says.InnerTextAsync(), "0.7, 0.7");
     await Shot(page, look + "-slider");
     var standing = Example(page, "slider-vertical").Locator("[data-slot=slider]").First;
+    await standing.ScrollIntoViewIfNeededAsync();
     var tall = (await standing.BoundingBoxAsync())!;
     await page.Mouse.ClickAsync(tall.X + tall.Width / 2, tall.Y + 4);
     await Said("one that stands goes up", double.Parse(await standing.Locator("input").InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture) > 90);
@@ -319,7 +321,7 @@ async Task Sliders(IPage page)
 async Task Hover(IPage page)
 {
     await page.GotoAsync(url + "/docs/hover-card");
-    var demo = Example(page, "hover-card-demo");
+    var demo = Example(page, "hover-card-demo").First;
     var card = demo.Locator("[data-slot=hover-card-content]");
     await demo.Locator("[data-slot=hover-card-trigger]").HoverAsync();
     await card.WaitForAsync();
@@ -337,6 +339,7 @@ async Task ContextMenus(IPage page)
 {
     await page.GotoAsync(url + "/docs/context-menu");
     var demo = Example(page, "context-menu-submenu");
+    await demo.Locator("[data-slot=context-menu-trigger]").ScrollIntoViewIfNeededAsync();
     var area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
     await demo.Locator("[data-slot=context-menu-trigger]").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 30 } });
     var menu = demo.Locator("[data-slot=context-menu-content]");

@@ -3,7 +3,10 @@ namespace Rask;
 /// <summary>A slider as it is drawn, bound or not: the track, what is filled of it, and a thumb for each value with the browser's own range input inside.</summary>
 internal sealed record SliderTrack(double Min, double Max, double Step, bool Vertical, bool Off)
 {
-    private static string Text(double value) => ((decimal)value).ToString("0.############", CultureInfo.InvariantCulture);
+    private static string Text(double value) => Exact(value).ToString("0.############", CultureInfo.InvariantCulture);
+
+    /// <summary>The decimal the number is written as: 0.3, not the nearest a double holds.</summary>
+    internal static decimal Exact(double value) => decimal.Parse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
 
     private double Part(double value) => Max > Min ? Math.Clamp((value - Min) / (Max - Min), 0, 1) : 0;
 
