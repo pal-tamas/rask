@@ -47,6 +47,7 @@
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Templates\**\Dockerfile" />
     <RaskTestReads Include="..\..\src\Rask.Pdf\build\Rask.Pdf.ChromePin.props" />
+    <RaskTestReads Include="..\..\src\Rask.Core\Resources\rask-hooks\*.ts" />
     <!-- Read from disk by TutorialChapterBuildE2ETests: every chapter's C#, typed into a scaffold and built. -->
     <RaskTestReads Include="..\..\tests\Rask.Tutorial.Tests\**\*.cs" />
   </ItemGroup>

@@ -204,10 +204,10 @@
       asks for it (Rask.Core/Resources/rask-hook-loader.ts). The same bytes the Server host embeds. The folder is
       emptied first: what it holds is what an app is served, and a hook that was renamed must not stay in it.
     -->
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) &quot;--outfile=$(MSBuildProjectDirectory)/Browser/rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks.js&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <RemoveDir Directories="$(MSBuildProjectDirectory)/Browser/rask-hooks"/>
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) &quot;--outdir=$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
     <Touch Files="$(IntermediateOutputPath)rask-bundles\rask.wasm.stamp" AlwaysCreate="true"/>

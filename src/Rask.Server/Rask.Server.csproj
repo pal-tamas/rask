@@ -187,9 +187,9 @@
       (Rask.Core/Resources/rask-hook-loader.ts). Entries of their own because an iife cannot be split;
       they share state through one object on the global (rask-owned.ts), not through the bundler.
     -->
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) &quot;--outfile=$(IntermediateOutputPath)rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) --outfile=&quot;$(IntermediateOutputPath)rask-hooks.js&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) &quot;--outdir=$(IntermediateOutputPath)rask-hooks&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(IntermediateOutputPath)rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
   </Target>
 
