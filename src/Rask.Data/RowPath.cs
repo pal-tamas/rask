@@ -132,7 +132,10 @@ internal static class RowPath
 
                 if (PlaceOf((IEnumerable)held, row.Entity) is { } place)
                 {
-                    return (candidate, string.Create(CultureInfo.InvariantCulture, $"{navigation.Name}[{place}]."));
+                    // A list of references is one field: its rows have none of their own (BelongsToRelationships.FieldOf).
+                    return (candidate, row.Entity is ISharedRow
+                        ? navigation.Name
+                        : string.Create(CultureInfo.InvariantCulture, $"{navigation.Name}[{place}]."));
                 }
             }
         }

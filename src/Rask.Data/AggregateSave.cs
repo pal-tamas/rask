@@ -49,7 +49,7 @@ internal static class AggregateSave
 
         foreach (var (type, key, entity) in Walk(context.Entry(aggregate).Metadata, aggregate))
         {
-            copies[(type.ClrType, key)] = context.Entry(entity).CurrentValues.Clone();
+            copies[(type.ClrType, key)] = ISharedRow.Of(context, entity, type).CurrentValues.Clone();
         }
 
         return copies;
@@ -301,7 +301,7 @@ internal static class AggregateSave
         foreach (var (type, key, entity) in Walk(rootType, aggregate))
         {
             held.Add((type.ClrType, key));
-            var tracked = context.Entry(entity);
+            var tracked = ISharedRow.Of(context, entity, type);
 
             if (!read.TryGetValue((type.ClrType, key), out var original))
             {
@@ -330,7 +330,7 @@ internal static class AggregateSave
                 // Entry, not Remove: Remove would attach a whole graph beside the live one. The child is rebuilt from its
                 // values, to be deleted by its key.
                 var removed = asRead.ToObject();
-                var gone = context.Entry(removed);
+                var gone = ISharedRow.Of(context, removed, (IReadOnlyEntityType)asRead.StructuralType);
                 gone.State = EntityState.Deleted;
                 Restore(gone, asRead);
                 ChildWrites.LetGoByItsRoot(removed, aggregate);

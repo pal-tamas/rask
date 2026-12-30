@@ -121,7 +121,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         NullableTypeSyntax nullable => Names(nullable.ElementType),
         QualifiedNameSyntax qualified => Names(qualified.Right),
         AliasQualifiedNameSyntax alias => Names(alias.Name),
-        GenericNameSyntax { Identifier.ValueText: "BelongsTo", TypeArgumentList.Arguments.Count: 1 } => true,
+        GenericNameSyntax { Identifier.ValueText: "BelongsTo" or "BelongsToMany" or "BelongsToOneOrMany", TypeArgumentList.Arguments.Count: 1 } => true,
         _ => false,
     };
 
@@ -135,7 +135,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
         if (BelongsToShape.TargetOf(property.Type) is not { } target)
         {
-            return null;
+            return DescribeMany(property, ctx.SemanticModel.Compilation);
         }
 
         var entity = property.ContainingType;
@@ -172,6 +172,28 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         {
             Value = value,
             IsComputed = computed,
+        };
+    }
+
+    // BelongsToMany<Pistol> Pistols { get; } = []: the table of the two ids, and the same typed Id and conversions of its target.
+    private static Reference? DescribeMany(IPropertySymbol property, Compilation compilation)
+    {
+        if (BelongsToShape.ManyTargetOf(property.Type) is not { } target || !AggregateShape.TryGetIdType(target, out var key))
+        {
+            return null;
+        }
+
+        var entity = property.ContainingType;
+        var keyName = TypedIdShape.IsImplied(key)
+            ? ImpliedTypedId.FqnOf(key!, compilation) ?? key!.Name
+            : key!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return new Reference(
+            entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), entity.Name, property.Name,
+            target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), keyName, keyName,
+            Optional: false, GetOnly: true, new EquatableArray<string>([]), Target.Of(target, key, compilation), SymbolLocation.From(property))
+        {
+            IsMany = true,
+            AtLeastOne = string.Equals(property.Type.Name, "BelongsToOneOrMany", System.StringComparison.Ordinal),
         };
     }
 
@@ -232,6 +254,14 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 continue;
             }
 
+            if (reference.IsMany)
+            {
+                s.Append("        global::Rask.Data.ConventionRegistry.DeclareBelongsToMany<").Append(reference.EntityTypeName).Append(", ")
+                    .Append(reference.TargetTypeName).Append(", ").Append(reference.KeyTypeName).Append(">(\"").Append(reference.Property)
+                    .Append("\", ").Append(reference.AtLeastOne ? "true" : "false").AppendLine(");");
+                continue;
+            }
+
             var set = "__Set" + reference.Property;
             s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
                 .Append(reference.EntityTypeName).Append(", ")
@@ -244,7 +274,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         s.AppendLine("    }");
-        foreach (var reference in references.Where(static r => !r.IsComputed))
+        foreach (var reference in references.Where(static r => !r.IsComputed && !r.IsMany))
         {
             var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
                        (reference.Optional ? "?" : "");
@@ -375,7 +405,25 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             AppendReferenceIds(s, target, kinds[i], indent);
         }
 
+        AppendManyIds(s, target, indent);
         s.Append(indent).AppendLine("}");
+    }
+
+    // `tank.Pistols.Select(p => p.Id)` and `Pistols.Set(ids)`: the ids a BelongsToMany holds, typed.
+    private static void AppendManyIds(StringBuilder s, Target target, string indent)
+    {
+        s.AppendLine();
+        s.Append(indent).Append("    extension(global::Rask.Data.ReferenceTo<").Append(target.TypeName).AppendLine("> reference)");
+        s.Append(indent).AppendLine("    {");
+        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to.</summary>");
+        s.Append(indent).Append("        public ").Append(target.KeyTypeName).Append(" Id => (").Append(target.KeyTypeName).AppendLine(")reference.Key!;");
+        s.Append(indent).AppendLine("    }");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Refers to <paramref name=\"ids\" /> and to no others.</summary>");
+        s.Append(indent).Append("    public static void Set(this global::Rask.Data.BelongsToMany<").Append(target.TypeName)
+            .Append("> references, global::System.Collections.Generic.IEnumerable<").Append(target.KeyTypeName).AppendLine("> ids) =>");
+        s.Append(indent).Append("        references.Set(global::System.Linq.Enumerable.Select(ids, static id => global::Rask.Data.BelongsTo.Of<")
+            .Append(target.TypeName).Append(", ").Append(target.KeyTypeName).AppendLine(">(id)));");
     }
 
     private static void AppendReferenceIds(StringBuilder s, Target target, string reference, string indent)
@@ -471,6 +519,12 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
         /// <summary>Whether the reference is an expression-bodied getter the database computes.</summary>
         public bool IsComputed { get; init; }
+
+        /// <summary>Whether it holds any number of references: a <c>BelongsToMany</c>.</summary>
+        public bool IsMany { get; init; }
+
+        /// <summary>Whether it may not be empty: a <c>BelongsToOneOrMany</c>.</summary>
+        public bool AtLeastOne { get; init; }
     }
 
     /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>

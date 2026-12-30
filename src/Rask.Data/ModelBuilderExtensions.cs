@@ -93,6 +93,7 @@ public static class ModelBuilderExtensions
         TenantColumnFollowers.Settle(modelBuilder);
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);
+        BelongsToLinks.Apply(modelBuilder, entityTypes);
 
         return modelBuilder;
     }
