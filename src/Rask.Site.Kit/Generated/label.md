@@ -31,7 +31,7 @@ Ui.Field[
 ]
 ```
 
-<!-- example:field-demo -->
+<!-- example:field-demo min-h-[44rem] -->
 
 ```csharp
 private readonly Answers _answers = new();

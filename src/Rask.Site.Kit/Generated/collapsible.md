@@ -138,7 +138,7 @@ protected override Component? Render() =>
 
 Use nested collapsibles to build a file tree.
 
-<!-- example:collapsible-file-tree -->
+<!-- example:collapsible-file-tree min-h-[36rem] -->
 
 ```csharp
 private static FileTreeItem[] FileTree =>

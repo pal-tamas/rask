@@ -2,7 +2,7 @@
 
 Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
 
-<!-- example:field-demo -->
+<!-- example:field-demo min-h-[800px] p-6 md:min-h-[850px] -->
 
 ```csharp
 private readonly Answers _answers = new();
@@ -335,7 +335,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
 
 ## Checkbox
 
-<!-- example:field-checkbox -->
+<!-- example:field-checkbox min-h-[32rem] -->
 
 ```csharp
 Ui.FieldGroup.Class("w-full max-w-xs")[
@@ -449,7 +449,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 
 Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them.
 
-<!-- example:field-group -->
+<!-- example:field-group min-h-96 -->
 
 ```csharp
 Ui.FieldGroup.Class("w-full max-w-xs")[
@@ -490,7 +490,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 - **Horizontal fields:** Set `.Horizontal` on `Field` to align the label and control side-by-side. Pair with `FieldContent` to keep descriptions aligned.
 - **Responsive fields:** Set `.Responsive` for automatic column layouts inside container-aware parents. Apply `@container/field-group` classes on `FieldGroup` to switch orientations at specific breakpoints.
 
-<!-- example:field-responsive -->
+<!-- example:field-responsive min-h-[650px] p-6 md:min-h-[500px] md:p-10 -->
 
 ```csharp
 private readonly Answers _answers = new();

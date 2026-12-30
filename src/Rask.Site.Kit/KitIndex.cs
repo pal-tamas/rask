@@ -10,7 +10,7 @@ public sealed partial class KitIndex : Component
         Article.Class("mx-auto max-w-3xl")[
             H1.Class("mb-2 text-3xl font-semibold tracking-tight")[KitPages.Introduction.Title],
             P.Class("mb-8 text-muted-foreground sm:text-base")[KitPages.Introduction.Description],
-            KitDocument.Markdown(KitPages.Body(KitPages.Introduction.Address)).Address(Address).View(Address),
+            KitDocument.Name(KitPages.Introduction.Address).Markdown(KitPages.Body(KitPages.Introduction.Address)).Address(Address).View(Address),
             H2.Class("mt-10 mb-4 text-xl font-medium tracking-tight").Id("components")["Components"],
             Ul.Class("grid gap-x-8 gap-y-3 sm:grid-cols-2 md:grid-cols-3")[
                 KitPages.All.Select(page => Li.Key(page.Address)[Ui.Button.Link.Class("h-auto p-0 text-base").Href(Address.Invoke(page.Address))[page.Title]])]

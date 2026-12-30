@@ -171,13 +171,14 @@ public sealed partial class LlmsTextTests
         {
             var written = LlmsText.WriteAll(root);
 
-            Assert.Equal(GuideCatalog.All.Length, written);
+            Assert.Equal(GuideCatalog.All.Length + global::Rask.Site.Kit.KitPages.All.Count, written);
             Assert.Equal(LlmsText.Index(), File.ReadAllText(Path.Combine(root, "llms.txt")));
             Assert.True(File.Exists(Path.Combine(root, "llms-full.txt")));
 
             // /docs/guides/outbox/ is the page; /docs/guides/outbox.md is the twin beside its directory.
             Assert.Equal("/docs/guides/outbox.md", LlmsText.MarkdownPath("outbox"));
             Assert.True(File.Exists(Path.Combine(root, "docs", "guides", "outbox.md")));
+            Assert.True(File.Exists(Path.Combine(root, "ui", "components", "button.md")));
         }
         finally
         {

@@ -7,13 +7,18 @@ public sealed partial class KitExample : Component
 
     public required string Code { get; set; }
 
+    /// <summary>How high its box is and how wide what stands in it, where shadcn's page says so: <c>min-h-96</c>, <c>*:max-w-xs</c>.</summary>
+    public string? Room { get; set; }
+
     /// <summary>The address of the example alone, for one that needs a window of its own.</summary>
     public string? View { get; set; }
+
+    private string? Least => Room?.Contains("min-h-", StringComparison.Ordinal) == true ? null : "min-h-72";
 
     protected override Component? Render() =>
         Div.Class("overflow-hidden rounded-xl border").Data("example", Name)[
             View is not null
                 ? Iframe.Src(View).Title(Name).Class("h-150 w-full")
-                : Div.Class("flex min-h-72 items-center justify-center p-4 sm:p-10 *:min-w-0")[KitExampleOf.Name(Name)],
+                : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room)[KitExampleOf.Name(Name)],
             CodePane.Source(Code).IsUnder()];
 }

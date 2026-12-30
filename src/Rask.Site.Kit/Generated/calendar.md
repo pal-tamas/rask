@@ -2,7 +2,7 @@
 
 A calendar component that allows users to select a date or a range of dates.
 
-<!-- example:calendar-demo -->
+<!-- example:calendar-demo min-h-96 -->
 
 ```csharp
 private DateOnly? ChosenDate { get; set; } = Clock.Today;
@@ -38,7 +38,7 @@ You can use the `Calendar` component to build a date picker. See the [Date Picke
 
 A basic calendar component. We used `.Class("rounded-lg border")` to style the calendar.
 
-<!-- example:calendar-basic -->
+<!-- example:calendar-basic min-h-96 -->
 
 ```csharp
 Ui.Calendar.Class("rounded-lg border")
@@ -46,7 +46,7 @@ Ui.Calendar.Class("rounded-lg border")
 
 ## Range Calendar
 
-<!-- example:calendar-range -->
+<!-- example:calendar-range min-h-[36rem] md:min-h-96 -->
 
 ```csharp
 private DateRange? DateRange { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 1, 12), new DateOnly(Clock.Today.Year, 1, 12).AddDays(30));
@@ -61,7 +61,7 @@ Bound to a `DateRange` it picks two ends: the first press begins the range, the 
 
 Use `.Dropdown()` to show month and year dropdowns.
 
-<!-- example:calendar-caption -->
+<!-- example:calendar-caption min-h-96 -->
 
 ```csharp
 Ui.Calendar.Dropdown().Class("rounded-lg border")
@@ -69,7 +69,7 @@ Ui.Calendar.Dropdown().Class("rounded-lg border")
 
 ## Presets
 
-<!-- example:calendar-presets -->
+<!-- example:calendar-presets min-h-[650px] -->
 
 ```csharp
 private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 2, 12);
@@ -100,7 +100,7 @@ protected override Component? Render() =>
 
 ## Date and Time Picker
 
-<!-- example:calendar-time -->
+<!-- example:calendar-time min-h-[600px] -->
 
 ```csharp
 private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
@@ -131,7 +131,7 @@ protected override Component? Render() =>
 
 ## Booked dates
 
-<!-- example:calendar-booked-dates -->
+<!-- example:calendar-booked-dates min-h-96 -->
 
 ```csharp
 private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 6);
@@ -172,7 +172,7 @@ protected override Component? Render() =>
 
 Use `showWeekNumber` to show week numbers.
 
-<!-- example:calendar-week-numbers -->
+<!-- example:calendar-week-numbers min-h-96 -->
 
 ```csharp
 private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 12);

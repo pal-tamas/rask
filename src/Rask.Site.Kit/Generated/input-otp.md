@@ -181,7 +181,7 @@ Ui.InputOTP.MaxLength(6).DigitsAndChars[
 
 ## Form
 
-<!-- example:input-otp-form -->
+<!-- example:input-otp-form min-h-[30rem] -->
 
 ```csharp
 Ui.Card.Class("mx-auto max-w-md")[

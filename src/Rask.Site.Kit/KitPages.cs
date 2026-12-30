@@ -11,7 +11,7 @@ public static partial class KitPages
     {
         var words = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return [.. All.Where(page => Array.TrueForAll(words, word => Says(page.Title, word) || Says(page.Address, word) || Says(page.Description, word) || page.Headings.Any(h => Says(h.Text, word))))
-            .OrderByDescending(page => Array.TrueForAll(words, word => Says(page.Title, word)))];
+            .OrderByDescending(page => page.Title.StartsWith(typed.Trim(), StringComparison.OrdinalIgnoreCase)).ThenByDescending(page => Array.TrueForAll(words, word => Says(page.Title, word)))];
 
         static bool Says(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
     }

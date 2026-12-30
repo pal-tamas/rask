@@ -4,7 +4,7 @@ Add addons, buttons, and helper content to inputs.
 
 import { IconInfoCircle } from "@tabler/icons-react"
 
-<!-- example:input-group-demo -->
+<!-- example:input-group-demo min-h-[26rem] -->
 
 ```csharp
 Ui.InputGroup.Class("max-w-xs")[
@@ -46,7 +46,7 @@ For proper focus management, `InputGroupAddon` should always be placed after
 
 Use `.InlineStart` to position the addon at the start of the input. This is the default.
 
-<!-- example:input-group-inline-start -->
+<!-- example:input-group-inline-start min-h-48 -->
 
 ```csharp
 Ui.Field.Class("max-w-sm")[
@@ -63,7 +63,7 @@ Ui.Field.Class("max-w-sm")[
 
 Use `.InlineEnd` to position the addon at the end of the input.
 
-<!-- example:input-group-inline-end -->
+<!-- example:input-group-inline-end min-h-48 -->
 
 ```csharp
 Ui.Field.Class("max-w-sm")[
@@ -80,7 +80,7 @@ Ui.Field.Class("max-w-sm")[
 
 Use `.BlockStart` to position the addon above the input.
 
-<!-- example:input-group-block-start -->
+<!-- example:input-group-block-start min-h-96 -->
 
 ```csharp
 Ui.FieldGroup.Class("max-w-sm")[
@@ -116,7 +116,7 @@ Ui.FieldGroup.Class("max-w-sm")[
 
 Use `.BlockEnd` to position the addon below the input.
 
-<!-- example:input-group-block-end -->
+<!-- example:input-group-block-end min-h-[26rem] -->
 
 ```csharp
 Ui.FieldGroup.Class("max-w-sm")[
@@ -146,7 +146,7 @@ Ui.FieldGroup.Class("max-w-sm")[
 
 ## Icon
 
-<!-- example:input-group-icon -->
+<!-- example:input-group-icon min-h-80 -->
 
 ```csharp
 Div.Class("grid w-full max-w-sm gap-6")[
@@ -172,7 +172,7 @@ Div.Class("grid w-full max-w-sm gap-6")[
 
 ## Text
 
-<!-- example:input-group-text -->
+<!-- example:input-group-text min-h-80 -->
 
 ```csharp
 Div.Class("grid w-full max-w-sm gap-6")[
@@ -211,7 +211,7 @@ Div.Class("grid w-full max-w-sm gap-6")[
 
 ## Button
 
-<!-- example:input-group-button -->
+<!-- example:input-group-button min-h-72 -->
 
 ```csharp
 private bool IsCopied { get; set; }
@@ -262,7 +262,7 @@ protected override Component? Render() =>
 
 ## Kbd
 
-<!-- example:input-group-kbd -->
+<!-- example:input-group-kbd min-h-40 -->
 
 ```csharp
 Ui.InputGroup.Class("max-w-sm")[
@@ -276,7 +276,7 @@ Ui.InputGroup.Class("max-w-sm")[
 
 ## Dropdown
 
-<!-- example:input-group-dropdown -->
+<!-- example:input-group-dropdown min-h-56 -->
 
 ```csharp
 Div.Class("grid w-full max-w-sm gap-4")[
@@ -315,7 +315,7 @@ Div.Class("grid w-full max-w-sm gap-4")[
 
 ## Spinner
 
-<!-- example:input-group-spinner -->
+<!-- example:input-group-spinner min-h-80 -->
 
 ```csharp
 Div.Class("grid w-full max-w-sm gap-4")[
@@ -346,7 +346,7 @@ Div.Class("grid w-full max-w-sm gap-4")[
 
 ## Textarea
 
-<!-- example:input-group-textarea -->
+<!-- example:input-group-textarea min-h-96 -->
 
 ```csharp
 Div.Class("grid w-full max-w-md gap-4")[
@@ -369,7 +369,7 @@ Div.Class("grid w-full max-w-md gap-4")[
 
 Here's an example of a custom resizable textarea from a third-party library.
 
-<!-- example:input-group-custom -->
+<!-- example:input-group-custom min-h-56 -->
 
 ```csharp
 Div.Class("grid w-full max-w-sm gap-6")[

@@ -2,7 +2,7 @@
 
 Command menu for search and quick actions.
 
-<!-- example:command-demo -->
+<!-- example:command-demo min-h-[24.5rem] -->
 
 ```csharp
 Ui.Command.Class("max-w-sm rounded-lg border")[

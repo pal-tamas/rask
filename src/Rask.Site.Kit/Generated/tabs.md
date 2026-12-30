@@ -2,7 +2,7 @@
 
 A set of layered sections of content—known as tab panels—that are displayed one at a time.
 
-<!-- example:tabs-demo -->
+<!-- example:tabs-demo min-h-96 -->
 
 ```csharp
 Ui.Tabs.Value("overview").Class("w-[400px]")[

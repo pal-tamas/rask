@@ -2,7 +2,7 @@
 
 A responsive table component.
 
-<!-- example:table-demo -->
+<!-- example:table-demo min-h-[30rem] -->
 
 ```csharp
 var invoices = new[]

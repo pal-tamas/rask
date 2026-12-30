@@ -32,7 +32,7 @@ Ui.AspectRatio.Ratio(1 / 1.0).Class("w-full max-w-[12rem] rounded-lg bg-muted")[
 
 A portrait aspect ratio component using `.Ratio(9 / 16)`. This is useful for displaying images in a portrait format.
 
-<!-- example:aspect-ratio-portrait -->
+<!-- example:aspect-ratio-portrait min-h-96 -->
 
 ```csharp
 Ui.AspectRatio.Ratio(9 / 16.0).Class("w-full max-w-[10rem] rounded-lg bg-muted")[

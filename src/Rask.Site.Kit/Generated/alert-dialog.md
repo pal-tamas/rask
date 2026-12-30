@@ -2,7 +2,7 @@
 
 A modal dialog that interrupts the user with important content and expects a response.
 
-<!-- example:alert-dialog-demo -->
+<!-- example:alert-dialog-demo min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[
@@ -59,7 +59,7 @@ AlertDialog
 
 A basic alert dialog with a title, description, and cancel and continue buttons.
 
-<!-- example:alert-dialog-basic -->
+<!-- example:alert-dialog-basic min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[
@@ -83,7 +83,7 @@ Ui.AlertDialog[
 
 Use `.Sm` to make the alert dialog smaller.
 
-<!-- example:alert-dialog-small -->
+<!-- example:alert-dialog-small min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[
@@ -105,7 +105,7 @@ Ui.AlertDialog[
 
 Use the `AlertDialogMedia` component to add a media element such as an icon or image to the alert dialog.
 
-<!-- example:alert-dialog-media -->
+<!-- example:alert-dialog-media min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[
@@ -128,7 +128,7 @@ Ui.AlertDialog[
 
 Use `.Sm` to make the alert dialog smaller and the `AlertDialogMedia` component to add a media element such as an icon or image to the alert dialog.
 
-<!-- example:alert-dialog-small-media -->
+<!-- example:alert-dialog-small-media min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[
@@ -151,7 +151,7 @@ Ui.AlertDialog[
 
 Use the `AlertDialogAction` component to add a destructive action button to the alert dialog.
 
-<!-- example:alert-dialog-destructive -->
+<!-- example:alert-dialog-destructive min-h-56 -->
 
 ```csharp
 Ui.AlertDialog[

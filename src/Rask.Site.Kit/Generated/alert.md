@@ -2,7 +2,7 @@
 
 Displays a callout for user attention.
 
-<!-- example:alert-demo -->
+<!-- example:alert-demo sm:min-h-72 p-6 -->
 
 ```csharp
 Div.Class("grid w-full max-w-md items-start gap-4")[
@@ -48,7 +48,7 @@ Alert
 
 A basic alert with an icon, title and description.
 
-<!-- example:alert-basic -->
+<!-- example:alert-basic sm:min-h-72 p-6 -->
 
 ```csharp
 Ui.Alert.Class("max-w-md")[
@@ -62,7 +62,7 @@ Ui.Alert.Class("max-w-md")[
 
 Use `.Destructive` to create a destructive alert.
 
-<!-- example:alert-destructive -->
+<!-- example:alert-destructive sm:min-h-72 p-6 -->
 
 ```csharp
 Ui.Alert.Destructive.Class("max-w-md")[
@@ -76,7 +76,7 @@ Ui.Alert.Destructive.Class("max-w-md")[
 
 Use `AlertAction` to add a button or other action element to the alert.
 
-<!-- example:alert-action -->
+<!-- example:alert-action sm:min-h-72 p-6 -->
 
 ```csharp
 Ui.Alert.Class("max-w-md")[
@@ -92,7 +92,7 @@ Ui.Alert.Class("max-w-md")[
 
 You can customize the alert colors by adding custom classes such as `bg-amber-50 dark:bg-amber-950` to the `Alert` component.
 
-<!-- example:alert-colors -->
+<!-- example:alert-colors sm:min-h-72 p-6 -->
 
 ```csharp
 Ui.Alert.Class("max-w-md border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50")[

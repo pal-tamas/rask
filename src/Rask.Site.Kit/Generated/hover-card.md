@@ -2,7 +2,7 @@
 
 For sighted users to preview content available behind a link.
 
-<!-- example:hover-card-demo -->
+<!-- example:hover-card-demo min-h-80 -->
 
 ```csharp
 Ui.HoverCard[
@@ -61,7 +61,7 @@ Ui.HoverCard[
 
 ## Basic
 
-<!-- example:hover-card-demo -->
+<!-- example:hover-card-demo min-h-80 -->
 
 ```csharp
 Ui.HoverCard[
@@ -76,7 +76,7 @@ Ui.HoverCard[
 
 ## Sides
 
-<!-- example:hover-card-sides -->
+<!-- example:hover-card-sides min-h-[22rem] -->
 
 ```csharp
 string[] HOVER_CARD_SIDES = ["left", "top", "bottom", "right"];

@@ -36,7 +36,7 @@ Div.Class("flex w-fit items-center gap-4")[
 
 ## Card
 
-<!-- example:skeleton-card -->
+<!-- example:skeleton-card min-h-80 -->
 
 ```csharp
 Ui.Card.Class("w-full max-w-xs")[

@@ -2,7 +2,7 @@
 
 A text input component for forms and user data entry with built-in styling and accessibility features.
 
-<!-- example:input-demo -->
+<!-- example:input-demo *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -20,7 +20,7 @@ Ui.Input
 
 ## Basic
 
-<!-- example:input-basic -->
+<!-- example:input-basic *:max-w-xs -->
 
 ```csharp
 Ui.Input.Placeholder("Enter text")
@@ -31,7 +31,7 @@ Ui.Input.Placeholder("Enter text")
 Use `Field`, `FieldLabel`, and `FieldDescription` to create an input with a
 label and description.
 
-<!-- example:input-field -->
+<!-- example:input-field *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -45,7 +45,7 @@ Ui.Field[
 
 Use `FieldGroup` to show multiple `Field` blocks and to build forms.
 
-<!-- example:input-fieldgroup -->
+<!-- example:input-fieldgroup *:max-w-xs -->
 
 ```csharp
 Ui.FieldGroup[
@@ -69,7 +69,7 @@ Ui.FieldGroup[
 
 Use `.Disabled` to disable the input.
 
-<!-- example:input-disabled -->
+<!-- example:input-disabled *:max-w-xs -->
 
 ```csharp
 Ui.Field.Data(("disabled", "true"))[
@@ -83,7 +83,7 @@ Ui.Field.Data(("disabled", "true"))[
 
 ## Invalid
 
-<!-- example:input-invalid -->
+<!-- example:input-invalid *:max-w-xs -->
 
 ```csharp
 Ui.Field.Data(("invalid", "true"))[
@@ -99,7 +99,7 @@ In a bound field nothing is written for this: what the form refuses is drawn so,
 
 Use `.Type(InputType.File)` to create a file input.
 
-<!-- example:input-file -->
+<!-- example:input-file *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -113,7 +113,7 @@ Ui.Field[
 
 Use `Field` with `.Horizontal` to create an inline input. Pair with `Button` to create a search input with a button.
 
-<!-- example:input-inline -->
+<!-- example:input-inline *:max-w-xs -->
 
 ```csharp
 Ui.Field.Horizontal[
@@ -126,7 +126,7 @@ Ui.Field.Horizontal[
 
 Use a grid layout to place multiple inputs side by side.
 
-<!-- example:input-grid -->
+<!-- example:input-grid p-6 -->
 
 ```csharp
 Ui.FieldGroup.Class("grid max-w-sm grid-cols-2")[
@@ -145,7 +145,7 @@ Ui.FieldGroup.Class("grid max-w-sm grid-cols-2")[
 
 Use the `required` attribute to indicate required inputs.
 
-<!-- example:input-required -->
+<!-- example:input-required *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -162,7 +162,7 @@ Ui.Field[
 
 Use `Badge` in the label to highlight a recommended field.
 
-<!-- example:input-badge -->
+<!-- example:input-badge *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -178,7 +178,7 @@ Ui.Field[
 
 To add icons, text, or buttons inside an input, use the `InputGroup` component. See the [Input Group](input-group.md) component for more examples.
 
-<!-- example:input-input-group -->
+<!-- example:input-input-group *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -197,7 +197,7 @@ Ui.Field[
 
 To add buttons to an input, use the `ButtonGroup` component. See the [Button Group](button-group.md) component for more examples.
 
-<!-- example:input-button-group -->
+<!-- example:input-button-group *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -213,7 +213,7 @@ Ui.Field[
 
 A full form example with multiple inputs, a select, and a button.
 
-<!-- example:input-form -->
+<!-- example:input-form min-h-[32rem] -->
 
 ```csharp
 private readonly Answers _answers = new();

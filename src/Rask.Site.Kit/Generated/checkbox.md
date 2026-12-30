@@ -2,7 +2,7 @@
 
 A control that allows the user to toggle between checked and not checked.
 
-<!-- example:checkbox-demo -->
+<!-- example:checkbox-demo min-h-80 -->
 
 ```csharp
 Ui.FieldGroup.Class("max-w-sm")[
@@ -146,7 +146,7 @@ Ui.FieldSet[
 
 ## Table
 
-<!-- example:checkbox-table -->
+<!-- example:checkbox-table p-4 md:p-8 -->
 
 ```csharp
 private static TableDataRow[] TableData =>

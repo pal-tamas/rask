@@ -2,7 +2,7 @@
 
 An image element with a fallback for representing the user.
 
-<!-- example:avatar-demo -->
+<!-- example:avatar-demo min-h-72 -->
 
 ```csharp
 Div.Class("flex flex-row flex-wrap items-center gap-6 md:gap-12")[

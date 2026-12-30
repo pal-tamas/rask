@@ -113,7 +113,7 @@ Ui.ToggleGroup.Disabled()[
 
 A custom toggle group example.
 
-<!-- example:toggle-group-font-weight-selector -->
+<!-- example:toggle-group-font-weight-selector *:data-[slot=field]:max-w-xs -->
 
 ```csharp
 private string FontWeight { get; set; } = "normal";

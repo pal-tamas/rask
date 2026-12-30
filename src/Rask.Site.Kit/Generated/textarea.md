@@ -2,7 +2,7 @@
 
 Displays a form textarea or a component that looks like a textarea.
 
-<!-- example:textarea-demo -->
+<!-- example:textarea-demo *:max-w-xs -->
 
 ```csharp
 Ui.Textarea.Placeholder("Type your message here.")
@@ -18,7 +18,7 @@ Ui.Textarea
 
 Use `Field`, `FieldLabel`, and `FieldDescription` to create a textarea with a label and description.
 
-<!-- example:textarea-field -->
+<!-- example:textarea-field *:max-w-xs -->
 
 ```csharp
 Ui.Field[
@@ -32,7 +32,7 @@ Ui.Field[
 
 Use `.Disabled` to disable the textarea.
 
-<!-- example:textarea-disabled -->
+<!-- example:textarea-disabled *:max-w-xs -->
 
 ```csharp
 Ui.Field.Data(("disabled", "true"))[
@@ -45,7 +45,7 @@ Ui.Field.Data(("disabled", "true"))[
 
 ## Invalid
 
-<!-- example:textarea-invalid -->
+<!-- example:textarea-invalid *:max-w-xs -->
 
 ```csharp
 Ui.Field.Data(("invalid", "true"))[
@@ -61,7 +61,7 @@ In a bound field nothing is written for this: what the form refuses is drawn so,
 
 Pair with `Button` to create a textarea with a submit button.
 
-<!-- example:textarea-button -->
+<!-- example:textarea-button *:max-w-xs -->
 
 ```csharp
 Div.Class("grid w-full gap-2")[

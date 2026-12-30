@@ -16,6 +16,9 @@ internal sealed partial class KitDocument : Component
 
     public required string Markdown { get; set; }
 
+    /// <summary>This page's own name, for a link to one of its sections: a bare <c>#id</c> goes to the site's root, which its base is.</summary>
+    public required string Name { get; set; }
+
     /// <summary>The address of a page of the kit by its name, for a link from one to another.</summary>
     public required Func<string, RouteUrl> Address { get; set; }
 
@@ -32,7 +35,7 @@ internal sealed partial class KitDocument : Component
             yield return Prose(page[from..piece.Index], from);
             var (example, code, language) = (piece.Groups["example"].Value, piece.Groups["code"].Value, piece.Groups["language"].Value);
             var view = string.Equals(piece.Groups["kind"].Value, "block", StringComparison.Ordinal) ? View.Invoke(example).ToString() : null;
-            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language) : KitExample.Key(example).Name(example).Code(code).View(view);
+            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language) : KitExample.Key(example).Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
             from = piece.Index + piece.Length;
         }
 
@@ -40,12 +43,12 @@ internal sealed partial class KitDocument : Component
     }
 
     private Component? Prose(string markdown, int at) =>
-        string.IsNullOrWhiteSpace(markdown) ? null : Div.Key("text-" + at).Class(Text)[Raw.Value(Beside().Replace(Markdig.Markdown.ToHtml(markdown, Pipeline), m => $"href=\"{Address.Invoke(m.Groups["name"].Value)}\" data-rask-nav"))];
+        string.IsNullOrWhiteSpace(markdown) ? null : Div.Key("text-" + at).Class(Text)[Raw.Value(Beside().Replace(Markdig.Markdown.ToHtml(markdown, Pipeline), m => m.Groups["name"].Success ? $"href=\"{Address.Invoke(m.Groups["name"].Value)}\" data-rask-nav" : $"href=\"{Address.Invoke(Name)}{m.Groups["section"].Value}\""))];
 
     // <!-- example:button-demo --> and the code under it, or a block of code by itself.
-    [GeneratedRegex("^(<!-- (?<kind>example|block):(?<example>[\\w-]+) -->\\n\\n)?```(?<language>\\w*)\\n(?<code>.*?)\\n```$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]
+    [GeneratedRegex("^(<!-- (?<kind>example|block):(?<example>[\\w-]+)( (?<room>[^>]*?))? -->\\n\\n)?```(?<language>\\w*)\\n(?<code>.*?)\\n```$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]
     private static partial Regex Piece();
 
-    [GeneratedRegex("href=\"(?<name>[\\w-]+)\\.md\"", RegexOptions.ExplicitCapture, 1000)]
+    [GeneratedRegex("href=\"((?<name>[\\w-]+)\\.md|(?<section>#[\\w-]+))\"", RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex Beside();
 }

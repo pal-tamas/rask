@@ -2,7 +2,7 @@
 
 A vertically stacked set of interactive headings that each reveal a section of content.
 
-<!-- example:accordion-demo -->
+<!-- example:accordion-demo *:data-[slot=accordion]:max-w-sm min-h-[300px] -->
 
 ```csharp
 Ui.Accordion.Value("shipping").Class("max-w-lg")[
@@ -56,7 +56,7 @@ Accordion
 
 A basic accordion that shows one item at a time. The first item is open by default.
 
-<!-- example:accordion-basic -->
+<!-- example:accordion-basic *:data-[slot=accordion]:max-w-sm min-h-[300px] -->
 
 ```csharp
 var items = new[]
@@ -78,7 +78,7 @@ return Ui.Accordion.Value("item-1").Class("max-w-lg")[
 
 Use `.Multiple` to allow multiple items to be open at the same time.
 
-<!-- example:accordion-multiple -->
+<!-- example:accordion-multiple *:data-[slot=accordion]:max-w-sm min-h-[450px] -->
 
 ```csharp
 var items = new[]
@@ -100,7 +100,7 @@ return Ui.Accordion.Value("notifications").Multiple().Class("max-w-lg")[
 
 Use `.Disabled` on `AccordionItem` to disable individual items.
 
-<!-- example:accordion-disabled -->
+<!-- example:accordion-disabled *:data-[slot=accordion]:max-w-sm min-h-[300px] -->
 
 ```csharp
 Ui.Accordion.Class("w-full")[
@@ -127,7 +127,7 @@ Ui.Accordion.Class("w-full")[
 
 Add `border` to the `Accordion` and `border-b last:border-b-0` to the `AccordionItem` to add borders to the items.
 
-<!-- example:accordion-borders -->
+<!-- example:accordion-borders *:data-[slot=accordion]:max-w-sm min-h-[300px] -->
 
 ```csharp
 var items = new[]
@@ -149,7 +149,7 @@ return Ui.Accordion.Value("billing").Class("max-w-lg rounded-lg border")[
 
 Wrap the `Accordion` in a `Card` component.
 
-<!-- example:accordion-card -->
+<!-- example:accordion-card *:data-[slot=accordion]:max-w-sm min-h-[435px] -->
 
 ```csharp
 var items = new[]

@@ -68,7 +68,7 @@ If you only need to display content such as a title, description, and actions, u
 
 Use `.Variant` to change the visual style of the item.
 
-<!-- example:item-variant -->
+<!-- example:item-variant min-h-96 -->
 
 ```csharp
 Div.Class("flex w-full max-w-md flex-col gap-6")[
@@ -100,7 +100,7 @@ Div.Class("flex w-full max-w-md flex-col gap-6")[
 
 Use `.Size` to change the size of the item. Available sizes are `default`, `sm`, and `xs`.
 
-<!-- example:item-size -->
+<!-- example:item-size min-h-96 -->
 
 ```csharp
 Div.Class("flex w-full max-w-md flex-col gap-6")[
@@ -240,7 +240,7 @@ return Div.Class("flex w-full max-w-md flex-col gap-6")[
 
 Use `ItemGroup` to group related items together.
 
-<!-- example:item-group -->
+<!-- example:item-group min-h-96 -->
 
 ```csharp
 var people = new[]
@@ -275,7 +275,7 @@ return Ui.ItemGroup.Class("max-w-sm")[
 
 Use `ItemHeader` to add a header above the item content.
 
-<!-- example:item-header -->
+<!-- example:item-header min-h-96 -->
 
 ```csharp
 var models = new[]

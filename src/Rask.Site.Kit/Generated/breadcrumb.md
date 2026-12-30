@@ -2,7 +2,7 @@
 
 Displays the path to the current resource using a hierarchy of links.
 
-<!-- example:breadcrumb-demo -->
+<!-- example:breadcrumb-demo p-2 -->
 
 ```csharp
 Ui.Breadcrumb[
@@ -162,7 +162,7 @@ Ui.Breadcrumb[
 
 We provide a `BreadcrumbEllipsis` component to show a collapsed state when the breadcrumb is too long.
 
-<!-- example:breadcrumb-ellipsis -->
+<!-- example:breadcrumb-ellipsis p-2 -->
 
 ```csharp
 Ui.Breadcrumb[

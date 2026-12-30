@@ -2,7 +2,7 @@
 
 Use the Empty component to display an empty state.
 
-<!-- example:empty-demo -->
+<!-- example:empty-demo min-h-96 p-0 -->
 
 ```csharp
 Ui.Empty[
@@ -51,7 +51,7 @@ Empty
 
 Use the `border` utility class to create an outline empty state.
 
-<!-- example:empty-outline -->
+<!-- example:empty-outline min-h-96 p-6 md:p-10 -->
 
 ```csharp
 Ui.Empty.Class("border border-dashed")[
@@ -70,7 +70,7 @@ Ui.Empty.Class("border border-dashed")[
 
 Use the `bg-*` and `bg-gradient-*` utilities to add a background to the empty state.
 
-<!-- example:empty-background -->
+<!-- example:empty-background min-h-96 p-0 -->
 
 ```csharp
 Ui.Empty.Class("h-full bg-muted/30")[
@@ -89,7 +89,7 @@ Ui.Empty.Class("h-full bg-muted/30")[
 
 Use the `EmptyMedia` component to display an avatar in the empty state.
 
-<!-- example:empty-avatar -->
+<!-- example:empty-avatar min-h-96 p-0 -->
 
 ```csharp
 Ui.Empty[
@@ -113,7 +113,7 @@ Ui.Empty[
 
 Use the `EmptyMedia` component to display an avatar group in the empty state.
 
-<!-- example:empty-avatar-group -->
+<!-- example:empty-avatar-group min-h-96 p-0 -->
 
 ```csharp
 Ui.Empty[
@@ -147,7 +147,7 @@ Ui.Empty[
 
 You can add an `InputGroup` component to the `EmptyContent` component.
 
-<!-- example:empty-input-group -->
+<!-- example:empty-input-group min-h-96 p-0 -->
 
 ```csharp
 Ui.Empty[

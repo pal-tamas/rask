@@ -2,7 +2,7 @@
 
 Displays a card with header, content, and footer.
 
-<!-- example:card-demo -->
+<!-- example:card-demo min-h-[30rem] -->
 
 ```csharp
 private readonly Answers _answers = new();
@@ -85,7 +85,7 @@ Card
 
 Use `.Sm` to set the size of the card to small. The small size variant uses smaller spacing.
 
-<!-- example:card-small -->
+<!-- example:card-small min-h-96 -->
 
 ```csharp
 Ui.Card.Sm.Class("mx-auto w-full max-w-xs")[
@@ -120,7 +120,7 @@ Ui.Card.Sm.Class("mx-auto w-full max-w-xs")[
 
 In addition to `.Size`, you can use the `--card-spacing` CSS variable to control the spacing between sections and the inset of card parts.
 
-<!-- example:card-spacing -->
+<!-- example:card-spacing min-h-[34rem] -->
 
 ```csharp
 private readonly Answers _answers = new();
@@ -186,7 +186,7 @@ private sealed class Answers
 
 Use negative margins with `-mx-(--card-spacing)` to make content go edge to edge while keeping it aligned with the card inset. When the edge-to-edge content sits above a footer, use `-mb-(--card-spacing)` on `CardContent` to remove the section gap.
 
-<!-- example:card-edge-to-edge -->
+<!-- example:card-edge-to-edge min-h-[24rem] -->
 
 ```csharp
 Ui.Card.Class("mx-auto w-full max-w-sm")[
@@ -221,7 +221,7 @@ Ui.Card.Class("mx-auto w-full max-w-sm")[
 
 Add an image before the card header to create a card with an image.
 
-<!-- example:card-image -->
+<!-- example:card-image min-h-[32rem] -->
 
 ```csharp
 Ui.Card.Class("relative mx-auto w-full max-w-sm pt-0")[

@@ -1947,7 +1947,7 @@ public sealed partial class ComboboxPopupExample : Component
             new { Code = "us", Value = "united-states", Continent = "North America", Label = "United States" },
         };
 
-        return Ui.Combobox.Value(countries[0])[
+        return Ui.Combobox.Value(countries[0].Value)[
             Ui.ComboboxTrigger[Ui.Button.Outline.Class("w-64 justify-between font-normal")[Ui.ComboboxValue]],
             Ui.ComboboxContent[
                 Ui.ComboboxInput.ShowTrigger(false).Placeholder("Search"),

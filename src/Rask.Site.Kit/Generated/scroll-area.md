@@ -2,7 +2,7 @@
 
 Augments native scroll functionality for custom, cross-browser styling.
 
-<!-- example:scroll-area-demo -->
+<!-- example:scroll-area-demo min-h-96 -->
 
 ```csharp
 var tags = Enumerable.Range(0, 50).Select(i => $"v1.2.0-beta.{50 - i}").ToArray();

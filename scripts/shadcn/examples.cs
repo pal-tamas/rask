@@ -51,6 +51,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // date-fns's patterns the examples write a day in, and .NET's.
     private static readonly Dictionary<string, string> Days = new(StringComparer.Ordinal) { ["PPP"] = "MMMM d, yyyy", ["LLL dd, y"] = "MMM dd, yyyy" };
 
+    // Lists of objects, by name.
+    private readonly HashSet<string> rowsOf = [];
+
     // What the functions inside the function speak of.
     private readonly HashSet<string> heard = [];
 
@@ -196,6 +199,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                         scope[name] = name; // only handed to the select, which reads the items written in it
                         return;
                     }
+                }
+
+                if (data is ArrayExpression { Elements: [ObjectExpression, ..] })
+                {
+                    rowsOf.Add(name);
                 }
 
                 if (data is ArrayExpression { Elements: [ObjectExpression, ..] } && heard.Contains(name))
@@ -876,6 +884,12 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             }
 
             return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";
+        }
+
+        // defaultValue={countries[0]}: a row's own value, which is what the rows of the list are told apart by.
+        if (name == "defaultValue" && element is "Combobox" or "Select" && value is MemberExpression { Object: Identifier { Name: var listed }, Computed: true } && rowsOf.Contains(listed))
+        {
+            return $".Value({Value(value, scope)}.Value)";
         }
 
         if (name == "style" && value is ObjectExpression { Properties: var rules } && rules.All(static r => Text(((Property)r).Value) is not null))

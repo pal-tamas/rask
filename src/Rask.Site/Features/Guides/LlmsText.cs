@@ -209,11 +209,11 @@ public static partial class LlmsText
         }
 
         // The kit's pages; the marks of their examples say nothing to whoever reads the code under them.
-        foreach (var page in Kit.KitPages.All)
+        foreach (var name in Kit.KitPages.All.Select(static page => page.Address))
         {
-            var file = Path.Combine([root, .. Components.KitDocs.MarkdownPath(page.Address).TrimStart('/').Split('/')]);
+            var file = Path.Combine([root, .. Components.KitDocs.MarkdownPath(name).TrimStart('/').Split('/')]);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, KitTwin(page.Address));
+            File.WriteAllText(file, KitTwin(name));
             written++;
         }
 
@@ -280,9 +280,9 @@ public static partial class LlmsText
     [GeneratedRegex(@"^(?<lead>\s*\[[^\]]+\]:\s*)(?<path>(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)[^\s#]+)(?<frag>#\S*)?", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex ReferenceLink();
 
-    [GeneratedRegex("^<!-- (example|block):[\\w-]+ -->\n\n", RegexOptions.Multiline | RegexOptions.ExplicitCapture, 1000)]
+    [GeneratedRegex("^<!-- (example|block):[^>]+ -->\n\n", RegexOptions.Multiline | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex KitMark();
 
-    [GeneratedRegex("\\]\\((?<name>[\\w-]+)\\.md\\)", RegexOptions.ExplicitCapture, 1000)]
+    [GeneratedRegex("\\]\\((?<name>[\\w-]+)\\.md\\)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex KitLink();
 }

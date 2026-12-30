@@ -30,7 +30,7 @@ public sealed partial class KitPage : Component
                     ],
                     Div.Class("flex shrink-0 gap-2 pt-1 max-sm:hidden")[Step(before, Lucide.ArrowLeft, "Previous"), Step(after, Lucide.ArrowRight, "Next")]
                 ],
-                KitDocument.Markdown(KitPages.Body(Name)).Address(Address).View(View),
+                KitDocument.Name(Name).Markdown(KitPages.Body(Name)).Address(Address).View(View),
                 Nav.Class("mt-14 flex justify-between gap-4").Aria("label", "Pages before and after")[
                     before is null ? Span : Ui.Button.Secondary.Sm.Href(Address.Invoke(before.Address))[Lucide.ArrowLeft, before.Title],
                     after is null ? null : Ui.Button.Secondary.Sm.Href(Address.Invoke(after.Address))[after.Title, Lucide.ArrowRight]
