@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Server;
 using Rask.Testing;
@@ -29,9 +30,15 @@ internal abstract partial class SessionHarness : ComponentTest
     ///     <see cref="LiveSessionStore" /> singleton, the ~15 scoped services a session's DI scope
     ///     carries, and <c>DiffMode.Auto</c> (so the diff codec, and therefore the
     ///     <c>SessionRenderCache</c> buffers, are part of the measured cost). An empty
-    ///     <c>ServiceCollection</c> would under-count the scoped tail.
+    ///     <c>ServiceCollection</c> would under-count the scoped tail. Its language is made the process's, as a host's is when
+    ///     it starts (<c>MapRask</c>): a page in another language than its process writes it into the flow at every render.
     /// </summary>
-    public static ServiceProvider NewHost() => new ServiceCollection().AddRask().BuildServiceProvider();
+    public static ServiceProvider NewHost()
+    {
+        var services = new ServiceCollection().AddRask().BuildServiceProvider();
+        RaskCulture.StartApp(services.GetRequiredService<RaskCultureOptions>());
+        return services;
+    }
 
     /// <summary>
     ///     Creates one session the way the GET endpoint does (<c>store.Create</c> wraps the app in a
