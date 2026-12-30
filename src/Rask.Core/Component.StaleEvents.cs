@@ -27,9 +27,6 @@ namespace Rask.Core;
 // browser holding a client from before this.
 public abstract partial class Component
 {
-    // The most slots of one component searched for a handler that moved.
-    private const int MaxSlotsSearched = 4096;
-
     // Puts the handler a walk reached into its slot, and notes when it is a different one from the last.
     // A handler rendered for another keyed item is another handler, however alike the two closures are.
     private static void Settle(ref HandlerSlot slot, Delegate handler, HandlerItem item, HandlerState root)
@@ -157,7 +154,7 @@ public abstract partial class Component
         HandlerItem item, long seen, HandlerState root, out (Component Owner, Delegate Handler) entry)
     {
         var then = new List<Delegate>();
-        var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
+        var issued = 1 + (state.Rest?.Length ?? 0);
         for (var i = 0; i < issued; i++)
         {
             ref var slot = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];
@@ -178,7 +175,7 @@ public abstract partial class Component
         out (Component Owner, Delegate Handler) entry)
     {
         var then = new List<Delegate>();
-        var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
+        var issued = 1 + (state.Rest?.Length ?? 0);
         for (var i = 0; i < issued; i++)
         {
             if (IssuedSlotId(state, i) is { } id
@@ -215,7 +212,7 @@ public abstract partial class Component
         HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought, HandlerItem item)
     {
         var now = new List<(Component Owner, Delegate Handler)>();
-        var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
+        var issued = 1 + (state.Rest?.Length ?? 0);
         for (var i = 0; i < issued; i++)
         {
             ref var slot = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];
@@ -301,8 +298,7 @@ public abstract partial class Component
         HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought,
         HandlerItem item, int from, out (Component Owner, Delegate Handler) entry)
     {
-        var count = Math.Min(state.LocalCount, MaxSlotsSearched);
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < state.LocalCount; i++)
         {
             if (i != from
                 && SlotAt(state, i).Item.Same(item)

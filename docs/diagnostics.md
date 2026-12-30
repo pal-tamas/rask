@@ -3586,7 +3586,7 @@ public sealed class Destination : Aggregate<DestinationId>
 
 Rask maps `{ get; }` through the compiler's backing field: EF Core loads, saves and change-tracks it there, a generated
 form write reaches it through an `[UnsafeAccessor]`, and the column is the one the setter had — no migration. A type
-with a nested type is left alone, since the nested type could reach the setter too.
+nested in it reaches the setter too: what it assigns keeps it.
 
 **Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
 project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in

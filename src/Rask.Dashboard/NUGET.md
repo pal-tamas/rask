@@ -81,9 +81,7 @@ processors for SQLite's single write lock.
 
 ## Backups
 
-The backup card is opt-in, because reading Litestream and snapshot state would otherwise force a native
-SQLite provider bundle onto every consumer and tie a provider-agnostic dashboard to SQLite. Implement
-`IDashboardBackupProbe` (about ten lines over `LitestreamStatus.Current` and
-`ISqliteSnapshotStore.List`) and register it to light the card up.
+A SQLite app built on the `Rask` package sees whether Litestream replicates, when a restore was last proven, and its newest
+snapshots, with nothing to register. For backups Rask does not take, register an `IDashboardBackupProbe` of your own.
 
 Full documentation: <https://rask.sh/docs/guides/dashboard/>

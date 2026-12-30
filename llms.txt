@@ -1117,7 +1117,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Each is ONE ExecuteUpdate/ExecuteDelete with the guard in the WHERE clause (never a tracked entity), so the DB evaluates it at write time and the dashboard can't raise a concurrency exception;
   the retry guard is the inverse of the drain query, so a row in flight is invisible to it and retry is safe against a live queue with no coordination.
   Panels poll `RefreshInterval` (2s), compare before re-rendering (idle => no diff, no WS traffic), and the loop is BOUNDED by `MaxPollDuration` (5min, then a Resume button) because every open tab competes for SQLite's single write lock.
-  Backup tiles are opt-in via `IDashboardBackupProbe` — referencing Rask.SQLite.Snapshots/Litestream would drag a native SQLitePCLRaw provider bundle into every consumer and tie a provider-agnostic EF dashboard to SQLite.
+  The Backup and Snapshots cards show a SQLite app Litestream's status and its stored snapshots by themselves; an `IDashboardBackupProbe` of the app's own wins, and shows backups Rask does not take.
 - [UI kit](docs/ui-kit.md): `Ui.Phone.Bind(() => m.Mobile).Country("HU")` is Flux's phone field (intl-tel-input, the release Flux runs, formatting as typed;
   the value is E.164 once possible, the text as typed until then;
   country list, search and formatting all in the browser, a lazily fetched engine — `RaskUiPhoneEngine=false` opts out).

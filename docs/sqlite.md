@@ -892,8 +892,8 @@ All three packages run in a container — with the same care the platform sectio
 - **Put the database on a writable local layer or a named volume, never a network mount.** The
   container's own filesystem, a Docker **named volume**, or a bind mount to local disk all give WAL the
   real file locking it needs. An NFS/CIFS-backed volume does not — keep the DB off those.
-- **Mount a volume for snapshots** (`DestinationDirectory`) — otherwise the backups live in the
-  container's ephemeral layer and vanish on `docker rm`. Or register an object-storage
+- **Snapshots go where the database is.** A relative `DestinationDirectory` lies beside the database file, so
+  `snapshots` is `/data/snapshots` for `/data/app.db`, on the same volume. Or register an object-storage
   `ISqliteSnapshotStore` and skip the volume. `Rask.SQLite` + `Rask.SQLite.Snapshots` need no extra
   binary, so they work on minimal/distroless .NET images (the bundled `e_sqlite3` native lib covers
   Debian/Ubuntu **and** Alpine/musl).
