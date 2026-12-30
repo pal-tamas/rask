@@ -166,8 +166,8 @@ public sealed class DefaultNamingTests
         var sql = db.Set<Parcel>().Where(f => f.ShelfId == 1).ToQueryString();
 
         Assert.Equal(10, read.Km.Start);
-        Assert.Contains("FROM \"parcels\" AS \"f\"", sql, StringComparison.Ordinal);
-        Assert.Contains("\"f\".\"shelf_id\" = 1", sql, StringComparison.Ordinal);
+        Assert.Contains("FROM \"parcels\" AS \"p\"", sql, StringComparison.Ordinal);
+        Assert.Contains("\"p\".\"shelf_id\" = 1", sql, StringComparison.Ordinal);
     }
 
     [Fact]

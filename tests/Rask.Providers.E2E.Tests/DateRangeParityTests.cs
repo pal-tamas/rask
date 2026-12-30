@@ -83,11 +83,11 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         await Seed();
         await using var db = Open();
 
-        var rentaled = await db.Parcels
+        var rented = await db.Parcels
             .Where(f => db.Vehicles.Any(v => v.Id == f.VehicleId && v.Rental!.Contains(f.At)))
             .OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
 
-        Assert.Equal(["first-0230", "last-evening", "november", "second-0230"], rentaled);
+        Assert.Equal(["first-0230", "last-evening", "november", "second-0230"], rented);
     }
 
     [Fact]
@@ -100,10 +100,10 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         var lastDay = DateRange.Of(new DateOnly(2026, 10, 25));
 
         var onTheDay = await db.Parcels.Where(f => lastDay.Contains(f.At)).OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
-        var rentaledThatDay = await db.Vehicles.Where(v => v.Rental!.Contains(new DateOnly(2026, 10, 25))).Select(v => v.Plate).ToListAsync(Ct);
+        var rentedThatDay = await db.Vehicles.Where(v => v.Rental!.Contains(new DateOnly(2026, 10, 25))).Select(v => v.Plate).ToListAsync(Ct);
 
         Assert.Equal(["first-0230", "last-evening", "second-0230"], onTheDay);
-        Assert.Equal(["OCT-001"], rentaledThatDay);
+        Assert.Equal(["OCT-001"], rentedThatDay);
     }
 
     [Fact]

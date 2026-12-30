@@ -18,7 +18,7 @@ public partial class UiTableForTests
         RaskValidation.RegisterFieldShapes(typeof(YardRow), static name => name switch
         {
             nameof(YardRow.Litres) => new FieldShape(FieldKind.Number, Scale: 2),
-            nameof(YardRow.Kind) => new FieldShape(FieldKind.Choice, Options: [new FieldOption(Package.Box, "Doboz"), new FieldOption(Package.Tube, "Boríték")]),
+            nameof(YardRow.Kind) => new FieldShape(FieldKind.Choice, Options: [new FieldOption(Package.Box, "Doboz"), new FieldOption(Package.Tube, "Csomag")]),
             _ => null,
         });
 
@@ -76,7 +76,7 @@ public partial class UiTableForTests
             Ui.TableCell.For(() => row.Active), Ui.TableCell.For(() => row.Shut), Ui.TableCell.For(() => row.Spare)
         ]).FindAll("td").Select(td => td.TextContent).ToList());
 
-        Assert.Equal(["Polc 1", "12 000", "1 234,50", "25,0%", "Boríték", "2026. 03. 14.", "Igen", "Nem", "Doboz (karton)"], cells);
+        Assert.Equal(["Polc 1", "12 000", "1 234,50", "25,0%", "Csomag", "2026. 03. 14.", "Igen", "Nem", "Doboz (karton)"], cells);
     }
 
     [Fact]

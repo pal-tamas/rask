@@ -87,13 +87,13 @@ public abstract class OverlapMigrationTests(ProviderLeg leg) : ParityTests<Overl
         await OverlapSteps.ApplyAsync(Now, expand);
         await using (var old = Open())
         {
-            old.Add(new OverlapKindRow { Name = "Kerosene", Hint = "red stand" });
+            old.Add(new OverlapKindRow { Name = "Crate", Hint = "red stand" });
             await old.SaveChangesAsync(Ct);
         }
         await using (var now = Now())
         {
-            now.Add(OverlapKind.Named("Lignite"));
-            (await now.Set<OverlapKind>().SingleAsync(static k => k.Id == OverlapModel.Box, Ct)).Rename("Gas oil");
+            now.Add(OverlapKind.Named("Pallet"));
+            (await now.Set<OverlapKind>().SingleAsync(static k => k.Id == OverlapModel.Box, Ct)).Rename("Basket");
             await now.SaveChangesAsync(Ct);
         }
 
@@ -103,7 +103,7 @@ public abstract class OverlapMigrationTests(ProviderLeg leg) : ParityTests<Overl
         var versions = await after.Set<OverlapKind>().AsNoTracking().OrderBy(static k => k.Name).Select(static k => k.Version).ToListAsync(Ct);
 
         Assert.DoesNotContain(expand.Up.Concat(expand.Down).Concat(contract.Up).Concat(contract.Down), static o => o is UpdateDataOperation { Columns.Length: 0 });
-        Assert.Equal(["Gas oil: black stand", "Kerosene: red stand", "Lignite: ", "Tube: green stand"], hints);
+        Assert.Equal(["Basket: black stand", "Crate: red stand", "Pallet: ", "Tube: green stand"], hints);
         Assert.Equal([2, 1, 1, 1], versions.Select(static v => v.Value));
     }
 
