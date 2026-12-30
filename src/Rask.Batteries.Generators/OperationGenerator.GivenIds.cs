@@ -22,7 +22,7 @@ public sealed partial class OperationGenerator
         var field = Capitalised(value.Name);
         var name = Identifier(value.Name);
         var type = value.Type;
-        var said = DisplaySource.DisplayNameOf(value.Annotated) ?? DisplaySource.DisplayNameOf(PropertyNamed(aggregate, field));
+        var said = DisplaySource.DisplayNameOf(value.Annotated) ?? DisplaySource.DisplayNameOf(WrittenTo(value, aggregate));
         var named = said is null ? "" : ".Named(" + Literal(field) + ", " + said + ")";
 
         if (IsTypedId(type))

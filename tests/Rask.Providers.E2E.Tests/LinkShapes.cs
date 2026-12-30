@@ -36,7 +36,7 @@ public sealed partial class Mast : Aggregate<MastId>, IBelongsTo<Harbour>
     public void Darken() => Lamps.Clear();
 
     public static void Configure(EntityTypeBuilder<Mast> b) =>
-        b.Reference(m => m.Lamps).ToTable("MastLamp", "mastId", "lampId").KeepsRowId().Unique(LinkRows.MastLampRow.Taken);
+        b.Reference(m => m.Lamps).ToTable("MastLamp", "mastId", "lampId").KeepsRowId().Unique(LinkRows.MastLampRow.Taken).OnDelete("The lamp hangs on a mast.");
 }
 
 /// <summary>A round of lamps, over rows keyed by the two ids.</summary>
@@ -79,15 +79,18 @@ public sealed partial class NumberedBoat : Aggregate<int>, IBelongsTo<Harbour>
 }
 
 /// <summary>The same tables, held by references alone.</summary>
-public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbContext(options), ITenantScoped
+public class LinkContext(DbContextOptions options) : DbContext(options), ITenantScoped
 {
     public const string Schema = "rask_links";
 
     /// <summary>The column every typed id of the app is kept in: text, on each server.</summary>
     internal static string TextType(DatabaseFacade database) => database.IsNpgsql() ? "varchar(1000)" : "nvarchar(1000)";
 
+    /// <summary>What the keys of the schema say of a delete, but a part's to its aggregate.</summary>
+    protected virtual DeleteBehavior OfOthers => DeleteBehavior.NoAction;
+
     /// <summary>The names and the delete an app's schema was made with, before Rask.</summary>
-    internal static void Conventions(ModelConfigurationBuilder configurationBuilder)
+    internal static void Conventions(ModelConfigurationBuilder configurationBuilder, DeleteBehavior others)
     {
         ModelRegistry.ApplyConventions(configurationBuilder);
         configurationBuilder.ConstraintNames(static n => n.Kind switch
@@ -98,12 +101,12 @@ public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbConte
             ConstraintKind.Index => $"{n.Table}_{n.Joined}_idx",
             _ => null,
         });
-        configurationBuilder.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: DeleteBehavior.NoAction);
+        configurationBuilder.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: others);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        Conventions(configurationBuilder);
+        Conventions(configurationBuilder, OfOthers);
         var text = TextType(Database);
         configurationBuilder.Properties<LampId>().HaveColumnType(text);
         configurationBuilder.Properties<MastId>().HaveColumnType(text);
@@ -126,4 +129,10 @@ public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbConte
         NumberedBoat.Configure(modelBuilder.Entity<NumberedBoat>());
         ModelBuilderExtensions.SettleTenancyThroughParents(modelBuilder, this);
     }
+}
+
+/// <summary>The same tables in a schema whose keys all say <c>RESTRICT</c>.</summary>
+public sealed class RestrictedLinkContext(DbContextOptions<RestrictedLinkContext> options) : LinkContext(options)
+{
+    protected override DeleteBehavior OfOthers => DeleteBehavior.Restrict;
 }
