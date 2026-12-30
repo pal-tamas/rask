@@ -87,9 +87,9 @@ foreach (var look in new[] { "nova", "vega" })
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
     var kit = Path.Combine(root, "src/Rask.Ui/Styles/generated");
     var words = string.Join(' ', calls.Select(static c => c.Class));
-    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
+    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
-    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@source \"{work}/theirs.html\";");
+    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@source \"{work}/theirs.html\";");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
     foreach (var dark in new[] { "", "dark" })
@@ -151,8 +151,8 @@ if (args.Length > 2)
         var theirs = Regex.Replace(ours, "class=\"([^\"]*)\"", m => "class=\"" + System.Net.WebUtility.HtmlEncode(Merge(string.Join(' ', System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Split(' ').Select(c => known.TryGetValue(c, out var rule) ? (string)rule[look]! : c)))) + "\"");
         File.WriteAllText(Path.Combine(work, "examples-ours.html"), System.Net.WebUtility.HtmlDecode(ours));
         File.WriteAllText(Path.Combine(work, "examples-theirs.html"), System.Net.WebUtility.HtmlDecode(theirs));
-        var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
-        var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@source \"{work}/examples-theirs.html\";");
+        var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
+        var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@source \"{work}/examples-theirs.html\";");
         foreach (var dark in new[] { "", "dark" })
         {
             var a = await Open(ours, layered, dark);

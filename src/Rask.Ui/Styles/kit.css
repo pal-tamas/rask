@@ -16,12 +16,6 @@
 }
 @custom-variant data-ending-style (dialog:not([open]) &);
 
-/* The tab that is shown: Core moves data-selected as the reader chooses. */
-@custom-variant data-chosen (&:where([data-selected]));
-
-/* The browser's own box, ticked. */
-@custom-variant native-checked (&:where(:checked));
-
 /* A trigger while its popup is open: Core keeps aria-expanded true to it. */
 @custom-variant data-popup-open (&[aria-expanded="true"]);
 
@@ -84,16 +78,12 @@
 
     /* The browser's own checkbox, drawn as shadcn's: its tick and its thumb are the box's own ::before. */
     input[data-slot="checkbox"],
-    input[data-slot="radio-group-item"],
     input[data-slot="switch"] {
       appearance: none;
     }
-    input[data-slot="radio-group-item"]:checked::before {
-      content: "";
-    }
-    input[data-slot="switch"][data-size="sm"]::before {
-      width: 0.75rem;
-      height: 0.75rem;
+    input[data-slot="checkbox"]:checked {
+      border-color: var(--primary);
+      background-color: var(--primary);
     }
     input[data-slot="checkbox"]:checked::before {
       content: "";
@@ -101,6 +91,12 @@
       height: 0.875rem;
       background: var(--primary-foreground);
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    input[data-slot="switch"] {
+      background-color: var(--input);
+    }
+    input[data-slot="switch"]:checked {
+      background-color: var(--primary);
     }
     input[data-slot="switch"]::before {
       content: "";
@@ -112,79 +108,6 @@
     }
     input[data-slot="switch"]:checked::before {
       transform: translateX(calc(100% - 2px));
-    }
-
-    /* Tooltip: Base UI measures where its point stands; it is the middle of the side, or near the edge lined up with. */
-    .ui-popup[data-slot="tooltip-content"] {
-      overflow: visible;
-      width: max-content;
-      color: var(--background);
-    }
-    .ui-popup[data-slot="tooltip-content"]:popover-open {
-      display: inline-flex;
-    }
-    .ui-tooltip-point {
-      position: absolute;
-    }
-    :is([data-side="top"], [data-side="bottom"]) > .ui-tooltip-point {
-      inset-inline-start: calc(50% - 0.3125rem);
-    }
-    :is([data-side="top"], [data-side="bottom"])[data-align="start"] > .ui-tooltip-point {
-      inset-inline-start: 0.625rem;
-    }
-    :is([data-side="top"], [data-side="bottom"])[data-align="end"] > .ui-tooltip-point {
-      inset-inline: auto 0.625rem;
-    }
-
-    /* A menu beside a row: shown while the runtime marks their box open. Fixed, so the menu around it doesn't cut it. */
-    .ui-menu-flyout {
-      --available-height: calc(100dvh - 2rem);
-      --transform-origin: left top;
-      display: none;
-      position: fixed;
-      top: calc(anchor(top) - 4px);
-      left: anchor(right);
-      width: max-content;
-      position-try-fallbacks: flip-inline, flip-block;
-    }
-    .ui-menu-sub[data-open] > .ui-menu-flyout {
-      display: block;
-    }
-
-    /* The browser's own <details>: no marker of its own, and its content glides open where the browser can. */
-    [data-slot="accordion-trigger"] {
-      list-style: none;
-      cursor: pointer;
-    }
-    [data-slot="accordion-trigger"]::-webkit-details-marker {
-      display: none;
-    }
-    [data-slot="accordion-content"] {
-      --accordion-panel-height: auto;
-    }
-    [data-slot="accordion-item"] {
-      interpolate-size: allow-keywords;
-    }
-    [data-slot="accordion-item"]::details-content {
-      block-size: 0;
-      overflow: clip;
-      transition: block-size 0.2s ease-out, content-visibility 0.2s allow-discrete;
-    }
-    [data-slot="accordion-item"][open]::details-content {
-      block-size: auto;
-    }
-
-    /* The picture stands over its fallback, which shows until it is there. */
-    [data-slot="avatar-image"] {
-      position: absolute;
-      inset: 0;
-    }
-
-    /* The browser's own bars, thin and in shadcn's colour. */
-    [data-slot="scroll-area-viewport"] {
-      overflow: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border) transparent;
     }
 
     /* A form in a sheet: its fields scroll, its footer stays. shadcn writes this box by hand each time. */
