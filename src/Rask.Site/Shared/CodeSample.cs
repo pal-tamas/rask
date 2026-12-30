@@ -99,7 +99,7 @@ public sealed partial class CodeSample : Component
 
     protected override Component? Render()
     {
-        var shown = _chosen is not null && Files.Contains(_chosen) ? _chosen : Files[0];
+        var shown = _chosen is not null && Files.Contains(_chosen, StringComparer.Ordinal) ? _chosen : Files[0];
         var (activeSource, activeLanguage, codeClass) = Pane(shown);
         // A panel drawn as Flux's card is: hairline border, rounded corners, the overflow clip that keeps the dark
         // code pane inside them. The name stays: five assertions across the unit and browser suites select on it.
