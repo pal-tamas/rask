@@ -43,7 +43,7 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
             input = NumberMarks.On(input, marks);
         }
 
-        return Shown(input.Id(ControlId).Data(Pairs.Of(Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
-            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy));
+        return Shown(Said(input.Id(ControlId).Data(Pairs.Of(Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
+            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)));
     }
 }

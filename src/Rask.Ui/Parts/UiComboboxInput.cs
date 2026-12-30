@@ -16,7 +16,7 @@ public sealed partial class UiComboboxInput : UiBlock
         return inside
             ? input.Id(picker.ListId + "-search").Autofocus(true).Placeholder(Placeholder).Data("rask-contain-keys", "Enter ArrowUp ArrowDown Home End PageUp PageDown")
                 .Aria(Pairs.Of(("controls", picker.ListId), ("expanded", "true"), ("autocomplete", "list"), Pairs.When(Placeholder is null, "label", RaskStrings.Get(RaskString.SelectSearchPlaceholder, "Search..."))))
-            : input.Id(picker.Ask.ControlId).Placeholder(Placeholder ?? picker.Waits).Style("anchor-name:--" + picker.ListId)
+            : picker.Marked(input).Id(picker.Ask.ControlId).Placeholder(Placeholder ?? picker.Waits).Style("anchor-name:--" + picker.ListId)
                 .Aria(Pairs.With(picker.Names(null), ("autocomplete", "list")));
     }
 }

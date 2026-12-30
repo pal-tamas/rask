@@ -29,6 +29,12 @@ public sealed partial class UiSelect : Component, IFieldControl
     /// <summary>Classes for its button.</summary>
     public string? Class { get; set; }
 
+    /// <summary>Its <c>data-*</c>, on what the keyboard meets.</summary>
+    public IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+    /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
+    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
+
     /// <summary>The rows.</summary>
     /// <param name="rows">Each row's value and words.</param>
     /// <typeparam name="TKey">The type of a row's value.</typeparam>
@@ -55,7 +61,7 @@ public sealed partial class UiSelect : Component, IFieldControl
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind)
     {
-        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Name(Name).Class(Class).Offer(_items);
+        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Name(Name).Class(Class).Data(Data).Aria(Aria).Offer(_items);
         return Children is { } written ? bound[written] : bound;
     }
 
@@ -78,7 +84,7 @@ public sealed partial class UiSelect : Component, IFieldControl
         var picker = Picker.Ask(new PickerAsk
         {
             ControlId = Id ?? "ui-select-" + _instance.ToString(CultureInfo.InvariantCulture), Items = _items, Current = () => _own, Commit = Keep, Many = Multiple == true,
-            Locked = Disabled == true, Select = true, Placeholder = Placeholder, Look = Class, Posts = Name,
+            Locked = Disabled == true, Select = true, Placeholder = Placeholder, Look = Class, Names = Aria, Marks = Data, Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;
     }
