@@ -27,7 +27,8 @@ namespace Rask.Core;
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Step</term><description>Writes the object and runs the rules</description></listheader>
-///         <item><term>none</term><description>with the next action</description></item>
+///         <item><term>none</term>
+///             <description>with the next action; at once for a <c>[QueryParam]</c> of the page in a form with no submit</description></item>
 ///         <item><term><c>.Live()</c></term>
 ///             <description>while the reader types, 150 ms after the last key; at once for a box or a select</description></item>
 ///         <item><term><c>.Debounce(300.Milliseconds)</c></term>

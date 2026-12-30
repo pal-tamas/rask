@@ -24,8 +24,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK388 (error): an id bound with no rows to pick it from.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
+- RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
 
 ### Changed
+- **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
+- A picker over an id no row has says so: "No such depot."
 - **BREAKING** A form's content is handed its model: `Form.Model(m)[r => [ … ]]`. The state of the submit is the second argument: `[(r, submit) => [ … ]]`, over a query too.
 - A panel with `data-rask-place` that says `data-side` is told the side it took, and one that grows into view is placed by its own size.
 - A page loads the browser script of a calendar, a list with a search, a chart, a colour picker and the like only where one is drawn: `rask-hooks.js` is 56 KB, was 143 KB.
