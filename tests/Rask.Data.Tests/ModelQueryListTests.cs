@@ -209,7 +209,8 @@ public sealed class ModelQueryListTests : IDisposable
 
         var byModel = rows.SortBy(RigSort.Axles, SortDirection.Descending, Columns).Where(r => r.Tank.Value > 0);
         var bySet = context.Set<RigRead>().SortBy(RigSort.Axles, SortDirection.Descending, Columns);
-        var selected = rows.Select(r => new { r.Id, Axles = r.Axles.Value }).SortBy(RigSort.Axles, SortDirection.Ascending, (RigSort.Axles, r => r.Axles));
+        var selected = rows.Select(r => new { r.Id, Axles = r.Axles.Value }).SortBy(RigSort.Axles, SortDirection.Ascending,
+            (RigSort.Driver, r => r.Id), (RigSort.Tank, r => r.Id), (RigSort.Axles, r => r.Axles));
 
         Assert.Equal([4, 5, 1, 2, 3], await byModel.Select(r => r.Id).ToListAsync(Token));
         Assert.Contains(@"DESC, ""r"".""id""", bySet.ToQueryString(), StringComparison.Ordinal);

@@ -80,14 +80,15 @@ public sealed class AfterCommitFailureTests : IAsyncDisposable
     [Fact]
     public async Task In_a_test_database_the_test_hears_what_a_listener_threw_after_the_commit()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        var ct = TestContext.Current.CancellationToken;
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: ct);
 
-        var alone = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedModelWrites.Create(Brazier.Lit()));
+        var alone = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedModelWrites.Create(Brazier.Lit(), cancellationToken: ct));
         var inATransaction = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Db.Transaction(() => GeneratedModelWrites.Create(Brazier.Lit())));
+            () => Db.Transaction(() => GeneratedModelWrites.Create(Brazier.Lit(), cancellationToken: ct), cancellationToken: ct));
 
         Assert.Equal(("The brazier is out.", "The brazier is out."), (alone.Message, inATransaction.Message));
-        Assert.Equal(2, await Brazier.All.Count());
+        Assert.Equal(2, await Brazier.All.Count(ct));
     }
 
     private static Action Failing(string message) => () => throw new InvalidOperationException(message);
