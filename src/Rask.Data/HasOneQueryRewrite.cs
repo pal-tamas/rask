@@ -50,12 +50,28 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
 
     // `l.Mast.Id == id` asks for a row that has it: `l.Masts.Any(m => m.Id == id)`, which a database finds from the mast — where reading
     // the one mast of every lamp first, to compare it, goes through them all.
-    protected override Expression VisitBinary(BinaryExpression node) =>
-        node.NodeType is ExpressionType.Equal
-            ? Among(node.Left, node.Right, (one, value) => Expression.MakeBinary(node.NodeType, one, value, node.IsLiftedToNull, node.Method))
-              ?? Among(node.Right, node.Left, (one, value) => Expression.MakeBinary(node.NodeType, value, one, node.IsLiftedToNull, node.Method))
-              ?? base.VisitBinary(node)
-            : base.VisitBinary(node);
+    // `l.Mast == id`, the face named by an id, is the same question, and `l.Mast != id` the opposite one.
+    protected override Expression VisitBinary(BinaryExpression node)
+    {
+        if (node.NodeType is ExpressionType.Equal or ExpressionType.NotEqual && Named(node.Left, node.Right) is { } named)
+        {
+            return node.NodeType is ExpressionType.Equal ? named : Expression.Not(named);
+        }
+
+        return (node.NodeType is ExpressionType.Equal
+                   ? Among(node.Left, node.Right, (one, value) => Expression.MakeBinary(node.NodeType, one, value, node.IsLiftedToNull, node.Method))
+                     ?? Among(node.Right, node.Left, (one, value) => Expression.MakeBinary(node.NodeType, value, one, node.IsLiftedToNull, node.Method))
+                   : null)
+               ?? base.VisitBinary(node);
+    }
+
+    // `l.Mast == id`: the id of the one row, compared with it.
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The Id of a read face, which its own comparison with an id reads.")]
+    private MethodCallExpression? Named(
+        Expression hasOne, Expression id) =>
+        hasOne is MemberExpression { Member: PropertyInfo property } && property.PropertyType.GetProperty("Id") is { } key && key.PropertyType == id.Type
+            ? Among(Expression.Property(hasOne, key), id, Expression.Equal)
+            : null;
 
     // Null for anything but a member of a HasOne beside a value that is never null, which a row that is not there never equals.
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Enumerable.Any closed over a read face, a class.")]

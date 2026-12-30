@@ -28,8 +28,8 @@ namespace Rask.Data;
 ///     <para><b>One owner each</b></para>
 ///     <para>
 ///         <c>b.Reference(m => m.Lamps).Unique()</c> lets one mast at most refer to a lamp; a second is refused under the list, in your words
-///         when you give it some. A lamp then has a mast of its own: declare <c>HasOne&lt;Mast> Mast { get; }</c> on it and read
-///         <c>l.Mast</c>, which is <c>null</c> for a lamp on none.
+///         when you give it some. A lamp then has a mast of its own: declare <c>HasOne&lt;Mast> Mast { get; }</c> on it, compare it with
+///         an id, <c>l.Mast == mast.Id</c>, and read through it. It is <c>null</c> for a lamp on none.
 ///     </para>
 ///     <para><b>The delete of a lamp</b></para>
 ///     <para>
@@ -90,8 +90,11 @@ namespace Rask.Data;
 /// var visiting = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id));
 /// var unvisited = await Lamp.Where(l => !l.LampRounds.Any());
 ///
-/// var hanging = await Lamp.Where(l => l.Mast!.Id == mast.Id).Select(l => l.Name);
+/// var hanging = await Lamp.Where(l => l.Mast == mast.Id).Select(l => l.Name);
 /// var spare = await Lamp.Where(l => l.Mast == null);
+///
+/// List<LampId> asked = [red.Id];
+/// var mastOf = (await Lamp.Include(l => l.Mast).Where(l => asked.Contains(l.Id))).ToDictionary(l => l.Id, l => l.Mast?.Id);
 ///     ]]></code>
 /// </example>
 /// <page address="many-references" title="References to many" group="Data" order="9" steps="none" members="BelongsToMany ReferencesBuilder" search="Many-to-many between aggregates in EF Core" description="An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each." />

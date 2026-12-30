@@ -90,7 +90,14 @@ public sealed class BelongsToManyPartTests : IDisposable
         var name = Assert.Single(await DepotLamp.Where(l => l.Id == blue).Select(l => l.Mast!.Name));
         var loaded = await DepotLamp.Include(l => l.Mast).OrderBy(l => l.Name);
 
+        var named = await DepotLamp.Where(l => l.Mast == north.Id).Select(l => l.Name);
+        var notNamed = await DepotLamp.Where(l => l.Mast != north.Id).Select(l => l.Name);
+        var each = (await DepotLamp.Include(l => l.Mast).Where(l => asked.Contains(l.Id))).ToDictionary(l => l.Id, l => l.Mast?.Id);
+
         Assert.Equal((true, false), (both, among));
+        Assert.Equal(["green", "red"], named.Order());
+        Assert.Equal("blue", Assert.Single(notNamed));
+        Assert.Equal(new Dictionary<DepotLampId, DepotMastId?> { [red] = north.Id, [blue] = null }, each);
         Assert.Equal(new[] { red, green }.ToHashSet(), ofOwner.ToHashSet());
         Assert.Equal((red, north.Id), (Assert.Single(owners).Key, owners[red]));
         Assert.Equal(("blue", "blue"), (Assert.Single(free), Assert.Single(others)));
