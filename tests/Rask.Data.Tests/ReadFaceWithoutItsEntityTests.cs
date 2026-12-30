@@ -14,11 +14,13 @@ public sealed class ReadFaceWithoutItsEntityTests
     {
         var said = new List<string>();
         using var write = Db.Use(static () => new SuppliersContext(
-            new DbContextOptionsBuilder<SuppliersContext>().UseSqlite("Data Source=:memory:").Options));
-        using var read = new RaskReadDbContext(new DbContextOptionsBuilder<RaskReadDbContext>()
-            .UseSqlite("Data Source=:memory:")
-            .LogTo((id, _) => id == CoreEventId.MappedPropertyIgnoredWarning, logged => said.Add(logged.ToString()))
-            .Options);
+            OptionsLayout.LikeAddDbContext<SuppliersContext>().UseSqlite("Data Source=:memory:").Options));
+        // Laid out as a host's, so it is no internal service provider more.
+        var options = OptionsLayout.LikeAddDbContext<RaskReadDbContext>();
+        options.UseSqlite("Data Source=:memory:")
+            .LogTo((id, _) => id == CoreEventId.MappedPropertyIgnoredWarning, logged => said.Add(logged.ToString()));
+        RaskReadDbContext.Prepare(options);
+        using var read = new RaskReadDbContext(options.Options);
 
         var model = read.Model;
 
