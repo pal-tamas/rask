@@ -47,6 +47,8 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
+    LambdaExpression? IDeferredBind.Bound => Bind;
+
     /// <summary>A rule for this field, run with the form's own.</summary>
     public Validator<ICollection<T>>? Validate { get; set; }
 

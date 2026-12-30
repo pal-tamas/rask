@@ -195,7 +195,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
                 // keystroke write: it is written, like a choice, only when it is chosen.
                 WriteChosenBind(
                     sb, ctx, !_timing.WaitsForAction,
-                    BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc.Field);
+                    BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc);
                 return;
             }
 

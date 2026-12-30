@@ -72,13 +72,14 @@ internal static class PageBinder
             var previous = property.Property.GetValue(page);
             if (property.IsQueryParam)
             {
-                if (keepsWritten && bound.Held.TryGetValue(property.Property, out var held)
+                if ((keepsWritten || bound.Waits(property, previous)) && bound.Held.TryGetValue(property.Property, out var held)
                     && Same(property, held, converted) && !Same(property, held, previous))
                 {
                     continue;
                 }
 
                 bound.Held[property.Property] = converted;
+                bound.Waiting.Remove(property.Property);
             }
 
             if (property.ElementType is null)
@@ -135,10 +136,81 @@ internal static class PageBinder
             TextsOf(property, property.Property.GetValue(page), bound.BuiltWith[property.Property])));
     }
 
-    private static List<BindablePropertyInfo> WrittenOf(Component page, BoundPage bound) =>
-        [.. PropertiesOf(page.GetType()).Where(property => property.IsQueryParam
-            && bound.Held.TryGetValue(property.Property, out var held)
-            && !Same(property, held, property.Property.GetValue(page)))];
+    // One written as the address says already — a blank typed after the last word — is put back to what the address holds.
+    private static List<BindablePropertyInfo> WrittenOf(Component page, BoundPage bound)
+    {
+        var written = new List<BindablePropertyInfo>();
+        foreach (var property in PropertiesOf(page.GetType()))
+        {
+            if (!property.IsQueryParam || !bound.Held.TryGetValue(property.Property, out var held))
+            {
+                continue;
+            }
+
+            var value = property.Property.GetValue(page);
+            if (Same(property, held, value) || bound.Waits(property, value))
+            {
+                continue;
+            }
+
+            var builtWith = bound.BuiltWith[property.Property];
+            if (TextsOf(property, value, builtWith).SequenceEqual(TextsOf(property, held, builtWith), StringComparer.Ordinal))
+            {
+                property.Property.SetValue(page, held);
+                continue;
+            }
+
+            written.Add(property);
+        }
+
+        return written;
+    }
+
+    /// <summary>Whether <paramref name="member" /> is a <c>[QueryParam]</c> of <paramref name="page" />, a page the router has bound to an address.</summary>
+    internal static bool IsQueryMember(Component page, string member) =>
+        _bound.TryGetValue(page, out var bound) && Named(bound, member) is not null;
+
+    /// <summary>Whether the control last drawn over <paramref name="member" /> stands in a form that does something with a submit.</summary>
+    internal static void StandsInForm(Component page, string member, bool stands)
+    {
+        if (!_bound.TryGetValue(page, out var bound) || Named(bound, member) is not { } property)
+        {
+            return;
+        }
+
+        if (stands)
+        {
+            bound.InForm.Add(property);
+        }
+        else
+        {
+            bound.InForm.Remove(property);
+        }
+    }
+
+    /// <summary>A field of such a form wrote <paramref name="member" />: the address waits for the submit, unless other code writes it.</summary>
+    internal static bool HoldsForSubmit(Component page, string member)
+    {
+        if (!_bound.TryGetValue(page, out var bound) || Named(bound, member) is not { } property || !bound.InForm.Contains(property))
+        {
+            return false;
+        }
+
+        bound.Waiting[property] = property.GetValue(page);
+        return true;
+    }
+
+    /// <summary>The form was submitted: <paramref name="member" />, which waited for it, moves the address.</summary>
+    internal static void LetsGo(Component page, string member)
+    {
+        if (_bound.TryGetValue(page, out var bound) && Named(bound, member) is { } property)
+        {
+            bound.Waiting.Remove(property);
+        }
+    }
+
+    private static PropertyInfo? Named(BoundPage bound, string member) =>
+        bound.Held.Keys.FirstOrDefault(held => string.Equals(held.Name, member, StringComparison.Ordinal));
 
     private static bool Same(BindablePropertyInfo property, object? one, object? other) =>
         property.ElementType is null ? Equals(one, other) : QueryList.SameElements(one, other);
@@ -566,6 +638,13 @@ internal static class PageBinder
 
         // What the address last put into each query property: one that holds something else was written by the page's code.
         public readonly Dictionary<PropertyInfo, object?> Held = [];
+
+        // The query properties whose control stands in a form with a submit, and what such a control wrote since the last one.
+        public readonly HashSet<PropertyInfo> InForm = [];
+        public readonly Dictionary<PropertyInfo, object?> Waiting = [];
+
+        public bool Waits(BindablePropertyInfo property, object? value) =>
+            Waiting.TryGetValue(property.Property, out var written) && Same(property, written, value);
 
         // The same for the properties a segment of their name may fill without the route table naming them, read at
         // the first bind, and the ones an address has filled so far.

@@ -425,6 +425,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
         // A form over an entry's request asks as each field is left what the entry would refuse (BindTiming.Under).
         ctx.CommitsOnLeave = ctx.Model is IUnsetMembers;
+        ctx.Submits = OnSubmit.HasValue || OnAnySubmit.HasValue;
         RegisterBuiltInValidators(ctx);
 
         // Whichever shape was given; null clears a prior registration so a re-render that drops the
@@ -487,6 +488,11 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             {
                 // On the handler's own context (contributing/code-analysis.md): OnSubmit never runs beside the page's repaints.
                 var isValid = await Validated(ctx);
+                if (isValid)
+                {
+                    ctx.LetGo();
+                }
+
                 await RunSubmitHandler(isValid, ctx, formData);
 
                 // Only here: a refused submit and a handler that threw both leave the form unsaved.

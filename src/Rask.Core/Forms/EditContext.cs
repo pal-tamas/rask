@@ -208,6 +208,23 @@ public sealed partial class EditContext : IDisposable
     // a form over an entry's request says so, so the domain's dry run answers as each field is left.
     internal bool CommitsOnLeave { get; set; }
 
+    /// <summary>Whether its form does something with a submit: what is typed in it is not done before that.</summary>
+    internal bool Submits { get; set; }
+
+    // The members of the page's address its fields wrote since the last submit.
+    private HashSet<FieldIdentifier>? _holding;
+
+    /// <summary>The submit passed every rule: the members of the address its form wrote move with it.</summary>
+    internal void LetGo()
+    {
+        foreach (var field in _holding ?? [])
+        {
+            Routing.PageBinder.LetsGo((Component)field.Model, field.FieldName);
+        }
+
+        _holding = null;
+    }
+
     // The key form-level messages are recorded under: the model itself, with no field name.
     private FieldIdentifier FormField => new(Model, string.Empty);
 
@@ -600,6 +617,11 @@ public sealed partial class EditContext : IDisposable
         Edits++;
         ForgetUnread(field);
         ClearFailuresNaming(field);
+        if (field.Model is Component page && Routing.PageBinder.HoldsForSubmit(page, field.FieldName))
+        {
+            (_holding ??= []).Add(field);
+        }
+
         FieldChanged?.Invoke(this, new FieldChangedEventArgs(field));
 
         // Re-render the binding's authoring component so its derived UI (including siblings outside the

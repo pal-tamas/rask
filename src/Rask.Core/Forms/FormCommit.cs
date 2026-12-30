@@ -1,4 +1,6 @@
 using Rask.Core.Globalization;
+using Rask.Core.Live;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Forms;
 
@@ -36,6 +38,10 @@ internal static class FormCommit
         // Every render, deliberately: re-registering the collapsed validator is also what clears a stale
         // rule when the consumer stops supplying one.
         control.RegisterValidator(accessor, context);
+        if (LiveRenderContext.CurrentSync is not null)
+        {
+            AddressMember.Drawn(accessor);
+        }
 
         return (accessor, context, Shown(control, accessor));
     }

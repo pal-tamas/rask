@@ -101,6 +101,78 @@ public sealed class AddressMemberTests
         Assert.Equal(address, Assert.Single(frames.Select(LiveFrames.HistoryUrl).OfType<string>()));
     }
 
+    // Bound to a member of the address, a control speaks as it is used, with no word of its own for it.
+    [Theory]
+    [InlineData("name", "input", "elm", "/shelves?name=elm")]
+    [InlineData("name", "input", "  elm ", "/shelves?name=elm")]
+    [InlineData("notes", "input", "wet", "/shelves?notes=wet")]
+    [InlineData("least", "input", "4", "/shelves?least=4")]
+    [InlineData("size", "change", "Large", "/shelves?size=large")]
+    [InlineData("open", "change", "false", "/shelves?open=false")]
+    public async Task A_control_over_a_member_moves_the_address_as_it_is_used(string id, string type, string value, string address)
+    {
+        await using var page = await Shown.At("/shelves");
+
+        var frames = await page.Send(id, type, value);
+
+        Assert.Equal([address], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
+    [Theory]
+    [InlineData("data-rask-bind-on=\"action\"", "waits")]
+    [InlineData("data-rask-bind-on=\"blur\"", "left")]
+    [InlineData("data-rask-bind-on=\"action\"", "draft")] // no member of the address
+    [InlineData("data-rask-bind-on=\"action\"", "in-form")]
+    [InlineData("data-rask-bind-on=\"action\"", "in-form-dry")]
+    [InlineData("data-rask-debounce=\"150\"", "in-look")] // a form that does nothing with a submit
+    [InlineData("data-rask-debounce=\"150\"", "name")]
+    public async Task A_control_that_says_when_and_one_in_a_form_with_a_submit_speak_then(string mark, string id)
+    {
+        await using var page = await Shown.At("/shelves");
+
+        var field = page.Tag(id);
+
+        Assert.Contains(mark, field, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task In_a_form_with_a_submit_every_member_moves_at_once_as_it_is_submitted()
+    {
+        await using var page = await Shown.At("/shelves?page=3");
+
+        await page.Send("in-form", "change", "elm");
+        var written = await page.Send("in-form-dry", "change", "true");
+        var submitted = await page.Send("form", "submit", "");
+
+        Assert.DoesNotContain(written, static f => LiveFrames.HistoryUrl(f) is not null);
+        Assert.Equal(["/shelves?page=3&wood=elm&dry=true"], submitted.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
+    // Another action between the typing and the submit: what was typed stands, and neither goes nor is lost.
+    [Fact]
+    public async Task What_a_form_wrote_stays_in_it_until_the_submit_whatever_else_moves()
+    {
+        await using var page = await Shown.At("/shelves?page=3");
+
+        await page.Send("in-form", "change", "elm");
+        var turned = await page.Click("turn");
+        var submitted = await page.Send("form", "submit", "");
+
+        Assert.Equal(["/shelves?page=4"], turned.Select(LiveFrames.HistoryUrl).OfType<string>());
+        Assert.Equal(["/shelves?page=4&wood=elm"], submitted.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
+    [Fact]
+    public async Task Code_that_writes_a_member_a_form_waits_with_moves_it()
+    {
+        await using var page = await Shown.At("/shelves?wood=oak");
+
+        await page.Send("in-form", "change", "elm");
+        var cleared = await page.Click("clear");
+
+        Assert.Equal(["/shelves"], cleared.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
     // A session of the app below, on one address.
     private sealed class Shown(RaskTestHost host, WebSocket ws, string html, string sessionId) : IAsyncDisposable
     {
@@ -122,6 +194,16 @@ public sealed class AddressMemberTests
         {
             var handler = Regex.Match(html, $"id=\"{button}\"[^>]*data-rask-on-click=\"([^\"]+)\"").Groups[1].Value;
             await ws.SendJsonAsync(new { id = handler, type = "click" });
+            return await ws.SettledAsync();
+        }
+
+        /// <summary>The tag with <paramref name="id" />, as the page first drew it.</summary>
+        public string Tag(string id) => Regex.Match(html, $"<[a-z]+ [^>]*id=\"{id}\"[^>]*>").Value;
+
+        public async Task<List<string>> Send(string id, string type, string value)
+        {
+            var handler = Regex.Match(Tag(id), $"data-rask-on-{type}=\"([^\"]+)\"").Groups[1].Value;
+            await ws.SendJsonAsync(new { id = handler, type, value });
             return await ws.SettledAsync();
         }
 
@@ -235,5 +317,49 @@ public sealed partial class CratesPage : Component
         Button.Id("other-filter").OnClick(() => OtherFilter = "ash")["other"],
         Button.Id("turn").OnClick(() => Page = 5)["turn"],
         P[(Crates.Data?.Length ?? 0) + (Others.Data?.Length ?? 0)]
+    ];
+}
+
+/// <summary>Controls over the page's own address, on their own and in forms with and without a submit.</summary>
+[Route("/shelves")]
+public sealed partial class ShelvesPage : Component
+{
+    [QueryParam] public string? Name { get; set; }
+
+    [QueryParam] public string? Notes { get; set; }
+
+    [QueryParam] public int? Least { get; set; }
+
+    [QueryParam] public BoxSize Size { get; set; }
+
+    [QueryParam] public bool Open { get; set; } = true;
+
+    [QueryParam] public int Page { get; set; } = 1;
+
+    [QueryParam] public string? Wood { get; set; }
+
+    [QueryParam] public bool Dry { get; set; }
+
+    public string Draft { get; set; } = "";
+
+    private Component Sizes(string id) => Select.Bind(() => Size).Id(id)[Option.Value("Small")["Small"], Option.Value("Large")["Large"]];
+
+    protected override Component? Render() =>
+    [
+        Input.Bind(() => Name).Id("name"),
+        Textarea.Bind(() => Notes).Id("notes"),
+        Input.Bind(() => Least).Id("least"),
+        Sizes("size"),
+        Input.Bind(() => Open).Id("open"),
+        Input.Bind(() => Name).Defer().Id("waits"),
+        Input.Bind(() => Name).Blur().Id("left"),
+        Input.Bind(() => Draft).Id("draft"),
+        Form.Model(this).Id("form").OnSubmit(static () => { })[
+            Input.Bind(() => Wood).Id("in-form"),
+            Input.Bind(() => Dry).Id("in-form-dry")
+        ],
+        Button.Id("turn").OnClick(() => Page++)["turn"],
+        Button.Id("clear").OnClick(() => Wood = null)["clear"],
+        Form.Model(this)[Input.Bind(() => Name).Id("in-look")]
     ];
 }

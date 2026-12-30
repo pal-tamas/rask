@@ -572,13 +572,13 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             Func<string, Task> write = isCheckbox
                 ? BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind)
                 : BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind);
-            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, _offered is { } offered ? OfferedGuard.One(write, offered) : write, bindCtx, fid);
+            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, _offered is { } offered ? OfferedGuard.One(write, offered) : write, bindCtx, acc);
             return;
         }
 
         if (isCheckbox)
         {
-            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, fid);
+            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, acc);
             return;
         }
 
@@ -606,7 +606,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         }
 
         WriteChosenBind(sb, ctx, !_timing.WaitsForAction,
-            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, fid);
+            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, acc);
     }
 
     // An amount reaches the parser in its spelling, read with the field's marks; text that is none is no change.

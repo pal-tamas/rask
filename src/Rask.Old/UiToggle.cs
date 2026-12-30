@@ -127,6 +127,8 @@ public sealed partial class UiToggle : Component, IDeferredBind
     // A page that listens to the change is answered now, with the member already written.
     bool? IDeferredBind.Live => OnChange.HasValue ? true : Live;
 
+    LambdaExpression? IDeferredBind.Bound => Bind;
+
     // Its own state is a field, which the render cache cannot see.
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
