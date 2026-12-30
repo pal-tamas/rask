@@ -44,7 +44,9 @@ public sealed partial class UiTabs : UiBlock
         var vertical = Orientation == Ui.TabsOrientation.Vertical;
         var scope = new TabsScope(Id ?? (_own ??= "ui-tabs-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), chosen, offered)
         {
-            Vertical = vertical, Says = Says(chosen), Field = Field(chosen, offered),
+            Vertical = vertical,
+            Says = Says(chosen),
+            Field = Field(chosen, offered),
         };
         return Box("tabs", UiLook.Tabs, ("orientation", vertical ? "vertical" : "horizontal"))[Context.Provide(scope)[Children ?? []]];
     }
