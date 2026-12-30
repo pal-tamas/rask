@@ -52,6 +52,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `X.DryRunDelete(id)` refuses no delete whose references are cleared by it (`ClearsOnDelete()`).
 - `rask dev --urls …` answers there, also in an app whose launch profile names another address.
 - The console's cache keys and files keep one order over their pages when many share a moment.
+- On SQL Server the reads warn of no decimal without a precision: where the entity is mapped it is still said.
 - A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. A page of an app that names no language in `Rask:Cultures` is written in English (en-US) whatever culture the app sets on the thread or the request.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
