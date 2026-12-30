@@ -33,7 +33,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
-- An open page is never left on the rows from before a save when another save comes at the same moment, or when the question its read asks throws.
+- An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
 - `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.
 - `Rask:Auth:LoginPath` is where an open page sends a reader to sign in as well, not only a first request; a WebAssembly app says it in `AddRaskAuthClient(o => o.LoginPath = "/signin")`. **BREAKING** `RouteAuthorizationGuard.ChallengePath` is gone.

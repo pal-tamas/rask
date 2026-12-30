@@ -32,6 +32,7 @@ public sealed class ReadBeforeDrawingTests
             await page.HasRead(save);
             answer.SetResult();
             await page.Until($"rows {save}.");
+            await page.IsQuiet();
         }
 
         await page.HasDrawn("rows 1.", "rows 2.", "rows 3.", "rows 4.", "rows 5.");
@@ -235,6 +236,7 @@ public sealed class ReadBeforeDrawingTests
         shelf.Save(1);
         first.SetException(new KeyNotFoundException());
         await page.Until("rows 0. failed.");
+        await page.IsQuiet();
         shelf.Save(2);
         await page.Until("rows 2.");
 
@@ -421,7 +423,10 @@ public sealed class ReadBeforeDrawingTests
 
         public Task HasRead(int times) => WaitFor.True(() => Shelf.Reads == ReadsBefore + times, $"the rows have been read {times} time(s)");
 
-        /// <summary>Once every draw asked for has been made.</summary>
+        /// <summary>
+        ///     Once every draw asked for has been made and is over: a frame is here before the draw that sent it has let go of the
+        ///     page, and a save made then is one made during a draw.
+        /// </summary>
         public async Task IsQuiet()
         {
             await WaitFor.True(() => !Shown.OwesItsRender, "every draw asked for is made");
