@@ -23,20 +23,21 @@ internal static class AppLanguage
 
     private static readonly AsyncLocal<string?> Flow = new();
 
-    /// <summary>The language the host started with, as a BCP&#160;47 tag; null before a host started.</summary>
+    /// <summary>The language of the first host started in the process, as a BCP&#160;47 tag; null before one.</summary>
     internal static string? Started { get; set; }
 
     /// <summary>
-    ///     The language the app named — a test's database's, else the started host's — or null where it named none: what a
-    ///     sentence made of the model's names is read in (<c>RaskStrings.InAppLanguage</c>).
+    ///     The language the app named — its host's, else a test's database's, else the started host's — or null where
+    ///     nothing named one: what a sentence made of the model's names is read in (<c>RaskStrings.InAppLanguage</c>).
     /// </summary>
-    internal static string? Named => Flow.Value ?? Started;
+    /// <param name="services">The services of the work in progress, or null outside any.</param>
+    internal static string? Named(IServiceProvider? services) =>
+        (services?.GetService(typeof(IAppLanguageSource)) as IAppLanguageSource)?.AppLanguage ?? Flow.Value ?? Started;
 
     /// <summary>The app's language, as a BCP&#160;47 tag.</summary>
     /// <param name="services">The app's services, or null where a context is configured without them.</param>
     internal static string Of(IServiceProvider? services) =>
-        (services?.GetService(typeof(IAppLanguageSource)) as IAppLanguageSource)?.AppLanguage
-        ?? Flow.Value ?? Started ?? Unconfigured;
+        Named(services) ?? Unconfigured;
 
     /// <summary>
     ///     Makes the language <paramref name="services" /> name the app's for the rest of this async flow, when they name

@@ -204,7 +204,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
 
     /// <summary>
     ///     Reads again when a <typeparamref name="TEvent" /> that <paramref name="when" /> picks is published:
-    ///     <c>.On&lt;SupplyImported&gt;(e =&gt; e.Supply == Id)</c>.
+    ///     <c>.On&lt;DeliveryImported&gt;(e =&gt; e.Delivery == Id)</c>.
     /// </summary>
     /// <typeparam name="TEvent">The event that changes what this query reads.</typeparam>
     /// <param name="when">Which of them do.</param>
