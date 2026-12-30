@@ -70,7 +70,8 @@ public sealed partial class UiButton : IFormControlElement
     /// <summary>The kit's own step: what the part around it needs of the press.</summary>
     internal UiButton Asking(params (string Name, string? Value)[] asks)
     {
-        Asks = [.. Asks ?? [], .. asks.Where(a => Asks?.Any(b => b.Name == a.Name) != true)];
+        // The part around it may ask again, of the same button, with another answer: the last one holds.
+        Asks = [.. (Asks ?? []).Where(b => !asks.Any(a => a.Name == b.Name)), .. asks];
         return this;
     }
 

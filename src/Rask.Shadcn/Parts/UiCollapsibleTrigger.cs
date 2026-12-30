@@ -13,6 +13,6 @@ public sealed partial class UiCollapsibleTrigger : Component
         }
 
         return button.Drawn("collapsible-trigger", null).Disabled(button.Disabled == true || scope.Disabled).OnClick(scope.Turn)
-            .Asking(("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId), (scope.Open ? "data-panel-open" : "data-panel-closed", ""));
+            .Asking(("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId));
     }
 }

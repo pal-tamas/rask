@@ -150,9 +150,9 @@ public sealed partial class PartsTests : ComponentTest
 
         Assert.Equal("1", bar.Attribute("aria-valuenow"));
         Assert.Equal("4", bar.Attribute("aria-valuemax"));
-        Assert.Equal(page.Find("[data-slot=progress-label]").Attribute("id"), bar.Attribute("aria-labelledby"));
+        Assert.Equal(page.Find("[data-slot=\"progress-label\"]").Attribute("id"), bar.Attribute("aria-labelledby"));
         Assert.Contains("width:25%", page.Html, StringComparison.Ordinal);
-        Assert.Contains("25", page.Find("[data-slot=progress-value]").TextContent, StringComparison.Ordinal);
+        Assert.Contains("25", page.Find("[data-slot=\"progress-value\"]").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

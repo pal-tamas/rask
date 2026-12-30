@@ -21,15 +21,11 @@ public sealed partial class UiDropdownMenuRadioItem : UiMenuChoice
 
     private protected override string Indicator => "dropdown-menu-radio-item-indicator";
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private protected override Func<Task> Chosen => () => _group?.Choose(Value ?? "") ?? Task.CompletedTask;
+
+    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
     {
         _group = MenuRadioScope.Here;
-        if (Disabled != true && !OnClick.HasValue)
-        {
-            OnClick = new Callback<PointerEvent>(_ => _group?.Choose(Value ?? "") ?? Task.CompletedTask);
-        }
-
-        return this;
+        base.Say(data, aria);
     }
 }

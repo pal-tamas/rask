@@ -25,16 +25,7 @@ public sealed partial class UiDropdownMenuCheckboxItem : UiMenuChoice
 
     private protected override string Indicator => "dropdown-menu-checkbox-item-indicator";
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        if (Disabled != true && !OnClick.HasValue)
-        {
-            OnClick = new Callback<PointerEvent>(_ => Turn());
-        }
-
-        return this;
-    }
+    private protected override Func<Task> Chosen => Turn;
 
     private async Task Turn()
     {
