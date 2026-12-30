@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Rask.Data.Tests.Quays;
 
 namespace Rask.Data.Tests;
@@ -77,7 +78,9 @@ public sealed class BelongsToManyPartTests : IDisposable
         var (red, green, blue) = (Of(depot, "red"), Of(depot, "green"), Of(depot, "blue"));
         var north = await DepotMast.Create(new() { Name = "north", Lamps = [red, green] }, Token);
 
+        List<DepotMastId> masts = [north.Id, DepotMastId.Create()];
         var both = await DepotLamp.Any(l => l.Id == red && l.Mast!.Id == north.Id);
+        var among = await DepotLamp.Any(l => l.Id == blue && masts.Contains(l.Mast!.Id)) || !await DepotLamp.Any(l => l.Id == red && masts.Contains(l.Mast!.Id));
         var ofOwner = await DepotLamp.Where(l => l.Mast!.Id == north.Id).Select(l => l.Id);
         List<DepotLampId> asked = [red, blue];
         var owners = (await DepotLamp.Where(l => asked.Contains(l.Id) && l.Mast != null).Select(l => new { l.Id, Mast = l.Mast!.Id })).ToDictionary(l => l.Id, l => l.Mast);
@@ -87,13 +90,28 @@ public sealed class BelongsToManyPartTests : IDisposable
         var name = Assert.Single(await DepotLamp.Where(l => l.Id == blue).Select(l => l.Mast!.Name));
         var loaded = await DepotLamp.Include(l => l.Mast).OrderBy(l => l.Name);
 
-        Assert.True(both);
+        Assert.Equal((true, false), (both, among));
         Assert.Equal(new[] { red, green }.ToHashSet(), ofOwner.ToHashSet());
         Assert.Equal((red, north.Id), (Assert.Single(owners).Key, owners[red]));
         Assert.Equal(("blue", "blue"), (Assert.Single(free), Assert.Single(others)));
         Assert.Null(maybe);
         Assert.Null(name);
         Assert.Equal([null, "north", "north"], loaded.Select(l => l.Mast?.Name));
+    }
+
+    // Reading the one mast of every lamp to compare it would go through them all.
+    [Fact]
+    public async Task The_parts_of_one_owner_are_found_from_the_owner()
+    {
+        var log = new List<string>();
+        await using var db = await TestDatabase.Start(
+            o => o.UseSqlite(_sqlite.ConnectionString).LogTo(log.Add, [RelationalEventId.CommandExecuted]), tenant: Here, cancellationToken: Token);
+        var mast = DepotMastId.Create();
+        log.Clear();
+
+        await DepotLamp.Where(l => l.Mast!.Id == mast).Select(l => l.Id);
+
+        Assert.DoesNotContain("LIMIT 1", Assert.Single(log), StringComparison.Ordinal);
     }
 
     private static DepotLampId Of(LampDepot depot, string lamp) => depot.Lamps.Single(l => l.Name == lamp).Id;

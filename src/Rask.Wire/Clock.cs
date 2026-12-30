@@ -54,7 +54,7 @@ namespace Rask;
 /// var atTheGate = Arrival.FromLocal(new DateTime(2030, 5, 2, 8, 30, 0), Clock.Zone);
 ///     ]]></code>
 /// </example>
-/// <page address="time" title="Time" group="Data" order="19" steps="none" members="Clock" search="Time in .NET: UTC moments, days, a test clock" />
+/// <page address="time" title="Time" group="Data" order="20" steps="none" members="Clock" search="Time in .NET: UTC moments, days, a test clock" />
 public static class Clock
 {
     /// <summary>

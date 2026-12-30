@@ -26,6 +26,10 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
         ((MethodCallExpression)((Expression<Func<IQueryable<object>, IQueryable<object>>>)(q => q.Include(""))).Body)
         .Method.GetGenericMethodDefinition();
 
+    private static readonly MethodInfo AnyOf =
+        ((MethodCallExpression)((Expression<Func<IEnumerable<object>, bool>>)(rows => rows.Any(_ => true))).Body)
+        .Method.GetGenericMethodDefinition();
+
     private HasOneQueryRewrite()
     {
     }
@@ -42,6 +46,34 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
         }
 
         return base.VisitMember(node);
+    }
+
+    // `l.Mast.Id == id` asks for a row that has it: `l.Masts.Any(m => m.Id == id)`, which a database finds from the mast — where reading
+    // the one mast of every lamp first, to compare it, goes through them all.
+    protected override Expression VisitBinary(BinaryExpression node) =>
+        node.NodeType is ExpressionType.Equal
+            ? Among(node.Left, node.Right, (one, value) => Expression.MakeBinary(node.NodeType, one, value, node.IsLiftedToNull, node.Method))
+              ?? Among(node.Right, node.Left, (one, value) => Expression.MakeBinary(node.NodeType, value, one, node.IsLiftedToNull, node.Method))
+              ?? base.VisitBinary(node)
+            : base.VisitBinary(node);
+
+    // Null for anything but a member of a HasOne beside a value that is never null, which a row that is not there never equals.
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Enumerable.Any closed over a read face, a class.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Enumerable.Any carries no trimming annotation on its element.")]
+    private MethodCallExpression? Among(Expression compared, Expression value, Func<Expression, Expression, Expression> same)
+    {
+        if (!value.Type.IsValueType || Nullable.GetUnderlyingType(value.Type) is not null ||
+            compared is not MemberExpression { Expression: MemberExpression { Expression: { } row, Member: PropertyInfo hasOne } } of ||
+            HasOnePaths.Find(row.Type, hasOne.Name) is not ({ Body: MethodCallExpression { Arguments: [MemberExpression rows] } } read, _))
+        {
+            return null;
+        }
+
+        var one = Expression.Parameter(hasOne.PropertyType, "one");
+        return Expression.Call(
+            AnyOf.MakeGenericMethod(one.Type),
+            new Rebind(read.Parameters[0], Visit(row)).Visit(rows),
+            Expression.Lambda(same(of.Update(one), Visit(value)), one));
     }
 
     // Include(p => p.Tank).ThenInclude(t => t.Owner): one include of the path "TankPistols.Tank.Owner".

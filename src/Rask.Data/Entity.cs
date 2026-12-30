@@ -50,7 +50,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="ids" title="Ids" group="Data" description="Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile." order="12" steps="none" search="Strongly typed ids in C#, generated for EF Core" />
+/// <page address="ids" title="Ids" group="Data" description="Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile." order="13" steps="none" search="Strongly typed ids in C#, generated for EF Core" />
 /// <typeparam name="TId">The key: a typed id, or a <see cref="Guid" />, an <see cref="int" />, a <see cref="string" />.</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
 public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled

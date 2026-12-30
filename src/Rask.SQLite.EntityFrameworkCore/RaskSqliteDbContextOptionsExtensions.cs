@@ -109,7 +109,7 @@ namespace Rask.SQLite;
 /// { "Rask": { "ConnectionStrings": { "App": "Data Source=/data/app.db" }, "Sqlite": { "StrictTables": true } } }
 ///     ]]></code>
 /// </example>
-/// <page address="sqlite" description="SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text." title="SQLite in production" group="Data" order="25" steps="none" search="SQLite in production: settings, locks, text order"  />
+/// <page address="sqlite" description="SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text." title="SQLite in production" group="Data" order="26" steps="none" search="SQLite in production: settings, locks, text order"  />
 public static class RaskSqliteDbContextOptionsExtensions
 {
     /// <summary>

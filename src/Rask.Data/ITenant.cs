@@ -76,5 +76,5 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="multi-tenancy" title="Multi-tenancy" group="Data" order="17" steps="none" search="Multi-tenancy in .NET: one database, rows per tenant" />
+/// <page address="multi-tenancy" title="Multi-tenancy" group="Data" order="18" steps="none" search="Multi-tenancy in .NET: one database, rows per tenant" />
 public interface ITenant;

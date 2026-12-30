@@ -71,7 +71,7 @@ namespace Rask.Data;
 /// app.MapRask<App>(pathBase: "/new");
 ///     ]]></code>
 /// </example>
-/// <page address="existing-database" title="An existing database" group="Data" order="23" steps="none" search="Add DDD aggregates to an existing EF Core database" description="Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates." />
+/// <page address="existing-database" title="An existing database" group="Data" order="24" steps="none" search="Add DDD aggregates to an existing EF Core database" description="Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates." />
 public static partial class RaskDataServiceCollectionExtensions
 {
     /// <summary>

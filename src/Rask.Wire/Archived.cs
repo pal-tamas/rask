@@ -51,7 +51,7 @@ namespace Rask;
 /// await Van.Restore(van.Id);
 ///     ]]></code>
 /// </example>
-/// <page address="archiving" title="Archiving" group="Data" order="14" steps="none" search="Soft delete in EF Core: archive a row and restore it" />
+/// <page address="archiving" title="Archiving" group="Data" order="15" steps="none" search="Soft delete in EF Core: archive a row and restore it" />
 #pragma warning disable CA1710 // named by what happened, as Stale is (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
 #pragma warning disable RCS1194 // a refusal is built from its sentence, never from a bare message
 public sealed class Archived : Conflict

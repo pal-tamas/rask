@@ -94,7 +94,7 @@ namespace Rask.Data;
 /// var spare = await Lamp.Where(l => l.Mast == null);
 ///     ]]></code>
 /// </example>
-/// <page address="many-references" title="References to many" group="Data" order="9" steps="none" members="BelongsToMany ReferencesBuilder" search="Many-to-many between DDD aggregates in EF Core, with no join class" description="An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each." />
+/// <page address="many-references" title="References to many" group="Data" order="9" steps="none" members="BelongsToMany ReferencesBuilder" search="Many-to-many between aggregates in EF Core" description="An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each." />
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
 [CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.BelongsToMany))]
