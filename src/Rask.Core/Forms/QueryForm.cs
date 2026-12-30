@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Rask.Core.Components;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
@@ -35,7 +36,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
 {
     private Query<T>? _query;
     private Func<T, Task>? _submit;
-    private Func<T, IEnumerable<Component?>> _body = static _ => [];
+    private Func<T, FormSubmit, IEnumerable<Component?>> _body = static (_, _) => [];
     private Func<T, Task>? _invalid;
     private FormLook _look = new();
     private Component? _loading;
@@ -65,6 +66,18 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <summary>The form's content over the working copy: <c>[r =&gt; [Input.Bind(() =&gt; r.Name), Button["Save"]]]</c>.</summary>
     /// <param name="body">The content, given the copy.</param>
     public QueryForm<T> this[Func<T, IEnumerable<Component?>> body]
+    {
+        get
+        {
+            ArgumentNullException.ThrowIfNull(body);
+            _body = (copy, _) => body(copy);
+            return this;
+        }
+    }
+
+    /// <summary>The content over the working copy and how its submit is going: <c>[(r, submit) =&gt; […, Button.Disabled(submit.Submitting)["Save"]]]</c>.</summary>
+    /// <param name="body">The content, given the copy and what the submit is doing.</param>
+    public QueryForm<T> this[Func<T, FormSubmit, IEnumerable<Component?>> body]
     {
         get
         {
@@ -287,7 +300,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         form = _look.Applied(form);
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.
-        return form[_ => changed ? [_changed(Reload), .. _body(copy)] : _body(copy)];
+        return form[(r, submit) => changed ? [_changed(Reload), .. _body(r, submit)] : _body(r, submit)];
     }
 
     // The copy the form edits: the reader's own until their save has been read again, the query asks for another record, or

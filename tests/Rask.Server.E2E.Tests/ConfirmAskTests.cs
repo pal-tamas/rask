@@ -195,7 +195,7 @@ public sealed partial class ConfirmAskPage : Component
         P.Id("required")[$"asked {_asked}, deleted {_deleted}"],
         Button.Id("require").OnClick(Delete)["delete"],
         P.Id("saved")[$"saved {_saved}"],
-        Form.Model(_crew).ConfirmLeave("Leave?").OnSubmit(Save)[f => [
+        Form.Model(_crew).ConfirmLeave("Leave?").OnSubmit(Save)[(_, f) => [
             Input.Bind(() => _crew.Name).Id("name"),
             Button.Id("save").Type(ButtonType.Submit).Disabled(f.Submitting)["save"]
         ]],

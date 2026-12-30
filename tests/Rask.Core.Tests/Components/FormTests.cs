@@ -87,7 +87,7 @@ public partial class FormTests
     public void Submit_state_children_are_built_as_not_submitting() =>
         Assert.Equal(
             "<form>idle</form>",
-            Form.Model(Empty)[f => [f.Submitting ? "busy" : "idle"]].ToHtml());
+            Form.Model(Empty)[(_, f) => [f.Submitting ? "busy" : "idle"]].ToHtml());
 
     // The old syntax is the point of the overload, not a side effect of it: a fixed list still binds to
     // the typed indexer, and a bare string still reaches the loose one as ONE text child rather than one
@@ -127,7 +127,7 @@ public partial class FormTests
         var seen = new List<bool>();
 
         var view = new StubComponent(() => Form.Model(p)
-            .OnSubmit(async _ => await release.Task)[f =>
+            .OnSubmit(async _ => await release.Task)[(_, f) =>
         {
             seen.Add(f.Submitting);
             return [];
@@ -157,7 +157,7 @@ public partial class FormTests
         var seen = new List<bool>();
 
         var view = new StubComponent(() => Form.Model(p)
-            .OnSubmit(_ => throw new InvalidOperationException("boom"))[f =>
+            .OnSubmit(_ => throw new InvalidOperationException("boom"))[(_, f) =>
         {
             seen.Add(f.Submitting);
             return [];
@@ -184,7 +184,7 @@ public partial class FormTests
         var seen = new List<Exception?>();
 
         var view = new StubComponent(() => Form.Model(p)
-            .OnSubmit(_ => throw new InvalidOperationException("boom"))[f =>
+            .OnSubmit(_ => throw new InvalidOperationException("boom"))[(_, f) =>
         {
             seen.Add(f.Error);
             return [];
@@ -211,7 +211,7 @@ public partial class FormTests
         var seen = new List<Exception?>();
 
         var view = new StubComponent(() => Form.Model(p)
-            .OnSubmit(_ => fail ? throw new InvalidOperationException("boom") : Task.CompletedTask)[f =>
+            .OnSubmit(_ => fail ? throw new InvalidOperationException("boom") : Task.CompletedTask)[(_, f) =>
         {
             seen.Add(f.Error);
             return [];

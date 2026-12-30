@@ -49,7 +49,7 @@ internal sealed partial class RefusingApp : Component
     protected override Component? Render() =>
     [
         P[$"saves={_saves}"],
-        Form.Model(_place).OnSubmit(Save)[f =>
+        Form.Model(_place).OnSubmit(Save)[(_, f) =>
         [
             Input.Bind(() => _place.Name),
             Validation.Message.Template(messages => P.Class("said")[messages[0]]).For(() => _place.Name),
