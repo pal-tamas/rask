@@ -124,6 +124,20 @@
       background-repeat: repeat-y;
     }
 
+    /* The words over a calendar's list of months or years: shadcn's caption label of a dropdown, whose arrow is part of it. */
+    .ui-calendar-list-label {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      height: 100%;
+      padding-inline: 0.5rem 0.25rem;
+    }
+    .ui-calendar-list-label > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

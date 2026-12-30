@@ -25,9 +25,14 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
     // As the member holds it: a day, or the moment of it.
     private static T Held(DateOnly day, TimeOnly time) => (T)(HasTime ? (object)day.ToDateTime(time) : day);
 
-    private async Task Pick(DateOnly day)
+    private async Task Pick(DateOnly? day)
     {
         _open = false;
+        if (day is null && !Answers.MayBeNone(typeof(T), Bind))
+        {
+            return; // the chosen day pressed again, where no day is no answer
+        }
+
         await Set(day, Parts(Current()).Time);
     }
 
@@ -40,7 +45,7 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
         Component picker = Ui.Popover[
             Ui.PopoverTrigger[trigger],
             Ui.PopoverContent.Align(Ui.Align.Start).Class("ui-date-picker-content").AriaLabel(words).Held(_open, shown => { _open = shown; return Task.CompletedTask; })[
-                Ui.Calendar.Selected(day).OnSelect(Pick)
+                Ui.Calendar.Value(day).OnChange(Pick)
             ]
         ];
         return HasTime

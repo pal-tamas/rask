@@ -41,7 +41,7 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
     {
         ControlId = Bind is null && Id is null ? "ui-pick-" + _instance.ToString(CultureInfo.InvariantCulture) : ControlId,
         Items = items,
-        Current = Current,
+        Current = Chosen,
         Commit = Write,
         Many = Several,
         Locked = IsLocked,
@@ -50,7 +50,7 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
         Look = Class,
     };
 
-    private IReadOnlyList<object?> Current()
+    private IReadOnlyList<object?> Chosen()
     {
         var (_, context, current) = FormCommit.Resolve(this);
         _form = context ?? _form;
