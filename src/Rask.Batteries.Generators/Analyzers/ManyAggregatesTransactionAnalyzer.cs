@@ -130,7 +130,7 @@ public sealed class ManyAggregatesTransactionAnalyzer : DiagnosticAnalyzer
     }
 
     // The aggregate a generated write belongs to, or null for any other call: a write of an extension block over it
-    // (`Tank.Create(…)`, `tank.Save()`), or an entry the operation generator writes into the aggregate's own class.
+    // (`Yard.Create(…)`, `yard.Save()`), or an entry the operation generator writes into the aggregate's own class.
     private static ITypeSymbol? WrittenBy(IMethodSymbol method)
     {
         var extension = method.ContainingType.IsExtension;

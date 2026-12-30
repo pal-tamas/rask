@@ -321,17 +321,17 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
 
         await StepAsync("a table bound to the rows' members names, writes, aligns and drops its columns", async () =>
         {
-            var table = Page.Locator("#ui-tanks");
+            var table = Page.Locator("#ui-yards");
             await table.ScrollIntoViewIfNeededAsync();
 
             // The headings are the members' [Display] names; the [ScaffoldColumn(false)] code has no column.
-            await Expect(table.Locator("thead th")).ToHaveTextAsync(["Tank", "Fuel", "Size (L)", "In stock (L)", "Inspected", "Shared"]);
+            await Expect(table.Locator("thead th")).ToHaveTextAsync(["Yard", "Package", "Size (L)", "In stock (L)", "Inspected", "Shared"]);
             var first = table.Locator("tbody tr").First.Locator("td");
             await Expect(first).ToHaveCountAsync(6);
             // Written for the reader: the enum's label, the number grouped in the reader's culture, "not yet" for no day, Yes or No.
             var second = table.Locator("tbody tr").Nth(1).Locator("td");
-            await Expect(first.Nth(1)).ToHaveTextAsync("Diesel");
-            await Expect(second.Nth(1)).ToHaveTextAsync("Petrol (95)");
+            await Expect(first.Nth(1)).ToHaveTextAsync("Box");
+            await Expect(second.Nth(1)).ToHaveTextAsync("Tube (large)");
             await Expect(first.Nth(2)).ToHaveTextAsync(new Regex(@"^12\D000$"));
             await Expect(second.Nth(3)).ToHaveTextAsync(new Regex(@"^1\D200\D0$"));
             await Expect(second.Nth(4)).ToHaveTextAsync("not yet");
@@ -378,7 +378,7 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
 
         await StepAsync("a folded-out row is one cell across every column", async () =>
         {
-            var table = Page.Locator("#utf-pumps");
+            var table = Page.Locator("#utf-aisles");
             var rows = table.Locator("tbody tr");
             await table.ScrollIntoViewIfNeededAsync();
             await Expect(rows).ToHaveCountAsync(3);
@@ -387,7 +387,7 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
             await rows.Nth(2).GetByRole(AriaRole.Button).ClickAsync();
 
             await Expect(rows).ToHaveCountAsync(4, new() { Timeout = 10_000 });
-            await Expect(rows.Nth(3).Locator("td[colspan='3']")).ToContainTextAsync("Pistol 3");
+            await Expect(rows.Nth(3).Locator("td[colspan='3']")).ToContainTextAsync("Shelf 3");
             var spans = await rows.Nth(3).Locator("td").EvaluateAsync<double[]>("td => [td.getBoundingClientRect().width, td.closest('table').getBoundingClientRect().width]");
             Assert.Equal(spans[1], spans[0], 0.5);
         });

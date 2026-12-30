@@ -248,10 +248,10 @@ public class ModelInputGeneratorTests
             namespace Club;
             public sealed class Shooter : Aggregate<int>, IBelongsTo<IntTenant>
             {
-                private readonly List<Pistol> _pistols = [];
-                public IReadOnlyList<Pistol> Pistols => _pistols;
+                private readonly List<Shelf> _shelves = [];
+                public IReadOnlyList<Shelf> Shelves => _shelves;
             }
-            public sealed class Pistol : Entity<int>
+            public sealed class Shelf : Entity<int>
             {
                 public string Serial { get; private set; } = "";
             }
@@ -259,11 +259,11 @@ public class ModelInputGeneratorTests
             """,
             options: null);
 
-        var pistol = run.GeneratedSource("PistolRead");
+        var shelf = run.GeneratedSource("ShelfRead");
 
-        Assert.Contains("global::Rask.IChoiceSource<int> Choices(", pistol, StringComparison.Ordinal);
-        Assert.Contains("Choice(int? id,", pistol, StringComparison.Ordinal);
-        Assert.Contains("ChoicePage(", pistol, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.IChoiceSource<int> Choices(", shelf, StringComparison.Ordinal);
+        Assert.Contains("Choice(int? id,", shelf, StringComparison.Ordinal);
+        Assert.Contains("ChoicePage(", shelf, StringComparison.Ordinal);
     }
 
     [Fact]

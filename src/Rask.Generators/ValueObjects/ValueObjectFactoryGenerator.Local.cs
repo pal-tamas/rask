@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators;
 
-// `FromLocal(local, zone)` for a value object declared from Moment — `FuelingMoment(DateTime Value) : Moment(Value)`: a
-// wall-clock time of a zone (a pump that reports its own local time, without an offset) made into the instant it names,
+// `FromLocal(local, zone)` for a value object declared from Moment — `ParcelMoment(DateTime Value) : Moment(Value)`: a
+// wall-clock time of a zone (a printer that reports its own local time, without an offset) made into the instant it names,
 // by the one rule a Moment follows (GeneratedValueRules.MomentFromLocal), then made through Create, so its rules are asked
 // as they are for any other value. One the record declares itself is left alone, and so is one over a nullable member.
 public sealed partial class ValueObjectFactoryGenerator

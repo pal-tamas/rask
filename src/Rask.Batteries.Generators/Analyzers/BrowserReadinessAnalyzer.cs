@@ -142,17 +142,17 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     ///     public Task Charge(int order, string note) => Task.CompletedTask;
     /// }
     ///
-    /// public interface IRefundRows
+    /// public interface IShippingRows
     /// {
     ///     int Count { get; }
     /// }
     ///
-    /// public sealed partial class Refunds(Payments payments) : Component
+    /// public sealed partial class Shippings(Payments payments) : Component
     /// {
-    ///     public Func<Task> Row(IRefundRows rows, int order) =>
+    ///     public Func<Task> Row(IShippingRows rows, int order) =>
     ///         async () => await payments.Charge(order, rows.Count.ToString());   // RASK334
     ///
-    ///     protected override Component? Render() => P["Refunds"];
+    ///     protected override Component? Render() => P["Shippings"];
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
@@ -161,12 +161,12 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     ///     public Task Charge(int order, string note) => Task.CompletedTask;
     /// }
     ///
-    /// public sealed partial class Refunds(Payments payments) : Component
+    /// public sealed partial class Shippings(Payments payments) : Component
     /// {
     ///     public Func<Task> Row(int count, int order) =>
     ///         async () => await payments.Charge(order, count.ToString());
     ///
-    ///     protected override Component? Render() => P["Refunds"];
+    ///     protected override Component? Render() => P["Shippings"];
     /// }
     ///     ]]></code>
     /// </example>
@@ -194,7 +194,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
-    /// public enum Question { Refund, Cancel }
+    /// public enum Question { Shipping, Cancel }
     ///
     /// public sealed class Payments(System.Net.Sockets.TcpClient client)
     /// {

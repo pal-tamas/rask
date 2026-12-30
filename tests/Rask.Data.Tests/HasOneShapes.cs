@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests.Shapes.OneRow;
 
-/// <summary>A filling station's pump island (here: lagoon): it holds its faucets.</summary>
+/// <summary>A filling station's stand island (here: lagoon): it holds its faucets.</summary>
 public sealed class Lagoon : Aggregate<Guid>
 {
     private Lagoon() { } // EF materialization

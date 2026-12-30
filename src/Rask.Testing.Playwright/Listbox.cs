@@ -12,7 +12,7 @@ namespace Rask.Testing;
 ///     <para>
 ///         The label is matched exactly; a select whose label says more (a "Required" badge) or that has none (a select in a
 ///         form's table row) is found by its bound member instead — <c>.Bind(() =&gt; m.CompanyId)</c> is <c>CompanyId</c>,
-///         <c>.Bind(() =&gt; m.Opening.Tank)</c> is <c>Opening.Tank</c>.
+///         <c>.Bind(() =&gt; m.Opening.Yard)</c> is <c>Opening.Yard</c>.
 ///     </para>
 ///     The choice is made when the button says it: a render arriving from the host meanwhile can redraw the list under the
 ///     click, so the choice is made again, up to three times. An option the list does not show yet — a long list sends its
@@ -46,7 +46,7 @@ public static class Listbox
     public static Task Choose(ILocator scope, string field, string option) =>
         Choosing(scope, field, option, options => options.Filter(new() { HasText = option }));
 
-    /// <summary>Chooses the option saying exactly <paramref name="option" />, spaces round it aside: "Diesel" and never "Diesel premium".</summary>
+    /// <summary>Chooses the option saying exactly <paramref name="option" />, spaces round it aside: "Box" and never "Box premium".</summary>
     /// <param name="scope">Where the select is.</param>
     /// <param name="field">The select's label, exactly, or the member it is bound to.</param>
     /// <param name="option">What the option says.</param>
@@ -107,7 +107,7 @@ public static class Listbox
             return labelled.Last;
         }
 
-        // f-opening- would also take f-opening-tank: only a repeat's number may follow the member's own id
+        // f-opening- would also take f-opening-yard: only a repeat's number may follow the member's own id
         var ids = await bound.EvaluateAllAsync<string[]>(
             "(found, id) => found.map(e => e.id).filter(each => each === id || /^-[0-9]+$/.test(each.slice(id.length)))", id).ConfigureAwait(false);
         return ids.Length > 0

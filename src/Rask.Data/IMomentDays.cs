@@ -4,7 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     How a provider writes the day a UTC moment falls on, on the app's wall calendar: what a query's
-///     <c>f.Moment.Day</c> reads — <c>GroupBy(f =&gt; f.FueledAt.Day)</c> — over a column of moments kept as UTC.
+///     <c>f.Moment.Day</c> reads — <c>GroupBy(f =&gt; f.PackedAt.Day)</c> — over a column of moments kept as UTC.
 ///     Registered by each Rask provider; <see cref="MomentDayTranslator" /> asks it.
 /// </summary>
 internal interface IMomentDays

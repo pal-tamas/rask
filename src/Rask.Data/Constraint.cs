@@ -26,15 +26,15 @@ public sealed class Constraint
     public string Joined => string.Join('_', Columns);
 
     /// <summary>
-    ///     What EF Core names it — <c>IX_fuelings_pistol_id</c> — or, for a check constraint, the name the model gave it
+    ///     What EF Core names it — <c>IX_parcels_shelf_id</c> — or, for a check constraint, the name the model gave it
     ///     (<c>EndsAfterStart</c>).
     /// </summary>
     public string? AsDeclared { get; }
 
     /// <summary>
     ///     Rask's own name for it — its kind's prefix, the table and the columns — what a model names it with no
-    ///     <c>ConstraintNames</c>: <c>pk_fuelings</c>, <c>fk_fuelings_pistol_id</c>, <c>uq_users_tenant_key_email</c>,
-    ///     <c>ix_fuelings_pistol_id</c>, <c>ck_bookings_ends_after_start</c>, <c>df_jobs_awaited</c>.
+    ///     <c>ConstraintNames</c>: <c>pk_parcels</c>, <c>fk_parcels_shelf_id</c>, <c>uq_users_tenant_key_email</c>,
+    ///     <c>ix_parcels_shelf_id</c>, <c>ck_bookings_ends_after_start</c>, <c>df_jobs_awaited</c>.
     /// </summary>
     /// <remarks>Cut to 63 bytes, PostgreSQL's limit, on every database: a longer one ends in a hash of the whole name.</remarks>
     public string Prefixed => Kind switch

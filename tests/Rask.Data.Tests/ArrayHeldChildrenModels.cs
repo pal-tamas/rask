@@ -3,57 +3,57 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Arrays;
 
 /// <summary>A note of numbered tenants whose rows are an auto-property set to an empty collection expression.</summary>
-public sealed class Tanker : Aggregate<int>, IBelongsTo<NumberShop>
+public sealed class Flatbed : Aggregate<int>, IBelongsTo<NumberShop>
 {
     public string Number { get; private set; } = "";
 
-    public IReadOnlyList<TankerFill> Fuellings { get; private set; } = [];
+    public IReadOnlyList<FlatbedFill> Packings { get; private set; } = [];
 
-    public static Tanker Issue(string number, params (int PumpNo, decimal Quantity, int[] Readings)[] rows)
+    public static Flatbed Issue(string number, params (int StandNo, decimal Quantity, int[] Readings)[] rows)
     {
-        var tanker = new Tanker { Number = number };
-        tanker.Fill(rows);
-        return tanker;
+        var flatbed = new Flatbed { Number = number };
+        flatbed.Fill(rows);
+        return flatbed;
     }
 
-    public void Fill(IEnumerable<(int PumpNo, decimal Quantity, int[] Readings)> rows)
+    public void Fill(IEnumerable<(int StandNo, decimal Quantity, int[] Readings)> rows)
     {
-        foreach (var held in Fuellings.ToList())
+        foreach (var held in Packings.ToList())
         {
-            Unload(held.PumpNo);
+            Unload(held.StandNo);
         }
 
-        foreach (var (pumpNo, quantity, readings) in rows)
+        foreach (var (standNo, quantity, readings) in rows)
         {
-            Load(pumpNo, quantity, readings);
+            Load(standNo, quantity, readings);
         }
     }
 
-    public void Load(int pumpNo, decimal quantity, int[] readings) =>
-        Fuellings = [.. Fuellings, TankerFill.For(pumpNo, quantity, readings)];
+    public void Load(int standNo, decimal quantity, int[] readings) =>
+        Packings = [.. Packings, FlatbedFill.For(standNo, quantity, readings)];
 
-    public void Unload(int pumpNo) => Fuellings = [.. Fuellings.Where(f => f.PumpNo != pumpNo)];
+    public void Unload(int standNo) => Packings = [.. Packings.Where(f => f.StandNo != standNo)];
 }
 
-/// <summary>A row keyed by its note and a pump, holding grandchildren declared as an empty array.</summary>
-public sealed partial class TankerFill : Entity<(Tanker, int PumpNo)>
+/// <summary>A row keyed by its note and a stand, holding grandchildren declared as an empty array.</summary>
+public sealed partial class FlatbedFill : Entity<(Flatbed, int StandNo)>
 {
-    public int PumpNo { get; private set; }
+    public int StandNo { get; private set; }
 
     public decimal Quantity { get; private set; }
 
     public IReadOnlyCollection<FillReading> Readings { get; private set; } = Array.Empty<FillReading>();
 
-    internal static TankerFill For(int pumpNo, decimal quantity, int[] readings) => new()
+    internal static FlatbedFill For(int standNo, decimal quantity, int[] readings) => new()
     {
-        PumpNo = pumpNo,
+        StandNo = standNo,
         Quantity = quantity,
         Readings = [.. readings.Select(FillReading.For)],
     };
 }
 
-/// <summary>A grandchild keyed under the fuelling that holds it.</summary>
-public sealed partial class FillReading : Entity<(TankerFill, int Litres)>
+/// <summary>A grandchild keyed under the packing that holds it.</summary>
+public sealed partial class FillReading : Entity<(FlatbedFill, int Litres)>
 {
     public int Litres { get; private set; }
 
@@ -108,12 +108,12 @@ public sealed class SquadPost : Entity<Guid>
     public string Shift { get; private set; } = "";
 }
 
-/// <summary>A context of the app's own, wired by hand: it maps the tankers and asks for Rask's conventions.</summary>
-public sealed class HandWiredTankerContext(DbContextOptions<HandWiredTankerContext> options) : DbContext(options), ITenantScoped
+/// <summary>A context of the app's own, wired by hand: it maps the flatbeds and asks for Rask's conventions.</summary>
+public sealed class HandWiredFlatbedContext(DbContextOptions<HandWiredFlatbedContext> options) : DbContext(options), ITenantScoped
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Tanker>();
+        modelBuilder.Entity<Flatbed>();
         modelBuilder.ApplyRaskConventions(this);
     }
 }

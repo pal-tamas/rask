@@ -46,7 +46,7 @@ public static class GeneratedValueRules
 
     /// <summary>
     ///     Registers a value object of one value, so a form's model may hold it as it is —
-    ///     <c>public TankCapacity? Size { get; set; }</c> — and a control bound to it shows and is typed into the value it
+    ///     <c>public YardCapacity? Size { get; set; }</c> — and a control bound to it shows and is typed into the value it
     ///     holds, makes it through its <c>TryCreate</c>, and is told its field. Called by the generated module initializer
     ///     of the assembly that declares it.
     /// </summary>

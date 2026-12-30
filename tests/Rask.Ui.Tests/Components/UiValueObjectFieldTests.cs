@@ -5,15 +5,15 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A tank's capacity in litres: a value object of one whole number, as a domain declares it.</summary>
+/// <summary>A yard's capacity in litres: a value object of one whole number, as a domain declares it.</summary>
 /// <param name="Value">The litres.</param>
-public sealed partial record TankCapacity(int Value) : Integer(Value, Min: 100, Max: 50000);
+public sealed partial record YardCapacity(int Value) : Integer(Value, Min: 100, Max: 50000);
 
-/// <summary>A tank's name: a value object of text.</summary>
+/// <summary>A yard's name: a value object of text.</summary>
 /// <param name="Value">The name.</param>
-public sealed partial record TankName(string Value) : Text(Value, MaxLength: 20);
+public sealed partial record YardName(string Value) : Text(Value, MaxLength: 20);
 
-/// <summary>The day a tank was filled: a value object of a day, none after today.</summary>
+/// <summary>The day a yard was filled: a value object of a day, none after today.</summary>
 /// <param name="Value">The day.</param>
 public sealed partial record FilledOn(DateOnly Value) : Day(Value, NotAfterToday: true);
 
@@ -24,26 +24,26 @@ public sealed partial record FilledOn(DateOnly Value) : Day(Value, NotAfterToday
 /// </summary>
 public sealed partial class UiValueObjectFieldTests
 {
-    private sealed class TankForm
+    private sealed class YardForm
     {
-        public TankCapacity? Size { get; set; }
+        public YardCapacity? Size { get; set; }
 
-        public TankName Name { get; set; } = TankName.Create("Main");
+        public YardName Name { get; set; } = YardName.Create("Main");
 
         public FilledOn? Filled { get; set; }
     }
 
-    private sealed class NewTankForm
+    private sealed class NewYardForm
     {
-        public TankName Name { get; set; }
+        public YardName Name { get; set; }
 
-        public TankCapacity Size { get; set; }
+        public YardCapacity Size { get; set; }
     }
 
     [Fact]
     public void A_bound_value_object_shows_its_value_with_the_shape_its_rules_declare()
     {
-        var m = new TankForm { Size = TankCapacity.Create(2000) };
+        var m = new YardForm { Size = YardCapacity.Create(2000) };
 
         var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size"), Ui.Input.Bind(() => m.Name).Label("Name")]);
 
@@ -59,31 +59,31 @@ public sealed partial class UiValueObjectFieldTests
     [Fact]
     public async Task A_value_its_rules_refuse_is_said_under_the_field_and_not_written()
     {
-        var m = new TankForm { Size = TankCapacity.Create(2000) };
+        var m = new YardForm { Size = YardCapacity.Create(2000) };
         var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("50").Into("Size");
 
         page.Shows("Enter 100 or more.");
-        Assert.Equal(TankCapacity.Create(2000), m.Size);
+        Assert.Equal(YardCapacity.Create(2000), m.Size);
     }
 
     [Fact]
     public async Task A_value_its_rules_accept_is_written_as_the_value_object()
     {
-        var m = new TankForm();
+        var m = new YardForm();
         var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("3000").Into("Size");
 
-        Assert.Equal(TankCapacity.Create(3000), m.Size);
+        Assert.Equal(YardCapacity.Create(3000), m.Size);
         page.DoesNotShow("Enter 100 or more.");
     }
 
     [Fact]
     public async Task An_emptied_value_object_that_may_be_absent_is_null()
     {
-        var m = new TankForm { Size = TankCapacity.Create(2000) };
+        var m = new YardForm { Size = YardCapacity.Create(2000) };
         var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Size).Label("Size").Blur()]);
 
         await page.Type("").Into("Size");
@@ -94,7 +94,7 @@ public sealed partial class UiValueObjectFieldTests
     [Fact]
     public async Task An_emptied_value_object_that_must_be_given_is_required_and_kept()
     {
-        var m = new TankForm();
+        var m = new YardForm();
         var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Blur()]);
 
         var required = page.Find("input[name=\"Name\"]").Attribute("aria-required");
@@ -102,13 +102,13 @@ public sealed partial class UiValueObjectFieldTests
 
         Assert.Equal("true", required);
         page.Shows("This field is required.");
-        Assert.Equal(TankName.Create("Main"), m.Name);
+        Assert.Equal(YardName.Create("Main"), m.Name);
     }
 
     [Fact]
     public void A_bound_field_over_a_value_object_draws_the_control_of_its_kind()
     {
-        var m = new TankForm();
+        var m = new YardForm();
 
         var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Size)]);
 
@@ -121,7 +121,7 @@ public sealed partial class UiValueObjectFieldTests
     [Fact]
     public void A_bound_field_over_a_day_held_as_a_value_object_is_a_date_input()
     {
-        var m = new TankForm { Filled = FilledOn.Create(new DateOnly(2026, 3, 1)) };
+        var m = new YardForm { Filled = FilledOn.Create(new DateOnly(2026, 3, 1)) };
 
         var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Filled)]);
 
@@ -133,7 +133,7 @@ public sealed partial class UiValueObjectFieldTests
     [Fact]
     public async Task A_submit_says_what_a_value_object_never_given_and_a_required_one_lack()
     {
-        var m = new NewTankForm();
+        var m = new NewYardForm();
         var saved = false;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
             Ui.Field.Bind(() => m.Name),

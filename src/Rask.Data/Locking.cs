@@ -5,7 +5,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     A <c>Db.Lock</c> still being worded: <c>await Db.Lock("pump:7").For(30.Seconds)</c>. Nothing is taken until it is
+///     A <c>Db.Lock</c> still being worded: <c>await Db.Lock("printer:7").For(30.Seconds)</c>. Nothing is taken until it is
 ///     awaited.
 /// </summary>
 /// <remarks>

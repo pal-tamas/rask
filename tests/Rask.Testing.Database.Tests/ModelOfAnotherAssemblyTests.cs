@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -13,13 +13,13 @@ public sealed class ModelOfAnotherAssemblyTests
     [Fact]
     public async Task A_database_started_over_a_context_whose_assembly_nothing_touched_has_the_tables_of_that_assembly()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(
+        await using var database = await TestDatabase.Start<StandsContext>(
             cancellationToken: TestContext.Current.CancellationToken);
 
         var tables = await database.Context.Database
             .SqlQueryRaw<string>("SELECT name AS Value FROM sqlite_master WHERE type = 'table'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains("pumps", tables);
+        Assert.Contains("stands", tables);
     }
 }

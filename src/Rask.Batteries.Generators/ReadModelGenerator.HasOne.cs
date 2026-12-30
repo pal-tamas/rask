@@ -224,7 +224,7 @@ public sealed partial class ReadModelGenerator
         (reverses.TryGetValue(owner.FullyQualifiedName, out var pointing) &&
          pointing.Exists(r => string.Equals(r.Name, name, StringComparison.Ordinal)));
 
-    // `public TankRead? Tank => …`: a getter over the navigations it is read through, which EF Core maps nothing for.
+    // `public YardRead? Yard => …`: a getter over the navigations it is read through, which EF Core maps nothing for.
     private static void AppendHasOne(StringBuilder s, List<HasOneNavigation>? navigations)
     {
         foreach (var hasOne in navigations ?? [])

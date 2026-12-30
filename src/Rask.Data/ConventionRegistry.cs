@@ -152,15 +152,15 @@ public static class ConventionRegistry
 
     /// <summary>
     ///     Records a computed <see cref="BelongsTo{TTarget}" /> — an expression-bodied getter,
-    ///     <c>Pistol =&gt; ModifiedPistol ?? OriginalPistol</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
+    ///     <c>Shelf =&gt; ModifiedShelf ?? OriginalShelf</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
     ///     mapped as the stored computed column <c>{property}Id</c> of <typeparamref name="TKey" />, which the database computes
     ///     as <paramref name="value" /> says. Called by generated code.
     /// </summary>
     /// <typeparam name="TEntity">The entity declaring the getter.</typeparam>
     /// <typeparam name="TTarget">The aggregate, or the child of one, referred to.</typeparam>
     /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the getter is.</typeparam>
-    /// <param name="property">The getter's name — <c>Pistol</c>.</param>
-    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Pistol&gt;?</c>.</param>
+    /// <param name="property">The getter's name — <c>Shelf</c>.</param>
+    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Shelf&gt;?</c>.</param>
     /// <param name="read">Reads the getter.</param>
     /// <param name="value">The getter's body, as an expression of the row.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -182,7 +182,7 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records the column default a property's initializer gives — <c>= TankCapacity.Create(10000)</c>, <c>= 12</c> —
+    ///     Records the column default a property's initializer gives — <c>= YardCapacity.Create(10000)</c>, <c>= 12</c> —
     ///     made when the model is built. Called by generated code.
     /// </summary>
     /// <param name="entity">The entity type.</param>

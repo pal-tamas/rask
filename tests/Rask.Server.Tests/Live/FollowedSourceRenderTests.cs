@@ -26,7 +26,7 @@ public sealed class FollowedSourceRenderTests
     [InlineData(5)]
     public async Task A_burst_at_every_point_of_a_dispatch_leaves_the_last_value_on_the_page_without_another_event(int lastWalk)
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board);
         board.InHandler = () => board.Burst(1);
         board.Arm(walk =>
@@ -46,7 +46,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_read_that_comes_back_inside_the_dispatchs_last_render_is_on_the_page_without_another_event()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board);
         board.Hold();
         board.Arm(walk =>
@@ -70,7 +70,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_burst_inside_a_render_is_one_more_render_however_many_threads_raised_it()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board);
         board.Arm(walk =>
         {
@@ -93,7 +93,7 @@ public sealed class FollowedSourceRenderTests
     public async Task A_burst_that_lands_while_an_idle_session_renders_is_one_more_render_however_many_threads_raised_it()
     {
         const int Threads = 16;
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board);
         using var theRestHaveRaised = new ManualResetEventSlim();
         var raised = 0;
@@ -123,7 +123,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_page_that_asks_for_a_render_from_every_render_is_slowed_and_named_and_the_session_still_answers()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         var pauses = new CountedPauses(RenderPace.Pause, () => Volatile.Read(ref board.RunawayRenders));
         await using var page = await Page.Open(board, clock: pauses);
 
@@ -144,7 +144,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_named_and_the_session_still_answers()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         var pauses = new CountedPauses(RenderPace.Pause, () => Volatile.Read(ref board.EchoRenders));
         await using var page = await Page.Open(board, clock: pauses);
 
@@ -166,7 +166,7 @@ public sealed class FollowedSourceRenderTests
     [InlineData("/board/after-render-many", nameof(BoardAfterRender))]
     public async Task A_page_that_asks_for_a_render_after_every_render_is_named_and_its_loop_is_over(string address, string asker)
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
         var answered = page.Until("row 3 from after.");
 
@@ -188,7 +188,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_page_that_goes_on_asking_for_its_own_renders_is_left_as_it_stands_and_answers_its_reader()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
 
         // Read all along: a page whose frames nobody takes is held up by its connection, not by its pace.
@@ -208,7 +208,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_page_that_pushes_draw_and_that_reads_for_each_of_them_is_never_stopped()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
         await page.Navigate("/board/ticks");
         await page.Until("read 0.");
@@ -226,7 +226,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task A_read_that_comes_back_after_a_newer_ones_does_not_take_its_place()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         var older = board.HoldTick(0);
         await using var page = await Page.Open(board);
         await page.Navigate("/board/ticks");
@@ -258,7 +258,7 @@ public sealed class FollowedSourceRenderTests
     [Fact]
     public async Task Bursts_from_many_threads_while_filters_dispatch_lose_nothing_and_throw_nothing()
     {
-        var board = new PumpBoard();
+        var board = new PrinterBoard();
         await using var page = await Page.Open(board);
         board.Arm(static _ => { });
         using var stop = new CancellationTokenSource();
@@ -298,7 +298,7 @@ public sealed class FollowedSourceRenderTests
         /// <summary>Everything the framework reported while this page was open.</summary>
         public RaskDiagnosticEvent[] Heard => [.. _heard];
 
-        public static async Task<Page> Open(PumpBoard board, Action<RaskServerOptions>? configure = null, TimeProvider? clock = null)
+        public static async Task<Page> Open(PrinterBoard board, Action<RaskServerOptions>? configure = null, TimeProvider? clock = null)
         {
             // Before the host's work starts: its requests and its socket carry this flow's capture.
             var heard = new ConcurrentQueue<RaskDiagnosticEvent>();

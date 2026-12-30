@@ -6,12 +6,12 @@ namespace Rask.UiTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     Where a tank's stock count starts: a day and a quantity, both or neither — a value object of several values, as
+///     Where a yard's stock count starts: a day and a quantity, both or neither — a value object of several values, as
 ///     a domain declares it, its rules about one member said under that member and one about the whole under it.
 /// </summary>
 /// <param name="Date">The day the count starts.</param>
 /// <param name="Quantity">The litres it starts from.</param>
-public sealed partial record TankOpening(DateOnly? Date, decimal? Quantity) : Value
+public sealed partial record YardOpening(DateOnly? Date, decimal? Quantity) : Value
 {
     /// <inheritdoc />
     protected override IEnumerable<Problem> Rules()
@@ -44,22 +44,22 @@ public sealed partial record TankOpening(DateOnly? Date, decimal? Quantity) : Va
 public sealed partial record TripKm(int Start, int End) : Rask.Values.Range(Start, End, Strict: true, Min: 0);
 
 /// <summary>
-///     A form's model of its own that holds a value object of several values as it is — <c>TankOpening? Start</c>, or a
-///     <c>Change&lt;TankOpening?&gt;</c> — bound a member at a time: each member is typed into on its own, and the
+///     A form's model of its own that holds a value object of several values as it is — <c>YardOpening? Start</c>, or a
+///     <c>Change&lt;YardOpening?&gt;</c> — bound a member at a time: each member is typed into on its own, and the
 ///     property is set only to a value object its rules take whole.
 /// </summary>
 public sealed partial class UiValueObjectGroupTests
 {
     private static readonly DateOnly March = new(2026, 3, 1);
 
-    private sealed class TankForm
+    private sealed class YardForm
     {
-        public TankOpening? Start { get; set; }
+        public YardOpening? Start { get; set; }
     }
 
-    private sealed class TankRow
+    private sealed class YardRow
     {
-        public Change<TankOpening?> Start { get; set; }
+        public Change<YardOpening?> Start { get; set; }
     }
 
     private sealed class TripForm
@@ -75,7 +75,7 @@ public sealed partial class UiValueObjectGroupTests
     [Fact]
     public void A_group_shows_each_member_of_the_value_object_under_its_path()
     {
-        var m = new TankForm { Start = TankOpening.Create(March, 500m) };
+        var m = new YardForm { Start = YardOpening.Create(March, 500m) };
 
         var page = Render(m);
 
@@ -87,7 +87,7 @@ public sealed partial class UiValueObjectGroupTests
     [Fact]
     public async Task Its_members_typed_in_make_the_value_object()
     {
-        var m = new TankForm();
+        var m = new YardForm();
         var page = Render(m);
 
         await page.Type("2026-03-01").Into("Day");
@@ -95,26 +95,26 @@ public sealed partial class UiValueObjectGroupTests
         await page.Type("700").Into("Litres");
 
         Assert.Null(halfway);
-        Assert.Equal(TankOpening.Create(March, 700m), m.Start);
+        Assert.Equal(YardOpening.Create(March, 700m), m.Start);
     }
 
     [Fact]
     public async Task A_member_its_rules_refuse_is_said_under_it_and_not_written()
     {
-        var m = new TankForm { Start = TankOpening.Create(March, 500m) };
+        var m = new YardForm { Start = YardOpening.Create(March, 500m) };
         var page = Render(m);
 
         await page.Type("0").Into("Litres");
 
         page.Shows("Enter one litre or more.");
         Assert.Equal("true", page.Find("input[name=\"Start.Quantity\"]").Attribute("aria-invalid"));
-        Assert.Equal(TankOpening.Create(March, 500m), m.Start);
+        Assert.Equal(YardOpening.Create(March, 500m), m.Start);
     }
 
     [Fact]
     public async Task What_its_rules_say_of_the_whole_is_said_under_the_property_and_stops_the_submit()
     {
-        var m = new TankForm { Start = TankOpening.Create(March, 500m) };
+        var m = new YardForm { Start = YardOpening.Create(March, 500m) };
         var saved = false;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
             Ui.Input.Bind(() => m.Start!.Date).Label("Day").Blur(),
@@ -127,28 +127,28 @@ public sealed partial class UiValueObjectGroupTests
 
         page.Shows("An opening is 50000 litres at most.");
         Assert.False(saved);
-        Assert.Equal(TankOpening.Create(March, 500m), m.Start);
+        Assert.Equal(YardOpening.Create(March, 500m), m.Start);
     }
 
     [Fact]
     public async Task Every_member_emptied_leaves_a_property_that_may_be_absent_empty()
     {
-        var m = new TankForm { Start = TankOpening.Create(March, 500m) };
+        var m = new YardForm { Start = YardOpening.Create(March, 500m) };
         var page = Render(m);
 
         await page.Type("").Into("Day");
         var halfway = m.Start;
         await page.Type("").Into("Litres");
 
-        Assert.Equal(TankOpening.Create(March, 500m), halfway);
+        Assert.Equal(YardOpening.Create(March, 500m), halfway);
         Assert.Null(m.Start);
     }
 
     [Fact]
     public async Task A_change_left_untouched_keeps_what_it_shows()
     {
-        var stored = TankOpening.Create(March, 500m);
-        var row = new TankRow { Start = Change<TankOpening?>.Kept(stored) };
+        var stored = YardOpening.Create(March, 500m);
+        var row = new YardRow { Start = Change<YardOpening?>.Kept(stored) };
         var saved = false;
         var page = Rendered.Render(() => Form.Model(row).OnSubmit(_ => saved = true)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
@@ -162,21 +162,21 @@ public sealed partial class UiValueObjectGroupTests
     [Fact]
     public async Task A_change_typed_into_sets_the_new_value_and_typed_back_keeps_again()
     {
-        var row = new TankRow { Start = Change<TankOpening?>.Kept(TankOpening.Create(March, 500m)) };
+        var row = new YardRow { Start = Change<YardOpening?>.Kept(YardOpening.Create(March, 500m)) };
         var page = Rendered.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
         await page.Type("700").Into("Litres");
         var set = row.Start;
         await page.Type("500").Into("Litres");
 
-        Assert.Equal(Change<TankOpening?>.Set(TankOpening.Create(March, 700m)), set);
+        Assert.Equal(Change<YardOpening?>.Set(YardOpening.Create(March, 700m)), set);
         Assert.Equal(ChangeKind.Keep, row.Start.Kind);
     }
 
     [Fact]
     public async Task A_change_with_every_member_emptied_clears()
     {
-        var row = new TankRow { Start = Change<TankOpening?>.Kept(TankOpening.Create(March, 500m)) };
+        var row = new YardRow { Start = Change<YardOpening?>.Kept(YardOpening.Create(March, 500m)) };
         var page = Rendered.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
         await page.Type("").Into("Day");
@@ -188,7 +188,7 @@ public sealed partial class UiValueObjectGroupTests
     [Fact]
     public async Task A_save_refused_under_a_member_is_said_under_its_control()
     {
-        var m = new TankForm { Start = TankOpening.Create(March, 500m) };
+        var m = new YardForm { Start = YardOpening.Create(March, 500m) };
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ =>
             throw new global::Rask.TestRefusal(new global::Rask.Wire.FieldFailure("Counted already.", ["Start.Quantity"])))[
             Members(() => m.Start!.Date, () => m.Start!.Quantity)
@@ -231,7 +231,7 @@ public sealed partial class UiValueObjectGroupTests
         Assert.Equal(DateRange.Month(2026, 3), m.Stay);
     }
 
-    private static Rendered Render(TankForm m) =>
+    private static Rendered Render(YardForm m) =>
         Rendered.Render(() => Form.Model(m)[Members(() => m.Start!.Date, () => m.Start!.Quantity)]);
 
     private static global::Rask.Core.Component[] Members(

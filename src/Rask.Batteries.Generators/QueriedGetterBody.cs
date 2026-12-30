@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 ///     An expression-bodied getter of an entity — <c>public bool Counts =&gt; MergedParentId == null &amp;&amp; State ==
-///     FuelingState.Normal;</c> — read at compile time as a query reads it: why no query can hold its body (RASK297), and
+///     ParcelState.Normal;</c> — read at compile time as a query reads it: why no query can hold its body (RASK297), and
 ///     otherwise the body written out again, over the entity and over its read face, for generated code to hand Rask.
 /// </summary>
 /// <remarks>
@@ -224,7 +224,7 @@ internal sealed class QueriedGetterBody
             _ => Refuse(name, "is not a member of the row, which is all a query reads"),
         };
 
-    // `part.Quantity`, `Number.Value`, `FuelingState.Normal`, `this.State`.
+    // `part.Quantity`, `Number.Value`, `ParcelState.Normal`, `this.State`.
     private string Access(MemberAccessExpressionSyntax access)
     {
         var member = _model.GetSymbolInfo(access, _token).Symbol;
@@ -481,7 +481,7 @@ internal sealed class QueriedGetterBody
             return Refuse(syntax, "names a type the compiler could not resolve");
         }
 
-        // The entity itself, also where it is a type argument or an array's element: `IEnumerable<FuelingPart>`.
+        // The entity itself, also where it is a type argument or an array's element: `IEnumerable<ParcelPart>`.
         return Names(type).FirstOrDefault(AggregateShape.IsEntity) is { } entity
             ? Refuse(syntax, $"names the entity {entity.Name}, which a query of the read face calls by its face's name")
             : type.ToDisplayString(TypeFormat);

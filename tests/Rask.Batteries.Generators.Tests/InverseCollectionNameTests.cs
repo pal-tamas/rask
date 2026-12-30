@@ -39,12 +39,12 @@ public partial class InverseCollectionNameTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         namespace Corpus;
-        public sealed class Fueling : Aggregate<string> { private Fueling() { } }
+        public sealed class Parcel : Aggregate<string> { private Parcel() { } }
         public sealed class Distribution : Aggregate<string>
         {
             private Distribution() { }
-            public string FromFuelingId { get; private set; } = "";
-            public string ToFuelingId { get; private set; } = "";
+            public string FromParcelId { get; private set; } = "";
+            public string ToParcelId { get; private set; } = "";
         }
         public sealed class Customer : Aggregate<int> { private Customer() { } }
         public sealed class Order : Aggregate<int>
@@ -160,14 +160,14 @@ public partial class InverseCollectionNameTests
     {
         var run = Run(Corpus);
 
-        var names = new[] { "Fueling", "Customer", "Payee", "TaxCategory", "Provider" }
+        var names = new[] { "Parcel", "Customer", "Payee", "TaxCategory", "Provider" }
             .SelectMany(t => Collections(run.GeneratedSource($"Corpus_{t}Read")).Select(c => $"{t}.{c}"))
             .ToList();
 
         Assert.Empty(run.Diagnostics);
         Assert.Equal(
             [
-                "Fueling.DistributionsFrom", "Fueling.DistributionsTo",
+                "Parcel.DistributionsFrom", "Parcel.DistributionsTo",
                 "Customer.Orders", "Customer.OrdersBilling",
                 "Payee.PayrollsAuditor", "Payee.Payrolls",
                 "TaxCategory.Products",

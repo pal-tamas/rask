@@ -24,12 +24,12 @@ public class DomainTimeCodeFixTests
     [Fact]
     public async Task The_RASK147_Moment_fix_declares_a_moment_record_and_types_the_member_as_it()
     {
-        var source = Source("public DateTime FueledAt { get; private set; }");
+        var source = Source("public DateTime PackedAt { get; private set; }");
 
         var fixed_ = await Fix(source, "RASK147_Moment");
 
-        Assert.Contains("public DeliveryFueledAt FueledAt { get; private set; }", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public DeliveryPackedAt PackedAt { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial record DeliveryPackedAt(DateTime Value) : Moment(Value);", fixed_, StringComparison.Ordinal);
         Assert.Contains("using Rask.Values;", fixed_, StringComparison.Ordinal);
     }
 
@@ -47,7 +47,7 @@ public class DomainTimeCodeFixTests
     [Fact]
     public async Task The_RASK147_fix_is_withheld_where_a_type_of_that_name_exists_already()
     {
-        var source = Source("public DateTime FueledAt { get; private set; }") + "\npublic sealed class DeliveryFueledAt;\n";
+        var source = Source("public DateTime PackedAt { get; private set; }") + "\npublic sealed class DeliveryPackedAt;\n";
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
             new DomainTimeAnalyzer(), new DomainTimeCodeFixProvider(), "RASK147", source, "Rask.Data", "Rask.Wire");

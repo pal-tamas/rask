@@ -46,7 +46,7 @@ public interface IChoiceSource<TKey>
     /// </summary>
     /// <remarks>
     ///     A read face's source says it — its query, and every value its lambdas close over as they are when it is built:
-    ///     <c>Tank.Where(t =&gt; ids.Contains(t.Id)).Choices(t =&gt; t.Id, t =&gt; t.Name)</c> asks another question once
+    ///     <c>Yard.Where(t =&gt; ids.Contains(t.Id)).Choices(t =&gt; t.Id, t =&gt; t.Name)</c> asks another question once
     ///     <c>ids</c> holds other ids. A source of the app's own returns a value of what it filters by, taken as it is built.
     /// </remarks>
     object? Question => null;

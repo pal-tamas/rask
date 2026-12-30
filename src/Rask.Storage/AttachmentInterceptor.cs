@@ -133,7 +133,7 @@ internal sealed class AttachmentInterceptor : SaveChangesInterceptor
         }
     }
 
-    // Every attachment a tracked row holds now, with the form path it sits at (`Pistols[1].Documents[0]`).
+    // Every attachment a tracked row holds now, with the form path it sits at (`Shelves[1].Documents[0]`).
     private static List<HeldAttachment> Held(DbContext context)
     {
         context.ChangeTracker.DetectChanges();

@@ -33,7 +33,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
             .UseSqlite(connection)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(connection));
-        services.AddDbContextFactory<HandWiredTankerContext>((sp, o) => o
+        services.AddDbContextFactory<HandWiredFlatbedContext>((sp, o) => o
             .UseSqlite(_handWired.ConnectionString)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 
@@ -56,14 +56,14 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_tanker_with_rows_declared_empty_loads_them_and_their_readings_by_id()
+    public async Task A_flatbed_with_rows_declared_empty_loads_them_and_their_readings_by_id()
     {
         var issued = await IssueAsync((1, 12.5m, [100, 101]), (2, 3.25m, []));
 
-        Tanker? found;
+        Flatbed? found;
         using (TenantInFlight.Use(Acme))
         {
-            found = await Tanker.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
+            found = await Flatbed.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         Assert.NotNull(found);
@@ -71,28 +71,28 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_tanker_found_refilled_and_saved_syncs_its_rows_and_readings()
+    public async Task A_flatbed_found_refilled_and_saved_syncs_its_rows_and_readings()
     {
         var issued = await IssueAsync((1, 12.5m, [100, 101]), (2, 3.25m, [5]), (3, 2m, []));
 
         using (TenantInFlight.Use(Acme))
         {
-            var tanker = await Tanker.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
-            tanker!.Fill([(1, 12.5m, [101, 102]), (2, 4m, [5]), (4, 1m, [7])]);
-            await tanker.Save(cancellationToken: TestContext.Current.CancellationToken);
+            var flatbed = await Flatbed.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
+            flatbed!.Fill([(1, 12.5m, [101, 102]), (2, 4m, [5]), (4, 1m, [7])]);
+            await flatbed.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(["1:12.5:101,102", "2:4:5", "4:1:7"], await StoredAsync(issued.Id));
     }
 
     [Fact]
-    public async Task A_tanker_refilled_in_place_syncs_its_rows_and_readings()
+    public async Task A_flatbed_refilled_in_place_syncs_its_rows_and_readings()
     {
         var issued = await IssueAsync((1, 12.5m, [100]), (2, 3.25m, []));
 
         using (TenantInFlight.Use(Acme))
         {
-            await Tanker.Update(issued.Id, s => s.Fill([(2, 3.25m, [9]), (3, 1m, [])]),
+            await Flatbed.Update(issued.Id, s => s.Fill([(2, 3.25m, [9]), (3, 1m, [])]),
                 cancellationToken: TestContext.Current.CancellationToken);
         }
 
@@ -105,14 +105,14 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         var issued = await IssueAsync((1, 12.5m, [100]), (2, 3.25m, [200, 201]));
         await using var context = await OpenAsync();
 
-        Tanker tracked;
-        Tanker untracked;
+        Flatbed tracked;
+        Flatbed untracked;
         using (TenantInFlight.Use(Acme))
         {
-            tracked = await context.Set<Tanker>().Include(s => s.Fuellings).ThenInclude(f => f.Readings)
+            tracked = await context.Set<Flatbed>().Include(s => s.Packings).ThenInclude(f => f.Readings)
                 .SingleAsync(s => s.Id == issued.Id, TestContext.Current.CancellationToken);
-            untracked = await context.Set<Tanker>().AsNoTracking()
-                .Include(s => s.Fuellings).ThenInclude(f => f.Readings)
+            untracked = await context.Set<Flatbed>().AsNoTracking()
+                .Include(s => s.Packings).ThenInclude(f => f.Readings)
                 .SingleAsync(s => s.Id == issued.Id, TestContext.Current.CancellationToken);
         }
 
@@ -151,53 +151,53 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     [Fact]
     public async Task A_context_wired_by_hand_loads_rows_declared_empty()
     {
-        var factory = _app.GetRequiredService<IDbContextFactory<HandWiredTankerContext>>();
+        var factory = _app.GetRequiredService<IDbContextFactory<HandWiredFlatbedContext>>();
         await using (var schema = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken))
         {
             await schema.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
         }
 
-        Tanker loaded;
+        Flatbed loaded;
         using (TenantInFlight.Use(Acme))
         {
             await using (var writer = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken))
             {
-                await Tanker.Issue("H-1", (1, 2m, [10, 11])).Save(db: writer, cancellationToken: TestContext.Current.CancellationToken);
+                await Flatbed.Issue("H-1", (1, 2m, [10, 11])).Save(db: writer, cancellationToken: TestContext.Current.CancellationToken);
                 await writer.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
             await using var reader = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken);
-            loaded = await reader.Set<Tanker>().Include(t => t.Fuellings).ThenInclude(f => f.Readings)
+            loaded = await reader.Set<Flatbed>().Include(t => t.Packings).ThenInclude(f => f.Readings)
                 .SingleAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(["1:2:10,11"], Describe(loaded));
     }
 
-    private static async Task<Tanker> IssueAsync(params (int, decimal, int[])[] rows)
+    private static async Task<Flatbed> IssueAsync(params (int, decimal, int[])[] rows)
     {
         using (TenantInFlight.Use(Acme))
         {
-            var tanker = Tanker.Issue("S-1", rows);
-            await tanker.Save(cancellationToken: TestContext.Current.CancellationToken);
-            return tanker;
+            var flatbed = Flatbed.Issue("S-1", rows);
+            await flatbed.Save(cancellationToken: TestContext.Current.CancellationToken);
+            return flatbed;
         }
     }
 
-    private async Task<List<string>> StoredAsync(int tankerId)
+    private async Task<List<string>> StoredAsync(int flatbedId)
     {
         using (TenantInFlight.Use(Acme))
         {
-            var tanker = await Tanker.Find(tankerId, cancellationToken: TestContext.Current.CancellationToken);
-            return Describe(tanker!);
+            var flatbed = await Flatbed.Find(flatbedId, cancellationToken: TestContext.Current.CancellationToken);
+            return Describe(flatbed!);
         }
     }
 
-    private static List<string> Describe(Tanker tanker) => [.. tanker.Fuellings.OrderBy(static f => f.PumpNo).Select(Described)];
+    private static List<string> Describe(Flatbed flatbed) => [.. flatbed.Packings.OrderBy(static f => f.StandNo).Select(Described)];
 
     // Methods of their own, so no LINQ lambda nests in another (a LINQ lambda nested in another costs the square of the models in scope: https://github.com/dotnet/roslyn/issues/86684).
-    private static string Described(TankerFill fill) =>
-        FormattableString.Invariant($"{fill.PumpNo}:{fill.Quantity:0.###}:") + string.Join(',', fill.Readings.Select(static r => r.Litres).Order());
+    private static string Described(FlatbedFill fill) =>
+        FormattableString.Invariant($"{fill.StandNo}:{fill.Quantity:0.###}:") + string.Join(',', fill.Readings.Select(static r => r.Litres).Order());
 
     private static string Tagged(ToteItem item) =>
         item.Name + ":" + string.Join(',', item.Tags.Select(static t => t.Text).Order(StringComparer.Ordinal));

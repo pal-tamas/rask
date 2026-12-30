@@ -9,12 +9,12 @@ public sealed class PdfOptionsTests(SharedPrinter shared) : IClassFixture<Shared
     {
         var document = PrintDocument.Of(
             PrintedPdf.Html(HtmlPrintTests.Table(rows: 150)),
-            new PdfOptions { Footer = "Visszatérítés — 2026. III. negyedév" });
+            new PdfOptions { Footer = "Szállítás — 2026. III. negyedév" });
 
         var pdf = await shared.Printer.Print(document, TestContext.Current.CancellationToken);
 
         var pages = PrintedPdf.Pages(pdf);
-        Assert.All(pages, page => Assert.Contains("Visszatérítés — 2026. III. negyedév", page.Text, StringComparison.Ordinal));
+        Assert.All(pages, page => Assert.Contains("Szállítás — 2026. III. negyedév", page.Text, StringComparison.Ordinal));
         Assert.Contains($"1 / {pages.Count}", pages[0].Text, StringComparison.Ordinal);
         Assert.Contains($"{pages.Count} / {pages.Count}", pages[^1].Text, StringComparison.Ordinal);
     }

@@ -11,20 +11,20 @@ public partial class UiTableForTests
     [Fact]
     public void A_cell_writes_a_value_object_for_the_reader_as_what_it_holds()
     {
-        var row = new TankFace { Name = TankName.Create("Kút 1"), Size = TankCapacity.Create(12000), Filled = FilledOn.Create(new DateOnly(2026, 3, 14)) };
+        var row = new YardFace { Name = YardName.Create("Polc 1"), Size = YardCapacity.Create(12000), Filled = FilledOn.Create(new DateOnly(2026, 3, 14)) };
 
         var cells = InHungary(() => Rendered.Render(() => Ui.TableRow[
             Ui.TableCell.For(() => row.Name), Ui.TableCell.For(() => row.Size), Ui.TableCell.For(() => row.Filled), Ui.TableCell.For(() => row.Spare)
         ]).FindAll("td").Select(td => td.TextContent).ToList());
 
-        Assert.Equal(["Kút 1", "12\u00A0000", "2026. 03. 14.", "–"], cells);
+        Assert.Equal(["Polc 1", "12\u00A0000", "2026. 03. 14.", "–"], cells);
     }
 
     [Fact]
     public void A_value_object_is_markup_written_for_the_reader()
     {
-        var size = TankCapacity.Create(24000);
-        var name = TankName.Create("Main");
+        var size = YardCapacity.Create(24000);
+        var name = YardName.Create("Main");
 
         var html = InHungary(() => Rendered.Render(() => Dl[Dd[size], Dd[name]]).FindAll("dd").Select(dd => dd.TextContent).ToList());
 
@@ -34,10 +34,10 @@ public partial class UiTableForTests
     [Fact]
     public void Format_writes_each_kind_of_value_object_as_the_overload_for_what_it_holds()
     {
-        var size = TankCapacity.Create(24000);
+        var size = YardCapacity.Create(24000);
         var filled = FilledOn.Create(new DateOnly(2026, 3, 14));
 
-        var written = InHungary(() => (Format.Number(size), Format.Day(filled), Format.Value(TankName.Create("Main")), Format.Value(null)));
+        var written = InHungary(() => (Format.Number(size), Format.Day(filled), Format.Value(YardName.Create("Main")), Format.Value(null)));
 
         Assert.Equal(("24\u00A0000", "2026. 03. 14.", "Main", ""), written);
     }
@@ -45,24 +45,24 @@ public partial class UiTableForTests
     [Fact]
     public void A_value_object_of_one_value_converts_as_the_value_it_holds()
     {
-        var size = TankCapacity.Create(24000);
+        var size = YardCapacity.Create(24000);
         var filled = FilledOn.Create(new DateOnly(2026, 3, 14));
-        var name = TankName.Create("Main");
+        var name = YardName.Create("Main");
 
-        var fueled = FueledAt.Create(new DateTime(2026, 3, 14, 9, 30, 0));
+        var packed = PackedAt.Create(new DateTime(2026, 3, 14, 9, 30, 0));
 
         var converted = (Convert.ToDecimal(size, null), Convert.ToDateTime(filled, null), Convert.ToString(name, null), ((IConvertible)size).GetTypeCode());
-        var utc = Convert.ToDateTime(fueled, null);
+        var utc = Convert.ToDateTime(packed, null);
 
         Assert.Equal((24000m, new DateTime(2026, 3, 14), "Main", TypeCode.Int64), converted);
         Assert.Equal((new DateTime(2026, 3, 14, 9, 30, 0), DateTimeKind.Utc), (utc, utc.Kind)); // a moment converts as its UTC instant
     }
 
-    private sealed class TankFace
+    private sealed class YardFace
     {
-        public TankName Name { get; init; }
+        public YardName Name { get; init; }
 
-        public TankCapacity Size { get; init; }
+        public YardCapacity Size { get; init; }
 
         public FilledOn? Filled { get; init; }
 

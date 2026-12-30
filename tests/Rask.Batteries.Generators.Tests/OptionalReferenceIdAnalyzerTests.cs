@@ -16,7 +16,7 @@ public class OptionalReferenceIdAnalyzerTests
 
         public sealed class Vehicle : Aggregate<VehicleId>;
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
             public BelongsTo<Vehicle>? Vehicle { get; private set; }
             public BelongsTo<Vehicle> Required { get; private set; }
@@ -43,7 +43,7 @@ public class OptionalReferenceIdAnalyzerTests
         var source = Fleet + """
             public static class Reads
             {
-                public static VehicleId Id(Fueling f) => f.Vehicle.Id;
+                public static VehicleId Id(Parcel f) => f.Vehicle.Id;
             }
             """;
 
@@ -68,7 +68,7 @@ public class OptionalReferenceIdAnalyzerTests
         var source = Fleet + $$"""
             public static class Reads
             {
-                public static VehicleId? Id(Fueling f) => {{read}};
+                public static VehicleId? Id(Parcel f) => {{read}};
             }
             """;
 
@@ -83,7 +83,7 @@ public class OptionalReferenceIdAnalyzerTests
         var source = Fleet + """
             public static class Reads
             {
-                public static VehicleId? Id(Fueling f)
+                public static VehicleId? Id(Parcel f)
                 {
                     if (f.Vehicle is null)
                     {

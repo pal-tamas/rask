@@ -130,7 +130,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         var enqueues = queues.Select(async queue =>
         {
             await start.Task;
-            return await queue.Enqueue(new ProbeJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+            return await queue.Enqueue(new ProbeJob("ask"), TestContext.Current.CancellationToken).InLane("stand-7").UnlessWaiting();
         }).ToList();
         start.SetResult();
         var written = await Task.WhenAll(enqueues);
@@ -146,7 +146,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
         var ct = TestContext.Current.CancellationToken;
         var queues = Enumerable.Range(0, 20).Select(_ => NewQueue()).ToList();
-        await queues[0].Enqueue(new ProbeJob("ask"), ct).InLane("pump-7").UnlessWaiting();
+        await queues[0].Enqueue(new ProbeJob("ask"), ct).InLane("stand-7").UnlessWaiting();
         await using (var db = NewContext())
         {
             // An older Rask.Jobs claims without knowing WaitingKey: lease and attempt, key left in place.
@@ -158,7 +158,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         var enqueues = queues.Select(async queue =>
         {
             await start.Task;
-            return await queue.Enqueue(new ProbeJob("ask"), ct).InLane("pump-7").UnlessWaiting();
+            return await queue.Enqueue(new ProbeJob("ask"), ct).InLane("stand-7").UnlessWaiting();
         }).ToList();
         start.SetResult();
         var written = await Task.WhenAll(enqueues);

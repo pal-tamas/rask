@@ -54,7 +54,7 @@ internal sealed class BelongsToDeclaration(
     public Func<EntityTypeBuilder, bool, ReferenceCollectionBuilder?> Map { get; } = map;
 
     /// <summary>
-    ///     What a computed reference's getter computes — <c>f =&gt; f.ModifiedPistol ?? f.OriginalPistol</c> — or null for one
+    ///     What a computed reference's getter computes — <c>f =&gt; f.ModifiedShelf ?? f.OriginalShelf</c> — or null for one
     ///     the row holds.
     /// </summary>
     public LambdaExpression? Value { get; } = value;

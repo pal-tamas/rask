@@ -31,62 +31,62 @@ public sealed class CodeChoicesJourneyTests(PlaywrightFixture playwright) : ICla
         var page = session.Page;
         await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
 
-        await session.StepAsync("the row stored with a retired fuel shows its name in the list", async () =>
+        await session.StepAsync("the row stored with a retired package shows its name in the list", async () =>
         {
             await Expect(Rows(page)).ToHaveCountAsync(1);
-            await Expect(Rows(page).Nth(0)).ToContainTextAsync("Leaded petrol");
+            await Expect(Rows(page).Nth(0)).ToContainTextAsync("Old crate");
         });
 
-        await session.StepAsync("a new row's select offers the fuels in use, not the retired one", async () =>
+        await session.StepAsync("a new row's select offers the packages in use, not the retired one", async () =>
         {
-            var select = page.Locator("#new").GetByLabel("Fuel");
+            var select = page.Locator("#new").GetByLabel("Package");
 
-            await Expect(select.Locator("option", new() { HasTextString = "Diesel" })).ToHaveCountAsync(1);
-            await Expect(select.Locator("option", new() { HasTextString = "AdBlue" })).ToHaveCountAsync(1);
-            await Expect(select.Locator("option", new() { HasTextString = "Leaded petrol" })).ToHaveCountAsync(0);
+            await Expect(select.Locator("option", new() { HasTextString = "Box" })).ToHaveCountAsync(1);
+            await Expect(select.Locator("option", new() { HasTextString = "Bag" })).ToHaveCountAsync(1);
+            await Expect(select.Locator("option", new() { HasTextString = "Old crate" })).ToHaveCountAsync(0);
         });
 
-        await session.StepAsync("a new row's radio group offers the fuels in use, not the retired one", async () =>
+        await session.StepAsync("a new row's radio group offers the packages in use, not the retired one", async () =>
         {
-            await Expect(Radio(page, "#new", "Diesel")).ToBeCheckedAsync();
-            await Expect(Radio(page, "#new", "AdBlue")).Not.ToBeCheckedAsync();
-            await Expect(Radio(page, "#new", "Leaded petrol")).ToHaveCountAsync(0);
+            await Expect(Radio(page, "#new", "Box")).ToBeCheckedAsync();
+            await Expect(Radio(page, "#new", "Bag")).Not.ToBeCheckedAsync();
+            await Expect(Radio(page, "#new", "Old crate")).ToHaveCountAsync(0);
         });
 
-        await session.StepAsync("a fuel picked in the select and another in the radio group are saved and listed by name", async () =>
+        await session.StepAsync("a package picked in the select and another in the radio group are saved and listed by name", async () =>
         {
-            await page.Locator("#new").GetByLabel("Fuel").SelectOptionAsync(new SelectOptionValue { Label = "AdBlue" });
-            await Radio(page, "#new", "AdBlue").ClickAsync();
-            await Expect(Radio(page, "#new", "AdBlue")).ToBeCheckedAsync();
+            await page.Locator("#new").GetByLabel("Package").SelectOptionAsync(new SelectOptionValue { Label = "Bag" });
+            await Radio(page, "#new", "Bag").ClickAsync();
+            await Expect(Radio(page, "#new", "Bag")).ToBeCheckedAsync();
             await page.ClickAsync("#save-new");
 
             await Expect(page.Locator("#saved")).ToHaveTextAsync("new: AB|AB");
             await Expect(Rows(page)).ToHaveCountAsync(2);
-            await Expect(Rows(page).Nth(1)).ToContainTextAsync("AdBlue");
+            await Expect(Rows(page).Nth(1)).ToContainTextAsync("Bag");
         });
 
-        await session.StepAsync("the row holding the retired fuel shows it selected in its select and checked in its radio group", async () =>
+        await session.StepAsync("the row holding the retired package shows it selected in its select and checked in its radio group", async () =>
         {
-            var select = page.Locator("#existing").GetByLabel("Fuel");
+            var select = page.Locator("#existing").GetByLabel("Package");
 
-            await Expect(select.Locator("option:checked")).ToHaveTextAsync("Leaded petrol");
-            await Expect(select.Locator("option", new() { HasTextString = "Diesel" })).ToHaveCountAsync(1);
-            await Expect(Radio(page, "#existing", "Leaded petrol")).ToBeCheckedAsync();
-            await Expect(Radio(page, "#existing", "Diesel")).Not.ToBeCheckedAsync();
+            await Expect(select.Locator("option:checked")).ToHaveTextAsync("Old crate");
+            await Expect(select.Locator("option", new() { HasTextString = "Box" })).ToHaveCountAsync(1);
+            await Expect(Radio(page, "#existing", "Old crate")).ToBeCheckedAsync();
+            await Expect(Radio(page, "#existing", "Box")).Not.ToBeCheckedAsync();
         });
 
-        await session.StepAsync("the row saved as it is keeps its retired fuel", async () =>
+        await session.StepAsync("the row saved as it is keeps its retired package", async () =>
         {
             await page.ClickAsync("#save-existing");
 
             await Expect(page.Locator("#saved")).ToHaveTextAsync("existing: L|L");
-            await Expect(Rows(page).Nth(0)).ToContainTextAsync("Leaded petrol");
+            await Expect(Rows(page).Nth(0)).ToContainTextAsync("Old crate");
         });
 
-        await session.StepAsync("the row moved off the retired fuel through its radio group is saved with the new one", async () =>
+        await session.StepAsync("the row moved off the retired package through its radio group is saved with the new one", async () =>
         {
-            await Radio(page, "#existing", "Diesel").ClickAsync();
-            await Expect(Radio(page, "#existing", "Diesel")).ToBeCheckedAsync();
+            await Radio(page, "#existing", "Box").ClickAsync();
+            await Expect(Radio(page, "#existing", "Box")).ToBeCheckedAsync();
             await page.ClickAsync("#save-existing");
 
             await Expect(page.Locator("#saved")).ToHaveTextAsync("existing: L|D");
@@ -94,25 +94,25 @@ public sealed class CodeChoicesJourneyTests(PlaywrightFixture playwright) : ICla
     }
 }
 
-/// <summary>A fuel kept in code, one of them no longer sold.</summary>
-public sealed partial record JourneyFuel : Code
+/// <summary>A package kept in code, one of them no longer sold.</summary>
+public sealed partial record JourneyPackage : Code
 {
-    [Display(Name = "Diesel")]
-    public static readonly JourneyFuel Diesel = new(1, "D");
+    [Display(Name = "Box")]
+    public static readonly JourneyPackage Box = new(1, "D");
 
-    [Display(Name = "AdBlue")]
-    public static readonly JourneyFuel AdBlue = new(2, "AB");
+    [Display(Name = "Bag")]
+    public static readonly JourneyPackage Bag = new(2, "AB");
 
     [Retired]
-    [Display(Name = "Leaded petrol")]
-    public static readonly JourneyFuel Leaded = new(3, "L");
+    [Display(Name = "Old crate")]
+    public static readonly JourneyPackage Crate = new(3, "L");
 }
 
-/// <summary>A list of tank fills, a form for a new one and a form for the first, stored with a retired fuel.</summary>
+/// <summary>A list of yard fills, a form for a new one and a form for the first, stored with a retired package.</summary>
 public sealed partial class CodeChoicesPage : Component
 {
     private readonly Fill _new = new();
-    private readonly Fill _existing = new() { Fuel = JourneyFuel.Leaded, Spare = JourneyFuel.Leaded };
+    private readonly Fill _existing = new() { Package = JourneyPackage.Crate, Spare = JourneyPackage.Crate };
     private readonly List<Fill> _rows;
     private string _saved = "";
 
@@ -127,8 +127,8 @@ public sealed partial class CodeChoicesPage : Component
             P.Id("ready")["ready"],
             Div.Id("rows")[
                 Ui.Table[
-                    Ui.TableColumns[Ui.TableColumn["Fuel"], Ui.TableColumn["Spare"]],
-                    Ui.TableRows[_rows.Select((row, i) => Ui.TableRow.Key(i)[Ui.TableCell.For(() => row.Fuel), Ui.TableCell.For(() => row.Spare)])]
+                    Ui.TableColumns[Ui.TableColumn["Package"], Ui.TableColumn["Spare"]],
+                    Ui.TableRows[_rows.Select((row, i) => Ui.TableRow.Key(i)[Ui.TableCell.For(() => row.Package), Ui.TableCell.For(() => row.Spare)])]
                 ]
             ],
             Div.Id("new")[FormOf(_new, "save-new", SaveNew)],
@@ -138,7 +138,7 @@ public sealed partial class CodeChoicesPage : Component
 
     private static Component FormOf(Fill fill, string save, Func<Fill, Task> saved) =>
         Form.Model(fill).OnSubmit(saved)[
-            Ui.Select.Bind(() => fill.Fuel).Label("Fuel"),
+            Ui.Select.Bind(() => fill.Package).Label("Package"),
             Ui.RadioGroup.Bind(() => fill.Spare).Label("Spare"),
             Ui.Button.Primary.Submit.Id(save)["Save"]
         ];
@@ -146,24 +146,24 @@ public sealed partial class CodeChoicesPage : Component
     private Task SaveNew(Fill fill)
     {
         _rows.Add(fill.Copy());
-        _saved = $"new: {fill.Fuel.Code}|{fill.Spare.Code}";
+        _saved = $"new: {fill.Package.Code}|{fill.Spare.Code}";
         return Task.CompletedTask;
     }
 
     private Task SaveExisting(Fill fill)
     {
         _rows[0] = fill.Copy();
-        _saved = $"existing: {fill.Fuel.Code}|{fill.Spare.Code}";
+        _saved = $"existing: {fill.Package.Code}|{fill.Spare.Code}";
         return Task.CompletedTask;
     }
 
-    /// <summary>A fill of a tank: the fuel it took and the spare one it may take.</summary>
+    /// <summary>A fill of a yard: the package it took and the spare one it may take.</summary>
     public sealed class Fill
     {
-        public JourneyFuel Fuel { get; set; } = JourneyFuel.Diesel;
+        public JourneyPackage Package { get; set; } = JourneyPackage.Box;
 
-        public JourneyFuel Spare { get; set; } = JourneyFuel.Diesel;
+        public JourneyPackage Spare { get; set; } = JourneyPackage.Box;
 
-        public Fill Copy() => new() { Fuel = Fuel, Spare = Spare };
+        public Fill Copy() => new() { Package = Package, Spare = Spare };
     }
 }

@@ -110,28 +110,28 @@ public class ReadModelGeneratorTests
             using System;
             using System.Collections.Generic;
             using Rask.Data;
-            namespace Fuel;
-            public sealed class Pump : Aggregate<Guid>
+            namespace Package;
+            public sealed class Stand : Aggregate<Guid>
             {
-                private readonly List<Pistol> _pistols = [];
-                private Pump() { }
-                public IReadOnlyList<Pistol> Pistols => _pistols;
+                private readonly List<Shelf> _shelves = [];
+                private Stand() { }
+                public IReadOnlyList<Shelf> Shelves => _shelves;
             }
-            public sealed class Pistol : Entity<Guid>
+            public sealed class Shelf : Entity<Guid>
             {
-                private Pistol() { }
-                public int TankId { get; private set; }
+                private Shelf() { }
+                public int YardId { get; private set; }
             }
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Parcel : Aggregate<Guid>
             {
-                private Fueling() { }
-                public Guid PistolId { get; private set; }
+                private Parcel() { }
+                public Guid ShelfId { get; private set; }
             }
             """);
 
-        var face = run.GeneratedSource("Fuel_FuelingRead");
+        var face = run.GeneratedSource("Package_ParcelRead");
 
-        Assert.Contains("public global::Fuel.PistolRead Pistol { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.ShelfRead Shelf { get; init; }", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -142,16 +142,16 @@ public class ReadModelGeneratorTests
             using System;
             using System.Collections.Generic;
             using Rask.Data;
-            namespace Fuel;
-            public sealed class Tank : Aggregate<string>
+            namespace Package;
+            public sealed class Yard : Aggregate<string>
             {
-                private readonly List<VirtualTank> _virtualTanks = [];
-                private Tank() { }
-                public IReadOnlyList<VirtualTank> VirtualTanks => _virtualTanks;
+                private readonly List<VirtualYard> _virtualYards = [];
+                private Yard() { }
+                public IReadOnlyList<VirtualYard> VirtualYards => _virtualYards;
             }
-            public sealed class VirtualTank : Entity<string>
+            public sealed class VirtualYard : Entity<string>
             {
-                private VirtualTank() { }
+                private VirtualYard() { }
                 public string Name { get; private set; } = "";
             }
             public sealed class Supply : Aggregate<string>
@@ -163,46 +163,46 @@ public class ReadModelGeneratorTests
             public sealed class SupplyPart : Entity<string>
             {
                 private SupplyPart() { }
-                public string VirtualTankId { get; private set; } = "";
+                public string VirtualYardId { get; private set; } = "";
             }
             """);
 
-        var face = run.GeneratedSource("Fuel_SupplyPartRead");
+        var face = run.GeneratedSource("Package_SupplyPartRead");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Fuel.VirtualTankRead VirtualTank { get; init; }", face, StringComparison.Ordinal);
-        Assert.DoesNotContain("TankRead VirtualTank", face.Replace("VirtualTankRead", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public global::Package.VirtualYardRead VirtualYard { get; init; }", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("YardRead VirtualYard", face.Replace("VirtualYardRead", "", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
-    // An app's stock move: two typed ids of a child, each named after where the move goes, both ending in the aggregate Tank.
+    // An app's stock move: two typed ids of a child, each named after where the move goes, both ending in the aggregate Yard.
     private const string StockMoves = """
         using System;
         using System.Collections.Generic;
         using Rask.Data;
-        namespace Fuel;
-        public readonly partial record struct TankId(Guid Value);
-        public readonly partial record struct VirtualTankId(Guid Value);
+        namespace Package;
+        public readonly partial record struct YardId(Guid Value);
+        public readonly partial record struct VirtualYardId(Guid Value);
         public readonly partial record struct StockMoveId(Guid Value);
         public readonly partial record struct GaugeId(Guid Value);
-        public sealed class Tank : Aggregate<TankId>
+        public sealed class Yard : Aggregate<YardId>
         {
-            private readonly List<VirtualTank> _virtualTanks = [];
-            private Tank() { }
-            public IReadOnlyList<VirtualTank> VirtualTanks => _virtualTanks;
+            private readonly List<VirtualYard> _virtualYards = [];
+            private Yard() { }
+            public IReadOnlyList<VirtualYard> VirtualYards => _virtualYards;
         }
-        public sealed class VirtualTank : Entity<VirtualTankId>
+        public sealed class VirtualYard : Entity<VirtualYardId>
         {
-            private VirtualTank() { }
+            private VirtualYard() { }
             public string Name { get; private set; } = "";
         }
         public sealed class StockMove : Aggregate<StockMoveId>
         {
             private StockMove() { }
-            public VirtualTankId FromVirtualTankId { get; private set; }
-            public VirtualTankId? ToVirtualTankId { get; private set; }
-            public TankId MeasuredAtId { get; private set; }
-            public GaugeId ReadOnTankId { get; private set; }
+            public VirtualYardId FromVirtualYardId { get; private set; }
+            public VirtualYardId? ToVirtualYardId { get; private set; }
+            public YardId MeasuredAtId { get; private set; }
+            public GaugeId ReadOnYardId { get; private set; }
         }
         """;
 
@@ -211,11 +211,11 @@ public class ReadModelGeneratorTests
     {
         var run = Run(StockMoves);
 
-        var face = run.GeneratedSource("Fuel_StockMoveRead");
+        var face = run.GeneratedSource("Package_StockMoveRead");
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK089");
-        Assert.Contains("public global::Fuel.VirtualTankRead FromVirtualTank { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Fuel.VirtualTankRead? ToVirtualTank { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.VirtualYardRead FromVirtualYard { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.VirtualYardRead? ToVirtualYard { get; init; }", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -224,9 +224,9 @@ public class ReadModelGeneratorTests
     {
         var run = Run(StockMoves);
 
-        var face = run.GeneratedSource("Fuel_StockMoveRead");
+        var face = run.GeneratedSource("Package_StockMoveRead");
 
-        Assert.Contains("public global::Fuel.TankRead MeasuredAt { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.YardRead MeasuredAt { get; init; }", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -235,11 +235,11 @@ public class ReadModelGeneratorTests
     {
         var run = Run(StockMoves);
 
-        var face = run.GeneratedSource("Fuel_StockMoveRead");
+        var face = run.GeneratedSource("Package_StockMoveRead");
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK089");
-        Assert.Contains("public global::Fuel.GaugeId ReadOnTankId { get; init; }", face, StringComparison.Ordinal);
-        Assert.DoesNotContain(" ReadOnTank {", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.GaugeId ReadOnYardId { get; init; }", face, StringComparison.Ordinal);
+        Assert.DoesNotContain(" ReadOnYard {", face, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -248,23 +248,23 @@ public class ReadModelGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Fuel;
-            public readonly partial record struct TankId(Guid Value);
+            namespace Package;
+            public readonly partial record struct YardId(Guid Value);
             public readonly partial record struct StorageKey(Guid Value);
-            public sealed class Tank : Aggregate<TankId> { private Tank() { } }
+            public sealed class Yard : Aggregate<YardId> { private Yard() { } }
             public sealed class Silo : Aggregate<StorageKey> { private Silo() { } }
             public sealed class Delivery : Aggregate<Guid>
             {
                 private Delivery() { }
-                public StorageKey UnloadedIntoTankId { get; private set; }
+                public StorageKey UnloadedIntoYardId { get; private set; }
             }
             """);
 
-        var face = run.GeneratedSource("Fuel_DeliveryRead");
+        var face = run.GeneratedSource("Package_DeliveryRead");
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK089");
-        Assert.Contains("public global::Fuel.StorageKey UnloadedIntoTankId { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Fuel.SiloRead UnloadedIntoTank { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.StorageKey UnloadedIntoYardId { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.SiloRead UnloadedIntoYard { get; init; }", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -464,29 +464,29 @@ public class ReadModelGeneratorTests
         using System;
         using System.Collections.Generic;
         using Rask.Data;
-        namespace Fuel;
-        public sealed class Tank : Aggregate<string>
+        namespace Package;
+        public sealed class Yard : Aggregate<string>
         {
-            private readonly List<VirtualTank> _virtualTanks = [];
-            private Tank() { }
-            public IReadOnlyList<VirtualTank> VirtualTanks => _virtualTanks;
+            private readonly List<VirtualYard> _virtualYards = [];
+            private Yard() { }
+            public IReadOnlyList<VirtualYard> VirtualYards => _virtualYards;
         }
-        public sealed class VirtualTank : Entity<string>
+        public sealed class VirtualYard : Entity<string>
         {
-            private VirtualTank() { }
+            private VirtualYard() { }
         }
-        public sealed class Fueling : Aggregate<string>
+        public sealed class Parcel : Aggregate<string>
         {
-            private Fueling() { }
+            private Parcel() { }
             public decimal Quantity { get; private set; }
         }
         public sealed class Distribution : Aggregate<string>
         {
             private Distribution() { }
-            public string FromFuelingId { get; private set; } = "";
-            public string ToFuelingId { get; private set; } = "";
-            public string? FuelingId { get; private set; }
-            public string VirtualTankId { get; private set; } = "";
+            public string FromParcelId { get; private set; } = "";
+            public string ToParcelId { get; private set; } = "";
+            public string? ParcelId { get; private set; }
+            public string VirtualYardId { get; private set; } = "";
             public decimal Quantity { get; private set; }
 
             public new void Delete() => base.Delete();
@@ -498,15 +498,15 @@ public class ReadModelGeneratorTests
     {
         var run = Run(Distributions);
 
-        var fueling = run.GeneratedSource("Fuel_FuelingRead");
+        var parcel = run.GeneratedSource("Package_ParcelRead");
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("IReadOnlyList<global::Fuel.DistributionRead> DistributionsFrom { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.Contains("IReadOnlyList<global::Fuel.DistributionRead> DistributionsTo { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.Contains("IReadOnlyList<global::Fuel.DistributionRead> Distributions { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.Contains("\"FromFueling\", typeof(global::Fuel.FuelingRead), \"FromFuelingId\", \"DistributionsFrom\")", registry, StringComparison.Ordinal);
-        Assert.Contains("\"Fueling\", typeof(global::Fuel.FuelingRead), \"FuelingId\", \"Distributions\")", registry, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Package.DistributionRead> DistributionsFrom { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Package.DistributionRead> DistributionsTo { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Package.DistributionRead> Distributions { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.Contains("\"FromParcel\", typeof(global::Package.ParcelRead), \"FromParcelId\", \"DistributionsFrom\")", registry, StringComparison.Ordinal);
+        Assert.Contains("\"Parcel\", typeof(global::Package.ParcelRead), \"ParcelId\", \"Distributions\")", registry, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -515,9 +515,9 @@ public class ReadModelGeneratorTests
     {
         var run = Run(Distributions);
 
-        var face = run.GeneratedSource("Fuel_VirtualTankRead");
+        var face = run.GeneratedSource("Package_VirtualYardRead");
 
-        Assert.Contains("IReadOnlyList<global::Fuel.DistributionRead> Distributions { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Package.DistributionRead> Distributions { get; init; }", face, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -526,30 +526,30 @@ public class ReadModelGeneratorTests
         var run = Run("""
             using System;
             using Rask.Data;
-            namespace Fuel;
-            public sealed class Fueling : Aggregate<string>
+            namespace Package;
+            public sealed class Parcel : Aggregate<string>
             {
-                private Fueling() { }
+                private Parcel() { }
                 public int DistributionsFrom { get; private set; }
             }
             public sealed class Distribution : Aggregate<string>
             {
                 private Distribution() { }
-                public string FromFuelingId { get; private set; } = "";
-                public string ToFuelingId { get; private set; } = "";
+                public string FromParcelId { get; private set; } = "";
+                public string ToParcelId { get; private set; } = "";
             }
             """);
 
-        var fueling = run.GeneratedSource("Fuel_FuelingRead");
+        var parcel = run.GeneratedSource("Package_ParcelRead");
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
-        Assert.Contains("public int DistributionsFrom { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.Contains("DistributionRead> DistributionsTo { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.Contains("\"FromFueling\", typeof(global::Fuel.FuelingRead), \"FromFuelingId\"),", registry, StringComparison.Ordinal);
+        Assert.Contains("public int DistributionsFrom { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.Contains("DistributionRead> DistributionsTo { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.Contains("\"FromParcel\", typeof(global::Package.ParcelRead), \"FromParcelId\"),", registry, StringComparison.Ordinal);
         var diagnostic = Assert.Single(run.Diagnostics);
         Assert.Equal(("RASK108", DiagnosticSeverity.Warning), (diagnostic.Id, diagnostic.Severity));
         Assert.Equal(
-            "FuelingRead does not get 'DistributionsFrom': the name is already a column of Fueling. Rename the id (Distribution.FromFuelingId) or the column.",
+            "ParcelRead does not get 'DistributionsFrom': the name is already a column of Parcel. Rename the id (Distribution.FromParcelId) or the column.",
             diagnostic.GetMessage(CultureInfo.InvariantCulture));
         Assert.Empty(run.GeneratedCompileErrors());
     }
@@ -559,29 +559,29 @@ public class ReadModelGeneratorTests
     {
         var run = Run("""
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class Lines : Aggregate<string>
             {
                 private Lines() { }
             }
-            public sealed class Fueling : Aggregate<string>
+            public sealed class Parcel : Aggregate<string>
             {
-                private Fueling() { }
+                private Parcel() { }
                 public string LinesId { get; private set; } = "";
             }
             public sealed class Line : Aggregate<string>
             {
                 private Line() { }
-                public string FuelingId { get; private set; } = "";
+                public string ParcelId { get; private set; } = "";
             }
             """);
 
-        var fueling = run.GeneratedSource("Fuel_FuelingRead");
+        var parcel = run.GeneratedSource("Package_ParcelRead");
 
-        Assert.Contains("public global::Fuel.LinesRead Lines { get; init; }", fueling, StringComparison.Ordinal);
-        Assert.DoesNotContain("IReadOnlyList<global::Fuel.LineRead>", fueling, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.LinesRead Lines { get; init; }", parcel, StringComparison.Ordinal);
+        Assert.DoesNotContain("IReadOnlyList<global::Package.LineRead>", parcel, StringComparison.Ordinal);
         Assert.Equal(
-            "FuelingRead does not get 'Lines': the name is already a navigation of FuelingRead. Rename the id (Line.FuelingId) or the navigation's id.",
+            "ParcelRead does not get 'Lines': the name is already a navigation of ParcelRead. Rename the id (Line.ParcelId) or the navigation's id.",
             Assert.Single(run.Diagnostics, d => d.Id == "RASK108").GetMessage(CultureInfo.InvariantCulture));
         Assert.Empty(run.GeneratedCompileErrors());
     }
@@ -591,38 +591,38 @@ public class ReadModelGeneratorTests
     {
         var run = Run("""
             using Rask.Data;
-            namespace Fuel
+            namespace Package
             {
-                public sealed class Fueling : Aggregate<string>
+                public sealed class Parcel : Aggregate<string>
                 {
-                    private Fueling() { }
+                    private Parcel() { }
                 }
             }
-            namespace Fuel.Old
+            namespace Package.Old
             {
                 public sealed class Distribution : Aggregate<string>
                 {
                     private Distribution() { }
-                    public string FuelingId { get; private set; } = "";
+                    public string ParcelId { get; private set; } = "";
                 }
             }
-            namespace Fuel.New
+            namespace Package.New
             {
                 public sealed class Distribution : Aggregate<string>
                 {
                     private Distribution() { }
-                    public string FuelingId { get; private set; } = "";
+                    public string ParcelId { get; private set; } = "";
                 }
             }
             """);
 
-        var fueling = run.GeneratedSource("Fuel_FuelingRead");
+        var parcel = run.GeneratedSource("Package_ParcelRead");
         var messages = run.Diagnostics.Where(d => d.Id == "RASK108").Select(d => d.GetMessage(CultureInfo.InvariantCulture)).ToList();
 
-        Assert.DoesNotContain("Distributions", fueling, StringComparison.Ordinal);
+        Assert.DoesNotContain("Distributions", parcel, StringComparison.Ordinal);
         Assert.Equal(2, messages.Count);
         Assert.All(messages, m => Assert.Contains(
-            "the name is already the collection for Distribution.FuelingId. Rename the id (Distribution.FuelingId) or the other id.", m, StringComparison.Ordinal));
+            "the name is already the collection for Distribution.ParcelId. Rename the id (Distribution.ParcelId) or the other id.", m, StringComparison.Ordinal));
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -721,10 +721,10 @@ public class ReadModelGeneratorTests
             public new void Delete() => base.Delete();
         }
 
-        public sealed class Tank : Aggregate<int>, IBelongsTo<IntTenant>
+        public sealed class Yard : Aggregate<int>, IBelongsTo<IntTenant>
         {
             private readonly System.Collections.Generic.List<Compartment> _compartments = new();
-            private Tank() { }
+            private Yard() { }
             public string Number { get; private set; } = "";
             public System.Collections.Generic.IReadOnlyList<Compartment> Compartments => _compartments;
         }
@@ -748,7 +748,7 @@ public class ReadModelGeneratorTests
     [Theory]
     [InlineData("Invoice", "global::System.Guid")]
     [InlineData("Receipt", "global::System.Guid")]
-    [InlineData("Tank", "int")]
+    [InlineData("Yard", "int")]
     [InlineData("Crate", "long")]
     public void A_per_tenant_root_reads_its_tenant_in_the_columns_own_type_declared_or_not(string entity, string type)
     {

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -12,7 +12,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_row_another_context_saved_reads_as_saved_through_the_fixture_context()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);
@@ -28,7 +28,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_row_another_context_saved_is_changed_and_saved_again_through_the_fixture_context()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);
@@ -43,7 +43,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_change_the_test_has_not_saved_is_kept_when_another_context_saves_the_row()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);
@@ -58,7 +58,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_refused_save_of_the_fixture_context_does_not_ride_along_with_the_next()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var taken = Company.Named("First");
         await using (var other = database.Factory.CreateDbContext())
         {
@@ -80,7 +80,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_save_of_the_fixture_context_refused_inside_a_transaction_does_not_ride_along_with_the_next()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var taken = Company.Named("First");
         await using (var other = database.Factory.CreateDbContext())
         {
@@ -102,7 +102,7 @@ public sealed class FixtureContextTests
     [Fact]
     public async Task A_save_of_the_fixture_context_a_transaction_rolled_back_does_not_ride_along_with_the_next()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);
@@ -122,7 +122,7 @@ public sealed class FixtureContextTests
         Assert.Equal("Acme", read.Name);
     }
 
-    private static async Task RenameElsewhere(TestDatabase<PumpsContext> database, Guid id, string name)
+    private static async Task RenameElsewhere(TestDatabase<StandsContext> database, Guid id, string name)
     {
         await using var other = database.Factory.CreateDbContext();
         var company = await other.Set<Company>().SingleAsync(c => c.Id == id, Ct);
@@ -130,13 +130,13 @@ public sealed class FixtureContextTests
         await other.SaveChangesAsync(Ct);
     }
 
-    private static async Task<string> NameInTheDatabase(TestDatabase<PumpsContext> database, Guid id)
+    private static async Task<string> NameInTheDatabase(TestDatabase<StandsContext> database, Guid id)
     {
         await using var fresh = database.Factory.CreateDbContext();
         return await fresh.Set<Company>().Where(c => c.Id == id).Select(c => c.Name).SingleAsync(Ct);
     }
 
-    private static async Task<List<string>> NamesInTheDatabase(TestDatabase<PumpsContext> database)
+    private static async Task<List<string>> NamesInTheDatabase(TestDatabase<StandsContext> database)
     {
         await using var fresh = database.Factory.CreateDbContext();
         return await fresh.Set<Company>().OrderBy(c => c.Name).Select(c => c.Name).ToListAsync(Ct);

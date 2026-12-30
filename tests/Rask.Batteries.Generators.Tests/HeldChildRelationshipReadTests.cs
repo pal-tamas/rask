@@ -12,25 +12,25 @@ public class HeldChildRelationshipReadTests
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
-        namespace Excise;
+        namespace Shop;
         public sealed class Country : Aggregate<int>
         {
             private Country() { }
         }
-        public sealed class ForeignTaxCategory : Aggregate<int>
+        public sealed class PricingCategory : Aggregate<int>
         {
-            private readonly System.Collections.Generic.List<ForeignTaxCategoryCountry> _countries = [];
-            private ForeignTaxCategory() { }
+            private readonly System.Collections.Generic.List<PricingCategoryCountry> _countries = [];
+            private PricingCategory() { }
             public string Name { get; private set; } = "";
-            public System.Collections.Generic.IReadOnlyList<ForeignTaxCategoryCountry> Countries => _countries;
-            public static void Configure(EntityTypeBuilder<ForeignTaxCategory> b) =>
-                b.HasMany(c => c.Countries).WithOne().HasForeignKey(row => row.ForeignTaxProductCategoryId);
+            public System.Collections.Generic.IReadOnlyList<PricingCategoryCountry> Countries => _countries;
+            public static void Configure(EntityTypeBuilder<PricingCategory> b) =>
+                b.HasMany(c => c.Countries).WithOne().HasForeignKey(row => row.PricingProductCategoryId);
         }
-        public sealed partial class ForeignTaxCategoryCountry : Entity<(int ForeignTaxProductCategoryId, Country)>
+        public sealed partial class PricingCategoryCountry : Entity<(int PricingProductCategoryId, Country)>
         {
-            private ForeignTaxCategoryCountry() { }
-            public int ForeignTaxProductCategoryId { get; private set; }
-            public static void Configure(EntityTypeBuilder<ForeignTaxCategoryCountry> b) =>
+            private PricingCategoryCountry() { }
+            public int PricingProductCategoryId { get; private set; }
+            public static void Configure(EntityTypeBuilder<PricingCategoryCountry> b) =>
                 b.HasOne<Country>().WithMany().HasForeignKey(row => row.CountryId);
         }
         """;
@@ -44,14 +44,14 @@ public class HeldChildRelationshipReadTests
     {
         var run = Run(NamedPart);
 
-        var face = run.GeneratedSource("Excise_ForeignTaxCategoryCountryRead");
+        var face = run.GeneratedSource("Shop_PricingCategoryCountryRead");
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Excise.ForeignTaxCategoryRead ForeignTaxCategory { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Excise.CountryRead Country { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.DoesNotContain(" ForeignTaxProductCategory {", face, StringComparison.Ordinal);
-        Assert.DoesNotContain("typeof(global::Excise.ForeignTaxCategoryRead), \"ForeignTaxProductCategoryId\"", registry, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.PricingCategoryRead PricingCategory { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.CountryRead Country { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.DoesNotContain(" PricingProductCategory {", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("typeof(global::Shop.PricingCategoryRead), \"PricingProductCategoryId\"", registry, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -60,25 +60,25 @@ public class HeldChildRelationshipReadTests
     {
         var run = Run(NamedPart);
 
-        var root = run.GeneratedSource("Excise_ForeignTaxCategoryRead");
+        var root = run.GeneratedSource("Shop_PricingCategoryRead");
 
-        Assert.Contains("List<global::Excise.ForeignTaxCategoryCountryRead> Countries { get; init; }", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("ForeignTaxCategoryCountries", root, StringComparison.Ordinal);
+        Assert.Contains("List<global::Shop.PricingCategoryCountryRead> Countries { get; init; }", root, StringComparison.Ordinal);
+        Assert.DoesNotContain("PricingCategoryCountries", root, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_root_part_spelled_as_the_aggregate_and_held_by_a_configured_column_is_no_error()
     {
         var run = Run(NamedPart
-            .Replace("Entity<(int ForeignTaxProductCategoryId, Country)>", "Entity<(ForeignTaxCategory, Country)>", StringComparison.Ordinal)
-            .Replace("    public int ForeignTaxProductCategoryId { get; private set; }\n", string.Empty, StringComparison.Ordinal)
-            .Replace("row => row.ForeignTaxProductCategoryId", "row => row.ForeignTaxCategoryId", StringComparison.Ordinal));
+            .Replace("Entity<(int PricingProductCategoryId, Country)>", "Entity<(PricingCategory, Country)>", StringComparison.Ordinal)
+            .Replace("    public int PricingProductCategoryId { get; private set; }\n", string.Empty, StringComparison.Ordinal)
+            .Replace("row => row.PricingProductCategoryId", "row => row.PricingCategoryId", StringComparison.Ordinal));
 
-        var face = run.GeneratedSource("Excise_ForeignTaxCategoryCountryRead");
+        var face = run.GeneratedSource("Shop_PricingCategoryCountryRead");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Excise.ForeignTaxCategoryRead ForeignTaxCategory { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Single(face.Split("ForeignTaxCategoryRead ", StringSplitOptions.None).Skip(1));
+        Assert.Contains("public global::Shop.PricingCategoryRead PricingCategory { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Single(face.Split("PricingCategoryRead ", StringSplitOptions.None).Skip(1));
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -87,31 +87,31 @@ public class HeldChildRelationshipReadTests
     {
         var run = Run(NamedPart
             .Replace(
-                "    public int ForeignTaxProductCategoryId { get; private set; }\n    public static void Configure(EntityTypeBuilder<ForeignTaxCategoryCountry> b) =>\n        b.HasOne<Country>().WithMany().HasForeignKey(row => row.CountryId);",
+                "    public int PricingProductCategoryId { get; private set; }\n    public static void Configure(EntityTypeBuilder<PricingCategoryCountry> b) =>\n        b.HasOne<Country>().WithMany().HasForeignKey(row => row.CountryId);",
                 """
-                    private readonly System.Collections.Generic.List<ForeignTaxCategoryCountryRate> _rates = [];
-                    public int ForeignTaxProductCategoryId { get; private set; }
-                    public System.Collections.Generic.IReadOnlyList<ForeignTaxCategoryCountryRate> Rates => _rates;
-                    public static void Configure(EntityTypeBuilder<ForeignTaxCategoryCountry> b)
+                    private readonly System.Collections.Generic.List<PricingCategoryCountryRate> _rates = [];
+                    public int PricingProductCategoryId { get; private set; }
+                    public System.Collections.Generic.IReadOnlyList<PricingCategoryCountryRate> Rates => _rates;
+                    public static void Configure(EntityTypeBuilder<PricingCategoryCountry> b)
                     {
                         b.HasOne<Country>().WithMany().HasForeignKey(row => row.CountryId);
-                        b.HasMany(c => c.Rates).WithOne().HasForeignKey(r => new { r.ForeignTaxProductCategoryId, r.CountryId });
+                        b.HasMany(c => c.Rates).WithOne().HasForeignKey(r => new { r.PricingProductCategoryId, r.CountryId });
                     }
                 }
-                public sealed partial class ForeignTaxCategoryCountryRate : Entity<(int ForeignTaxProductCategoryId, int CountryId, int Year)>
+                public sealed partial class PricingCategoryCountryRate : Entity<(int PricingProductCategoryId, int CountryId, int Year)>
                 {
-                    private ForeignTaxCategoryCountryRate() { }
-                    public int ForeignTaxProductCategoryId { get; private set; }
+                    private PricingCategoryCountryRate() { }
+                    public int PricingProductCategoryId { get; private set; }
                     public int CountryId { get; private set; }
                     public int Year { get; private set; }
                 """,
                 StringComparison.Ordinal));
 
-        var face = run.GeneratedSource("Excise_ForeignTaxCategoryCountryRateRead");
+        var face = run.GeneratedSource("Shop_PricingCategoryCountryRateRead");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Excise.ForeignTaxCategoryCountryRead ForeignTaxCategoryCountry { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.DoesNotContain(" ForeignTaxProductCategory {", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.PricingCategoryCountryRead PricingCategoryCountry { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.DoesNotContain(" PricingProductCategory {", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 }

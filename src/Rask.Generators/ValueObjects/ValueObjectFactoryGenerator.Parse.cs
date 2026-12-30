@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators;
 
-// `Parse(text, format?)` and `TryParse` for a value object declared from Moment or Day — `FuelingMoment(DateTime Value) :
+// `Parse(text, format?)` and `TryParse` for a value object declared from Moment or Day — `ParcelMoment(DateTime Value) :
 // Moment(Value)`: the text read culture-invariant onto the app's wall clock (Clock.Zone; an offset converted from, none
 // taken as the wall's), then made through Create, so its rules are asked as they are for any other value. One the record
 // declares itself is left alone, and so is one over a nullable member, which has no single value to read text into.

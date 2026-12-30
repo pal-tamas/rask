@@ -15,7 +15,7 @@ public class OptionalReferenceIdCodeFixTests
         namespace Fleet;
         public readonly partial record struct VehicleId(int Value);
         public sealed class Vehicle : Aggregate<VehicleId>;
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
             public BelongsTo<Vehicle>? Vehicle { get; private set; }
         }
@@ -38,7 +38,7 @@ public class OptionalReferenceIdCodeFixTests
     [Fact]
     public async Task The_fix_reads_the_id_with_a_null_conditional_access()
     {
-        var source = Source("    public static VehicleId? Id(Fueling f) => f.Vehicle.Id;");
+        var source = Source("    public static VehicleId? Id(Parcel f) => f.Vehicle.Id;");
 
         var fixedSource = await Fix(source);
 
@@ -48,7 +48,7 @@ public class OptionalReferenceIdCodeFixTests
     [Fact]
     public async Task The_fix_carries_the_rest_of_the_chain_into_the_null_conditional_access()
     {
-        var source = Source("    public static int? Id(Fueling f) => f.Vehicle.Id.Value;");
+        var source = Source("    public static int? Id(Parcel f) => f.Vehicle.Id.Value;");
 
         var fixedSource = await Fix(source);
 
@@ -59,8 +59,8 @@ public class OptionalReferenceIdCodeFixTests
     public async Task Fix_all_rewrites_every_read_in_the_document()
     {
         var source = Source("""
-                public static VehicleId? One(Fueling f) => f.Vehicle.Id;
-                public static VehicleId? Two(Fueling f) => f.Vehicle.Id;
+                public static VehicleId? One(Parcel f) => f.Vehicle.Id;
+                public static VehicleId? Two(Parcel f) => f.Vehicle.Id;
             """);
 
         var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAllAsync(

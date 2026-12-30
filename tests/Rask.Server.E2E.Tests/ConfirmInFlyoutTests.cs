@@ -40,7 +40,7 @@ public sealed class ConfirmInFlyoutTests(PlaywrightFixture playwright) : IClassF
                 {
                     await FreshAsync(session);
                     await OpenFlyoutAsync(page);
-                    if (typedFirst) await page.FillAsync("#item", "Kút 3");
+                    if (typedFirst) await page.FillAsync("#item", "Polc 3");
 
                     await page.ClickAsync(Delete);
                     await Expect(page.Locator(Dialog)).ToBeVisibleAsync();

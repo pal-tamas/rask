@@ -19,7 +19,7 @@ public class HeldValueCodeFixTests
     [InlineData("Take(new() { PaidAt = paidAt });", "Take(new() { PaidAt = paidAt.Utc.UtcDateTime });")]
     [InlineData("Take(new() { SeenAt = paidAt });", "Take(new() { SeenAt = paidAt.Utc });")]
     [InlineData("Take(new() { PaidAt = Moment.Now });", "Take(new() { PaidAt = Moment.Now.Utc.UtcDateTime });")]
-    [InlineData("Take(new() { Fuel = fuel });", "Take(new() { Fuel = fuel.Kind });")]
+    [InlineData("Take(new() { Package = package });", "Take(new() { Package = package.Kind });")]
     [InlineData("Take(new() { Total = pieces });", "Take(new() { Total = pieces.Value });")]
     // An optional one, where the member may be empty.
     [InlineData("Take(new() { Name = other });", "Take(new() { Name = other?.Value });")]
@@ -90,14 +90,14 @@ public class HeldValueCodeFixTests
         using Rask.Values;
         namespace Shop;
 
-        public enum Fuel { Diesel, Petrol }
+        public enum Package { Box, Tube }
 
         public sealed record ProductName(string Value) : Text(Value, MaxLength: 200);
         public sealed record Price(decimal Value) : Number(Value, Min: 0);
         public sealed record Pieces(int Value) : Integer(Value, Min: 0);
         public sealed record DueOn(DateOnly Value) : Day(Value);
         public sealed record PaidAt(DateTime Value) : Moment(Value);
-        public sealed record FuelKind(Fuel Kind) : Value;
+        public sealed record PackageKind(Package Kind) : Value;
         public sealed record Stay(string From, string To) : Value;
         public sealed record SignInPassword(string Value) : Password(Value);
         public sealed record ApiKey(string Value) : Secret;
@@ -114,7 +114,7 @@ public class HeldValueCodeFixTests
             public DateOnly DueOn { get; set; }
             public DateTime? PaidAt { get; set; }
             public DateTimeOffset SeenAt { get; set; }
-            public Fuel Fuel { get; set; }
+            public Package Package { get; set; }
             public List<string> Tags { get; set; } = [];
             public List<Row> Rows { get; set; } = [];
             public sealed class Row { public string? Name { get; set; } }
@@ -127,7 +127,7 @@ public class HeldValueCodeFixTests
             private static void Join(params string[] texts) { }
 
             public static void Run(ProductName name, ProductName? other, Price price, Price? noPrice, Pieces pieces, DueOn dueOn, PaidAt paidAt, PaidAt? noMoment,
-                FuelKind fuel, Stay stay, SignInPassword password, ApiKey apiKey, Held held, CreateRequest request, bool yes)
+                PackageKind package, Stay stay, SignInPassword password, ApiKey apiKey, Held held, CreateRequest request, bool yes)
             {
                 {{body}}
             }

@@ -8,7 +8,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Matches a child keyed by several columns that an aggregate replaced with a NEW instance carrying the same key —
-///     <c>_fuellings.Clear()</c> and refilled — back onto the row the context already tracks, so a save updates what
+///     <c>_packings.Clear()</c> and refilled — back onto the row the context already tracks, so a save updates what
 ///     changed instead of failing on two instances of one key.
 /// </summary>
 /// <remarks>

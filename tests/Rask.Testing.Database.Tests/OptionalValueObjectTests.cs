@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 using Rask.Tests.Shared;
 
 namespace Rask.Testing.Database.Tests;
@@ -15,16 +15,16 @@ public sealed class OptionalValueObjectTests
     [Fact]
     public async Task An_optional_value_object_whose_members_are_all_optional_is_saved_and_read_as_written()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        var none = TankPart.For("a", null);
-        var dayOnly = TankPart.For("b", CountStart.Create(Day, null));
-        var both = TankPart.For("c", CountStart.Create(Day, 1200m));
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
+        var none = YardPart.For("a", null);
+        var dayOnly = YardPart.For("b", CountStart.Create(Day, null));
+        var both = YardPart.For("c", CountStart.Create(Day, 1200m));
         database.Context.AddRange(none, dayOnly, both);
         await database.Context.SaveChangesAsync(Ct);
 
         await using var db = await database.Factory.CreateDbContextAsync(Ct);
-        var starts = await db.Set<TankPart>().OrderBy(p => p.Tank).Select(p => p.Start).ToListAsync(Ct);
-        var opening = await db.Set<TankPart>().CountAsync(p => p.Start != null, Ct);
+        var starts = await db.Set<YardPart>().OrderBy(p => p.Yard).Select(p => p.Start).ToListAsync(Ct);
+        var opening = await db.Set<YardPart>().CountAsync(p => p.Start != null, Ct);
 
         Assert.Equal([null, CountStart.Create(Day, null), CountStart.Create(Day, 1200m)], starts);
         Assert.Equal(2, opening);
@@ -33,8 +33,8 @@ public sealed class OptionalValueObjectTests
     [Fact]
     public async Task Taking_the_start_away_reads_back_as_none()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        var part = TankPart.For("a", CountStart.Create(null, 5m));
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
+        var part = YardPart.For("a", CountStart.Create(null, 5m));
         database.Context.Add(part);
         await database.Context.SaveChangesAsync(Ct);
 
@@ -42,7 +42,7 @@ public sealed class OptionalValueObjectTests
         await database.Context.SaveChangesAsync(Ct);
 
         await using var db = await database.Factory.CreateDbContextAsync(Ct);
-        Assert.Null(await db.Set<TankPart>().Select(p => p.Start).SingleAsync(Ct));
+        Assert.Null(await db.Set<YardPart>().Select(p => p.Start).SingleAsync(Ct));
     }
 }
 
@@ -55,12 +55,12 @@ public sealed class PlainSqliteOptionalValueObjectTests
     public async Task An_optional_value_object_whose_members_are_all_optional_is_held_on_a_plain_UseSqlite_too()
     {
         await using var memory = new InMemorySqlite();
-        await using var database = await TestDatabase.Start<PumpsContext>(o => o.UseSqlite(memory.ConnectionString), cancellationToken: Ct);
-        database.Context.AddRange(TankPart.For("a", null), TankPart.For("b", CountStart.Create(null, 5m)));
+        await using var database = await TestDatabase.Start<StandsContext>(o => o.UseSqlite(memory.ConnectionString), cancellationToken: Ct);
+        database.Context.AddRange(YardPart.For("a", null), YardPart.For("b", CountStart.Create(null, 5m)));
         await database.Context.SaveChangesAsync(Ct);
 
         await using var db = await database.Factory.CreateDbContextAsync(Ct);
-        var starts = await db.Set<TankPart>().OrderBy(p => p.Tank).Select(p => p.Start).ToListAsync(Ct);
+        var starts = await db.Set<YardPart>().OrderBy(p => p.Yard).Select(p => p.Start).ToListAsync(Ct);
 
         Assert.Equal([null, CountStart.Create(null, 5m)], starts);
     }

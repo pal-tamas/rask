@@ -21,7 +21,7 @@ public class RouteQueryListTests
         public sealed partial class FleetPage : Component
         {
             [QueryParam] public IReadOnlyList<string> Drivers { get; set; } = [];
-            [QueryParam("tank")] public int[] Tanks { get; set; } = [];
+            [QueryParam("yard")] public int[] Yards { get; set; } = [];
             protected override Component? Render() => this;
         }
         """;
@@ -35,7 +35,7 @@ public class RouteQueryListTests
 
         var url = Route(drivers, [3, 1]);
 
-        Assert.Equal("/fleet?drivers%5B%5D=theo&drivers%5B%5D=ada&tank%5B%5D=3&tank%5B%5D=1", url);
+        Assert.Equal("/fleet?drivers%5B%5D=theo&drivers%5B%5D=ada&yard%5B%5D=3&yard%5B%5D=1", url);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class RouteQueryListTests
 
         var url = Route(drivers, [4]);
 
-        Assert.Equal("/fleet?tank%5B%5D=4", url);
+        Assert.Equal("/fleet?yard%5B%5D=4", url);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public class RouteQueryListTests
     public void A_list_parameter_is_the_list_type_made_nullable()
     {
         const string parameters =
-            "(global::System.Collections.Generic.IReadOnlyList<string>? Drivers = null, int[]? Tanks = null)";
+            "(global::System.Collections.Generic.IReadOnlyList<string>? Drivers = null, int[]? Yards = null)";
 
         var output = GeneratorDriverFixture.RunRoutes(Fleet).GeneratedSource("Routes.g.cs");
 
@@ -163,10 +163,10 @@ public class RouteQueryListTests
           }
           """;
 
-    private static string Route(string[]? drivers, int[]? tanks)
+    private static string Route(string[]? drivers, int[]? yards)
     {
         var routes = Built.Value.GetTypes().Single(t => t.Name == "Routes").GetMethod("FleetPage")!;
-        var url = (RouteUrl)routes.Invoke(null, [drivers, tanks])!;
+        var url = (RouteUrl)routes.Invoke(null, [drivers, yards])!;
         return url.Path + url.QueryString;
     }
 

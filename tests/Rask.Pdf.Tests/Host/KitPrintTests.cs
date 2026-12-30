@@ -16,7 +16,7 @@ public sealed class KitPrintTests
 
         await Keep(pdf);
         var text = string.Join(' ', PrintedPdf.Pages(pdf).Select(page => page.Text));
-        Assert.Contains("Visszatérítések", text, StringComparison.Ordinal);
+        Assert.Contains("Szállítások", text, StringComparison.Ordinal);
         Assert.Contains("Admin", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Mentés gomb", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Oldalsáv menüpont", text, StringComparison.Ordinal);

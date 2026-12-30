@@ -153,8 +153,8 @@ public class RoutesGeneratorTests
                   using Rask.Core;
                   using Rask.Core.Routing;
                   namespace Demo;
-                  [Route("/fuelings")]
-                  public sealed class FuelingsPage : Component
+                  [Route("/parcels")]
+                  public sealed class ParcelsPage : Component
                   {
                       [QueryParam] public string? DriverChip { get; set; }
                       [QueryParam("by")] public bool? ByVehicle { get; set; }
@@ -203,8 +203,8 @@ public class RoutesGeneratorTests
                   using Rask.Core.Routing;
                   using Rask.Values;
                   namespace Demo;
-                  [Route("/fuelings")]
-                  public sealed class FuelingsPage : Component
+                  [Route("/parcels")]
+                  public sealed class ParcelsPage : Component
                   {
                       [QueryParam] public DateRange? Days { get; set; }
                       public override Component? Render() => this;
@@ -214,7 +214,7 @@ public class RoutesGeneratorTests
         var run = GeneratorDriverFixture.RunRoutes(src);
         var output = run.GeneratedSource("Routes.g.cs");
 
-        Assert.Contains("FuelingsPage(global::Rask.Values.DateRange? Days = null)", output);
+        Assert.Contains("ParcelsPage(global::Rask.Values.DateRange? Days = null)", output);
         Assert.Contains("\"days=\"", output);
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK011");
     }
@@ -227,8 +227,8 @@ public class RoutesGeneratorTests
                   using Rask.Core.Routing;
                   using Rask.Values;
                   namespace Demo;
-                  [Route("/fuelings/{Days}")]
-                  public sealed class FuelingsPage : Component
+                  [Route("/parcels/{Days}")]
+                  public sealed class ParcelsPage : Component
                   {
                       public DateRange? Days { get; set; }
                       public override Component? Render() => this;

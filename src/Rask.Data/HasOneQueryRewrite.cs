@@ -8,13 +8,13 @@ namespace Rask.Data;
 /// <summary>
 ///     Reads a read face's <see cref="HasOne{TTarget}" /> or <see cref="BelongsToThrough{TTarget, TVia}" /> navigation in a
 ///     query as the navigations it stands for:
-///     <c>Where(p =&gt; p.Tank!.Name == "T1")</c> is the link's join, and <c>Include(p =&gt; p.Tank)</c> loads the link and
+///     <c>Where(p =&gt; p.Yard!.Name == "T1")</c> is the link's join, and <c>Include(p =&gt; p.Yard)</c> loads the link and
 ///     its target.
 /// </summary>
 /// <remarks>
 ///     The navigation is a getter of the face, which EF Core maps no column or relationship for: the generator hands its
 ///     path over (<see cref="HasOnePaths" />) and this writes it in where the query names it — in a lambda, through another
-///     navigation (<c>f.Pistol.Tank</c>), and in an <c>Include</c>/<c>ThenInclude</c> chain, which becomes the one
+///     navigation (<c>f.Shelf.Yard</c>), and in an <c>Include</c>/<c>ThenInclude</c> chain, which becomes the one
 ///     include path it loads.
 /// </remarks>
 internal sealed class HasOneQueryRewrite : ExpressionVisitor
@@ -44,7 +44,7 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
         return base.VisitMember(node);
     }
 
-    // Include(p => p.Tank).ThenInclude(t => t.Owner): one include of the path "TankPistols.Tank.Owner".
+    // Include(p => p.Yard).ThenInclude(t => t.Owner): one include of the path "YardShelves.Yard.Owner".
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Include(string) closed over the query's own row type.")]
     [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Include(string) carries no trimming annotation on its row.")]
     protected override Expression VisitMethodCall(MethodCallExpression node)
@@ -90,7 +90,7 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
         return null;
     }
 
-    // `p.Pistol.Tank` as its include path, a HasOne written as the navigations it stands for.
+    // `p.Shelf.Yard` as its include path, a HasOne written as the navigations it stands for.
     private static List<string>? Members(Expression body, ParameterExpression row, ref bool hasOne)
     {
         var names = new List<string>();

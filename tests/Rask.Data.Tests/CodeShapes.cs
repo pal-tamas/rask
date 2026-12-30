@@ -3,18 +3,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests.Shapes.Coded
 {
-    /// <summary>A fuel type kept in code, one of them retired.</summary>
-    public sealed partial record FuelType : Code
+    /// <summary>A package type kept in code, one of them retired.</summary>
+    public sealed partial record PackageType : Code
     {
-        [Display(Name = "Gázolaj")]
-        public static readonly FuelType Diesel = new(1, "D");
+        [Display(Name = "Doboz")]
+        public static readonly PackageType Box = new(1, "D");
 
-        [Display(Name = "AdBlue")]
-        public static readonly FuelType AdBlue = new(2, "AB");
+        [Display(Name = "Bag")]
+        public static readonly PackageType Bag = new(2, "AB");
 
         [Retired]
-        [Display(Name = "Ólmozott benzin")]
-        public static readonly FuelType Leaded = new(3, "L");
+        [Display(Name = "Régi láda")]
+        public static readonly PackageType Crate = new(3, "L");
     }
 
     /// <summary>A kind of correction, stored as its letter.</summary>
@@ -27,22 +27,22 @@ namespace Rask.Data.Tests.Shapes.Coded
         public static readonly Correction SelfCheck = new("O");
     }
 
-    /// <summary>A top-up of a fuel type, corrected or not.</summary>
+    /// <summary>A top-up of a package type, corrected or not.</summary>
     public sealed class TopUp : Aggregate<int>
     {
         private TopUp() { } // EF materialization
 
-        public FuelType FuelType { get; private set; } = FuelType.Diesel;
+        public PackageType PackageType { get; private set; } = PackageType.Box;
 
         public Correction? Correction { get; private set; }
 
         public int Pieces { get; private set; }
 
-        public static TopUp In(FuelType fuelType, Correction? correction = null) => new() { FuelType = fuelType, Correction = correction };
+        public static TopUp In(PackageType packageType, Correction? correction = null) => new() { PackageType = packageType, Correction = correction };
 
         public void Tally(int pieces) => Pieces = pieces;
 
-        public void Pay(FuelType fuelType) => FuelType = fuelType;
+        public void Pay(PackageType packageType) => PackageType = packageType;
     }
 
     /// <summary>The top-up's model under Rask's conventions, its table named as the tabled one's.</summary>
@@ -61,20 +61,20 @@ namespace Rask.Data.Tests.Shapes.Coded
 
 namespace Rask.Data.Tests.Shapes.CodeTabled
 {
-    /// <summary>A fuel type kept as a row, as an app keeps one before it moves the set into code.</summary>
-    public sealed class FuelTypeRow : Aggregate<int>
+    /// <summary>A package type kept as a row, as an app keeps one before it moves the set into code.</summary>
+    public sealed class PackageTypeRow : Aggregate<int>
     {
-        private FuelTypeRow() { } // EF materialization
+        private PackageTypeRow() { } // EF materialization
 
         public string Name { get; private set; } = "";
     }
 
-    /// <summary>The top-up before: a reference to the fuel type's row, its correction a letter.</summary>
+    /// <summary>The top-up before: a reference to the package type's row, its correction a letter.</summary>
     public sealed class TabledTopUp : Aggregate<int>
     {
         private TabledTopUp() { } // EF materialization
 
-        public BelongsTo<FuelTypeRow> FuelType { get; private set; }
+        public BelongsTo<PackageTypeRow> PackageType { get; private set; }
 
         public string? Correction { get; private set; }
 
@@ -89,7 +89,7 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<FuelTypeRow>().ToTable("FuelTypeRows");
+            modelBuilder.Entity<PackageTypeRow>().ToTable("PackageTypeRows");
             modelBuilder.Entity<TabledTopUp>().ToTable("TopUps");
             modelBuilder.Entity<TabledTopUp>().Property(t => t.Correction).HasMaxLength(1);
             modelBuilder.ApplyRaskConventions();

@@ -59,7 +59,7 @@ internal sealed record FormFieldReach(object Owner, PropertyInfo Property, strin
 
     /// <summary>
     ///     Whether the field is typed into the way a value object is: a value object of one value the model holds as it
-    ///     is (<c>TankCapacity? Size</c>), or a member of a draft. Its value goes through the binding a control's does.
+    ///     is (<c>YardCapacity? Size</c>), or a member of a draft. Its value goes through the binding a control's does.
     /// </summary>
     public bool IsValueObject => Owner is ValueDraft || ValueFields.Of(Property.PropertyType) is not null;
 

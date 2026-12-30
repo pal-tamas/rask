@@ -21,7 +21,7 @@ internal static class HeldCallEmitter
         InterceptorSource.Write(
             Namespace,
             "A call to an [Uninterruptible] method counts as running until it has returned, wherever it is written:\n"
-            + "a stopping host waits for it, `.OnClick(() => pumps.Restart(id))` included.",
+            + "a stopping host waits for it, `.OnClick(() => printers.Restart(id))` included.",
             methods,
             call => call.Scope,
             Class);

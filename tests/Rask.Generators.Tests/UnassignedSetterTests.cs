@@ -10,11 +10,11 @@ public class UnassignedSetterTests
     private const string Source = """
         using System;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
         public sealed class Station : Aggregate<Guid>
         {
             public string Name { get; private set; } = "";
-            public int Pumps { get; private set; }
+            public int Stands { get; private set; }
             public string Code { get; private set; } = "";
             public int Visits { get; private set; }
             public bool Closed { get; private set; }
@@ -26,18 +26,18 @@ public class UnassignedSetterTests
             public void Rename(string name) => (Code, _) = (name, 1);
             public static Station Open(string owner) => new() { Owner = owner };
         }
-        public sealed partial class Pump : Entity<int>
+        public sealed partial class Stand : Entity<int>
         {
-            private Pump() { }
-            public Pump(string grade, Pump other) { Grade = grade; this.Nozzle = grade; other.Spare = grade; Action a = () => Late = grade; }
+            private Stand() { }
+            public Stand(string grade, Stand other) { Grade = grade; this.Rail = grade; other.Spare = grade; Action a = () => Late = grade; }
             public string Grade { get; private set; } = "";
-            public string Nozzle { get; private set; } = "";
+            public string Rail { get; private set; } = "";
             public string Spare { get; private set; } = "";
             public string Late { get; private set; } = "";
         }
-        public sealed partial class Pump
+        public sealed partial class Stand
         {
-            public void Swap() => Grade = Nozzle;
+            public void Swap() => Grade = Rail;
         }
         public sealed class Plain
         {
@@ -51,7 +51,7 @@ public class UnassignedSetterTests
         var found = await CodeFixHarness.AnalyzerDiagnosticsAsync(new UnassignedSetterAnalyzer(), Source, "Rask.Data");
 
         Assert.Equal(
-            ["'Station.Name'", "'Station.Pumps'", "'Station.Note'", "'Pump.Nozzle'"],
+            ["'Station.Name'", "'Station.Stands'", "'Station.Note'", "'Stand.Rail'"],
             found.Where(static d => d.Id == "RASK166").OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.GetMessage().Split(' ')[0]));
         Assert.All(found, static d => Assert.Equal(DiagnosticSeverity.Info, d.Severity));
     }
@@ -63,9 +63,9 @@ public class UnassignedSetterTests
             new UnassignedSetterAnalyzer(), new GetOnlyPropertyCodeFixProvider(), "RASK166", Source, "Rask.Data");
 
         Assert.Contains("public string Name { get; } = \"\";", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public int Pumps { get; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("public int Stands { get; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("public string Note { get; } = \"\";", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public string Nozzle { get; } = \"\";", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public string Rail { get; } = \"\";", fixed_, StringComparison.Ordinal);
         Assert.Contains("public bool Closed { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public string Owner { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public string Spare { get; private set; }", fixed_, StringComparison.Ordinal);

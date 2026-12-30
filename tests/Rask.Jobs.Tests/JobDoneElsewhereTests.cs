@@ -17,7 +17,7 @@ public sealed class JobDoneElsewhereTests
     public async Task A_running_job_whose_row_is_deleted_is_stopped_and_nothing_writes_the_row_back()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -30,7 +30,7 @@ public sealed class JobDoneElsewhereTests
             }
 
             await h.Recorded("a:stopped:DoneElsewhere");
-            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was marked done or deleted outside the processor; stopped.");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane printer-1) was marked done or deleted outside the processor; stopped.");
             await h.WatchedAsync();
 
             Assert.Null(await h.Row(id));
@@ -46,7 +46,7 @@ public sealed class JobDoneElsewhereTests
     public async Task A_running_job_marked_done_from_outside_is_stopped_and_its_row_keeps_what_they_wrote()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -77,7 +77,7 @@ public sealed class JobDoneElsewhereTests
     public async Task The_same_work_enqueued_again_is_never_taken_for_the_job_that_was_ended()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -85,7 +85,7 @@ public sealed class JobDoneElsewhereTests
             var first = await h.IdOf("a");
 
             // The identical job waits behind it — same lane, same payload: matched by payload it would look like the first.
-            await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+            await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
             await using (var db = h.NewContext())
             {
                 await db.Set<Job>().Where(j => j.Id == first).ExecuteDeleteAsync(Ct);
@@ -110,8 +110,8 @@ public sealed class JobDoneElsewhereTests
     public async Task While_a_job_ended_from_outside_still_runs_here_its_lane_waits_for_it()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -145,7 +145,7 @@ public sealed class JobDoneElsewhereTests
     public async Task A_look_that_cannot_reach_the_database_stops_nothing_and_the_next_look_does()
     {
         await using var h = new JobsHarness(o => o.Limit<ParkJob>().After(TimeSpan.FromMinutes(1)));
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {

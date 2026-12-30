@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations.Builders;
 
 namespace Rask.Data;
 
-/// <summary>A unique key dropped by name, whichever form the database holds it in: <c>b.DropUniqueKey("ix_tanks_name", "tanks")</c>.</summary>
+/// <summary>A unique key dropped by name, whichever form the database holds it in: <c>b.DropUniqueKey("ix_yards_name", "yards")</c>.</summary>
 /// <remarks>
 ///     A database made before a model moved its unique keys to indexes still holds them as <c>UNIQUE</c> constraints (the
 ///     name the index has now), while one made since holds the indexes: EF Core's <c>DropIndex</c> fails on the first and

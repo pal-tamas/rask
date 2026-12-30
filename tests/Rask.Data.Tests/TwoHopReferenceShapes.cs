@@ -6,7 +6,7 @@ public readonly partial record struct SluiceId(Guid Value);
 /// <summary>A spigot's typed id.</summary>
 public readonly partial record struct SpigotId(Guid Value);
 
-/// <summary>A sluice (here: a tank) spigots draw from.</summary>
+/// <summary>A sluice (here: a yard) spigots draw from.</summary>
 public sealed class Sluice : Aggregate<SluiceId>
 {
     private Sluice() { } // EF materialization
@@ -16,7 +16,7 @@ public sealed class Sluice : Aggregate<SluiceId>
     internal static Sluice Named(string name) => new() { Name = name };
 }
 
-/// <summary>A spigot (here: a pistol) drawing from a sluice.</summary>
+/// <summary>A spigot (here: a shelf) drawing from a sluice.</summary>
 public sealed class Spigot : Aggregate<SpigotId>
 {
     private Spigot() { } // EF materialization
@@ -28,7 +28,7 @@ public sealed class Spigot : Aggregate<SpigotId>
     internal static Spigot On(Sluice sluice, string number) => new() { Sluice = sluice, Number = number };
 }
 
-/// <summary>A decant (here: a fueling) through a spigot: two hops from the sluice it drew from.</summary>
+/// <summary>A decant (here: a parcel) through a spigot: two hops from the sluice it drew from.</summary>
 public sealed class Decant : Aggregate<Guid>
 {
     private Decant() { } // EF materialization

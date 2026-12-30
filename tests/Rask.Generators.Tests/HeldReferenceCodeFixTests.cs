@@ -22,7 +22,7 @@ public class HeldReferenceCodeFixTests
         }
         """;
 
-    // The shape an app's pairing of a pump and a vehicle has: two optional references, one nulled out when its row goes, both
+    // The shape an app's pairing of a stand and a vehicle has: two optional references, one nulled out when its row goes, both
     // under the column names of an existing database, an index over both, and a query by one.
     private const string Pairing = """
         using System;
@@ -31,19 +31,19 @@ public class HeldReferenceCodeFixTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         namespace Fleet;
-        public readonly partial record struct PumpId(Guid Value);
+        public readonly partial record struct StandId(Guid Value);
         public readonly partial record struct VehicleId(Guid Value);
-        public sealed class Pump : Aggregate<PumpId>;
+        public sealed class Stand : Aggregate<StandId>;
         public sealed class Vehicle : Aggregate<VehicleId>;
         public sealed class Pairing : Aggregate<Guid>
         {
-            public PumpId? PumpId { get; private set; }
+            public StandId? StandId { get; private set; }
 
             public VehicleId? VehicleId { get; private set; }
 
-            public void Pair(PumpId pump, VehicleId vehicle)
+            public void Pair(StandId stand, VehicleId vehicle)
             {
-                PumpId = pump;
+                StandId = stand;
                 VehicleId = vehicle;
             }
 
@@ -55,21 +55,21 @@ public class HeldReferenceCodeFixTests
 
             public static void Configure(EntityTypeBuilder<Pairing> b)
             {
-                b.Property(p => p.PumpId).HasColumnName("pumpId");
+                b.Property(p => p.StandId).HasColumnName("standId");
                 b.Property(p => p.VehicleId).HasColumnName("vehicleId");
-                b.HasOne<Pump>().WithMany().HasForeignKey(p => p.PumpId).OnDelete(DeleteBehavior.NoAction);
+                b.HasOne<Stand>().WithMany().HasForeignKey(p => p.StandId).OnDelete(DeleteBehavior.NoAction);
                 b.HasOne<Vehicle>().WithMany().HasForeignKey(p => p.VehicleId).OnDelete(DeleteBehavior.SetNull);
                 b.HasIndex(p => p.VehicleId);
-                b.HasIndex(p => new { p.PumpId, p.VehicleId }).IsUnique();
+                b.HasIndex(p => new { p.StandId, p.VehicleId }).IsUnique();
             }
         }
         public static class Pairings
         {
             public static IQueryable<Pairing> Of(IQueryable<Pairing> all, VehicleId vehicle) => all.Where(p => p.VehicleId == vehicle);
 
-            public static IQueryable<Pairing> Unpaired(IQueryable<Pairing> all) => all.Where(p => p.PumpId == null);
+            public static IQueryable<Pairing> Unpaired(IQueryable<Pairing> all) => all.Where(p => p.StandId == null);
 
-            public static PumpId? PumpOf(Pairing pairing) => pairing.PumpId;
+            public static StandId? StandOf(Pairing pairing) => pairing.StandId;
         }
         """;
 
@@ -162,23 +162,23 @@ public class HeldReferenceCodeFixTests
     {
         var fixed_ = await FixAll("RASK269", Pairing);
 
-        Assert.Contains("public BelongsTo<Pump>? Pump { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public BelongsTo<Stand>? Stand { get; private set; }", fixed_, StringComparison.Ordinal);
         Assert.Contains("public BelongsTo<Vehicle>? Vehicle { get; private set; }", fixed_, StringComparison.Ordinal);
-        Assert.Contains("Pump = pump;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("Stand = stand;", fixed_, StringComparison.Ordinal);
         Assert.Contains("Vehicle = vehicle;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public void Unpair() => Vehicle = null;", fixed_, StringComparison.Ordinal);
         Assert.Contains("public bool Pairs(VehicleId vehicle) => Vehicle == vehicle;", fixed_, StringComparison.Ordinal);
         Assert.Contains("(Vehicle?.Id).HasValue ? (Vehicle?.Id).Value.ToString()", fixed_, StringComparison.Ordinal);
-        Assert.Contains("b.Property(p => p.Pump).HasColumnName(\"pumpId\");", fixed_, StringComparison.Ordinal);
+        Assert.Contains("b.Property(p => p.Stand).HasColumnName(\"standId\");", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(p => p.Vehicle).HasColumnName(\"vehicleId\");", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Reference(p => p.Vehicle).OnDelete(DeleteBehavior.SetNull);", fixed_, StringComparison.Ordinal);
-        Assert.Contains("b.HasIndex(p => new { p.Pump, p.Vehicle }).IsUnique();", fixed_, StringComparison.Ordinal);
+        Assert.Contains("b.HasIndex(p => new { p.Stand, p.Vehicle }).IsUnique();", fixed_, StringComparison.Ordinal);
         Assert.Contains("all.Where(p => p.Vehicle == vehicle)", fixed_, StringComparison.Ordinal);
-        Assert.Contains("all.Where(p => p.Pump == null)", fixed_, StringComparison.Ordinal);
-        Assert.Contains("=> pairing.Pump?.Id;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("all.Where(p => p.Stand == null)", fixed_, StringComparison.Ordinal);
+        Assert.Contains("=> pairing.Stand?.Id;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasOne", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasIndex(p => p.Vehicle)", fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("PumpId =", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("StandId =", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain(".VehicleId", fixed_, StringComparison.Ordinal);
     }
 
@@ -191,34 +191,34 @@ public class HeldReferenceCodeFixTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Fleet;
-            public readonly partial record struct PistolId(int Value);
-            public sealed class Pump : Aggregate<Guid>
+            public readonly partial record struct ShelfId(int Value);
+            public sealed class Stand : Aggregate<Guid>
             {
-                public HasMany<Pistol> Pistols { get; } = [];
+                public HasMany<Shelf> Shelves { get; } = [];
             }
-            public sealed class Pistol : Entity<PistolId>;
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Shelf : Entity<ShelfId>;
+            public sealed class Parcel : Aggregate<Guid>
             {
-                public PistolId PistolId { get; private set; }
+                public ShelfId ShelfId { get; private set; }
 
                 public decimal Litres { get; private set; }
 
-                public void CountAt(PistolId pistol) => PistolId = pistol;
+                public void CountAt(ShelfId shelf) => ShelfId = shelf;
 
-                public static void Configure(EntityTypeBuilder<Fueling> b)
+                public static void Configure(EntityTypeBuilder<Parcel> b)
                 {
                     b.Property(f => f.Litres).HasPrecision(9, 2);
-                    b.HasOne<Pistol>().WithMany().HasForeignKey(f => f.PistolId).OnDelete(DeleteBehavior.NoAction);
+                    b.HasOne<Shelf>().WithMany().HasForeignKey(f => f.ShelfId).OnDelete(DeleteBehavior.NoAction);
                 }
             }
             """;
 
         var fixed_ = await FixAll("RASK269", source);
 
-        Assert.Contains("public BelongsTo<Pistol> Pistol { get; private set; }", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public void CountAt(PistolId pistol) => Pistol = pistol;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public BelongsTo<Shelf> Shelf { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public void CountAt(ShelfId shelf) => Shelf = shelf;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasOne", fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("PistolId PistolId", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("ShelfId ShelfId", fixed_, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A fueling as an older version of the app kept it: numbered by nothing.</summary>
-public sealed class LedgerFueling
+/// <summary>A parcel as an older version of the app kept it: numbered by nothing.</summary>
+public sealed class LedgerParcel
 {
     public Guid Id { get; set; }
 
-    public string? Pistol { get; set; }
+    public string? Shelf { get; set; }
 
     public int Hour { get; set; }
 
@@ -21,22 +21,22 @@ public sealed class LedgerFueling
 
     public int? Sequence { get; set; }
 
-    public static LedgerFueling At(string? pistol, int hour, int? sequence, bool merged = false) =>
-        new() { Id = Guid.NewGuid(), Pistol = pistol, Hour = hour, Sequence = sequence, Merged = merged };
+    public static LedgerParcel At(string? shelf, int hour, int? sequence, bool merged = false) =>
+        new() { Id = Guid.NewGuid(), Shelf = shelf, Hour = hour, Sequence = sequence, Merged = merged };
 
-    public static LedgerFueling PartOf(LedgerFueling fill, int hour) =>
-        new() { Id = Guid.NewGuid(), Pistol = fill.Pistol, Hour = hour, FillId = fill.Id };
+    public static LedgerParcel PartOf(LedgerParcel fill, int hour) =>
+        new() { Id = Guid.NewGuid(), Shelf = fill.Shelf, Hour = hour, FillId = fill.Id };
 }
 
 /// <summary>
 ///     The same row once the app numbers it — a type of its own, so the numbering a save keeps never reaches the older
 ///     version's saves of the same table.
 /// </summary>
-public sealed class NumberedLedgerFueling
+public sealed class NumberedLedgerParcel
 {
     public Guid Id { get; set; }
 
-    public string? Pistol { get; set; }
+    public string? Shelf { get; set; }
 
     public int Hour { get; set; }
 
@@ -47,7 +47,7 @@ public sealed class NumberedLedgerFueling
     public int? Sequence { get; set; }
 }
 
-/// <summary>A share distributed from a fueling, which leaves that fueling out of its pistol's count.</summary>
+/// <summary>A share distributed from a parcel, which leaves that parcel out of its shelf's count.</summary>
 public sealed class LedgerShare
 {
     public Guid Id { get; set; }
@@ -55,22 +55,22 @@ public sealed class LedgerShare
     public Guid FromId { get; set; }
 }
 
-/// <summary>The app before: the fuelings with no numbering.</summary>
+/// <summary>The app before: the parcels with no numbering.</summary>
 public sealed class LedgerBeforeContext(DbContextOptions<LedgerBeforeContext> options) : DbContext(options)
 {
     public const string Schema = "rask_numbered_migration";
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => LedgerTables.Map<LedgerFueling>(modelBuilder, Database.IsSqlite());
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => LedgerTables.Map<LedgerParcel>(modelBuilder, Database.IsSqlite());
 }
 
-/// <summary>The app after: the fuelings numbered at their pistol by hour, a merged or shared one left out, a part its fill's.</summary>
+/// <summary>The app after: the parcels numbered at their shelf by hour, a merged or shared one left out, a part its fill's.</summary>
 public sealed class LedgerNumberedContext(DbContextOptions<LedgerNumberedContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        LedgerTables.Map<NumberedLedgerFueling>(modelBuilder, Database.IsSqlite());
-        modelBuilder.Entity<NumberedLedgerFueling>()
-            .Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id }, skip: f => f.Merged)
+        LedgerTables.Map<NumberedLedgerParcel>(modelBuilder, Database.IsSqlite());
+        modelBuilder.Entity<NumberedLedgerParcel>()
+            .Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Hour, f.Id }, skip: f => f.Merged)
             .Same(f => f.FillId)
             .SkipWhen<LedgerShare, Guid>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
     }
@@ -78,14 +78,14 @@ public sealed class LedgerNumberedContext(DbContextOptions<LedgerNumberedContext
 
 internal static class LedgerTables
 {
-    internal static void Map<TFueling>(ModelBuilder modelBuilder, bool sqlite)
-        where TFueling : class
+    internal static void Map<TParcel>(ModelBuilder modelBuilder, bool sqlite)
+        where TParcel : class
     {
         modelBuilder.HasDefaultSchema(sqlite ? null : LedgerBeforeContext.Schema);
         modelBuilder.Entity<LedgerShare>(b => b.ToTable("ledger_shares"));
-        modelBuilder.Entity<TFueling>(b =>
+        modelBuilder.Entity<TParcel>(b =>
         {
-            b.ToTable("ledger_fuelings");
+            b.ToTable("ledger_parcels");
             b.Property<Guid>("Id").ValueGeneratedNever();
         });
     }
@@ -129,7 +129,7 @@ public abstract class NumberedMigrationParityTests(ProviderLeg leg) : IAsyncLife
         await MigrateAsync();
 
         await using var after = After();
-        var stored = await after.Set<NumberedLedgerFueling>().AsNoTracking().ToDictionaryAsync(static f => f.Id, static f => f.Sequence, Ct);
+        var stored = await after.Set<NumberedLedgerParcel>().AsNoTracking().ToDictionaryAsync(static f => f.Id, static f => f.Sequence, Ct);
         Assert.Equal([1, null, 2, 2, null, null, 1], rows.Select(f => stored[f.Id]));
     }
 
@@ -143,7 +143,7 @@ public abstract class NumberedMigrationParityTests(ProviderLeg leg) : IAsyncLife
         await using var after = After();
         // PostgreSQL's generator opens every migration with the collations it needs; the numbering is the one UPDATE.
         var commands = after.GetService<IMigrationsSqlGenerator>().Generate(
-            [NumberedMigration.Numbering("ledger_fuelings", after.Database.IsSqlite() ? null : LedgerBeforeContext.Schema, "Sequence")],
+            [NumberedMigration.Numbering("ledger_parcels", after.Database.IsSqlite() ? null : LedgerBeforeContext.Schema, "Sequence")],
             after.GetService<IDesignTimeModel>().Model);
         var numbering = Assert.Single(commands, static c => c.CommandText.Contains("rask_counted", StringComparison.Ordinal));
         var changed = await after.Database.ExecuteSqlRawAsync(numbering.CommandText, Ct);
@@ -152,17 +152,17 @@ public abstract class NumberedMigrationParityTests(ProviderLeg leg) : IAsyncLife
     }
 
     // A number where none belongs (merged, shared, in no group), none where one does (a part stored NULL), one out of place.
-    private async Task<LedgerFueling[]> SeedAsync()
+    private async Task<LedgerParcel[]> SeedAsync()
     {
         await using var db = Before();
-        var first = LedgerFueling.At("a", hour: 8, sequence: 5);
-        var merged = LedgerFueling.At("a", hour: 9, sequence: 2, merged: true);
-        var fill = LedgerFueling.At("a", hour: 10, sequence: null);
-        var part = LedgerFueling.PartOf(fill, hour: 11);
-        var shared = LedgerFueling.At("a", hour: 7, sequence: 1);
-        var nowhere = LedgerFueling.At(null, hour: 6, sequence: 3);
-        var other = LedgerFueling.At("b", hour: 12, sequence: 9);
-        LedgerFueling[] rows = [first, merged, fill, part, shared, nowhere, other];
+        var first = LedgerParcel.At("a", hour: 8, sequence: 5);
+        var merged = LedgerParcel.At("a", hour: 9, sequence: 2, merged: true);
+        var fill = LedgerParcel.At("a", hour: 10, sequence: null);
+        var part = LedgerParcel.PartOf(fill, hour: 11);
+        var shared = LedgerParcel.At("a", hour: 7, sequence: 1);
+        var nowhere = LedgerParcel.At(null, hour: 6, sequence: 3);
+        var other = LedgerParcel.At("b", hour: 12, sequence: 9);
+        LedgerParcel[] rows = [first, merged, fill, part, shared, nowhere, other];
         db.AddRange(rows);
         db.Add(new LedgerShare { Id = Guid.NewGuid(), FromId = shared.Id });
         await db.SaveChangesAsync(Ct);

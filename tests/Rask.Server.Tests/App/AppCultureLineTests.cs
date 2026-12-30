@@ -64,7 +64,7 @@ public sealed class AppCultureLineTests
     {
         // The app ships the kit, whose catalog carries the Hungarian: loading it is what referencing Rask.Ui does.
         RuntimeHelpers.RunModuleConstructor(typeof(UiButton).Module.ModuleHandle);
-        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull, culture: Culture.Hu);
+        using var host = RaskTestHost.Create<EditYardApp>(diffMode: LiveDiffMode.DisabledFull, culture: Culture.Hu);
         var (page, ws) = await UnreadValueSubmitTests.OpenAsync(host);
         await using var connection = ws;
 

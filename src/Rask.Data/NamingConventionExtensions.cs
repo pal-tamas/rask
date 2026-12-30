@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data;
 
 /// <summary>
-///     How the app's tables and columns are named, when not as Rask names them (<c>delivery_notes</c>, <c>pistol_id</c>):
+///     How the app's tables and columns are named, when not as Rask names them (<c>delivery_notes</c>, <c>shelf_id</c>):
 ///     stated once in its <see cref="IRaskModel" />'s <c>Conventions</c>.
 /// </summary>
 public static class NamingConventionExtensions
@@ -38,7 +38,7 @@ public static class NamingConventionExtensions
 
     /// <summary>
     ///     Names every table the model did not name explicitly, in place of Rask's plural snake case
-    ///     (<c>t.SnakeCasePlural</c>): <c>c.TableNames(t =&gt; t.Class)</c> maps <c>Fueling</c> to <c>Fueling</c>,
+    ///     (<c>t.SnakeCasePlural</c>): <c>c.TableNames(t =&gt; t.Class)</c> maps <c>Parcel</c> to <c>Parcel</c>,
     ///     whatever its <c>DbSet</c> is called.
     /// </summary>
     /// <param name="configurationBuilder">The conventions being configured.</param>

@@ -23,7 +23,7 @@ public sealed class ProjectedRows<T> : IReadOnlyList<ProjectedRow<T>>
 
     /// <summary>
     ///     Every value <paramref name="member" /> holds across the rows, before and after, each once:
-    ///     <c>changed.Values(f =&gt; f.PistolId)</c> — the pistols whose numbering this save moved, the one a row left as
+    ///     <c>changed.Values(f =&gt; f.ShelfId)</c> — the shelves whose numbering this save moved, the one a row left as
     ///     well as the one it went to.
     /// </summary>
     /// <typeparam name="TValue">The member's type.</typeparam>

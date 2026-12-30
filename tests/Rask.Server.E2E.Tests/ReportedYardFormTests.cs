@@ -15,23 +15,23 @@ namespace Rask.Server.E2E.Tests;
 ///     One journey, signed in once: a step for each page of the app the listbox is picked from.
 /// </summary>
 [Collection(PathBaseCollection.Name)]
-public sealed class ReportedTankFormTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
+public sealed class ReportedYardFormTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     private const string Trigger = "[data-ui-select-button]";
 
-    // The new tank, a stored one, and the page that asks why a tank is in.
-    private static readonly string[] Paths = ["tanks/new", "tanks/7", "why-in"];
+    // The new yard, a stored one, and the page that asks why a yard is in.
+    private static readonly string[] Paths = ["yards/new", "yards/7", "why-in"];
 
     private static ILocator Option(IPage page, string name) =>
         page.Locator("[data-ui-option]").Filter(new() { HasText = name });
 
     [Fact]
-    public async Task Every_pick_in_the_reported_tank_form_is_answered_with_a_diff()
+    public async Task Every_pick_in_the_reported_yard_form_is_answered_with_a_diff()
     {
         SocketFrames? frames = null;
-        await using var session = await HookSession.OpenAsync<TankApp>(
-            playwright, path: "/signin?to=/uj/tank/" + Paths[0], pathBase: "/uj", environment: "Development", cookieSignIn: true, beside: SignsIn,
-            journey: nameof(ReportedTankFormTests),
+        await using var session = await HookSession.OpenAsync<YardApp>(
+            playwright, path: "/signin?to=/uj/yard/" + Paths[0], pathBase: "/uj", environment: "Development", cookieSignIn: true, beside: SignsIn,
+            journey: nameof(ReportedYardFormTests),
             beforeLoad: opened =>
             {
                 frames = SocketFrames.Of(opened);
@@ -48,15 +48,15 @@ public sealed class ReportedTankFormTests(PlaywrightFixture playwright) : IClass
         {
             await session.StepAsync($"every pick on {path} is answered with a diff", async () =>
             {
-                if (!page.Url.EndsWith("/uj/tank/" + path, StringComparison.Ordinal))
+                if (!page.Url.EndsWith("/uj/yard/" + path, StringComparison.Ordinal))
                 {
-                    await page.GotoAsync(session.BaseUrl + "/signin?to=/uj/tank/" + path);
+                    await page.GotoAsync(session.BaseUrl + "/signin?to=/uj/yard/" + path);
                 }
 
                 await Expect(page.Locator("#ready")).ToHaveTextAsync("ready");
                 frames!.Clear();
 
-                if (path.StartsWith("tanks", StringComparison.Ordinal))
+                if (path.StartsWith("yards", StringComparison.Ordinal))
                 {
                     await page.GetByLabel("Megnevezés").FillAsync("Keleti");
                     await page.GetByLabel("Méret (L)").FillAsync("600");

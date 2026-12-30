@@ -18,24 +18,24 @@ public class QueriedGetterTests
         using Microsoft.EntityFrameworkCore;
         using Rask.Data;
         namespace Fleet;
-        public enum FuelingState { Normal, Voided }
-        public sealed class Fueling : Aggregate<Guid>
+        public enum ParcelState { Normal, Voided }
+        public sealed class Parcel : Aggregate<Guid>
         {
-            private readonly List<FuelingPart> _parts = [];
-            private Fueling() { }
+            private readonly List<ParcelPart> _parts = [];
+            private Parcel() { }
             public int? MergedParentId { get; private set; }
-            public FuelingState State { get; private set; }
+            public ParcelState State { get; private set; }
             public string Plate { get; private set; } = "";
-            public IReadOnlyCollection<FuelingPart> Parts => _parts;
-            public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+            public IReadOnlyCollection<ParcelPart> Parts => _parts;
+            public bool Counts => MergedParentId == null && State == ParcelState.Normal;
             public decimal Litres => Parts.Sum(part => part.Litres);
             public bool Big => Counts && Litres > 100m;
             public string Display => Format(Plate);
             private static string Format(string plate) => plate.ToUpperInvariant();
         }
-        public sealed class FuelingPart : Entity<Guid>
+        public sealed class ParcelPart : Entity<Guid>
         {
-            private FuelingPart() { }
+            private ParcelPart() { }
             public decimal Litres { get; private set; }
         }
         """;
@@ -48,17 +48,17 @@ public class QueriedGetterTests
     {
         var run = Run(Fleet);
 
-        var face = run.GeneratedSource("Fleet_FuelingRead");
+        var face = run.GeneratedSource("Fleet_ParcelRead");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "public bool Counts => ((this.MergedParentId == null) && (this.State == global::Fleet.FuelingState.Normal));",
+            "public bool Counts => ((this.MergedParentId == null) && (this.State == global::Fleet.ParcelState.Normal));",
             face, StringComparison.Ordinal);
         Assert.Contains("public decimal Litres => global::System.Linq.Enumerable.Sum(this.Parts, part => part.Litres);", face, StringComparison.Ordinal);
         Assert.Contains(
-            "DeclareGetter<global::Fleet.Fueling, bool>(\"Counts\", __row => ((__row.MergedParentId == null) && (__row.State == global::Fleet.FuelingState.Normal)));",
+            "DeclareGetter<global::Fleet.Parcel, bool>(\"Counts\", __row => ((__row.MergedParentId == null) && (__row.State == global::Fleet.ParcelState.Normal)));",
             face, StringComparison.Ordinal);
-        Assert.Contains("DeclareGetter<global::Fleet.FuelingRead, bool>(\"Big\", __row => (__row.Counts && (__row.Litres > 100m)));", face, StringComparison.Ordinal);
+        Assert.Contains("DeclareGetter<global::Fleet.ParcelRead, bool>(\"Big\", __row => (__row.Counts && (__row.Litres > 100m)));", face, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class QueriedGetterTests
     {
         var run = Run(Fleet);
 
-        var face = run.GeneratedSource("Fleet_FuelingRead");
+        var face = run.GeneratedSource("Fleet_ParcelRead");
 
         Assert.DoesNotContain("Display", face, StringComparison.Ordinal);
     }
@@ -104,7 +104,7 @@ public class QueriedGetterTests
         var source = Fleet + """
             public static class Reads
             {
-                public static IQueryable<Fueling> Shown(IQueryable<Fueling> q) => q.Where(f => f.Display == "X");
+                public static IQueryable<Parcel> Shown(IQueryable<Parcel> q) => q.Where(f => f.Display == "X");
             }
             """;
 
@@ -113,7 +113,7 @@ public class QueriedGetterTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("Display", diagnostic.Flagged());
-        Assert.StartsWith("'Display' cannot be read in a query: 'Format(Plate)' calls Fueling.Format()", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith("'Display' cannot be read in a query: 'Format(Plate)' calls Parcel.Format()", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class QueriedGetterTests
         var source = Fleet + """
             public static class Rows
             {
-                public static object Shown(IQueryable<FuelingRead> q) => q.Where(f => f.Display == "X");
+                public static object Shown(IQueryable<ParcelRead> q) => q.Where(f => f.Display == "X");
             }
             """;
 
@@ -139,10 +139,10 @@ public class QueriedGetterTests
         var source = Fleet + """
             public static class Reads
             {
-                public static IQueryable<Fueling> Counted(IQueryable<Fueling> q) => q.Where(f => f.Counts && f.Big).OrderBy(f => f.Litres);
-                public static IQueryable<FuelingRead> Rows(IQueryable<FuelingRead> q) => q.Where(f => f.Counts && f.Big);
-                public static System.Linq.Expressions.Expression<Func<Fueling, string>> Column() => f => f.Display;
-                public static string Shown(Fueling fueling) => fueling.Display;
+                public static IQueryable<Parcel> Counted(IQueryable<Parcel> q) => q.Where(f => f.Counts && f.Big).OrderBy(f => f.Litres);
+                public static IQueryable<ParcelRead> Rows(IQueryable<ParcelRead> q) => q.Where(f => f.Counts && f.Big);
+                public static System.Linq.Expressions.Expression<Func<Parcel, string>> Column() => f => f.Display;
+                public static string Shown(Parcel parcel) => parcel.Display;
             }
             """;
 
@@ -165,7 +165,7 @@ public class QueriedGetterTests
     [InlineData("public int A => Loop;", "reads itself back")]
     [InlineData("public string A => Computed;", "C# computes in a block body")]
     [InlineData("public bool A => Parts.Any(p => { return p.Litres > 1m; });", "a lambda with a block body")]
-    [InlineData("public decimal A => Parts.Sum((FuelingPart part) => part.Litres);", "names the entity FuelingPart")]
+    [InlineData("public decimal A => Parts.Sum((ParcelPart part) => part.Litres);", "names the entity ParcelPart")]
     [InlineData("public int A => GetHashCode();", "a method of the row")]
     [InlineData("public object A => new Helper();", "a type of the app")]
     [InlineData("public System.Func<string> A => Plate.ToString;", "names a method without calling it")]
@@ -174,14 +174,14 @@ public class QueriedGetterTests
     [InlineData("public int A => Kept ? 1 : 0;", "which is [NotMapped]")]
     [InlineData("public int A => Hidden3;", "which is not public")]
     [InlineData("public System.Func<string, string> A => Format;", "names a method without calling it")]
-    [InlineData("public System.Func<string, string> A => Fueling.Format;", "names a method without calling it")]
+    [InlineData("public System.Func<string, string> A => Parcel.Format;", "names a method without calling it")]
     [InlineData("public System.Func<int> A => this.GetHashCode;", "names a method without calling it")]
     [InlineData("public System.Guid A => base.Id;", "reads through base")]
     [InlineData("public int A => Missing();", "could not resolve")]
     [InlineData("public int A => (Missing)Plate.Length;", "could not resolve")]
     [InlineData("public object A => new System.Text.StringBuilder { Capacity = 1 };", "makes an object a query cannot hold")]
-    [InlineData("public object A => (System.Collections.Generic.IEnumerable<FuelingPart>)Parts;", "names the entity FuelingPart")]
-    [InlineData("public object A => (FuelingPart[])null;", "names the entity FuelingPart")]
+    [InlineData("public object A => (System.Collections.Generic.IEnumerable<ParcelPart>)Parts;", "names the entity ParcelPart")]
+    [InlineData("public object A => (ParcelPart[])null;", "names the entity ParcelPart")]
     [InlineData("public int A { get { return 1; } }", "block body")]
     [InlineData("public int A { get; set; }", null)]
     [InlineData("public static int A => 1;", null)]
@@ -237,7 +237,7 @@ public class QueriedGetterTests
                 """,
             StringComparison.Ordinal) + "\npublic sealed class Helper { }\npublic sealed partial record Litres(decimal Value) : Rask.Values.Number(Value, Min: 0, Scale: 2);\n";
         var compilation = Run(source).Compilation;
-        var entity = compilation.GetTypeByMetadataName("Fleet.Fueling")!;
+        var entity = compilation.GetTypeByMetadataName("Fleet.Parcel")!;
         var property = entity.GetMembers("A").OfType<IPropertySymbol>().Single();
 
         var problem = QueriedGetterBody.Unqueryable(property, entity, compilation, TestContext.Current.CancellationToken);
@@ -260,9 +260,9 @@ public class QueriedGetterTests
             """
                 [System.ComponentModel.DataAnnotations.Schema.NotMapped] public bool Kept => Counts;
                 public bool Blocked { get { return Counts; } }
-                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> builder) =>
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Parcel> builder) =>
                     builder.HasIndex(f => f.Plate).Where(f => f.Display == "X");
-                public static IQueryable<Fueling> Kept_(IQueryable<Fueling> q) => q.Where(f => f.Kept).Where(f => f.Blocked);
+                public static IQueryable<Parcel> Kept_(IQueryable<Parcel> q) => q.Where(f => f.Kept).Where(f => f.Blocked);
                 private static string Format(
             """,
             StringComparison.Ordinal);
@@ -280,9 +280,9 @@ public class QueriedGetterTests
         var source = Fleet + """
             public static class Rows
             {
-                public static object Listed(System.Collections.Generic.List<FuelingRead> rows) => rows.Where(f => f.Display == "X");
-                public static object Sequence(IEnumerable<FuelingRead> rows) => rows.Where((f) => f.Display == "Y");
-                public static object Absent(IQueryable<FuelingRead> q) => q.Where(f => f.Nowhere == 1);
+                public static object Listed(System.Collections.Generic.List<ParcelRead> rows) => rows.Where(f => f.Display == "X");
+                public static object Sequence(IEnumerable<ParcelRead> rows) => rows.Where((f) => f.Display == "Y");
+                public static object Absent(IQueryable<ParcelRead> q) => q.Where(f => f.Nowhere == 1);
             }
             """;
 
@@ -300,7 +300,7 @@ public class QueriedGetterTests
         var source = Fleet.Replace(
             "private static string Format(",
             """
-                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> builder) =>
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Parcel> builder) =>
                     builder.Ignore(f => f.Display);
                 private static string Format(
             """,

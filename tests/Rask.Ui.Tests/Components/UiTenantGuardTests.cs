@@ -8,11 +8,11 @@ using Rendered = Rask.Testing.Rendered;
 namespace Rask.UiTests.Components;
 
 /// <summary>A page that needs a tenant, under <c>RequireTenant</c>.</summary>
-[Route("/ui-tenant-guard/pumps")]
-public sealed partial class TenantGuardPumpsPage : Component
+[Route("/ui-tenant-guard/printers")]
+public sealed partial class TenantGuardPrintersPage : Component
 {
     /// <inheritdoc />
-    protected override Component? Render() => P["Pump list"];
+    protected override Component? Render() => P["Printer list"];
 }
 
 /// <summary>The chooser: its sidebar leads to a page that needs a tenant, and to itself.</summary>
@@ -22,7 +22,7 @@ public sealed partial class TenantGuardPartnersPage : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.SidebarNav[
-            Ui.SidebarGroup.Heading("Fuel")[Ui.SidebarItem.Href(Routes.TenantGuardPumpsPage())["Pumps"]],
+            Ui.SidebarGroup.Heading("Package")[Ui.SidebarItem.Href(Routes.TenantGuardPrintersPage())["Printers"]],
             Ui.SidebarItem.Href(Routes.TenantGuardPartnersPage())["Partners"]
         ];
 }
@@ -38,8 +38,8 @@ public sealed class UiTenantGuardTests
         var page = Rendered.Visit("/ui-tenant-guard/partners", services);
 
         page.Shows("Partners");
-        page.DoesNotShow("Pumps");
-        page.DoesNotShow("Fuel");
+        page.DoesNotShow("Printers");
+        page.DoesNotShow("Package");
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public sealed class UiTenantGuardTests
 
         var page = Rendered.Visit("/ui-tenant-guard/partners", services);
 
-        page.Shows("Fuel");
-        page.Shows("Pumps");
+        page.Shows("Package");
+        page.Shows("Printers");
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class UiTenantGuardTests
     {
         var services = Services(hasTenant: false);
 
-        var page = Rendered.Visit("/ui-tenant-guard/pumps", services);
+        var page = Rendered.Visit("/ui-tenant-guard/printers", services);
 
         page.IsAt("/ui-tenant-guard/partners");
     }

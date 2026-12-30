@@ -8,8 +8,8 @@ namespace Rask.UiTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     Two selects beside each other, each handed rows the page asks for anew in every render — an app's fueling editor, whose
-///     drivers and vehicles are those holding a chip at the fueling's moment. An answer draws the page, and the page hands
+///     Two selects beside each other, each handed rows the page asks for anew in every render — an app's parcel editor, whose
+///     drivers and vehicles are those holding a chip at the parcel's moment. An answer draws the page, and the page hands
 ///     both selects a new source: one that asks the same thing is not asked again, and one that asks something else in every
 ///     render stops being asked, with the select and what differs named.
 /// </summary>

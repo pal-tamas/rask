@@ -4,28 +4,28 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Rask.Data.Tests;
 
-public enum PumpKind
+public enum StandKind
 {
     Manual,
-    Pump,
+    Stand,
 }
 
-/// <summary>A pump's reading, whose computed columns each say one thing the C# subset can.</summary>
-public sealed class PumpReading
+/// <summary>A stand's reading, whose computed columns each say one thing the C# subset can.</summary>
+public sealed class StandReading
 {
-    public static readonly Expression<Func<PumpReading, int>> CountedAtIs = r => r.ModifiedPistol ?? r.Pistol;
-    public static readonly Expression<Func<PumpReading, string>> NameIs = r => r.Year + "." + r.Month;
-    public static readonly Expression<Func<PumpReading, string>> LabelIs = r => r.Note + "#" + r.ModifiedPistol;
-    public static readonly Expression<Func<PumpReading, bool>> MovedIs = r => r.ModifiedPistol != null && r.ModifiedPistol != r.Pistol;
-    public static readonly Expression<Func<PumpReading, bool>> SamePistolIs = r => r.ModifiedPistol == r.Pistol;
-    public static readonly Expression<Func<PumpReading, int>> SpreadIs = r => Math.Abs(r.Pistol - r.ModifiedPistol.GetValueOrDefault()) % 7;
-    public static readonly Expression<Func<PumpReading, string>> SizeIs = r => r.Litres * 2 > 100 ? "big" : r.Kind == PumpKind.Pump ? "pump" : "small";
+    public static readonly Expression<Func<StandReading, int>> CountedAtIs = r => r.ModifiedShelf ?? r.Shelf;
+    public static readonly Expression<Func<StandReading, string>> NameIs = r => r.Year + "." + r.Month;
+    public static readonly Expression<Func<StandReading, string>> LabelIs = r => r.Note + "#" + r.ModifiedShelf;
+    public static readonly Expression<Func<StandReading, bool>> MovedIs = r => r.ModifiedShelf != null && r.ModifiedShelf != r.Shelf;
+    public static readonly Expression<Func<StandReading, bool>> SameShelfIs = r => r.ModifiedShelf == r.Shelf;
+    public static readonly Expression<Func<StandReading, int>> SpreadIs = r => Math.Abs(r.Shelf - r.ModifiedShelf.GetValueOrDefault()) % 7;
+    public static readonly Expression<Func<StandReading, string>> SizeIs = r => r.Litres * 2 > 100 ? "big" : r.Kind == StandKind.Stand ? "stand" : "small";
 
     public Guid Id { get; set; }
 
-    public int Pistol { get; set; }
+    public int Shelf { get; set; }
 
-    public int? ModifiedPistol { get; set; }
+    public int? ModifiedShelf { get; set; }
 
     public int Year { get; set; }
 
@@ -35,7 +35,7 @@ public sealed class PumpReading
 
     public double Litres { get; set; }
 
-    public PumpKind Kind { get; set; }
+    public StandKind Kind { get; set; }
 
     public int CountedAt { get; private set; }
 
@@ -45,7 +45,7 @@ public sealed class PumpReading
 
     public bool Moved { get; private set; }
 
-    public bool SamePistol { get; private set; }
+    public bool SameShelf { get; private set; }
 
     public int Spread { get; private set; }
 
@@ -63,13 +63,13 @@ public sealed class PartnerGrant
 
     public bool Active { get; set; }
 
-    public PumpKind Kind { get; set; }
+    public StandKind Kind { get; set; }
 
     public int? Level { get; set; }
 }
 
-/// <summary>A tank, whose size and creation the database defaults for rows written without them.</summary>
-public sealed class StorageTank
+/// <summary>A yard, whose size and creation the database defaults for rows written without them.</summary>
+public sealed class StorageYard
 {
     public Guid Id { get; set; }
 
@@ -77,27 +77,27 @@ public sealed class StorageTank
 
     public int Size { get; set; }
 
-    public PumpKind Kind { get; set; }
+    public StandKind Kind { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTime CountedAt { get; set; }
 }
 
-/// <summary>A pistol's number at the pump: 1 or more, though a legacy schema gives a row written without one 0.</summary>
-public sealed partial record NozzleNumber(int Value) : Integer(Value, Min: 1);
+/// <summary>A shelf's number at the stand: 1 or more, though a legacy schema gives a row written without one 0.</summary>
+public sealed partial record RailNumber(int Value) : Integer(Value, Min: 1);
 
-/// <summary>When a pump was last told something, as the clock on the wall showed it.</summary>
-public sealed partial record NozzleSent(DateTime Value) : Value;
+/// <summary>When a stand was last told something, as the clock on the wall showed it.</summary>
+public sealed partial record RailSent(DateTime Value) : Value;
 
-/// <summary>A pump's nozzle, whose value objects take the database's defaults a legacy schema gives them.</summary>
-public sealed class PumpNozzle
+/// <summary>A stand's rail, whose value objects take the database's defaults a legacy schema gives them.</summary>
+public sealed class StandRail
 {
     public Guid Id { get; set; }
 
-    public NozzleNumber Number { get; set; }
+    public RailNumber Number { get; set; }
 
-    public NozzleSent Sent { get; set; }
+    public RailSent Sent { get; set; }
 
     public bool Locked { get; set; }
 
@@ -110,38 +110,38 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<PumpReading>(b =>
+        modelBuilder.Entity<StandReading>(b =>
         {
-            b.Computed(r => r.CountedAt, PumpReading.CountedAtIs);
-            b.Computed(r => r.Name, PumpReading.NameIs);
-            b.Computed(r => r.Label, PumpReading.LabelIs);
-            b.Computed(r => r.Moved, PumpReading.MovedIs);
-            b.Computed(r => r.SamePistol, PumpReading.SamePistolIs);
-            b.Computed(r => r.Spread, PumpReading.SpreadIs);
-            b.Computed(r => r.Size, PumpReading.SizeIs);
+            b.Computed(r => r.CountedAt, StandReading.CountedAtIs);
+            b.Computed(r => r.Name, StandReading.NameIs);
+            b.Computed(r => r.Label, StandReading.LabelIs);
+            b.Computed(r => r.Moved, StandReading.MovedIs);
+            b.Computed(r => r.SameShelf, StandReading.SameShelfIs);
+            b.Computed(r => r.Spread, StandReading.SpreadIs);
+            b.Computed(r => r.Size, StandReading.SizeIs);
         });
         modelBuilder.Entity<PartnerGrant>(b =>
         {
             b.HasIndex(g => g.Partner).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, "This partner already has a live grant.").Where(g => g.RevokedAt == null);
-            b.HasIndex(g => g.Kind).Where(g => g.Active && g.Kind == PumpKind.Pump);
+            b.HasIndex(g => g.Kind).Where(g => g.Active && g.Kind == StandKind.Stand);
             b.HasIndex(g => g.Level).Where(g => !g.Active && g.Level != null && g.Level != 3);
         });
-        modelBuilder.Entity<StorageTank>(b =>
+        modelBuilder.Entity<StorageYard>(b =>
         {
-            ConventionRegistry.DeclareDefault(typeof(StorageTank), nameof(StorageTank.Size), static () => 1000);
-            ConventionRegistry.DeclareDefault(typeof(StorageTank), nameof(StorageTank.Kind), static () => PumpKind.Pump);
-            ConventionRegistry.DeclareClockDefault(typeof(StorageTank), nameof(StorageTank.CreatedAt), utcDateTime: false);
-            ConventionRegistry.DeclareClockDefault(typeof(StorageTank), nameof(StorageTank.CountedAt), utcDateTime: true);
+            ConventionRegistry.DeclareDefault(typeof(StorageYard), nameof(StorageYard.Size), static () => 1000);
+            ConventionRegistry.DeclareDefault(typeof(StorageYard), nameof(StorageYard.Kind), static () => StandKind.Stand);
+            ConventionRegistry.DeclareClockDefault(typeof(StorageYard), nameof(StorageYard.CreatedAt), utcDateTime: false);
+            ConventionRegistry.DeclareClockDefault(typeof(StorageYard), nameof(StorageYard.CountedAt), utcDateTime: true);
         });
-        modelBuilder.Entity<PumpNozzle>(b =>
+        modelBuilder.Entity<StandRail>(b =>
         {
             // what an aggregate's generated Configure maps a one-value value object as
-            ValueObjectColumn.Map<NozzleNumber, int>(b.Property(n => n.Number), v => v.Value);
-            ValueObjectColumn.Map<NozzleSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
+            ValueObjectColumn.Map<RailNumber, int>(b.Property(n => n.Number), v => v.Value);
+            ValueObjectColumn.Map<RailSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
             b.StoredDefault(n => n.Number, 0);
-            ConventionRegistry.DeclareClockDefault(typeof(PumpNozzle), nameof(PumpNozzle.Sent), utcDateTime: true);
-            ConventionRegistry.DeclareDefault(typeof(PumpNozzle), nameof(PumpNozzle.Locked), static () => false);
-            ConventionRegistry.DeclareClockDefault(typeof(PumpNozzle), nameof(PumpNozzle.SeenAt), utcDateTime: true);
+            ConventionRegistry.DeclareClockDefault(typeof(StandRail), nameof(StandRail.Sent), utcDateTime: true);
+            ConventionRegistry.DeclareDefault(typeof(StandRail), nameof(StandRail.Locked), static () => false);
+            ConventionRegistry.DeclareClockDefault(typeof(StandRail), nameof(StandRail.SeenAt), utcDateTime: true);
         });
     }
 }

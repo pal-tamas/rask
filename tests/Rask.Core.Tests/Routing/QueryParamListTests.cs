@@ -90,9 +90,9 @@ public partial class QueryParamListTests
     {
         var page = new FleetPage();
 
-        PageBinder.Bind(page, NoSegments, QueryString.Parse("?tanks[]=3&tanks[]=1&tanks[]=2"));
+        PageBinder.Bind(page, NoSegments, QueryString.Parse("?yards[]=3&yards[]=1&yards[]=2"));
 
-        Assert.Equal([3, 1, 2], page.Tanks);
+        Assert.Equal([3, 1, 2], page.Yards);
     }
 
     [Fact]
@@ -132,9 +132,9 @@ public partial class QueryParamListTests
     {
         var page = new FleetPage();
 
-        PageBinder.Bind(page, NoSegments, QueryString.Parse("?tanks[]=3&tanks[]=abc&tanks[]=2&tanks[]=1.5"));
+        PageBinder.Bind(page, NoSegments, QueryString.Parse("?yards[]=3&yards[]=abc&yards[]=2&yards[]=1.5"));
 
-        Assert.Equal([3, 2], page.Tanks);
+        Assert.Equal([3, 2], page.Yards);
     }
 
     [Fact]
@@ -151,27 +151,27 @@ public partial class QueryParamListTests
     public void An_absent_key_keeps_the_initializer()
     {
         var page = new FleetPage();
-        var built = page.Tanks;
+        var built = page.Yards;
 
         var changed = PageBinder.Bind(page, NoSegments, new QueryCollection());
 
         Assert.False(changed);
-        Assert.Same(built, page.Tanks);
-        Assert.Equal([7], page.Tanks);
+        Assert.Same(built, page.Yards);
+        Assert.Equal([7], page.Yards);
     }
 
     [Theory]
-    [InlineData("?tanks[]=abc&tanks[]=x")]
-    [InlineData("?tanks[]=&tanks[]=")]
-    [InlineData("?tanks[]")]
-    [InlineData("?tanks=")]
+    [InlineData("?yards[]=abc&yards[]=x")]
+    [InlineData("?yards[]=&yards[]=")]
+    [InlineData("?yards[]")]
+    [InlineData("?yards=")]
     public void A_key_with_no_readable_element_keeps_the_initializer(string query)
     {
         var page = new FleetPage();
 
         PageBinder.Bind(page, NoSegments, QueryString.Parse(query));
 
-        Assert.Equal([7], page.Tanks);
+        Assert.Equal([7], page.Yards);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public partial class QueryParamListTests
     private sealed class FleetPage : Component
     {
         [QueryParam] public IReadOnlyList<string> Drivers { get; set; } = [];
-        [QueryParam] public IReadOnlyList<int> Tanks { get; set; } = [7];
+        [QueryParam] public IReadOnlyList<int> Yards { get; set; } = [7];
         [QueryParam] public IReadOnlyList<Guid> Ids { get; set; } = [];
         [QueryParam] public IReadOnlyList<bool> Flags { get; set; } = [];
         protected override Component? Render() => Span;

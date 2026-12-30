@@ -8,7 +8,7 @@ namespace Rask.Generators;
 
 public sealed partial class ValueObjectFactoryGenerator
 {
-    // The value objects of one value a form's model may hold as they are (`public TankCapacity? Size { get; set; }`),
+    // The value objects of one value a form's model may hold as they are (`public YardCapacity? Size { get; set; }`),
     // registered as the assembly starts: what a control bound to one shows, how it is made from what is typed, and its
     // field. One class per assembly, named after it, so two assemblies that see each other's internals do not clash.
     private static void EmitFields(SourceProductionContext context, ImmutableArray<ValueObject> all, string assembly)

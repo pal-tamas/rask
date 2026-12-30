@@ -62,7 +62,7 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
     [Fact]
     public async Task Picks_and_refusals_are_answered_with_diffs_what_was_typed_reaches_the_save_and_each_toast_keeps_its_own_time()
     {
-        var (session, frames) = await OpenAsync<PistolFormPage>(nameof(SelectPickKeepsTypingTests));
+        var (session, frames) = await OpenAsync<ShelfFormPage>(nameof(SelectPickKeepsTypingTests));
         await using var closing = session;
         var page = session.Page;
 
@@ -115,7 +115,7 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
     [Fact]
     public async Task A_second_refusal_shows_for_its_own_five_seconds_when_the_toasts_stand_before_the_footer()
     {
-        var (session, _) = await OpenAsync<PistolFormToastBeforeFooterPage>(
+        var (session, _) = await OpenAsync<ShelfFormToastBeforeFooterPage>(
             nameof(SelectPickKeepsTypingTests) + "-toast-before-footer", CountFramesOnATestClock);
         await using var closing = session;
 
@@ -164,17 +164,17 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
 }
 
 /// <summary>The same form in a layout that places its toasts before the footer, where a toast arriving moves a sibling.</summary>
-public sealed partial class PistolFormToastBeforeFooterPage : PistolFormPage
+public sealed partial class ShelfFormToastBeforeFooterPage : ShelfFormPage
 {
     protected override bool ToastLast => false;
 }
 
 /// <summary>The reported form: a name, a multiple listbox, a number, each validated beside itself, and a save that can refuse.</summary>
-public partial class PistolFormPage : Component
+public partial class ShelfFormPage : Component
 {
     protected virtual bool ToastLast => true;
 
-    private static readonly string[] Pistols =
+    private static readonly string[] Shelves =
     [
         "Glock", "Beretta", "Walther", "Sig Sauer", "Colt", "Ruger", "Smith & Wesson", "Heckler & Koch", "CZ",
         "Springfield", "Taurus", "Kimber", "Steyr",
@@ -184,7 +184,7 @@ public partial class PistolFormPage : Component
     private string _saved = string.Empty;
     private int _refusals;
 
-    protected override Component? HeadAssets => Markup.Title["pistols"];
+    protected override Component? HeadAssets => Markup.Title["shelves"];
 
     protected override string? HtmlLang => "en";
 
@@ -198,10 +198,10 @@ public partial class PistolFormPage : Component
                     Ui.Error
                 ],
                 Ui.Field[
-                    Ui.Label["Pistols"],
+                    Ui.Label["Shelves"],
                     Ui.Select.Bind(() => _form.Picked).Listbox.Multiple().Placeholder("Choose…").ShowValidation(false)
                         .Validate(picked => picked.Count > 0 ? [] : ["Required"])[
-                        Pistols.Select(pistol => Ui.SelectOption.Key(pistol).Value(pistol)[pistol])
+                        Shelves.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
                     ],
                     Ui.Error
                 ],

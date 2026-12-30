@@ -11,7 +11,7 @@ public sealed class ExclusiveRegistryTests
         using System.Linq.Expressions;
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
+        namespace Package;
         public sealed partial record ChipCode(string Value) : Text(Value);
         public sealed class Shop : Aggregate<Guid>;
         public sealed class Vehicle : Aggregate<Guid>, IBelongsTo<Shop>;
@@ -41,8 +41,8 @@ public sealed class ExclusiveRegistryTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "global::Rask.Data.ExclusiveRanges.Declare(__Fuel_Chip, \"Period\", true, new global::System.Type[] { typeof(global::Fuel.Vehicle) }, "
-            + "new string[] { \"Code\" }, global::Fuel.HeldPeriod.When, \"HeldPeriod.When\");",
+            "global::Rask.Data.ExclusiveRanges.Declare(__Package_Chip, \"Period\", true, new global::System.Type[] { typeof(global::Package.Vehicle) }, "
+            + "new string[] { \"Code\" }, global::Package.HeldPeriod.When, \"HeldPeriod.When\");",
             registry, StringComparison.Ordinal);
     }
 }

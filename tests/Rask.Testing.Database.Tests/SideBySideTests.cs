@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -36,7 +36,7 @@ internal static class SideBySide
 
     public static async Task Seed(int companies)
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         for (var i = 0; i < companies; i++)
         {
             database.Context.Add(Company.Named($"Company {i}"));
@@ -58,17 +58,17 @@ internal static class SideBySide
         Assert.Equal(companies, throughHost);
     }
 
-    private static async Task<List<string>> LedgerLines(TestDatabase<PumpsContext> database)
+    private static async Task<List<string>> LedgerLines(TestDatabase<StandsContext> database)
     {
         await using var db = await database.Factory.CreateDbContextAsync(Ct);
         return await db.Set<LedgerLine>().Select(l => l.Text).ToListAsync(Ct);
     }
 
     // A service under test that takes the app's context factory, built by the test in a container of its own.
-    private static async Task<int> ThroughATestHost(TestDatabase<PumpsContext> database)
+    private static async Task<int> ThroughATestHost(TestDatabase<StandsContext> database)
     {
         await using var host = new ServiceCollection().AddSingleton(database.Factory).BuildServiceProvider();
-        await using var db = await host.GetRequiredService<IDbContextFactory<PumpsContext>>().CreateDbContextAsync(Ct);
+        await using var db = await host.GetRequiredService<IDbContextFactory<StandsContext>>().CreateDbContextAsync(Ct);
         return await db.Set<Company>().CountAsync(Ct);
     }
 }

@@ -8,7 +8,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What leads a form from its aggregate to one tracked child row: <c>""</c> for the aggregate itself,
-///     <c>Pistols[2].</c> for a child, <c>Pistols[2].Parts[0].</c> for one of its own.
+///     <c>Shelves[2].</c> for a child, <c>Shelves[2].Parts[0].</c> for one of its own.
 /// </summary>
 /// <remarks>
 ///     The same path a generated model's rules name a row by (<c>Lines[2].</c>): the row's place in the collection that

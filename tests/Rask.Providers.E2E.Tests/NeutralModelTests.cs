@@ -9,25 +9,25 @@ namespace Rask.Providers.E2E.Tests;
 public enum MeterKind
 {
     Manual,
-    Pump,
+    Stand,
 }
 
 /// <summary>A reading whose computed columns each say one thing the C# subset can.</summary>
 public sealed class MeterReading
 {
-    public static readonly Expression<Func<MeterReading, int>> CountedAtIs = g => g.ModifiedPistol ?? g.Pistol;
+    public static readonly Expression<Func<MeterReading, int>> CountedAtIs = g => g.ModifiedShelf ?? g.Shelf;
     public static readonly Expression<Func<MeterReading, string>> NameIs = g => g.Year + "." + g.Month;
-    public static readonly Expression<Func<MeterReading, string>> LabelIs = g => g.Note + "#" + g.ModifiedPistol;
-    public static readonly Expression<Func<MeterReading, bool>> MovedIs = g => g.ModifiedPistol != null && g.ModifiedPistol != g.Pistol;
-    public static readonly Expression<Func<MeterReading, bool>> SamePistolIs = g => g.ModifiedPistol == g.Pistol;
-    public static readonly Expression<Func<MeterReading, int>> SpreadIs = g => Math.Abs(g.Pistol - g.ModifiedPistol.GetValueOrDefault()) % 7;
-    public static readonly Expression<Func<MeterReading, string>> SizeIs = g => g.Litres * 2 > 100 ? "big" : g.Kind == MeterKind.Pump ? "pump" : "small";
+    public static readonly Expression<Func<MeterReading, string>> LabelIs = g => g.Note + "#" + g.ModifiedShelf;
+    public static readonly Expression<Func<MeterReading, bool>> MovedIs = g => g.ModifiedShelf != null && g.ModifiedShelf != g.Shelf;
+    public static readonly Expression<Func<MeterReading, bool>> SameShelfIs = g => g.ModifiedShelf == g.Shelf;
+    public static readonly Expression<Func<MeterReading, int>> SpreadIs = g => Math.Abs(g.Shelf - g.ModifiedShelf.GetValueOrDefault()) % 7;
+    public static readonly Expression<Func<MeterReading, string>> SizeIs = g => g.Litres * 2 > 100 ? "big" : g.Kind == MeterKind.Stand ? "stand" : "small";
 
     public Guid Id { get; set; }
 
-    public int Pistol { get; set; }
+    public int Shelf { get; set; }
 
-    public int? ModifiedPistol { get; set; }
+    public int? ModifiedShelf { get; set; }
 
     public int Year { get; set; }
 
@@ -47,7 +47,7 @@ public sealed class MeterReading
 
     public bool Moved { get; private set; }
 
-    public bool SamePistol { get; private set; }
+    public bool SameShelf { get; private set; }
 
     public int Spread { get; private set; }
 
@@ -64,7 +64,7 @@ public sealed class Licence
     public DateTime? RevokedAt { get; set; }
 }
 
-/// <summary>A tank the database defaults for rows written without its columns.</summary>
+/// <summary>A yard the database defaults for rows written without its columns.</summary>
 public sealed class Cistern
 {
     public Guid Id { get; set; }
@@ -102,7 +102,7 @@ public sealed class NeutralDbContext(DbContextOptions<NeutralDbContext> options)
             b.Computed(g => g.Name, MeterReading.NameIs).HasMaxLength(50);
             b.Computed(g => g.Label, MeterReading.LabelIs).HasMaxLength(150);
             b.Computed(g => g.Moved, MeterReading.MovedIs);
-            b.Computed(g => g.SamePistol, MeterReading.SamePistolIs);
+            b.Computed(g => g.SameShelf, MeterReading.SameShelfIs);
             b.Computed(g => g.Spread, MeterReading.SpreadIs);
             b.Computed(g => g.Size, MeterReading.SizeIs).HasMaxLength(10);
         });
@@ -129,10 +129,10 @@ internal static class NeutralModelParity
 {
     private static readonly MeterReading[] Rows =
     [
-        new() { Pistol = 3, ModifiedPistol = null, Year = 2026, Month = 1, Note = null, Litres = 10, Kind = MeterKind.Pump },
-        new() { Pistol = 3, ModifiedPistol = 3, Year = 2025, Month = 12, Note = "same", Litres = 60, Kind = MeterKind.Manual },
-        new() { Pistol = 2, ModifiedPistol = 19, Year = 1999, Month = 7, Note = "", Litres = 49.5, Kind = MeterKind.Manual },
-        new() { Pistol = -4, ModifiedPistol = 0, Year = 0, Month = -1, Note = "x", Litres = 0, Kind = MeterKind.Pump },
+        new() { Shelf = 3, ModifiedShelf = null, Year = 2026, Month = 1, Note = null, Litres = 10, Kind = MeterKind.Stand },
+        new() { Shelf = 3, ModifiedShelf = 3, Year = 2025, Month = 12, Note = "same", Litres = 60, Kind = MeterKind.Manual },
+        new() { Shelf = 2, ModifiedShelf = 19, Year = 1999, Month = 7, Note = "", Litres = 49.5, Kind = MeterKind.Manual },
+        new() { Shelf = -4, ModifiedShelf = 0, Year = 0, Month = -1, Note = "x", Litres = 0, Kind = MeterKind.Stand },
     ];
 
     internal static async Task ComputedColumnsAgreeWithCSharp(NeutralDbContext db, CancellationToken cancellationToken)
@@ -149,7 +149,7 @@ internal static class NeutralModelParity
             Assert.Equal(MeterReading.NameIs.Compile()(row), stored.Name);
             Assert.Equal(MeterReading.LabelIs.Compile()(row), stored.Label);
             Assert.Equal(MeterReading.MovedIs.Compile()(row), stored.Moved);
-            Assert.Equal(MeterReading.SamePistolIs.Compile()(row), stored.SamePistol);
+            Assert.Equal(MeterReading.SameShelfIs.Compile()(row), stored.SameShelf);
             Assert.Equal(MeterReading.SpreadIs.Compile()(row), stored.Spread);
             Assert.Equal(MeterReading.SizeIs.Compile()(row), stored.Size);
         }
@@ -192,7 +192,7 @@ internal static class NeutralModelParity
         Assert.InRange(read.CreatedAt, before, DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.InRange(read.CountedAt, before.UtcDateTime, DateTime.UtcNow.AddMinutes(5));
         Assert.True(read.Sealed);
-        Assert.Equal(MeterKind.Pump, read.Kind);
+        Assert.Equal(MeterKind.Stand, read.Kind);
 
         // The database server's own zone, whatever it is: within a day of now.
         Assert.InRange(read.SeenAt, DateTime.UtcNow.AddHours(-15), DateTime.UtcNow.AddHours(15));

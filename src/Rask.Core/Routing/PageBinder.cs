@@ -339,7 +339,7 @@ internal static class PageBinder
     }
 
     /// <summary>
-    ///     The same rule for a list, element by element: <c>?tanks[]=3&amp;tanks[]=abc&amp;tanks[]=2</c> for an
+    ///     The same rule for a list, element by element: <c>?yards[]=3&amp;yards[]=abc&amp;yards[]=2</c> for an
     ///     <c>IReadOnlyList&lt;int&gt;</c> reads <c>[3, 2]</c>, and a key none of whose elements can be read is absent.
     /// </summary>
     private static bool ReadQueryListOrAbsent(Component page, BindablePropertyInfo property, StringValues found,

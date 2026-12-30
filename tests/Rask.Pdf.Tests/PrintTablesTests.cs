@@ -104,10 +104,10 @@ public sealed class PrintTablesTests(SharedPrinter shared) : IClassFixture<Share
     private static string Table(int rows, string columns, bool wide = false)
     {
         var html = new StringBuilder(
-            $"<h1>Visszatérítés</h1><table>{columns}<thead><tr><th>Számlaszám</th><th>Rendszám</th><th>Összeg</th></tr></thead><tbody>");
+            $"<h1>Szállítás</h1><table>{columns}<thead><tr><th>Számlaszám</th><th>Rendszám</th><th>Összeg</th></tr></thead><tbody>");
         for (var row = 1; row <= rows; row++)
         {
-            var place = wide ? $"Győr, Fehérvári út {row % 120}, a kút a sarkon, a mosó mögött" : $"ABC-{row % 1000:D3}";
+            var place = wide ? $"Győr, Fehérvári út {row % 120}, a bolt a sarkon, a mosó mögött" : $"ABC-{row % 1000:D3}";
             html.Append(CultureInfo.InvariantCulture, $"<tr><td>{Invoice(row)}</td><td>{place}</td><td>{row * 1250:N0} Ft</td></tr>");
         }
 

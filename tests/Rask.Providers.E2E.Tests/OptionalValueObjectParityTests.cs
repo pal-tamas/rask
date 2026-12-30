@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>Where a tank's count starts — either of which an older row may lack.</summary>
+/// <summary>Where a yard's count starts — either of which an older row may lack.</summary>
 public sealed record StockOpening(DateTime? Date, decimal? Quantity);
 
 public sealed class StockPart

@@ -79,7 +79,7 @@ internal static partial class RenderReadiness
         return $"{relative}:{groups["line"].Value}";
     }
 
-    // `/app/Pages/PumpsPage.cs(20,40): error RASK331: 'contexts' hands … [/app/App.csproj]` — MSBuild's canonical line.
+    // `/app/Pages/PrintersPage.cs(20,40): error RASK331: 'contexts' hands … [/app/App.csproj]` — MSBuild's canonical line.
     [GeneratedRegex(@"^(?<file>[^\r\n]+?)\((?<line>\d+),\d+(?:,\d+,\d+)?\): (?:error|warning|info) (?<id>RASK\d+): (?<message>[^\r\n]*?)(?: \[[^\]\r\n]+\])?\r?$", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Diagnostic();
 }

@@ -68,29 +68,29 @@ public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFi
 /// <summary>A form as an app writes it, with the kit's toasts in the layout and no error handling of its own, whose save throws.</summary>
 public sealed partial class ThrowingSavePage : Component
 {
-    private readonly Pistol _pistol = new();
+    private readonly Shelf _shelf = new();
     private int _saves;
 
     protected override Component? HeadAssets => Markup.Title["a save that throws"];
 
     protected override Component? Render() => Div[Main[
-        Form.Model(_pistol).OnSubmit(Save)[
-            Input.Bind(() => _pistol.Name).Id("name"),
-            Input.Bind(() => _pistol.Note).Id("note"),
+        Form.Model(_shelf).OnSubmit(Save)[
+            Input.Bind(() => _shelf.Name).Id("name"),
+            Input.Bind(() => _shelf.Note).Id("note"),
             Button.Type(ButtonType.Submit).Id("save")["Mentés"]
         ],
         P.Id("saves")[$"saves={_saves}"]
     ], Ui.Toast
     ];
 
-    private async Task Save(Pistol pistol)
+    private async Task Save(Shelf shelf)
     {
         _saves++;
         await Task.Delay(1);
         throw new InvalidOperationException("Login failed for user 'sa' with password 'hunter2'.");
     }
 
-    private sealed class Pistol
+    private sealed class Shelf
     {
         public string Name { get; set; } = string.Empty;
 

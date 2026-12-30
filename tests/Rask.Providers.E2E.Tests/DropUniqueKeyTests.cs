@@ -40,13 +40,13 @@ public abstract class DropUniqueKeyTests(ProviderLeg leg, bool constraints) : Pa
     {
         RequireServer();
         await using var db = Open();
-        await Exec(db, $"CREATE TABLE {Table(db, "tanks_i")} (name INT NOT NULL)");
-        await Exec(db, $"CREATE UNIQUE INDEX {Name(db, "uq_tanks_i_name")} ON {Table(db, "tanks_i")} (name)");
+        await Exec(db, $"CREATE TABLE {Table(db, "yards_i")} (name INT NOT NULL)");
+        await Exec(db, $"CREATE UNIQUE INDEX {Name(db, "uq_yards_i_name")} ON {Table(db, "yards_i")} (name)");
 
-        await Drop(db, "uq_tanks_i_name", "tanks_i");
-        await Drop(db, "uq_tanks_i_name", "tanks_i");
+        await Drop(db, "uq_yards_i_name", "yards_i");
+        await Drop(db, "uq_yards_i_name", "yards_i");
 
-        await TwoOfOneValueFit(db, "tanks_i");
+        await TwoOfOneValueFit(db, "yards_i");
     }
 
     [Fact]
@@ -55,12 +55,12 @@ public abstract class DropUniqueKeyTests(ProviderLeg leg, bool constraints) : Pa
         RequireServer();
         Assert.SkipUnless(constraints, "SQLite keeps a table's own constraints until the table goes; a migration's keys there are indexes.");
         await using var db = Open();
-        await Exec(db, $"CREATE TABLE {Table(db, "tanks_c")} (name INT NOT NULL, CONSTRAINT {Name(db, "uq_tanks_c_name")} UNIQUE (name))");
+        await Exec(db, $"CREATE TABLE {Table(db, "yards_c")} (name INT NOT NULL, CONSTRAINT {Name(db, "uq_yards_c_name")} UNIQUE (name))");
 
-        await Drop(db, "uq_tanks_c_name", "tanks_c");
-        await Drop(db, "uq_tanks_c_name", "tanks_c");
+        await Drop(db, "uq_yards_c_name", "yards_c");
+        await Drop(db, "uq_yards_c_name", "yards_c");
 
-        await TwoOfOneValueFit(db, "tanks_c");
+        await TwoOfOneValueFit(db, "yards_c");
     }
 
     [Fact]
@@ -68,11 +68,11 @@ public abstract class DropUniqueKeyTests(ProviderLeg leg, bool constraints) : Pa
     {
         RequireServer();
         await using var db = Open();
-        await Exec(db, $"CREATE TABLE {Table(db, "tanks_n")} (name INT NOT NULL)");
+        await Exec(db, $"CREATE TABLE {Table(db, "yards_n")} (name INT NOT NULL)");
 
-        await Drop(db, "uq_nowhere", "tanks_n");
+        await Drop(db, "uq_nowhere", "yards_n");
 
-        await TwoOfOneValueFit(db, "tanks_n");
+        await TwoOfOneValueFit(db, "yards_n");
     }
 
     private protected override UniqueKeyContext Open() => Leg.Open<UniqueKeyContext>(o => new UniqueKeyContext(o));
@@ -115,10 +115,10 @@ public sealed class DropUniqueKeySqlTests
 
         var sql = Sql(db, "dbo");
 
-        Assert.Contains("IF OBJECT_ID(N'[dbo].[uq_tanks_name]', N'UQ') IS NOT NULL", sql, StringComparison.Ordinal);
-        Assert.Contains("ALTER TABLE [dbo].[tanks] DROP CONSTRAINT [uq_tanks_name];", sql, StringComparison.Ordinal);
-        Assert.Contains("ELSE IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'uq_tanks_name' AND object_id = OBJECT_ID(N'[dbo].[tanks]'))", sql, StringComparison.Ordinal);
-        Assert.Contains("DROP INDEX [uq_tanks_name] ON [dbo].[tanks];", sql, StringComparison.Ordinal);
+        Assert.Contains("IF OBJECT_ID(N'[dbo].[uq_yards_name]', N'UQ') IS NOT NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER TABLE [dbo].[yards] DROP CONSTRAINT [uq_yards_name];", sql, StringComparison.Ordinal);
+        Assert.Contains("ELSE IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'uq_yards_name' AND object_id = OBJECT_ID(N'[dbo].[yards]'))", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX [uq_yards_name] ON [dbo].[yards];", sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,14 +129,14 @@ public sealed class DropUniqueKeySqlTests
 
         var sql = Sql(db, "fleet");
 
-        Assert.Contains("ALTER TABLE fleet.tanks DROP CONSTRAINT IF EXISTS uq_tanks_name;", sql, StringComparison.Ordinal);
-        Assert.Contains("DROP INDEX IF EXISTS fleet.uq_tanks_name;", sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER TABLE fleet.yards DROP CONSTRAINT IF EXISTS uq_yards_name;", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX IF EXISTS fleet.uq_yards_name;", sql, StringComparison.Ordinal);
     }
 
     private static string Sql(DbContext db, string schema)
     {
         var builder = new MigrationBuilder(db.Database.ProviderName);
-        builder.DropUniqueKey("uq_tanks_name", "tanks", schema);
+        builder.DropUniqueKey("uq_yards_name", "yards", schema);
         return string.Concat(db.GetService<IMigrationsSqlGenerator>().Generate(builder.Operations, db.Model).Select(static c => c.CommandText));
     }
 }

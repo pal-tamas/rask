@@ -14,7 +14,7 @@ public class ClearsOnDeleteAnalyzerTests
 
         public sealed class Vehicle : Aggregate<Guid>;
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
             public BelongsTo<Vehicle>? Vehicle { get; private set; }
             public BelongsTo<Vehicle> Required { get; private set; }
@@ -25,7 +25,7 @@ public class ClearsOnDeleteAnalyzerTests
     public async Task ClearsOnDelete_on_a_required_reference_is_an_error_naming_it()
     {
         var source = Fleet + """
-                public static void Configure(EntityTypeBuilder<Fueling> b) => b.Reference(f => f.Required).ClearsOnDelete();
+                public static void Configure(EntityTypeBuilder<Parcel> b) => b.Reference(f => f.Required).ClearsOnDelete();
             }
             """;
 
@@ -43,7 +43,7 @@ public class ClearsOnDeleteAnalyzerTests
     public async Task ClearsOnDelete_on_a_nullable_reference_is_not_reported()
     {
         var source = Fleet + """
-                public static void Configure(EntityTypeBuilder<Fueling> b) => b.Reference(f => f.Vehicle).ClearsOnDelete();
+                public static void Configure(EntityTypeBuilder<Parcel> b) => b.Reference(f => f.Vehicle).ClearsOnDelete();
             }
             """;
 

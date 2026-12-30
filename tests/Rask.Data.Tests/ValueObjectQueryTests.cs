@@ -19,15 +19,15 @@ public sealed class ValueObjectQueryTests : IDisposable
         var rigs = database.Context.Set<Rig>();
         var token = TestContext.Current.CancellationToken;
 
-        var total = await rigs.SumAsync(r => r.Tank.Value, token);
-        var large = await rigs.Where(r => r.Tank.Value > 15).Select(r => r.Driver.Value).ToListAsync(token);
+        var total = await rigs.SumAsync(r => r.Yard.Value, token);
+        var large = await rigs.Where(r => r.Yard.Value > 15).Select(r => r.Driver.Value).ToListAsync(token);
         var named = await rigs.CountAsync(r => r.Driver.Value.StartsWith("B"), token);
-        var fueledLate = await rigs.CountAsync(r => r.Fueled!.Utc > new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero), token);
+        var packedLate = await rigs.CountAsync(r => r.Packed!.Utc > new DateTimeOffset(2024, 1, 15, 0, 0, 0, TimeSpan.Zero), token);
 
         Assert.Equal(60.5m, total);
         Assert.Equal(["Bea", "Cid"], large.Order(StringComparer.Ordinal));
         Assert.Equal(1, named);
-        Assert.Equal(2, fueledLate);
+        Assert.Equal(2, packedLate);
     }
 
     [Fact]
@@ -37,8 +37,8 @@ public sealed class ValueObjectQueryTests : IDisposable
         var rigs = database.Context.Set<Rig>();
         var token = TestContext.Current.CancellationToken;
 
-        var byMoment = await rigs.OrderBy(r => r.Fueled).ThenBy(r => r.Tank).Select(r => r.Driver.Value).ToListAsync(token);
-        var byValue = await rigs.OrderByDescending(r => r.Tank.Value).Select(r => r.Driver.Value).ToListAsync(token);
+        var byMoment = await rigs.OrderBy(r => r.Packed).ThenBy(r => r.Yard).Select(r => r.Driver.Value).ToListAsync(token);
+        var byValue = await rigs.OrderByDescending(r => r.Yard.Value).Select(r => r.Driver.Value).ToListAsync(token);
 
         Assert.Equal(["Ada", "Cid", "Bea"], byMoment);
         Assert.Equal(["Cid", "Bea", "Ada"], byValue);
@@ -51,11 +51,11 @@ public sealed class ValueObjectQueryTests : IDisposable
         var rigs = database.Context.Set<Rig>();
         var token = TestContext.Current.CancellationToken;
         var least = RigLitres.Create(15);
-        var since = RigFueled.Create(new DateTime(2024, 1, 15));
+        var since = RigPacked.Create(new DateTime(2024, 1, 15));
 
-        var large = await rigs.CountAsync(r => r.Tank >= least, token);
-        var late = await rigs.CountAsync(r => r.Fueled > since, token);
-        var latest = await rigs.MaxAsync(r => r.Fueled, token);
+        var large = await rigs.CountAsync(r => r.Yard >= least, token);
+        var late = await rigs.CountAsync(r => r.Packed > since, token);
+        var latest = await rigs.MaxAsync(r => r.Packed, token);
 
         Assert.Equal(2, large);
         Assert.Equal(2, late);
@@ -68,14 +68,14 @@ public sealed class ValueObjectQueryTests : IDisposable
         await using var database = await StartWithRigsAsync();
         var rigs = database.Context.Set<Rig>();
         var token = TestContext.Current.CancellationToken;
-        var refueled = RigFueled.Create(new DateTime(2024, 4, 1));
+        var restocked = RigPacked.Create(new DateTime(2024, 4, 1));
 
-        var changed = await rigs.Where(r => r.Tank.Value < 15)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Fueled, refueled).SetProperty(r => r.Driver, RigDriver.Create("Dan")), token);
+        var changed = await rigs.Where(r => r.Yard.Value < 15)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Packed, restocked).SetProperty(r => r.Driver, RigDriver.Create("Dan")), token);
 
         Assert.Equal(1, changed);
         var stored = await rigs.AsNoTracking().SingleAsync(r => r.Driver.Value == "Dan", token);
-        Assert.Equal(new DateTimeOffset(2024, 4, 1, 0, 0, 0, TimeSpan.Zero), stored.Fueled!.Utc);
+        Assert.Equal(new DateTimeOffset(2024, 4, 1, 0, 0, 0, TimeSpan.Zero), stored.Packed!.Utc);
     }
 
     [Fact]
@@ -119,9 +119,9 @@ public sealed class ValueObjectQueryTests : IDisposable
     {
         var database = await starting;
         var token = TestContext.Current.CancellationToken;
-        await Rig.Of("Ada", "ABC-123", 10.5m, 3, fueled: new DateTime(2024, 1, 1)).Save(cancellationToken: token);
-        await Rig.Of("Bea", "ABC-124", 20, 3, fueled: new DateTime(2024, 3, 1)).Save(cancellationToken: token);
-        await Rig.Of("Cid", "ABC-125", 30, 3, fueled: new DateTime(2024, 2, 1)).Save(cancellationToken: token);
+        await Rig.Of("Ada", "ABC-123", 10.5m, 3, packed: new DateTime(2024, 1, 1)).Save(cancellationToken: token);
+        await Rig.Of("Bea", "ABC-124", 20, 3, packed: new DateTime(2024, 3, 1)).Save(cancellationToken: token);
+        await Rig.Of("Cid", "ABC-125", 30, 3, packed: new DateTime(2024, 2, 1)).Save(cancellationToken: token);
         return database;
     }
 

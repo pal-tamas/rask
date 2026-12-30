@@ -107,7 +107,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         return base.VisitBinary(node);
     }
 
-    // OrderBy(f => f.Pistol), ThenBy(f => f.Vehicle): the rows in the order of the reference's column.
+    // OrderBy(f => f.Shelf), ThenBy(f => f.Vehicle): the rows in the order of the reference's column.
     [UnconditionalSuppressMessage("Trimming", "IL2060",
         Justification = "Queryable's ordering closed over the query's row and a mapped column's own type, which the model already roots.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type arguments are the row's and a mapped column's.")]

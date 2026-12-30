@@ -10,8 +10,8 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a moment's day on the calendar of <see cref="Clock.Zone" /> in a query — <c>f.FueledAt.Day</c>, which
-///     <c>GroupBy(f =&gt; f.FueledAt.Day)</c> and <c>Where(f =&gt; f.FueledAt.Day == day)</c> read — from a column that keeps
+///     Reads a moment's day on the calendar of <see cref="Clock.Zone" /> in a query — <c>f.PackedAt.Day</c>, which
+///     <c>GroupBy(f =&gt; f.PackedAt.Day)</c> and <c>Where(f =&gt; f.PackedAt.Day == day)</c> read — from a column that keeps
 ///     the moment as UTC, through the provider's <see cref="IMomentDays" />: the same day on every database.
 /// </summary>
 /// <remarks>

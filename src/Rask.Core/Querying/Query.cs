@@ -196,7 +196,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
 
     /// <summary>
     ///     Reads again when <typeparamref name="TEvent" /> is published — the events that change what a service
-    ///     answers: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>. Chain one per event.
+    ///     answers: <c>Query(() =&gt; board.Statuses()).On&lt;PrinterBoardChanged&gt;()</c>. Chain one per event.
     /// </summary>
     /// <typeparam name="TEvent">The event that changes what this query reads.</typeparam>
     /// <returns>This query.</returns>

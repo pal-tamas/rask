@@ -9,9 +9,9 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The ids of other aggregates an operation entry is handed — <c>VehicleId vehicle</c>, <c>IReadOnlyList&lt;ProductId&gt;
-///     products</c>, the <c>TankId</c> of each row of a list — which the entry asks are there, in the tenant in flight,
+///     products</c>, the <c>YardId</c> of each row of a list — which the entry asks are there, in the tenant in flight,
 ///     before the step runs: ONE query per aggregate they name, and a failure under the parameter for each that is not
-///     (<c>Products[2]</c>, <c>Parts[1].Tank</c>), in the sentence a missing reference has.
+///     (<c>Products[2]</c>, <c>Parts[1].Yard</c>), in the sentence a missing reference has.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -43,7 +43,7 @@ public sealed class GivenIds
     ///     parameter's <c>[Display(Name = …)]</c> — or the aggregate property's it writes — so the form's label and the
     ///     sentence say one word ("Nincs ilyen jármű."). An id list's (<c>Products[2]</c>) is its parameter's.
     /// </summary>
-    /// <param name="field">The parameter's field: <c>Vehicle</c>, or a row's member: <c>Parts[1].Tank</c>.</param>
+    /// <param name="field">The parameter's field: <c>Vehicle</c>, or a row's member: <c>Parts[1].Yard</c>.</param>
     /// <param name="name">The name, or null for none: the aggregate's type name in words is said then.</param>
     /// <returns>The same ids, for the next.</returns>
     public GivenIds Named(string field, string? name)
@@ -115,7 +115,7 @@ public sealed class GivenIds
         return this;
     }
 
-    /// <summary>The ids each row of a list holds, each told under its row: <c>Parts[1].Tank</c>.</summary>
+    /// <summary>The ids each row of a list holds, each told under its row: <c>Parts[1].Yard</c>.</summary>
     /// <typeparam name="TRow">What a row is.</typeparam>
     /// <param name="field">The parameter's field: <c>Parts</c>.</param>
     /// <param name="rows">The rows handed to the entry, or null.</param>

@@ -284,7 +284,7 @@ public sealed class DevCommandTests
         // stream to read it is exactly how a tool accidentally swallows the console the developer is
         // watching. Asserted against a real child process, because that is where it could break.
         var lines = new List<string>();
-        // Synchronized: the two pumps run concurrently, and the real sinks (Console.Out/Error) already
+        // Synchronized: the two printers run concurrently, and the real sinks (Console.Out/Error) already
         // are. A bare StringWriter shared by both would be the test's own race, not the subject's.
         var buffer = new StringWriter();
         var terminal = TextWriter.Synchronized(buffer);
@@ -301,7 +301,7 @@ public sealed class DevCommandTests
     [Fact]
     public async Task An_observer_that_throws_does_not_truncate_the_terminal()
     {
-        // The observer is a convenience over somebody else's output; it does not get to kill the pump.
+        // The observer is a convenience over somebody else's output; it does not get to kill the printer.
         var buffer = new StringWriter();
         var terminal = TextWriter.Synchronized(buffer);
         var runner = new ProcessRunner(terminal, terminal);

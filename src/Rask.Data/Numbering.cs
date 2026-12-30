@@ -80,7 +80,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
     private SameRows? SameAs { get; set; }
 
     /// <summary>
-    ///     A row that <paramref name="row" /> names takes that row's number instead of a place of its own: an IBC tank's
+    ///     A row that <paramref name="row" /> names takes that row's number instead of a place of its own: an IBC yard's
     ///     part has its fill's — <c>.Same(f =&gt; f.Parent)</c>.
     /// </summary>
     /// <typeparam name="TRow">The type of the reference: a <c>BelongsTo&lt;T&gt;?</c>, read as its column, or a key's nullable.</typeparam>
@@ -107,8 +107,8 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
     }
 
     /// <summary>
-    ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Fueling&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFueling == f.Id), s =&gt; s.FromFueling)</c>.
+    ///     Leaves out a row when another table's rows say so — a parcel distributed from is not counted:
+    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Parcel&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromParcel == f.Id), s =&gt; s.FromParcel)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
     /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>BelongsTo</c>, read as the id it holds, or a key.</typeparam>
@@ -193,7 +193,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             return base.VisitMember(node);
         }
 
-        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
+        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<ShelfId?>(row, "CountedAtId").
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
             if (node.Arguments is [var on, _] && on == row && BelongsToColumns.PropertyCalled(node) is { } column)

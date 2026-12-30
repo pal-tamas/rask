@@ -66,7 +66,7 @@ public partial class NumberTextTests
     public async Task A_bound_decimal_reads_a_comma_in_the_readers_culture_and_never_as_thousands_out_of_place(
         string culture, string typed, double price, string said)
     {
-        var m = new Tank();
+        var m = new Yard();
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Price), Test.EditContextProbe(c => ctx = c)]);
@@ -83,7 +83,7 @@ public partial class NumberTextTests
     [Fact]
     public async Task A_bound_whole_number_reads_groups_and_refuses_a_fraction_spelled_with_a_comma()
     {
-        var m = new Tank();
+        var m = new Yard();
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
@@ -100,7 +100,7 @@ public partial class NumberTextTests
         Assert.Equal(["Enter a whole number."], ctx!.GetValidationMessages());
     }
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int Weight { get; set; }
 

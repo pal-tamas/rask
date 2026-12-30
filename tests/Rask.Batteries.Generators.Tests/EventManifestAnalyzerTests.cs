@@ -21,14 +21,14 @@ public class EventManifestAnalyzerTests
     [Fact]
     public async Task A_name_the_manifest_lists_that_no_event_answers_to_is_a_RASK210_warning_on_its_line()
     {
-        var diagnostics = await RunAsync("Supplies.SupplyOpened\nsupply.closed\nTank.FuelingsToNumber\n");
+        var diagnostics = await RunAsync("Supplies.SupplyOpened\nsupply.closed\nYard.ParcelsToNumber\n");
 
         var gone = Assert.Single(diagnostics);
 
         Assert.Equal("RASK210", gone.Id);
         Assert.Equal(DiagnosticSeverity.Warning, gone.Severity);
         Assert.Equal(2, gone.Location.GetLineSpan().StartLinePosition.Line);
-        Assert.Contains("keep an event named [Event(\"Tank.FuelingsToNumber\")] with a no-op handler", gone.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("keep an event named [Event(\"Yard.ParcelsToNumber\")] with a no-op handler", gone.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Shapes.ChildReferenced;
 
 // A reference to a child of another aggregate, before and after: a bake held its tray's id and the relationship its
-// app configured by hand — HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction) — and now holds one
+// app configured by hand — HasOne<Shelf>().WithMany().HasForeignKey(…).OnDelete(NoAction) — and now holds one
 // BelongsTo<OvenTray>. The oven and its trays are the same on both sides.
 
 /// <summary>An oven tray's key, a typed id over a <see cref="Guid" />.</summary>

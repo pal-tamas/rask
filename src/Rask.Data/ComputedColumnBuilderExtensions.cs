@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     A column the database computes from the row's others, declared once in C# for every database:
-///     <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedPistol ?? f.Pistol)</c>.
+///     <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedShelf ?? f.Shelf)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -31,7 +31,7 @@ public static class ComputedColumnBuilderExtensions
     /// <typeparam name="TProperty">The property's type.</typeparam>
     /// <param name="entity">The entity's builder.</param>
     /// <param name="property">The property the database computes: <c>f =&gt; f.CountedAt</c>.</param>
-    /// <param name="value">What it is, from the row: <c>f =&gt; f.ModifiedPistol ?? f.Pistol</c>.</param>
+    /// <param name="value">What it is, from the row: <c>f =&gt; f.ModifiedShelf ?? f.Shelf</c>.</param>
     /// <returns>The property's builder.</returns>
     public static PropertyBuilder<TProperty> Computed<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TProperty>(
         this EntityTypeBuilder<TEntity> entity,

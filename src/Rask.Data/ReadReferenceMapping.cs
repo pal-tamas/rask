@@ -12,9 +12,9 @@ public sealed class ReadReferenceMapping(
     string foreignKey)
 {
     /// <summary>A navigation whose target's read face also holds the rows that point at it.</summary>
-    /// <param name="navigation">The navigation's name — <c>FromFueling</c>.</param>
-    /// <param name="targetReadType">The read face it points at — <c>FuelingRead</c>.</param>
-    /// <param name="foreignKey">The id property it is inferred from — <c>FromFuelingId</c>.</param>
+    /// <param name="navigation">The navigation's name — <c>FromParcel</c>.</param>
+    /// <param name="targetReadType">The read face it points at — <c>ParcelRead</c>.</param>
+    /// <param name="foreignKey">The id property it is inferred from — <c>FromParcelId</c>.</param>
     /// <param name="inverse">The collection of these rows on the target's face — <c>DistributionsFrom</c>.</param>
     public ReadReferenceMapping(
         string navigation,

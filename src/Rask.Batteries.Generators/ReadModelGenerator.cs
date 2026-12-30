@@ -254,8 +254,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         DiagnosticSeverity.Warning,
         true,
         description: "Every navigation a read face infers from an id gives its target the rows that point there, named "
-                     + "after the referencing type and the id's prefix: Distribution.FromFuelingId gives "
-                     + "FuelingRead.DistributionsFrom. Of two ids that would both claim a name, the first keeps it and "
+                     + "after the referencing type and the id's prefix: Distribution.FromParcelId gives "
+                     + "ParcelRead.DistributionsFrom. Of two ids that would both claim a name, the first keeps it and "
                      + "the other adds its own words. When the target already uses the name, or nothing tells the ids "
                      + "apart, the collection is left out rather than renamed by a guess.",
         helpLinkUri: DiagnosticHelp.Link("RASK108"));
@@ -366,7 +366,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // An aggregate is the reference target first. A child of another aggregate is one too, on the READ side only —
-    // a fueling's PistolId reaches the pistol under its pump — but only for a name no aggregate takes, so a
+    // a parcel's ShelfId reaches the shelf under its stand — but only for a name no aggregate takes, so a
     // navigation an app already has never changes. The write side still holds nothing but the id.
     private static (Dictionary<string, ReadModelShape.ReadTarget> Aggregates, Dictionary<string, ReadModelShape.ReadTarget> Children)
         ReferenceTargets(List<ReadShape> shapes)
@@ -446,7 +446,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // The rows of another entity that point at this one, one collection per navigation that points here:
-    // Distribution.FromFuelingId gives FuelingRead.DistributionsFrom — the referencing type's plural, then whatever
+    // Distribution.FromParcelId gives ParcelRead.DistributionsFrom — the referencing type's plural, then whatever
     // the id says before the target's name. When several want one name, the first in source order keeps it and each
     // other one takes the name made of its own words (InverseNames). A name the target already uses, or one nothing
     // distinct can be made for, gets no collection and RASK108: the navigation it mirrors is still there.
@@ -545,9 +545,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         return null;
     }
 
-    // What the collection's name takes after the plural: the navigation's words before its target's name (FromFueling ->
+    // What the collection's name takes after the plural: the navigation's words before its target's name (FromParcel ->
     // From). A configured navigation need not end in its target's: one named by its id after the target's last word
-    // (ForeignTaxProductCategory, to a ForeignTaxCategory) adds nothing, and one named after nothing of it (Auditor, to
+    // (PricingProductCategory, to a PricingCategory) adds nothing, and one named after nothing of it (Auditor, to
     // a Payee) adds its whole name, so it never takes the plain plural from the id that does point by name.
     private static string Prefix(string navigation, string target)
     {
@@ -588,9 +588,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // The id's type first: a typed id that is one entity's key points there, whatever the property is called — a
-    // FromVirtualTankId of type VirtualTankId reaches the VirtualTank child, never the Tank aggregate its name ends in.
-    // Then the name, exact before suffix and an aggregate before a child within each: a VirtualTankId string reaches the
-    // VirtualTank child too. A name whose entity is keyed by another type does not settle it — the next rule may still
+    // FromVirtualYardId of type VirtualYardId reaches the VirtualYard child, never the Yard aggregate its name ends in.
+    // Then the name, exact before suffix and an aggregate before a child within each: a VirtualYardId string reaches the
+    // VirtualYard child too. A name whose entity is keyed by another type does not settle it — the next rule may still
     // match — and is reported only when none does.
     private static (ReadNavigation? Navigation, ReadModelShape.ReadReferenceProblem Problem) Infer(
         ReadReference reference,

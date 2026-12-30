@@ -278,7 +278,7 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(BaleState.Closed, (await Bale.Find(bale.Id, Ct)).State);
     }
 
-    // A VAT number's and a pump host's clash is said in an app's words, as an index's .Refused(…) is.
+    // A VAT number's and a stand host's clash is said in an app's words, as an index's .Refused(…) is.
     [Fact]
     public async Task A_value_saying_UniqueRefused_is_refused_under_its_field_in_the_apps_own_words_in_the_readers_language()
     {
@@ -311,22 +311,22 @@ public sealed class UniqueValueTests : IDisposable
     public async Task A_value_saying_UniqueRefused_of_its_holder_names_the_tenants_row_holding_it_in_the_readers_language()
     {
         await using var database = await StartDatabaseAsync();
-        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Polc Kft.", vat: "HU1").Save(cancellationToken: Ct));
         await SaveAsync(Globex, () => Station.Named("Globex Kft.", vat: "HU1").Save(cancellationToken: Ct));
 
         var (hungarian, english) = await InHungarianAndEnglishAsync(
             () => RefusedAsync(Acme, () => Station.Named("Másik Kft.", vat: "HU1").Save(cancellationToken: Ct)));
 
         Assert.Equal(["Vat"], Assert.Single(hungarian.Failures).Fields);
-        Assert.Equal(["Ez az adószám már a(z) Kút Kft. állomásé."], hungarian.Errors["Vat"]);
-        Assert.Equal(["This VAT number is already Kút Kft.'s."], english.Errors["Vat"]);
+        Assert.Equal(["Ez az adószám már a(z) Polc Kft. állomásé."], hungarian.Errors["Vat"]);
+        Assert.Equal(["This VAT number is already Polc Kft.'s."], english.Errors["Vat"]);
     }
 
     [Fact]
     public async Task A_changed_row_taking_the_value_another_holds_names_the_other_row_never_itself()
     {
         await using var database = await StartDatabaseAsync();
-        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Polc Kft.", vat: "HU1").Save(cancellationToken: Ct));
         var other = Station.Named("Másik Kft.", vat: "HU2");
         await SaveAsync(Acme, () => other.Save(cancellationToken: Ct));
 
@@ -337,7 +337,7 @@ public sealed class UniqueValueTests : IDisposable
             await station.Save(cancellationToken: Ct);
         });
 
-        Assert.Equal(["This VAT number is already Kút Kft.'s."], refused.Errors["Vat"]);
+        Assert.Equal(["This VAT number is already Polc Kft.'s."], refused.Errors["Vat"]);
     }
 
     [Fact]
@@ -346,7 +346,7 @@ public sealed class UniqueValueTests : IDisposable
         var selects = new SelectLog();
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(selects), cancellationToken: Ct);
         await SaveAsync(Globex, () => Station.Named("Globex Kft.", licence: "L-1").Save(cancellationToken: Ct));
-        await SaveAsync(Acme, () => Station.Named("Kút Kft.", licence: "L-2").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Polc Kft.", licence: "L-2").Save(cancellationToken: Ct));
         StationLicence.Handed.Clear();
 
         selects.Clear();
@@ -363,16 +363,16 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Empty(handedAcross);
 
         // The tenant's own holder: its read face is read, and named.
-        Assert.Equal(["The licence is Kút Kft.'s."], withinTenant.Errors["Licence"]);
+        Assert.Equal(["The licence is Polc Kft.'s."], withinTenant.Errors["Licence"]);
         Assert.Contains(selects.Texts, static sql => sql.Contains("\"name\"", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(["Kút Kft."], StationLicence.Handed);
+        Assert.Equal(["Polc Kft."], StationLicence.Handed);
     }
 
     [Fact]
     public async Task A_refused_save_inside_a_transaction_names_the_holder_and_leaves_the_transaction_usable()
     {
         await using var database = await StartDatabaseAsync();
-        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Polc Kft.", vat: "HU1").Save(cancellationToken: Ct));
 
         UnprocessableContent? refused = null;
         using (TenantInFlight.Use(Acme))
@@ -384,10 +384,10 @@ public sealed class UniqueValueTests : IDisposable
             }, manyAggregates: "The refused station and the one saved after it", cancellationToken: Ct);
         }
 
-        Assert.Equal(["This VAT number is already Kút Kft.'s."], refused!.Errors["Vat"]);
+        Assert.Equal(["This VAT number is already Polc Kft.'s."], refused!.Errors["Vat"]);
         using (TenantInFlight.Use(Acme))
         {
-            Assert.Equal(["Harmadik Kft.", "Kút Kft."], await Station.OrderBy(s => s.Name).Select(s => s.Name));
+            Assert.Equal(["Harmadik Kft.", "Polc Kft."], await Station.OrderBy(s => s.Name).Select(s => s.Name));
         }
     }
 
@@ -395,7 +395,7 @@ public sealed class UniqueValueTests : IDisposable
     public async Task A_dry_run_names_the_holder_as_the_save_would()
     {
         await using var database = await StartDatabaseAsync();
-        await SaveAsync(Acme, () => Station.Named("Kút Kft.", vat: "HU1").Save(cancellationToken: Ct));
+        await SaveAsync(Acme, () => Station.Named("Polc Kft.", vat: "HU1").Save(cancellationToken: Ct));
         var other = Station.Named("Másik Kft.", vat: "HU2");
         await SaveAsync(Acme, () => other.Save(cancellationToken: Ct));
 
@@ -403,7 +403,7 @@ public sealed class UniqueValueTests : IDisposable
         var failures = await Station.DryRunRegister(other.Id, other.Version, "HU1", Ct);
 
         var failure = Assert.Single(failures);
-        Assert.Equal("This VAT number is already Kút Kft.'s.", failure.Message);
+        Assert.Equal("This VAT number is already Polc Kft.'s.", failure.Message);
         Assert.Contains("Vat", failure.Fields);
     }
 

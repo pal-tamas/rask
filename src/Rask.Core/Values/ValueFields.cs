@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace Rask.Values;
 
-// The value objects of one value a form's model may hold as they are — `public TankCapacity? Size { get; set; }` —
+// The value objects of one value a form's model may hold as they are — `public YardCapacity? Size { get; set; }` —
 // each registered by its assembly's generated module initializer (GeneratedValueRules.Field): the value a control
 // shows and is typed into, how the value object is made from it, and what its field is.
 internal static class ValueFields

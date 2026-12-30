@@ -11,13 +11,13 @@ using static Rask.Markup;
 /// </summary>
 public partial class SelectPickIsADiffTests
 {
-    private static readonly string[] Pistols = ["Glock", "Beretta", "Walther"];
+    private static readonly string[] Shelves = ["Glock", "Beretta", "Walther"];
 
     private List<string> _picked = [];
 
     private Component Select(bool clearable, string? name) =>
         Ui.Select.Values(_picked).OnChange(values => _picked = [.. values]).Listbox.Multiple().Clearable(clearable).Name(name)
-            .Placeholder("Choose…")[Pistols.Select(pistol => Ui.SelectOption.Key(pistol)[pistol])];
+            .Placeholder("Choose…")[Shelves.Select(shelf => Ui.SelectOption.Key(shelf)[shelf])];
 
     private static Task Pick(Rendered page, string name) =>
         page.On($"[data-ui-option]:has-text(\"{name}\")").Click();
@@ -25,15 +25,15 @@ public partial class SelectPickIsADiffTests
     [Theory]
     [InlineData(false, null)]
     [InlineData(true, null)]
-    [InlineData(true, "pistols")]
+    [InlineData(true, "shelves")]
     public async Task Every_pick_from_none_to_two_and_back_is_answered_with_a_diff(bool clearable, string? name)
     {
         var page = Rendered.Render(() => Select(clearable, name));
 
         var said = new List<string>();
-        foreach (var pistol in new[] { "Glock", "Beretta", "Beretta", "Glock" })
+        foreach (var shelf in new[] { "Glock", "Beretta", "Beretta", "Glock" })
         {
-            await Pick(page, pistol);
+            await Pick(page, shelf);
             said.Add(page.TextOf("[data-ui-select-button]"));
         }
 

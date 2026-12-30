@@ -37,8 +37,8 @@ public sealed class LaneJobHandler(LaneGate lanes, Recorder recorder) : IJobHand
 }
 
 /// <summary>
-/// Jobs of one lane run one at a time, in the order they are due; different lanes run side by side. A pump
-/// that takes ten minutes to program holds up that pump's work and nobody else's.
+/// Jobs of one lane run one at a time, in the order they are due; different lanes run side by side. A printer
+/// that takes ten minutes to program holds up that printer's work and nobody else's.
 /// </summary>
 public sealed class JobLaneTests
 {
@@ -48,8 +48,8 @@ public sealed class JobLaneTests
     public async Task Jobs_of_different_lanes_run_side_by_side()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new LaneJob("a"), TestContext.Current.CancellationToken).InLane("pump-a");
-        await h.Queue.Enqueue(new LaneJob("b"), TestContext.Current.CancellationToken).InLane("pump-b");
+        await h.Queue.Enqueue(new LaneJob("a"), TestContext.Current.CancellationToken).InLane("printer-a");
+        await h.Queue.Enqueue(new LaneJob("b"), TestContext.Current.CancellationToken).InLane("printer-b");
 
         await h.Processor.StartAsync(CancellationToken.None);
         try
@@ -72,8 +72,8 @@ public sealed class JobLaneTests
     public async Task Jobs_of_one_lane_run_one_at_a_time_in_the_order_they_are_due()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new LaneJob("first"), TestContext.Current.CancellationToken).InLane("pump-a");
-        await h.Queue.Enqueue(new LaneJob("second"), TestContext.Current.CancellationToken).InLane("pump-a");
+        await h.Queue.Enqueue(new LaneJob("first"), TestContext.Current.CancellationToken).InLane("printer-a");
+        await h.Queue.Enqueue(new LaneJob("second"), TestContext.Current.CancellationToken).InLane("printer-a");
 
         await h.Processor.StartAsync(CancellationToken.None);
         try
@@ -113,13 +113,13 @@ public sealed class JobLaneTests
     public async Task A_long_job_holds_up_its_own_lane_and_no_other()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new LaneJob("slow"), TestContext.Current.CancellationToken).InLane("pump-a");
+        await h.Queue.Enqueue(new LaneJob("slow"), TestContext.Current.CancellationToken).InLane("printer-a");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
             await h.Lanes.Entered("slow").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
 
-            await h.Queue.Enqueue(new RecordJob("quick"), TestContext.Current.CancellationToken).InLane("pump-b");
+            await h.Queue.Enqueue(new RecordJob("quick"), TestContext.Current.CancellationToken).InLane("printer-b");
             await h.Queue.Enqueue(new RecordJob("no-lane"), TestContext.Current.CancellationToken);
 
             await h.WaitUntilAsync(() => Task.FromResult(h.Recorder.Values.Contains("quick") && h.Recorder.Values.Contains("no-lane")));
@@ -138,10 +138,10 @@ public sealed class JobLaneTests
         await using var h = new JobsHarness(o => o.BatchSize = 2);
         for (var i = 0; i < 6; i++)
         {
-            await h.Queue.Enqueue(new RecordJob($"a{i}"), TestContext.Current.CancellationToken).InLane("pump-a");
+            await h.Queue.Enqueue(new RecordJob($"a{i}"), TestContext.Current.CancellationToken).InLane("printer-a");
         }
 
-        await h.Queue.Enqueue(new RecordJob("b"), TestContext.Current.CancellationToken).InLane("pump-b");
+        await h.Queue.Enqueue(new RecordJob("b"), TestContext.Current.CancellationToken).InLane("printer-b");
 
         await h.RunUntilAsync(() => h.Recorder.Values.Count == 7);
 
@@ -153,7 +153,7 @@ public sealed class JobLaneTests
     public async Task A_lane_cut_short_by_the_shutdown_is_given_back_without_counting_an_attempt()
     {
         await using var h = new JobsHarness(o => o.ShutdownGracePeriod = TimeSpan.FromMilliseconds(50));
-        await h.Queue.Enqueue(new LaneJob("cut"), TestContext.Current.CancellationToken).InLane("pump-a");
+        await h.Queue.Enqueue(new LaneJob("cut"), TestContext.Current.CancellationToken).InLane("printer-a");
         await h.Processor.StartAsync(CancellationToken.None);
         await h.Lanes.Entered("cut").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
 
@@ -170,9 +170,9 @@ public sealed class JobLaneTests
     {
         await using var h = new JobsHarness();
 
-        await h.Queue.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InLane("pump-7");
+        await h.Queue.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InLane("printer-7");
 
-        Assert.Equal("pump-7", (await h.SingleJobAsync()).Lane);
+        Assert.Equal("printer-7", (await h.SingleJobAsync()).Lane);
     }
 
     [Fact]
@@ -203,9 +203,9 @@ public sealed class JobLaneTests
     {
         using var jobs = Jobs.Fake();
 
-        await Jobs.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InLane("pump-7");
+        await Jobs.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InLane("printer-7");
 
-        jobs.Enqueued<RecordJob>().InLane("pump-7").Once();
-        jobs.Enqueued<RecordJob>().InLane("pump-8").None();
+        jobs.Enqueued<RecordJob>().InLane("printer-7").Once();
+        jobs.Enqueued<RecordJob>().InLane("printer-8").None();
     }
 }

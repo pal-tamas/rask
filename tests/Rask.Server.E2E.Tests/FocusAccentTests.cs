@@ -76,10 +76,10 @@ public sealed partial class FlyoutLinesPage : Component
         Button.Id("open").OnClick(() => _open = true)["open"],
         Ui.Dialog.Name("lines").Flyout().Open(_open).OnClose(() => _open = false)[
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["Mennyiség"], Ui.TableColumn["Kút"]],
+                Ui.TableColumns[Ui.TableColumn["Mennyiség"], Ui.TableColumn["Polc"]],
                 Ui.TableRows[new[] { 1, 2, 3 }.Select(id => Ui.TableRow.Key(id)[
                     Ui.TableCell[Ui.Input.Value((id * 10).ToString(System.Globalization.CultureInfo.InvariantCulture)).Id("qty-" + id)],
-                    Ui.TableCell["Kút " + id]
+                    Ui.TableCell["Polc " + id]
                 ])]
             ],
             Ui.Button.Id("save")["Mentés"]

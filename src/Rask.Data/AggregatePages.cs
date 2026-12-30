@@ -54,7 +54,7 @@ public sealed class AggregatePages<[DynamicallyAccessedMembers(DataTrimming.Enti
     /// <summary>
     ///     Runs <paramref name="each" /> on every aggregate, one after the other, and saves each one after it — its rules,
     ///     events and notices as for one, in a transaction of its own:
-    ///     <c>await Fueling.Where(f =&gt; f.Code == code).ForEach(f =&gt; f.Rematch())</c>.
+    ///     <c>await Parcel.Where(p =&gt; p.Code == code).ForEach(p =&gt; p.Rematch())</c>.
     /// </summary>
     /// <param name="each">The change, through the aggregate's own method.</param>
     /// <returns>The walk to its end.</returns>

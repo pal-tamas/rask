@@ -12,7 +12,7 @@ public class DomainTimeAnalyzerTests
         using Rask.Data;
         using Rask.Values;
         namespace Shop;
-        public sealed partial record FueledAt(DateTime Value) : Moment(Value);
+        public sealed partial record PackedAt(DateTime Value) : Moment(Value);
         public sealed class Delivery : Aggregate<Guid>
         {
             private DateTimeOffset _seen;
@@ -20,7 +20,7 @@ public class DomainTimeAnalyzerTests
             public DateTime Stamped { get; private set; }
             public DateTime? DueDate { get; private set; }
             public DateTimeOffset Logged { get; }
-            public FueledAt Fueled { get; private set; } = null!;
+            public PackedAt Packed { get; private set; } = null!;
             public DateOnly Day { get; private set; }
             public DateTime Computed => Stamped.AddDays(1);
             public static DateTime Epoch { get; } = DateTime.UnixEpoch;

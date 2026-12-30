@@ -7,7 +7,7 @@ public sealed partial class TableColumnWidthsExample : Component
 {
     private static readonly Delivery[] Deliveries =
     [
-        new("Aminoff Freight & Haulage, Nordic Fuel Division (formerly Aminoff Tankers)", "NO 914 778 271", "INV-26-0042", new(2026, 3, 2), 12_480.5m, true),
+        new("Aminoff Freight & Haulage, Nordic Parcel Division (formerly Aminoff Flatbeds)", "NO 914 778 271", "INV-26-0042", new(2026, 3, 2), 12_480.5m, true),
         new("Bothman & Sons", "GB 123 4567 89", "INV-26-0051", new(2026, 3, 9), 980m, true),
         new("Geidt Logistics", "PT 501 964 843", "INV-26-0063", new(2026, 3, 11), 3_215.75m, false),
     ];

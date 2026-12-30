@@ -64,7 +64,7 @@ public class UnreadValueDispatchTests() : ResettingTestBase(LiveDiffMode.Disable
 
 internal sealed partial class StoredWeightApp : Component
 {
-    private readonly Tank _tank = new();
+    private readonly Yard _yard = new();
     private string _saved = "none";
 
     protected override Component? HeadAssets => Title["stored weight"];
@@ -73,14 +73,14 @@ internal sealed partial class StoredWeightApp : Component
 
     protected override Component? Render() =>
     [
-        P[$"saved={_saved};stored={_tank.Weight};"],
-        Form.Model(_tank).OnSubmit(tank => _saved = tank.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture))[
-            Input.Bind(() => _tank.Weight),
-            Validation.Message.Template(messages => P.Class("said")[messages[0]]).For(() => _tank.Weight)
+        P[$"saved={_saved};stored={_yard.Weight};"],
+        Form.Model(_yard).OnSubmit(yard => _saved = yard.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture))[
+            Input.Bind(() => _yard.Weight),
+            Validation.Message.Template(messages => P.Class("said")[messages[0]]).For(() => _yard.Weight)
         ]
     ];
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int Weight { get; set; } = 6500;
     }

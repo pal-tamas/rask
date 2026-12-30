@@ -20,7 +20,7 @@ public sealed class UiKitLongMenuTests(WasmExampleAppFixture app, PlaywrightFixt
 
     protected override string ServerLog => app.ServerLog;
 
-    private ILocator Rows => Page.Locator("[data-testid='ui-row-actions-long'] #url-pumps tbody tr");
+    private ILocator Rows => Page.Locator("[data-testid='ui-row-actions-long'] #url-printers tbody tr");
 
     [Fact]
     public Task A_long_row_menu_fits_the_viewport_from_any_row_scrolls_to_its_last_action_and_keeps_each_arrowed_action_in_view() => RunAsync(async () =>

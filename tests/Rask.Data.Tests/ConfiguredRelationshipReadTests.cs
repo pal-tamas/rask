@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rask.Data.Tests.Excise;
+namespace Rask.Data.Tests.Shop;
 
-/// <summary>A product category, whose name a guess from <c>ForeignTaxProductCategoryId</c> would land on.</summary>
+/// <summary>A product category, whose name a guess from <c>PricingProductCategoryId</c> would land on.</summary>
 public sealed class ProductCategory : Aggregate<int>
 {
     public string Name { get; private set; } = "";
@@ -14,11 +14,11 @@ public sealed class ProductCategory : Aggregate<int>
 }
 
 /// <summary>The category the foreign tax is really kept under.</summary>
-public sealed class ForeignTaxCategory : Aggregate<int>
+public sealed class PricingCategory : Aggregate<int>
 {
     public string Name { get; private set; } = "";
 
-    public static void Configure(EntityTypeBuilder<ForeignTaxCategory> builder) => builder.ToTable("ForeignTaxCategories");
+    public static void Configure(EntityTypeBuilder<PricingCategory> builder) => builder.ToTable("PricingCategories");
 }
 
 /// <summary>A tenant's good, holding one id to each category — the second one under a name that ends in the first.</summary>
@@ -30,12 +30,12 @@ public sealed class TaxedGood : Aggregate<int>, IBelongsTo<GuidShop>
 
     public int? ProductCategoryId { get; private set; }
 
-    public int? ForeignTaxProductCategoryId { get; private set; }
+    public int? PricingProductCategoryId { get; private set; }
 
     public static void Configure(EntityTypeBuilder<TaxedGood> builder)
     {
         builder.ToTable("TaxedGoods");
-        builder.HasOne<ForeignTaxCategory>().WithMany().HasForeignKey(g => g.ForeignTaxProductCategoryId);
+        builder.HasOne<PricingCategory>().WithMany().HasForeignKey(g => g.PricingProductCategoryId);
     }
 }
 
@@ -70,8 +70,8 @@ public sealed partial class ProviderCountry : Entity<(int TransactionTypeId, Cou
     }
 }
 
-/// <summary>The context the excise tests open.</summary>
-public sealed class ExciseContext(DbContextOptions<ExciseContext> options) : RaskDbContext(options);
+/// <summary>The context the shop tests open.</summary>
+public sealed class ShopContext(DbContextOptions<ShopContext> options) : RaskDbContext(options);
 
 /// <summary>
 /// A navigation goes where <c>Configure</c> says it goes: to the configured table when the id's name ends in another
@@ -93,8 +93,8 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
         services.AddRaskEvents();
-        services.AddRaskData<ExciseContext>();
-        services.AddDbContextFactory<ExciseContext>((sp, o) => o
+        services.AddRaskData<ShopContext>();
+        services.AddDbContextFactory<ShopContext>((sp, o) => o
             .UseSqlite(connection)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(connection));
@@ -105,23 +105,23 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await using var context = await _app.GetRequiredService<IDbContextFactory<ExciseContext>>()
+        await using var context = await _app.GetRequiredService<IDbContextFactory<ShopContext>>()
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
         await context.Database.ExecuteSqlRawAsync(
             """
             CREATE TABLE "ProductCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
-            CREATE TABLE "ForeignTaxCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
+            CREATE TABLE "PricingCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
             CREATE TABLE "TaxedGoods" (
                 "id" INTEGER NOT NULL PRIMARY KEY, "tenant_id" INTEGER NULL, "name" TEXT NOT NULL,
-                "product_category_id" INTEGER NULL, "foreign_tax_product_category_id" INTEGER NULL);
+                "product_category_id" INTEGER NULL, "pricing_product_category_id" INTEGER NULL);
             CREATE TABLE "Countries" ("id" INTEGER NOT NULL PRIMARY KEY);
             CREATE TABLE "TransactionTypes" ("id" INTEGER NOT NULL PRIMARY KEY, "tenant_id" INTEGER NULL, "name" TEXT NOT NULL);
             CREATE TABLE "TransactionTypeCountries" (
                 "transaction_type_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL, "vat_number" TEXT NOT NULL,
                 PRIMARY KEY ("transaction_type_id", "country_id"));
-            INSERT INTO "ProductCategories" VALUES (1, 'Fuel'), (2, 'Toll');
-            INSERT INTO "ForeignTaxCategories" VALUES (1, 'Excise duty'), (2, 'Road tax');
-            INSERT INTO "TaxedGoods" VALUES (10, 7, 'Diesel', 1, 2), (11, 8, 'Petrol', 2, 1);
+            INSERT INTO "ProductCategories" VALUES (1, 'Package'), (2, 'Toll');
+            INSERT INTO "PricingCategories" VALUES (1, 'Shop duty'), (2, 'Road tax');
+            INSERT INTO "TaxedGoods" VALUES (10, 7, 'Box', 1, 2), (11, 8, 'Tube', 2, 1);
             INSERT INTO "Countries" VALUES (19), (23);
             INSERT INTO "TransactionTypes" VALUES (1, 7, 'Card'), (3, 7, 'Cash'), (4, 8, 'Transfer');
             INSERT INTO "TransactionTypeCountries" VALUES
@@ -144,11 +144,11 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
         using (TenantInFlight.Use(Acme))
         {
             rows = [.. (await TaxedGood
-                    .Select(g => new { g.Name, Tax = g.ForeignTaxProductCategory!.Name, Category = g.ProductCategory!.Name }))
+                    .Select(g => new { g.Name, Tax = g.PricingProductCategory!.Name, Category = g.ProductCategory!.Name }))
                 .Select(static r => (r.Name, r.Tax, r.Category))];
         }
 
-        Assert.Equal([("Diesel", "Road tax", "Fuel")], rows);
+        Assert.Equal([("Box", "Road tax", "Package")], rows);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
         List<string> names;
         using (TenantInFlight.Use(Acme))
         {
-            names = await ForeignTaxCategory.Where(c => c.TaxedGoods.Any()).OrderBy(c => c.Id).Select(c => c.Name);
+            names = await PricingCategory.Where(c => c.TaxedGoods.Any()).OrderBy(c => c.Id).Select(c => c.Name);
         }
 
         Assert.Equal(["Road tax"], names);

@@ -11,10 +11,10 @@ public class DoctorRenderTests
     private const string ProjectDir = "/proj";
 
     private const string Built = """
-        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
-        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
-        /proj/Features/Pumps/PumpsPage.Admin.cs(62,17): error RASK335: The lambda runs on the server and takes 'answered' (Func<string, bool>) along [/proj/Tracker.csproj]
-        /proj/Features/Pumps/PumpNotices.cs(69,40): error RASK260: 'board.SilenceOf(pump.Key)' reads data while 'Render' renders [/proj/Tracker.csproj]
+        /proj/Features/Printers/PrintersPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
+        /proj/Features/Printers/PrintersPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
+        /proj/Features/Printers/PrintersPage.Admin.cs(62,17): error RASK335: The lambda runs on the server and takes 'answered' (Func<string, bool>) along [/proj/Tracker.csproj]
+        /proj/Features/Printers/PrinterNotices.cs(69,40): error RASK260: 'board.SilenceOf(printer.Key)' reads data while 'Render' renders [/proj/Tracker.csproj]
         /proj/Program.cs(3,1): error CS0103: The name 'x' does not exist in the current context [/proj/Tracker.csproj]
         """;
 
@@ -44,10 +44,10 @@ public class DoctorRenderTests
         Assert.Contains("-p:RaskRender=auto", build.Arguments);
         Assert.Equal(ProjectDir, build.WorkingDirectory);
         var text = console.OutText;
-        Assert.Contains("Features/Pumps/PumpsPage.cs:20", text, StringComparison.Ordinal);
-        Assert.Contains("PumpsPage.Admin.cs:62", text, StringComparison.Ordinal);
-        Assert.Contains("PumpNotices.cs:69", text, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "PumpsPage.cs:20"));
+        Assert.Contains("Features/Printers/PrintersPage.cs:20", text, StringComparison.Ordinal);
+        Assert.Contains("PrintersPage.Admin.cs:62", text, StringComparison.Ordinal);
+        Assert.Contains("PrinterNotices.cs:69", text, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "PrintersPage.cs:20"));
         Assert.DoesNotContain("CS0103", text, StringComparison.Ordinal);
     }
 
@@ -124,8 +124,8 @@ public class DoctorRenderTests
     {
         var output = string.Join(
             "\r\n",
-            @"C:\src\Tracker\Pages\A.cs(1,2,1,9): info RASK332: 'Current.Service<PumpTalk>()' resolves [C:\src\Tracker\Tracker.csproj]",
-            "/proj/B.cs(7,3): warning RASK336: '_rows' (IRefundRows) cannot be carried",
+            @"C:\src\Tracker\Pages\A.cs(1,2,1,9): info RASK332: 'Current.Service<PrinterTalk>()' resolves [C:\src\Tracker\Tracker.csproj]",
+            "/proj/B.cs(7,3): warning RASK336: '_rows' (IShippingRows) cannot be carried",
             "/proj/C.cs(9,1): error RASK999: not a readiness rule",
             "not a diagnostic line at all");
 
@@ -133,7 +133,7 @@ public class DoctorRenderTests
 
         Assert.Equal(["RASK332", "RASK336"], findings.Select(static f => f.Id));
         Assert.Equal("B.cs:7", findings[1].Where);
-        Assert.Equal("'_rows' (IRefundRows) cannot be carried", findings[1].Message);
+        Assert.Equal("'_rows' (IShippingRows) cannot be carried", findings[1].Message);
         Assert.EndsWith("A.cs:1", findings[0].Where, StringComparison.Ordinal);
     }
 }

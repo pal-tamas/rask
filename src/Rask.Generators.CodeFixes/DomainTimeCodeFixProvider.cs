@@ -14,16 +14,16 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK147 — a bare <c>DateTime</c> in the domain becomes a value object of Rask's: <c>public DateTime FueledAt</c> on
-///     <c>Delivery</c> becomes <c>public DeliveryFueledAt FueledAt</c>, with
-///     <c>public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);</c> written after the type — or a
+///     RASK147 — a bare <c>DateTime</c> in the domain becomes a value object of Rask's: <c>public DateTime PackedAt</c> on
+///     <c>Delivery</c> becomes <c>public DeliveryPackedAt PackedAt</c>, with
+///     <c>public sealed partial record DeliveryPackedAt(DateTime Value) : Moment(Value);</c> written after the type — or a
 ///     <c>Day</c> over a <c>DateOnly</c>. Both are offered; the <c>Day</c> first where the name says a day
 ///     (<c>DueDate</c>, <c>PayDay</c>, <c>DeliveredOn</c>).
 /// </summary>
 /// <remarks>
 ///     Conservative on purpose: it changes the declaration and adds the record, and leaves every read and write of the
-///     member to the compiler, which then names each one (<c>FueledAt = Clock.Now.UtcDateTime</c> becomes
-///     <c>FueledAt = DeliveryFueledAt.Create(Clock.Now.UtcDateTime)</c> by hand). No fix where a type of that name exists already,
+///     member to the compiler, which then names each one (<c>PackedAt = Clock.Now.UtcDateTime</c> becomes
+///     <c>PackedAt = DeliveryPackedAt.Create(Clock.Now.UtcDateTime)</c> by hand). No fix where a type of that name exists already,
 ///     for a field declared beside others, or for a value object's own positional member, which its base is handed.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(DomainTimeCodeFixProvider))]

@@ -25,7 +25,7 @@ public partial class ShapedInputAttributesTests
             nameof(Signup.Litres) => new FieldShape(FieldKind.Number, Min: 1, Max: 999.5m, Scale: 2),
             nameof(Signup.Pieces) => new FieldShape(FieldKind.Integer, Min: 0, Max: 1000),
             nameof(Signup.Invoiced) => new FieldShape(FieldKind.Day, NotAfterToday: true),
-            nameof(Signup.Fuelled) => new FieldShape(FieldKind.Moment, NotAfterNow: true),
+            nameof(Signup.Packed) => new FieldShape(FieldKind.Moment, NotAfterNow: true),
             _ => null,
         });
     }
@@ -125,7 +125,7 @@ public partial class ShapedInputAttributesTests
         var signup = new Signup();
 
         var day = Rendered.Render(() => Input.Bind(() => signup.Invoiced)).Render();
-        var moment = Rendered.Render(() => Input.Bind(() => signup.Fuelled)).Render();
+        var moment = Rendered.Render(() => Input.Bind(() => signup.Packed)).Render();
 
         Assert.Contains("type=\"date\"", day, StringComparison.Ordinal);
         Assert.Contains("type=\"datetime-local\"", moment, StringComparison.Ordinal);
@@ -145,6 +145,6 @@ public partial class ShapedInputAttributesTests
 
         public DateOnly? Invoiced { get; set; }
 
-        public DateTime? Fuelled { get; set; }
+        public DateTime? Packed { get; set; }
     }
 }

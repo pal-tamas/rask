@@ -54,7 +54,7 @@ internal static class MatchedIndexes
         return name;
     }
 
-    // The aggregate's own members the predicate reads: `f.Pump`, and `f.Number` of `f.Number.Value`.
+    // The aggregate's own members the predicate reads: `f.Stand`, and `f.Number` of `f.Number.Value`.
     private static HashSet<string> Named(LambdaExpression match)
     {
         var reader = new MemberReader(match.Parameters[0]);

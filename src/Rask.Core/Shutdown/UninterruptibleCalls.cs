@@ -40,7 +40,7 @@ public sealed class UninterruptibleCalls
     }
 
     /// <summary>Counts a call to <paramref name="method" /> as running until the call handed back is disposed.</summary>
-    /// <param name="method">The method as a stopping host names it: <c>PumpWork.Reset</c>.</param>
+    /// <param name="method">The method as a stopping host names it: <c>PrinterWork.Reset</c>.</param>
     /// <returns>The call, to dispose when the method has returned (or its task has ended).</returns>
     public static UninterruptibleCall Begin(string method) => Of(Ambient.Services).Enter(method);
 

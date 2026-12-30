@@ -2,7 +2,7 @@ using Rask.Values;
 
 namespace Rask.Core.Forms;
 
-// A control bound to a value object a model holds as it is (`public TankCapacity? Size { get; set; }`): what was typed
+// A control bound to a value object a model holds as it is (`public YardCapacity? Size { get; set; }`): what was typed
 // is the value it holds, read as that type and made into the value object through its TryCreate. The property is set
 // only to a value its rules accept. Text they refuse, or that is no value of the held type, leaves the model as it was
 // and is said under the field (UnreadValue) until a value they take arrives, so no save goes through with it.
@@ -39,7 +39,7 @@ internal static class ValueBinding
     // What a property that may not be null says when it is: the framework's one sentence for a value left empty.
     internal static string Required => GeneratedValueRules.Required()[0];
 
-    // Whether the property may hold no value object at all: `TankCapacity? Size`.
+    // Whether the property may hold no value object at all: `YardCapacity? Size`.
     internal static bool MayBeEmpty(ExpressionAccessor.Accessor acc) =>
         BoundFieldHandlers.IsNullableProperty(acc.Property, null, acc.PropertyType);
 

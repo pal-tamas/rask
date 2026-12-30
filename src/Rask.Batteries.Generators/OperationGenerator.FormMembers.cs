@@ -133,7 +133,7 @@ public sealed partial class OperationGenerator
         string.Equals(AggregateShape.DeclaredValueBaseOf(valueObject), "Moment", System.StringComparison.Ordinal) ? "Utc.UtcDateTime" : "Value";
 
     // A nullable value type's underlying type; any other type as it is.
-    // `(global::Fleet.VehicleId?)aggregate.Vehicle?.Key` for an optional reference, `(…)aggregate.Tanker.Key!` for a
+    // `(global::Fleet.VehicleId?)aggregate.Vehicle?.Key` for an optional reference, `(…)aggregate.Flatbed.Key!` for a
     // required one. An implied id is named bare: it is reachable so from the whole project.
     private static string KeyOf(IPropertySymbol held, ITypeSymbol key, string path)
     {

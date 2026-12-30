@@ -8,7 +8,7 @@ namespace Rask.Data.Tests.NamingShapes;
 
 public sealed record Odometer(int Start, int End);
 
-public sealed class Pistol
+public sealed class Shelf
 {
     public int Id { get; set; }
 
@@ -17,13 +17,13 @@ public sealed class Pistol
     public string Label { get; set; } = "";
 }
 
-public sealed class Fueling
+public sealed class Parcel
 {
     public int Id { get; set; }
 
-    public int PistolId { get; set; }
+    public int ShelfId { get; set; }
 
-    public Pistol? Pistol { get; set; }
+    public Shelf? Shelf { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
@@ -35,21 +35,21 @@ public sealed class Fueling
 }
 
 /// <summary>A row keyed by two columns.</summary>
-public sealed class TankLevel
+public sealed class YardLevel
 {
-    public int TankId { get; set; }
+    public int YardId { get; set; }
 
     public DateTime CountedAt { get; set; }
 
     public int Litres { get; set; }
 }
 
-/// <summary>A reading whose key to its pistol is a shadow property: <c>PistolId</c> in EF Core, <c>pistol_id</c> in Rask.</summary>
+/// <summary>A reading whose key to its shelf is a shadow property: <c>ShelfId</c> in EF Core, <c>shelf_id</c> in Rask.</summary>
 public sealed class Reading
 {
     public int Id { get; set; }
 
-    public Pistol? Pistol { get; set; }
+    public Shelf? Shelf { get; set; }
 }
 
 public sealed class Address
@@ -75,14 +75,14 @@ public sealed class Depot
 }
 
 /// <summary>A hierarchy in one table, with its discriminator.</summary>
-public class Nozzle
+public class Rail
 {
     public int Id { get; set; }
 
     public int Number { get; set; }
 }
 
-public sealed class IbcNozzle : Nozzle
+public sealed class IbcRail : Rail
 {
     public int LitresLeft { get; set; }
 }
@@ -110,7 +110,7 @@ public sealed class Person
 }
 
 /// <summary>A class name long enough that its constraints' names pass PostgreSQL's 63 bytes.</summary>
-public sealed class MonthlyExciseDutyReturnForAgriculturalDieselRefundClaimLine
+public sealed class MonthlySupplyItemReturnForRefrigeratedParcelRefundClaimLine
 {
     public int Id { get; set; }
 
@@ -122,29 +122,29 @@ public static class NamingModel
 {
     public static void Map(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Pistol>().HasAlternateKey(p => p.Number);
-        modelBuilder.Entity<Fueling>(Fueling);
-        modelBuilder.Entity<TankLevel>().HasKey(t => new { t.TankId, t.CountedAt });
-        modelBuilder.Entity<Reading>().HasOne(r => r.Pistol).WithMany();
+        modelBuilder.Entity<Shelf>().HasAlternateKey(p => p.Number);
+        modelBuilder.Entity<Parcel>(Parcel);
+        modelBuilder.Entity<YardLevel>().HasKey(t => new { t.YardId, t.CountedAt });
+        modelBuilder.Entity<Reading>().HasOne(r => r.Shelf).WithMany();
         modelBuilder.Entity<Depot>(depot =>
         {
             depot.OwnsOne(d => d.Address);
             depot.OwnsMany(d => d.Legs);
         });
-        modelBuilder.Entity<Nozzle>();
-        modelBuilder.Entity<IbcNozzle>();
+        modelBuilder.Entity<Rail>();
+        modelBuilder.Entity<IbcRail>();
         modelBuilder.Entity<VehicleCategory>().HasMany(c => c.Vehicles).WithMany(v => v.VehicleCategories);
         modelBuilder.Entity<Person>().HasIndex(p => p.Name);
-        modelBuilder.Entity<MonthlyExciseDutyReturnForAgriculturalDieselRefundClaimLine>()
+        modelBuilder.Entity<MonthlySupplyItemReturnForRefrigeratedParcelRefundClaimLine>()
             .HasIndex(l => l.AgriculturalHoldingRegistrationNumberAssignedByTheAuthority);
     }
 
-    private static void Fueling(EntityTypeBuilder<Fueling> fueling)
+    private static void Parcel(EntityTypeBuilder<Parcel> parcel)
     {
-        fueling.ComplexProperty(f => f.Km);
-        fueling.HasIndex(f => f.CreatedAt);
-        fueling.HasIndex(f => new { f.PistolId, f.CreatedAt }).IsUnique();
-        fueling.Property(f => f.Flagged).HasDefaultValue(0);
+        parcel.ComplexProperty(f => f.Km);
+        parcel.HasIndex(f => f.CreatedAt);
+        parcel.HasIndex(f => new { f.ShelfId, f.CreatedAt }).IsUnique();
+        parcel.Property(f => f.Flagged).HasDefaultValue(0);
     }
 }
 
@@ -158,20 +158,20 @@ public sealed class RaskNamedContext(DbContextOptions<RaskNamedContext> options)
 }
 
 /// <summary>
-///     The model as an app had it before: EF Core's names, the fuelings stated by hand the way a Prisma schema names them.
+///     The model as an app had it before: EF Core's names, the parcels stated by hand the way a Prisma schema names them.
 /// </summary>
 public sealed class LegacyNamedContext(DbContextOptions<LegacyNamedContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         NamingModel.Map(modelBuilder);
-        modelBuilder.Entity<Fueling>(fueling =>
+        modelBuilder.Entity<Parcel>(parcel =>
         {
-            fueling.ToTable("Fueling");
-            fueling.Property(f => f.PistolId).HasColumnName("pistolId");
-            fueling.Property(f => f.CreatedAt).HasColumnName("createdAt");
-            fueling.HasIndex(f => f.CreatedAt).HasDatabaseName("Fueling_createdAt_idx");
-            fueling.HasKey(f => f.Id).HasName("Fueling_pkey");
+            parcel.ToTable("Parcel");
+            parcel.Property(f => f.ShelfId).HasColumnName("shelfId");
+            parcel.Property(f => f.CreatedAt).HasColumnName("createdAt");
+            parcel.HasIndex(f => f.CreatedAt).HasDatabaseName("Parcel_createdAt_idx");
+            parcel.HasKey(f => f.Id).HasName("Parcel_pkey");
         });
     }
 }

@@ -85,7 +85,7 @@ public sealed partial class LongHeadingsPage : Component
     [
         ("Registered supplier name", Ui.ColumnWidth.Name),
         ("Delivery reference number", Ui.ColumnWidth.Code),
-        ("Fuel card identifier", Ui.ColumnWidth.Short),
+        ("Package card identifier", Ui.ColumnWidth.Short),
         ("Day of the delivery", Ui.ColumnWidth.Day),
         ("Moment of the last reading", Ui.ColumnWidth.Moment),
         ("Quantity delivered in litres", Ui.ColumnWidth.Number),

@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests;
 ///     the host: the press is answered at once, not after the deliveries queued behind the one in progress.
 /// </summary>
 /// <remarks>
-///     Pump pages re-rendered by their listeners several times a second, a few sessions on the host, and a
+///     Printer pages re-rendered by their listeners several times a second, a few sessions on the host, and a
 ///     press took 17-44 s to start — each delivery and its render waited in the presses' own queue. Here every delivery
 ///     takes 100 ms and a tick comes every 20 ms, so the deliveries fall further behind the longer the page is open; the
 ///     press is made once thirty of them wait, which before the fix was three seconds of waiting at the least.

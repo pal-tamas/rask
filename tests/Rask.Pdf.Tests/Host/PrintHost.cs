@@ -81,7 +81,7 @@ internal sealed class PrintHost : IAsyncDisposable
         });
 
         // Pdf.From in a minimal-API endpoint, as a download button's endpoint would call it.
-        app.MapGet("/download/refund", async () => Results.File(await Pdf.From(Routes.RefundReportPage()), Pdf.ContentType));
+        app.MapGet("/download/shipping", async () => Results.File(await Pdf.From(Routes.ShippingReportPage()), Pdf.ContentType));
         app.MapGet("/download/mine", async () =>
         {
             try

@@ -37,14 +37,14 @@ public class BelongsToAnalyzerTests
             public VehicleId VehicleId { get; private set; }
         }
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
             public BelongsTo<Vehicle>? Vehicle { get; private set; }
         }
         """;
 
     [Theory]
-    [InlineData("IQueryable<Fueling> q) => q.Include(f => f.Vehicle)", "Include")]
+    [InlineData("IQueryable<Parcel> q) => q.Include(f => f.Vehicle)", "Include")]
     [InlineData("IQueryable<Trip> q) => q.Include(t => t.Legs).ThenInclude(l => l.Vehicle)", "ThenInclude")]
     public async Task Loading_the_other_aggregate_with_the_one_that_refers_to_it_is_refused_where_it_is_written(string call, string method)
     {
@@ -75,7 +75,7 @@ public class BelongsToAnalyzerTests
             public static class Reads
             {
                 public static object Load(IQueryable<Trip> q) => q.Include(t => t.Legs);
-                public static object? Id(Fueling f) => f.Vehicle?.Key;
+                public static object? Id(Parcel f) => f.Vehicle?.Key;
             }
             """;
 
@@ -188,12 +188,12 @@ public class BelongsToAnalyzerTests
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
             public sealed record Route(VehicleId Vehicle, int Km);
-            public readonly partial record struct PistolId(int Value);
-            public sealed class Pump : Aggregate<Guid>
+            public readonly partial record struct ShelfId(int Value);
+            public sealed class Stand : Aggregate<Guid>
             {
-                public HasMany<Pistol> Pistols { get; } = [];
+                public HasMany<Shelf> Shelves { get; } = [];
             }
-            public sealed class Pistol : Entity<PistolId>;
+            public sealed class Shelf : Entity<ShelfId>;
             public readonly partial record struct ShopId(int Value);
             public sealed class Shop : Aggregate<ShopId>, ITenant;
             public sealed class Shift : Aggregate<Guid>
@@ -206,17 +206,17 @@ public class BelongsToAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public PistolId? PistolId { get; private set; }", "'Shift.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol>? Pistol { get; private set; }'", true)]
-    [InlineData("public PistolId CountedAt { get; private set; }", "declare 'public BelongsTo<Pistol> CountedAt { get; private set; }', and keep its column with b.Property(x => x.CountedAt).HasColumnName(\"CountedAt\")", false)]
+    [InlineData("public ShelfId? ShelfId { get; private set; }", "'Shift.ShelfId' stores the id of the child entity 'Shelf' — store a reference to another aggregate, or to a child of one, as BelongsTo<Shelf>: declare 'public BelongsTo<Shelf>? Shelf { get; private set; }'", true)]
+    [InlineData("public ShelfId CountedAt { get; private set; }", "declare 'public BelongsTo<Shelf> CountedAt { get; private set; }', and keep its column with b.Property(x => x.CountedAt).HasColumnName(\"CountedAt\")", false)]
     public async Task Another_aggregates_childs_typed_id_is_the_error_RASK269_too(string members, string message, bool carried)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
-            public readonly partial record struct PistolId(int Value);
-            public sealed class Pump : Aggregate<Guid>
+            public readonly partial record struct ShelfId(int Value);
+            public sealed class Stand : Aggregate<Guid>
             {
-                public HasMany<Pistol> Pistols { get; } = [];
+                public HasMany<Shelf> Shelves { get; } = [];
             }
-            public sealed class Pistol : Entity<PistolId>;
+            public sealed class Shelf : Entity<ShelfId>;
             public sealed class Shift : Aggregate<Guid>
             {
                 {{members}}
@@ -233,14 +233,14 @@ public class BelongsToAnalyzerTests
     public async Task An_aggregates_id_of_a_child_it_holds_itself_is_not_RASK269()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
-            public readonly partial record struct PistolId(int Value);
-            public sealed class Pump : Aggregate<Guid>
+            public readonly partial record struct ShelfId(int Value);
+            public sealed class Stand : Aggregate<Guid>
             {
-                public HasMany<Pistol> Pistols { get; } = [];
+                public HasMany<Shelf> Shelves { get; } = [];
 
-                public PistolId? DefaultPistolId { get; private set; }
+                public ShelfId? DefaultShelfId { get; private set; }
             }
-            public sealed class Pistol : Entity<PistolId>;
+            public sealed class Shelf : Entity<ShelfId>;
             """);
 
         Assert.DoesNotContain(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length);
@@ -250,8 +250,8 @@ public class BelongsToAnalyzerTests
     public async Task Requests_rows_read_faces_and_a_childs_way_back_to_its_typed_root_are_not_RASK269()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
-            public sealed record FuelingRequest(VehicleId Vehicle, VehicleId? Spare);
-            public sealed class FuelingRow
+            public sealed record ParcelRequest(VehicleId Vehicle, VehicleId? Spare);
+            public sealed class ParcelRow
             {
                 public VehicleId VehicleId { get; set; }
             }
@@ -327,7 +327,7 @@ public class BelongsToAnalyzerTests
         var source = Fleet + $$"""
             public static class Reads
             {
-                public static object Load(IQueryable<Fueling> q, Fueling other) => {{query}};
+                public static object Load(IQueryable<Parcel> q, Parcel other) => {{query}};
             }
             """;
 
@@ -345,7 +345,7 @@ public class BelongsToAnalyzerTests
         var source = Fleet + """
             public static class Reads
             {
-                public static object Load(IQueryable<Fueling> q, Fueling other) => q.Where(f => (BelongsTo<Vehicle>?)other.Vehicle == f.Vehicle);
+                public static object Load(IQueryable<Parcel> q, Parcel other) => q.Where(f => (BelongsTo<Vehicle>?)other.Vehicle == f.Vehicle);
             }
             """;
 
@@ -364,8 +364,8 @@ public class BelongsToAnalyzerTests
         var source = Fleet + $$"""
             public static class Reads
             {
-                public static object Load(IQueryable<Fueling> q, Fueling other) => {{query}};
-                public static bool Same(Fueling one, Fueling other) => one.Vehicle == other.Vehicle;
+                public static object Load(IQueryable<Parcel> q, Parcel other) => {{query}};
+                public static bool Same(Parcel one, Parcel other) => one.Vehicle == other.Vehicle;
             }
             """;
 

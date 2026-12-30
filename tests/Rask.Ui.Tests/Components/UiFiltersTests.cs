@@ -54,7 +54,7 @@ public sealed partial class FilteredOrdersPage(RouteState route) : Component
     }
 }
 
-/// <summary>Filters of one label in force together, as an app's fuelings page has them (#1257): two keyed, two not.</summary>
+/// <summary>Filters of one label in force together, as an app's parcels page has them (#1257): two keyed, two not.</summary>
 [Route("/ui-filters-tests/same-label")]
 public sealed partial class SameLabelFiltersPage : Component
 {

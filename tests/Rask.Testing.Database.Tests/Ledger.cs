@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -41,7 +41,7 @@ public sealed record LedgerOpened(Guid Ledger, string Name) : IEvent;
 public sealed record LedgerRenamed(Guid Ledger, string Name) : IEvent;
 
 /// <summary>Writes the opening line through a context of the app's, as a handler in an app does.</summary>
-public sealed class WriteOpeningLine(IDbContextFactory<PumpsContext> contexts) : IEventHandler<LedgerOpened>
+public sealed class WriteOpeningLine(IDbContextFactory<StandsContext> contexts) : IEventHandler<LedgerOpened>
 {
     public async Task Handle(LedgerOpened e)
     {

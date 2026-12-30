@@ -41,7 +41,7 @@ public sealed partial class UiTablePage : Component
                            + "first, the rows you have dim, and the new ones take their place when they arrive.")
             ],
             UiDocsExample.Key("ui-table-fold-out").Heading("A row that folds out").File("TableFoldOutExample.cs").Demo(TableFoldOutExample).Testid("ui-table-fold-out")
-                .Blurb("The chevron folds a row of its own out beneath a pump's: one cell across all three columns, "
+                .Blurb("The chevron folds a row of its own out beneath an aisle's: one cell across all three columns, "
                        + "Ui.TableCell.ColSpan(3), as Flux's cell takes colspan. Ui.Empty's row spans the same way."),
             UiDocsExample.Key("ui-table-widths").Heading("Column widths").File("TableColumnWidthsExample.cs").Demo(TableColumnWidthsExample).Testid("ui-table-widths")
                 .Blurb("Width(Ui.ColumnWidth.Day) and the rest say what each column holds, and that alone sizes it: the table "
@@ -54,8 +54,8 @@ public sealed partial class UiTablePage : Component
                        + "\"Actions\" to a screen reader. More than two, or a worded one, take Buttons; all of a row's "
                        + "actions behind one ⋯ take RowMenu. Not Flux's: the kit's own."),
             UiDocsExample.Key("ui-table-for").Heading("Columns from the row's members").File("TableForMembersExample.cs").Demo(TableForMembersExample).Testid("ui-table-for")
-                .Blurb("Ui.TableColumn.For<Tank>(t => t.Stock) names the heading by the member's [Display(Name)], and "
-                       + "Ui.TableCell.For(() => tank.Stock) writes the value for the reader: its [DisplayFormat], else what it "
+                .Blurb("Ui.TableColumn.For<Yard>(t => t.Stock) names the heading by the member's [Display(Name)], and "
+                       + "Ui.TableCell.For(() => yard.Stock) writes the value for the reader: its [DisplayFormat], else what it "
                        + "holds — a number in the reader's grouping, a day, an enum's label, Yes or No — and \"–\" or its "
                        + "NullDisplayText for none. Numbers keep to the end, and a [ScaffoldColumn(false)] member draws no "
                        + "column at all. Not Flux's: the kit's own."),

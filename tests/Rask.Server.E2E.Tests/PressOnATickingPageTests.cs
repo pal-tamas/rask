@@ -35,7 +35,7 @@ public sealed class PressOnATickingPageTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task A_press_read_twenty_renders_behind_a_ticking_page_runs_the_handler_pressed()
     {
-        await using var session = await HookSession.OpenAsync<PumpsTickingPage>(
+        await using var session = await HookSession.OpenAsync<PrintersTickingPage>(
             playwright, beforeLoad: page => LateDownlink(page, Late), journey: nameof(PressOnATickingPageTests));
         var page = session.Page;
         await session.HooksLoadedAsync();
@@ -44,9 +44,9 @@ public sealed class PressOnATickingPageTests(PlaywrightFixture playwright) : ICl
         await session.StepAsync("a menu item pressed on a page twenty renders behind runs", async () =>
         {
             await page.ClickAsync("#menu");
-            await page.Locator("[role=menuitem]").Filter(new() { HasTextString = "Pump 2" }).ClickAsync();
+            await page.Locator("[role=menuitem]").Filter(new() { HasTextString = "Printer 2" }).ClickAsync();
 
-            await Expect(page.Locator("#picked")).ToHaveTextAsync("picked=Pump 2", new() { Timeout = 10_000 });
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("picked=Printer 2", new() { Timeout = 10_000 });
         });
 
         await session.StepAsync("a dialog closed on a page twenty renders behind is closed on the host too", async () =>
@@ -111,10 +111,10 @@ public sealed class PressOnATickingPageTests(PlaywrightFixture playwright) : ICl
 /// <summary>What a long download says as it goes: read anew on every tick.</summary>
 public sealed record TickingProgress(int Done);
 
-/// <summary>A pump list whose download reports its progress every 40 ms, with a menu of pumps and a sheet.</summary>
-public sealed partial class PumpsTickingPage : Component
+/// <summary>A printer list whose download reports its progress every 40 ms, with a menu of printers and a sheet.</summary>
+public sealed partial class PrintersTickingPage : Component
 {
-    private static readonly string[] Pumps = ["Pump 1", "Pump 2", "Pump 3"];
+    private static readonly string[] Printers = ["Printer 1", "Printer 2", "Printer 3"];
 
     private Timer? _timer;
     private int _ticks;
@@ -144,7 +144,7 @@ public sealed partial class PumpsTickingPage : Component
     {
         // Every handler below shares one closure with `progress`, made anew on every tick, and reads none of it.
         var progress = new TickingProgress(_ticks);
-        var listed = Pumps;
+        var listed = Printers;
         return Div[
             P.Id("ticks")[$"ticks={_ticks}"],
             P.Id("progress")[$"{progress.Done} queried"],
@@ -152,15 +152,15 @@ public sealed partial class PumpsTickingPage : Component
             P.Id("opened")[$"open={_open}"],
             P.Id("closed")[$"closed={_closed}"],
             Ui.Dropdown[
-                Ui.Button.Id("menu")["Pumps"],
-                Ui.Menu[listed.Select(pump => Ui.MenuItem.Key(pump).OnClick(() => _picked = pump)[pump])]
+                Ui.Button.Id("menu")["Printers"],
+                Ui.Menu[listed.Select(printer => Ui.MenuItem.Key(printer).OnClick(() => _picked = printer)[printer])]
             ],
             Button.Id("open").OnClick(() => _open = true)["open"],
             Ui.Dialog.Name("sheet").Open(_open).OnClose(() =>
             {
                 _open = false;
                 _closed++;
-            })[P.Id("sheet-text")["The pump's sheet."]]
+            })[P.Id("sheet-text")["The printer's sheet."]]
         ];
     }
 

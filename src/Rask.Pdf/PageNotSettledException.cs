@@ -39,12 +39,12 @@ public sealed class PageNotSettledException : TimeoutException
     {
     }
 
-    /// <summary>The page refused: its path, <c>/refunds/7</c>, or the component's type name for <c>Pdf.From(component)</c>.</summary>
+    /// <summary>The page refused: its path, <c>/reports/7</c>, or the component's type name for <c>Pdf.From(component)</c>.</summary>
     public string Page { get; init; } = string.Empty;
 
     /// <summary>The time it had to settle: <c>Rask:Server:QuiescenceTimeout</c>.</summary>
     public TimeSpan Budget { get; init; }
 
-    /// <summary>What was still out, one line each: <c>RefundReport (OnMount or OnUpdated)</c>, <c>RefundRows (a Query read)</c>.</summary>
+    /// <summary>What was still out, one line each: <c>ShippingReport (OnMount or OnUpdated)</c>, <c>ShippingRows (a Query read)</c>.</summary>
     public IReadOnlyList<string> Pending { get; init; } = [];
 }

@@ -17,22 +17,22 @@ public sealed partial record ReportMonths : DateRange
     }
 }
 
-/// <summary>When a car was tanked.</summary>
-public sealed partial record TankedAt(DateTime Value) : Moment(Value);
+/// <summary>When a car was stacked.</summary>
+public sealed partial record StackedAt(DateTime Value) : Moment(Value);
 
-/// <summary>A car whose refund lives in the two columns an older app named RefundFrom and RefundTo.</summary>
-public sealed class RefundCar : Aggregate<int>
+/// <summary>A car whose rental lives in the two columns an older app named RentalFrom and RentalTo.</summary>
+public sealed class RentalCar : Aggregate<int>
 {
-    private RefundCar() { }
+    private RentalCar() { }
 
     public string Plate { get; private set; } = "";
 
-    public DateRange? Refund { get; private set; }
+    public DateRange? Rental { get; private set; }
 
-    public static RefundCar Of(string plate, DateOnly? from, DateOnly? to) =>
-        new() { Plate = plate, Refund = DateRange.CreateOptional(from, to, nameof(Refund)) };
+    public static RentalCar Of(string plate, DateOnly? from, DateOnly? to) =>
+        new() { Plate = plate, Rental = DateRange.CreateOptional(from, to, nameof(Rental)) };
 
-    public static void Configure(EntityTypeBuilder<RefundCar> builder) => builder.ToTable("RefundCars");
+    public static void Configure(EntityTypeBuilder<RentalCar> builder) => builder.ToTable("RentalCars");
 }
 
 /// <summary>A report whose months live in the columns an older app named StartDate and EndDate.</summary>
@@ -53,18 +53,18 @@ public sealed class MonthsReport : Aggregate<int>
     }
 }
 
-/// <summary>A tanking, its moment in UTC.</summary>
-public sealed class Tanking : Aggregate<int>
+/// <summary>A stacking, its moment in UTC.</summary>
+public sealed class Stacking : Aggregate<int>
 {
-    private Tanking() { }
+    private Stacking() { }
 
     public string Code { get; private set; } = "";
 
-    public TankedAt At { get; private set; }
+    public StackedAt At { get; private set; }
 
-    public static Tanking Of(string code, DateTime utc) => new() { Code = code, At = TankedAt.Create(utc) };
+    public static Stacking Of(string code, DateTime utc) => new() { Code = code, At = StackedAt.Create(utc) };
 
-    public static void Configure(EntityTypeBuilder<Tanking> builder) => builder.ToTable("Tankings");
+    public static void Configure(EntityTypeBuilder<Stacking> builder) => builder.ToTable("Stackings");
 }
 
 /// <summary>The context the range tests open, its columns named as declared, as the older app named them.</summary>
@@ -78,7 +78,7 @@ public sealed class DateRangeContext(DbContextOptions<DateRangeContext> options)
 }
 
 /// <summary>
-/// A <c>DateRange</c> on an aggregate: stored in the two columns a table had before the range — <c>RefundFrom</c>/<c>RefundTo</c>
+/// A <c>DateRange</c> on an aggregate: stored in the two columns a table had before the range — <c>RentalFrom</c>/<c>RentalTo</c>
 /// by the property's name, <c>StartDate</c>/<c>EndDate</c> by EF Core's own <c>HasColumnName</c> — read back from a table made the
 /// old way, and asked in a query; and the days starting at six, asked of a moment column.
 /// </summary>
@@ -108,13 +108,13 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
         await using var context = await Factory().CreateDbContextAsync(TestContext.Current.CancellationToken);
         await context.Database.ExecuteSqlRawAsync(
             """
-            CREATE TABLE "RefundCars" (
-                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "Plate" TEXT NOT NULL, "RefundFrom" TEXT NULL, "RefundTo" TEXT NULL);
-            INSERT INTO "RefundCars" ("Plate", "RefundFrom", "RefundTo") VALUES
+            CREATE TABLE "RentalCars" (
+                "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "Plate" TEXT NOT NULL, "RentalFrom" TEXT NULL, "RentalTo" TEXT NULL);
+            INSERT INTO "RentalCars" ("Plate", "RentalFrom", "RentalTo") VALUES
                 ('OCT-001', '2026-10-01', '2026-10-31'), ('NOV-001', '2026-11-01', '2026-11-30'), ('NONE-01', NULL, NULL);
             CREATE TABLE "MonthsReports" (
                 "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "StartDate" TEXT NOT NULL, "EndDate" TEXT NOT NULL);
-            CREATE TABLE "Tankings" (
+            CREATE TABLE "Stackings" (
                 "Id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "Version" INTEGER NOT NULL DEFAULT 1, "Code" TEXT NOT NULL, "At" TEXT NOT NULL);
             """,
             TestContext.Current.CancellationToken);
@@ -132,10 +132,10 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
     {
         await using var context = await Factory().CreateDbContextAsync(TestContext.Current.CancellationToken);
 
-        var refund = Columns(context, typeof(RefundCar), nameof(RefundCar.Refund));
+        var rental = Columns(context, typeof(RentalCar), nameof(RentalCar.Rental));
         var months = Columns(context, typeof(MonthsReport), nameof(MonthsReport.Months));
 
-        Assert.Equal(["RefundFrom", "RefundTo"], refund);
+        Assert.Equal(["RentalFrom", "RentalTo"], rental);
         Assert.Equal(["EndDate", "StartDate"], months);
     }
 
@@ -145,12 +145,12 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
         var token = TestContext.Current.CancellationToken;
         await using var context = await Factory().CreateDbContextAsync(token);
 
-        var cars = await context.Set<RefundCar>().AsNoTracking().OrderBy(c => c.Plate).ToListAsync(token);
+        var cars = await context.Set<RentalCar>().AsNoTracking().OrderBy(c => c.Plate).ToListAsync(token);
 
         Assert.Equal(["NONE-01", "NOV-001", "OCT-001"], cars.Select(c => c.Plate));
-        Assert.Null(cars[0].Refund);
-        Assert.Equal(DateRange.Month(2026, 11), cars[1].Refund);
-        Assert.Equal(DateRange.Month(2026, 10), cars[2].Refund);
+        Assert.Null(cars[0].Rental);
+        Assert.Equal(DateRange.Month(2026, 11), cars[1].Rental);
+        Assert.Equal(DateRange.Month(2026, 10), cars[2].Rental);
     }
 
     [Fact]
@@ -174,9 +174,9 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
         var autumn = DateRange.Create(new DateOnly(2026, 10, 20), new DateOnly(2026, 11, 1));
         var december = DateRange.Month(2026, 12);
 
-        var onTheLastDay = await RefundCar.Where(c => c.Refund!.Contains(lastDay)).Select(c => c.Plate);
-        var inAutumn = await RefundCar.Where(c => c.Refund!.Overlaps(autumn)).OrderBy(c => c.Plate).Select(c => c.Plate);
-        var inDecember = await RefundCar.Where(c => c.Refund!.Overlaps(december)).Select(c => c.Plate);
+        var onTheLastDay = await RentalCar.Where(c => c.Rental!.Contains(lastDay)).Select(c => c.Plate);
+        var inAutumn = await RentalCar.Where(c => c.Rental!.Overlaps(autumn)).OrderBy(c => c.Plate).Select(c => c.Plate);
+        var inDecember = await RentalCar.Where(c => c.Rental!.Overlaps(december)).Select(c => c.Plate);
 
         Assert.Equal(["OCT-001"], onTheLastDay);
         Assert.Equal(["NOV-001", "OCT-001"], inAutumn);
@@ -200,14 +200,14 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
     public async Task Days_starting_at_six_hold_six_on_the_dot_once_and_stop_short_of_the_next_six()
     {
         var token = TestContext.Current.CancellationToken;
-        var fuelDay = DateRange.Of(new DateOnly(2026, 11, 2)).StartingAt(new TimeOnly(6, 0));
+        var workDay = DateRange.Of(new DateOnly(2026, 11, 2)).StartingAt(new TimeOnly(6, 0));
         var minute = TimeSpan.FromMinutes(1);
-        await Tanking.Of("before-six", (fuelDay.Start - minute).UtcDateTime).Save(cancellationToken: token);
-        await Tanking.Of("at-six", fuelDay.Start.UtcDateTime).Save(cancellationToken: token);
-        await Tanking.Of("night", (fuelDay.End - minute).UtcDateTime).Save(cancellationToken: token);
-        await Tanking.Of("next-six", fuelDay.End.UtcDateTime).Save(cancellationToken: token);
+        await Stacking.Of("before-six", (workDay.Start - minute).UtcDateTime).Save(cancellationToken: token);
+        await Stacking.Of("at-six", workDay.Start.UtcDateTime).Save(cancellationToken: token);
+        await Stacking.Of("night", (workDay.End - minute).UtcDateTime).Save(cancellationToken: token);
+        await Stacking.Of("next-six", workDay.End.UtcDateTime).Save(cancellationToken: token);
 
-        var held = await Tanking.Where(t => fuelDay.Contains(t.At)).OrderBy(t => t.Code).Select(t => t.Code);
+        var held = await Stacking.Where(t => workDay.Contains(t.At)).OrderBy(t => t.Code).Select(t => t.Code);
 
         Assert.Equal(["at-six", "night"], held);
     }

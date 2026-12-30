@@ -3,7 +3,7 @@ using Rask.Data;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A pour into a tank, as a list page shows one: when, into which group of tanks (if any), and how much.</summary>
+/// <summary>A pour into a yard, as a list page shows one: when, into which group of yards (if any), and how much.</summary>
 public sealed class Pour
 {
     public int Id { get; set; }

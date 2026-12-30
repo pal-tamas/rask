@@ -34,7 +34,7 @@ public static class JobsBattery
 
         /// <summary>
         ///     Says when a running <typeparamref name="TJob" /> stops by itself, in the step that follows:
-        ///     <c>c.Jobs.Limit&lt;AtPump&gt;().After(30.Minutes).IdleFor(5.Minutes)</c>.
+        ///     <c>c.Jobs.Limit&lt;AtPrinter&gt;().After(30.Minutes).IdleFor(5.Minutes)</c>.
         /// </summary>
         /// <typeparam name="TJob">The job the limits hold for.</typeparam>
         /// <returns>The limit's steps: <c>.After(…)</c>, <c>.IdleFor(…)</c>.</returns>

@@ -35,8 +35,8 @@ public static partial class Xlsx
         ///     The sheet read again with its headings on those rows (1-based, as Excel numbers them) and its rows from the
         ///     one after the last of them: <c>Xlsx.Read(file).HeadingsOn(3, 4)</c>. A merged heading cell stands over every
         ///     column it spans, and a column's heading is its parts from top to bottom joined by a space - each trimmed, an
-        ///     empty one left out, a cell merged down over several of the rows taken once - so a group "Fuel" over "Litres"
-        ///     is <c>"Fuel Litres"</c>.
+        ///     empty one left out, a cell merged down over several of the rows taken once - so a group "Parcels" over "Weight"
+        ///     is <c>"Parcels Weight"</c>.
         /// </summary>
         public Sheet HeadingsOn(params int[] rows)
         {

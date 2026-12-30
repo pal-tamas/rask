@@ -15,20 +15,20 @@ public sealed class TableName
         AsDeclared = asDeclared;
     }
 
-    /// <summary>The entity's class name, as it is written: <c>Fueling</c>.</summary>
+    /// <summary>The entity's class name, as it is written: <c>Parcel</c>.</summary>
     public string Class { get; }
 
-    /// <summary>What EF Core names it: the context's <c>DbSet</c> property for it (<c>Fuelings</c>), or else <see cref="Class" />.</summary>
+    /// <summary>What EF Core names it: the context's <c>DbSet</c> property for it (<c>Parcels</c>), or else <see cref="Class" />.</summary>
     public string AsDeclared { get; }
 
-    /// <summary>The class name in camel case: <c>fueling</c>, <c>deliveryNote</c>.</summary>
+    /// <summary>The class name in camel case: <c>parcel</c>, <c>deliveryNote</c>.</summary>
     public string CamelCase => JsonNamingPolicy.CamelCase.ConvertName(Class);
 
-    /// <summary>The class name in snake case: <c>fueling</c>, <c>delivery_note</c>.</summary>
+    /// <summary>The class name in snake case: <c>parcel</c>, <c>delivery_note</c>.</summary>
     public string SnakeCase => StoreNames.SnakeCase(Class);
 
     /// <summary>
-    ///     The class name with its last word in the plural, cased as the class is: <c>Fuelings</c>, <c>DeliveryNotes</c>,
+    ///     The class name with its last word in the plural, cased as the class is: <c>Parcels</c>, <c>DeliveryNotes</c>,
     ///     <c>Companies</c>, <c>People</c> — what <c>c.TableNames(t =&gt; t.Plural)</c> names every table; <see cref="Class" />
     ///     is the singular.
     /// </summary>
@@ -36,7 +36,7 @@ public sealed class TableName
     public string Plural => StoreNames.ClassPlural(Class);
 
     /// <summary>
-    ///     The class name in snake case and plural, Rask's own name for the table: <c>fuelings</c>, <c>delivery_notes</c>,
+    ///     The class name in snake case and plural, Rask's own name for the table: <c>parcels</c>, <c>delivery_notes</c>,
     ///     <c>companies</c>, <c>people</c>.
     /// </summary>
     /// <remarks>

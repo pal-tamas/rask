@@ -64,13 +64,13 @@ public sealed class ArchivingTests : IDisposable
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");
-        var grade = FuelGrade.Named("Diesel");
+        var grade = PackageGrade.Named("Box");
         await grade.Save(cancellationToken: Token);
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Driver"));
         var lorryRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Freighter.Archive(freighter, new RowVersion(1), Token));
-        var gradeRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => FuelGrade.Archive(grade.Id, new RowVersion(1), Token));
+        var gradeRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => PackageGrade.Archive(grade.Id, new RowVersion(1), Token));
         var haulierRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Fleet.Archive(acme, new RowVersion(1), Token));
 
         Assert.NotNull(lorryRefused);
@@ -337,7 +337,7 @@ public sealed class ArchivingTests : IDisposable
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");
-        var grade = FuelGrade.Named("Diesel");
+        var grade = PackageGrade.Named("Box");
         await grade.Save(cancellationToken: Token);
         await AsAdministratorAsync(() => Fleet.Archive(acme, new RowVersion(1), Token));
 
@@ -347,7 +347,7 @@ public sealed class ArchivingTests : IDisposable
         // A job's or an outbox handler's write: a save under the tenant its row restored.
         var save = await Assert.ThrowsAsync<Archived>(() => Errand.By(freighter, "Győr–Wien").Save(cancellationToken: Token));
         var read = await Freighter.Select(l => l.Plate);
-        await FuelGrade.Rename(grade.Id, new RowVersion(1), "Petrol", Token);
+        await PackageGrade.Rename(grade.Id, new RowVersion(1), "Tube", Token);
         await AsAdministratorAsync(() => Fleet.Restore(acme, new RowVersion(2), Token));
         await Freighter.Repaint(freighter, new RowVersion(1), "XYZ-999", Token);
 
@@ -391,7 +391,7 @@ public sealed class ArchivingTests : IDisposable
     public async Task An_aggregate_archived_in_code_is_stamped_and_archiving_it_again_is_refused()
     {
         await using var database = await StartAsync();
-        var grade = FuelGrade.Named("Diesel");
+        var grade = PackageGrade.Named("Box");
 
         grade.Archive();
         var stamped = grade.ArchivedAt;

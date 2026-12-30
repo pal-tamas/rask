@@ -24,7 +24,7 @@ using static Rask.Markup;
 /// </remarks>
 public sealed partial class SelectPressFromAnOlderPageTests
 {
-    private static readonly string[] Pistols = ["Glock", "Beretta", "Walther"];
+    private static readonly string[] Shelves = ["Glock", "Beretta", "Walther"];
 
     [Fact]
     public async Task A_third_row_pressed_before_the_page_answered_the_first_two_presses_is_picked_too()
@@ -45,7 +45,7 @@ public sealed partial class SelectPressFromAnOlderPageTests
     [Fact]
     public async Task A_row_pressed_before_the_list_was_answered_in_another_order_picks_the_row_pressed()
     {
-        string[] offered = Pistols;
+        string[] offered = Shelves;
         List<string> picked = [];
         var page = Listbox(() => picked, values => picked = [.. values], () => offered);
         using var cache = new SessionRenderCache();
@@ -62,7 +62,7 @@ public sealed partial class SelectPressFromAnOlderPageTests
     [Fact]
     public async Task A_row_pressed_before_the_list_was_answered_without_it_picks_nothing()
     {
-        string[] offered = Pistols;
+        string[] offered = Shelves;
         List<string> picked = [];
         var page = Listbox(() => picked, values => picked = [.. values], () => offered);
         using var cache = new SessionRenderCache();
@@ -81,7 +81,7 @@ public sealed partial class SelectPressFromAnOlderPageTests
         int? picked = 3;
         var page = new StubComponent(() => Ui.Select.Value(picked).OnChange(value => picked = value).Choices(
             typed => Task.FromResult<IReadOnlyList<Ui.Choice<int>>>(
-                [.. Pistols.Select((name, at) => new Ui.Choice<int>(at + 1, name)).Where(c => c.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))]),
+                [.. Shelves.Select((name, at) => new Ui.Choice<int>(at + 1, name)).Where(c => c.Name.Contains(typed, StringComparison.OrdinalIgnoreCase))]),
             held: new Ui.Choice<int>(3, "Walther")));
         using var cache = new SessionRenderCache();
         var loaded = Render(cache, page);
@@ -98,7 +98,7 @@ public sealed partial class SelectPressFromAnOlderPageTests
 
     private static StubComponent Listbox(Func<List<string>> picked, Action<ICollection<string>> onChange, Func<string[]>? offered = null) =>
         new(() => Ui.Select.Values(picked()).OnChange(onChange).Listbox.Multiple().Placeholder("Choose…")[
-            (offered?.Invoke() ?? Pistols).Select(pistol => Ui.SelectOption.Key(pistol)[pistol])
+            (offered?.Invoke() ?? Shelves).Select(shelf => Ui.SelectOption.Key(shelf)[shelf])
         ]);
 
     // Where the pointer was, and the page the event was read from: the one the browser loaded.

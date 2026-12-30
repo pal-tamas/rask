@@ -4,7 +4,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK296 quick-fix: <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedPistol ?? f.Pistol)</c> over a
+///     The RASK296 quick-fix: <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedShelf ?? f.Shelf)</c> over a
 ///     <c>{ get; private set; }</c> reference becomes the getter, and the line goes.
 /// </summary>
 public class ComputedReferenceCodeFixTests
@@ -15,21 +15,21 @@ public class ComputedReferenceCodeFixTests
         using Rask.Data;
         namespace Station;
 
-        public sealed class Pistol : Aggregate<Guid>;
+        public sealed class Shelf : Aggregate<Guid>;
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
-            public BelongsTo<Pistol> Pistol { get; private set; }
+            public BelongsTo<Shelf> Shelf { get; private set; }
 
-            public BelongsTo<Pistol>? ModifiedPistol { get; private set; }
+            public BelongsTo<Shelf>? ModifiedShelf { get; private set; }
 
             /// <summary>Where it counts.</summary>
-            public BelongsTo<Pistol>? CountedAt { get; private set; }
+            public BelongsTo<Shelf>? CountedAt { get; private set; }
 
-            public static void Configure(EntityTypeBuilder<Fueling> b)
+            public static void Configure(EntityTypeBuilder<Parcel> b)
             {
                 b.Property(f => f.CountedAt).HasColumnName("countedAt");
-                b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
+                b.Computed(f => f.CountedAt, f => f.ModifiedShelf ?? f.Shelf);
             }
         }
         """;
@@ -42,7 +42,7 @@ public class ComputedReferenceCodeFixTests
             "Rask.Data", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         Assert.Contains("/// <summary>Where it counts.</summary>", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public BelongsTo<Shelf> CountedAt => ModifiedShelf ?? Shelf;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("b.Computed(", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(f => f.CountedAt).HasColumnName(\"countedAt\");", fixed_, StringComparison.Ordinal);
     }

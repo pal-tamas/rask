@@ -12,12 +12,12 @@ public class CompositeKeyGeneratorTests
         using System;
         using System.Collections.Generic;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
 
         public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidTenant>
         {
             public string Number { get; private set; } = "";
-            public IReadOnlyList<DeliveryNoteTransaction> Fuellings { get; private set; } = [];
+            public IReadOnlyList<DeliveryNoteTransaction> Packings { get; private set; } = [];
         }
 
         public sealed class Transaction : Aggregate<int>, IBelongsTo<GuidTenant>
@@ -28,7 +28,7 @@ public class CompositeKeyGeneratorTests
         public sealed class GuidTenant : Rask.Data.Aggregate<System.Guid> { }
         """;
 
-    private const string Fuelling = Aggregates + """
+    private const string Packing = Aggregates + """
         public sealed partial class DeliveryNoteTransaction : Entity<(DeliveryNote, Transaction)>
         {
             public decimal Quantity { get; private set; }
@@ -77,9 +77,9 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void Each_aggregate_the_key_names_is_a_generated_id_of_that_aggregates_key_type()
     {
-        var run = Run(Fuelling);
+        var run = Run(Packing);
 
-        var key = run.GeneratedSource("Fuel.DeliveryNoteTransaction.Key");
+        var key = run.GeneratedSource("Package.DeliveryNoteTransaction.Key");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("partial class DeliveryNoteTransaction", key, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void The_id_is_the_pair_of_key_values_in_the_order_the_tuple_names_them()
     {
-        var key = Run(Fuelling).GeneratedSource("Fuel.DeliveryNoteTransaction.Key");
+        var key = Run(Packing).GeneratedSource("Package.DeliveryNoteTransaction.Key");
 
         Assert.Contains(
             "public new (int DeliveryNoteId, int TransactionId) Id => (DeliveryNoteId, TransactionId);",
@@ -101,16 +101,16 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void The_read_face_lists_the_key_parts_instead_of_an_id_and_navigates_to_both_aggregates()
     {
-        var run = Run(Fuelling);
+        var run = Run(Packing);
 
-        var face = run.GeneratedSource("Fuel_DeliveryNoteTransactionRead");
+        var face = run.GeneratedSource("Package_DeliveryNoteTransactionRead");
 
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK089");
         Assert.Contains("public int DeliveryNoteId { get; init; }", face, StringComparison.Ordinal);
         Assert.Contains("public int TransactionId { get; init; }", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" Id { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Fuel.TransactionRead Transaction { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Fuel.DeliveryNoteRead DeliveryNote { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.TransactionRead Transaction { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Package.DeliveryNoteRead DeliveryNote { get; init; } = null!;", face, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,8 +124,8 @@ public class CompositeKeyGeneratorTests
             }
             """);
 
-        var key = run.GeneratedSource("Fuel.DeliveryNoteLine.Key");
-        var face = run.GeneratedSource("Fuel_DeliveryNoteLineRead");
+        var key = run.GeneratedSource("Package.DeliveryNoteLine.Key");
+        var face = run.GeneratedSource("Package_DeliveryNoteLineRead");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public new (int DeliveryNoteId, int LineNo) Id => (DeliveryNoteId, LineNo);", key, StringComparison.Ordinal);
@@ -157,7 +157,7 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void A_grandchild_under_a_child_keyed_by_one_column_gets_that_childs_id()
     {
-        var run = Run(Fuelling + """
+        var run = Run(Packing + """
             public sealed class Load : Aggregate<int>
             {
                 public IReadOnlyList<Leg> Legs { get; private set; } = [];
@@ -174,7 +174,7 @@ public class CompositeKeyGeneratorTests
             }
             """);
 
-        var key = run.GeneratedSource("Fuel.LegStop.Key");
+        var key = run.GeneratedSource("Package.LegStop.Key");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public global::System.Guid LegId { get; private set; }", key, StringComparison.Ordinal);
@@ -192,7 +192,7 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void A_row_keyed_by_several_columns_gets_no_form_model()
     {
-        var run = Run(Fuelling);
+        var run = Run(Packing);
 
         Assert.False(run.HasGeneratedSource("DeliveryNoteTransactionModel"));
         Assert.Empty(Rask106(run));
@@ -201,7 +201,7 @@ public class CompositeKeyGeneratorTests
     [Fact]
     public void A_class_that_is_not_partial_is_refused()
     {
-        var run = Run(Fuelling.Replace("sealed partial class DeliveryNoteTransaction", "sealed class DeliveryNoteTransaction", StringComparison.Ordinal));
+        var run = Run(Packing.Replace("sealed partial class DeliveryNoteTransaction", "sealed class DeliveryNoteTransaction", StringComparison.Ordinal));
 
         var message = Assert.Single(Rask106(run));
 

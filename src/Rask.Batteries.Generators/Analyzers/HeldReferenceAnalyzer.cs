@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK269 — an entity stores the typed id of another aggregate, or of a child of another aggregate —
 ///     <c>public VehicleId? VehicleId { get; private set; }</c>, <c>public VehicleId? Truck { get; private set; }</c>,
-///     <c>public PistolId PistolId { get; private set; }</c> — where a reference to either is one
+///     <c>public ShelfId ShelfId { get; private set; }</c> — where a reference to either is one
 ///     <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: an error. RASK196 — an entity holds another
 ///     aggregate's plain key by hand (<c>public int DriverId</c>), the aggregate found by its name or by the relationship
 ///     <c>Configure</c> writes out: a suggestion.
@@ -253,7 +253,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static bool SameKey(INamedTypeSymbol aggregate, ITypeSymbol key) =>
         AggregateShape.TryGetIdType(aggregate, out var id) && SymbolEqualityComparer.Default.Equals(id, key);
 
-    // ForeignTaxCategory -> Category, as ConfiguredReferences settles a configured navigation's name.
+    // PricingCategory -> Category, as ConfiguredReferences settles a configured navigation's name.
     private static string LastWord(string name)
     {
         for (var i = name.Length - 1; i > 0; i--)

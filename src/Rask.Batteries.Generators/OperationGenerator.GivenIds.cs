@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Rask.Batteries.Generators;
 
 // The ids of other aggregates an operation is handed — `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the
-// `TankId` of each row of a list — which its entry asks are there before the step runs (`Rask.Data.GivenIds`): one query
+// `YardId` of each row of a list — which its entry asks are there before the step runs (`Rask.Data.GivenIds`): one query
 // per aggregate they name, a failure under the parameter for each that is not. A typed id is told by its shape alone; the
 // runtime asks only one some aggregate of the model is keyed by, so a child's own id costs nothing.
 public sealed partial class OperationGenerator
@@ -46,7 +46,7 @@ public sealed partial class OperationGenerator
             : ".Rows(" + Literal(field) + ", " + name + ", static (ids, row, at) => ids" + string.Concat(held) + ")";
     }
 
-    // The typed ids one row of a list holds, a call each: `.One(at + "Tank", row.Tank)`, each named by the row member's
+    // The typed ids one row of a list holds, a call each: `.One(at + "Yard", row.Yard)`, each named by the row member's
     // [Display], else by that of the child's member of its name.
     private static List<string> RowIdsOf(ITypeSymbol row, INamedTypeSymbol? child)
     {

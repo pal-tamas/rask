@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -17,7 +17,7 @@ public sealed class ArrangeTests
     [Fact]
     public async Task Arrange_sets_the_columns_with_no_stamp_no_version_and_no_transaction_and_counts_the_rows()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var acme = Company.Named("Acme");
         await acme.Save(cancellationToken: Ct);
         var before = (await database.Load<Company>(acme.Id, Ct))!;
@@ -34,7 +34,7 @@ public sealed class ArrangeTests
     [Fact]
     public async Task Arrange_reaches_another_tenants_rows()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
         using (TenantInFlight.Use(Globex))
         {
@@ -52,7 +52,7 @@ public sealed class ArrangeTests
     [Fact]
     public async Task Arrange_sets_a_reference_as_its_column()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var runner = WharfOperator.Named("acme");
         await runner.Save(cancellationToken: Ct);
@@ -70,7 +70,7 @@ public sealed class ArrangeTests
     [Fact]
     public async Task ArrangeGone_removes_an_aggregates_row_outright_in_any_tenant()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         await Company.Named("Acme").Save(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
         using (TenantInFlight.Use(Globex))

@@ -31,7 +31,7 @@ public sealed class JobRegistryTests
         await using var h = new JobsHarness(dispatcher: false);
         await h.Processor.StartAsync(CancellationToken.None);
 
-        PumpTotal total;
+        PrinterTotal total;
         try
         {
             total = await h.Queue.Run(new ReadTotal("p1", 2, 3), Ct);
@@ -41,7 +41,7 @@ public sealed class JobRegistryTests
             await h.Processor.StopAsync(CancellationToken.None);
         }
 
-        Assert.Equal(new PumpTotal(5, "p1"), total);
+        Assert.Equal(new PrinterTotal(5, "p1"), total);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class JobRegistryTests
     public void Replacing_one_group_leaves_the_generated_handlers_alone()
     {
         var mine = new object();
-        JobRegistry.Replace(mine, [JobRegistry.Handler<ReadTotal, PumpTotal, ReadTotalHandler>()]);
+        JobRegistry.Replace(mine, [JobRegistry.Handler<ReadTotal, PrinterTotal, ReadTotalHandler>()]);
 
         JobRegistry.Replace(mine, []);
 
@@ -149,6 +149,6 @@ public sealed class JobRegistryTests
 
         var answer = await JobRegistry.Run(new ReadTotal("p2", 4, 5), services, Ct);
 
-        Assert.Equal("""{"litres":9,"pump":"p2"}""", answer);
+        Assert.Equal("""{"litres":9,"printer":"p2"}""", answer);
     }
 }

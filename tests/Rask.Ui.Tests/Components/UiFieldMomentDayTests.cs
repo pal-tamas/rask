@@ -19,7 +19,7 @@ public sealed partial class UiFieldMomentDayTests
         RaskValidation.RegisterFieldShapes(typeof(Delivery), static name => name switch
         {
             nameof(Delivery.Arrived) => new FieldShape(FieldKind.Day, NotAfterToday: true),
-            nameof(Delivery.Fueled) => new FieldShape(FieldKind.Moment) { Input = global::Rask.Core.InputType.Date },
+            nameof(Delivery.Packed) => new FieldShape(FieldKind.Moment) { Input = global::Rask.Core.InputType.Date },
             nameof(Delivery.Loaded) => new FieldShape(FieldKind.Moment),
             _ => null,
         });
@@ -47,13 +47,13 @@ public sealed partial class UiFieldMomentDayTests
     [Fact]
     public async Task A_day_picked_for_a_moment_keeps_the_time_of_day_it_had()
     {
-        var delivery = new Delivery { Fueled = new DateTime(2025, 3, 14, 8, 30, 15, DateTimeKind.Unspecified) };
-        var page = Field(delivery, () => delivery.Fueled);
+        var delivery = new Delivery { Packed = new DateTime(2025, 3, 14, 8, 30, 15, DateTimeKind.Unspecified) };
+        var page = Field(delivery, () => delivery.Packed);
 
         await page.On(Day).Change("2025-03-20");
         await Acting.Act(page);
 
-        Assert.Equal(new DateTime(2025, 3, 20, 8, 30, 15, DateTimeKind.Unspecified), delivery.Fueled);
+        Assert.Equal(new DateTime(2025, 3, 20, 8, 30, 15, DateTimeKind.Unspecified), delivery.Packed);
     }
 
     [Fact]
@@ -75,13 +75,13 @@ public sealed partial class UiFieldMomentDayTests
     [Fact]
     public async Task A_day_taken_away_from_a_moment_that_may_hold_none_empties_it()
     {
-        var delivery = new Delivery { Fueled = new DateTime(2025, 3, 14, 8, 30, 0) };
-        var page = Field(delivery, () => delivery.Fueled);
+        var delivery = new Delivery { Packed = new DateTime(2025, 3, 14, 8, 30, 0) };
+        var page = Field(delivery, () => delivery.Packed);
 
         await page.On(Day).Change(string.Empty);
         await Acting.Act(page);
 
-        Assert.Null(delivery.Fueled);
+        Assert.Null(delivery.Packed);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed partial class UiFieldMomentDayTests
     {
         public DateTime? Arrived { get; set; }
 
-        public DateTime? Fueled { get; set; }
+        public DateTime? Packed { get; set; }
 
         public DateTime? Loaded { get; set; }
     }

@@ -56,9 +56,9 @@ public sealed partial class ActionsColumnPage : Component
             ],
             Ui.TableRows[new[] { 1, 2, 3 }.Select(id => Ui.TableRow.Key(id)[
                 Ui.TableCell[Ui.Checkbox],
-                Ui.TableCell["Kút " + id],
+                Ui.TableCell["Polc " + id],
                 Ui.TableCell.End[(id * 10) + " l"],
-                Ui.TableCell.End[Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Pencil).Aria("label", "Módosítás"), Span.Class("sr-only")["Kút " + id]]
+                Ui.TableCell.End[Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Pencil).Aria("label", "Módosítás"), Span.Class("sr-only")["Polc " + id]]
             ])]
         ];
 }

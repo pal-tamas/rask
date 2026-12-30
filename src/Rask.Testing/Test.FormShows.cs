@@ -34,7 +34,7 @@ public static partial class Test
     /// <param name="field">The field: <c>m =&gt; m.Name</c>, <c>m =&gt; m.Km.End</c>, <c>m =&gt; m.Parts[0].Quantity</c>.</param>
     /// <param name="value">
     ///     What the reader puts in it; a number is converted to the field's type. For a value object the model holds as
-    ///     it is — <c>TankCapacity? Size</c>, or a member of one of several values, <c>m =&gt; m.Start!.Quantity</c> — it is
+    ///     it is — <c>YardCapacity? Size</c>, or a member of one of several values, <c>m =&gt; m.Start!.Quantity</c> — it is
     ///     what the reader types (<c>80</c>), made into the value object through its <c>TryCreate</c> as the page makes it.
     /// </param>
     /// <param name="message">What the form must show under it.</param>

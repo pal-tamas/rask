@@ -85,9 +85,9 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
         {
             await LoadAsync("/");
 
-            var paints = await PressAsync(page, () => page.SelectOptionAsync("#fuel", "adblue"), "adblue driver 1 ");
+            var paints = await PressAsync(page, () => page.SelectOptionAsync("#package", "bag"), "bag driver 1 ");
 
-            AssertRowsSkeletonRows(paints, "driver 1 ", "adblue driver 1 ");
+            AssertRowsSkeletonRows(paints, "driver 1 ", "bag driver 1 ");
         });
 
         await session.StepAsync("a tab above the table shows rows, skeleton rows of their size, then the tab's rows", async () =>
@@ -262,7 +262,7 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
 }
 
 /// <summary>
-///     A drivers list: 1200 drivers, 15 a page, a pager (handler or links), a sortable name, a fuel
+///     A drivers list: 1200 drivers, 15 a page, a pager (handler or links), a sortable name, a package
 ///     filter naming the table, two tabs above it, and a tab group whose second panel mounts a vehicles table.
 /// </summary>
 public sealed partial class TableSkeletonPage : Component
@@ -279,8 +279,8 @@ public sealed partial class TableSkeletonPage : Component
 
     public TableSkeletonPage(RouteState route) => _route = route;
 
-    // Keyed by the page, the order, the fuel and the tab it reads: each change of them is a read of its own.
-    private Query<string[]> Drivers => Query(() => Read(Page, _desc, _filter.Fuel, _tab));
+    // Keyed by the page, the order, the package and the tab it reads: each change of them is a read of its own.
+    private Query<string[]> Drivers => Query(() => Read(Page, _desc, _filter.Package, _tab));
 
     /// <summary>What every read here awaits.</summary>
     internal static HeldRead Gate { get; } = new();
@@ -301,8 +301,8 @@ public sealed partial class TableSkeletonPage : Component
         _section == "vehicles"
             ? Div[TableSkeletonVehicles, Div.Id("below")["below the table"]]
             : Div[
-                Select.Bind(() => _filter.Fuel).Live().Id("fuel").Aria("controls", "drivers")[
-                    Option.Value("all")["All"], Option.Value("adblue")["AdBlue"]
+                Select.Bind(() => _filter.Package).Live().Id("package").Aria("controls", "drivers")[
+                    Option.Value("all")["All"], Option.Value("bag")["Bag"]
                 ],
                 Ui.Tabs.Value(_tab).OnChange(tab => _tab = tab)[
                     Ui.Tab.Name("active")["Aktív (696)"], Ui.Tab.Name("inactive")["Inaktív (552)"]
@@ -310,12 +310,12 @@ public sealed partial class TableSkeletonPage : Component
                 Ui.Table.Id("drivers").Of(Drivers).Class("w-full").Paginate(Pager())[
                     Ui.TableColumns[
                         Ui.TableColumn.Id("by-name").Class("w-80").Sortable(true).Sorted(true).OnSort(() => _desc = !_desc)["Name"],
-                        Ui.TableColumn.Class("w-40")["Fuel"],
+                        Ui.TableColumn.Class("w-40")["Package"],
                         Ui.TableColumn.End["Kilometres"]
                     ],
                     Ui.TableRows[
                         (Drivers.Data ?? []).Select(name => Ui.TableRow.Key(name)[
-                            Ui.TableCell[name + " "], Ui.TableCell[_filter.Fuel], Ui.TableCell.End["1 000"]
+                            Ui.TableCell[name + " "], Ui.TableCell[_filter.Package], Ui.TableCell.End["1 000"]
                         ])
                     ]
                 ],
@@ -329,10 +329,10 @@ public sealed partial class TableSkeletonPage : Component
         return Links ? pager.Href(page => new RouteUrl("/", $"?links=1&page={page}", typeof(TableSkeletonPage))) : pager.OnPage(page => _page = page);
     }
 
-    private static async Task<string[]> Read(int page, bool desc, string fuel, string tab)
+    private static async Task<string[]> Read(int page, bool desc, string package, string tab)
     {
         await Gate.Read();
-        var prefix = (fuel == "adblue" ? "adblue " : "") + (tab == "inactive" ? "inactive " : "");
+        var prefix = (package == "bag" ? "bag " : "") + (tab == "inactive" ? "inactive " : "");
         return
         [
             .. Enumerable.Range(((page - 1) * PerPage) + 1, PerPage)
@@ -342,10 +342,10 @@ public sealed partial class TableSkeletonPage : Component
     }
 }
 
-/// <summary>What the fuel filter binds.</summary>
+/// <summary>What the package filter binds.</summary>
 internal sealed class TableSkeletonFilter
 {
-    public string Fuel { get; set; } = "all";
+    public string Package { get; set; } = "all";
 }
 
 /// <summary>The second tab's table: its query is first read when the panel mounts.</summary>

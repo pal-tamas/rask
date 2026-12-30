@@ -168,12 +168,12 @@ public class EntityCreationAnalyzerTests
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new EntityCreationAnalyzer(), """
             using System.Collections.Generic;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class DeliveryNote : Aggregate<int>
             {
-                private readonly List<DeliveryNoteTransaction> _fuellings = [];
-                public IReadOnlyList<DeliveryNoteTransaction> Fuellings => _fuellings;
-                public void Fill(int transactionId) => _fuellings.Add(DeliveryNoteTransaction.For(transactionId, 1m));
+                private readonly List<DeliveryNoteTransaction> _packings = [];
+                public IReadOnlyList<DeliveryNoteTransaction> Packings => _packings;
+                public void Fill(int transactionId) => _packings.Add(DeliveryNoteTransaction.For(transactionId, 1m));
             }
             public sealed class Transaction : Aggregate<int> { }
             public sealed partial class DeliveryNoteTransaction : Entity<(DeliveryNote, Transaction)>

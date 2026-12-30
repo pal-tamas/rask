@@ -35,7 +35,7 @@ public sealed partial record JsonTier(JsonLevel Value) : Value;
 
 public sealed partial record JsonPassword(string Value) : Password(Value, MinLength: 8);
 
-public sealed record JsonDelivery(JsonDriver Driver, JsonDriver? Mate, JsonLitres Fuel, JsonDueOn Due);
+public sealed record JsonDelivery(JsonDriver Driver, JsonDriver? Mate, JsonLitres Package, JsonDueOn Due);
 
 public sealed record JsonRow(JsonSeats Seats);
 
@@ -80,10 +80,10 @@ public sealed class ValueJsonTests
         var json = JsonSerializer.Serialize(delivery, Web);
         var back = JsonSerializer.Deserialize<JsonDelivery>(json, Web)!;
 
-        Assert.Equal("""{"driver":"Ada","mate":null,"fuel":12.5,"due":"2026-11-28"}""", json);
+        Assert.Equal("""{"driver":"Ada","mate":null,"package":12.5,"due":"2026-11-28"}""", json);
         Assert.Equal("Ada", back.Driver.Value);
         Assert.Null(back.Mate);
-        Assert.Equal(12.5m, back.Fuel.Value);
+        Assert.Equal(12.5m, back.Package.Value);
     }
 
     [Theory]

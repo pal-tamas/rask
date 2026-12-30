@@ -4,42 +4,42 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A tally fueling's id: a Guid the application makes, kept as text where the column is text (SQLite's every Guid).</summary>
-public readonly partial record struct TallyFuelingId(Guid Value);
+/// <summary>A tally parcel's id: a Guid the application makes, kept as text where the column is text (SQLite's every Guid).</summary>
+public readonly partial record struct TallyParcelId(Guid Value);
 
-/// <summary>The hour a tally fueling was read at: a one-value value object over a number, which has an order.</summary>
+/// <summary>The hour a tally parcel was read at: a one-value value object over a number, which has an order.</summary>
 public sealed partial record TallyHour(int Value) : Value;
 
-/// <summary>A fueling numbered at its pistol by its hour — a value object — then its typed id: an app's <c>Fueling</c> shape.</summary>
-public sealed class TallyFueling : Aggregate<TallyFuelingId>
+/// <summary>A parcel numbered at its shelf by its hour — a value object — then its typed id: an app's <c>Parcel</c> shape.</summary>
+public sealed class TallyParcel : Aggregate<TallyParcelId>
 {
-    private TallyFueling() { } // EF materialization
+    private TallyParcel() { } // EF materialization
 
-    public string Pistol { get; private set; } = "";
+    public string Shelf { get; private set; } = "";
 
     public TallyHour Hour { get; private set; }
 
     public int? Sequence { get; private set; }
 
-    public static TallyFueling At(string pistol, int hour) => new() { Pistol = pistol, Hour = TallyHour.Create(hour) };
+    public static TallyParcel At(string shelf, int hour) => new() { Shelf = shelf, Hour = TallyHour.Create(hour) };
 
-    public static void Configure(EntityTypeBuilder<TallyFueling> builder) =>
-        builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id });
+    public static void Configure(EntityTypeBuilder<TallyParcel> builder) =>
+        builder.Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Hour, f.Id });
 }
 
-/// <summary>The same fueling with none of its members typed: the order the typed one must be sent as.</summary>
-public sealed class TallyPlainFueling : Aggregate<Guid>
+/// <summary>The same parcel with none of its members typed: the order the typed one must be sent as.</summary>
+public sealed class TallyPlainParcel : Aggregate<Guid>
 {
-    private TallyPlainFueling() { } // EF materialization
+    private TallyPlainParcel() { } // EF materialization
 
-    public string Pistol { get; private set; } = "";
+    public string Shelf { get; private set; } = "";
 
     public int Hour { get; private set; }
 
     public int? Sequence { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<TallyPlainFueling> builder) =>
-        builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id });
+    public static void Configure(EntityTypeBuilder<TallyPlainParcel> builder) =>
+        builder.Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Hour, f.Id });
 }
 
 /// <summary>
@@ -57,13 +57,13 @@ public sealed class NumberedTypedIdTests : IDisposable
     {
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        var (first, second, third) = (TallyFueling.At("a", 8), TallyFueling.At("a", 8), TallyFueling.At("a", 8));   // keys made in that order
-        TallyFueling[] fuelings = [third, first, second];
+        var (first, second, third) = (TallyParcel.At("a", 8), TallyParcel.At("a", 8), TallyParcel.At("a", 8));   // keys made in that order
+        TallyParcel[] parcels = [third, first, second];
 
-        database.Context.AddRange(fuelings);
+        database.Context.AddRange(parcels);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([3, 1, 2], await SequencesAsync(fuelings));
+        Assert.Equal([3, 1, 2], await SequencesAsync(parcels));
     }
 
     [Fact]
@@ -71,15 +71,15 @@ public sealed class NumberedTypedIdTests : IDisposable
     {
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        TallyFueling[] fuelings = [TallyFueling.At("a", 9), TallyFueling.At("a", 10)];
-        database.Context.AddRange(fuelings);
+        TallyParcel[] parcels = [TallyParcel.At("a", 9), TallyParcel.At("a", 10)];
+        database.Context.AddRange(parcels);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var earlier = TallyFueling.At("a", 8);
+        var earlier = TallyParcel.At("a", 8);
 
         database.Context.Add(earlier);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([2, 3, 1], await SequencesAsync([.. fuelings, earlier]));
+        Assert.Equal([2, 3, 1], await SequencesAsync([.. parcels, earlier]));
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public sealed class NumberedTypedIdTests : IDisposable
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 
-        var typed = OrderOf<TallyFueling>(database.Context, f => new { f.Hour, f.Id });
-        var plain = OrderOf<TallyPlainFueling>(database.Context, f => new { f.Hour, f.Id });
+        var typed = OrderOf<TallyParcel>(database.Context, f => new { f.Hour, f.Id });
+        var plain = OrderOf<TallyPlainParcel>(database.Context, f => new { f.Hour, f.Id });
 
         Assert.Equal("ORDER BY \"t\".\"hour\", \"t\".\"id\"", typed);
         Assert.Equal(plain, typed);
@@ -103,21 +103,21 @@ public sealed class NumberedTypedIdTests : IDisposable
             .UseSqlServer("Server=localhost;Database=rask;User Id=sa;Password=x;TrustServerCertificate=true")
             .Options);
 
-        var typed = OrderOf<GaugedFueling>(context, f => new { f.Hour, f.Id });
-        var plain = OrderOf<GaugedPlainFueling>(context, f => new { f.Hour, f.Id });
+        var typed = OrderOf<GaugedParcel>(context, f => new { f.Hour, f.Id });
+        var plain = OrderOf<GaugedPlainParcel>(context, f => new { f.Hour, f.Id });
 
         Assert.Equal("ORDER BY [g].[Hour], [g].[Id]", typed);
         Assert.Equal(plain, typed);
     }
 
-    public sealed class GaugedFueling
+    public sealed class GaugedParcel
     {
-        public TallyFuelingId Id { get; set; }
+        public TallyParcelId Id { get; set; }
 
         public int Hour { get; set; }
     }
 
-    public sealed class GaugedPlainFueling
+    public sealed class GaugedPlainParcel
     {
         public Guid Id { get; set; }
 
@@ -129,8 +129,8 @@ public sealed class NumberedTypedIdTests : IDisposable
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<GaugedFueling>().Property(f => f.Id).HasConversion(id => id.Value, value => new TallyFuelingId(value));
-            modelBuilder.Entity<GaugedPlainFueling>();
+            modelBuilder.Entity<GaugedParcel>().Property(f => f.Id).HasConversion(id => id.Value, value => new TallyParcelId(value));
+            modelBuilder.Entity<GaugedPlainParcel>();
         }
     }
 
@@ -143,10 +143,10 @@ public sealed class NumberedTypedIdTests : IDisposable
         return sql[sql.IndexOf("ORDER BY", StringComparison.Ordinal)..].Trim();
     }
 
-    private static async Task<int?[]> SequencesAsync(IEnumerable<TallyFueling> fuelings)
+    private static async Task<int?[]> SequencesAsync(IEnumerable<TallyParcel> parcels)
     {
         await using var db = Db.CreateOwnContext();
-        var stored = await db.Set<TallyFueling>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
-        return [.. fuelings.Select(f => stored[f.Id])];
+        var stored = await db.Set<TallyParcel>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
+        return [.. parcels.Select(f => stored[f.Id])];
     }
 }

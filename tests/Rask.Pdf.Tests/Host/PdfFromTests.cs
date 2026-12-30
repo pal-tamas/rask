@@ -13,7 +13,7 @@ public sealed class PdfFromTests
         TestChromium.Require();
         await using var host = await PrintHost.Start();
 
-        var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.RefundReportPage()));
+        var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.ShippingReportPage()));
 
         var text = Assert.Single(PrintedPdf.Pages(pdf)).Text;
         Assert.Contains("Árvíztűrő tükörfúrógép", text, StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public sealed class PdfFromTests
             ["/fonts/riport.ttf"] = await File.ReadAllBytesAsync(font, TestContext.Current.CancellationToken),
         });
 
-        var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.RefundReportPage()));
+        var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.ShippingReportPage()));
 
         Assert.Contains(PrintedPdf.Fonts(pdf), used => used.Contains(name, StringComparison.Ordinal));
     }
@@ -129,7 +129,7 @@ public sealed class PdfFromTests
     {
         await using var host = await PrintHost.Start();
 
-        var nowhere = await Assert.ThrowsAsync<InvalidOperationException>(() => Pdf.From(Routes.RefundReportPage()));
+        var nowhere = await Assert.ThrowsAsync<InvalidOperationException>(() => Pdf.From(Routes.ShippingReportPage()));
 
         Assert.Contains("outside any work in progress", nowhere.Message, StringComparison.Ordinal);
     }
@@ -139,7 +139,7 @@ public sealed class PdfFromTests
     {
         TestChromium.Require();
         var host = await PrintHost.Start();
-        await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.RefundReportPage()));
+        await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.ShippingReportPage()));
         var browser = host.Services.GetRequiredService<ChromiumPrinter>().Browser!;
 
         await host.DisposeAsync();

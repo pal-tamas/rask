@@ -228,11 +228,11 @@ public sealed partial class SelectSearchDebouncePage : Component
 {
     internal const int PauseMilliseconds = 400;
 
-    private static readonly string[] Pistols = ["Glock", "Beretta", "Walther", "Bersa", "Colt"];
+    private static readonly string[] Shelves = ["Glock", "Beretta", "Walther", "Bersa", "Colt"];
 
     private readonly List<string> _searches = [];
     private readonly List<string> _heard = [];
-    private string[] _found = Pistols;
+    private string[] _found = Shelves;
     private string? _picked;
     private string? _narrowed;
     private int _presses;
@@ -246,13 +246,13 @@ public sealed partial class SelectSearchDebouncePage : Component
             Div.Id("store")[
                 Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Searchable().Filter(false).Placeholder("Choose…")[
                     Ui.SelectSearch.OnInput(Search).Debounce(PauseMilliseconds.Milliseconds),
-                    _found.Select(pistol => Ui.SelectOption.Key(pistol).Value(pistol)[pistol])
+                    _found.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
                 ]
             ],
             Div.Id("kit")[
                 Ui.Select.Value(_narrowed).OnChange(value => _narrowed = value).Listbox.Searchable().Placeholder("Choose…")[
                     Ui.SelectSearch.OnInput(_heard.Add).Debounce(PauseMilliseconds.Milliseconds),
-                    Pistols.Select(pistol => Ui.SelectOption.Key(pistol).Value(pistol)[pistol])
+                    Shelves.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
                 ]
             ],
             P.Id("searches")[string.Concat(_searches.Select(text => $"[{text}]"))],
@@ -267,6 +267,6 @@ public sealed partial class SelectSearchDebouncePage : Component
     private void Search(string text)
     {
         _searches.Add(text);
-        _found = [.. Pistols.Where(pistol => pistol.Contains(text, StringComparison.OrdinalIgnoreCase))];
+        _found = [.. Shelves.Where(shelf => shelf.Contains(text, StringComparison.OrdinalIgnoreCase))];
     }
 }

@@ -83,7 +83,7 @@ namespace Rask.Data;
 /// </example>
 /// <page address="children" title="Parts of an aggregate" group="Data" order="6" steps="none" members="HasMany" search="One-to-many child rows in EF Core, saved as a whole" />
 /// <typeparam name="TChild">The part: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
-#pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Pistol> Pistols), decided in the relationships plan; "ChildCollection" says the mechanism
+#pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Shelf> Shelves), decided in the relationships plan; "ChildCollection" says the mechanism
 public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
 #pragma warning restore CA1710
     : IReadOnlyList<TChild>, ICollection<TChild>

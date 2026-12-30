@@ -17,7 +17,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>B</c>s. An error.
 /// </summary>
 /// <remarks>
-///     Bulk work lives as a static method of the aggregate it changes — <c>Fueling.RematchFor(code, from) =&gt;
+///     Bulk work lives as a static method of the aggregate it changes — <c>Parcel.RematchFor(code, from) =&gt;
 ///     Where(…).ForEach(f =&gt; f.Rematch())</c> — so such a method writes only its own type. Reading <c>B</c>
 ///     (<c>Where</c>, <c>Find</c>, <c>Count</c>) and raising or publishing an event are not writes, and are not reported.
 /// </remarks>
@@ -78,7 +78,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "Bulk work lives as a static method of the aggregate it changes, so it writes that type alone: "
-                     + "Fueling.RematchFor(code, from) => Where(…).ForEach(f => f.Rematch()). Another aggregate changes "
+                     + "Parcel.RematchFor(code, from) => Where(…).ForEach(f => f.Rematch()). Another aggregate changes "
                      + "through its own method — a static method of its own — or from an event its handler hears. "
                      + "Reading another aggregate, and raising an event, are fine.",
         helpLinkUri: DiagnosticHelp.Link(Id));

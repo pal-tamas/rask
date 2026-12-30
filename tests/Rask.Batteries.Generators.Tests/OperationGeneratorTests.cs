@@ -287,13 +287,13 @@ public class OperationGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed record FuelFileRow(string Note);
+                public sealed record PackageFileRow(string Note);
 
                 public sealed partial class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     public static System.Threading.Tasks.Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = note });
-                    public static System.Threading.Tasks.Task<Supply> Create(FuelFileRow row) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = row.Note });
+                    public static System.Threading.Tasks.Task<Supply> Create(PackageFileRow row) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = row.Note });
                     public static System.Threading.Tasks.Task<Supply> Save(CreateRequest request) => Supply.Create(request);
                 }
             }
@@ -482,23 +482,23 @@ public class OperationGeneratorTests
     {
         var run = Run(Tagged("""
             public int Level { get; private set; }
-            public void Use(PumpId pump, PumpId? spare, System.Collections.Generic.IReadOnlyList<PumpId> pumps, System.Collections.Generic.IReadOnlyList<Reading> readings, int count) => Level = count;
+            public void Use(StandId stand, StandId? spare, System.Collections.Generic.IReadOnlyList<StandId> stands, System.Collections.Generic.IReadOnlyList<Reading> readings, int count) => Level = count;
             public void Bump(int level) => Level = level;
-            public static System.Threading.Tasks.Task<Tag> Open(PumpId? pump) => Create<Tag>(() => new Tag() { Id = Guid.CreateVersion7() });
+            public static System.Threading.Tasks.Task<Tag> Open(StandId? stand) => Create<Tag>(() => new Tag() { Id = Guid.CreateVersion7() });
             }
-            public readonly partial record struct PumpId(Guid Value);
-            public sealed record Reading(PumpId Pump, decimal Litres, string Note);
+            public readonly partial record struct StandId(Guid Value);
+            public sealed record Reading(StandId Stand, decimal Litres, string Note);
             public sealed class Unused {
             """));
 
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        const string Given = "new global::Rask.Data.GivenIds().One(\"Pump\", pump).One(\"Spare\", spare).Many(\"Pumps\", pumps)"
-                             + ".Rows(\"Readings\", readings, static (ids, row, at) => ids.One(at + \"Pump\", row.Pump))";
+        const string Given = "new global::Rask.Data.GivenIds().One(\"Stand\", stand).One(\"Spare\", spare).Many(\"Stands\", stands)"
+                             + ".Rows(\"Readings\", readings, static (ids, row, at) => ids.One(at + \"Stand\", row.Stand))";
         Assert.Contains("readings, count); return global::System.Threading.Tasks.Task.CompletedTask; }, " + Given + ", cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Try<global::Shop.Tag>(\"Use\", null, id!, version, __aggregate => { __aggregate.Use(", generated, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.Tag.Open(pump)), new global::Rask.Data.GivenIds().One(\"Pump\", pump), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.Tag.Open(stand)), new global::Rask.Data.GivenIds().One(\"Stand\", stand), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate => { __aggregate.Bump(level); return global::System.Threading.Tasks.Task.CompletedTask; }, cancellationToken);", generated, StringComparison.Ordinal);
     }
 
@@ -506,20 +506,20 @@ public class OperationGeneratorTests
     public void A_typed_id_is_named_by_its_parameters_Display_else_by_the_aggregate_property_it_writes()
     {
         var run = Run(Tagged("""
-            [System.ComponentModel.DataAnnotations.Display(Name = "Kút")]
-            public PumpId? Pump { get; private set; }
-            public void Use(PumpId pump, [System.ComponentModel.DataAnnotations.Display(Name = "Tartalék")] PumpId? spare, System.Collections.Generic.IReadOnlyList<Reading> readings) => Pump = pump;
+            [System.ComponentModel.DataAnnotations.Display(Name = "Polc")]
+            public StandId? Stand { get; private set; }
+            public void Use(StandId stand, [System.ComponentModel.DataAnnotations.Display(Name = "Tartalék")] StandId? spare, System.Collections.Generic.IReadOnlyList<Reading> readings) => Stand = stand;
             }
-            public readonly partial record struct PumpId(Guid Value);
-            public sealed record Reading([property: System.ComponentModel.DataAnnotations.Display(Name = "Mérőkút")] PumpId Pump, decimal Litres);
+            public readonly partial record struct StandId(Guid Value);
+            public sealed record Reading([property: System.ComponentModel.DataAnnotations.Display(Name = "Mérőpolc")] StandId Stand, decimal Litres);
             public sealed class Unused {
             """));
 
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("new global::Rask.Data.GivenIds().One(\"Pump\", pump).Named(\"Pump\", \"Kút\").One(\"Spare\", spare).Named(\"Spare\", \"Tartalék\")", generated, StringComparison.Ordinal);
-        Assert.Contains("ids.One(at + \"Pump\", row.Pump).Named(at + \"Pump\", \"Mérőkút\")", generated, StringComparison.Ordinal);
+        Assert.Contains("new global::Rask.Data.GivenIds().One(\"Stand\", stand).Named(\"Stand\", \"Polc\").One(\"Spare\", spare).Named(\"Spare\", \"Tartalék\")", generated, StringComparison.Ordinal);
+        Assert.Contains("ids.One(at + \"Stand\", row.Stand).Named(at + \"Stand\", \"Mérőpolc\")", generated, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -738,12 +738,12 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public sealed partial record TankSize(int Value) : Value;
+                public sealed partial record YardSize(int Value) : Value;
 
                 public sealed partial class Vehicle : Aggregate<Guid>
                 {
-                    public TankSize Size { get; private set; } = null!;
-                    public void ProbeA(TankSize size) => Size = size;
+                    public YardSize Size { get; private set; } = null!;
+                    public void ProbeA(YardSize size) => Size = size;
                 }
             }
             """);
@@ -753,8 +753,8 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public sealed partial class ProbeARequest", forms, StringComparison.Ordinal);
         Assert.Contains("public int? Size { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.TankSize.Create(", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("TankSize.__Field", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.YardSize.Create(", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("YardSize.__Field", forms, StringComparison.Ordinal);
     }
 
     private const string Delivering = """

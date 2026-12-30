@@ -6,36 +6,36 @@ namespace Rask.Data.Tests;
 /// <summary>An aggregate whose children carry a number unique across every armory.</summary>
 public sealed class Armory : Aggregate<int>
 {
-    private readonly List<Pistol> _pistols = [];
+    private readonly List<Shelf> _shelves = [];
 
     private Armory() { }
 
     public string Name { get; private set; } = "";
 
-    public IReadOnlyList<Pistol> Pistols => _pistols;
+    public IReadOnlyList<Shelf> Shelves => _shelves;
 
     public static Armory Named(string name) => new() { Name = name };
 
     public Armory Holding(string number)
     {
-        _pistols.Add(Pistol.Numbered(number));
+        _shelves.Add(Shelf.Numbered(number));
         return this;
     }
 
     public new void Delete() => base.Delete();
 }
 
-public sealed class Pistol : Entity<int>
+public sealed class Shelf : Entity<int>
 {
-    public const string NumberTaken = "A pistol with this number is already registered.";
+    public const string NumberTaken = "A shelf with this number is already registered.";
 
-    private Pistol() { }
+    private Shelf() { }
 
     public string Number { get; private set; } = "";
 
-    internal static Pistol Numbered(string number) => new() { Number = number };
+    internal static Shelf Numbered(string number) => new() { Number = number };
 
-    public static void Configure(EntityTypeBuilder<Pistol> builder) =>
+    public static void Configure(EntityTypeBuilder<Shelf> builder) =>
         builder.HasIndex(p => p.Number).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NumberTaken);
 }
 
@@ -118,9 +118,9 @@ public sealed class UniqueViolationFieldTests : IDisposable
             () => Armory.Named("South").Holding("P-2").Holding("P-1").Save(cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal(Pistol.NumberTaken, failure.Message);
-        Assert.Contains("Pistols[1].Number", failure.Fields);
-        Assert.All(failure.Fields, field => Assert.Matches(@"^Pistols\[\d\]\.Number$", field));
+        Assert.Equal(Shelf.NumberTaken, failure.Message);
+        Assert.Contains("Shelves[1].Number", failure.Fields);
+        Assert.All(failure.Fields, field => Assert.Matches(@"^Shelves\[\d\]\.Number$", field));
     }
 
     [Fact]

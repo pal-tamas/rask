@@ -15,20 +15,20 @@ public class AggregateBoundaryAnalyzerTests
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             {{model}}
             """);
 
-    private const string Pumps = """
-        public sealed class Pistol : Entity<Guid>
+    private const string Stands = """
+        public sealed class Shelf : Entity<Guid>
         {
-            public Guid PumpId { get; private set; }
+            public Guid StandId { get; private set; }
         }
-        public sealed class Pump : Aggregate<Guid>
+        public sealed class Stand : Aggregate<Guid>
         {
-            public HasMany<Pistol> Pistols { get; } = [];
-            public static void Configure(EntityTypeBuilder<Pump> b) =>
-                b.HasMany(p => p.Pistols).WithOne().HasForeignKey(p => p.PumpId).OnDelete(DeleteBehavior.Cascade);
+            public HasMany<Shelf> Shelves { get; } = [];
+            public static void Configure(EntityTypeBuilder<Stand> b) =>
+                b.HasMany(p => p.Shelves).WithOne().HasForeignKey(p => p.StandId).OnDelete(DeleteBehavior.Cascade);
         }
         """;
 
@@ -55,7 +55,7 @@ public class AggregateBoundaryAnalyzerTests
     [Fact]
     public async Task Parts_inside_one_aggregate_and_their_own_cascade_are_fine()
     {
-        var diagnostics = await Run(Pumps);
+        var diagnostics = await Run(Stands);
 
         Assert.Empty(diagnostics);
     }
@@ -133,22 +133,22 @@ public class AggregateBoundaryAnalyzerTests
     [Fact]
     public async Task A_client_cascade_to_another_aggregate_s_part_is_RASK321_too()
     {
-        var diagnostics = await Run(Pumps + """
-            public sealed class TankPistol : Entity<Guid>
+        var diagnostics = await Run(Stands + """
+            public sealed class YardShelf : Entity<Guid>
             {
-                public Guid PistolId { get; private set; }
-                public static void Configure(EntityTypeBuilder<TankPistol> b) =>
-                    b.HasOne<Pistol>().WithMany().HasForeignKey(t => t.PistolId).OnDelete(DeleteBehavior.ClientCascade);
+                public Guid ShelfId { get; private set; }
+                public static void Configure(EntityTypeBuilder<YardShelf> b) =>
+                    b.HasOne<Shelf>().WithMany().HasForeignKey(t => t.ShelfId).OnDelete(DeleteBehavior.ClientCascade);
             }
-            public sealed class Tank : Aggregate<Guid>
+            public sealed class Yard : Aggregate<Guid>
             {
-                public HasMany<TankPistol> Pistols { get; } = [];
+                public HasMany<YardShelf> Shelves { get; } = [];
             }
             """);
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(AggregateBoundaryAnalyzer.CascadeAcrossId, diagnostic.Id);
-        Assert.Contains("between 'TankPistol' (aggregate Tank) and 'Pistol' (aggregate Pump)", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("between 'YardShelf' (aggregate Yard) and 'Shelf' (aggregate Stand)", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

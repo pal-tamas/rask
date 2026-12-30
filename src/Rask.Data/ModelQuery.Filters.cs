@@ -9,7 +9,7 @@ public partial class ModelQuery<TEntity>
 {
     /// <summary>
     ///     The rows whose <paramref name="when" /> falls on the days from <paramref name="from" /> to <paramref name="to" />,
-    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>Fueling.FilterBetween(f =&gt; f.Moment, From, To)</c>.
+    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>Parcel.FilterBetween(p =&gt; p.Moment, From, To)</c>.
     ///     A side left out (null) is open; neither given filters nothing.
     /// </summary>
     /// <typeparam name="TWhen">A <see cref="Moment" /> or <see cref="Day" /> value object, or a <see cref="DateOnly" />.</typeparam>
@@ -131,7 +131,7 @@ public partial class ModelQuery<TEntity>
 
     /// <summary>
     ///     The values <paramref name="key" /> holds over the rows, each once: what a filter offers to choose from —
-    ///     <c>await Fueling.All.Distinct(f =&gt; f.DriverId)</c>. A row holding none adds nothing.
+    ///     <c>await Parcel.All.Distinct(p =&gt; p.DriverId)</c>. A row holding none adds nothing.
     /// </summary>
     /// <typeparam name="TKey">The values.</typeparam>
     /// <param name="key">The column.</param>

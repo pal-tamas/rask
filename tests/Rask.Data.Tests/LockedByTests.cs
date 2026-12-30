@@ -24,7 +24,7 @@ public sealed class LockedByTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var closed = await PeriodAsync(database, "March", close: true);
 
-        database.Context.Add(TallyNote.Into(closed.Id, "Fuel"));
+        database.Context.Add(TallyNote.Into(closed.Id, "Package"));
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Errors["Period"]));
@@ -37,7 +37,7 @@ public sealed class LockedByTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var open = await PeriodAsync(database, "April", close: false);
 
-        database.Context.Add(TallyNote.Into(open.Id, "Fuel"));
+        database.Context.Add(TallyNote.Into(open.Id, "Package"));
         await database.Context.SaveChangesAsync(Token);
 
         Assert.Single(await database.Context.Set<TallyNote>().AsNoTracking().ToListAsync(Token));
@@ -95,7 +95,7 @@ public sealed class LockedByTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var march = await PeriodAsync(database, "March", close: false);
-        var note = TallyNote.Into(march.Id, "Fuel");
+        var note = TallyNote.Into(march.Id, "Package");
         var line = note.Add(10);
         database.Context.Add(note);
         await database.Context.SaveChangesAsync(Token);
@@ -222,12 +222,12 @@ public sealed class LockedByTests : IDisposable
         database.Context.Add(other);
         await database.Context.SaveChangesAsync(Token);
 
-        transaction.ClaimForeign(other.Id);
+        transaction.ClaimOther(other.Id);
         transaction.ClaimFor(null);
         await database.Context.SaveChangesAsync(Token);
 
         var stored = (await database.Load<TallyTransaction>(transaction.Id, Token))!;
-        Assert.Equal((null, other.Id), (stored.RefundId, stored.ForeignRefundId));
+        Assert.Equal((null, other.Id), (stored.RefundId, stored.OtherRefundId));
         Assert.NotEqual(Guid.Empty, filed.Id);
     }
 
@@ -238,11 +238,11 @@ public sealed class LockedByTests : IDisposable
         var (_, transaction) = await FiledAsync(database);
 
         transaction.Measure(40);
-        transaction.ClaimForeign(Guid.CreateVersion7());
+        transaction.ClaimOther(Guid.CreateVersion7());
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal("Gas 2026, filed at Budapest, holds these 40 litres as filed.", failure.Message);
+        Assert.Equal("Spring 2026, filed at Budapest, holds these 40 litres as filed.", failure.Message);
         Assert.Empty(failure.Fields);
     }
 
@@ -255,14 +255,14 @@ public sealed class LockedByTests : IDisposable
         database.Context.Remove(transaction);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => database.Context.SaveChangesAsync(Token));
 
-        Assert.Equal("Gas 2026, filed at Budapest, keeps its transactions.", Assert.Single(refused.Failures).Message);
+        Assert.Equal("Spring 2026, filed at Budapest, keeps its transactions.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<TallyTransaction>(transaction.Id, Token));
     }
 
     // A transaction claimed by a refund that is then filed.
     private static async Task<(TallyRefund Refund, TallyTransaction Transaction)> FiledAsync(TestDatabase database)
     {
-        var refund = TallyRefund.Named("Gas 2026");
+        var refund = TallyRefund.Named("Spring 2026");
         var transaction = TallyTransaction.Of(30);
         transaction.ClaimFor(refund.Id);
         database.Context.AddRange(refund, transaction);
@@ -287,7 +287,7 @@ public sealed class LockedByTests : IDisposable
 
     private static async Task<TallyNote> NoteAsync(TestDatabase database, TallyPeriodId period)
     {
-        var note = TallyNote.Into(period, "Fuel");
+        var note = TallyNote.Into(period, "Package");
         database.Context.Add(note);
         await database.Context.SaveChangesAsync(Token);
         return note;

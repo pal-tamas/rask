@@ -200,7 +200,7 @@ public sealed class XlsxReadTests
     {
         var file = Merged();
 
-        var error = Assert.Throws<ArgumentException>(() => Xlsx.Read(file, "Fuel"));
+        var error = Assert.Throws<ArgumentException>(() => Xlsx.Read(file, "Package"));
 
         Assert.Equal("sheet", error.ParamName);
         Assert.Contains("'Kiadás', 'Notes'", error.Message, StringComparison.Ordinal);

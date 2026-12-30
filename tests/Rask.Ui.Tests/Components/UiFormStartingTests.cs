@@ -5,22 +5,22 @@ using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-/// <summary>A new record's form over rows that opens with one row ready, set on the request the page holds: <c>new() { Pistols = [new()] }</c>.</summary>
+/// <summary>A new record's form over rows that opens with one row ready, set on the request the page holds: <c>new() { Shelves = [new()] }</c>.</summary>
 [Route("/ui-request-form/starting")]
 public sealed partial class FormStartingPage : Component
 {
-    /// <summary>How many pistols the last save was handed.</summary>
+    /// <summary>How many shelves the last save was handed.</summary>
     public static int Saved { get; set; }
 
-    private readonly TankRequest _tank = new() { Pistols = [new()] };
+    private readonly YardRequest _yard = new() { Shelves = [new()] };
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Main[
-            Ui.Form.Model(_tank).OnSubmit(Save)[f => [
+            Ui.Form.Model(_yard).OnSubmit(Save)[f => [
                 Ui.Table[
                     Ui.TableColumns[Ui.TableColumn["Number"]],
-                    Ui.TableRows[f.Pistols.Select((row, i) => Ui.TableRow.Key(i)[
+                    Ui.TableRows[f.Shelves.Select((row, i) => Ui.TableRow.Key(i)[
                         Ui.TableCell[Ui.Input.Bind(() => row.Number).Id("number-" + i).InputClass("number")]
                     ])]
                 ],
@@ -30,34 +30,34 @@ public sealed partial class FormStartingPage : Component
 
     private Task Save()
     {
-        Saved = _tank.Pistols.Count;
+        Saved = _yard.Shelves.Count;
         return Task.CompletedTask;
     }
 
-    /// <summary>The form's model: a tank's pistols as rows, each of which must say its number.</summary>
-    public sealed class TankRequest : IRules
+    /// <summary>The form's model: a yard's shelves as rows, each of which must say its number.</summary>
+    public sealed class YardRequest : IRules
     {
         /// <summary>The rows.</summary>
-        public List<PistolRow> Pistols { get; set; } = [];
+        public List<ShelfRow> Shelves { get; set; } = [];
 
         /// <inheritdoc />
         public async IAsyncEnumerable<Problem> Rules()
         {
-            for (var i = 0; i < Pistols.Count; i++)
+            for (var i = 0; i < Shelves.Count; i++)
             {
-                if (string.IsNullOrWhiteSpace(Pistols[i].Number))
+                if (string.IsNullOrWhiteSpace(Shelves[i].Number))
                 {
                     var at = i;
-                    yield return Problem.At(() => Pistols[at].Number, "A pistol needs its number.");
+                    yield return Problem.At(() => Shelves[at].Number, "A shelf needs its number.");
                 }
             }
         }
     }
 
-    /// <summary>One pistol.</summary>
-    public sealed class PistolRow
+    /// <summary>One shelf.</summary>
+    public sealed class ShelfRow
     {
-        /// <summary>The pistol's number on the pump.</summary>
+        /// <summary>The shelf's number on the printer.</summary>
         public string? Number { get; set; }
     }
 }
@@ -94,8 +94,8 @@ public sealed class UiFormStartingTests
     [Fact]
     public async Task A_test_states_the_starting_model_as_given_and_the_form_shows_the_rows_rule()
     {
-        var shows = Rask.Testing.Test.FormShows<FormStartingPage.TankRequest>(
-            m => m.Pistols[0].Number, "", given: static m => m.Pistols = [new()], "A pistol needs its number.");
+        var shows = Rask.Testing.Test.FormShows<FormStartingPage.YardRequest>(
+            m => m.Shelves[0].Number, "", given: static m => m.Shelves = [new()], "A shelf needs its number.");
 
         await shows;
 

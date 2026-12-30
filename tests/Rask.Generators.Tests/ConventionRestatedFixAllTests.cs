@@ -18,19 +18,19 @@ public class ConventionRestatedFixAllTests
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
-        namespace Fuel;
-        public sealed class Fueling : Aggregate<Guid>
+        namespace Package;
+        public sealed class Parcel : Aggregate<Guid>
         {
-            private Fueling() { }
-            public Guid PistolId { get; private set; }
+            private Parcel() { }
+            public Guid ShelfId { get; private set; }
             public DateTime CreatedAt { get; private set; }
-            public static void Configure(EntityTypeBuilder<Fueling> b)
+            public static void Configure(EntityTypeBuilder<Parcel> b)
             {
-                b.ToTable("fuelings");
-                b.HasKey(x => x.Id).HasName("pk_fuelings");
-                b.Property(x => x.PistolId).HasColumnName("pistol_id");
+                b.ToTable("parcels");
+                b.HasKey(x => x.Id).HasName("pk_parcels");
+                b.Property(x => x.ShelfId).HasColumnName("shelf_id");
                 b.Property(x => x.CreatedAt).HasColumnName("created_at").IsRequired();
-                b.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_fuelings_created_at");
+                b.HasIndex(x => x.CreatedAt).HasDatabaseName("ix_parcels_created_at");
                 b.Property(x => x.Id).ValueGeneratedNever();
             }
         }
@@ -47,7 +47,7 @@ public class ConventionRestatedFixAllTests
         Assert.DoesNotContain("HasName", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasColumnName", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasDatabaseName", fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("b.Property(x => x.PistolId)", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("b.Property(x => x.ShelfId)", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.HasKey(x => x.Id);", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("IsRequired", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("ValueGeneratedNever", fixed_, StringComparison.Ordinal);

@@ -48,7 +48,7 @@ public sealed class ModelQueryListTests : IDisposable
 
         var byAxles = await Sql(Rig.OrderBy(r => r.Axles).Window(0, 2));
         var byKey = await Sql(Rig.OrderByDescending(r => r.Id).Window(0, 2));
-        var unordered = await Sql(Rig.Where(r => r.Tank.Value > 1).Window(2, 2));
+        var unordered = await Sql(Rig.Where(r => r.Yard.Value > 1).Window(2, 2));
 
         Assert.Matches(@"ORDER BY ""r""\.""axles"", ""r""\.""id""\s", byAxles);
         Assert.Matches(@"ORDER BY ""r""\.""id"" DESC\s", byKey);
@@ -77,7 +77,7 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var page = await Rig.Where(r => r.Tank.Value >= 20).OrderByDescending(r => r.Tank).Select(r => r.Driver.Value).Paginate(1, 2, Token);
+        var page = await Rig.Where(r => r.Yard.Value >= 20).OrderByDescending(r => r.Yard).Select(r => r.Driver.Value).Paginate(1, 2, Token);
 
         Assert.Equal(["Eve", "Cid"], page.Rows);
         Assert.Equal(4, page.Total);
@@ -102,7 +102,7 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var page = await Rig.Where(r => r.Tank.Value > 1000).OrderBy(r => r.Driver).Paginate(4, 2, Token);
+        var page = await Rig.Where(r => r.Yard.Value > 1000).OrderBy(r => r.Driver).Paginate(4, 2, Token);
 
         Assert.Equal((1, 0), (page.Number, page.Total));
         Assert.Empty(page.Rows);
@@ -115,10 +115,10 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var between = await Rig.FilterBetween(r => r.Fueled, new DateOnly(2024, 1, 2), new DateOnly(2024, 1, 4)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var since = await Rig.FilterBetween(r => r.Fueled, new DateOnly(2024, 1, 4), null).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var until = await Rig.FilterBetween(r => r.Fueled, null, new DateOnly(2024, 1, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var open = await Rig.FilterBetween(r => r.Fueled, null, null).Count(Token);
+        var between = await Rig.FilterBetween(r => r.Packed, new DateOnly(2024, 1, 2), new DateOnly(2024, 1, 4)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var since = await Rig.FilterBetween(r => r.Packed, new DateOnly(2024, 1, 4), null).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var until = await Rig.FilterBetween(r => r.Packed, null, new DateOnly(2024, 1, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
+        var open = await Rig.FilterBetween(r => r.Packed, null, null).Count(Token);
 
         Assert.Equal(["Bea", "Cid", "Dan"], between);
         Assert.Equal(["Dan", "Eve"], since);
@@ -182,7 +182,7 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartWithRigsAsync();
 
         var down = await Rig.All.SortBy(RigSort.Driver, SortDirection.Descending, Columns).Take(2).Select(r => r.Driver.Value);
-        var up = await Rig.All.SortBy(RigSort.Tank, SortDirection.Ascending, Columns).Take(2).Select(r => r.Driver.Value);
+        var up = await Rig.All.SortBy(RigSort.Yard, SortDirection.Ascending, Columns).Take(2).Select(r => r.Driver.Value);
 
         Assert.Equal(["Eve", "Dan"], down);
         Assert.Equal(["Ada", "Bea"], up);
@@ -215,12 +215,12 @@ public sealed class ModelQueryListTests : IDisposable
     }
 
     private static readonly (RigSort, System.Linq.Expressions.Expression<Func<RigRead, object?>>)[] Columns =
-        [(RigSort.Driver, r => r.Driver), (RigSort.Tank, r => r.Tank), (RigSort.Axles, r => r.Axles)];
+        [(RigSort.Driver, r => r.Driver), (RigSort.Yard, r => r.Yard), (RigSort.Axles, r => r.Axles)];
 
     private enum RigSort
     {
         Driver,
-        Tank,
+        Yard,
         Axles,
     }
 
@@ -232,9 +232,9 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartWithRigsAsync();
         var shown = Rig.All.SortBy(RigSort.Driver, SortDirection.Ascending, Columns);
 
-        var page = await shown.Paginate(2, 2, sum: r => r.Tank.Value, Token);
+        var page = await shown.Paginate(2, 2, sum: r => r.Yard.Value, Token);
         var past = await shown.Paginate(9, 2, sum: r => r.Axles.Value, Token);
-        var none = await shown.Where(r => r.Tank.Value > 1000).Paginate(3, 2, sum: r => r.Tank.Value, Token);
+        var none = await shown.Where(r => r.Yard.Value > 1000).Paginate(3, 2, sum: r => r.Yard.Value, Token);
 
         Assert.Equal(["Cid", "Dan"], page.Rows.Select(r => r.Driver.Value));
         Assert.Equal((5, 2, 2, 120.5m), (page.Total, page.Number, page.Size, page.Sum));
@@ -249,7 +249,7 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Paginate(1, 2, sum: r => r.Tank.Value, Token));
+        var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Paginate(1, 2, sum: r => r.Yard.Value, Token));
         var occurring = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Distinct(r => r.Axles.Value, Token));
 
         Assert.Contains("ForUpdate().Paginate()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
@@ -265,11 +265,11 @@ public sealed class ModelQueryListTests : IDisposable
 
         var axles = await Rig.All.Distinct(r => r.Axles.Value, Token);
         var chips = await Rig.All.Distinct(r => r.Chip, Token);
-        var bigTanks = await Rig.Where(r => r.Tank.Value > 25).Distinct(r => r.Axles.Value, Token);
+        var bigYards = await Rig.Where(r => r.Yard.Value > 25).Distinct(r => r.Axles.Value, Token);
 
         Assert.Equal([3L, 4L], axles.Order());
         Assert.Equal(["C-1"], chips.Select(c => c!.Value));
-        Assert.Equal([3L, 4L], bigTanks.Order());
+        Assert.Equal([3L, 4L], bigYards.Order());
     }
 
     // ---- OrderBy / ThenBy with a direction -----------------------------------------------------------------------
@@ -328,7 +328,7 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var drivers = await Rig.Where(r => r.Tank.Value > 25).ToDictionary(r => r.Plate, r => r.Driver.Value, Token);
+        var drivers = await Rig.Where(r => r.Yard.Value > 25).ToDictionary(r => r.Plate, r => r.Driver.Value, Token);
 
         Assert.Equal(["Cid", "Eve"], drivers.Values.Order(StringComparer.Ordinal));
         Assert.Equal("Eve", drivers[RigPlate.Create("ABC-127")]);
@@ -362,12 +362,12 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var litres = await Rig.Sum(r => r.Tank.Value, Token);
-        var axles = await Rig.Where(r => r.Tank.Value > 15).Sum(r => r.Axles.Value, Token);
+        var litres = await Rig.Sum(r => r.Yard.Value, Token);
+        var axles = await Rig.Where(r => r.Yard.Value > 15).Sum(r => r.Axles.Value, Token);
         var ids = await Rig.Sum(r => r.Id, Token);
-        var mean = await Rig.Average(r => r.Tank.Value, Token);
+        var mean = await Rig.Average(r => r.Yard.Value, Token);
         var meanId = await Rig.Average(r => r.Id, Token);
-        var least = await Rig.Min(r => r.Tank.Value, Token);
+        var least = await Rig.Min(r => r.Yard.Value, Token);
         var most = await Rig.Max(r => r.Id, Token);
         var latest = await Rig.Max(r => r.Inspected!.Value, Token);
 
@@ -385,13 +385,13 @@ public sealed class ModelQueryListTests : IDisposable
     public async Task The_totals_of_no_rows_are_a_zero_sum_and_no_least_greatest_or_mean()
     {
         await using var database = await StartWithRigsAsync();
-        var none = Rig.Where(r => r.Tank.Value > 1000);
+        var none = Rig.Where(r => r.Yard.Value > 1000);
 
-        var sum = await none.Sum(r => r.Tank.Value, Token);
+        var sum = await none.Sum(r => r.Yard.Value, Token);
         var count = await none.Sum(r => r.Id, Token);
-        var mean = await none.Average(r => r.Tank.Value, Token);
+        var mean = await none.Average(r => r.Yard.Value, Token);
         var least = await none.Min(r => r.Id, Token);
-        var most = await none.Max(r => r.Tank.Value, Token);
+        var most = await none.Max(r => r.Yard.Value, Token);
         var latest = await none.Max(r => r.Inspected!.Value, Token);
 
         Assert.Equal((0m, 0), (sum, count));
@@ -414,11 +414,11 @@ public sealed class ModelQueryListTests : IDisposable
     private static async Task<TestDatabase> WithRigs(Task<TestDatabase> starting)
     {
         var database = await starting;
-        await Rig.Of("Ada", "ABC-123", 10.5m, 3, fueled: Noon(1)).Save(cancellationToken: Token);
-        await Rig.Of("Bea", "ABC-124", 20, 3, chip: "C-1", fueled: Noon(2)).Save(cancellationToken: Token);
-        await Rig.Of("Cid", "ABC-125", 30, 3, inspected: new DateOnly(2024, 5, 1), fueled: Noon(3)).Save(cancellationToken: Token);
-        await Rig.Of("Dan", "ABC-126", 25, 4, inspected: new DateOnly(2024, 2, 1), fueled: Noon(4)).Save(cancellationToken: Token);
-        await Rig.Of("Eve", "ABC-127", 35, 4, chip: "C-1", fueled: Noon(5)).Save(cancellationToken: Token);
+        await Rig.Of("Ada", "ABC-123", 10.5m, 3, packed: Noon(1)).Save(cancellationToken: Token);
+        await Rig.Of("Bea", "ABC-124", 20, 3, chip: "C-1", packed: Noon(2)).Save(cancellationToken: Token);
+        await Rig.Of("Cid", "ABC-125", 30, 3, inspected: new DateOnly(2024, 5, 1), packed: Noon(3)).Save(cancellationToken: Token);
+        await Rig.Of("Dan", "ABC-126", 25, 4, inspected: new DateOnly(2024, 2, 1), packed: Noon(4)).Save(cancellationToken: Token);
+        await Rig.Of("Eve", "ABC-127", 35, 4, chip: "C-1", packed: Noon(5)).Save(cancellationToken: Token);
         return database;
     }
 

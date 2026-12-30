@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 ///     The name: <c>X</c> for an id <c>XId</c> when <c>X</c> ends in the target's last word —
-///     <c>ForeignTaxProductCategoryId</c> to a <c>ForeignTaxCategory</c> is <c>ForeignTaxProductCategory</c> — and the
+///     <c>PricingProductCategoryId</c> to a <c>PricingCategory</c> is <c>PricingProductCategory</c> — and the
 ///     target's own name otherwise — <c>TransactionTypeId</c> to a <c>Provider</c> is <c>Provider</c>. When that name is
 ///     taken, or two relationships want it, the other one; when both are, RASK112.
 /// </remarks>
@@ -212,7 +212,7 @@ internal sealed class ConfiguredReferences
             : $"'{candidate.Target.SourceName}' and '{candidate.IdName}' are";
     }
 
-    // ForeignTaxCategory -> Category: the noun an id has to end in to be named after itself.
+    // PricingCategory -> Category: the noun an id has to end in to be named after itself.
     internal static string LastWord(string name)
     {
         for (var i = name.Length - 1; i > 0; i--)

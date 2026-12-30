@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -189,7 +189,7 @@ public sealed partial class PublishTests : ComponentTest
     [Fact]
     public async Task A_transaction_holds_a_published_event_until_it_commits()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var chimes = new Chimes();
         var page = Render(() => PublishBell, TestServiceProvider.With(chimes));
         var heardInside = -1;
@@ -208,7 +208,7 @@ public sealed partial class PublishTests : ComponentTest
     [Fact]
     public async Task A_transaction_that_rolls_back_drops_a_published_event()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var chimes = new Chimes();
         var page = Render(() => PublishBell, TestServiceProvider.With(chimes));
 

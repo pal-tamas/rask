@@ -17,13 +17,13 @@ public class CodeGeneratorTests
 
                                  namespace Shop;
 
-                                 public sealed partial record FuelType : Code
+                                 public sealed partial record PackageType : Code
                                  {
-                                     [Display(Name = "Gázolaj")]
-                                     public static readonly FuelType Diesel = new(1, "D");
+                                     [Display(Name = "Doboz")]
+                                     public static readonly PackageType Box = new(1, "D");
 
                                      [Retired]
-                                     public static readonly FuelType Leaded = new(3, "L");
+                                     public static readonly PackageType Crate = new(3, "L");
                                  }
 
                                  public sealed partial record CorrectionKind : Code<string>
@@ -66,10 +66,10 @@ public class CodeGeneratorTests
         const string source = """
                               using Rask.Values;
                               namespace Shop;
-                              public sealed partial record Fuel : Code
+                              public sealed partial record Package : Code
                               {
-                                  public static readonly Fuel Diesel = new(1, "D");
-                                  public static readonly Fuel Petrol = new(1, "P");
+                                  public static readonly Package Box = new(1, "D");
+                                  public static readonly Package Tube = new(1, "P");
                               }
                               """;
 
@@ -77,7 +77,7 @@ public class CodeGeneratorTests
 
         var diagnostic = Assert.Single(run.RunResult.Diagnostics);
         Assert.Equal("RASK318", diagnostic.Id);
-        Assert.Contains("'Diesel' and 'Petrol' of Fuel are both stored as 1", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'Box' and 'Tube' of Package are both stored as 1", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -86,10 +86,10 @@ public class CodeGeneratorTests
         const string reads = """
                              using System.Linq;
                              namespace Shop;
-                             public sealed class Order { public FuelType FuelType { get; set; } = FuelType.Diesel; }
+                             public sealed class Order { public PackageType PackageType { get; set; } = PackageType.Box; }
                              public static class Reads
                              {
-                                 public static IQueryable<Order> ByName(IQueryable<Order> orders) => orders.OrderBy(o => o.FuelType.Name);
+                                 public static IQueryable<Order> ByName(IQueryable<Order> orders) => orders.OrderBy(o => o.PackageType.Name);
                              }
                              """;
 
@@ -98,7 +98,7 @@ public class CodeGeneratorTests
         var diagnostic = Assert.Single(found);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("names live in code, not in the database", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("order by 'o.FuelType' itself", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("order by 'o.PackageType' itself", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,13 +108,13 @@ public class CodeGeneratorTests
                              using System.Collections.Generic;
                              using System.Linq;
                              namespace Shop;
-                             public sealed class Order { public FuelType FuelType { get; set; } = FuelType.Diesel; }
+                             public sealed class Order { public PackageType PackageType { get; set; } = PackageType.Box; }
                              public static class Reads
                              {
-                                 public static IQueryable<Order> Diesels(IQueryable<Order> orders, FuelType[] wanted) =>
-                                     orders.Where(o => o.FuelType == FuelType.Diesel || wanted.Contains(o.FuelType)).OrderBy(o => o.FuelType);
+                                 public static IQueryable<Order> Boxes(IQueryable<Order> orders, PackageType[] wanted) =>
+                                     orders.Where(o => o.PackageType == PackageType.Box || wanted.Contains(o.PackageType)).OrderBy(o => o.PackageType);
 
-                                 public static IEnumerable<string> Names(IEnumerable<Order> orders) => orders.Select(o => o.FuelType.Name);
+                                 public static IEnumerable<string> Names(IEnumerable<Order> orders) => orders.Select(o => o.PackageType.Name);
                              }
                              """;
 
@@ -355,9 +355,9 @@ public class CodeGeneratorTests
     }
 
     [Theory]
-    [InlineData("orders.Where(o => o.FuelType.Code == \"D\")", "Code")]
-    [InlineData("orders.Select(o => o.FuelType.ToString())", "ToString")]
-    [InlineData("orders.Where(o => new[] { 1 }.Any(x => o.FuelType.IsRetired))", "IsRetired")]
+    [InlineData("orders.Where(o => o.PackageType.Code == \"D\")", "Code")]
+    [InlineData("orders.Select(o => o.PackageType.ToString())", "ToString")]
+    [InlineData("orders.Where(o => new[] { 1 }.Any(x => o.PackageType.IsRetired))", "IsRetired")]
     public async Task Any_member_of_a_code_read_in_a_query_is_RASK316(string query, string member)
     {
         var reads = Query("public static object Read(IQueryable<Order> orders) => " + query + ";");
@@ -365,15 +365,15 @@ public class CodeGeneratorTests
         var found = await Rask316(reads);
 
         var diagnostic = Assert.Single(found);
-        Assert.Contains("reads FuelType." + member + " inside a query", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("reads PackageType." + member + " inside a query", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("public static object Read(IQueryable<Order> orders) => orders.Where(o => o.FuelType.Equals(FuelType.Diesel));")]
-    [InlineData("public static object Read(IQueryable<Order> orders) => orders.Where(o => FuelType.All.Contains(o.FuelType));")]
-    [InlineData("public static string Read(Order order) => order.FuelType.Name;")]
-    [InlineData("public static object Read() => Rask.Kit.Column<Order>(o => o.FuelType.Name);")]
-    [InlineData("public static System.Func<Order, string> Read() => o => o.FuelType.Name;")]
+    [InlineData("public static object Read(IQueryable<Order> orders) => orders.Where(o => o.PackageType.Equals(PackageType.Box));")]
+    [InlineData("public static object Read(IQueryable<Order> orders) => orders.Where(o => PackageType.All.Contains(o.PackageType));")]
+    [InlineData("public static string Read(Order order) => order.PackageType.Name;")]
+    [InlineData("public static object Read() => Rask.Kit.Column<Order>(o => o.PackageType.Name);")]
+    [InlineData("public static System.Func<Order, string> Read() => o => o.PackageType.Name;")]
     public async Task Equals_a_static_member_a_read_outside_a_query_and_a_member_handed_to_the_kit_are_left_alone(string member)
     {
         var found = await Rask316(Query(member));
@@ -382,7 +382,7 @@ public class CodeGeneratorTests
     }
 
     private static string Query(string member) =>
-        "using System.Linq;\nnamespace Shop\n{\n    public sealed class Order { public FuelType FuelType { get; set; } = FuelType.Diesel; }\n"
+        "using System.Linq;\nnamespace Shop\n{\n    public sealed class Order { public PackageType PackageType { get; set; } = PackageType.Box; }\n"
         + "    public static class Reads\n    {\n        " + member + "\n    }\n}\n"
         + "namespace Rask\n{\n    public static class Kit\n    {\n"
         + "        public static int Column<T>(System.Linq.Expressions.Expression<System.Func<T, object>> member) => 0;\n    }\n}\n";

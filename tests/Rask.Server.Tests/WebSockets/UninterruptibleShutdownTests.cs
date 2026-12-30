@@ -20,7 +20,7 @@ public sealed class UninterruptibleShutdownTests
     {
         var calls = new UninterruptibleCalls(TimeProvider.System);
         using var host = RaskTestHost.Create<TestApp>(configureServices: s => s.AddSingleton(calls));
-        using var call = calls.Enter("PumpWork.Reset");
+        using var call = calls.Enter("PrinterWork.Reset");
 
         var stop = host.StopAsync();
         await Task.Delay(300, TestContext.Current.CancellationToken);
@@ -36,7 +36,7 @@ public sealed class UninterruptibleShutdownTests
     {
         var calls = new UninterruptibleCalls(TimeProvider.System);
         using var host = RaskTestHost.Create<TestApp>(configureServices: s => s.AddSingleton(calls));
-        calls.Enter("PumpWork.Peek").Dispose();
+        calls.Enter("PrinterWork.Peek").Dispose();
 
         var started = Environment.TickCount64;
         await host.StopAsync();
@@ -53,7 +53,7 @@ public sealed class UninterruptibleShutdownTests
             s.AddSingleton(calls);
             s.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromMilliseconds(500));
         });
-        using var call = calls.Enter("PumpWork.Reset");
+        using var call = calls.Enter("PrinterWork.Reset");
 
         var started = Environment.TickCount64;
         var stopping = host.StopAsync();
@@ -100,7 +100,7 @@ public sealed class UninterruptibleShutdownTests
     {
         var calls = new UninterruptibleCalls(TimeProvider.System);
         var wait = new UninterruptibleCallsWait(calls) { ReportEvery = TimeSpan.FromMilliseconds(50) };
-        using var call = calls.Enter("PumpWork.Reset");
+        using var call = calls.Enter("PrinterWork.Reset");
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
         using var capture = RaskDiagnostics.Capture(captured.Enqueue);
 
@@ -111,6 +111,6 @@ public sealed class UninterruptibleShutdownTests
 
         var said = captured.Where(static e => string.Equals(e.Category, "Rask.Shutdown", StringComparison.Ordinal)).Select(static e => e.Message).ToList();
         Assert.NotEmpty(said);
-        Assert.All(said, static line => Assert.StartsWith("Stopping: waiting for 1 uninterruptible call(s) to finish: PumpWork.Reset (", line, StringComparison.Ordinal));
+        Assert.All(said, static line => Assert.StartsWith("Stopping: waiting for 1 uninterruptible call(s) to finish: PrinterWork.Reset (", line, StringComparison.Ordinal));
     }
 }

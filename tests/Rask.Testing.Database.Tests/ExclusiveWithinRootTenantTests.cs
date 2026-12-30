@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -22,7 +22,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task A_code_another_keeper_holds_then_is_refused_by_the_database_naming_that_keeper()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var ada = await Keeper.Open("Ada", Ct);
         await Keeper.Take(ada.Id, "C-1", Day, null, "Ada's", Ct);
@@ -39,7 +39,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task A_hold_that_ends_where_the_next_begins_is_no_overlap()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var ada = await Keeper.Open("Ada", Ct);
         await Keeper.Take(ada.Id, "C-1", Day, Day.AddDays(5), "Ada's", Ct);
@@ -53,7 +53,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task Another_tenants_hold_of_the_same_code_is_no_overlap()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using (TenantInFlight.Use(Globex))
         {
             var gus = await Keeper.Open("Gus", Ct);
@@ -71,7 +71,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task The_dry_run_refuses_before_the_save_under_the_badges_with_the_period_marked()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var ada = await Keeper.Open("Ada", Ct);
         await Keeper.Take(ada.Id, "C-1", Day, Day.AddDays(10), "Ada's", Ct);
@@ -90,7 +90,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task A_keepers_own_open_hold_of_the_code_refuses_a_second_overlapping_one_naming_it_open_ended()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var ada = await Keeper.Open("Ada", Ct);
         await Keeper.Take(ada.Id, "C-1", Day, null, "first", Ct);
@@ -105,7 +105,7 @@ public sealed class ExclusiveWithinRootTenantTests
     [Fact]
     public async Task An_overlap_that_stood_before_the_rule_stands_through_an_edit_of_another_column()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var ada = await Keeper.Open("Ada", Ct);
         await Keeper.Take(ada.Id, "C-1", Day, null, "first", Ct);

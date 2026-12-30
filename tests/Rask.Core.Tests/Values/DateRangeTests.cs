@@ -5,7 +5,7 @@ using Rask.Values;
 
 namespace Rask.Core.Tests.Values;
 
-public sealed partial record FueledAt(DateTime Value) : Moment(Value);
+public sealed partial record PackedAt(DateTime Value) : Moment(Value);
 
 public sealed partial record IssuedOn(DateOnly Value) : Day(Value);
 
@@ -30,7 +30,7 @@ public sealed partial record ReturnPeriod : DateRange
 }
 
 // A stretch of calendar days, both ends included: the whole last day, a backwards end refused under To, a range an app
-// derives with rules of its own, and the same days starting at six for a fuel day.
+// derives with rules of its own, and the same days starting at six for a working day.
 [Collection(CultureCollection.Name)]
 public sealed class DateRangeTests : IDisposable
 {
@@ -78,9 +78,9 @@ public sealed class DateRangeTests : IDisposable
         using var zone = AmbientClock.UseZone(Budapest);
         var january = DateRange.Month(2026, 1);
 
-        var lateOnTheLastDay = january.Contains(FueledAt.Create(new DateTime(2026, 1, 31, 22, 59, 0, DateTimeKind.Utc)));
-        var pastMidnightThere = january.Contains(FueledAt.Create(new DateTime(2026, 1, 31, 23, 0, 0, DateTimeKind.Utc)));
-        var firstMinuteThere = january.Contains(FueledAt.Create(new DateTime(2025, 12, 31, 23, 0, 0, DateTimeKind.Utc)));
+        var lateOnTheLastDay = january.Contains(PackedAt.Create(new DateTime(2026, 1, 31, 22, 59, 0, DateTimeKind.Utc)));
+        var pastMidnightThere = january.Contains(PackedAt.Create(new DateTime(2026, 1, 31, 23, 0, 0, DateTimeKind.Utc)));
+        var firstMinuteThere = january.Contains(PackedAt.Create(new DateTime(2025, 12, 31, 23, 0, 0, DateTimeKind.Utc)));
 
         Assert.True(lateOnTheLastDay);
         Assert.False(pastMidnightThere);
@@ -182,26 +182,26 @@ public sealed class DateRangeTests : IDisposable
     public void Days_starting_at_six_hold_six_on_the_first_day_and_stop_short_of_six_after_the_last()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        var fuelDay = DateRange.Of(new DateOnly(2026, 11, 2)).StartingAt(new TimeOnly(6, 0));
+        var workDay = DateRange.Of(new DateOnly(2026, 11, 2)).StartingAt(new TimeOnly(6, 0));
 
-        var atSix = fuelDay.Contains(FueledAt.Create(new DateTime(2026, 11, 2, 5, 0, 0, DateTimeKind.Utc)));           // 06:00 there
-        var beforeSix = fuelDay.Contains(FueledAt.Create(new DateTime(2026, 11, 2, 4, 59, 0, DateTimeKind.Utc)));      // 05:59
-        var nightAfter = fuelDay.Contains(FueledAt.Create(new DateTime(2026, 11, 3, 4, 59, 0, DateTimeKind.Utc)));     // 05:59 next day
-        var nextSix = fuelDay.Contains(FueledAt.Create(new DateTime(2026, 11, 3, 5, 0, 0, DateTimeKind.Utc)));         // the next 06:00
+        var atSix = workDay.Contains(PackedAt.Create(new DateTime(2026, 11, 2, 5, 0, 0, DateTimeKind.Utc)));           // 06:00 there
+        var beforeSix = workDay.Contains(PackedAt.Create(new DateTime(2026, 11, 2, 4, 59, 0, DateTimeKind.Utc)));      // 05:59
+        var nightAfter = workDay.Contains(PackedAt.Create(new DateTime(2026, 11, 3, 4, 59, 0, DateTimeKind.Utc)));     // 05:59 next day
+        var nextSix = workDay.Contains(PackedAt.Create(new DateTime(2026, 11, 3, 5, 0, 0, DateTimeKind.Utc)));         // the next 06:00
 
         Assert.Equal((true, false, true, false), (atSix, beforeSix, nightAfter, nextSix));
-        Assert.Equal(new DateTimeOffset(2026, 11, 2, 5, 0, 0, TimeSpan.Zero), fuelDay.Start);
-        Assert.Equal(new DateTimeOffset(2026, 11, 3, 5, 0, 0, TimeSpan.Zero), fuelDay.End);
+        Assert.Equal(new DateTimeOffset(2026, 11, 2, 5, 0, 0, TimeSpan.Zero), workDay.Start);
+        Assert.Equal(new DateTimeOffset(2026, 11, 3, 5, 0, 0, TimeSpan.Zero), workDay.End);
     }
 
     [Fact]
-    public void A_fuel_day_across_the_night_summer_time_ends_lasts_twenty_five_hours()
+    public void A_working_day_across_the_night_summer_time_ends_lasts_twenty_five_hours()
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var fuelDay = DateRange.Of(new DateOnly(2026, 10, 24)).StartingAt(new TimeOnly(6, 0));
+        var workDay = DateRange.Of(new DateOnly(2026, 10, 24)).StartingAt(new TimeOnly(6, 0));
 
-        Assert.Equal(TimeSpan.FromHours(25), fuelDay.End - fuelDay.Start);
-        Assert.Equal(DateRange.Of(new DateOnly(2026, 10, 24)), fuelDay.Days);
+        Assert.Equal(TimeSpan.FromHours(25), workDay.End - workDay.Start);
+        Assert.Equal(DateRange.Of(new DateOnly(2026, 10, 24)), workDay.Days);
     }
 }

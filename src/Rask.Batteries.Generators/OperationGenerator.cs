@@ -1163,7 +1163,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return s.ToString();
     }
 
-    // F-72: `await Fueling.Match(id, plan)` — what a job or an event handler, which read no version, calls: the
+    // F-72: `await Parcel.Match(id, plan)` — what a job or an event handler, which read no version, calls: the
     // aggregate loaded as it now stands, so the system actor changes the latest, never a copy a person held.
     private static void AppendUnversionedEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
