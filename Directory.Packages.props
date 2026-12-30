@@ -25,6 +25,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
+    <PackageVersion Include="Acornima.Extras" Version="1.9.7"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
