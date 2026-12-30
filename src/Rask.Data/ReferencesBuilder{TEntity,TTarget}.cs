@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Data;
 
@@ -44,18 +43,23 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
     ///     and nothing is migrated.
     /// </summary>
     /// <param name="column">The column of the row's own id.</param>
-    /// <param name="asText">Whether the column holds the id as text, in lower case with dashes: <c>1b4e28ba-2fa1-11d2-883f-0016d3cca427</c>.</param>
+    /// <param name="textType">
+    ///     The column's type where it holds the id as text, <c>nvarchar(1000)</c>: an id is then read and compared as it is written
+    ///     there, and a new one is lower case with dashes. Left out for a column of the database's own type for an id.
+    /// </param>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column, bool asText = false)
+    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column, string? textType = null)
     {
-        const string rowId = "RowId";
-        var id = _row.IndexerProperty<Guid>(rowId).HasColumnName(column).ValueGeneratedOnAdd();
-        if (asText)
+        if (textType is null)
         {
-            id.HasConversion(new ValueConverter<Guid, string>(static value => value.ToString("D"), static text => Guid.Parse(text)));
+            _row.IndexerProperty<Guid>(BelongsToLinks.RowId).HasColumnName(column).ValueGeneratedOnAdd();
+        }
+        else
+        {
+            _row.IndexerProperty<string>(BelongsToLinks.RowId).HasColumnName(column).HasColumnType(textType).HasValueGenerator<TextRowId>().ValueGeneratedOnAdd();
         }
 
-        _row.HasKey(rowId);
+        _row.HasKey(BelongsToLinks.RowId);
         if (Row.FindKey([Row.FindProperty(BelongsToLinks.Owner)!, Row.FindProperty(BelongsToLinks.Target)!]) is { } pair)
         {
             Row.RemoveKey(pair);

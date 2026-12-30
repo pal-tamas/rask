@@ -33,7 +33,7 @@ public sealed class BelongsToManyTests : IDisposable
 
         await LampRound.Add(round.Id, green.Id, TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, await Rows(db, "LampRoundLamps"));
+        Assert.Equal(2, await Rows(db, "lamp_round_lamps"));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class BelongsToManyTests : IDisposable
 
         await LampRound.Delete(round.Id, TestContext.Current.CancellationToken);
 
-        Assert.Equal((0, 1), (await Rows(db, "LampRoundLamps"), await db.Context.Set<QuayLamp>().CountAsync(TestContext.Current.CancellationToken)));
+        Assert.Equal((0, 1), (await Rows(db, "lamp_round_lamps"), await db.Context.Set<QuayLamp>().CountAsync(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -232,6 +232,53 @@ public sealed class BelongsToManyTests : IDisposable
 
         Assert.Equal("ours", Assert.Single(lights));
         Assert.Equal("ours", Assert.Single(Assert.Single(watches).Lights).Name);
+    }
+
+    [Fact]
+    public async Task A_part_refers_to_many_too_and_its_empty_list_is_said_at_its_row()
+    {
+        await using var db = await Start();
+        var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
+        var pier = await JettyPier.Create([[red.Id], [red.Id, green.Id]]);
+        var second = pier.Jetties[1].Id;
+
+        var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Create([[red.Id], []]));
+        var none = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Create([]));
+        var darkened = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Darken(pier.Id, second, TestContext.Current.CancellationToken));
+        await JettyPier.Light(pier.Id, second, [green.Id], TestContext.Current.CancellationToken);
+
+        Assert.Equal(("Jetties[1].Lamps", "Jetties"), (Assert.Single(made.Errors.Keys), Assert.Single(none.Errors.Keys)));
+        Assert.Matches(@"^Jetties\[[01]\]\.Lamps$", Assert.Single(darkened.Errors.Keys));
+        Assert.Equal(green.Id, Assert.Single((await db.Load<JettyPier>(pier.Id, TestContext.Current.CancellationToken))!.Jetties.Single(j => j.Id == second).Lamps).Id);
+    }
+
+    // What a job asks of a class of links: who holds each of these.
+    [Fact]
+    public async Task Whose_each_of_some_rows_is_reads_as_pairs()
+    {
+        await using var db = await Start();
+        var (red, green, blue) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"), await QuayLamp.Create("blue"));
+        var (first, second) = (await QuayMast.Create([red.Id, green.Id]), await QuayMast.Create([blue.Id]));
+        QuayLampId[] asked = [red.Id, blue.Id];
+
+        var pairs = await QuayLamp.Where(l => asked.Contains(l.Id)).Select(l => new { l.Id, Mast = l.QuayMasts.Select(m => m.Id).Single() });
+
+        Assert.Equal(
+            new Dictionary<QuayLampId, QuayMastId> { [red.Id] = first.Id, [blue.Id] = second.Id },
+            pairs.ToDictionary(p => p.Id, p => p.Mast));
+    }
+
+    [Fact]
+    public async Task An_update_tells_which_of_two_lists_changed()
+    {
+        await using var db = await Start();
+        var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
+        var pier = await LitPier.Create(new() { Name = "North", Lamps = [red.Id], Planks = [new() { Wood = "oak" }] }, TestContext.Current.CancellationToken);
+        using var events = Events.Fake();
+
+        await LitPier.Update(pier.Id, new LitPier.UpdateRequest { Spares = [green.Id] }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Spares"], events.Raised<LitPierUpdated>().Only().Changed.Members);
     }
 
     private Task<TestDatabase> Start() =>

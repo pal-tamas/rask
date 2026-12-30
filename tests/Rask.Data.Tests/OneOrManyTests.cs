@@ -157,7 +157,7 @@ public sealed class OneOrManyTests : IDisposable
     {
         var red = await QuayLamp.Create("red");
         var tower = await SignalTower.Create("North", [red.Id], ["first"]);
-        await db.Context.Database.ExecuteSqlRawAsync("DELETE FROM \"SignalTowerLamps\"", Token);
+        await db.Context.Database.ExecuteSqlRawAsync("DELETE FROM \"signal_tower_lamps\"", Token);
         await db.Context.Set<TowerStep>().ExecuteDeleteAsync(Token);
         return tower.Id;
     }

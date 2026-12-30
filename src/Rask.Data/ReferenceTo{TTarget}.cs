@@ -9,12 +9,10 @@ namespace Rask.Data;
 public sealed class ReferenceTo<TTarget> : IEntity, ISharedRow
     where TTarget : class, IEntity
 {
-    private object? _key;
+    // The columns of its row (Slot). An array, never a field of type object, which EF Core takes for a service to hand the row.
+    private readonly object?[] _row = new object?[4];
 
-    // The other columns of its row, by their names in the model: the id of the aggregate that holds it, and an id of its own.
-    private Dictionary<string, object?>? _row;
-
-    internal ReferenceTo(BelongsTo<TTarget> target) => _key = target.Key;
+    internal ReferenceTo(BelongsTo<TTarget> target) => _row[Slot(BelongsToLinks.Target)] = target.Key;
 
     // EF Core's, which writes the key through the indexer.
     private ReferenceTo()
@@ -22,11 +20,11 @@ public sealed class ReferenceTo<TTarget> : IEntity, ISharedRow
     }
 
     /// <summary>The row referred to.</summary>
-    public BelongsTo<TTarget> Target => new(_key!);
+    public BelongsTo<TTarget> Target => new(Key!);
 
     /// <summary>The referenced row's id, boxed: what the generated <c>Id</c> unwraps. Read <c>Id</c> instead.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public object? Key => _key;
+    public object? Key => this[BelongsToLinks.Target];
 
     /// <summary>The reference itself, wherever one is taken.</summary>
     /// <param name="reference">One of the references held.</param>
@@ -43,16 +41,16 @@ public sealed class ReferenceTo<TTarget> : IEntity, ISharedRow
     // The row's columns, as EF Core reads and writes them.
     internal object? this[string column]
     {
-        get => string.Equals(column, BelongsToLinks.Target, StringComparison.Ordinal) ? _key : _row?.GetValueOrDefault(column);
-        set
-        {
-            if (string.Equals(column, BelongsToLinks.Target, StringComparison.Ordinal))
-            {
-                _key = value;
-                return;
-            }
-
-            (_row ??= new Dictionary<string, object?>(StringComparer.Ordinal))[column] = value;
-        }
+        get => _row[Slot(column)];
+        set => _row[Slot(column)] = value;
     }
+
+    private static int Slot(string column) => column switch
+    {
+        BelongsToLinks.Target => 0,
+        BelongsToLinks.Owner => 1,
+        BelongsToLinks.RowId => 2,
+        Columns.TenantId => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(column), column, "A reference's row has no such column."),
+    };
 }

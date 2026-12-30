@@ -85,6 +85,41 @@ public sealed partial class WaterMainPage(IReadOnlyList<Ui.Choice<HydrantId>> hy
         ]];
 }
 
+/// <summary>A ring of hydrants, one at least by its type alone: nothing in its steps says so.</summary>
+public sealed partial class HydrantRing : Aggregate<HydrantRingId>
+{
+    private HydrantRing() { }
+
+    /// <summary>Its name.</summary>
+    public WaterMainName Name { get; private set; }
+
+    /// <summary>What it joins.</summary>
+    public BelongsToOneOrMany<Hydrant> Hydrants { get; } = [];
+
+    /// <summary>A new ring.</summary>
+    public static Task<HydrantRing> Create(WaterMainName name, IReadOnlyList<HydrantId> hydrants) => Create<HydrantRing>(() =>
+    {
+        var ring = new HydrantRing { Name = name };
+        ring.Hydrants.Set(hydrants);
+        return ring;
+    });
+}
+
+/// <summary>A new ring's form.</summary>
+public sealed partial class HydrantRingPage(IReadOnlyList<Ui.Choice<HydrantId>> hydrants) : Component
+{
+    /// <summary>The request the form is over.</summary>
+    internal HydrantRing.CreateRequest Model { get; } = new();
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Ui.Form.Model(Model).OnSubmit(r => HydrantRing.Create(r))[r => [
+            Ui.Input.Bind(() => r.Name).Id("name").Label("Name"),
+            Ui.Pillbox.Bind(() => r.Hydrants).Id("hydrants").Label("Hydrants").Choices(hydrants),
+            Ui.Button.Submit["Save"]
+        ]];
+}
+
 /// <summary>
 ///     Pickers that must be filled, each told by the form with nothing written on the control: several rows bound to the ids
 ///     an entry takes, and one row held without <c>?</c> in a list a page wrote by hand.
@@ -122,6 +157,29 @@ public sealed class RequestPickersTests : IDisposable
         Assert.Empty(Said(page));
         var saved = await database.Context.Set<WaterMain>().Include(static main => main.Hydrants).SingleAsync(Token);
         Assert.Equal([south.Id], saved.Hydrants.Select(static fed => fed.Hydrant.Id));
+    }
+
+    // The list's type says one is wanted, so the first submit does, beside the name.
+    [Fact]
+    public async Task A_list_that_holds_one_at_least_is_said_at_the_first_submit_with_the_other_fields()
+    {
+        await using var database = await StartAsync();
+        var north = Hydrant.Named("North");
+        await north.Save(cancellationToken: Token);
+        var page = Rendered.Render(new HydrantRingPage([new(north.Id, "North")]));
+
+        var marked = page.FindAll("[aria-required=true]").Count;
+        await page.On("form").Submit();
+        var first = Said(page);
+        await page.On("#name").Change("Old town");
+        await HeldList.Switch(page, "North");
+        await page.On("form").Submit();
+
+        Assert.Equal(["This field is required.", "This field is required."], first);
+        Assert.Equal(2, marked);
+        Assert.Empty(Said(page));
+        var saved = await database.Context.Set<HydrantRing>().Include(static ring => ring.Hydrants).SingleAsync(Token);
+        Assert.Equal(north.Id, Assert.Single(saved.Hydrants).Id);
     }
 
     // `Pistols[1]` is no control of the form's: the list is, and says it.

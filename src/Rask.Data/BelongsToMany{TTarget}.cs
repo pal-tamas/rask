@@ -4,15 +4,59 @@ using System.Diagnostics.CodeAnalysis;
 namespace Rask.Data;
 
 /// <summary>
-///     References to any number of rows of another aggregate, each once: a category's vehicles. The aggregate keeps their ids, in a
-///     table of its own that needs no class, and nothing of the others is loaded or saved with it.
+///     References to any number of rows of another aggregate, each once: a round's lamps. The aggregate keeps their ids and nothing of
+///     the lamps is loaded, saved or deleted with it.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Declare it <c>{ get; } = [];</c>. An entry takes it as a list of ids, and a form offers them as it offers one reference.
-///         Say <see cref="BelongsToOneOrMany{TTarget}" /> where the list may not be empty.
+///         Declare it <c>{ get; } = [];</c>. The ids are kept in a table of the two, <c>lamp_round_lamps</c>, which needs no class. An
+///         entry takes them as a list of ids under the property's name, and a form offers them as any list of choices. Say
+///         <see cref="BelongsToOneOrMany{TTarget}" /> where the list may not be empty.
 ///     </para>
+///     <para><b>Reading</b></para>
+///     <para>
+///         Both ends read as rows: a round's <c>Lamps</c>, and a lamp's <c>LampRounds</c>. A query asks through either, and
+///         <c>Include</c> loads them. An id of a lamp that is not there, or is another tenant's, is refused under the list.
+///     </para>
+///     <para><b>The delete of a lamp</b></para>
+///     <para>
+///         Refused while a round refers to it, saying who does. <c>b.Reference(r => r.Lamps).ClearsOnDelete()</c> lets the reference go
+///         instead, in a save of each round.
+///     </para>
+///     <para><b>When it is no BelongsToMany</b></para>
+///     <para>A link that says more than who it links — a quantity, a date — is a part of the aggregate: a <see cref="HasMany{TChild}" />.</para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial class Lamp : Aggregate<LampId>
+/// {
+///     public string Name { get; private set; } = "";
+///
+///     public static Task<Lamp> Create(CreateRequest r) => Create<Lamp>(r);
+/// }
+///
+/// public sealed partial class LampRound : Aggregate<LampRoundId>
+/// {
+///     public BelongsToMany<Lamp> Lamps { get; } = [];
+///
+///     public static Task<LampRound> Create(CreateRequest r) => Create<LampRound>(r);
+///
+///     public void Update(UpdateRequest r) => base.Update(r);
+///
+///     public void Skip(LampId lamp) => Lamps.Remove(lamp);
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var red = await Lamp.Create(new() { Name = "Red" });
+/// var round = await LampRound.Create(new() { Lamps = [red.Id] });
+///
+/// var visiting = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id));
+/// var unvisited = await Lamp.Where(l => !l.LampRounds.Any());
+///     ]]></code>
+/// </example>
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
 public class BelongsToMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>

@@ -819,7 +819,6 @@ Rask.Data.ReferenceTo<TTarget>.Key.get -> object?
 Rask.Data.ReferenceTo<TTarget>.Target.get -> Rask.Data.BelongsTo<TTarget!>
 Rask.Data.ReferencesBuilder<TEntity, TTarget>
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.ClearsOnDelete() -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
-Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId(string! column, bool asText = false) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.OnDelete(string! message) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.ToTable(string! name, string! ownerColumn, string! targetColumn) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.Unique(string! message, string? indexName = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
@@ -834,3 +833,4 @@ Rask.Data.ReadLinkMapping.Collection.get -> string!
 Rask.Data.ReadLinkMapping.Inverse.get -> string?
 Rask.Data.ReadLinkMapping.ReadLinkMapping(string! collection, System.Type! targetReadType, string? inverse) -> void
 Rask.Data.ReadLinkMapping.TargetReadType.get -> System.Type!
+Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId(string! column, string? textType = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!

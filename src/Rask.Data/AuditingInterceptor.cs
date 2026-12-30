@@ -148,7 +148,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
 
         var written = context.ChangeTracker.Entries<IEntity>().FirstOrDefault(static entry =>
             entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
-            ConventionRegistry.IsPerTenant(entry.Metadata.ClrType));
+            TenantParents.IsPartitioned(entry.Metadata));
 
         if (written is not null)
         {
@@ -226,7 +226,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
 
     // The REGISTRY decides, as it does for the stamp: a table that is not partitioned may keep a TenantId of its own.
     private static bool IsPartitioned(EntityEntry entry) =>
-        ConventionRegistry.IsPerTenant(entry.Metadata.ClrType) &&
+        TenantParents.IsPartitioned(entry.Metadata) &&
         entry.Metadata.FindProperty(Columns.TenantId) is not null;
 
     private static bool HasTenant(EntityEntry entry) =>
@@ -261,7 +261,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         // The REGISTRY decides, not whether the column happens to be mapped. A table that is not partitioned
         // may declare a TenantId of its own — a queue's rows record the tenant they were enqueued for — and
         // keying off the column would then demand a tenant for a table that never asked to be partitioned.
-        if (!ConventionRegistry.IsPerTenant(entry.Metadata.ClrType) ||
+        if (!TenantParents.IsPartitioned(entry.Metadata) ||
             entry.Metadata.FindProperty(Columns.TenantId) is null)
         {
             return;
@@ -362,7 +362,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // was assigned in code, being saved into a different tenant than it was read from.
     private static void RefuseTenantChange(EntityEntry entry)
     {
-        if (!ConventionRegistry.IsPerTenant(entry.Metadata.ClrType) ||
+        if (!TenantParents.IsPartitioned(entry.Metadata) ||
             entry.Metadata.FindProperty(Columns.TenantId) is null)
         {
             return;

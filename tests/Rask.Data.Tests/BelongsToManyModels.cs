@@ -54,7 +54,7 @@ public sealed partial class QuayMast : Aggregate<QuayMastId>
     public static void Configure(EntityTypeBuilder<QuayMast> b) =>
         b.Reference(m => m.Lamps)
             .ToTable("MastLamp", "mastId", "lampId")
-            .KeepsRowId("id", asText: true)
+            .KeepsRowId("id", "nvarchar(1000)")
             .Unique(LampTaken, "MastLamp_lampId_key");
 }
 
@@ -110,5 +110,35 @@ public sealed partial class LampPost : Aggregate<LampPostId>
     {
         b.Reference(p => p.Burning).ClearsOnDelete();
         b.Reference(p => p.Spares).ClearsOnDelete();
+    }
+}
+
+/// <summary>A pier whose jetties — parts of it — each show one lamp at least and are one at least themselves.</summary>
+public sealed partial class JettyPier : Aggregate<JettyPierId>
+{
+    public HasOneOrMany<Jetty> Jetties { get; } = [];
+
+    public static Task<JettyPier> Create(IReadOnlyList<IReadOnlyList<QuayLampId>> jetties) => Create<JettyPier>(() =>
+    {
+        var pier = new JettyPier();
+        pier.Jetties.Add(jetties.Select(Jetty.Of));
+        return pier;
+    });
+
+    public void Darken(JettyId jetty) => Jetties.Single(j => j.Id == jetty).Lamps.Clear();
+
+    public void Light(JettyId jetty, IReadOnlyList<QuayLampId> lamps) => Jetties.Single(j => j.Id == jetty).Lamps.Set(lamps);
+}
+
+/// <summary>A jetty of a pier.</summary>
+public sealed partial class Jetty : Entity<JettyId>
+{
+    public BelongsToOneOrMany<QuayLamp> Lamps { get; } = [];
+
+    internal static Jetty Of(IReadOnlyList<QuayLampId> lamps)
+    {
+        var jetty = new Jetty();
+        jetty.Lamps.Set(lamps);
+        return jetty;
     }
 }

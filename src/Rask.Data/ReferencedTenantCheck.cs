@@ -238,12 +238,12 @@ internal static class ReferencedTenantCheck
                     IsTenantOwned(key.PrincipalEntityType.ClrType) &&
                     !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)))]);
 
-    // Whether what the row refers to is asked for its tenant: a row of an aggregate the tenant partitions, the app's user of a
-    // tenant, or a link of either (BelongsToMany), whose class says nothing of whose it is.
+    // A row of an aggregate the tenant partitions, or the app's user of a tenant — or a reference of that user's (BelongsToMany),
+    // whose class says nothing of whose it is.
     private static bool IsATenants(IEntityType type) =>
-        type.ClrType.IsAssignableTo(typeof(ISharedRow)) && type.FindProperty(BelongsToLinks.Owner) is { } owner
-            ? owner.GetContainingForeignKeys().Any(static key => IsTenantOwned(key.PrincipalEntityType.ClrType))
-            : ConventionRegistry.IsPerTenant(type.ClrType) || AccountTenancy.Is(type.ClrType);
+        TenantParents.IsPartitioned(type) || AccountTenancy.Is(type.ClrType) ||
+        (typeof(ISharedRow).IsAssignableFrom(type.ClrType) && type.GetForeignKeys().Any(static key =>
+            key.PrincipalToDependent is not null && AccountTenancy.Is(key.PrincipalEntityType.ClrType)));
 
     // Whether a row of `entity` is one tenant's: a table the tenant partitions, a child of one, or the app's user of a tenant.
     private static bool IsTenantOwned(Type entity) => TenantParents.IsPartitioned(entity) || AccountTenancy.Is(entity);

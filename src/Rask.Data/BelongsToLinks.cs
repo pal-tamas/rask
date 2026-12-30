@@ -3,12 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Rask.Generators.Shared;
 
 namespace Rask.Data;
 
 /// <summary>
-///     How each <see cref="BelongsToMany{TTarget}" /> is mapped: a table of the two ids — <c>TankPistols(TankId, PistolId)</c>,
-///     keyed by both — whose rows are the owner's, loaded, saved and deleted with it, and whose reference to the other side is a
+///     How each <see cref="BelongsToMany{TTarget}" /> is mapped: a table of the two ids — <c>tank_pistols(tank_id, pistol_id)</c>,
+///     keyed by both, named as a class <c>TankPistol</c> of them would be — whose rows are the owner's, loaded, saved and deleted with it, and whose reference to the other side is a
 ///     <see cref="BelongsTo{TTarget}" />'s: no navigation, no cascade, an index of its own.
 /// </summary>
 internal static class BelongsToLinks
@@ -18,6 +19,9 @@ internal static class BelongsToLinks
 
     /// <summary>The id referred to.</summary>
     public const string Target = "TargetId";
+
+    /// <summary>The id of its own a row of an app's table keeps.</summary>
+    public const string RowId = "RowId";
 
     private static readonly ConcurrentDictionary<(Type Entity, string Property), Declaration> Declared = new();
 
@@ -90,13 +94,12 @@ internal static class BelongsToLinks
 
         var row = model.SharedTypeEntity<ReferenceTo<TTarget>>(name);
         row.Ignore(static r => r.Key).Ignore(static r => r.Target);
-        row.IndexerProperty(owner.Metadata.FindPrimaryKey()!.Properties.Single().ClrType, Owner).HasColumnName(typeof(TEntity).Name + "Id");
+        DeclaredColumn.As(row.IndexerProperty(owner.Metadata.FindPrimaryKey()!.Properties.Single().ClrType, Owner), typeof(TEntity).Name + "Id");
 
         // An aggregate that refers to others of its own kind names them as the property does.
-        row.IndexerProperty<TKey>(Target).HasColumnName((typeof(TEntity) == typeof(TTarget) ? property : typeof(TTarget).Name) + "Id");
+        DeclaredColumn.As(row.IndexerProperty<TKey>(Target), (typeof(TEntity) == typeof(TTarget) ? FormListName.Singular(property) : typeof(TTarget).Name) + "Id");
         row.HasKey(Owner, Target);
-        row.ToTable(name);
-        owner.HasMany(name, property).WithOne().HasForeignKey(Owner).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        owner.HasMany(name, property).WithOne().HasForeignKey(Owner).IsRequired();
         if (model.Model.FindEntityType(typeof(TTarget)) is not null)
         {
             var reference = row.HasOne(typeof(TTarget)).WithMany().HasForeignKey(Target).IsRequired();
@@ -139,6 +142,12 @@ internal static class BelongsToLinks
                     }
                 });
     }
+
+    /// <summary>The class a table of links is named after, as if it had one: <c>TankPistol</c> for the <c>Pistols</c> of a <c>Tank</c>.</summary>
+    internal static string ClassOf(IReadOnlyEntityType row) =>
+        row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault() is { } list
+            ? list.DeclaringEntityType.ClrType.Name + FormListName.Singular(list.Name)
+            : row.ShortName();
 
     // The builder of the model an entity's builder is part of, for the table of another entity type.
 #pragma warning disable EF1001 // no public way from an entity's builder to its model's

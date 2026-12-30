@@ -94,6 +94,7 @@ public static class ModelBuilderExtensions
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);
         BelongsToLinks.Apply(modelBuilder, entityTypes);
+        ApplyTenancy(modelBuilder, [.. modelBuilder.Model.GetEntityTypes().Where(static t => typeof(ISharedRow).IsAssignableFrom(t.ClrType))], context);
 
         return modelBuilder;
     }
@@ -282,7 +283,7 @@ public static class ModelBuilderExtensions
                 continue;
             }
 
-            if (!TenantParents.IsPartitioned(entityType.ClrType))
+            if (!TenantParents.IsPartitioned(entityType))
             {
                 continue;
             }
@@ -369,7 +370,7 @@ public static class ModelBuilderExtensions
         ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
     {
         var clrType = entityType.ClrType;
-        var builder = modelBuilder.Entity(clrType);
+        var builder = ISharedRow.BuilderOf(modelBuilder, entityType);
 
         if (!typeof(IAggregate).IsAssignableFrom(clrType))
         {

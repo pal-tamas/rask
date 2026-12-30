@@ -1,0 +1,135 @@
+using Microsoft.EntityFrameworkCore;
+using Rask.Providers.E2E.Tests.LinkRows;
+using Rask.Providers.E2E.Tests.Links;
+
+namespace Rask.Providers.E2E.Tests;
+
+/// <summary>
+///     References to many rows on every provider, in tables an app made for a class of its own: rows with an id kept as text and one
+///     owner a target, and rows keyed by the two ids.
+/// </summary>
+public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext>(leg)
+{
+    private static readonly Guid Here = new("7b2e1d4f-3c8a-4f0b-9d2c-0000000000a1");
+    private static readonly Guid There = new("7b2e1d4f-3c8a-4f0b-9d2c-0000000000b2");
+
+    private protected override LinkContext Open() => Leg.Open<LinkContext>(static o => new LinkContext(o));
+
+    [Fact]
+    public async Task Rows_the_app_wrote_are_read_changed_and_removed_whatever_their_ids_look_like()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        var kept = await OnTheSurface(async () =>
+        {
+            var (red, green, blue) = (await Lamp.Create("red"), await Lamp.Create("green"), await Lamp.Create("blue"));
+            var mast = await Mast.Create(new() { Lamps = [red.Id, green.Id] }, Ct);
+            await Renamed(red.Id, "2F9A41C0-0B1E-4D5C-9E57-AB01CD23EF45");
+            await Renamed(green.Id, "ckx-of-another-system");
+
+            await Mast.Update(mast.Id, new() { Lamps = [green.Id, blue.Id] }, Ct);
+            return await Mast.UpdateRequest.Of(mast.Id, Ct);
+        });
+
+        var rows = await Rows();
+        Assert.Equal(2, kept.Lamps.Count);
+        Assert.Equal(2, rows.Count);
+        Assert.Contains("ckx-of-another-system", rows);
+    }
+
+    [Fact]
+    public async Task A_second_owner_an_empty_list_and_another_tenants_id_are_refused_under_the_list()
+    {
+        RequireServer();
+        await OnTheSurface(async () =>
+        {
+            Lamp theirs;
+            using (TenantInFlight.Use(There))
+            {
+                theirs = await Lamp.Create("theirs");
+            }
+
+            using var tenant = TenantInFlight.Use(Here);
+            var red = await Lamp.Create("red");
+            var mast = await Mast.Create(new() { Lamps = [red.Id] }, Ct);
+
+            var taken = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Mast.Create(new() { Lamps = [red.Id] }, Ct));
+            var foreign = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => NightRound.Create(new() { Lamps = [theirs.Id] }, Ct));
+            var empty = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Mast.Darken(mast.Id, Ct));
+
+            Assert.Equal([MastLampRow.Taken], taken.Errors["Lamps"]);
+            Assert.Equal("Lamps", Assert.Single(foreign.Errors.Keys));
+            Assert.Equal([Rules.Required], empty.Errors["Lamps"]);
+            return 0;
+        });
+    }
+
+    [Fact]
+    public async Task A_delete_clears_one_list_and_is_refused_by_the_other()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        await OnTheSurface(async () =>
+        {
+            var (red, green) = (await Lamp.Create("red"), await Lamp.Create("green"));
+            await NightRound.Create(new() { Lamps = [red.Id, green.Id] }, Ct);
+            await Mast.Create(new() { Lamps = [green.Id] }, Ct);
+
+            await Lamp.Delete(red.Id, Ct);
+            await Assert.ThrowsAnyAsync<Conflict>(() => Lamp.Delete(green.Id, Ct));
+            return 0;
+        });
+
+        await using var db = Open();
+        var round = await db.Set<NightRound>().Include(r => r.Lamps).SingleAsync(Ct);
+        Assert.Single(round.Lamps);
+        Assert.Equal(1, await db.Set<Lamp>().CountAsync(Ct));
+    }
+
+    [Fact]
+    public async Task What_is_referred_to_is_asked_through_from_both_ends_in_the_apps_own_tables()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        using var write = Db.Use(Open);
+        using var read = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(static o => new RaskReadDbContext(o)));
+
+        var (red, green) = (await Lamp.Create("red"), await Lamp.Create("green"));
+        var mast = await Mast.Create(new() { Lamps = [red.Id] }, Ct);
+
+        var of = await Mast.Where(m => m.Lamps.Any(l => l.Name == "red")).Select(m => m.Id);
+        var free = await Lamp.Where(l => !l.Masts.Any()).Select(l => l.Id);
+        var loaded = await Mast.Include(m => m.Lamps).Single(Ct);
+
+        Assert.Equal((mast.Id, green.Id, "red"), (Assert.Single(of), Assert.Single(free), Assert.Single(loaded.Lamps).Name));
+    }
+
+    // The row's id as another writer of the table wrote it.
+    private async Task Renamed(Guid lamp, string id)
+    {
+        await using var db = Open();
+        var (table, lampId) = db.Database.IsSqlServer() ? ("[MastLamp]", "[lampId]") : (db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"", "\"lampId\"");
+        object key = db.Database.IsSqlite() ? lamp.ToString() : lamp;
+#pragma warning disable EF1002, EF1003 // the table's names, written by the test
+        await db.Database.ExecuteSqlRawAsync("UPDATE " + table + " SET id = {0} WHERE " + lampId + " = {1}", [id, key], Ct);
+#pragma warning restore EF1002, EF1003
+    }
+
+    private async Task<List<string>> Rows()
+    {
+        await using var db = Open();
+        var table = db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"";
+#pragma warning disable EF1002, EF1003 // as above
+        return await db.Database.SqlQueryRaw<string>("SELECT id AS \"Value\" FROM " + table).ToListAsync(Ct);
+#pragma warning restore EF1002, EF1003
+    }
+}
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteLinkParityTests() : LinkParityTests(ProviderLeg.Sqlite("links"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerLinkParityTests() : LinkParityTests(ProviderLeg.SqlServer("rask_e2e_links"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresLinkParityTests() : LinkParityTests(ProviderLeg.Postgres(LinkContext.Schema));
