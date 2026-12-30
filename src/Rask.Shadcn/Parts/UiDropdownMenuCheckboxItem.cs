@@ -30,7 +30,7 @@ public sealed partial class UiDropdownMenuCheckboxItem : UiMenuChoice
     {
         if (Disabled != true && !OnClick.HasValue)
         {
-            OnClick = new Callback<MouseEvent>(_ => Turn());
+            OnClick = new Callback<PointerEvent>(_ => Turn());
         }
 
         return this;

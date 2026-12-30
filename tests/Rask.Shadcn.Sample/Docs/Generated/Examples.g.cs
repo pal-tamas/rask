@@ -321,7 +321,7 @@ public sealed partial class AspectRatioDemoExample : Component
 {
     protected override Component? Render() =>
         Ui.AspectRatio.Ratio(16 / 9.0).Class("w-full max-w-sm rounded-lg bg-muted")[
-            Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+            Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
         ];
 }
 
@@ -329,7 +329,7 @@ public sealed partial class AspectRatioPortraitExample : Component
 {
     protected override Component? Render() =>
         Ui.AspectRatio.Ratio(9 / 16.0).Class("w-full max-w-[10rem] rounded-lg bg-muted")[
-            Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+            Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
         ];
 }
 
@@ -337,7 +337,7 @@ public sealed partial class AspectRatioSquareExample : Component
 {
     protected override Component? Render() =>
         Ui.AspectRatio.Ratio(1 / 1.0).Class("w-full max-w-[12rem] rounded-lg bg-muted")[
-            Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+            Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
         ];
 }
 
@@ -345,7 +345,7 @@ public sealed partial class AvatarBadgeExample : Component
 {
     protected override Component? Render() =>
         Ui.Avatar[
-            Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
             Ui.AvatarFallback["CN"],
             Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
         ];
@@ -355,7 +355,7 @@ public sealed partial class AvatarBadgeIconExample : Component
 {
     protected override Component? Render() =>
         Ui.Avatar.Class("grayscale")[
-            Ui.AvatarImage.Src("https://github.com/pranathip.png").Alt("@pranathip"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@pranathip"),
             Ui.AvatarFallback["PP"],
             Ui.AvatarBadge[Lucide.Plus]
         ];
@@ -365,7 +365,7 @@ public sealed partial class AvatarBasicExample : Component
 {
     protected override Component? Render() =>
         Ui.Avatar[
-            Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn").Class("grayscale"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn").Class("grayscale"),
             Ui.AvatarFallback["CN"]
         ];
 }
@@ -375,25 +375,25 @@ public sealed partial class AvatarDemoExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-row flex-wrap items-center gap-6 md:gap-12")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn").Class("grayscale"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn").Class("grayscale"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                 Ui.AvatarFallback["ER"],
                 Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
             ],
             Ui.AvatarGroup.Class("grayscale")[
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                     Ui.AvatarFallback["CN"]
                 ],
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                     Ui.AvatarFallback["LR"]
                 ],
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                     Ui.AvatarFallback["ER"]
                 ],
                 Ui.AvatarGroupCount["+3"]
@@ -408,7 +408,7 @@ public sealed partial class AvatarDropdownExample : Component
             Ui.DropdownMenuTrigger[
                 Ui.Button.Ghost.Icon.Class("rounded-full")[
                     Ui.Avatar[
-                        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("shadcn"),
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("shadcn"),
                         Ui.AvatarFallback["CN"]
                     ]
                 ]
@@ -432,15 +432,15 @@ public sealed partial class AvatarGroupExample : Component
     protected override Component? Render() =>
         Ui.AvatarGroup.Class("grayscale")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                 Ui.AvatarFallback["LR"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                 Ui.AvatarFallback["ER"]
             ]
         ];
@@ -451,15 +451,15 @@ public sealed partial class AvatarGroupCountExample : Component
     protected override Component? Render() =>
         Ui.AvatarGroup.Class("grayscale")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                 Ui.AvatarFallback["LR"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                 Ui.AvatarFallback["ER"]
             ],
             Ui.AvatarGroupCount["+3"]
@@ -471,15 +471,15 @@ public sealed partial class AvatarGroupCountIconExample : Component
     protected override Component? Render() =>
         Ui.AvatarGroup.Class("grayscale")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                 Ui.AvatarFallback["LR"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                 Ui.AvatarFallback["ER"]
             ],
             Ui.AvatarGroupCount[Lucide.Plus]
@@ -491,15 +491,15 @@ public sealed partial class AvatarSizeExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-wrap items-center gap-2 grayscale")[
             Ui.Avatar.Sm[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ],
             Ui.Avatar.Lg[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                 Ui.AvatarFallback["CN"]
             ]
         ];
@@ -738,6 +738,54 @@ public sealed partial class ButtonGhostExample : Component
 {
     protected override Component? Render() =>
         Ui.Button.Ghost["Ghost"];
+}
+
+public sealed partial class ButtonGroupDemoExample : Component
+{
+    private string _label = "personal";
+
+    protected override Component? Render() =>
+        Ui.ButtonGroup[
+            Ui.ButtonGroup.Class("hidden sm:flex")[
+                Ui.Button.Outline.Icon.Aria("label", "Go Back")[Lucide.ArrowLeft]
+            ],
+            Ui.ButtonGroup[
+                Ui.Button.Outline["Archive"],
+                Ui.Button.Outline["Report"]
+            ],
+            Ui.ButtonGroup[
+                Ui.Button.Outline["Snooze"],
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[Ui.Button.Outline.Icon.Aria("label", "More Options")[Lucide.Ellipsis]],
+                    Ui.DropdownMenuContent.Align(Ui.Align.End).Class("w-40")[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.MailCheck, "Mark as Read"],
+                            Ui.DropdownMenuItem[Lucide.Archive, "Archive"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Clock, "Snooze"],
+                            Ui.DropdownMenuItem[Lucide.CalendarPlus, "Add to Calendar"],
+                            Ui.DropdownMenuItem[Lucide.ListFilter, "Add to List"],
+                            Ui.DropdownMenuSub[
+                                Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
+                                Ui.DropdownMenuSubContent[
+                                    Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                        Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
+                                        Ui.DropdownMenuRadioItem.Value("work")["Work"],
+                                        Ui.DropdownMenuRadioItem.Value("other")["Other"]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem.Destructive[Lucide.Trash2, "Trash"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
 }
 
 public sealed partial class ButtonGroupDropdownExample : Component
@@ -985,7 +1033,7 @@ public sealed partial class CardImageExample : Component
     protected override Component? Render() =>
         Ui.Card.Class("relative mx-auto w-full max-w-sm pt-0")[
             Div.Class("absolute inset-0 z-30 aspect-video bg-black/35"),
-            Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Event cover").Class("relative z-20 aspect-video w-full object-cover brightness-60 grayscale dark:brightness-40"),
+            Img.Src("/img/person.svg").Alt("Event cover").Class("relative z-20 aspect-video w-full object-cover brightness-60 grayscale dark:brightness-40"),
             Ui.CardHeader[
                 Ui.CardAction[
                     Ui.Badge.Secondary["Featured"]
@@ -995,6 +1043,37 @@ public sealed partial class CardImageExample : Component
             ],
             Ui.CardFooter[
                 Ui.Button.Class("w-full")["View Event"]
+            ]
+        ];
+}
+
+public sealed partial class CardSmallExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Card.Sm.Class("mx-auto w-full max-w-xs")[
+            Ui.CardHeader[
+                Ui.CardTitle["Scheduled reports"],
+                Ui.CardDescription["Weekly snapshots. No more manual exports."]
+            ],
+            Ui.CardContent[
+                Ul.Class("grid gap-2 py-2 text-sm")[
+                    Li.Class("flex gap-2")[
+                        Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                        Span["Choose a schedule (daily, or weekly)."]
+                    ],
+                    Li.Class("flex gap-2")[
+                        Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                        Span["Send to channels or specific teammates."]
+                    ],
+                    Li.Class("flex gap-2")[
+                        Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                        Span["Include charts, tables, and key metrics."]
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2")[
+                Ui.Button.Sm.Class("w-full")["Set up scheduled reports"],
+                Ui.Button.Outline.Sm.Class("w-full")["See what's new"]
             ]
         ];
 }
@@ -1125,6 +1204,76 @@ public sealed partial class CollapsibleBasicExample : Component
         ];
 }
 
+public sealed partial class CollapsibleDemoExample : Component
+{
+    private bool _isOpen = false;
+
+    protected override Component? Render() =>
+        Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
+            Div.Class("flex items-center justify-between gap-4 px-4")[
+                H4.Class("text-sm font-semibold")["Order #4189"],
+                Ui.CollapsibleTrigger[
+                    Ui.Button.Ghost.Icon.Class("size-8")[
+                        Lucide.ChevronsUpDown,
+                        Span.Class("sr-only")["Toggle details"]
+                    ]
+                ]
+            ],
+            Div.Class("flex items-center justify-between rounded-md border px-4 py-2 text-sm")[
+                Span.Class("text-muted-foreground")["Status"],
+                Span.Class("font-medium")["Shipped"]
+            ],
+            Ui.CollapsibleContent.Class("flex flex-col gap-2")[
+                Div.Class("rounded-md border px-4 py-2 text-sm")[
+                    P.Class("font-medium")["Shipping address"],
+                    P.Class("text-muted-foreground")["100 Market St, San Francisco"]
+                ],
+                Div.Class("rounded-md border px-4 py-2 text-sm")[
+                    P.Class("font-medium")["Items"],
+                    P.Class("text-muted-foreground")["2x Studio Headphones"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class CollapsibleSettingsExample : Component
+{
+    private bool _isOpen = false;
+
+    protected override Component? Render() =>
+        Ui.Card.Class("mx-auto w-full max-w-xs").Sm[
+            Ui.CardHeader[
+                Ui.CardTitle["Radius"],
+                Ui.CardDescription["Set the corner radius of the element."]
+            ],
+            Ui.CardContent[
+                Ui.Collapsible.Bind(() => _isOpen).Class("flex items-start gap-2")[
+                    Ui.FieldGroup.Class("grid w-full grid-cols-2 gap-2")[
+                        Ui.Field[
+                            Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
+                            Ui.Input.Value(0).Id("radius").Placeholder("0")
+                        ],
+                        Ui.Field[
+                            Ui.FieldLabel.For("radius-y").Class("sr-only")["Radius Y"],
+                            Ui.Input.Value(0).Id("radius").Placeholder("0")
+                        ],
+                        Ui.CollapsibleContent.Class("col-span-full grid grid-cols-subgrid gap-2")[
+                            Ui.Field[
+                                Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
+                                Ui.Input.Value(0).Id("radius").Placeholder("0")
+                            ],
+                            Ui.Field[
+                                Ui.FieldLabel.For("radius-y").Class("sr-only")["Radius Y"],
+                                Ui.Input.Value(0).Id("radius").Placeholder("0")
+                            ]
+                        ]
+                    ],
+                    Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[_isOpen ? Lucide.Minimize : Lucide.Maximize]]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class DialogCloseButtonExample : Component
 {
     protected override Component? Render() =>
@@ -1210,7 +1359,7 @@ public sealed partial class DropdownMenuAvatarExample : Component
             Ui.DropdownMenuTrigger[
                 Ui.Button.Ghost.Icon.Class("rounded-full")[
                     Ui.Avatar[
-                        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("shadcn"),
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("shadcn"),
                         Ui.AvatarFallback["LR"]
                     ]
                 ]
@@ -1247,6 +1396,172 @@ public sealed partial class DropdownMenuBasicExample : Component
         ];
 }
 
+public sealed partial class DropdownMenuCheckboxesExample : Component
+{
+    private bool _showStatusBar = true;
+    private bool _showActivityBar = false;
+    private bool _showPanel = false;
+
+    protected override Component? Render() =>
+        Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Outline["Open"]],
+            Ui.DropdownMenuContent.Class("w-40")[
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["Appearance"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _showStatusBar)["Status Bar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _showActivityBar).Disabled()["Activity Bar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _showPanel)["Panel"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DropdownMenuCheckboxesIconsExample : Component
+{
+    private bool _notificationsEmail = true;
+    private bool _notificationsSms = false;
+    private bool _notificationsPush = true;
+
+    protected override Component? Render() =>
+        Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Outline["Notifications"]],
+            Ui.DropdownMenuContent.Class("w-48")[
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["Notification Preferences"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email notifications"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.MessageSquare, "SMS notifications"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push notifications"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DropdownMenuComplexExample : Component
+{
+    private bool _notificationsEmail = true;
+    private bool _notificationsSms = false;
+    private bool _notificationsPush = true;
+    private string _theme = "light";
+
+    protected override Component? Render() =>
+        Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Outline["Complex Menu"]],
+            Ui.DropdownMenuContent.Class("w-44")[
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["File"],
+                    Ui.DropdownMenuItem[
+                        Lucide.File,
+                        "New File",
+                        Ui.DropdownMenuShortcut["⌘N"]
+                    ],
+                    Ui.DropdownMenuItem[
+                        Lucide.Folder,
+                        "New Folder",
+                        Ui.DropdownMenuShortcut["⇧⌘N"]
+                    ],
+                    Ui.DropdownMenuSub[
+                        Ui.DropdownMenuSubTrigger[Lucide.FolderOpen, "Open Recent"],
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuLabel["Recent Projects"],
+                                Ui.DropdownMenuItem[Lucide.FileCode, "Project Alpha"],
+                                Ui.DropdownMenuItem[Lucide.FileCode, "Project Beta"],
+                                Ui.DropdownMenuSub[
+                                    Ui.DropdownMenuSubTrigger[Lucide.Ellipsis, "More Projects"],
+                                    Ui.DropdownMenuSubContent[
+                                        Ui.DropdownMenuItem[Lucide.FileCode, "Project Gamma"],
+                                        Ui.DropdownMenuItem[Lucide.FileCode, "Project Delta"]
+                                    ]
+                                ]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuItem[Lucide.FolderSearch, "Browse..."]
+                            ]
+                        ]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuItem[
+                        Lucide.Save,
+                        "Save",
+                        Ui.DropdownMenuShortcut["⌘S"]
+                    ],
+                    Ui.DropdownMenuItem[
+                        Lucide.Download,
+                        "Export",
+                        Ui.DropdownMenuShortcut["⇧⌘E"]
+                    ]
+                ],
+                Ui.DropdownMenuSeparator,
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["View"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Eye, "Show Sidebar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.Layout, "Show Status Bar"],
+                    Ui.DropdownMenuSub[
+                        Ui.DropdownMenuSubTrigger[Lucide.Palette, "Theme"],
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuLabel["Appearance"],
+                                Ui.DropdownMenuRadioGroup.Bind(() => _theme)[
+                                    Ui.DropdownMenuRadioItem.Value("light")[Lucide.Sun, "Light"],
+                                    Ui.DropdownMenuRadioItem.Value("dark")[Lucide.Moon, "Dark"],
+                                    Ui.DropdownMenuRadioItem.Value("system")[Lucide.Monitor, "System"]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.DropdownMenuSeparator,
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["Account"],
+                    Ui.DropdownMenuItem[
+                        Lucide.User,
+                        "Profile",
+                        Ui.DropdownMenuShortcut["⇧⌘P"]
+                    ],
+                    Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                    Ui.DropdownMenuSub[
+                        Ui.DropdownMenuSubTrigger[Lucide.Settings, "Settings"],
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuLabel["Preferences"],
+                                Ui.DropdownMenuItem[Lucide.Keyboard, "Keyboard Shortcuts"],
+                                Ui.DropdownMenuItem[Lucide.Languages, "Language"],
+                                Ui.DropdownMenuSub[
+                                    Ui.DropdownMenuSubTrigger[Lucide.Bell, "Notifications"],
+                                    Ui.DropdownMenuSubContent[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel["Notification Types"],
+                                            Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push Notifications"],
+                                            Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email Notifications"]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuItem[Lucide.Shield, "Privacy & Security"]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.DropdownMenuSeparator,
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuItem[Lucide.HelpCircle, "Help & Support"],
+                    Ui.DropdownMenuItem[Lucide.FileText, "Documentation"]
+                ],
+                Ui.DropdownMenuSeparator,
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuItem.Destructive[
+                        Lucide.LogOut,
+                        "Sign Out",
+                        Ui.DropdownMenuShortcut["⇧⌘Q"]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class DropdownMenuDemoExample : Component
 {
     protected override Component? Render() =>
@@ -1273,13 +1588,11 @@ public sealed partial class DropdownMenuDemoExample : Component
                     Ui.DropdownMenuItem["Team"],
                     Ui.DropdownMenuSub[
                         Ui.DropdownMenuSubTrigger["Invite users"],
-                        Ui.DropdownMenuPortal[
-                            Ui.DropdownMenuSubContent[
-                                Ui.DropdownMenuItem["Email"],
-                                Ui.DropdownMenuItem["Message"],
-                                Ui.DropdownMenuSeparator,
-                                Ui.DropdownMenuItem["More..."]
-                            ]
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuItem["Email"],
+                            Ui.DropdownMenuItem["Message"],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem["More..."]
                         ]
                     ],
                     Ui.DropdownMenuItem[
@@ -1337,6 +1650,46 @@ public sealed partial class DropdownMenuIconsExample : Component
         ];
 }
 
+public sealed partial class DropdownMenuRadioGroupExample : Component
+{
+    private string _position = "bottom";
+
+    protected override Component? Render() =>
+        Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Outline["Open"]],
+            Ui.DropdownMenuContent.Class("w-32")[
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["Panel Position"],
+                    Ui.DropdownMenuRadioGroup.Bind(() => _position)[
+                        Ui.DropdownMenuRadioItem.Value("top")["Top"],
+                        Ui.DropdownMenuRadioItem.Value("bottom")["Bottom"],
+                        Ui.DropdownMenuRadioItem.Value("right")["Right"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DropdownMenuRadioIconsExample : Component
+{
+    private string _paymentMethod = "card";
+
+    protected override Component? Render() =>
+        Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Outline["Payment Method"]],
+            Ui.DropdownMenuContent.Class("min-w-56")[
+                Ui.DropdownMenuGroup[
+                    Ui.DropdownMenuLabel["Select Payment Method"],
+                    Ui.DropdownMenuRadioGroup.Bind(() => _paymentMethod)[
+                        Ui.DropdownMenuRadioItem.Value("card")[Lucide.CreditCard, "Credit Card"],
+                        Ui.DropdownMenuRadioItem.Value("paypal")[Lucide.Wallet, "PayPal"],
+                        Ui.DropdownMenuRadioItem.Value("bank")[Lucide.Building2, "Bank Transfer"]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class DropdownMenuShortcutsExample : Component
 {
     protected override Component? Render() =>
@@ -1377,24 +1730,20 @@ public sealed partial class DropdownMenuSubmenuExample : Component
                     Ui.DropdownMenuItem["Team"],
                     Ui.DropdownMenuSub[
                         Ui.DropdownMenuSubTrigger["Invite users"],
-                        Ui.DropdownMenuPortal[
-                            Ui.DropdownMenuSubContent[
-                                Ui.DropdownMenuItem["Email"],
-                                Ui.DropdownMenuItem["Message"],
-                                Ui.DropdownMenuSub[
-                                    Ui.DropdownMenuSubTrigger["More options"],
-                                    Ui.DropdownMenuPortal[
-                                        Ui.DropdownMenuSubContent[
-                                            Ui.DropdownMenuItem["Calendly"],
-                                            Ui.DropdownMenuItem["Slack"],
-                                            Ui.DropdownMenuSeparator,
-                                            Ui.DropdownMenuItem["Webhook"]
-                                        ]
-                                    ]
-                                ],
-                                Ui.DropdownMenuSeparator,
-                                Ui.DropdownMenuItem["Advanced..."]
-                            ]
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuItem["Email"],
+                            Ui.DropdownMenuItem["Message"],
+                            Ui.DropdownMenuSub[
+                                Ui.DropdownMenuSubTrigger["More options"],
+                                Ui.DropdownMenuSubContent[
+                                    Ui.DropdownMenuItem["Calendly"],
+                                    Ui.DropdownMenuItem["Slack"],
+                                    Ui.DropdownMenuSeparator,
+                                    Ui.DropdownMenuItem["Webhook"]
+                                ]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem["Advanced..."]
                         ]
                     ],
                     Ui.DropdownMenuItem[
@@ -1413,7 +1762,7 @@ public sealed partial class EmptyAvatarExample : Component
             Ui.EmptyHeader[
                 Ui.EmptyMedia[
                     Ui.Avatar.Class("size-12")[
-                        Ui.AvatarImage.Src("https://github.com/shadcn.png").Class("grayscale"),
+                        Ui.AvatarImage.Src("/img/person.svg").Class("grayscale"),
                         Ui.AvatarFallback["LR"]
                     ]
                 ],
@@ -1434,15 +1783,15 @@ public sealed partial class EmptyAvatarGroupExample : Component
                 Ui.EmptyMedia[
                     Div.Class("flex -space-x-2 *:data-[slot=avatar]:size-12 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:grayscale")[
                         Ui.Avatar[
-                            Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                             Ui.AvatarFallback["CN"]
                         ],
                         Ui.Avatar[
-                            Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                             Ui.AvatarFallback["LR"]
                         ],
                         Ui.Avatar[
-                            Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                             Ui.AvatarFallback["ER"]
                         ]
                     ]
@@ -1899,6 +2248,43 @@ public sealed partial class InputGroupDemoExample : Component
         ];
 }
 
+public sealed partial class InputGroupDropdownExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("grid w-full max-w-sm gap-4")[
+            Ui.InputGroup[
+                Ui.InputGroupInput.Placeholder("Enter file name"),
+                Ui.InputGroupAddon.InlineEnd[
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
+                        Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuItem["Settings"],
+                                Ui.DropdownMenuItem["Copy path"],
+                                Ui.DropdownMenuItem["Open location"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.InputGroup[
+                Ui.InputGroupInput.Placeholder("Enter search query"),
+                Ui.InputGroupAddon.InlineEnd[
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
+                        Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
+                            Ui.DropdownMenuGroup[
+                                Ui.DropdownMenuItem["Documentation"],
+                                Ui.DropdownMenuItem["Blog Posts"],
+                                Ui.DropdownMenuItem["Changelog"]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class InputGroupIconExample : Component
 {
     protected override Component? Render() =>
@@ -2100,7 +2486,7 @@ public sealed partial class ItemAvatarExample : Component
             Ui.Item.Outline[
                 Ui.ItemMedia[
                     Ui.Avatar.Class("size-10")[
-                        Ui.AvatarImage.Src("https://github.com/evilrabbit.png"),
+                        Ui.AvatarImage.Src("/img/person.svg"),
                         Ui.AvatarFallback["ER"]
                     ]
                 ],
@@ -2116,15 +2502,15 @@ public sealed partial class ItemAvatarExample : Component
                 Ui.ItemMedia[
                     Div.Class("flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:grayscale")[
                         Ui.Avatar.Class("hidden sm:flex")[
-                            Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                             Ui.AvatarFallback["CN"]
                         ],
                         Ui.Avatar.Class("hidden sm:flex")[
-                            Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                             Ui.AvatarFallback["LR"]
                         ],
                         Ui.Avatar[
-                            Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                             Ui.AvatarFallback["ER"]
                         ]
                     ]
@@ -2169,9 +2555,9 @@ public sealed partial class ItemDropdownExample : Component
     {
         var people = new[]
         {
-            new { Username = "shadcn", Avatar = "https://github.com/shadcn.png", Email = "shadcn@vercel.com" },
-            new { Username = "maxleiter", Avatar = "https://github.com/maxleiter.png", Email = "maxleiter@vercel.com" },
-            new { Username = "evilrabbit", Avatar = "https://github.com/evilrabbit.png", Email = "evilrabbit@vercel.com" },
+            new { Username = "shadcn", Avatar = "/img/person.svg", Email = "shadcn@vercel.com" },
+            new { Username = "maxleiter", Avatar = "/img/person.svg", Email = "maxleiter@vercel.com" },
+            new { Username = "evilrabbit", Avatar = "/img/person.svg", Email = "evilrabbit@vercel.com" },
         };
 
         return Ui.DropdownMenu[
@@ -2206,9 +2592,9 @@ public sealed partial class ItemGroupExample : Component
     {
         var people = new[]
         {
-            new { Username = "shadcn", Avatar = "https://github.com/shadcn.png", Email = "shadcn@vercel.com" },
-            new { Username = "maxleiter", Avatar = "https://github.com/maxleiter.png", Email = "maxleiter@vercel.com" },
-            new { Username = "evilrabbit", Avatar = "https://github.com/evilrabbit.png", Email = "evilrabbit@vercel.com" },
+            new { Username = "shadcn", Avatar = "/img/person.svg", Email = "shadcn@vercel.com" },
+            new { Username = "maxleiter", Avatar = "/img/person.svg", Email = "maxleiter@vercel.com" },
+            new { Username = "evilrabbit", Avatar = "/img/person.svg", Email = "evilrabbit@vercel.com" },
         };
 
         return Ui.ItemGroup.Class("max-w-sm")[
@@ -2239,9 +2625,9 @@ public sealed partial class ItemHeaderExample : Component
     {
         var models = new[]
         {
-            new { Name = "v0-1.5-sm", Description = "Everyday tasks and UI generation.", Image = "https://images.unsplash.com/photo-1650804068570-7fb2e3dbf888?q=80&w=640&auto=format&fit=crop", Credit = "Valeria Reverdo on Unsplash" },
-            new { Name = "v0-1.5-lg", Description = "Advanced thinking or reasoning.", Image = "https://images.unsplash.com/photo-1610280777472-54133d004c8c?q=80&w=640&auto=format&fit=crop", Credit = "Michael Oeser on Unsplash" },
-            new { Name = "v0-2.0-mini", Description = "Open Source model for everyone.", Image = "https://images.unsplash.com/photo-1602146057681-08560aee8cde?q=80&w=640&auto=format&fit=crop", Credit = "Cherry Laithang on Unsplash" },
+            new { Name = "v0-1.5-sm", Description = "Everyday tasks and UI generation.", Image = "/img/picture.svg", Credit = "Valeria Reverdo on Unsplash" },
+            new { Name = "v0-1.5-lg", Description = "Advanced thinking or reasoning.", Image = "/img/picture.svg", Credit = "Michael Oeser on Unsplash" },
+            new { Name = "v0-2.0-mini", Description = "Open Source model for everyone.", Image = "/img/picture.svg", Credit = "Cherry Laithang on Unsplash" },
         };
 
         return Div.Class("flex w-full max-w-xl flex-col gap-6")[
@@ -2851,6 +3237,34 @@ public sealed partial class ScrollAreaDemoExample : Component
     }
 }
 
+public sealed partial class ScrollAreaHorizontalDemoExample : Component
+{
+    protected override Component? Render()
+    {
+        var works = new[]
+        {
+            new { Artist = "Ornella Binni", Art = "/img/picture.svg" },
+            new { Artist = "Tom Byrom", Art = "/img/picture.svg" },
+            new { Artist = "Vladimir Malyavko", Art = "/img/picture.svg" },
+        };
+
+        return Ui.ScrollArea.Class("w-96 rounded-md border whitespace-nowrap")[
+            Div.Class("flex w-max space-x-4 p-4")[
+                works.Select(artwork => Figure.Key(artwork.Artist).Class("shrink-0")[
+                    Div.Class("overflow-hidden rounded-md")[
+                        Img.Src(artwork.Art).Alt($"Photo by {artwork.Artist}").Class("aspect-[3/4] h-fit w-fit object-cover").Width(300).Height(400)
+                    ],
+                    Figcaption.Class("pt-2 text-xs text-muted-foreground")[
+                        "Photo by",
+                        " ",
+                        Span.Class("font-semibold text-foreground")[artwork.Artist]
+                    ]
+                ])
+            ]
+        ];
+    }
+}
+
 public sealed partial class SeparatorDemoExample : Component
 {
     protected override Component? Render() =>
@@ -3290,6 +3704,49 @@ public sealed partial class TableDemoExample : Component
             ],
             Ui.TableBody[
                 invoices.Select(invoice => Ui.TableRow.Key(invoice.Invoice)[
+                    Ui.TableCell.Class("font-medium")[invoice.Invoice],
+                    Ui.TableCell[invoice.PaymentStatus],
+                    Ui.TableCell[invoice.PaymentMethod],
+                    Ui.TableCell.Class("text-right")[invoice.TotalAmount]
+                ])
+            ],
+            Ui.TableFooter[
+                Ui.TableRow[
+                    Ui.TableCell.ColSpan(3)["Total"],
+                    Ui.TableCell.Class("text-right")["$2,500.00"]
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class TableFooterExample : Component
+{
+    protected override Component? Render()
+    {
+        var invoices = new[]
+        {
+            new { Invoice = "INV001", PaymentStatus = "Paid", TotalAmount = "$250.00", PaymentMethod = "Credit Card" },
+            new { Invoice = "INV002", PaymentStatus = "Pending", TotalAmount = "$150.00", PaymentMethod = "PayPal" },
+            new { Invoice = "INV003", PaymentStatus = "Unpaid", TotalAmount = "$350.00", PaymentMethod = "Bank Transfer" },
+            new { Invoice = "INV004", PaymentStatus = "Paid", TotalAmount = "$450.00", PaymentMethod = "Credit Card" },
+            new { Invoice = "INV005", PaymentStatus = "Paid", TotalAmount = "$550.00", PaymentMethod = "PayPal" },
+            new { Invoice = "INV006", PaymentStatus = "Pending", TotalAmount = "$200.00", PaymentMethod = "Bank Transfer" },
+            new { Invoice = "INV007", PaymentStatus = "Unpaid", TotalAmount = "$300.00", PaymentMethod = "Credit Card" },
+        };
+
+        return Ui.Table[
+            Ui.TableCaption["A list of your recent invoices."],
+            Ui.TableHeader[
+                Ui.TableRow[
+                    Ui.TableHead.Class("w-[100px]")["Invoice"],
+                    Ui.TableHead["Status"],
+                    Ui.TableHead["Method"],
+                    Ui.TableHead.Class("text-right")["Amount"]
+                ]
+            ],
+            Ui.TableBody[
+                invoices.Take(3).Select(invoice => Ui.TableRow.Key(invoice.Invoice)[
                     Ui.TableCell.Class("font-medium")[invoice.Invoice],
                     Ui.TableCell[invoice.PaymentStatus],
                     Ui.TableCell[invoice.PaymentMethod],

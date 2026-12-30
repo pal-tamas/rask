@@ -94,7 +94,52 @@ Div.Class("flex gap-2")[
 """")[ButtonSpinnerExample],
         H2["Button Group"],
         DocText.Text("To create a button group, use the `ButtonGroup` component. See the [Button Group](/docs/button-group) documentation for more details."),
-        DocMissing.Name("button-group-demo"),
+        DocExample.Name("button-group-demo").Code(""""
+private string _label = "personal";
+
+protected override Component? Render() =>
+    Ui.ButtonGroup[
+        Ui.ButtonGroup.Class("hidden sm:flex")[
+            Ui.Button.Outline.Icon.Aria("label", "Go Back")[Lucide.ArrowLeft]
+        ],
+        Ui.ButtonGroup[
+            Ui.Button.Outline["Archive"],
+            Ui.Button.Outline["Report"]
+        ],
+        Ui.ButtonGroup[
+            Ui.Button.Outline["Snooze"],
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.Button.Outline.Icon.Aria("label", "More Options")[Lucide.Ellipsis]],
+                Ui.DropdownMenuContent.Align(Ui.Align.End).Class("w-40")[
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem[Lucide.MailCheck, "Mark as Read"],
+                        Ui.DropdownMenuItem[Lucide.Archive, "Archive"]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem[Lucide.Clock, "Snooze"],
+                        Ui.DropdownMenuItem[Lucide.CalendarPlus, "Add to Calendar"],
+                        Ui.DropdownMenuItem[Lucide.ListFilter, "Add to List"],
+                        Ui.DropdownMenuSub[
+                            Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
+                            Ui.DropdownMenuSubContent[
+                                Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                    Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
+                                    Ui.DropdownMenuRadioItem.Value("work")["Work"],
+                                    Ui.DropdownMenuRadioItem.Value("other")["Other"]
+                                ]
+                            ]
+                        ]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem.Destructive[Lucide.Trash2, "Trash"]
+                    ]
+                ]
+            ]
+        ]
+    ];
+"""")[ButtonGroupDemoExample],
         H2["As Link"],
         DocText.Text("A button with an `Href` is a link that looks like a button."),
         DocText.Text("Give the button an address with `Href` and it is an `<a>`, a link to assistive tech too."),

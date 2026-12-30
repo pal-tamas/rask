@@ -34,7 +34,19 @@ Tooltip
 """"),
         H2["Side"],
         DocText.Text("Use `Side` to change the position of the tooltip."),
-        DocMissing.Name("tooltip-sides"),
+        DocExample.Name("tooltip-sides").Code(""""
+public sealed partial class TooltipSidesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap gap-2")[
+            new[] { Ui.Side.Left, Ui.Side.Top, Ui.Side.Bottom, Ui.Side.Right }.Select(side =>
+                Ui.Tooltip.Key(side)[
+                    Ui.TooltipTrigger[Ui.Button.Outline.Class("w-fit")[side.ToString()]],
+                    Ui.TooltipContent.Side(side)[P["Add to library"]]
+                ])
+        ];
+}
+"""")[TooltipSidesExample],
         H2["With Keyboard Shortcut"],
         DocExample.Name("tooltip-keyboard").Code(""""
 Ui.Tooltip[

@@ -8,7 +8,52 @@ namespace Parcels.Docs;
 public sealed partial class ButtonGroupPage : Component
 {
     protected override Component? Render() => DocPage.Title("Button Group").Description("A container that groups related buttons together with consistent styling.")[
-        DocMissing.Name("button-group-demo"),
+        DocExample.Name("button-group-demo").Code(""""
+private string _label = "personal";
+
+protected override Component? Render() =>
+    Ui.ButtonGroup[
+        Ui.ButtonGroup.Class("hidden sm:flex")[
+            Ui.Button.Outline.Icon.Aria("label", "Go Back")[Lucide.ArrowLeft]
+        ],
+        Ui.ButtonGroup[
+            Ui.Button.Outline["Archive"],
+            Ui.Button.Outline["Report"]
+        ],
+        Ui.ButtonGroup[
+            Ui.Button.Outline["Snooze"],
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.Button.Outline.Icon.Aria("label", "More Options")[Lucide.Ellipsis]],
+                Ui.DropdownMenuContent.Align(Ui.Align.End).Class("w-40")[
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem[Lucide.MailCheck, "Mark as Read"],
+                        Ui.DropdownMenuItem[Lucide.Archive, "Archive"]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem[Lucide.Clock, "Snooze"],
+                        Ui.DropdownMenuItem[Lucide.CalendarPlus, "Add to Calendar"],
+                        Ui.DropdownMenuItem[Lucide.ListFilter, "Add to List"],
+                        Ui.DropdownMenuSub[
+                            Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
+                            Ui.DropdownMenuSubContent[
+                                Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                    Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
+                                    Ui.DropdownMenuRadioItem.Value("work")["Work"],
+                                    Ui.DropdownMenuRadioItem.Value("other")["Other"]
+                                ]
+                            ]
+                        ]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem.Destructive[Lucide.Trash2, "Trash"]
+                    ]
+                ]
+            ]
+        ]
+    ];
+"""")[ButtonGroupDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 Ui.ButtonGroup[
@@ -120,7 +165,31 @@ Ui.ButtonGroup[
 """")[ButtonGroupInputExample],
         H2["Input Group"],
         DocText.Text("Wrap an `InputGroup` component to create complex input layouts."),
-        DocMissing.Name("button-group-input-group"),
+        DocExample.Name("button-group-input-group").Code(""""
+public sealed partial class ButtonGroupInputGroupExample : Component
+{
+    private bool _voice;
+
+    protected override Component? Render() =>
+        Ui.ButtonGroup.Class("[--radius:9999rem]")[
+            Ui.ButtonGroup[Ui.Button.Outline.Icon.Aria("label", "Attach")[Lucide.Plus]],
+            Ui.ButtonGroup[
+                Ui.InputGroup[
+                    Ui.InputGroupInput.Placeholder(_voice ? "Record and send audio..." : "Send a message...").Disabled(_voice),
+                    Ui.InputGroupAddon.InlineEnd[
+                        Ui.Tooltip[
+                            Ui.TooltipTrigger[
+                                Ui.InputGroupButton.IconXs.OnClick(() => { _voice = !_voice; }).Data(("active", _voice ? "true" : "false")).Aria(("pressed", _voice ? "true" : "false"), ("label", "Voice mode"))
+                                    .Class("data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700 dark:data-[active=true]:bg-orange-800 dark:data-[active=true]:text-orange-100")[Lucide.AudioLines]
+                            ],
+                            Ui.TooltipContent["Voice Mode"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+"""")[ButtonGroupInputGroupExample],
         H2["Dropdown Menu"],
         DocText.Text("Create a split button group with a `DropdownMenu` component."),
         DocExample.Name("button-group-dropdown").Code(""""

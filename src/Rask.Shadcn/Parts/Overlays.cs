@@ -184,8 +184,7 @@ public abstract partial class UiOverlayTrigger : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
+        var button = TriggerButton.Of(Children);
         button = button.Drawn(TriggerSlot, null).Asking(_asks);
         return _style is null ? button : button.Style(_style);
     }
@@ -214,8 +213,7 @@ public abstract partial class UiModalClose : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
+        var button = TriggerButton.Of(Children);
         // Pressed in a form it is the reader's answer: what was typed is let go, and nothing asks about it.
         return button.Drawn(CloseSlot, null).Asking([.. ModalScope.Here?.Closes ?? [], ("data-rask-discard", null)]);
     }

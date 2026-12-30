@@ -70,6 +70,7 @@ string[] nothing =
 [
     "ScrollBar", // the browser's own bar shows on whichever side the content runs over
     "TooltipProvider", // it hands a delay down, and there is none
+    "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
@@ -133,6 +134,9 @@ var wordings = JsonNode.Parse(File.ReadAllText("scripts/shadcn/wordings.json"))!
 
 // What the example being read takes from an icon package.
 HashSet<string> drawnIcons = [];
+
+// What it keeps, as the fields of the component it becomes.
+List<string> fields = [];
 
 // ---- The run ----------------------------------------------------------------------------------------------------------------------
 
@@ -935,7 +939,13 @@ void WriteIcons()
             var body = before.Count == 0
                 ? $"    protected override Component? Render() =>\n        {Indented(markup, 8)};\n"
                 : $"    protected override Component? Render()\n    {{\n        {Indented(string.Join('\n', before), 8)}\n\n        return {Indented(markup, 8)};\n    }}\n";
-            source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n{body}}}\n");
+            var kept = string.Concat(fields.Select(static f => "    " + f + "\n")) + (fields.Count > 0 ? "\n" : "");
+            if (fields.Count > 0)
+            {
+                written[name] = string.Join('\n', fields) + "\n\n" + Regex.Replace(body, "^    ", "", RegexOptions.Multiline).TrimEnd();
+            }
+
+            source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n{kept}{body}}}\n");
         }
         catch (NotSupportedException why)
         {
@@ -959,8 +969,28 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
     drawnIcons = [.. program.Body.OfType<ImportDeclaration>().Where(static i => (string)i.Source.Value! is "lucide-react" or "@tabler/icons-react").SelectMany(static i => i.Specifiers).Select(static i => i.Local.Name)];
     var before = new List<string>();
     var scope = new Dictionary<string, string>(StringComparer.Ordinal);
-    foreach (var declared in program.Body.Concat(function.Body.Body.SkipLast(1)).Where(static n => n is not (ImportDeclaration or ExportDefaultDeclaration or ExportNamedDeclaration or FunctionDeclaration or Directive)))
+    fields.Clear();
+    foreach (var declared in program.Body.Select(static n => n is ExportNamedDeclaration { Declaration: VariableDeclaration data } ? data : n).Concat(function.Body.Body.SkipLast(1)).Where(static n => n is not (ImportDeclaration or ExportDefaultDeclaration or ExportNamedDeclaration or FunctionDeclaration or Directive)))
     {
+        if (declared is VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: [var at] } }] })
+        {
+            // const [open, setOpen] = React.useState(false): a field, which the control binds to.
+            foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
+            {
+                var field = "_" + string.Concat(key.Split('.').Select(static (w, i) => i == 0 ? w : Pascal(w)));
+                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} = {Value(first, scope)};");
+                scope[key] = field;
+            }
+
+            continue;
+        }
+
+        if (declared is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } word }, Init: { } text }] } && Text(text) is not null)
+        {
+            scope[word] = Value(text, scope);
+            continue;
+        }
+
         if (declared is not VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: { } data }] } || Listed(data) is not { } list)
         {
             throw new NotSupportedException("has logic");
@@ -1005,9 +1035,12 @@ string? Listed(Node data)
     {
         BooleanLiteral or NumericLiteral => ((Literal)value).Raw,
         ArrayExpression => Listed(value) is { } inner && !inner.StartsWith('[') ? inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
-        _ => Text(value) is { } text ? Said(text) : throw new NotSupportedException("has a list of more than words"),
+        _ => Text(value) is { } text ? Said(Picture(text)) : throw new NotSupportedException("has a list of more than words"),
     };
 }
+
+// A picture from another address isn't copied and isn't asked for: ours stands in.
+static string Picture(string address) => Regex.Match(address, @"\Ahttps://(github\.com/[\w-]+\.png|images\.unsplash\.com|avatar\.vercel\.sh)") is { Success: true } from ? from.Value.Contains("unsplash", StringComparison.Ordinal) ? "/img/picture.svg" : "/img/person.svg" : address;
 
 static string Said(string text) => "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) + "\"";
 
@@ -1020,6 +1053,8 @@ string Value(Node node, Dictionary<string, string> scope) => node switch
     MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member } } when scope.TryGetValue(of + "." + member, out var known) => known,
     MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member }, Computed: false } when scope.TryGetValue(of, out var row) => $"{row}.{Pascal(member)}",
     BinaryExpression { Left: var left, Right: var right } sum when Sign(sum) is { } sign => $"{Value(left, scope)} {sign} {Value(right, scope)}",
+    NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var minus } } => "-" + minus,
+    CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
     TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
     CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
     CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(static a => Text(a) is not null) => Said(string.Join(' ', all.Select(static a => Text(a)))),
@@ -1099,6 +1134,15 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         throw new NotSupportedException("needs " + name);
     }
 
+    // value={x} onValueChange={setX}: a binding.
+    var hears = attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "onOpenChange" or "onValueChange" or "onCheckedChange" });
+    if (hears is not null && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "open" or "value" or "checked" }) is { Value: JsxExpressionContainer { Expression: var kept } } holds
+        && Value(kept is LogicalExpression { Left: var plainly } ? plainly : kept, scope) is ['_', ..] field)
+    {
+        chain.Append($".Bind(() => {field})");
+        attributes.RemoveAll(a => ReferenceEquals(a, hears) || ReferenceEquals(a, holds));
+    }
+
     // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
     foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "value" or "defaultValue" ? 1 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 3 : 2 : 2))
     {
@@ -1153,10 +1197,12 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "variant" or "size" or "orientation" => "." + Pascal(text!),
         "align" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),
         "align" when element.EndsWith("Content", StringComparison.Ordinal) => $".Align(Ui.Align.{Pascal(text!)})",
+        "sideOffset" or "alignOffset" => $".{Pascal(name)}({(value is NonUpdateUnaryExpression ? Value(value, scope) : given)})",
         "side" when element is "SheetContent" => text == "right" ? "" : "." + Pascal(text!),
         "side" when element.EndsWith("Content", StringComparison.Ordinal) => $".Side(Ui.Side.{Pascal(text!)})",
         "htmlFor" => $".For({quoted})",
-        "id" or "placeholder" or "href" or "src" or "alt" or "title" or "name" or "label" => $".{Pascal(name)}({quoted})",
+        "src" => $".Src({(text is null ? given : Said(Picture(text)))})",
+        "id" or "placeholder" or "href" or "alt" or "title" or "name" or "label" => $".{Pascal(name)}({quoted})",
         "fill" => ".Style(\"position:absolute;inset:0;width:100%;height:100%\")", // what next/image says of it
         "target" => $".Target({quoted})",
         "rel" when links.Contains(element) => "", // a link to a new window says it by itself
@@ -1221,6 +1267,8 @@ string? Child(Node child, int indent, Dictionary<string, string> scope)
             return $"{of}.Select({item} => {Whole(row, indent, inner)})";
         case JsxExpressionContainer { Expression: LogicalExpression { Operator: Operator.LogicalAnd, Left: var when, Right: JsxElementOrFragment shown } }:
             return $"{Value(when, scope)} ? {Whole(shown, indent, scope)} : null";
+        case JsxExpressionContainer { Expression: ConditionalExpression { Test: var which, Consequent: JsxElement yes, Alternate: JsxElement no } }:
+            return $"{Value(which, scope)} ? {Markup(yes, indent, scope)} : {Markup(no, indent, scope)}";
         case JsxExpressionContainer { Expression: var said }:
             var words = Value(said, scope);
             return said is BinaryExpression ? $"$\"{{{words}}}\"" : words;

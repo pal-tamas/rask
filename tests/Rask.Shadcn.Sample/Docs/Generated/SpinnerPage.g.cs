@@ -27,7 +27,15 @@ Ui.Spinner
 """"),
         H2["Customization"],
         DocText.Text("You can replace the default spinner icon with any other icon by editing the `Spinner` component."),
-        DocMissing.Name("spinner-custom"),
+        DocExample.Name("spinner-custom").Code(""""
+public sealed partial class SpinnerCustomExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex items-center gap-4")[
+            Lucide.Loader.Class("size-4 animate-spin").Role("status").Aria(("label", "Loading"), ("hidden", "false"))
+        ];
+}
+"""")[SpinnerCustomExample],
         DocCode.Code(""""
 using Rask;
 using Rask.Core;

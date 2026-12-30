@@ -7,7 +7,7 @@ public sealed partial class UiTooltipTrigger : Component
     protected override Component? Render()
     {
         Component?[] children = [.. Children ?? []];
-        var element = children is [Element own] ? own : (UiButton)Ui.Button.Outline[children];
+        var element = children is [Element own] ? own : TriggerButton.Of(children);
         if (TooltipScope.Here is { Place.Id: var id })
         {
             var hangs = "anchor-name:--" + id;

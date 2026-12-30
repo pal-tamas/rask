@@ -8,7 +8,20 @@ namespace Parcels.Docs;
 public sealed partial class ProgressPage : Component
 {
     protected override Component? Render() => DocPage.Title("Progress").Description("Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.")[
-        DocMissing.Name("progress-demo"),
+        DocExample.Name("progress-demo").Code(""""
+public sealed partial class ProgressDemoExample : Component
+{
+    private double _done = 13;
+
+    protected override async Task OnMount()
+    {
+        await Task.Delay(500);
+        _done = 66;
+    }
+
+    protected override Component? Render() => Ui.Progress.Value(_done).Class("w-[60%]").Aria(("label", "Progress"));
+}
+"""")[ProgressDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 Ui.Progress.Value(33)

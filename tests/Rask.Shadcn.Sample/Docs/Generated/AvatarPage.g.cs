@@ -11,25 +11,25 @@ public sealed partial class AvatarPage : Component
         DocExample.Name("avatar-demo").Code(""""
 Div.Class("flex flex-row flex-wrap items-center gap-6 md:gap-12")[
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn").Class("grayscale"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn").Class("grayscale"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
         Ui.AvatarFallback["ER"],
         Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
     ],
     Ui.AvatarGroup.Class("grayscale")[
         Ui.Avatar[
-            Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
             Ui.AvatarFallback["CN"]
         ],
         Ui.Avatar[
-            Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
             Ui.AvatarFallback["LR"]
         ],
         Ui.Avatar[
-            Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+            Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
             Ui.AvatarFallback["ER"]
         ],
         Ui.AvatarGroupCount["+3"]
@@ -39,7 +39,7 @@ Div.Class("flex flex-row flex-wrap items-center gap-6 md:gap-12")[
         H2["Usage"],
         DocCode.Code(""""
 Ui.Avatar[
-    Ui.AvatarImage.Src("https://github.com/shadcn.png"),
+    Ui.AvatarImage.Src("/img/person.svg"),
     Ui.AvatarFallback["CN"]
 ]
 """"),
@@ -68,7 +68,7 @@ AvatarGroup
         DocText.Text("A basic avatar component with an image and a fallback."),
         DocExample.Name("avatar-basic").Code(""""
 Ui.Avatar[
-    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn").Class("grayscale"),
+    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn").Class("grayscale"),
     Ui.AvatarFallback["CN"]
 ]
 """")[AvatarBasicExample],
@@ -76,7 +76,7 @@ Ui.Avatar[
         DocText.Text("Use the `AvatarBadge` component to add a badge to the avatar. The badge is positioned at the bottom right of the avatar."),
         DocExample.Name("avatar-badge").Code(""""
 Ui.Avatar[
-    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
     Ui.AvatarFallback["CN"],
     Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
 ]
@@ -84,7 +84,7 @@ Ui.Avatar[
         DocText.Text("Use `Class` to add custom styles to the badge such as custom colors, sizes, etc."),
         DocCode.Code(""""
 Ui.Avatar[
-    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
     Ui.AvatarFallback["CN"],
     Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
 ]
@@ -93,7 +93,7 @@ Ui.Avatar[
         DocText.Text("You can also use an icon inside `AvatarBadge`."),
         DocExample.Name("avatar-badge-icon").Code(""""
 Ui.Avatar.Class("grayscale")[
-    Ui.AvatarImage.Src("https://github.com/pranathip.png").Alt("@pranathip"),
+    Ui.AvatarImage.Src("/img/person.svg").Alt("@pranathip"),
     Ui.AvatarFallback["PP"],
     Ui.AvatarBadge[Lucide.Plus]
 ]
@@ -103,15 +103,15 @@ Ui.Avatar.Class("grayscale")[
         DocExample.Name("avatar-group").Code(""""
 Ui.AvatarGroup.Class("grayscale")[
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
         Ui.AvatarFallback["LR"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
         Ui.AvatarFallback["ER"]
     ]
 ]
@@ -121,15 +121,15 @@ Ui.AvatarGroup.Class("grayscale")[
         DocExample.Name("avatar-group-count").Code(""""
 Ui.AvatarGroup.Class("grayscale")[
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
         Ui.AvatarFallback["LR"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
         Ui.AvatarFallback["ER"]
     ],
     Ui.AvatarGroupCount["+3"]
@@ -140,15 +140,15 @@ Ui.AvatarGroup.Class("grayscale")[
         DocExample.Name("avatar-group-count-icon").Code(""""
 Ui.AvatarGroup.Class("grayscale")[
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
         Ui.AvatarFallback["LR"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
         Ui.AvatarFallback["ER"]
     ],
     Ui.AvatarGroupCount[Lucide.Plus]
@@ -159,15 +159,15 @@ Ui.AvatarGroup.Class("grayscale")[
         DocExample.Name("avatar-size").Code(""""
 Div.Class("flex flex-wrap items-center gap-2 grayscale")[
     Ui.Avatar.Sm[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ],
     Ui.Avatar.Lg[
-        Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+        Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
         Ui.AvatarFallback["CN"]
     ]
 ]
@@ -179,7 +179,7 @@ Ui.DropdownMenu[
     Ui.DropdownMenuTrigger[
         Ui.Button.Ghost.Icon.Class("rounded-full")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("shadcn"),
                 Ui.AvatarFallback["CN"]
             ]
         ]

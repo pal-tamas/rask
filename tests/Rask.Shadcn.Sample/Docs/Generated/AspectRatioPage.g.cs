@@ -10,7 +10,7 @@ public sealed partial class AspectRatioPage : Component
     protected override Component? Render() => DocPage.Title("Aspect Ratio").Description("Displays content within a desired ratio.")[
         DocExample.Name("aspect-ratio-demo").Code(""""
 Ui.AspectRatio.Ratio(16 / 9.0).Class("w-full max-w-sm rounded-lg bg-muted")[
-    Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+    Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
 ]
 """")[AspectRatioDemoExample],
         H2["Usage"],
@@ -21,14 +21,14 @@ Ui.AspectRatio.Ratio(16 / 9.0)[Img.Src("...").Alt("Image").Class("rounded-md obj
         DocText.Text("A square aspect ratio component using `.Ratio(1 / 1)`. This is useful for displaying images in a square format."),
         DocExample.Name("aspect-ratio-square").Code(""""
 Ui.AspectRatio.Ratio(1 / 1.0).Class("w-full max-w-[12rem] rounded-lg bg-muted")[
-    Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+    Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
 ]
 """")[AspectRatioSquareExample],
         H2["Portrait"],
         DocText.Text("A portrait aspect ratio component using `.Ratio(9 / 16)`. This is useful for displaying images in a portrait format."),
         DocExample.Name("aspect-ratio-portrait").Code(""""
 Ui.AspectRatio.Ratio(9 / 16.0).Class("w-full max-w-[10rem] rounded-lg bg-muted")[
-    Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
+    Img.Src("/img/person.svg").Alt("Photo").Style("position:absolute;inset:0;width:100%;height:100%").Class("rounded-lg object-cover grayscale dark:brightness-20")
 ]
 """")[AspectRatioPortraitExample],
         H2["API Reference"],

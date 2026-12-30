@@ -94,7 +94,44 @@ Table
 """"),
         H2["Footer"],
         DocText.Text("Use the `TableFooter` component to add a footer to the table."),
-        DocMissing.Name("table-footer"),
+        DocExample.Name("table-footer").Code(""""
+var invoices = new[]
+{
+    new { Invoice = "INV001", PaymentStatus = "Paid", TotalAmount = "$250.00", PaymentMethod = "Credit Card" },
+    new { Invoice = "INV002", PaymentStatus = "Pending", TotalAmount = "$150.00", PaymentMethod = "PayPal" },
+    new { Invoice = "INV003", PaymentStatus = "Unpaid", TotalAmount = "$350.00", PaymentMethod = "Bank Transfer" },
+    new { Invoice = "INV004", PaymentStatus = "Paid", TotalAmount = "$450.00", PaymentMethod = "Credit Card" },
+    new { Invoice = "INV005", PaymentStatus = "Paid", TotalAmount = "$550.00", PaymentMethod = "PayPal" },
+    new { Invoice = "INV006", PaymentStatus = "Pending", TotalAmount = "$200.00", PaymentMethod = "Bank Transfer" },
+    new { Invoice = "INV007", PaymentStatus = "Unpaid", TotalAmount = "$300.00", PaymentMethod = "Credit Card" },
+};
+
+return Ui.Table[
+    Ui.TableCaption["A list of your recent invoices."],
+    Ui.TableHeader[
+        Ui.TableRow[
+            Ui.TableHead.Class("w-[100px]")["Invoice"],
+            Ui.TableHead["Status"],
+            Ui.TableHead["Method"],
+            Ui.TableHead.Class("text-right")["Amount"]
+        ]
+    ],
+    Ui.TableBody[
+        invoices.Take(3).Select(invoice => Ui.TableRow.Key(invoice.Invoice)[
+            Ui.TableCell.Class("font-medium")[invoice.Invoice],
+            Ui.TableCell[invoice.PaymentStatus],
+            Ui.TableCell[invoice.PaymentMethod],
+            Ui.TableCell.Class("text-right")[invoice.TotalAmount]
+        ])
+    ],
+    Ui.TableFooter[
+        Ui.TableRow[
+            Ui.TableCell.ColSpan(3)["Total"],
+            Ui.TableCell.Class("text-right")["$2,500.00"]
+        ]
+    ]
+];
+"""")[TableFooterExample],
         H2["Actions"],
         DocText.Text("A table showing actions for each row using a `DropdownMenu` component."),
         DocExample.Name("table-actions").Code(""""

@@ -12,7 +12,7 @@ public sealed partial class UiNativeSelectOptGroup : Component
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
 
-    internal HTMLOptGroupElement Plain() => Markup.Optgroup.Label(Label).Disabled(Disabled == true).Class(Look.NativeSelectOptGroup, Class).Data("slot", "native-select-optgroup")[UiNativeSelect.Options(Children)];
+    internal HTMLOptGroupElement Plain() => (HTMLOptGroupElement)Markup.Optgroup.Label(Label).Disabled(Disabled == true).Class(Look.NativeSelectOptGroup, Class).Data("slot", "native-select-optgroup")[UiNativeSelect.Options(Children)];
 
     /// <inheritdoc />
     protected override Component? Render() => Plain();

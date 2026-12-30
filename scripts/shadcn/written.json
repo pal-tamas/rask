@@ -1,2 +1,14 @@
 {
+  "button-group-input-group": "e49b3a2facf6bedd4b0f9541d9ec2a379ee3f6f3fec1f64b20d1020a3aef1452",
+  "card-demo": "9fe011a4cd18ee259b8a149ad977751d046916d03636da3c97ca88173d16e276",
+  "checkbox-table": "3e7067a5e41fc07e0301353c890a09492ac89ad3b0edaac0a8b52112f317ab67",
+  "collapsible-file-tree": "9e47a67f0f36f1e46cac81a84fe03c2f9bcfad635a9f11ccaed90a7289a12117",
+  "dialog-demo": "35e451795f40bfd4ed6db6d3aad892d2a52f45af819739d8bf3fdaecd121cfbc",
+  "field-responsive": "25b2536183afaddfe7a8410fbbb91a825ffd3ea7ab7ee05772f8f27df31cc9be",
+  "input-group-button": "322e95a18440c816ba21bcefae608a853cf84e38bd036f3a36c80404f93a700c",
+  "input-group-custom": "298c10caab67021320956f494c6c55dd331161832cbcf72db8a3a5effe4cf3ce",
+  "progress-demo": "649b235601426323bbab0a9b73245c88eb6e46db90847bc843396bfac2573787",
+  "sheet-side": "6cf5c159aa8e8427a46027de4ce10c5c93333feb616c1b60b8ce43c321761e5c",
+  "spinner-custom": "dc53a72966ce9a8bbf60d75dc2980a8609ad4f87e631bab8c167091f3a5c26fa",
+  "tooltip-sides": "b74fa2335fafddf37a8246b6b18bf34acfabca08376ef189fa4c16be81a4aaa9"
 }

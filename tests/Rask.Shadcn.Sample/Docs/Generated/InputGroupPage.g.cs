@@ -179,7 +179,42 @@ Div.Class("grid w-full max-w-sm gap-6")[
 ]
 """")[InputGroupTextExample],
         H2["Button"],
-        DocMissing.Name("input-group-button"),
+        DocExample.Name("input-group-button").Code(""""
+public sealed partial class InputGroupButtonExample : Component
+{
+    private bool _favorite;
+
+    protected override Component? Render() =>
+        Div.Class("grid w-full max-w-sm gap-6")[
+            Ui.InputGroup[
+                Ui.InputGroupInput.Placeholder("https://x.com/shadcn").ReadOnly().Aria(("label", "Address")),
+                Ui.InputGroupAddon.InlineEnd[Ui.InputGroupButton.IconXs.Aria(("label", "Copy"))[Lucide.Copy]]
+            ],
+            Ui.InputGroup.Class("[--radius:9999px]")[
+                Ui.InputGroupAddon[
+                    Ui.Popover[
+                        Ui.PopoverTrigger[Ui.InputGroupButton.Secondary.IconXs.Aria(("label", "About this connection"))[Lucide.Info]],
+                        Ui.PopoverContent.Align(Ui.Align.Start).Class("flex flex-col gap-1 rounded-xl text-sm")[
+                            P.Class("font-medium")["Your connection is not secure."],
+                            P["You should not enter any sensitive information on this site."]
+                        ]
+                    ]
+                ],
+                Ui.InputGroupAddon.Class("pl-1.5 text-muted-foreground")["https://"],
+                Ui.InputGroupInput.Id("input-secure-19").Aria(("label", "Site")),
+                Ui.InputGroupAddon.InlineEnd[
+                    Ui.InputGroupButton.IconXs.OnClick(() => { _favorite = !_favorite; }).Aria(("label", "Favourite"), ("pressed", _favorite ? "true" : "false"))[
+                        Lucide.Star.Class(_favorite ? "fill-blue-600 stroke-blue-600" : "")
+                    ]
+                ]
+            ],
+            Ui.InputGroup[
+                Ui.InputGroupInput.Placeholder("Type to search...").Aria(("label", "Search")),
+                Ui.InputGroupAddon.InlineEnd[Ui.InputGroupButton.Secondary["Search"]]
+            ]
+        ];
+}
+"""")[InputGroupButtonExample],
         H2["Kbd"],
         DocExample.Name("input-group-kbd").Code(""""
 Ui.InputGroup.Class("max-w-sm")[
@@ -191,7 +226,40 @@ Ui.InputGroup.Class("max-w-sm")[
 ]
 """")[InputGroupKbdExample],
         H2["Dropdown"],
-        DocMissing.Name("input-group-dropdown"),
+        DocExample.Name("input-group-dropdown").Code(""""
+Div.Class("grid w-full max-w-sm gap-4")[
+    Ui.InputGroup[
+        Ui.InputGroupInput.Placeholder("Enter file name"),
+        Ui.InputGroupAddon.InlineEnd[
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
+                Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem["Settings"],
+                        Ui.DropdownMenuItem["Copy path"],
+                        Ui.DropdownMenuItem["Open location"]
+                    ]
+                ]
+            ]
+        ]
+    ],
+    Ui.InputGroup[
+        Ui.InputGroupInput.Placeholder("Enter search query"),
+        Ui.InputGroupAddon.InlineEnd[
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
+                Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
+                    Ui.DropdownMenuGroup[
+                        Ui.DropdownMenuItem["Documentation"],
+                        Ui.DropdownMenuItem["Blog Posts"],
+                        Ui.DropdownMenuItem["Changelog"]
+                    ]
+                ]
+            ]
+        ]
+    ]
+]
+"""")[InputGroupDropdownExample],
         H2["Spinner"],
         DocExample.Name("input-group-spinner").Code(""""
 Div.Class("grid w-full max-w-sm gap-4")[
@@ -239,7 +307,19 @@ Div.Class("grid w-full max-w-md gap-4")[
         H2["Custom Input"],
         DocText.Text("Say `data-slot=\"input-group-control\"` on your own control, and the group shows its focus."),
         DocText.Text("Here's an example of a custom resizable textarea from a third-party library."),
-        DocMissing.Name("input-group-custom"),
+        DocExample.Name("input-group-custom").Code(""""
+public sealed partial class InputGroupCustomExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("grid w-full max-w-sm gap-6")[
+            Ui.InputGroup[
+                Textarea.Of<string>().Data("slot", "input-group-control").Placeholder("Autoresize textarea...")
+                    .Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm"),
+                Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Variant(Ui.ButtonVariant.Outline).Class("ml-auto")["Submit"]]
+            ]
+        ];
+}
+"""")[InputGroupCustomExample],
         H2["API Reference"],
         H2["InputGroup"],
         DocText.Text("The main component that wraps inputs and addons."),

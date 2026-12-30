@@ -80,7 +80,7 @@ Ui.Empty[
     Ui.EmptyHeader[
         Ui.EmptyMedia[
             Ui.Avatar.Class("size-12")[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Class("grayscale"),
+                Ui.AvatarImage.Src("/img/person.svg").Class("grayscale"),
                 Ui.AvatarFallback["LR"]
             ]
         ],
@@ -100,15 +100,15 @@ Ui.Empty[
         Ui.EmptyMedia[
             Div.Class("flex -space-x-2 *:data-[slot=avatar]:size-12 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:grayscale")[
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                     Ui.AvatarFallback["CN"]
                 ],
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                     Ui.AvatarFallback["LR"]
                 ],
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                     Ui.AvatarFallback["ER"]
                 ]
             ]

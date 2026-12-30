@@ -58,7 +58,30 @@ Sheet
 """"),
         H2["Side"],
         DocText.Text("Use `Side` on `SheetContent` to set the edge of the screen where the sheet appears. Values are `top`, `right`, `bottom`, or `left`."),
-        DocMissing.Name("sheet-side"),
+        DocExample.Name("sheet-side").Code(""""
+public sealed partial class SheetSideExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap gap-2")[
+            Side("Top", Ui.SheetContent.Top), Side("Right", Ui.SheetContent), Side("Bottom", Ui.SheetContent.Bottom), Side("Left", Ui.SheetContent.Left)
+        ];
+
+    private static Component Side(string name, UiSheetContent content) =>
+        Ui.Sheet.Key(name)[
+            Ui.SheetTrigger[Ui.Button.Outline[name]],
+            content.Class("data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]")[
+                Ui.SheetHeader[
+                    Ui.SheetTitle["Edit profile"],
+                    Ui.SheetDescription["Make changes to your profile here. Click save when you're done."]
+                ],
+                Div.Class("no-scrollbar overflow-y-auto px-4")[
+                    Enumerable.Range(0, 10).Select(i => P.Key(i).Class("mb-2 leading-relaxed")["Lorem ipsum dolor sit amet, consectetur adipiscing elit."])
+                ],
+                Ui.SheetFooter[Ui.Button["Save changes"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]
+            ]
+        ];
+}
+"""")[SheetSideExample],
         H2["No Close Button"],
         DocText.Text("Use `.ShowCloseButton(false)` on `SheetContent` to hide the close button."),
         DocExample.Name("sheet-no-close-button").Code(""""

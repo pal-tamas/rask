@@ -33,7 +33,29 @@ ScrollArea
 """"),
         H2["Horizontal"],
         DocText.Text("Use `ScrollBar` with `.Horizontal` for horizontal scrolling."),
-        DocMissing.Name("scroll-area-horizontal-demo"),
+        DocExample.Name("scroll-area-horizontal-demo").Code(""""
+var works = new[]
+{
+    new { Artist = "Ornella Binni", Art = "/img/picture.svg" },
+    new { Artist = "Tom Byrom", Art = "/img/picture.svg" },
+    new { Artist = "Vladimir Malyavko", Art = "/img/picture.svg" },
+};
+
+return Ui.ScrollArea.Class("w-96 rounded-md border whitespace-nowrap")[
+    Div.Class("flex w-max space-x-4 p-4")[
+        works.Select(artwork => Figure.Key(artwork.Artist).Class("shrink-0")[
+            Div.Class("overflow-hidden rounded-md")[
+                Img.Src(artwork.Art).Alt($"Photo by {artwork.Artist}").Class("aspect-[3/4] h-fit w-fit object-cover").Width(300).Height(400)
+            ],
+            Figcaption.Class("pt-2 text-xs text-muted-foreground")[
+                "Photo by",
+                " ",
+                Span.Class("font-semibold text-foreground")[artwork.Artist]
+            ]
+        ])
+    ]
+];
+"""")[ScrollAreaHorizontalDemoExample],
         H2["API Reference"]
     ];
 }

@@ -12,7 +12,7 @@ public sealed partial class UiNativeSelectOption : Component
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
 
-    internal HTMLOptionElement Plain() => Option.Value(Value).Disabled(Disabled == true).Class(Look.NativeSelectOption, Class).Data("slot", "native-select-option")[Children ?? []];
+    internal HTMLOptionElement Plain() => (HTMLOptionElement)Option.Value(Value).Disabled(Disabled == true).Class(Look.NativeSelectOption, Class).Data("slot", "native-select-option")[Children ?? []];
 
     /// <inheritdoc />
     protected override Component? Render() => Plain();

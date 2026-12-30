@@ -8,7 +8,49 @@ namespace Parcels.Docs;
 public sealed partial class CardPage : Component
 {
     protected override Component? Render() => DocPage.Title("Card").Description("Displays a card with header, content, and footer.")[
-        DocMissing.Name("card-demo"),
+        DocExample.Name("card-demo").Code(""""
+public sealed partial class CardDemoExample : Component
+{
+    private readonly Login _login = new();
+
+    protected override Component? Render() =>
+        Ui.Card.Class("w-full max-w-sm")[
+            Ui.CardHeader[
+                Ui.CardTitle["Login to your account"],
+                Ui.CardDescription["Enter your email below to login to your account"],
+                Ui.CardAction[Ui.Button.Variant(Ui.ButtonVariant.Link)["Sign Up"]]
+            ],
+            Ui.CardContent[
+                Form.Model(_login).Id("login").OnSubmit(_ => Task.CompletedTask)[login => [
+                    Div.Class("flex flex-col gap-6")[
+                        Div.Class("grid gap-2")[
+                            Ui.Label.For("email")["Email"],
+                            Ui.Input.Bind(() => login.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
+                        ],
+                        Div.Class("grid gap-2")[
+                            Div.Class("flex items-center")[
+                                Ui.Label.For("password")["Password"],
+                                A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")["Forgot your password?"]
+                            ],
+                            Ui.Input.Bind(() => login.Password).Id("password").Type(InputType.Password)
+                        ]
+                    ]
+                ]]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2")[
+                Ui.Button.Submit.Class("w-full").Attributes(("form", "login"))["Login"],
+                Ui.Button.Outline.Class("w-full")["Login with Google"]
+            ]
+        ];
+
+    private sealed class Login
+    {
+        [Required] public string Email { get; set; } = "";
+
+        [Required] public string Password { get; set; } = "";
+    }
+}
+"""")[CardDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 Ui.Card[
@@ -38,7 +80,34 @@ Card
 """"),
         H2["Size"],
         DocText.Text("Use `.Sm` to set the size of the card to small. The small size variant uses smaller spacing."),
-        DocMissing.Name("card-small"),
+        DocExample.Name("card-small").Code(""""
+Ui.Card.Sm.Class("mx-auto w-full max-w-xs")[
+    Ui.CardHeader[
+        Ui.CardTitle["Scheduled reports"],
+        Ui.CardDescription["Weekly snapshots. No more manual exports."]
+    ],
+    Ui.CardContent[
+        Ul.Class("grid gap-2 py-2 text-sm")[
+            Li.Class("flex gap-2")[
+                Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                Span["Choose a schedule (daily, or weekly)."]
+            ],
+            Li.Class("flex gap-2")[
+                Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                Span["Send to channels or specific teammates."]
+            ],
+            Li.Class("flex gap-2")[
+                Lucide.ChevronRight.Class("mt-0.5 size-4 shrink-0 text-muted-foreground"),
+                Span["Include charts, tables, and key metrics."]
+            ]
+        ]
+    ],
+    Ui.CardFooter.Class("flex-col gap-2")[
+        Ui.Button.Sm.Class("w-full")["Set up scheduled reports"],
+        Ui.Button.Outline.Sm.Class("w-full")["See what's new"]
+    ]
+]
+"""")[CardSmallExample],
         H2["Spacing"],
         DocText.Text("In addition to `Size`, you can use the `--card-spacing` CSS variable to control the spacing between sections and the inset of card parts."),
         DocMissing.Name("card-spacing"),
@@ -76,7 +145,7 @@ Ui.Card.Class("mx-auto w-full max-w-sm")[
         DocExample.Name("card-image").Code(""""
 Ui.Card.Class("relative mx-auto w-full max-w-sm pt-0")[
     Div.Class("absolute inset-0 z-30 aspect-video bg-black/35"),
-    Img.Src("https://avatar.vercel.sh/shadcn1").Alt("Event cover").Class("relative z-20 aspect-video w-full object-cover brightness-60 grayscale dark:brightness-40"),
+    Img.Src("/img/person.svg").Alt("Event cover").Class("relative z-20 aspect-video w-full object-cover brightness-60 grayscale dark:brightness-40"),
     Ui.CardHeader[
         Ui.CardAction[
             Ui.Badge.Secondary["Featured"]

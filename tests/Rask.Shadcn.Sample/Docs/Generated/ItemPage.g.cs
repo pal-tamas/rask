@@ -135,7 +135,7 @@ Div.Class("flex w-full max-w-lg flex-col gap-6")[
     Ui.Item.Outline[
         Ui.ItemMedia[
             Ui.Avatar.Class("size-10")[
-                Ui.AvatarImage.Src("https://github.com/evilrabbit.png"),
+                Ui.AvatarImage.Src("/img/person.svg"),
                 Ui.AvatarFallback["ER"]
             ]
         ],
@@ -151,15 +151,15 @@ Div.Class("flex w-full max-w-lg flex-col gap-6")[
         Ui.ItemMedia[
             Div.Class("flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:grayscale")[
                 Ui.Avatar.Class("hidden sm:flex")[
-                    Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("@shadcn"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
                     Ui.AvatarFallback["CN"]
                 ],
                 Ui.Avatar.Class("hidden sm:flex")[
-                    Ui.AvatarImage.Src("https://github.com/maxleiter.png").Alt("@maxleiter"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@maxleiter"),
                     Ui.AvatarFallback["LR"]
                 ],
                 Ui.Avatar[
-                    Ui.AvatarImage.Src("https://github.com/evilrabbit.png").Alt("@evilrabbit"),
+                    Ui.AvatarImage.Src("/img/person.svg").Alt("@evilrabbit"),
                     Ui.AvatarFallback["ER"]
                 ]
             ]
@@ -211,9 +211,9 @@ return Div.Class("flex w-full max-w-md flex-col gap-6")[
         DocExample.Name("item-group").Code(""""
 var people = new[]
 {
-    new { Username = "shadcn", Avatar = "https://github.com/shadcn.png", Email = "shadcn@vercel.com" },
-    new { Username = "maxleiter", Avatar = "https://github.com/maxleiter.png", Email = "maxleiter@vercel.com" },
-    new { Username = "evilrabbit", Avatar = "https://github.com/evilrabbit.png", Email = "evilrabbit@vercel.com" },
+    new { Username = "shadcn", Avatar = "/img/person.svg", Email = "shadcn@vercel.com" },
+    new { Username = "maxleiter", Avatar = "/img/person.svg", Email = "maxleiter@vercel.com" },
+    new { Username = "evilrabbit", Avatar = "/img/person.svg", Email = "evilrabbit@vercel.com" },
 };
 
 return Ui.ItemGroup.Class("max-w-sm")[
@@ -241,9 +241,9 @@ return Ui.ItemGroup.Class("max-w-sm")[
         DocExample.Name("item-header").Code(""""
 var models = new[]
 {
-    new { Name = "v0-1.5-sm", Description = "Everyday tasks and UI generation.", Image = "https://images.unsplash.com/photo-1650804068570-7fb2e3dbf888?q=80&w=640&auto=format&fit=crop", Credit = "Valeria Reverdo on Unsplash" },
-    new { Name = "v0-1.5-lg", Description = "Advanced thinking or reasoning.", Image = "https://images.unsplash.com/photo-1610280777472-54133d004c8c?q=80&w=640&auto=format&fit=crop", Credit = "Michael Oeser on Unsplash" },
-    new { Name = "v0-2.0-mini", Description = "Open Source model for everyone.", Image = "https://images.unsplash.com/photo-1602146057681-08560aee8cde?q=80&w=640&auto=format&fit=crop", Credit = "Cherry Laithang on Unsplash" },
+    new { Name = "v0-1.5-sm", Description = "Everyday tasks and UI generation.", Image = "/img/picture.svg", Credit = "Valeria Reverdo on Unsplash" },
+    new { Name = "v0-1.5-lg", Description = "Advanced thinking or reasoning.", Image = "/img/picture.svg", Credit = "Michael Oeser on Unsplash" },
+    new { Name = "v0-2.0-mini", Description = "Open Source model for everyone.", Image = "/img/picture.svg", Credit = "Cherry Laithang on Unsplash" },
 };
 
 return Div.Class("flex w-full max-w-xl flex-col gap-6")[
@@ -293,9 +293,9 @@ Ui.Item.Href("/dashboard")[
         DocExample.Name("item-dropdown").Code(""""
 var people = new[]
 {
-    new { Username = "shadcn", Avatar = "https://github.com/shadcn.png", Email = "shadcn@vercel.com" },
-    new { Username = "maxleiter", Avatar = "https://github.com/maxleiter.png", Email = "maxleiter@vercel.com" },
-    new { Username = "evilrabbit", Avatar = "https://github.com/evilrabbit.png", Email = "evilrabbit@vercel.com" },
+    new { Username = "shadcn", Avatar = "/img/person.svg", Email = "shadcn@vercel.com" },
+    new { Username = "maxleiter", Avatar = "/img/person.svg", Email = "maxleiter@vercel.com" },
+    new { Username = "evilrabbit", Avatar = "/img/person.svg", Email = "evilrabbit@vercel.com" },
 };
 
 return Ui.DropdownMenu[

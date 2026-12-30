@@ -19,7 +19,10 @@ public sealed partial class UiInputGroupButton : UiBlock
     public Callback OnClick { get; set; }
 
     /// <inheritdoc />
-    protected override Component? Render()
+    protected override Component? Render() => Plain();
+
+    /// <summary>The button it is, for a part that opens something with it.</summary>
+    internal UiButton Plain()
     {
         var (size, look) = Size switch
         {
@@ -30,6 +33,6 @@ public sealed partial class UiInputGroupButton : UiBlock
         };
         var button = Ui.Button.Variant(Variant ?? Ui.ButtonVariant.Ghost).Type(Type).Disabled(Disabled).Id(Id).Class(Class).Style(Style)
             .Drawn("button", Look.InputGroupButton + " " + look).Aria(Aria).Data(Pairs.With(Data, ("size", size)));
-        return (OnClick.HasValue ? button.OnClick(() => OnClick.Invoke().AsTask()) : button)[Children ?? []];
+        return (UiButton)(OnClick.HasValue ? button.OnClick(() => OnClick.Invoke().AsTask()) : button)[Children ?? []];
     }
 }

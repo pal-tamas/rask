@@ -6,8 +6,7 @@ public sealed partial class UiCollapsibleTrigger : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
+        var button = TriggerButton.Of(Children);
         if (CollapsibleScope.Here is not { } scope)
         {
             return button;

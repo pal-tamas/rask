@@ -27,7 +27,7 @@ public sealed partial class UiDropdownMenuRadioItem : UiMenuChoice
         _group = MenuRadioScope.Here;
         if (Disabled != true && !OnClick.HasValue)
         {
-            OnClick = new Callback<MouseEvent>(_ => _group?.Choose(Value ?? "") ?? Task.CompletedTask);
+            OnClick = new Callback<PointerEvent>(_ => _group?.Choose(Value ?? "") ?? Task.CompletedTask);
         }
 
         return this;

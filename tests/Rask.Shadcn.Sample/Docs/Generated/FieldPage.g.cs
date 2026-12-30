@@ -280,7 +280,39 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 - **Horizontal fields:** Set `.Horizontal` on `Field` to align the label and control side-by-side. Pair with `FieldContent` to keep descriptions aligned.
 - **Responsive fields:** Set `.Responsive` for automatic column layouts inside container-aware parents. Apply `@container/field-group` classes on `FieldGroup` to switch orientations at specific breakpoints.
 """"),
-        DocMissing.Name("field-responsive"),
+        DocExample.Name("field-responsive").Code(""""
+public sealed partial class FieldResponsiveExample : Component
+{
+    private readonly Profile _profile = new();
+
+    protected override Component? Render() =>
+        Div.Class("w-full max-w-4xl")[
+            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[profile => [
+                Ui.FieldSet[
+                    Ui.FieldLegend["Profile"],
+                    Ui.FieldDescription["Fill in your profile information."],
+                    Ui.FieldSeparator,
+                    Ui.FieldGroup[
+                        Ui.Field.Responsive[
+                            Ui.FieldContent[Ui.FieldLabel["Name"], Ui.FieldDescription["Provide your full name for identification"]],
+                            Ui.Input.Bind(() => profile.Name).Placeholder("Evil Rabbit")
+                        ],
+                        Ui.FieldSeparator,
+                        Ui.Field.Responsive[
+                            Ui.Button.Submit["Submit"],
+                            Ui.Button.Outline["Cancel"]
+                        ]
+                    ]
+                ]
+            ]]
+        ];
+
+    private sealed class Profile
+    {
+        [Required] public string Name { get; set; } = "";
+    }
+}
+"""")[FieldResponsiveExample],
         H2["Validation and Errors"],
         DocText.Text(""""
 - Add `data-invalid` to `Field` to switch the entire block into an error state.

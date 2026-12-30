@@ -32,13 +32,11 @@ Ui.DropdownMenu[
             Ui.DropdownMenuItem["Team"],
             Ui.DropdownMenuSub[
                 Ui.DropdownMenuSubTrigger["Invite users"],
-                Ui.DropdownMenuPortal[
-                    Ui.DropdownMenuSubContent[
-                        Ui.DropdownMenuItem["Email"],
-                        Ui.DropdownMenuItem["Message"],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuItem["More..."]
-                    ]
+                Ui.DropdownMenuSubContent[
+                    Ui.DropdownMenuItem["Email"],
+                    Ui.DropdownMenuItem["Message"],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuItem["More..."]
                 ]
             ],
             Ui.DropdownMenuItem[
@@ -138,24 +136,20 @@ Ui.DropdownMenu[
             Ui.DropdownMenuItem["Team"],
             Ui.DropdownMenuSub[
                 Ui.DropdownMenuSubTrigger["Invite users"],
-                Ui.DropdownMenuPortal[
-                    Ui.DropdownMenuSubContent[
-                        Ui.DropdownMenuItem["Email"],
-                        Ui.DropdownMenuItem["Message"],
-                        Ui.DropdownMenuSub[
-                            Ui.DropdownMenuSubTrigger["More options"],
-                            Ui.DropdownMenuPortal[
-                                Ui.DropdownMenuSubContent[
-                                    Ui.DropdownMenuItem["Calendly"],
-                                    Ui.DropdownMenuItem["Slack"],
-                                    Ui.DropdownMenuSeparator,
-                                    Ui.DropdownMenuItem["Webhook"]
-                                ]
-                            ]
-                        ],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuItem["Advanced..."]
-                    ]
+                Ui.DropdownMenuSubContent[
+                    Ui.DropdownMenuItem["Email"],
+                    Ui.DropdownMenuItem["Message"],
+                    Ui.DropdownMenuSub[
+                        Ui.DropdownMenuSubTrigger["More options"],
+                        Ui.DropdownMenuSubContent[
+                            Ui.DropdownMenuItem["Calendly"],
+                            Ui.DropdownMenuItem["Slack"],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem["Webhook"]
+                        ]
+                    ],
+                    Ui.DropdownMenuSeparator,
+                    Ui.DropdownMenuItem["Advanced..."]
                 ]
             ],
             Ui.DropdownMenuItem[
@@ -211,16 +205,84 @@ Ui.DropdownMenu[
 """")[DropdownMenuIconsExample],
         H2["Checkboxes"],
         DocText.Text("Use `DropdownMenuCheckboxItem` for toggles."),
-        DocMissing.Name("dropdown-menu-checkboxes"),
+        DocExample.Name("dropdown-menu-checkboxes").Code(""""
+private bool _showStatusBar = true;
+private bool _showActivityBar = false;
+private bool _showPanel = false;
+
+protected override Component? Render() =>
+    Ui.DropdownMenu[
+        Ui.DropdownMenuTrigger[Ui.Button.Outline["Open"]],
+        Ui.DropdownMenuContent.Class("w-40")[
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["Appearance"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _showStatusBar)["Status Bar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _showActivityBar).Disabled()["Activity Bar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _showPanel)["Panel"]
+            ]
+        ]
+    ];
+"""")[DropdownMenuCheckboxesExample],
         H2["Checkboxes Icons"],
         DocText.Text("Add icons to checkbox items."),
-        DocMissing.Name("dropdown-menu-checkboxes-icons"),
+        DocExample.Name("dropdown-menu-checkboxes-icons").Code(""""
+private bool _notificationsEmail = true;
+private bool _notificationsSms = false;
+private bool _notificationsPush = true;
+
+protected override Component? Render() =>
+    Ui.DropdownMenu[
+        Ui.DropdownMenuTrigger[Ui.Button.Outline["Notifications"]],
+        Ui.DropdownMenuContent.Class("w-48")[
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["Notification Preferences"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email notifications"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.MessageSquare, "SMS notifications"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push notifications"]
+            ]
+        ]
+    ];
+"""")[DropdownMenuCheckboxesIconsExample],
         H2["Radio Group"],
         DocText.Text("Use `DropdownMenuRadioGroup` for exclusive choices."),
-        DocMissing.Name("dropdown-menu-radio-group"),
+        DocExample.Name("dropdown-menu-radio-group").Code(""""
+private string _position = "bottom";
+
+protected override Component? Render() =>
+    Ui.DropdownMenu[
+        Ui.DropdownMenuTrigger[Ui.Button.Outline["Open"]],
+        Ui.DropdownMenuContent.Class("w-32")[
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["Panel Position"],
+                Ui.DropdownMenuRadioGroup.Bind(() => _position)[
+                    Ui.DropdownMenuRadioItem.Value("top")["Top"],
+                    Ui.DropdownMenuRadioItem.Value("bottom")["Bottom"],
+                    Ui.DropdownMenuRadioItem.Value("right")["Right"]
+                ]
+            ]
+        ]
+    ];
+"""")[DropdownMenuRadioGroupExample],
         H2["Radio Icons"],
         DocText.Text("Show radio options with icons."),
-        DocMissing.Name("dropdown-menu-radio-icons"),
+        DocExample.Name("dropdown-menu-radio-icons").Code(""""
+private string _paymentMethod = "card";
+
+protected override Component? Render() =>
+    Ui.DropdownMenu[
+        Ui.DropdownMenuTrigger[Ui.Button.Outline["Payment Method"]],
+        Ui.DropdownMenuContent.Class("min-w-56")[
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["Select Payment Method"],
+                Ui.DropdownMenuRadioGroup.Bind(() => _paymentMethod)[
+                    Ui.DropdownMenuRadioItem.Value("card")[Lucide.CreditCard, "Credit Card"],
+                    Ui.DropdownMenuRadioItem.Value("paypal")[Lucide.Wallet, "PayPal"],
+                    Ui.DropdownMenuRadioItem.Value("bank")[Lucide.Building2, "Bank Transfer"]
+                ]
+            ]
+        ]
+    ];
+"""")[DropdownMenuRadioIconsExample],
         H2["Destructive"],
         DocText.Text("Use `.Destructive` for irreversible actions."),
         DocExample.Name("dropdown-menu-destructive").Code(""""
@@ -245,7 +307,7 @@ Ui.DropdownMenu[
     Ui.DropdownMenuTrigger[
         Ui.Button.Ghost.Icon.Class("rounded-full")[
             Ui.Avatar[
-                Ui.AvatarImage.Src("https://github.com/shadcn.png").Alt("shadcn"),
+                Ui.AvatarImage.Src("/img/person.svg").Alt("shadcn"),
                 Ui.AvatarFallback["LR"]
             ]
         ]
@@ -263,7 +325,130 @@ Ui.DropdownMenu[
 """")[DropdownMenuAvatarExample],
         H2["Complex"],
         DocText.Text("A richer example combining groups, icons, and submenus."),
-        DocMissing.Name("dropdown-menu-complex"),
+        DocExample.Name("dropdown-menu-complex").Code(""""
+private bool _notificationsEmail = true;
+private bool _notificationsSms = false;
+private bool _notificationsPush = true;
+private string _theme = "light";
+
+protected override Component? Render() =>
+    Ui.DropdownMenu[
+        Ui.DropdownMenuTrigger[Ui.Button.Outline["Complex Menu"]],
+        Ui.DropdownMenuContent.Class("w-44")[
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["File"],
+                Ui.DropdownMenuItem[
+                    Lucide.File,
+                    "New File",
+                    Ui.DropdownMenuShortcut["⌘N"]
+                ],
+                Ui.DropdownMenuItem[
+                    Lucide.Folder,
+                    "New Folder",
+                    Ui.DropdownMenuShortcut["⇧⌘N"]
+                ],
+                Ui.DropdownMenuSub[
+                    Ui.DropdownMenuSubTrigger[Lucide.FolderOpen, "Open Recent"],
+                    Ui.DropdownMenuSubContent[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel["Recent Projects"],
+                            Ui.DropdownMenuItem[Lucide.FileCode, "Project Alpha"],
+                            Ui.DropdownMenuItem[Lucide.FileCode, "Project Beta"],
+                            Ui.DropdownMenuSub[
+                                Ui.DropdownMenuSubTrigger[Lucide.Ellipsis, "More Projects"],
+                                Ui.DropdownMenuSubContent[
+                                    Ui.DropdownMenuItem[Lucide.FileCode, "Project Gamma"],
+                                    Ui.DropdownMenuItem[Lucide.FileCode, "Project Delta"]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.FolderSearch, "Browse..."]
+                        ]
+                    ]
+                ],
+                Ui.DropdownMenuSeparator,
+                Ui.DropdownMenuItem[
+                    Lucide.Save,
+                    "Save",
+                    Ui.DropdownMenuShortcut["⌘S"]
+                ],
+                Ui.DropdownMenuItem[
+                    Lucide.Download,
+                    "Export",
+                    Ui.DropdownMenuShortcut["⇧⌘E"]
+                ]
+            ],
+            Ui.DropdownMenuSeparator,
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["View"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Eye, "Show Sidebar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.Layout, "Show Status Bar"],
+                Ui.DropdownMenuSub[
+                    Ui.DropdownMenuSubTrigger[Lucide.Palette, "Theme"],
+                    Ui.DropdownMenuSubContent[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel["Appearance"],
+                            Ui.DropdownMenuRadioGroup.Bind(() => _theme)[
+                                Ui.DropdownMenuRadioItem.Value("light")[Lucide.Sun, "Light"],
+                                Ui.DropdownMenuRadioItem.Value("dark")[Lucide.Moon, "Dark"],
+                                Ui.DropdownMenuRadioItem.Value("system")[Lucide.Monitor, "System"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.DropdownMenuSeparator,
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuLabel["Account"],
+                Ui.DropdownMenuItem[
+                    Lucide.User,
+                    "Profile",
+                    Ui.DropdownMenuShortcut["⇧⌘P"]
+                ],
+                Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                Ui.DropdownMenuSub[
+                    Ui.DropdownMenuSubTrigger[Lucide.Settings, "Settings"],
+                    Ui.DropdownMenuSubContent[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel["Preferences"],
+                            Ui.DropdownMenuItem[Lucide.Keyboard, "Keyboard Shortcuts"],
+                            Ui.DropdownMenuItem[Lucide.Languages, "Language"],
+                            Ui.DropdownMenuSub[
+                                Ui.DropdownMenuSubTrigger[Lucide.Bell, "Notifications"],
+                                Ui.DropdownMenuSubContent[
+                                    Ui.DropdownMenuGroup[
+                                        Ui.DropdownMenuLabel["Notification Types"],
+                                        Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push Notifications"],
+                                        Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email Notifications"]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Shield, "Privacy & Security"]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.DropdownMenuSeparator,
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuItem[Lucide.HelpCircle, "Help & Support"],
+                Ui.DropdownMenuItem[Lucide.FileText, "Documentation"]
+            ],
+            Ui.DropdownMenuSeparator,
+            Ui.DropdownMenuGroup[
+                Ui.DropdownMenuItem.Destructive[
+                    Lucide.LogOut,
+                    "Sign Out",
+                    Ui.DropdownMenuShortcut["⇧⌘Q"]
+                ]
+            ]
+        ]
+    ];
+"""")[DropdownMenuComplexExample],
         H2["API Reference"]
     ];
 }

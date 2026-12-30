@@ -8,7 +8,36 @@ namespace Parcels.Docs;
 public sealed partial class CollapsiblePage : Component
 {
     protected override Component? Render() => DocPage.Title("Collapsible").Description("An interactive component which expands/collapses a panel.")[
-        DocMissing.Name("collapsible-demo"),
+        DocExample.Name("collapsible-demo").Code(""""
+private bool _isOpen = false;
+
+protected override Component? Render() =>
+    Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
+        Div.Class("flex items-center justify-between gap-4 px-4")[
+            H4.Class("text-sm font-semibold")["Order #4189"],
+            Ui.CollapsibleTrigger[
+                Ui.Button.Ghost.Icon.Class("size-8")[
+                    Lucide.ChevronsUpDown,
+                    Span.Class("sr-only")["Toggle details"]
+                ]
+            ]
+        ],
+        Div.Class("flex items-center justify-between rounded-md border px-4 py-2 text-sm")[
+            Span.Class("text-muted-foreground")["Status"],
+            Span.Class("font-medium")["Shipped"]
+        ],
+        Ui.CollapsibleContent.Class("flex flex-col gap-2")[
+            Div.Class("rounded-md border px-4 py-2 text-sm")[
+                P.Class("font-medium")["Shipping address"],
+                P.Class("text-muted-foreground")["100 Market St, San Francisco"]
+            ],
+            Div.Class("rounded-md border px-4 py-2 text-sm")[
+                P.Class("font-medium")["Items"],
+                P.Class("text-muted-foreground")["2x Studio Headphones"]
+            ]
+        ]
+    ];
+"""")[CollapsibleDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 Ui.Collapsible[
@@ -55,10 +84,84 @@ Ui.Card.Class("mx-auto w-full max-w-sm")[
 """")[CollapsibleBasicExample],
         H2["Settings Panel"],
         DocText.Text("Use a trigger button to reveal additional settings."),
-        DocMissing.Name("collapsible-settings"),
+        DocExample.Name("collapsible-settings").Code(""""
+private bool _isOpen = false;
+
+protected override Component? Render() =>
+    Ui.Card.Class("mx-auto w-full max-w-xs").Sm[
+        Ui.CardHeader[
+            Ui.CardTitle["Radius"],
+            Ui.CardDescription["Set the corner radius of the element."]
+        ],
+        Ui.CardContent[
+            Ui.Collapsible.Bind(() => _isOpen).Class("flex items-start gap-2")[
+                Ui.FieldGroup.Class("grid w-full grid-cols-2 gap-2")[
+                    Ui.Field[
+                        Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
+                        Ui.Input.Value(0).Id("radius").Placeholder("0")
+                    ],
+                    Ui.Field[
+                        Ui.FieldLabel.For("radius-y").Class("sr-only")["Radius Y"],
+                        Ui.Input.Value(0).Id("radius").Placeholder("0")
+                    ],
+                    Ui.CollapsibleContent.Class("col-span-full grid grid-cols-subgrid gap-2")[
+                        Ui.Field[
+                            Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
+                            Ui.Input.Value(0).Id("radius").Placeholder("0")
+                        ],
+                        Ui.Field[
+                            Ui.FieldLabel.For("radius-y").Class("sr-only")["Radius Y"],
+                            Ui.Input.Value(0).Id("radius").Placeholder("0")
+                        ]
+                    ]
+                ],
+                Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[_isOpen ? Lucide.Minimize : Lucide.Maximize]]
+            ]
+        ]
+    ];
+"""")[CollapsibleSettingsExample],
         H2["File Tree"],
         DocText.Text("Use nested collapsibles to build a file tree."),
-        DocMissing.Name("collapsible-file-tree"),
+        DocExample.Name("collapsible-file-tree").Code(""""
+public sealed partial class CollapsibleFileTreeExample : Component
+{
+    private sealed record File(string Name, params File[] Files);
+
+    private static readonly File[] Tree =
+    [
+        new("components",
+            new File("ui", new File("button.tsx"), new File("card.tsx"), new File("dialog.tsx"), new File("input.tsx"), new File("select.tsx"), new File("table.tsx")),
+            new File("login-form.tsx"), new File("register-form.tsx")),
+        new("lib", new File("utils.ts"), new File("cn.ts"), new File("api.ts")),
+        new("hooks", new File("use-media-query.ts"), new File("use-debounce.ts"), new File("use-local-storage.ts")),
+        new("types", new File("index.d.ts"), new File("api.d.ts")),
+        new("public", new File("favicon.ico"), new File("logo.svg"), new File("images")),
+        new("app.tsx"), new("layout.tsx"), new("globals.css"), new("package.json"), new("tsconfig.json"), new("README.md"), new(".gitignore"),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Card.Sm.Class("mx-auto w-full max-w-[16rem] gap-2")[
+            Ui.CardHeader[
+                Ui.Tabs.Value("explorer")[
+                    Ui.TabsList.Class("w-full")[Ui.TabsTrigger.Value("explorer")["Explorer"], Ui.TabsTrigger.Value("settings")["Outline"]]
+                ]
+            ],
+            Ui.CardContent[Div.Class("flex flex-col gap-1")[Tree.Select(Drawn)]]
+        ];
+
+    private static Component Drawn(File file) =>
+        file.Files is []
+            ? Ui.Button.Variant(Ui.ButtonVariant.Link).Sm.Key(file.Name).Class("w-full justify-start gap-2 text-foreground")[Lucide.File, Span[file.Name]]
+            : Ui.Collapsible.Key(file.Name)[
+                Ui.CollapsibleTrigger[
+                    Ui.Button.Ghost.Sm.Class("group w-full justify-start transition-none hover:bg-accent hover:text-accent-foreground")[
+                        Lucide.ChevronRight.Class("transition-transform group-aria-expanded:rotate-90"), Lucide.Folder, file.Name
+                    ]
+                ],
+                Ui.CollapsibleContent.Class("mt-1 ml-5")[Div.Class("flex flex-col gap-1")[file.Files.Select(Drawn)]]
+            ];
+}
+"""")[CollapsibleFileTreeExample],
         H2["API Reference"]
     ];
 }
