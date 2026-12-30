@@ -10,6 +10,19 @@
 @custom-variant own-native-checked (&:where(:checked));
 @custom-variant native-checked (&:where(:checked):not(ui));
 
+@layer base {
+  /* The corner toasts stand in is a popover, over everything there is; shadcn's own classes say where. */
+  [data-slot="toast-viewport"] {
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+  }
+}
+
 @layer components {
   @layer ui-look, ui-kit;
 
@@ -47,6 +60,19 @@
     .ui-otp-cell {
       padding: 0;
       text-align: center;
+    }
+    .ui-toast-said {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .ui-toast-link {
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
     .ui-choice-label {
       font-weight: 400;

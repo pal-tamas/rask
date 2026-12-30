@@ -256,4 +256,11 @@ internal static class UiLook
     internal const string SidebarMenuSkeletonIcon = "ui-sidebar-menu-skeleton-icon";
     internal const string SidebarMenuSkeletonText = "ui-sidebar-menu-skeleton-text";
     internal const string SidebarMenuSubButton = "ui-sidebar-menu-sub-button";
+    internal const string ToastViewport = "ui-toast-viewport";
+    internal const string ToastAction = "ui-toast-action";
+    internal const string ToastClose = "ui-toast-close";
+    internal const string ToastIconIconPlaceholder = "ui-toast-icon-icon-placeholder";
+    internal const string ToastIconIconPlaceholder2 = "ui-toast-icon-icon-placeholder-2";
+    internal const string ToastIcon = "ui-toast-icon";
+    internal const string ToastListDiv = "ui-toast-list-div";
 }

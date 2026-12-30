@@ -24,5 +24,7 @@
   "SidebarName": "Oldalsáv",
   "SidebarToggle": "Oldalsáv nyitása és zárása",
   "SliderRangeEnd": "{0}, a tartomány vége",
-  "SliderRangeStart": "{0}, a tartomány eleje"
+  "SliderRangeStart": "{0}, a tartomány eleje",
+  "ToastClose": "Értesítés bezárása",
+  "ToastRegion": "Értesítések"
 }

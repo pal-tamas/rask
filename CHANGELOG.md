@@ -23,6 +23,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK387 (error): a form's content of one parameter reads `Submitting` or `Error` off its model. Write `[(r, submit) => [ … ]]`.
 - RASK388 (error): an id bound with no rows to pick it from.
 - `Toast.Show("…")`: a toast of no kind, with no icon.
+- `await Toast.Promise(work, "Creating…", o => $"{o.Number} is created", "Not created")`: one toast that says work is going on and then how it ended. A refusal says its own sentence.
+- `Toast.Info("…").Close()` takes a toast back.
 - RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.

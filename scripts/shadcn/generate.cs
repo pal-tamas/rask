@@ -36,13 +36,13 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
-    "sidebar",
+    "sidebar", "toast",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "toast", "trace",
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "trace",
 ];
 
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
@@ -66,6 +66,7 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
     ["ContextMenuPrimitive.Group"] = ("div", "group"), ["ContextMenuPrimitive.GroupLabel"] = ("div", null), ["ContextMenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
+    ["ToastPrimitive.Root"] = ("div", "dialog"), ["ToastPrimitive.Content"] = ("div", null), ["ToastPrimitive.Title"] = ("h2", null), ["ToastPrimitive.Description"] = ("p", null),
 };
 
 // Written by hand in src/Rask.Ui: the generator gives them their classes (UiLook.g.cs) and no type.
@@ -95,6 +96,7 @@ string[] hand =
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarRail", "SidebarInput", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuButton", "SidebarMenuAction",
     "SidebarMenuSkeleton", "SidebarMenuSubButton",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
+    "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
 ];
 
 // Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
@@ -118,6 +120,7 @@ string[] drawn =
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
+    "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -145,6 +148,7 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
+    ["ToastPrimitive.Viewport"] = new("div", "region"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -179,8 +183,8 @@ var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
     ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
 };
 
-// Drawn by two components, plain and over a member, with state of their own: the class both draw with.
-var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"] = "SliderDrawing" };
+// Drawn by two components, plain and over a member, with state of their own: the class both draw with. Or a piece shadcn's file keeps to itself.
+var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"] = "SliderDrawing", ["ToastList"] = "ToastDrawing", ["ToastIcon"] = "ToastIconDrawing" };
 
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
@@ -192,6 +196,7 @@ var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
     // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
     ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
     ["InputOTP"] = ["containerClassName"], ["InputOTPSlot"] = ["index", "isActive", "char", "hasFakeCaret"], // a cell is the browser's own input: its character, its caret and which one has the focus are the browser's
+    ["ToastList"] = ["toastItem"], ["Toaster"] = ["toastManager"], // the toasts of the visit, which the drawing is handed one by one
     // The menu beside a row stands on the side where there is room.
     ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
 };
@@ -226,7 +231,8 @@ string[] nothing =
     "TooltipProvider", // it hands a delay down, and there is none
     "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
     "ComboboxCollection", // the rows of a group are written in it
-    "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
+    "ToastProvider", "createToastManager", "useToastManager", // toasts are said with Toast.Show, from anywhere
+    "ToastPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
@@ -272,7 +278,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -523,6 +529,8 @@ Acornima.Ast.Module ParseUi(string source)
 {
     var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
         $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? p.Split(':')[1].Trim() is var said && said.StartsWith('"') ? $"data-{p.Split(':')[0]}={said}" : $"data-{p.Split(':')[0]}={{{said}}}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
+    // `function ToastClose({ render = <Button />, … }) { … render={render} … }`: what it is made of, said once.
+    read = Regex.Replace(read, @"\brender = (<\w+[^>]*/>),(.*?)\brender=\{render\}", static m => m.Groups[2].Value.Contains("\nfunction ", StringComparison.Ordinal) ? m.Value : $"{m.Groups[2].Value}render={{{m.Groups[1].Value}}}", RegexOptions.Singleline);
     if (read.Contains("useRender({", StringComparison.Ordinal))
     {
         stops.Add("useRender is written in a way that isn't known: " + Regex.Match(read, @"function (\w+)\((?:(?!function ).)*?useRender\(\{", RegexOptions.Singleline).Groups[1].Value);
@@ -652,6 +660,28 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     }
 
     part.Main = main;
+    // `let icon = null; if (type === "success") { icon = <CircleCheck /> }`, and `if (!icon) return null`.
+    foreach (var asked in function.Body.Body.OfType<IfStatement>())
+    {
+        if (asked is { Consequent: BlockStatement { Body: [ExpressionStatement { Expression: AssignmentExpression { Left: Identifier { Name: var given }, Right: JsxElement drawnFor } }] }, Alternate: null })
+        {
+            if (!part.Given.TryGetValue(given, out var cases))
+            {
+                part.Given[given] = cases = [];
+            }
+
+            cases.Add((asked.Test, drawnFor));
+        }
+        else if (asked is { Test: UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: Identifier { Name: var none } }, Consequent: BlockStatement { Body: [ReturnStatement { Argument: NullLiteral }] } })
+        {
+            part.Without = none;
+        }
+        else if (drawnIn.ContainsKey(part.Name))
+        {
+            stops.Add($"{part.Name} asks something in a way that isn't known.");
+        }
+    }
+
     foreach (var element in elements)
     {
         ReadClasses(part, element, ReferenceEquals(element, main), variants);
@@ -1464,6 +1494,8 @@ sealed class Part(string name, string component)
     public Dictionary<JsxElement, List<(Node Test, string Yes, string? No)>> Forks { get; } = new(ReferenceEqualityComparer.Instance);
     public Dictionary<string, string[]> Takes { get; } = new(StringComparer.Ordinal);
     public Dictionary<JsxElement, string> ClassOf { get; } = new(ReferenceEqualityComparer.Instance);
+    public Dictionary<string, List<(Node Test, JsxElement Drawn)>> Given { get; } = new(StringComparer.Ordinal);
+    public string? Without { get; set; }
     public JsxElement? Root { get; set; }
     public JsxElement? Main { get; set; }
     public ClassRule? MainRule { get; private set; }

@@ -71,6 +71,12 @@ public readonly struct ShowingToast
     /// <summary>Shows until the person dismisses it.</summary>
     public ShowingToast UntilDismissed() => Change(static m => m with { Duration = Timeout.InfiniteTimeSpan });
 
+    /// <summary>Takes it away again, if it is still shown.</summary>
+    public void Close() => Change(static m => m with { IsClosed = true });
+
+    // Work it stood for has ended, and it says how.
+    internal void Ends(ToastLevel level, string message) => Change(m => m with { Level = level, Message = message });
+
     private ShowingToast Change(Func<ToastMessage, ToastMessage> change)
     {
         _queue?.Change(_id, change);

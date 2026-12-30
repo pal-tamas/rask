@@ -54,6 +54,7 @@ internal static class KitPages
         ("input-otp", "Input OTP", "Accessible one-time password component with copy-paste functionality."),
         ("command", "Command", "Command menu for search and quick actions."),
         ("sidebar", "Sidebar", "A composable, themeable and customizable sidebar component."),
+        ("toast", "Toast", "A succinct message that is displayed temporarily."),
         ("date-picker", "Date Picker", "A date picker component with range and presets."),
     ];
 }

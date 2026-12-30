@@ -20,6 +20,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("the documentation of the library under shadcn's component", new(@"\]\(https?://(?:base-ui\.com|react-day-picker|daypicker|tanstack|(?:www\.)?npmjs|github\.com|input-otp|cmdk|ui\.shadcn)|chrono-node|cmdk|@tanstack|DayPicker|recharts|date-fns")),
         ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/docs/(?:forms|ai-elements|rtl|dark-mode|installation|changelog)")),
         ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
+        ("what a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it", new(@"`actionProps`|`type` option|`success`, `info`")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
     ];
 
@@ -61,6 +62,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
 
         // A link goes to our page, or is its words; <Spinner /> is Spinner; variant="outline" is .Outline; `size` is .Size where a part has it.
         var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/components/(?:base/|radix/)?([\w-]+)\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
+        plain = Regex.Replace(plain, @"`toast\.(\w+)`", static m => $"`Toast.{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: ?/)?>`", "`$1`");
         plain = Regex.Replace(plain, @"(?:the )?`type=""(\w+)""`(?: prop)?", static m => $"`.Type(InputType.{Pascal(m.Groups[1].Value)})`");
         plain = Regex.Replace(plain, @"(?:the )?`mode=""\w+""`(?: prop)?", "@@");

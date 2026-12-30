@@ -121,9 +121,18 @@ public sealed class Toaster : IToaster, IToastQueue
     {
         _recent[toast.Id] = toast;
         _recentOrder.Enqueue(toast.Id);
-        if (_recentOrder.Count > Remembered)
+        for (var older = _recentOrder.Count; older > Remembered; older--)
         {
-            _recent.Remove(_recentOrder.Dequeue());
+            // Work still going on is said how it ended, however much is said meanwhile.
+            var id = _recentOrder.Dequeue();
+            if (_recent[id] is { Level: ToastLevel.Loading, IsClosed: false })
+            {
+                _recentOrder.Enqueue(id);
+            }
+            else
+            {
+                _recent.Remove(id);
+            }
         }
     }
 

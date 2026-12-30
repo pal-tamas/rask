@@ -45,6 +45,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - sidebar: const SIDEBAR_WIDTH = "16rem" const SIDEBAR_WIDTH_MOBILE = "18rem"
 - sidebar: const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function AppSidebar() {   const {     state,     open,     setOpen,     openMobile,     setOpenMobile,     isMobile,     toggleSidebar,   } = useSidebar() }
+- toast: toast.add({   title: "Event created",   description: "Sunday, December 3 at 9:00 AM", })
+- toast: const id = toast.add({   title: "Event created",   actionProps: {     children: "Undo",     onClick() {       toast.close(id)     },   }, })
 
 ## A block of code that shows more than one function
 
@@ -222,3 +224,9 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - radio-group: Use `aria-invalid` on `RadioGroupItem` and `data-invalid` on `Field` to show validation errors.
 - native-select: Use `aria-invalid` to show validation errors and the `data-invalid` attribute to the `Field` component for styling.
 - input-otp: Use `aria-invalid` on the slots to show an error state.
+
+## What a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it
+
+- toast: Set the `type` option to render a status icon.
+- toast: The built-in renderer recognizes `success`, `info`, `warning`, `error`, and `loading`.
+- toast: Pass button props with `actionProps` to render an action.

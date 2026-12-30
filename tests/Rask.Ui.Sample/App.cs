@@ -4,7 +4,7 @@ public sealed partial class App : Component
 {
     protected override Component? HeadAssets => [Title["Parcels"], Meta.Name("viewport").Content("width=device-width, initial-scale=1")];
 
-    protected override Component? Render() => [Router, LeaveQuestion];
+    protected override Component? Render() => [Router, LeaveQuestion, Ui.Toaster];
 }
 
 [Route("/")]

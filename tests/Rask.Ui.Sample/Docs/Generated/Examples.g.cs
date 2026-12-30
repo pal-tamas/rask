@@ -6758,6 +6758,48 @@ public sealed partial class TextareaInvalidExample : Component
         ];
 }
 
+public sealed partial class ToastDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Button.Outline.OnClick(ShowToast)["Show Toast"];
+
+    private void ShowToast()
+    {
+        Toast.Show("Sunday, December 3 at 9:00 AM").Heading("Event created").Action("Undo", () => { });
+    }
+}
+
+public sealed partial class ToastPromiseExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Button.Outline.OnClick(ShowToast)["Create Event"];
+
+    private async Task ShowToast()
+    {
+        await Toast.Promise(Create(), "Creating event…", data => $"{data.Name} created.", "Could not create event.");
+    }
+
+    private static async Task<Data> Create()
+    {
+        await Task.Delay(2000);
+        return new("Event");
+    }
+
+    private sealed record Data(string Name);
+}
+
+public sealed partial class ToastTypesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap gap-2")[
+            Ui.Button.Outline.OnClick(() => { Toast.Show("Event has been created."); })["Default"],
+            Ui.Button.Outline.OnClick(() => { Toast.Success("Event has been created."); })["Success"],
+            Ui.Button.Outline.OnClick(() => { Toast.Info("Arrive 10 minutes before the event."); })["Info"],
+            Ui.Button.Outline.OnClick(() => { Toast.Warning("The event cannot start before 8:00 AM."); })["Warning"],
+            Ui.Button.Outline.OnClick(() => { Toast.Error("The event could not be created."); })["Error"]
+        ];
+}
+
 public sealed partial class ToggleDemoExample : Component
 {
     protected override Component? Render() =>
@@ -7252,6 +7294,9 @@ public sealed partial class DocExampleOf : Component
         "textarea-disabled" => TextareaDisabledExample,
         "textarea-field" => TextareaFieldExample,
         "textarea-invalid" => TextareaInvalidExample,
+        "toast-demo" => ToastDemoExample,
+        "toast-promise" => ToastPromiseExample,
+        "toast-types" => ToastTypesExample,
         "toggle-demo" => ToggleDemoExample,
         "toggle-disabled" => ToggleDisabledExample,
         "toggle-group-demo" => ToggleGroupDemoExample,

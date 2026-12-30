@@ -535,6 +535,38 @@
     "original": "778072ecc9d5b3f5abb7e29c2fb7699717b3d3627db1a544923f6a4a91e5c44d",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
+  "ToastAction": {
+    "original": "21c6463341bb5f0bd86edcb1071a615756548a13dafd592f677598f117c4b0eb",
+    "why": ""
+  },
+  "ToastClose": {
+    "original": "202e7c96e732e9d26b200401ce1623f1401d33eecb88a183508e0fa8089e6bbb",
+    "why": ""
+  },
+  "ToastIcon": {
+    "original": "264c8452aff70bfaf0266d59e712a57cbf97de970c3de9e9e009f4bf1d3e8cc2",
+    "why": "its kind, in shadcn's words"
+  },
+  "ToastList": {
+    "original": "3b2dd956c2eceaa9453502d5ecbdeb32671c7f5b1d3d0750f570ef9dbdf5cbde",
+    "why": "what one toast says and what its presses do"
+  },
+  "ToastPortal": {
+    "original": "9cc72e730ab089b159045452de5732019b7f5029821710ed4af972add183c9d6",
+    "why": ""
+  },
+  "ToastProvider": {
+    "original": "7cd155b8d789b63e615b5a17253e1bc51894c2868d60f6ce5d2ae241a2a229a5",
+    "why": ""
+  },
+  "ToastViewport": {
+    "original": "ba9bd9e320178a21a4780f177008aedb8c9ca0b83806f7d19f7416c26bc0c5d1",
+    "why": "the browser's popover, and what the runtime lays out in it"
+  },
+  "Toaster": {
+    "original": "95b2b6af58374fb552540a5e42f501dd33d3970e8fe07b9c39b1a28c707bac9f",
+    "why": "the visit's toasts, said with Toast.Show from anywhere, where shadcn's come from a manager of Base UI's"
+  },
   "Toggle": {
     "original": "ef9fea857288ae35ff3359f8b94eed9bdd46de55badae16b2b444d97f7f1b017",
     "why": "binding, what is pressed, one or several"
@@ -558,5 +590,13 @@
   "TooltipTrigger": {
     "original": "2037143750617aebf7ea519c31c36286977d54fcd161bd7ae746f909edc8251d",
     "why": "ties the words to what they describe"
+  },
+  "createToastManager": {
+    "original": "7109c9718288d39c49fe62e5a55a19a63a56ab60e950619df64d30d63564c0b9",
+    "why": ""
+  },
+  "useToastManager": {
+    "original": "7109c9718288d39c49fe62e5a55a19a63a56ab60e950619df64d30d63564c0b9",
+    "why": ""
   }
 }

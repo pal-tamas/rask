@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -81,6 +81,113 @@ async Task Sidebar()
         Holds("five presses close it", await page.EvaluateAsync<string>("() => document.querySelector('[data-slot=sidebar]').dataset.state") == "collapsed");
         await page.Locator("[data-sidebar=rail]").ClickAsync(new() { Position = new() { X = 12, Y = 400 } });
         await Until(page, "its edge opens it", "() => document.querySelector('[data-slot=sidebar]').dataset.state === 'expanded'");
+    }
+}
+
+// Three behind each other, opened out under the pointer; each goes by its cross, its button, its time, a finger.
+async Task Toasts()
+{
+    const string Look = "() => [...document.querySelectorAll('[data-slot=toast]:not([data-rask-managed])')].filter(t => t.style.display !== 'none').map(t => { const b = t.getBoundingClientRect(); return { top: Math.round(b.top), height: Math.round(b.height), bottom: Math.round(b.bottom), width: Math.round(b.width) }; })";
+    foreach (var dark in new[] { false, true })
+    {
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/view/toast-types");
+        await Live(page);
+        await page.EvaluateAsync("() => dispatchEvent(new Event('blur'))"); // a window left alone holds their time: what is looked at stays
+        foreach (var kind in new[] { "Default", "Success", "Info", "Warning" })
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = kind, Exact = true }).ClickAsync();
+        }
+
+        await Until(page, "four are there", "() => document.querySelectorAll('[data-slot=toast]:not([data-rask-managed])').length === 4");
+        await Until(page, "they came to rest", "() => document.querySelectorAll('[data-slot=toast]').length === 4 && [...document.querySelectorAll('[data-slot=toast]')].every(t => t.getAnimations().length === 0)");
+        await Shot(page, "toast-stack" + (dark ? "-dark" : ""));
+        await Until(page, "the fourth is not seen", "() => { const all = [...document.querySelectorAll('[data-slot=toast]')]; return all[3].inert && getComputedStyle(all[3]).opacity === '0' && all.slice(0, 3).every(t => !t.inert && getComputedStyle(t).opacity === '1'); }");
+        await Until(page, "each is 12 px over the one in front of it, and a tenth smaller", $"() => {{ const t = ({Look})(); return t[0].top - t[1].top === 12 && t[1].top - t[2].top === 12 && Math.abs(t[1].width - t[0].width * 0.9) <= 1; }}");
+        await page.Locator("[data-slot=toast]").First.HoverAsync();
+        await Until(page, "they open out, 12 px between them", $"() => {{ const t = ({Look})(); return t[0].top - t[1].bottom === 12 && t[1].top - t[2].bottom === 12 && t[0].width === t[2].width; }}");
+        await Shot(page, "toast-open" + (dark ? "-dark" : ""));
+        await page.EvaluateAsync("() => dispatchEvent(new Event('focus'))");
+        await page.WaitForTimeoutAsync(6000);
+        Holds("under the pointer none goes", await page.Locator("[data-slot=toast]").CountAsync() == 4);
+        await page.Locator("[data-slot=toast]").First.GetByRole(AriaRole.Button, new() { Name = "Close toast" }).ClickAsync();
+        await Until(page, "one is seen to go", "() => document.querySelector('[data-slot=toast][data-rask-managed][data-ending-style]') !== null");
+        await Until(page, "and is gone, and the fourth is seen", "() => { const all = [...document.querySelectorAll('[data-slot=toast]')]; return all.length === 3 && all.every(t => !t.inert); }");
+        await page.EvaluateAsync("() => dispatchEvent(new Event('blur'))");
+        await page.Mouse.MoveAsync(20, 20);
+        await Until(page, "they close behind each other", $"() => {{ const t = ({Look})(); return t[0].top - t[1].top === 12; }}");
+        await page.EvaluateAsync("() => dispatchEvent(new Event('focus'))");
+        await page.WaitForFunctionAsync("() => document.querySelectorAll('[data-slot=toast]').length === 0", null, new() { Timeout = 15000 });
+        await Until(page, "with none, nothing stands over the page", "() => !document.querySelector('[data-slot=toast-viewport]').matches(':popover-open')");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Error" }).ClickAsync();
+        await Until(page, "what went wrong is said at once", "() => document.querySelector('[role=alert]')?.textContent.trim() === 'The event could not be created.'");
+        await page.Keyboard.PressAsync("F6");
+        await Until(page, "F6 goes to the toasts", "() => document.activeElement.dataset.slot === 'toast-viewport' && document.querySelector('[data-slot=toast]').hasAttribute('data-expanded')");
+        await page.Keyboard.PressAsync("Tab");
+        await Until(page, "Tab to the toast", "() => document.activeElement.dataset.slot === 'toast' && !document.activeElement.hasAttribute('aria-hidden')");
+        await page.Keyboard.PressAsync("Escape");
+        await Until(page, "Escape puts it away, and the focus is back", "() => !document.querySelector('[data-slot=toast]') && document.activeElement.textContent === 'Error'");
+
+        await page.GotoAsync(url + "/view/toast-demo");
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show Toast" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Event created" }).WaitForAsync();
+        await Until(page, "it came to rest", "() => document.querySelector('[data-slot=toast]').getAnimations().length === 0");
+        await Shot(page, "toast" + (dark ? "-dark" : ""));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
+        await Until(page, "its button puts it away", "() => !document.querySelector('[data-slot=toast]')");
+
+        await page.GotoAsync(url + "/view/toast-promise");
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Create Event" }).ClickAsync();
+        await page.GetByText("Creating event…").WaitForAsync();
+        Holds("work going on turns", await page.EvaluateAsync<bool>("() => document.querySelector('[data-slot=toast-icon] svg').getAnimations().length === 1"));
+        await page.GetByText("Event created.").WaitForAsync();
+        Holds("one toast says both", await page.Locator("[data-slot=toast]").CountAsync() == 1);
+        await page.WaitForFunctionAsync("() => !document.querySelector('[data-slot=toast]')", null, new() { Timeout = 8000 });
+        await page.CloseAsync();
+    }
+}
+
+async Task ToastSwiped()
+{
+    var page = await Open(390, false);
+    await page.GotoAsync(url + "/view/toast-types");
+    await Live(page);
+    foreach (var (name, x, y, goes) in new[] { ("a little to the right", 25, 0, false), ("to the left", -120, 0, false), ("up", 0, -90, false), ("to the right", 90, 0, true), ("down", 0, 60, true) })
+    {
+        if (await page.Locator("[data-slot=toast]").CountAsync() == 0)
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Info" }).ClickAsync();
+        }
+
+        await Until(page, "it stands", "() => { const t = document.querySelector('[data-slot=toast]'); return t && t.getAnimations().length === 0; }");
+        var box = (await page.Locator("[data-slot=toast]").BoundingBoxAsync())!;
+        Holds("a phone's margin on both sides", box.X == 16 && box.Width == 358);
+        var (fromX, fromY) = (box.X + 40, box.Y + 12);
+        await page.Mouse.MoveAsync(fromX, fromY);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(fromX, fromY);
+        await page.Mouse.MoveAsync(fromX + (x / 2f), fromY + (y / 2f), new() { Steps = 4 });
+        await page.Mouse.MoveAsync(fromX + x, fromY + y, new() { Steps = 4 });
+        if (goes)
+        {
+            await Until(page, "it follows the finger", $"() => {{ const b = document.querySelector('[data-slot=toast]').getBoundingClientRect(); return Math.abs(b.x - {box.X + x}) < 1 && Math.abs(b.y - {box.Y + y}) < 1; }}");
+        }
+
+        await page.Mouse.UpAsync();
+        if (goes)
+        {
+            await Until(page, $"swiped {name} it goes that way", "() => { const t = document.querySelector('[data-rask-managed][data-slot=toast]'); return !t || t.hasAttribute('data-swipe-direction'); }");
+            await Until(page, "and is gone", "() => !document.querySelector('[data-slot=toast]')");
+        }
+        else
+        {
+            await Until(page, $"swiped {name} it comes back", $"() => {{ const t = document.querySelector('[data-slot=toast]:not([data-rask-managed])'), b = t.getBoundingClientRect(); return b.x === {box.X} && Math.abs(b.y - {box.Y}) < 1 && !t.hasAttribute('data-swipe-direction'); }}");
+        }
+
+        await page.Mouse.MoveAsync(20, 20);
     }
 }
 
