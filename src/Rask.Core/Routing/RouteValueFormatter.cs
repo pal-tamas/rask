@@ -22,6 +22,11 @@ public static class RouteValueFormatter
         Enum e => JsonNamingPolicy.CamelCase.ConvertName(e.ToString()),
         // ISO 8601's interval of two days, `2026-11-01/2026-11-30`.
         Rask.Values.DateRange range => Day(range.From) + "/" + Day(range.To),
+        // A day and a time as the browser's own fields write them, ISO 8601.
+        DateOnly day => Day(day),
+        DateTime moment => moment.ToString("s", CultureInfo.InvariantCulture),
+        DateTimeOffset moment => moment.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture),
+        TimeOnly time => time.ToString(time.Second == 0 ? "HH:mm" : "HH:mm:ss", CultureInfo.InvariantCulture),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? string.Empty
     };
