@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,7 +12,7 @@ namespace Rask.Data;
 /// </summary>
 /// <typeparam name="TEntity">The aggregate that refers.</typeparam>
 /// <typeparam name="TTarget">What it refers to.</typeparam>
-public sealed class ReferencesBuilder<TEntity, TTarget>
+public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>
     where TEntity : class
     where TTarget : class, IEntity
 {
@@ -48,7 +49,7 @@ public sealed class ReferencesBuilder<TEntity, TTarget>
     public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column, bool asText = false)
     {
         const string rowId = "RowId";
-        var id = _row.IndexerProperty(typeof(Guid), rowId).HasColumnName(column).ValueGeneratedOnAdd();
+        var id = _row.IndexerProperty<Guid>(rowId).HasColumnName(column).ValueGeneratedOnAdd();
         if (asText)
         {
             id.HasConversion(new ValueConverter<Guid, string>(static value => value.ToString("D"), static text => Guid.Parse(text)));
@@ -76,6 +77,18 @@ public sealed class ReferencesBuilder<TEntity, TTarget>
         }
 
         index.Refused(message);
+        return this;
+    }
+
+    /// <summary>
+    ///     Lets the reference go when the row it names is deleted, rather than refusing the delete: each <typeparamref name="TEntity" />
+    ///     that refers to it changes in the same save, its rules asked and its <c>Version</c> moved. The last one of a
+    ///     <see cref="BelongsToOneOrMany{TTarget}" /> still refuses.
+    /// </summary>
+    /// <returns>This builder.</returns>
+    public ReferencesBuilder<TEntity, TTarget> ClearsOnDelete()
+    {
+        Row.FindForeignKeys(Row.FindProperty(BelongsToLinks.Target)!).Single().SetAnnotation(ReferenceClearing.Annotation, true);
         return this;
     }
 

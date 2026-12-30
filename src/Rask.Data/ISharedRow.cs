@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -13,4 +14,9 @@ internal interface ISharedRow
     /// <summary>The entry of <paramref name="entity" />, a row of <paramref name="type" />, whether its class is that table's alone or not.</summary>
     static EntityEntry Of(DbContext context, object entity, IReadOnlyEntityType type) =>
         entity is ISharedRow row ? row.EntryIn(context, type.Name) : context.Entry(entity);
+
+    /// <summary>The rows of <paramref name="type" />, whether <typeparamref name="TRow" /> is that table's alone or not.</summary>
+    static DbSet<TRow> SetOf<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRow>(DbContext context, IReadOnlyEntityType type)
+        where TRow : class =>
+        type.HasSharedClrType ? context.Set<TRow>(type.Name) : context.Set<TRow>();
 }

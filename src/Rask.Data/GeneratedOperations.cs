@@ -924,6 +924,27 @@ public static class GeneratedOperations
     }
 
     /// <summary>
+    ///     A list of an entry's request that holds one at least, refused as a required field left empty is when it holds none.
+    /// </summary>
+    /// <typeparam name="TList">The list.</typeparam>
+    /// <param name="list">The list the request holds.</param>
+    /// <param name="field">Its field.</param>
+    /// <param name="failures">Where the refusal goes.</param>
+    /// <returns><paramref name="list" />.</returns>
+    public static TList? Filled<TList>(TList? list, string field, ICollection<FieldFailure> failures)
+        where TList : class, System.Collections.ICollection
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(failures);
+        if (list is not { Count: > 0 })
+        {
+            failures.Add(new FieldFailure(Rules.Required, [field]));
+        }
+
+        return list;
+    }
+
+    /// <summary>
     ///     Whether the principal of the work in flight meets the roles and the sign-in of <paramref name="rule" />, the
     ///     half answered without the aggregate — what a form over an entry's request draws its controls enabled by, the entry
     ///     asking the policy, if any, when it is submitted.

@@ -103,6 +103,8 @@
     <Compile Include="..\Rask.Generators.Shared\CompositeChildKind.cs" Link="Shared\CompositeChildKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FormListName.cs" Link="Shared\FormListName.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelCompositeChild.cs" Link="Shared\ModelCompositeChild.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelReferences.cs" Link="Shared\ModelReferences.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\HasManyShape.cs" Link="Shared\HasManyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadModelShape.cs" Link="Shared\ReadModelShape.cs"/>

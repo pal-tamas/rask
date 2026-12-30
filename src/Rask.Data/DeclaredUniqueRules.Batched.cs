@@ -17,7 +17,7 @@ internal static partial class DeclaredUniqueRules
 
     // Captured from real expressions, as ExistsMethod is, then opened to their definitions.
     private static readonly MethodInfo HeldMethod =
-        ((MethodCallExpression)((Expression<Func<DbContext, Task<List<object?[]>>>>)(c => HeldOfAsync<object>(c, null!, null!, default))).Body)
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<List<object?[]>>>>)(c => HeldOfAsync<object>(c, null!, null!, null!, default))).Body)
         .Method.GetGenericMethodDefinition();
 
     private static readonly MethodInfo ContainsMethod =
@@ -144,14 +144,14 @@ internal static partial class DeclaredUniqueRules
             typeof(object), properties.Select(property => Expression.Convert(StoredProperty.Of(row, property), typeof(object))));
 
         return (Task<List<object?[]>>)HeldMethod.MakeGenericMethod(entityType.ClrType)
-            .Invoke(null, [context, Expression.Lambda(among, row), Expression.Lambda(columns, row), cancellationToken])!;
+            .Invoke(null, [context, entityType, Expression.Lambda(among, row), Expression.Lambda(columns, row), cancellationToken])!;
     }
 
     // As AnyOfAsync: the index's own columns decide whose rows count, so the tenant filter is lifted.
     private static Task<List<object?[]>> HeldOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, LambdaExpression among, LambdaExpression columns, CancellationToken cancellationToken)
+        DbContext context, IEntityType type, LambdaExpression among, LambdaExpression columns, CancellationToken cancellationToken)
         where TEntity : class =>
-        context.Set<TEntity>()
+        ISharedRow.SetOf<TEntity>(context, type)
             .AsNoTracking()
             .IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
             .Where((Expression<Func<TEntity, bool>>)among)

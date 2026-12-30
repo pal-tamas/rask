@@ -13,7 +13,8 @@ internal sealed class ModelShape(
     IReadOnlyList<ModelValueObject> valueObjects,
     IReadOnlyList<ModelChild> children,
     IReadOnlyList<ModelValueCollection> valueCollections,
-    IReadOnlyList<ModelCompositeChild>? compositeChildren = null)
+    IReadOnlyList<ModelCompositeChild>? compositeChildren = null,
+    IReadOnlyList<ModelReferences>? references = null)
 {
     /// <summary>The entity.</summary>
     public INamedTypeSymbol Entity { get; } = entity;
@@ -47,6 +48,9 @@ internal sealed class ModelShape(
     ///     rows on the form, each with why it cannot be when it cannot.
     /// </summary>
     public IReadOnlyList<ModelCompositeChild> CompositeChildren { get; } = compositeChildren ?? [];
+
+    /// <summary>The lists of references to other aggregates it holds (<c>BelongsToMany</c>), in the order they are declared.</summary>
+    public IReadOnlyList<ModelReferences> References { get; } = references ?? [];
 
     /// <summary>The collections of values it holds, in the order they are emitted.</summary>
     public IReadOnlyList<ModelValueCollection> ValueCollections { get; } = valueCollections;

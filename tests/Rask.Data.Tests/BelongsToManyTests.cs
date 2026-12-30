@@ -17,7 +17,7 @@ public sealed class BelongsToManyTests : IDisposable
         var (red, green, blue) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"), await QuayLamp.Create("blue"));
         var round = await LampRound.Create([red.Id, green.Id, red.Id]);
 
-        await LampRound.Visit(round.Id, [green.Id, blue.Id]);
+        await LampRound.Visit(round.Id, [green.Id, blue.Id], TestContext.Current.CancellationToken);
 
         var lamps = (await db.Context.Set<LampRound>().Include(r => r.Lamps).AsNoTracking().SingleAsync(TestContext.Current.CancellationToken)).Lamps;
         Assert.Equal(new[] { green.Id, blue.Id }.ToHashSet(), lamps.Select(l => l.Id).ToHashSet());
@@ -31,7 +31,7 @@ public sealed class BelongsToManyTests : IDisposable
         var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
         var round = await LampRound.Create([red.Id]);
 
-        await LampRound.Add(round.Id, green.Id);
+        await LampRound.Add(round.Id, green.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, await Rows(db, "LampRoundLamps"));
     }
@@ -43,7 +43,7 @@ public sealed class BelongsToManyTests : IDisposable
         var red = await QuayLamp.Create("red");
         var round = await LampRound.Create([red.Id]);
 
-        await LampRound.Delete(round.Id);
+        await LampRound.Delete(round.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal((0, 1), (await Rows(db, "LampRoundLamps"), await db.Context.Set<QuayLamp>().CountAsync(TestContext.Current.CancellationToken)));
     }
@@ -55,7 +55,7 @@ public sealed class BelongsToManyTests : IDisposable
         var red = await QuayLamp.Create("red");
         await LampRound.Create([red.Id]);
 
-        var refused = await Assert.ThrowsAnyAsync<Conflict>(() => QuayLamp.Delete(red.Id));
+        var refused = await Assert.ThrowsAnyAsync<Conflict>(() => QuayLamp.Delete(red.Id, TestContext.Current.CancellationToken));
 
         Assert.NotEmpty(refused.Message);
         Assert.Equal(1, await db.Context.Set<QuayLamp>().CountAsync(TestContext.Current.CancellationToken));
@@ -82,6 +82,52 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal([QuayMast.LampTaken], refused.Errors["Lamps"]);
     }
 
+    [Fact]
+    public async Task A_dry_run_says_what_the_table_would_refuse()
+    {
+        await using var db = await Start();
+        var red = await QuayLamp.Create("red");
+        await QuayMast.Create([red.Id]);
+
+        var taken = await QuayMast.DryRunCreate([red.Id], TestContext.Current.CancellationToken);
+        var none = await QuayMast.DryRunCreate([QuayLampId.Create()], TestContext.Current.CancellationToken);
+        var used = await QuayLamp.DryRunDelete(red.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal((QuayMast.LampTaken, "Lamps"), (Assert.Single(taken).Message, Assert.Single(taken[0].Fields)));
+        Assert.Equal("Lamps", Assert.Single(Assert.Single(none).Fields));
+        Assert.Single(used);
+    }
+
+    [Fact]
+    public async Task A_reference_that_clears_goes_with_the_row_it_names_in_a_save_of_its_owner()
+    {
+        await using var db = await Start();
+        var (red, green) = (await LooseLamp.Create("red"), await LooseLamp.Create("green"));
+        var post = await LampPost.Create([red.Id, green.Id], [red.Id]);
+
+        var tried = await LooseLamp.DryRunDelete(red.Id, TestContext.Current.CancellationToken);
+        await LooseLamp.Delete(red.Id, TestContext.Current.CancellationToken);
+
+        var stored = (await db.Load<LampPost>(post.Id, TestContext.Current.CancellationToken))!;
+        Assert.Empty(tried);
+        Assert.Equal((green.Id, 0, true), (Assert.Single(stored.Burning).Id, stored.Spares.Count, stored.Version > post.Version));
+    }
+
+    [Fact]
+    public async Task The_last_of_a_list_that_holds_one_at_least_refuses_the_delete()
+    {
+        await using var db = await Start();
+        var red = await LooseLamp.Create("red");
+        var post = await LampPost.Create([red.Id], [red.Id]);
+
+        var tried = await LooseLamp.DryRunDelete(red.Id, TestContext.Current.CancellationToken);
+        var refused = await Assert.ThrowsAnyAsync<Conflict>(() => LooseLamp.Delete(red.Id, TestContext.Current.CancellationToken));
+
+        var stored = (await db.Load<LampPost>(post.Id, TestContext.Current.CancellationToken))!;
+        Assert.Equal(refused.Message, Assert.Single(tried).Message);
+        Assert.Equal((1, 1), (stored.Burning.Count, stored.Spares.Count));
+    }
+
     // The database only says the row is there, in any tenant: an id of another tenant's is refused as one that names nothing.
     [Fact]
     public async Task An_id_of_another_tenants_row_is_refused_under_the_list_as_it_is_made_and_as_it_changes()
@@ -99,7 +145,7 @@ public sealed class BelongsToManyTests : IDisposable
         var watch = await LightWatch.Create([ours.Id]);
 
         var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => LightWatch.Create([ours.Id, theirs.Id]));
-        var changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => LightWatch.Watch(watch.Id, [theirs.Id]));
+        var changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => LightWatch.Watch(watch.Id, [theirs.Id], TestContext.Current.CancellationToken));
 
         Assert.Equal(("Lights", "Lights"), (Assert.Single(made.Errors.Keys), Assert.Single(changed.Errors.Keys)));
     }
@@ -113,7 +159,7 @@ public sealed class BelongsToManyTests : IDisposable
         var mast = await QuayMast.Create([red.Id]);
         var stored = await Ids(db);
 
-        await QuayMast.Hang(mast.Id, [red.Id, green.Id]);
+        await QuayMast.Hang(mast.Id, [red.Id, green.Id], TestContext.Current.CancellationToken);
 
         Assert.Equal((2, true), ((await Ids(db)).Count, (await Ids(db)).Contains(Assert.Single(stored))));
     }
@@ -129,7 +175,7 @@ public sealed class BelongsToManyTests : IDisposable
             "UPDATE \"MastLamp\" SET \"id\" = lower(\"id\")", TestContext.Current.CancellationToken);
         var stored = await Ids(db);
 
-        await QuayMast.Hang(mast.Id, [green.Id]);
+        await QuayMast.Hang(mast.Id, [green.Id], TestContext.Current.CancellationToken);
 
         Assert.Contains(Assert.Single(await Ids(db)), stored);
     }
@@ -140,6 +186,8 @@ public sealed class BelongsToManyTests : IDisposable
     private static Task<List<string>> Ids(TestDatabase db) =>
         db.Context.Database.SqlQueryRaw<string>("SELECT \"id\" AS \"Value\" FROM \"MastLamp\"").ToListAsync(TestContext.Current.CancellationToken);
 
+#pragma warning disable EF1002 // the table's name, written by the test
     private static Task<int> Rows(TestDatabase db, string table) =>
         db.Context.Database.SqlQueryRaw<int>($"SELECT COUNT(*) AS \"Value\" FROM \"{table}\"").SingleAsync(TestContext.Current.CancellationToken);
+#pragma warning restore EF1002
 }

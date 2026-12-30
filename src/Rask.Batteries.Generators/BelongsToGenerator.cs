@@ -193,8 +193,45 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             Optional: false, GetOnly: true, new EquatableArray<string>([]), Target.Of(target, key, compilation), SymbolLocation.From(property))
         {
             IsMany = true,
-            AtLeastOne = string.Equals(property.Type.Name, "BelongsToOneOrMany", System.StringComparison.Ordinal),
         };
+    }
+
+    // The one id: its column's type, and how it is read off the entity and written back.
+    private static void AppendDeclared(StringBuilder s, Reference reference)
+    {
+        var set = "__Set" + reference.Property;
+        s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
+            .Append(reference.EntityTypeName).Append(", ")
+            .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
+        s.Append("            \"").Append(reference.Property).Append('"')
+            .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
+        s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
+        s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
+            .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
+    }
+
+    private static void AppendSetter(StringBuilder s, Reference reference)
+    {
+        var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
+                   (reference.Optional ? "?" : "");
+        s.AppendLine();
+        if (reference.GetOnly)
+        {
+            // `{ get; }`: its constructors set it, and the id is written back into the compiler's backing field.
+            s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<")
+                .Append(reference.Property).AppendLine(">k__BackingField\")]");
+            s.Append("    private static extern ref ").Append(type).Append(" __Field").Append(reference.Property).Append('(')
+                .Append(reference.EntityTypeName).AppendLine(" entity);");
+            s.AppendLine();
+            s.Append("    private static void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
+                .Append(" entity, ").Append(type).Append(" value) => __Field").Append(reference.Property).AppendLine("(entity) = value;");
+            return;
+        }
+
+        s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_")
+            .Append(reference.Property).AppendLine("\")]");
+        s.Append("    private static extern void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
+            .Append(" entity, ").Append(type).AppendLine(" value);");
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all)
@@ -257,45 +294,17 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             if (reference.IsMany)
             {
                 s.Append("        global::Rask.Data.ConventionRegistry.DeclareBelongsToMany<").Append(reference.EntityTypeName).Append(", ")
-                    .Append(reference.TargetTypeName).Append(", ").Append(reference.KeyTypeName).Append(">(\"").Append(reference.Property)
-                    .Append("\", ").Append(reference.AtLeastOne ? "true" : "false").AppendLine(");");
+                    .Append(reference.TargetTypeName).Append(", ").Append(reference.KeyTypeName).Append(">(\"").Append(reference.Property).AppendLine("\");");
                 continue;
             }
 
-            var set = "__Set" + reference.Property;
-            s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
-                .Append(reference.EntityTypeName).Append(", ")
-                .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
-            s.Append("            \"").Append(reference.Property).Append('"')
-                .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
-            s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
-            s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
-                .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
+            AppendDeclared(s, reference);
         }
 
         s.AppendLine("    }");
         foreach (var reference in references.Where(static r => !r.IsComputed && !r.IsMany))
         {
-            var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
-                       (reference.Optional ? "?" : "");
-            s.AppendLine();
-            if (reference.GetOnly)
-            {
-                // `{ get; }`: its constructors set it, and the id is written back into the compiler's backing field.
-                s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = \"<")
-                    .Append(reference.Property).AppendLine(">k__BackingField\")]");
-                s.Append("    private static extern ref ").Append(type).Append(" __Field").Append(reference.Property).Append('(')
-                    .Append(reference.EntityTypeName).AppendLine(" entity);");
-                s.AppendLine();
-                s.Append("    private static void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
-                    .Append(" entity, ").Append(type).Append(" value) => __Field").Append(reference.Property).AppendLine("(entity) = value;");
-                continue;
-            }
-
-            s.Append("    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = \"set_")
-                .Append(reference.Property).AppendLine("\")]");
-            s.Append("    private static extern void __Set").Append(reference.Property).Append('(').Append(reference.EntityTypeName)
-                .Append(" entity, ").Append(type).AppendLine(" value);");
+            AppendSetter(s, reference);
         }
 
         s.AppendLine("}");
@@ -522,9 +531,6 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
         /// <summary>Whether it holds any number of references: a <c>BelongsToMany</c>.</summary>
         public bool IsMany { get; init; }
-
-        /// <summary>Whether it may not be empty: a <c>BelongsToOneOrMany</c>.</summary>
-        public bool AtLeastOne { get; init; }
     }
 
     /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>

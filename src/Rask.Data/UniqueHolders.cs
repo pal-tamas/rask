@@ -198,7 +198,7 @@ internal static class UniqueHolders
     {
         var row = Expression.Parameter(typeof(TEntity), "row");
         var values = Expression.NewArrayInit(typeof(object), key.Select(p => Expression.Convert(StoredProperty.Of(row, p), typeof(object))));
-        return await context.Set<TEntity>()
+        return await ISharedRow.SetOf<TEntity>(context, key[0].DeclaringType.ContainingEntityType)
             .AsNoTracking()
             .Where((Expression<Func<TEntity, bool>>)taken)
             .Select(Expression.Lambda<Func<TEntity, object?[]>>(values, row))

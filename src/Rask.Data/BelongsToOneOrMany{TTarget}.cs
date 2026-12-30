@@ -8,6 +8,6 @@ namespace Rask.Data;
 /// </summary>
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
-public sealed class BelongsToOneOrMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget> : BelongsToMany<TTarget>
+public sealed class BelongsToOneOrMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget> : BelongsToMany<TTarget>, IOneOrMany
 #pragma warning restore CA1710
     where TTarget : class, IEntity;

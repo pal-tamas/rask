@@ -21,7 +21,6 @@ public sealed partial class OperationGenerator
     private const string DefaultPrefix = "__Default";
     private const string DefaultUpdateMethod = DefaultPrefix + UpdateName;
     private const string Fresh = "__made";
-    private const string HasManyType = "HasMany";
 
     /// <summary>
     ///     The draft writes of one aggregate: the synthesized Create and Update over its default requests, what its operations
@@ -415,6 +414,8 @@ public sealed partial class OperationGenerator
                 children.Add(input);
             }
 
+            children.AddRange(shape.References.Select(ReferencesOf));
+
             // Required first, as C# asks; the optional ones after, each its default.
             Inputs.AddRange(values.Where(static v => !v.Value.Optional));
             Inputs.AddRange(values.Where(static v => v.Value.Optional));
@@ -576,7 +577,7 @@ public sealed partial class OperationGenerator
         private DefaultInput? ChildRowsOf(ModelChild child)
         {
             var type = child.ChildType;
-            if (!IsHasMany(child.Property.Type) || ConstructorOf(type) is not { } construct || HoldsSecret(type))
+            if (!HasManyShape.Is(child.Property.Type) || ConstructorOf(type) is not { } construct || HoldsSecret(type))
             {
                 return null;
             }
@@ -682,12 +683,32 @@ public sealed partial class OperationGenerator
             Members.AppendLine("    }");
         }
 
+        // `BelongsToMany<Lamp> Lamps`: `IEnumerable<LampId>? lamps`, written as the set it is.
+        private DefaultInput ReferencesOf(ModelReferences references)
+        {
+            var property = references.Property;
+            var name = Camel(property.Name);
+            var parameter = Identifier(name);
+            var element = references.Key.ToDisplayString(TypeFormat);
+            const string enumerable = "global::System.Collections.Generic.IEnumerable<";
+            const string select = "global::System.Linq.Enumerable.Select(";
+            var value = new EntryValue(name, compilation.GetSpecialType(SpecialType.System_Collections_Generic_IEnumerable_T).Construct(references.Key), true, property, "")
+            {
+                DisplayType = enumerable + element + ">?",
+                EntryDefault = "default",
+                Ids = new IdList(element, "[.. " + select + "aggregate." + property.Name + ", static __r => (" + element + ")__r.Key!)]"),
+            };
+            var write = "if (" + parameter + " is not null) { " + Fresh + "." + property.Name + ".Set(" + select + parameter +
+                        ", static __id => global::Rask.Data.BelongsTo.Of<" + Fqn(references.Target) + ", " + element + ">(__id))); }";
+            return new DefaultInput(value, write, Guarded(property, "__" + aggregate.Name + "_" + property.Name + "_Ids", write));
+        }
+
         // `HasMany<DriverActivity> Activities` of links: `IEnumerable<ActivityId>? activityIds`, written as a set.
         private DefaultInput? LinksOf(ModelCompositeChild composite)
         {
             var child = composite.Child;
             var type = child.ChildType;
-            if (composite.Form is not { Kind: CompositeChildKind.Ids, Problem: null, OwnParts.Count: 1 } form || !IsHasMany(child.Property.Type) ||
+            if (composite.Form is not { Kind: CompositeChildKind.Ids, Problem: null, OwnParts.Count: 1 } form || !HasManyShape.Is(child.Property.Type) ||
                 ConstructorOf(type) is not { } construct)
             {
                 return null;
@@ -849,9 +870,6 @@ public sealed partial class OperationGenerator
                 PropertyWrites.EmitAccessor(Members, write, member);
             }
         }
-
-        private static bool IsHasMany(ITypeSymbol type) =>
-            type is INamedTypeSymbol { Name: HasManyType, TypeArguments.Length: 1, ContainingNamespace: { Name: "Data", ContainingNamespace.Name: "Rask" } };
 
         private static string Fqn(INamedTypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 

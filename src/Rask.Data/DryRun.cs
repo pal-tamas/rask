@@ -74,7 +74,11 @@ internal static class DryRun
     internal static Task<IReadOnlyList<FieldFailure>> OfDelete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         Func<Task<TAggregate>> find, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>
-        Of(find, static (context, aggregate, token) => AggregateSave.StageDeleteAsync(context, aggregate, token),
+        Of(find, static async (context, aggregate, token) =>
+            {
+                await AggregateSave.StageDeleteAsync(context, aggregate, token).ConfigureAwait(false);
+                await ReferenceClearing.ClearAsync(context, token).ConfigureAwait(false);
+            },
             ReferencedDeleteCheck.FailuresAsync, cancellationToken);
 
     private static async Task<IReadOnlyList<FieldFailure>> Of<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(

@@ -96,7 +96,7 @@ internal sealed class LifecycleInterceptor : SaveChangesInterceptor
             }
 
             var root = entry.Entity is IAggregate ? entry : RootOf(context, entry);
-            var member = root is null || ReferenceEquals(root, entry) ? null : MemberDiff.NavigationTo(root.Metadata, entry.Metadata.ClrType);
+            var member = root is null || ReferenceEquals(root, entry) ? null : MemberDiff.NavigationTo(root.Metadata, entry.Metadata);
             if (root is null || LifecycleEvents.Of(root.Metadata.ClrType) is null)
             {
                 continue;

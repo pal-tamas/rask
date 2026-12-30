@@ -80,3 +80,35 @@ public sealed partial class LightWatch : Aggregate<LightWatchId>, IBelongsTo<Gui
 
     public void Watch(IReadOnlyList<HarbourLightId> lights) => Lights.Set(lights);
 }
+
+/// <summary>A lamp that may be taken down while rounds and posts name it.</summary>
+public sealed partial class LooseLamp : Aggregate<LooseLampId>
+{
+    public string Name { get; private set; } = "";
+
+    public static Task<LooseLamp> Create(string name) => Create<LooseLamp>(() => new LooseLamp { Name = name });
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>A post that lets a lamp go with its row: any of the spare ones, and all but the last of those it burns.</summary>
+public sealed partial class LampPost : Aggregate<LampPostId>
+{
+    public BelongsToOneOrMany<LooseLamp> Burning { get; } = [];
+
+    public BelongsToMany<LooseLamp> Spares { get; } = [];
+
+    public static Task<LampPost> Create(IReadOnlyList<LooseLampId> burning, IReadOnlyList<LooseLampId> spares) => Create<LampPost>(() =>
+    {
+        var post = new LampPost();
+        post.Burning.Set(burning);
+        post.Spares.Set(spares);
+        return post;
+    });
+
+    public static void Configure(EntityTypeBuilder<LampPost> b)
+    {
+        b.Reference(p => p.Burning).ClearsOnDelete();
+        b.Reference(p => p.Spares).ClearsOnDelete();
+    }
+}

@@ -28,9 +28,9 @@ namespace Rask.Data;
 /// </remarks>
 internal static class AggregateSave
 {
-    // What each aggregate looked like when it was read or last saved: the values of every entity in it, shadow
-    // columns included.
-    private static readonly ConditionalWeakTable<object, Dictionary<(Type, string), PropertyValues>> AsRead = new();
+    // What each aggregate looked like when it was read or last saved: the values of every entity in it, by the name of its
+    // type in the model and its key, shadow columns included.
+    private static readonly ConditionalWeakTable<object, Dictionary<(string, string), PropertyValues>> AsRead = new();
 
     // The aggregates staged on a context, remembered once that context's save succeeds.
     private static readonly ConditionalWeakTable<DbContext, List<object>> Staged = new();
@@ -43,13 +43,13 @@ internal static class AggregateSave
     }
 
     // Copies of the values of every entity in the aggregate as the context tracks it: every column, declared or not.
-    private static Dictionary<(Type, string), PropertyValues> ValuesOf(DbContext context, object aggregate)
+    private static Dictionary<(string, string), PropertyValues> ValuesOf(DbContext context, object aggregate)
     {
-        var copies = new Dictionary<(Type, string), PropertyValues>();
+        var copies = new Dictionary<(string, string), PropertyValues>();
 
         foreach (var (type, key, entity) in Walk(context.Entry(aggregate).Metadata, aggregate))
         {
-            copies[(type.ClrType, key)] = ISharedRow.Of(context, entity, type).CurrentValues.Clone();
+            copies[(type.Name, key)] = ISharedRow.Of(context, entity, type).CurrentValues.Clone();
         }
 
         return copies;
@@ -63,7 +63,7 @@ internal static class AggregateSave
     // same shape once the cache has let it go: the values read through the first instance are refused by the second ("the property 'Id'
     // belongs to the type 'Shop', but is being used with an instance of type 'Shop'"). Such an aggregate is saved as one
     // whose read was never seen — over the row as it is now, its Version still the one it was read at.
-    private static Dictionary<(Type, string), PropertyValues>? RememberedFor(DbContext context, object aggregate)
+    private static Dictionary<(string, string), PropertyValues>? RememberedFor(DbContext context, object aggregate)
     {
         if (!AsRead.TryGetValue(aggregate, out var read))
         {
@@ -77,7 +77,7 @@ internal static class AggregateSave
     /// <summary>Puts back what <see cref="ReadOf" /> gave, after a <c>Db.Transaction</c> attempt rolled back (AttemptUndo).</summary>
     internal static void ResetRead(object aggregate, object? read)
     {
-        if (read is Dictionary<(Type, string), PropertyValues> copies)
+        if (read is Dictionary<(string, string), PropertyValues> copies)
         {
             AsRead.AddOrUpdate(aggregate, copies);
         }
@@ -200,7 +200,7 @@ internal static class AggregateSave
     // The values of the row as it is stored now, null for none: read through the context the save goes through, which may be
     // in a transaction that wrote it, and tracked while they are copied — a column the class does not declare is on no
     // object. What the read brought is let go of, for the aggregate in hand to be attached; what was tracked before stays.
-    private static async Task<Dictionary<(Type, string), PropertyValues>?> StoredNow<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+    private static async Task<Dictionary<(string, string), PropertyValues>?> StoredNow<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, object?[] keyValues, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
@@ -283,7 +283,7 @@ internal static class AggregateSave
         DbContext context,
         EntityEntry entry,
         object aggregate,
-        Dictionary<(Type, string), PropertyValues> read)
+        Dictionary<(string, string), PropertyValues> read)
     {
         var rootType = entry.Metadata;
 
@@ -296,14 +296,14 @@ internal static class AggregateSave
 
         Attach(context, rootType, aggregate);
 
-        var held = new HashSet<(Type, string)>();
+        var held = new HashSet<(string, string)>();
 
         foreach (var (type, key, entity) in Walk(rootType, aggregate))
         {
-            held.Add((type.ClrType, key));
+            held.Add((type.Name, key));
             var tracked = ISharedRow.Of(context, entity, type);
 
-            if (!read.TryGetValue((type.ClrType, key), out var original))
+            if (!read.TryGetValue((type.Name, key), out var original))
             {
                 // Its key was assigned in its constructor, so Attach took it for an existing row.
                 tracked.State = EntityState.Added;
@@ -333,6 +333,7 @@ internal static class AggregateSave
                 var gone = ISharedRow.Of(context, removed, (IReadOnlyEntityType)asRead.StructuralType);
                 gone.State = EntityState.Deleted;
                 Restore(gone, asRead);
+                TakeOut(context, gone);
                 ChildWrites.LetGoByItsRoot(removed, aggregate);
             }
         }
@@ -341,6 +342,20 @@ internal static class AggregateSave
         {
             entry.Property(Columns.Version).OriginalValue = version;
         }
+    }
+
+    // A link names its owner itself, so EF Core puts even a deleted one back into the owner's list: out again, as the rules of the
+    // save, and whoever holds the aggregate after it, read the list as the aggregate left it.
+    private static void TakeOut(DbContext context, EntityEntry link)
+    {
+        if (link.Entity is not ISharedRow ||
+            link.Metadata.GetForeignKeys().FirstOrDefault(static key => key.PrincipalToDependent is not null) is not { Properties: [var owner] } held ||
+            TrackedPrincipals.Find(context, held, [link.Property(owner.Name).OriginalValue]) is not { } holder)
+        {
+            return;
+        }
+
+        held.PrincipalToDependent!.GetCollectionAccessor()!.Remove(holder.Entity, link.Entity);
     }
 
     // A column the type does not declare — the TenantId of a root that belongs to a numbered tenant, a child's foreign key — is not on the
@@ -374,12 +389,19 @@ internal static class AggregateSave
     // Attaching fixes each child up into its holder's collection, so a read-only one is swapped first.
     private static void Attach(DbContext context, IEntityType rootType, object aggregate)
     {
-        foreach (var (type, _, entity) in Walk(rootType, aggregate))
+        var walked = Walk(rootType, aggregate).ToList();
+        foreach (var (type, _, entity) in walked)
         {
             WritableChildren.Ensure(type, entity);
         }
 
         context.Attach(aggregate);
+
+        // An aggregate in hand was loaded whole: an empty list of it is empty, not one that was never read.
+        foreach (var (type, _, entity) in walked)
+        {
+            OneOrManyCheck.MarkLoaded(context, type, entity);
+        }
     }
 
     // The root and every child entity it holds, at any depth — not value collections, which are columns.

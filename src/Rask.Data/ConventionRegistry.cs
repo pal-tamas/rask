@@ -157,17 +157,16 @@ public static class ConventionRegistry
     /// <typeparam name="TTarget">What it refers to.</typeparam>
     /// <typeparam name="TKey">The key type of what it refers to.</typeparam>
     /// <param name="property">Its name — <c>Pistols</c>.</param>
-    /// <param name="atLeastOne">Whether it may not be empty: a <see cref="BelongsToOneOrMany{TTarget}" />.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void DeclareBelongsToMany<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property, bool atLeastOne)
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property)
         where TEntity : class
         where TTarget : class, IEntity
     {
         ArgumentException.ThrowIfNullOrEmpty(property);
-        BelongsToLinks.Declare<TEntity, TTarget, TKey>(property, atLeastOne);
+        BelongsToLinks.Declare<TEntity, TTarget, TKey>(property);
     }
 
     /// <summary>

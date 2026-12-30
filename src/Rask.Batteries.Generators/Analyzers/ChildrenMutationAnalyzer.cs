@@ -69,8 +69,8 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "HasMany<TChild>.Add, Remove, RemoveAll and Clear are the aggregate's own, and so is the "
-                     + "ICollection<T> it is: call them, or cast to it, only from the type that declares the HasMany "
+        description: "HasMany<TChild>.Add, Remove, RemoveAll and Clear, and BelongsToMany<T>'s, are the aggregate's own, and so is the "
+                     + "ICollection<T> it is: call them, or cast to it, only from the type that declares the "
                      + "property (or a type nested in it). Everywhere else, call the aggregate's method that changes them.",
         helpLinkUri: DiagnosticHelp.Link("RASK180"));
 
@@ -109,7 +109,7 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeConversion(OperationAnalysisContext context)
     {
         var conversion = (IConversionOperation)context.Operation;
-        if (IsHasMany(conversion.Operand.Type as INamedTypeSymbol) &&
+        if (HasManyShape.IsHeld(conversion.Operand.Type) &&
             conversion.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_ICollection_T } target)
         {
             Check(context, target.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat), conversion.Operand, conversion.Syntax);
@@ -121,7 +121,7 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCollectionExpression(OperationAnalysisContext context)
     {
         var collection = (ICollectionExpressionOperation)context.Operation;
-        if (collection.Elements.Length > 0 && IsHasMany(collection.Type as INamedTypeSymbol) && HolderOf(collection) is { } holder)
+        if (collection.Elements.Length > 0 && HasManyShape.IsHeld(collection.Type) && HolderOf(collection) is { } holder)
         {
             Check(context, "[…]", holder, collection.Syntax);
         }
@@ -176,9 +176,5 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
         };
 
     private static bool IsMutator(IMethodSymbol method) =>
-        method.Name is "Add" or "Remove" or "RemoveAll" or "Clear" && IsHasMany(method.ContainingType);
-
-    private static bool IsHasMany(INamedTypeSymbol? type) =>
-        type is { Name: "HasMany", Arity: 1 } &&
-        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
+        method.Name is "Add" or "Remove" or "RemoveAll" or "Set" or "Clear" && HasManyShape.IsHeld(method.ContainingType);
 }

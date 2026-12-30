@@ -25,19 +25,19 @@ internal static class BelongsToLinks
     public static void Declare<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property, bool atLeastOne)
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property)
         where TEntity : class
         where TTarget : class, IEntity =>
         Declared[(typeof(TEntity), property)] = new Declaration(
-            typeof(TEntity), typeof(ReferenceTo<TTarget>), property, atLeastOne,
+            typeof(TEntity), typeof(ReferenceTo<TTarget>), property,
             static (model, name) => Map<TEntity, TTarget, TKey>(model, name));
 
     /// <summary>What <c>b.Reference(t =&gt; t.Pistols)</c> hands out: the link, mapped now.</summary>
-    public static ReferencesBuilder<TEntity, TTarget> Of<TEntity, TTarget>(EntityTypeBuilder<TEntity> owner, string property)
+    public static ReferencesBuilder<TEntity, TTarget> Of<TEntity, [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(EntityTypeBuilder<TEntity> owner, string property)
         where TEntity : class
         where TTarget : class, IEntity =>
         Declared.TryGetValue((typeof(TEntity), property), out var declaration)
-            ? (ReferencesBuilder<TEntity, TTarget>)declaration.Map(ModelOf(owner), property)
+            ? (ReferencesBuilder<TEntity, TTarget>)declaration.MapIn(ModelOf(owner), property)
             : throw new InvalidOperationException(
                 $"'{typeof(TEntity).Name}.{property}' is no BelongsToMany Rask has mapped: declare it 'public BelongsToMany<{typeof(TTarget).Name}> {property} {{ get; }} = [];' on an entity of a project Rask's generators run in.");
 
@@ -50,7 +50,7 @@ internal static class BelongsToLinks
             var clrType = entityType.ClrType;
             foreach (var declaration in Declared.Values.Where(d => d.Entity == clrType).OrderBy(static d => d.Property, StringComparer.Ordinal))
             {
-                declaration.Map(modelBuilder, declaration.Property);
+                declaration.MapIn(modelBuilder, declaration.Property);
             }
         }
 #pragma warning restore S3267
@@ -62,10 +62,16 @@ internal static class BelongsToLinks
     /// </summary>
     public static void Share(ModelBuilder modelBuilder)
     {
-        foreach (var row in Declared.Values.Select(static d => d.Row).Distinct().Where(row => !modelBuilder.Model.IsShared(row)))
+#pragma warning disable S3267 // Row's trimmer annotation survives a local, not a Select projection
+        foreach (var declaration in Declared.Values)
         {
-            modelBuilder.Model.AddShared(row);
+            var row = declaration.Row;
+            if (!modelBuilder.Model.IsShared(row))
+            {
+                modelBuilder.Model.AddShared(row);
+            }
         }
+#pragma warning restore S3267
     }
 
     private static ReferencesBuilder<TEntity, TTarget> Map<
@@ -107,5 +113,5 @@ internal static class BelongsToLinks
 #pragma warning restore EF1001
 
     /// <summary>One <c>BelongsToMany</c> as an entity declares it.</summary>
-    private sealed record Declaration(Type Entity, Type Row, string Property, bool AtLeastOne, Func<ModelBuilder, string, object> Map);
+    private sealed record Declaration(Type Entity, [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type Row, string Property, Func<ModelBuilder, string, object> MapIn);
 }

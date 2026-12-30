@@ -151,6 +151,12 @@ public sealed partial class OperationGenerator
             field = field with { Needed = true };
         }
 
+        // A list no save leaves empty: said with the form's other required fields, not by the save alone.
+        if (field is { Rows: not null } or { Values: true } && HasManyShape.HoldsOne(ListWrittenBy(value, aggregate)))
+        {
+            field = field with { Required = true, Needed = field.Needed || value.Defaulted is null };
+        }
+
         if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
         {
             field = field with { Locked = locked };
@@ -158,6 +164,10 @@ public sealed partial class OperationGenerator
 
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
+
+    // The type of the aggregate's list a value writes: the member it is made from, or the one a parameter is named after.
+    private static ITypeSymbol? ListWrittenBy(EntryValue value, INamedTypeSymbol aggregate) =>
+        value.Annotated is IPropertySymbol made ? made.Type : KeptAs(aggregate, Capitalised(value.Name))?.Type;
 
     // A value of the generated Update made from a member that carries [Authorize]: the field its rule is kept in, which the
     // Update's write of it asks (DefaultBuilder.Guarded). A written operation's parameter is the author's to check.
@@ -697,16 +707,26 @@ public sealed partial class OperationGenerator
         // A JSON body may name the list null: a list of none.
         if (field.Listed)
         {
-            return "[.. " + given + " ?? []]";
+            return "[.. " + OneOrMore(field, given, name) + " ?? []]";
         }
 
         if (field.Rows is not null)
         {
-            return "[.. " + operation.Name + field.Property + "Made(" + given + ", " + name + ", failures)]";
+            return "[.. " + operation.Name + field.Property + "Made(" + OneOrMore(field, given, name) + (field.Required ? "!" : "") + ", " + name + ", failures)]";
+        }
+
+        // The list of a generated Create or Update.
+        if (field is { Values: true, Required: true })
+        {
+            return OneOrMore(field, given, name);
         }
 
         return field.Change is { } change ? ChangeMade(field, change) : MadeFrom(field, given, name);
     }
+
+    // The list handed on as it is; one that may not be empty is refused as required when it is.
+    private static string OneOrMore(FormField field, string given, string name) =>
+        field.Required ? "global::Rask.Data.GeneratedOperations.Filled(" + given + ", " + name + ", failures)" : given;
 
     // A × clicked clears, whatever was typed; an empty field keeps; a value typed in is set, made through its value
     // object's rules.

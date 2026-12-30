@@ -39,7 +39,7 @@ internal static partial class DeclaredUniqueRules
 {
     // Captured from a real expression, as the tenant filter's readers are, then opened to its definition.
     private static readonly MethodInfo ExistsMethod =
-        ((MethodCallExpression)((Expression<Func<DbContext, Task<bool>>>)(c => AnyOfAsync<object>(c, null!, default))).Body)
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<bool>>>)(c => AnyOfAsync<object>(c, null!, null!, default))).Body)
         .Method.GetGenericMethodDefinition();
 
     private static readonly char[] Quoting = ['[', ']', '"', '`', '(', ')'];
@@ -95,7 +95,7 @@ internal static partial class DeclaredUniqueRules
         Func<string, object?>? rowValueOf = null) =>
         Kept(rule, rowValueOf) &&
         Predicate(entityType, rule, valueOf, selfKey) is { } taken &&
-        await ExistsAsync(context, entityType.ClrType, taken, cancellationToken)
+        await ExistsAsync(context, entityType, taken, cancellationToken)
             .ConfigureAwait(false);
 
     /// <summary>The unique rules of <paramref name="entityType" /> that can be asked as a query.</summary>
@@ -207,15 +207,15 @@ internal static partial class DeclaredUniqueRules
     [UnconditionalSuppressMessage("AOT", "IL3050",
         Justification = "As above: a mapped entity type, always a reference type.")]
     private static Task<bool> ExistsAsync(
-        DbContext context, Type clrType, LambdaExpression taken, CancellationToken cancellationToken) =>
-        (Task<bool>)ExistsMethod.MakeGenericMethod(clrType).Invoke(null, [context, taken, cancellationToken])!;
+        DbContext context, IEntityType type, LambdaExpression taken, CancellationToken cancellationToken) =>
+        (Task<bool>)ExistsMethod.MakeGenericMethod(type.ClrType).Invoke(null, [context, type, taken, cancellationToken])!;
 
     // The index's own columns decide whose rows count — a TenantId among them pins the row's tenant — so the
     // tenant filter is lifted; an archived row still counts the way the database's index counts it.
     private static Task<bool> AnyOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, LambdaExpression taken, CancellationToken cancellationToken)
+        DbContext context, IEntityType type, LambdaExpression taken, CancellationToken cancellationToken)
         where TEntity : class =>
-        context.Set<TEntity>()
+        ISharedRow.SetOf<TEntity>(context, type)
             .AsNoTracking()
             .IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
             .AnyAsync((Expression<Func<TEntity, bool>>)taken, cancellationToken);
