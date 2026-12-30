@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -18,7 +19,7 @@ public sealed partial class UiColorPicker
 
         return Div.Class(UiColorPickerLook.Trigger, UiColorPickerLook.TriggerSize(Height), actions ? UiColorPickerLook.TriggerWithAction : null)
             // While a message shows under the field, the first key of a correction takes it away.
-            .Attributes([.. Marked("data-ui-color-picker-trigger", field.Invalid), .. UiFormCommit.FirstEdit(_bound.Accessor, _bound.Context)])[
+            .Attributes([.. Marked("data-ui-color-picker-trigger", field.Invalid), .. FormCommit.FirstEdit(_bound.Accessor, _bound.Context)])[
             Button
                 .Type(ButtonType.Button)
                 .Class(UiColorPickerLook.SwatchButton, UiColorPickerLook.SwatchSize(Height))

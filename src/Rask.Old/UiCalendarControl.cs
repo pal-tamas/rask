@@ -133,7 +133,7 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
     protected override Component? Render()
     {
         UiCalendarModes.Check(Mode, Bound);
-        var (acc, ctx, bound) = UiFormCommit.Resolve<T>(this);
+        var (acc, ctx, bound) = FormCommit.Resolve<T>(this);
         var current = Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound;
         var options = Options();
         var picks = Picks(current);
@@ -180,7 +180,7 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
             // the field shows is read as the handler runs, so the handler stays the same one from render to render.
             if (picks.LengthRefusal(options) is { } said)
             {
-                return UiFormCommit.UnreadAsync(this, accessor, context, accessor is null ? default : UiFormCommit.Shown(this, accessor), said);
+                return FormCommit.UnreadAsync(this, accessor, context, accessor is null ? default : FormCommit.Shown(this, accessor), said);
             }
 
             _own = (Bind is null, value, Value);
@@ -197,7 +197,7 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
     }
 
     private protected virtual Task CommitAsync(ExpressionAccessor.Accessor? accessor, EditContext? context, T value) =>
-        UiFormCommit.CommitAsync(this, accessor, context, value);
+        FormCommit.CommitAsync(this, accessor, context, value);
 
     private UiCalendarOptions Options()
     {

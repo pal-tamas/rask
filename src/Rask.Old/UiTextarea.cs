@@ -135,8 +135,8 @@ public sealed partial class UiTextarea<T> : Component, IFormControl<T>, IUiFormC
     private string? _ownId;
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 

@@ -27,5 +27,5 @@ public sealed partial class UiCalendarMultiple : UiCalendarControl<ICollection<D
 
     private protected override Task CommitAsync(
         ExpressionAccessor.Accessor? accessor, EditContext? context, ICollection<DateOnly> value) =>
-        UiFormCommit.CommitSelectionAsync(this, accessor, context, [.. value]);
+        FormCommit.CommitSelectionAsync(this, accessor, context, [.. value]);
 }

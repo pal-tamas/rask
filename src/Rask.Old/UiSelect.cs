@@ -62,7 +62,7 @@ public sealed partial class UiSelect<T> : UiSelectControl<T>, IFormControl<T>
     /// <inheritdoc />
     private protected override IReadOnlyList<T> Current()
     {
-        var (_, context, current) = UiFormCommit.Resolve(this);
+        var (_, context, current) = FormCommit.Resolve(this);
         Form = context ?? Form;
 
         return current is null ? [] : [current];
@@ -71,9 +71,9 @@ public sealed partial class UiSelect<T> : UiSelectControl<T>, IFormControl<T>
     /// <inheritdoc />
     private protected override Task CommitAsync(IReadOnlyList<T> picked)
     {
-        var (accessor, context, _) = UiFormCommit.Resolve(this);
+        var (accessor, context, _) = FormCommit.Resolve(this);
 
-        return UiFormCommit.CommitAsync(this, accessor, context ?? Form, picked.Count > 0 ? picked[0] : default!);
+        return FormCommit.CommitAsync(this, accessor, context ?? Form, picked.Count > 0 ? picked[0] : default!);
     }
 
     // Bind and Value are the two openings of Core's select, and both hand back the same element.

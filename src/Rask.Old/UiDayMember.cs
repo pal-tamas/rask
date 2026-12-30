@@ -72,19 +72,19 @@ internal sealed class UiDayMember<TMember> : UiPickerBinding<DateOnly>
         var (made, refused) = _onDay(Held(control, accessor), value);
         return refused is { } said
             ? UnreadAsync(control, accessor, context, value, said)
-            : UiFormCommit.CommitAsync(control, accessor, context, value, made);
+            : FormCommit.CommitAsync(control, accessor, context, value, made);
     }
 
     /// <inheritdoc />
     internal override Task ClearAsync(IFormControl<DateOnly> control, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
         _holdsNone
-            ? UiFormCommit.CommitAsync(control, accessor, context, default, null)
+            ? FormCommit.CommitAsync(control, accessor, context, default, null)
             : UnreadAsync(control, accessor, context, default, Rules.Required);
 
     /// <inheritdoc />
     internal override Task UnreadAsync(
         IFormControl<DateOnly> control, ExpressionAccessor.Accessor? accessor, EditContext? context, DateOnly shown, string said) =>
-        UiFormCommit.UnreadHeldAsync(control, accessor, context, accessor is null ? null : Held(control, accessor), said);
+        FormCommit.UnreadHeldAsync(control, accessor, context, accessor is null ? null : Held(control, accessor), said);
 
     // What the member holds now: the model's, or what the reader chose and the session still holds.
     private static TMember? Held(IFormControl<DateOnly> control, ExpressionAccessor.Accessor accessor)

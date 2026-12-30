@@ -38,7 +38,7 @@ public abstract partial class UiSelectControl<T>
             return null;
         }
 
-        var edit = Bound is { } bound ? UiFormCommit.FirstEdit(ExpressionAccessor.Parse(bound), Form) : [];
+        var edit = Bound is { } bound ? FormCommit.FirstEdit(ExpressionAccessor.Parse(bound), Form) : [];
         return Input.Key("held").Value(HeldValues(view)).Type(InputType.Hidden)
             .Attributes([.. UiRuntimeMarks.WaitsForAction, .. edit]).OnChange(HeldAsync);
     }

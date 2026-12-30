@@ -28,12 +28,12 @@ namespace Rask.Old;
 /// <see cref="UiField" /> with its <see cref="UiError" />, as Flux's shorthand does.
 /// </para>
 /// </remarks>
-public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFormControl, IDeferredBind, IUiLockable, IUiRelaysUnread
+public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFormControl, IDeferredBind, IUiLockable, IRelaysUnread
 {
     private readonly int _instance = UiTimePickerLook.NextInstance();
     private string? _ownId;
 
-    // Where it says what it cannot take when it is a part of another control (IUiRelaysUnread), as last drawn.
+    // Where it says what it cannot take when it is a part of another control (IRelaysUnread), as last drawn.
     private Func<string, Task>? _relay;
 
     // The binding as the last render resolved it, inside its form: a handler reads the value through it as it
@@ -87,10 +87,10 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <inheritdoc />
-    Func<string, Task>? IUiRelaysUnread.Relay => _relay;
+    Func<string, Task>? IRelaysUnread.Relay => _relay;
 
     /// <summary>
     ///     Draws the error state. A bound picker is invalid on its own while its form holds a message for it.
@@ -138,8 +138,8 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
     public bool? Live { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -168,7 +168,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
     {
         _partOfRequired = UiRequiredPart.Around();
         var field = UiWithField.For(this);
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         (_accessor, _context) = (accessor, context);
         _relay = UiUnreadRelay.Around();
         var chosen = UiTimePickerValue.Read(current);
@@ -282,7 +282,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
 
     // The binding and the times chosen as they are when a handler runs, not as they were drawn.
     private Bound Latest() => _accessor is { } accessor && Bind is not null
-        ? new Bound(accessor, _context, UiTimePickerValue.Read(UiFormCommit.Shown(this, accessor)))
+        ? new Bound(accessor, _context, UiTimePickerValue.Read(FormCommit.Shown(this, accessor)))
         : new Bound(null, null, UiTimePickerValue.Read(Value));
 
     private Task ClearAsync() => CommitAsync(Latest(), []);
@@ -304,8 +304,8 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
 
     private async Task CommitAsync(Bound bound, List<TimeOnly> picked)
     {
-        // Several times are written here, not through UiFormCommit, so this asks as it would (#1272).
-        if (UiRefusals.Locked(this, bound.Accessor))
+        // Several times are written here, not through FormCommit, so this asks as it would (#1272).
+        if (ILockedControl.Refuses(this, bound.Accessor))
         {
             return;
         }
@@ -313,7 +313,7 @@ public sealed partial class UiTimePicker<T> : Component, IFormControl<T>, IUiFor
         if (!UiTimePickerValue.Several<T>())
         {
             var one = UiTimePickerValue.Single<T>(picked.Count > 0 ? picked[0] : null);
-            await UiFormCommit.CommitAsync(this, bound.Accessor, bound.Context, one).ConfigureAwait(false);
+            await FormCommit.CommitAsync(this, bound.Accessor, bound.Context, one).ConfigureAwait(false);
             return;
         }
 

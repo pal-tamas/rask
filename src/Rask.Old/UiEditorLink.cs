@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -20,7 +21,7 @@ public sealed partial class UiEditorLink : Component
     private const string ActionClass =
         "p-0.5 rounded-sm text-sm font-medium text-zinc-400";
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <inheritdoc />
     protected override Component? Render()

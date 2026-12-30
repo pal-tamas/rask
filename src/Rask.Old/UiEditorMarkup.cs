@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 using static Rask.Markup;
 
 namespace Rask.Old;
@@ -64,7 +65,7 @@ internal static class UiEditorMarkup
     /// </summary>
     internal static Component Select(string name, string label, bool labelled, params (string Value, string Text, Func<Component> Icon)[] options)
     {
-        var instance = UiInstanceCounter.Next().ToString(CultureInfo.InvariantCulture);
+        var instance = InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
         var listId = "ui-editor-options-" + instance;
         var (first, firstText, firstIcon) = options[0];
         var trigger = Button(null, "[&_[data-value]>div]:sr-only [&_[data-value]>svg]:shrink-0")

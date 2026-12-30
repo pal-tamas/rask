@@ -38,7 +38,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
 
     private readonly ElementRef _root = ElementRef.New();
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     // What the browser's editor holds, as far as this side knows.
     private string? _shown;
@@ -108,7 +108,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
     // it, because its toolbar points at the editable area by id and two editors must not share one.
     string IUiFieldControl.ControlId => Id is null && Bound is null && Label is null
         ? "ui-editor-" + _instance.ToString(CultureInfo.InvariantCulture)
-        : UiFieldId.Derive(this, Id, Bound, Label);
+        : FieldId.Derive(this, Id, Bound, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bound;
 
@@ -120,7 +120,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
     private bool Locked => Disabled == true || Host?.Disabled == true;
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Locked;
+    bool ILockedControl.Locked => Locked;
 
     /// <summary>Makes this editor the box of a composer. The kit's own chain step.</summary>
     /// <param name="host">What the composer hands the editor.</param>

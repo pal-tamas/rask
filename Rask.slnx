@@ -9,6 +9,7 @@
         <Project Path="src/Rask.Dashboard/Rask.Dashboard.csproj" />
         <Project Path="src/Rask.DevTools/Rask.DevTools.csproj" />
         <Project Path="src/Rask.Old/Rask.Old.csproj" />
+        <Project Path="src/Rask.Ui/Rask.Ui.csproj" />
         <Project Path="src/Rask.Data/Rask.Data.csproj" />
         <Project Path="src/Rask.Jobs/Rask.Jobs.csproj" />
         <Project Path="src/Rask.Logging/Rask.Logging.csproj" />
@@ -65,6 +66,8 @@
         <Project Path="tests/Rask.DevTools.Fixture.Wasm/Rask.DevTools.Fixture.Wasm.csproj" />
         <Project Path="tests/Rask.DevTools.Showcase/Rask.DevTools.Showcase.csproj" />
         <Project Path="tests/Rask.Old.Tests/Rask.Old.Tests.csproj" />
+        <Project Path="tests/Rask.Ui.Tests/Rask.Ui.Tests.csproj" />
+        <Project Path="tests/Rask.Ui.Sample/Rask.Ui.Sample.csproj" />
         <Project Path="tests/Rask.Data.Tests/Rask.Data.Tests.csproj" />
         <Project Path="tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj" />
         <Project Path="tests/Rask.Logging.Tests/Rask.Logging.Tests.csproj" />

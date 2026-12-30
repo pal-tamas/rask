@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -34,7 +35,7 @@ public sealed partial class UiChartSvg : Component
     private (IEnumerable<Component?>? Children, UiChartData Data, bool Horizontal, UiChartScope? Scope, CultureInfo Culture, UiChartDescription Said, string Table)? _described;
 
     // The id its rows' table goes by, which the drawing names as its description: this drawing's, for its life.
-    private readonly string _tableId = "ui-chart-rows-" + UiInstanceCounter.Next().ToString(CultureInfo.InvariantCulture);
+    private readonly string _tableId = "ui-chart-rows-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
 
     // Nearer than any two boxes a layout tells apart (a sixty-fourth of a pixel).
     private const double Same = 1d / 1024;

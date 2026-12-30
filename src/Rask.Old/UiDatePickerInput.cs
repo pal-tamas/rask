@@ -69,8 +69,8 @@ public sealed partial class UiDatePickerInput : Component, IUiFieldControl
     public string? Id { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, null, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, null, Label);
 
     LambdaExpression? IUiFieldControl.Bound => null;
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Rask.Core;
+using Rask.Core.Forms;
 using Rask.OldTests.Flux;
 using Rendered = Rask.Testing.Rendered;
 
@@ -212,7 +213,7 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
     [Fact]
     public void Every_control_that_chooses_is_in_the_table_or_heard_by_the_browser()
     {
-        var chooses = typeof(UiFormCommit).Assembly.GetTypes()
+        var chooses = typeof(FormCommit).Assembly.GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && type.GetInterfaces().Any(i => i.Name == "IDeferredBind"));
         var known = Controls.Values.Select(row => row.Control).Concat(HeardElsewhere.Keys).ToHashSet();
 

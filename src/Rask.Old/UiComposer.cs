@@ -150,8 +150,8 @@ public sealed partial class UiComposer<T> : Component, IFormControl<T>, IUiFormC
     string? IUiFormControl.Badge => null;
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -227,7 +227,7 @@ public sealed partial class UiComposer<T> : Component, IFormControl<T>, IUiFormC
 
         if (Description is not null)
         {
-            names["describedby"] = UiFieldId.Description(((IUiFieldControl)this).ControlId);
+            names["describedby"] = FieldId.Description(((IUiFieldControl)this).ControlId);
         }
 
         return names;

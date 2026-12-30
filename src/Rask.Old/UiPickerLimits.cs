@@ -4,7 +4,7 @@ namespace Rask.Old;
 ///     What a picker's field says of a value the reader typed outside its limits (#1273): a day before <c>Min</c>,
 ///     after <c>Max</c> or <c>Unavailable</c>, a range shorter than <c>MinRange</c> or longer than <c>MaxRange</c>, a
 ///     time outside its limits. Such a value is not taken — the model keeps what it held — and the form says the
-///     sentence under the field until one within them arrives (<see cref="UiFormCommit" />'s unread write), as it says
+///     sentence under the field until one within them arrives (<see cref="Rask.Core.Forms.FormCommit" />'s unread write), as it says
 ///     what it cannot read of a number. Null for a value within every limit.
 /// </summary>
 internal static class UiPickerLimits

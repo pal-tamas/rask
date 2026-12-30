@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The kit drawn from shadcn/ui. Its parts, their CSS in two looks and the icons are written by scripts/shadcn/generate.cs
+    (Generated/, Styles/generated/); what a part does is written here or stands in Rask.Core.
+
+    NOT FINISHED, AND NOT PACKED. Twenty of shadcn's components are here. An app that names the package Rask.Ui gets no package
+    of this version, which NuGet says by name, where a half kit under the name the old one had would compile and miss parts.
+    IsPackable goes to true, and build/Rask.Ui.targets with it, when the kit is whole.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAotCompatible Condition="'$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser'">true</IsAotCompatible>
+    <!-- The compiler's root namespace is Rask: `Rask.Ui` is the class every part is reached from. -->
+    <RootNamespace>Rask</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Its names still move from one component to the next: the API is tracked from the day it is packed. -->
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Ui.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

@@ -47,7 +47,7 @@ public sealed partial class UiColorPicker
     {
         if (!Keeps)
         {
-            var (accessor, context, current) = UiFormCommit.Resolve(this);
+            var (accessor, context, current) = FormCommit.Resolve(this);
             _bound = (accessor, context);
 
             return current;
@@ -61,7 +61,7 @@ public sealed partial class UiColorPicker
     // A disabled picker takes none of it, and says so (#1272).
     private Task ChangedAsync(string text)
     {
-        if (UiRefusals.Locked(this, _bound.Accessor))
+        if (ILockedControl.Refuses(this, _bound.Accessor))
         {
             return Task.CompletedTask;
         }
@@ -103,13 +103,13 @@ public sealed partial class UiColorPicker
             return Task.CompletedTask;
         }
 
-        return UiFormCommit.CommitAsync(this, _bound.Accessor, _bound.Context, text);
+        return FormCommit.CommitAsync(this, _bound.Accessor, _bound.Context, text);
     }
 
     // Text in a field that is no colour. Flux puts the last colour back and says nothing; a form must not save
     // a value its reader can no longer see, so a bound picker says so under its field and keeps the text.
     private Task RefuseAsync() =>
-        UiFormCommit.UnreadAsync(this, _bound.Accessor, _bound.Context, _kept.Text(Written), RaskString.ValidationColor);
+        FormCommit.UnreadAsync(this, _bound.Accessor, _bound.Context, _kept.Text(Written), RaskString.ValidationColor);
 
     /// <summary>A colour, or none at all: an empty picker stands at black until the first move makes a colour.</summary>
     /// <param name="Color">Held as hue, saturation and brightness: the text the page stores forgets the hue of black.</param>

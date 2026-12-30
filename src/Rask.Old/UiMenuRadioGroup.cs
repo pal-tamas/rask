@@ -55,10 +55,10 @@ public sealed partial class UiMenuRadioGroup<T> : Component, IFormControl<T>, ID
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var (accessor, context, current) = UiFormCommit.Resolve<T>(this);
+        var (accessor, context, current) = FormCommit.Resolve<T>(this);
         var scope = new UiMenuRadioScope(
             value => value is T candidate && EqualityComparer<T?>.Default.Equals(candidate, current),
-            value => value is T chosen ? UiFormCommit.CommitAsync(this, accessor, context, chosen) : Task.CompletedTask,
+            value => value is T chosen ? FormCommit.CommitAsync(this, accessor, context, chosen) : Task.CompletedTask,
             Live);
 
         return Div.Role("group").Class("[:where(&)]:inline", Class).Data(KeepOpen == true ? KeepsOpen : Group)[

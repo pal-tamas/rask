@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 /// <summary>Flux UI's <c>flux:command.items</c>: the list of a <see cref="UiCommand" />'s <see cref="UiCommandItem" />s.</summary>
@@ -9,7 +11,7 @@ public sealed partial class UiCommandItems : Component
 {
     private static readonly UiPartMarker Marker = new("ui-command-items");
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>Classes for the list.</summary>
     public string? Class { get; set; }

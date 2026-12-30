@@ -27,7 +27,7 @@ namespace Rask.Old;
 /// </remarks>
 public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T>>, IUiFieldControl, IDeferredBind, ICarriesHandSteps
 {
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>The answers, when the page holds them. Pair it with <see cref="OnChange" />.</summary>
     public ICollection<T>? Value { get; set; }
@@ -41,8 +41,8 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
     /// <inheritdoc />
     // The id of the select it draws, which it hands on: a field around it finds the pillbox, not that select.
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? UiFieldId.Own(_instance)
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? FieldId.Own(_instance)
+        : FieldId.Derive(this, Id, Bind, Label);
 
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bind;

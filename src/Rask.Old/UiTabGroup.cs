@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -32,7 +33,7 @@ public sealed partial class UiTabGroup : Component
     private static readonly UiPartMarker Marker = new("ui-tab-group");
 
     // Per instance, so two groups on one page cannot collide on the ids a tab and its panel name each other by.
-    private readonly string _prefix = "ui-tabs-" + UiInstanceCounter.Next().ToString(CultureInfo.InvariantCulture);
+    private readonly string _prefix = "ui-tabs-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     ///     Lets the browser's find-in-page reach the panels that are not shown; a match selects its tab.

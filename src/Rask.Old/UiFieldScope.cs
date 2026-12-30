@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -12,11 +13,11 @@ internal sealed record UiFieldScope(string? ControlId, LambdaExpression? Bound, 
     /// <summary>Inside a fieldset and outside any field: nothing to wire.</summary>
     internal static UiFieldScope None { get; } = new(null, null, false, false);
 
-    internal string? LabelId => ControlId is null ? null : UiFieldId.Label(ControlId);
+    internal string? LabelId => ControlId is null ? null : FieldId.Label(ControlId);
 
-    internal string? DescriptionId => ControlId is null ? null : UiFieldId.Description(ControlId);
+    internal string? DescriptionId => ControlId is null ? null : FieldId.Description(ControlId);
 
-    internal string? ErrorId => ControlId is null ? null : UiFieldId.Error(ControlId);
+    internal string? ErrorId => ControlId is null ? null : FieldId.Error(ControlId);
 
     /// <summary>
     ///     Reads a field's direct children: a kit control says who it is, a plain element is known by its id.

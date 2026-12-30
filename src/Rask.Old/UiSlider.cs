@@ -67,7 +67,7 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <summary>Classes for the slider: widths and margins.</summary>
     public string? Class { get; set; }
@@ -104,8 +104,8 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
     public bool? Live { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, null);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, null);
 
     // Flux's slider takes no label of its own: its examples put it inside a flux:field.
     string? IUiFormControl.Label => null;
@@ -126,7 +126,7 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
     protected override Component? Render()
     {
         var field = UiWithField.For(this);
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         var scale = UiSliderScale.Of(Min, Max, Step, MinStepsBetween);
         var live = _latest = new Drawn(accessor, context, scale, scale.Normalize(UiSliderValue.Read(current), IsRange()));
         var ticks = Ticks(live);
@@ -261,7 +261,7 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
             return;
         }
 
-        await UiFormCommit.CommitAsync(this, live.Accessor, live.Context, UiSliderValue.Write<T>(moved)).ConfigureAwait(false);
+        await FormCommit.CommitAsync(this, live.Accessor, live.Context, UiSliderValue.Write<T>(moved)).ConfigureAwait(false);
     }
 
     // What one render resolved, for the handlers it registered.

@@ -53,7 +53,7 @@ public sealed partial class UiSelectMultiple<T> : UiSelectControl<T>, IFormContr
     /// <inheritdoc />
     private protected override IReadOnlyList<T> Current()
     {
-        var (_, context, current) = UiFormCommit.Resolve(this);
+        var (_, context, current) = FormCommit.Resolve(this);
         Form = context ?? Form;
 
         return current is null ? [] : [.. current];
@@ -62,9 +62,9 @@ public sealed partial class UiSelectMultiple<T> : UiSelectControl<T>, IFormContr
     /// <inheritdoc />
     private protected override Task CommitAsync(IReadOnlyList<T> picked)
     {
-        var (accessor, context, _) = UiFormCommit.Resolve(this);
+        var (accessor, context, _) = FormCommit.Resolve(this);
 
-        return UiFormCommit.CommitSelectionAsync(this, accessor, context ?? Form, picked);
+        return FormCommit.CommitSelectionAsync(this, accessor, context ?? Form, picked);
     }
 
     // Flux: "multiple — listbox variant only". The browser's own select holds one answer here.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -22,7 +23,7 @@ public sealed partial class UiInput<T> : IUiFilterField
         var cell = UiFilterCell<T>.Over(Bind, "Ui.Input").In(set);
         if (cell.IsNot(Bind))
         {
-            Id ??= UiFieldId.Derive(this, null, Bind, Label);
+            Id ??= FieldId.Derive(this, null, Bind, Label);
             Bind = cell.Bind;
         }
 

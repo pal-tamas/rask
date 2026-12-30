@@ -58,7 +58,7 @@ internal sealed class UiWithField
     internal string ControlId { get; }
 
     /// <summary>The label's id, for a control a <c>&lt;label for&gt;</c> cannot name: <c>aria-labelledby</c>.</summary>
-    internal string LabelId => UiFieldId.Label(ControlId);
+    internal string LabelId => FieldId.Label(ControlId);
 
     /// <summary><see cref="LabelId" /> while there is a label to point at — the control's own, or its field's.</summary>
     internal string? LabelledBy => _label is not null || ComposedAround() is not null ? LabelId : null;
@@ -77,7 +77,7 @@ internal sealed class UiWithField
 
     private bool Wraps => _label is not null || _description is not null || _descriptionTrailing is not null || _error is not null;
 
-    private string TrailingId => UiFieldId.Description(ControlId) + "-trailing";
+    private string TrailingId => FieldId.Description(ControlId) + "-trailing";
 
     /// <summary>The field for a Flux form control, read from its own props.</summary>
     /// <param name="control">The control: Flux's shorthand props, its id and what it is bound to.</param>
@@ -141,7 +141,7 @@ internal sealed class UiWithField
         var label = _label is null ? null : Ui.Label.Id(LabelId).For(ControlId).Badge(Badge()).Class(Hidden(labelSrOnly))[_label];
         var description = _description is null
             ? null
-            : Ui.Description.Id(UiFieldId.Description(ControlId)).Class(Hidden(descriptionSrOnly))[_description];
+            : Ui.Description.Id(FieldId.Description(ControlId)).Class(Hidden(descriptionSrOnly))[_description];
         var trailing = _descriptionTrailing is null ? null : Ui.Description.Id(TrailingId)[_descriptionTrailing];
         var error = _showValidation ? Error(errorIcon, errorClass) : null;
         var field = Ui.Field.Variant(variant);
@@ -155,7 +155,7 @@ internal sealed class UiWithField
 
     private UiError Error(bool icon, string? classes)
     {
-        var error = Ui.Error.Id(UiFieldId.Error(ControlId)).For(_bound).Message(_error).Class(classes);
+        var error = Ui.Error.Id(FieldId.Error(ControlId)).For(_bound).Message(_error).Class(classes);
 
         return icon ? error : error.Icon(false);
     }
@@ -203,8 +203,8 @@ internal sealed class UiWithField
         var ownError = Wraps && _showValidation;
         string?[] describedBy =
         [
-            Invalid && (ownError || scope?.HasError == true) ? UiFieldId.Error(ControlId) : null,
-            _description is not null || scope?.HasDescription == true ? UiFieldId.Description(ControlId) : null,
+            Invalid && (ownError || scope?.HasError == true) ? FieldId.Error(ControlId) : null,
+            _description is not null || scope?.HasDescription == true ? FieldId.Description(ControlId) : null,
             _descriptionTrailing is not null ? TrailingId : null,
         ];
 

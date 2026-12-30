@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 using Rask.Core.Routing;
 
 namespace Rask.Old;
@@ -59,7 +60,7 @@ public sealed partial class UiDialog : Component
     // A wide side flyout: the whole width on a phone, up to 84rem from md, for a form with rows of fields.
     private const string WideSheet = "[:where(&)]:w-full md:w-[min(84rem,100vw)]";
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     // Whether the browser has a lazy modal open, as its field last said.
     private bool _shown;

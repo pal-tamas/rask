@@ -27,7 +27,7 @@ namespace Rask.Old;
 /// </para>
 /// </remarks>
 /// <typeparam name="T">What is chosen: a day or a range.</typeparam>
-public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T>, IUiFormControl, IUiClock, IDeferredBind, IUiLockable, IUiRelaysUnread
+public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T>, IUiFormControl, IUiClock, IDeferredBind, IUiLockable, IRelaysUnread
 {
     private static readonly Dictionary<string, string?> Marks = new(StringComparer.Ordinal)
     {
@@ -46,7 +46,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     private readonly string _popover = UiDatePickerIds.Next();
     private string? _ownId;
 
-    // Where it says what it cannot take when it is a part of another control (IUiRelaysUnread), as last drawn.
+    // Where it says what it cannot take when it is a part of another control (IRelaysUnread), as last drawn.
     private Func<string, Task>? _relay;
     private (bool Held, T? Value, T? Given) _own;
 
@@ -156,7 +156,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <inheritdoc cref="IUiFormControl.Invalid" />
     public bool? Invalid { get; set; }
@@ -205,11 +205,11 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     DateOnly? IUiClock.Today { get; set; }
 
     /// <inheritdoc />
-    Func<string, Task>? IUiRelaysUnread.Relay => _relay;
+    Func<string, Task>? IRelaysUnread.Relay => _relay;
 
     string IUiFieldControl.ControlId => Id is null && BoundMember is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, BoundMember, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, BoundMember, Label);
 
     LambdaExpression? IUiFieldControl.Bound => BoundMember;
 
@@ -267,7 +267,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
         Task Commit(T value)
         {
             // Locked, it keeps even its own choice: what it was sent was written by hand (#1272).
-            if (UiRefusals.Locked(this, acc))
+            if (ILockedControl.Refuses(this, acc))
             {
                 return Task.CompletedTask;
             }
@@ -294,7 +294,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
             Typed = (slot, date) => TypedAsync(slot, date, committed),
             Heard = HeardAsync,
             Untyped = (slot, half, fields) => UntypedAsync(slot, half, fields, acc, ctx, committed),
-            FirstEdit = UiFormCommit.FirstEdit(acc, ctx),
+            FirstEdit = FormCommit.FirstEdit(acc, ctx),
             Waits = UiDraws.Waits(this, BoundMember is not null),
         };
 
@@ -345,7 +345,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     private Task UntypedAsync(
         int slot, bool half, int fields, ExpressionAccessor.Accessor? accessor, EditContext? context, T? committed)
     {
-        if (UiRefusals.Locked(this, accessor))
+        if (ILockedControl.Refuses(this, accessor))
         {
             return Task.CompletedTask;
         }
@@ -410,7 +410,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     // where the bound member can say so, the type's unset value where it cannot.
     private Task EmptyAsync(ExpressionAccessor.Accessor? accessor, EditContext? context)
     {
-        if (UiRefusals.Locked(this, accessor))
+        if (ILockedControl.Refuses(this, accessor))
         {
             return Task.CompletedTask;
         }

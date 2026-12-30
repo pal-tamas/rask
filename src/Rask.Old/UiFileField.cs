@@ -63,7 +63,7 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
     public Callback<Upload?> OnChange { get; set; }
 
     /// <inheritdoc />
-    string IUiFieldControl.ControlId => UiFieldId.Derive(this, id: null, Bind, Label);
+    string IUiFieldControl.ControlId => FieldId.Derive(this, id: null, Bind, Label);
 
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bind;
@@ -77,7 +77,7 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var (accessor, context, current) = UiFormCommit.Resolve<Upload?>(this);
+        var (accessor, context, current) = FormCommit.Resolve<Upload?>(this);
         var field = UiWithField.For(this, Label, Description, badge: Badge, invalid: _refused is not null, error: _refused);
         var shape = Shape;
 
@@ -131,7 +131,7 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
         {
             var picked = await Upload.Read(files[0], shape?.MaxSize ?? Upload.DefaultMaxSize, CancellationToken);
             _refused = null;
-            await UiFormCommit.CommitAsync(this, accessor, context, picked);
+            await FormCommit.CommitAsync(this, accessor, context, picked);
         }
         catch (IOException)
         {
@@ -142,6 +142,6 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
     private Task Remove(ExpressionAccessor.Accessor? accessor, EditContext? context)
     {
         _refused = null;
-        return UiFormCommit.ClearAsync(this, accessor, context);
+        return FormCommit.ClearAsync(this, accessor, context);
     }
 }

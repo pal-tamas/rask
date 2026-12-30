@@ -1,4 +1,5 @@
 using Rask.Core.Components;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -29,7 +30,7 @@ public sealed partial class UiCheckboxAll : Component
         // Its own box is no choice of the group's: it is drawn outside the group's scope.
         return Context.Provide(UiCheckboxScope.None)[
             Ui.Checkbox
-                .Id(group.GroupId.Length == 0 ? null : UiFieldId.Choice(group.GroupId, "all"))
+                .Id(group.GroupId.Length == 0 ? null : FieldId.Choice(group.GroupId, "all"))
                 .Label(Label)
                 .Description(Description)
                 .Checked(group.All)

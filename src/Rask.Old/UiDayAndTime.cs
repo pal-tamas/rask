@@ -73,7 +73,7 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <inheritdoc cref="IUiFormControl.Invalid" />
     public bool? Invalid { get; set; }
@@ -125,8 +125,8 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
     public bool? Live { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Parts is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, (LambdaExpression?)Bind ?? Parts?.Day, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, (LambdaExpression?)Bind ?? Parts?.Day, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -144,7 +144,7 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
         }
 
         var field = UiWithField.For(this);
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         (_accessor, _context, _shown) = (accessor, context, current);
         var moment = UiDayAndTimeValue.Read(current);
         var locked = Disabled == true;
@@ -186,7 +186,7 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
     private CultureInfo Culture => Locale is { } name ? CultureInfo.GetCultureInfo(name) : CultureInfo.CurrentCulture;
 
     // The moment as it is now: the model's, or what the session holds for it.
-    private DateTime? Now() => UiDayAndTimeValue.Read(_accessor is { } bound ? UiFormCommit.Shown(this, bound) : _shown);
+    private DateTime? Now() => UiDayAndTimeValue.Read(_accessor is { } bound ? FormCommit.Shown(this, bound) : _shown);
 
     private Task DayAsync(DateOnly day)
     {
@@ -198,7 +198,7 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
         // The day taken away: no moment where the bound type can say so — a required one says it must be given at
         // the save. A DateTime cannot: the field says so at once, and keeps the moment it had.
         return typeof(T) == typeof(DateTime?) || UiDayAndTimeValue.IsMoment<T>()
-            ? UiFormCommit.ClearAsync(this, _accessor, _context)
+            ? FormCommit.ClearAsync(this, _accessor, _context)
             : UnreadAsync(Rules.Required);
     }
 
@@ -212,12 +212,12 @@ public sealed partial class UiDayAndTime<T> : Component, IFormControl<T>, IUiFor
         var within = UiDayAndTimeValue.Within(shown, Min, Max);
         if (!UiDayAndTimeValue.IsMoment<T>())
         {
-            return UiFormCommit.CommitAsync(this, _accessor, _context, UiDayAndTimeValue.As<T>(within));
+            return FormCommit.CommitAsync(this, _accessor, _context, UiDayAndTimeValue.As<T>(within));
         }
 
         var (made, refused) = UiDayAndTimeValue.Made<T>(within);
-        return refused is null ? UiFormCommit.CommitAsync(this, _accessor, _context, made!) : UnreadAsync(refused);
+        return refused is null ? FormCommit.CommitAsync(this, _accessor, _context, made!) : UnreadAsync(refused);
     }
 
-    private Task UnreadAsync(string said) => UiFormCommit.UnreadAsync(this, _accessor, _context, _shown, said);
+    private Task UnreadAsync(string said) => FormCommit.UnreadAsync(this, _accessor, _context, _shown, said);
 }

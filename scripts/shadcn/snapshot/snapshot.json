@@ -1,0 +1,767 @@
+{
+  "shadcn": "00d00f6a6c64c5854dcfa5be1351d9f00c57383c",
+  "tw-animate-css": "1.5.0",
+  "lucide-static": "1.97.0",
+  "files": [
+    {
+      "path": "lucide-static/LICENSE",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+    },
+    {
+      "path": "lucide-static/icons/archive.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "49e297edf823f2cdc8040745253fb273c535632f7bbff6b3226cce3d1c1fc3fb"
+    },
+    {
+      "path": "lucide-static/icons/arrow-left.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "e73f0b5add474600df47622d86553e47b03e3ff07a11c49bee9c2120dd408734"
+    },
+    {
+      "path": "lucide-static/icons/arrow-right.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "a1ac31295c7ebd85c6ed89d73af2ad2b8086dd89c0968d17af1b90a8494ae90f"
+    },
+    {
+      "path": "lucide-static/icons/arrow-up-down.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "40131a0a968f0b24f04f4435caa2b6349884deb621cc29cc2c47094b387d2c3e"
+    },
+    {
+      "path": "lucide-static/icons/arrow-up-right.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "99b7b7a7bd628537c8d485f8acfe73b24dc380f9d3df7df2ed58a8f6d4db2123"
+    },
+    {
+      "path": "lucide-static/icons/arrow-up.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "1b105920722173cad87f774cd42502045f4bdd77caa0e16f6b2ccff869fec383"
+    },
+    {
+      "path": "lucide-static/icons/calendar-plus.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "641e52e8c375552da1f5eebe131152a303e8d3a199b8d97cfbb5c2b09b45b98a"
+    },
+    {
+      "path": "lucide-static/icons/calendar.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "52482db23c8b4782e08fda2ae2aa3685ac035e554a4b3fbaf8a4803572a0ba14"
+    },
+    {
+      "path": "lucide-static/icons/check.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "d7a8ecfbe65d50256f2c4b2054b52ebd80cf49ffa822677d88e31a2cd08138cf"
+    },
+    {
+      "path": "lucide-static/icons/chevron-down.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "9b066ead5fbdcba3ccde6500edbaf24dd9df4c508e2b91e4cf69c8f1e15ba478"
+    },
+    {
+      "path": "lucide-static/icons/chevron-left.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "6201b9e9592b670f761f47e5ad3c276d66e6ad794fdc0530d39299b70c576070"
+    },
+    {
+      "path": "lucide-static/icons/chevron-right.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "83e397589bfce9119367b5174b9d35ffaede9548d390aba9611aa0f9d48bc069"
+    },
+    {
+      "path": "lucide-static/icons/chevron-up.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "bd5b815ca062e6e327c3bf733c8e39d0bd20e445262776d473b04a6252ed6d28"
+    },
+    {
+      "path": "lucide-static/icons/circle-fading-arrow-up.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "283b861c07b9ebe50c8d6fe600292427335bbb1034a27595cfe64f3b15a4250b"
+    },
+    {
+      "path": "lucide-static/icons/clock.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "33aba9f3bec8f539faa772e04e285c51a6d09f65aa580bd13d2fddee70fb4954"
+    },
+    {
+      "path": "lucide-static/icons/download.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "750db3f0c315cb4c771eaee3cc87f5bcd45255b8e804ca5a7791b401718646b9"
+    },
+    {
+      "path": "lucide-static/icons/ellipsis.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "20641e3f025631cb5e090a0b0038fbb15f35adf049231302e2d5db2f67ad1d2c"
+    },
+    {
+      "path": "lucide-static/icons/git-branch.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "016b8cc6ac9e7da04f9961ba92e0fcf645bc84089897207fe5482cd1af952488"
+    },
+    {
+      "path": "lucide-static/icons/git-fork.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "ba625642617d8167ccdbbf4aaef543f4b37ef45ef1da40a5a1f33b58ab9c49a0"
+    },
+    {
+      "path": "lucide-static/icons/info.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "33c8d6a4e25a4f8933183b3473aef8309bfc5a28da528a63507e00c39f62f22a"
+    },
+    {
+      "path": "lucide-static/icons/list-filter.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "156be2b675debd890a98d82f7a64b991c147ebf9ad74d080222bc5aad49d9a7d"
+    },
+    {
+      "path": "lucide-static/icons/loader-circle.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "d5bbf9a450e60acfb55c77a7f5a657dc6ea21edf587bd84a1a29352afd6cb51a"
+    },
+    {
+      "path": "lucide-static/icons/mail-check.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "8a2e8d605d6b0a95cf26d6a5ff46d6a5d2a28f75216c5f747b7189c6ab952d48"
+    },
+    {
+      "path": "lucide-static/icons/moon.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "5c990dd91c8b9d08fa1794468431915bda81f5593174185b979b3770204fbcc0"
+    },
+    {
+      "path": "lucide-static/icons/package.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "ba8de6f8ba2fc0e1fb5a525e8efb7443995427de5ba948981cd2ef62664dd962"
+    },
+    {
+      "path": "lucide-static/icons/pencil.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "79b4f9daf611b6a5dafd43c26fc359b8698084700c2f8b0e6d92878d18eb5c48"
+    },
+    {
+      "path": "lucide-static/icons/plus.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "dca8ed5908939cc58cd53a7d392157167b1a617a4a791bcd5f3cfd877d2b156e"
+    },
+    {
+      "path": "lucide-static/icons/save.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "f2b04e752ec0e2b5144370cfb57ad65a2a1a42a11c3382e9ca7edda35f2a99b8"
+    },
+    {
+      "path": "lucide-static/icons/search.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "51695c341bac32890038aa921b6ee79c1ef8783b52096f97cb01b0ceb88de7bc"
+    },
+    {
+      "path": "lucide-static/icons/send.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "4b5d2e92f6cbd4f1f3815063a4de5c719ffc93aed74a15a1a9865c4d823466d1"
+    },
+    {
+      "path": "lucide-static/icons/sun.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "491446dd48d167ab5c2fa9f17704d6d9a76d5d8cdb4719b4ee15cf595493785c"
+    },
+    {
+      "path": "lucide-static/icons/tag.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "3244f88d4254971698d192abdb71ffbd2285c3a91b5e89d08d84a38754806ae5"
+    },
+    {
+      "path": "lucide-static/icons/trash-2.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "4dd79641987da0b9daea155380938fd4f19485979313f0a4fe0c5e1afe3d0cd7"
+    },
+    {
+      "path": "lucide-static/icons/trash.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "bd1bd95e74681eea835a44a7bbb597c526d658a4f491003f5765c34e5d3118bc"
+    },
+    {
+      "path": "lucide-static/icons/x.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "413cb03b1fe7484ad01dfa0b020a7c21fb2b29458293f530819ad3c4447b87d4"
+    },
+    {
+      "path": "shadcn/LICENSE.md",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/LICENSE.md",
+      "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
+    },
+    {
+      "path": "shadcn/docs/button.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/button.mdx",
+      "sha256": "3580d11761e0cb4f035567ac08dc2d8e8023d8c2fb964bbe163b9111e1892ebd"
+    },
+    {
+      "path": "shadcn/docs/field.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/field.mdx",
+      "sha256": "80b9a621fe3cfb41ed49a8afb9df21ef8458b8836f60e9a23fa3ddfcc8a0a6b5"
+    },
+    {
+      "path": "shadcn/docs/input.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/input.mdx",
+      "sha256": "39c7395ca281c3fc7029159b65b9a08747dc8fca92495ae935a49d5a11cc1225"
+    },
+    {
+      "path": "shadcn/docs/label.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/label.mdx",
+      "sha256": "7e84849ed5c8f4101e12b79de7567c07c77871f7c59f173b4ea471b3b35d04f0"
+    },
+    {
+      "path": "shadcn/examples/button-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-default.tsx",
+      "sha256": "833cef061f69e149746a60dccd91f71e10578cac1582fb97b8459686bf12515e"
+    },
+    {
+      "path": "shadcn/examples/button-demo.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-demo.tsx",
+      "sha256": "29cac94b2017e1f7f0931f9fd8a064060a8c3a44e46c14821a09a36a8b2836a0"
+    },
+    {
+      "path": "shadcn/examples/button-destructive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-destructive.tsx",
+      "sha256": "2fcaf071d073f8fd2f1cf6e9e13ce468de00f4058170fe2629bf6f88af0c2a1d"
+    },
+    {
+      "path": "shadcn/examples/button-ghost.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-ghost.tsx",
+      "sha256": "d20d9c950f30949d4b5c1237d615aeda46990604d8c8274ffa762937122525cd"
+    },
+    {
+      "path": "shadcn/examples/button-group-demo.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-group-demo.tsx",
+      "sha256": "432deb944856e33e73d9e880b7e81532f4ccc8a339f55b8891f38f1b3aa34abd"
+    },
+    {
+      "path": "shadcn/examples/button-icon.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-icon.tsx",
+      "sha256": "55efb293daab7b11bcb4ef340f6ebe84db426886a2bea1cd9866198b856bd5c4"
+    },
+    {
+      "path": "shadcn/examples/button-link.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-link.tsx",
+      "sha256": "4af0ae48d45a0b7a722a0108fa57ccbf36a500220293d83192f90740e79ff734"
+    },
+    {
+      "path": "shadcn/examples/button-outline.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-outline.tsx",
+      "sha256": "b24f546b93ca466824b5006445d7e3e5b02884080f8984b15addd42d2d3aba44"
+    },
+    {
+      "path": "shadcn/examples/button-render.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-render.tsx",
+      "sha256": "4008ca99ac922705ac61d73df82f3856eb148647c99195b57d92116902095425"
+    },
+    {
+      "path": "shadcn/examples/button-rounded.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-rounded.tsx",
+      "sha256": "7123d4ea834e2fa3e9a6a97d50e791109196da1bec980b116d508c1ea6ef3f78"
+    },
+    {
+      "path": "shadcn/examples/button-rtl.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-rtl.tsx",
+      "sha256": "b0e0676f979157cee939b37ef50375ca68e24f4165dca3c07a4c1c8306145bb9"
+    },
+    {
+      "path": "shadcn/examples/button-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-secondary.tsx",
+      "sha256": "172d1bfc317c91c73f32966f494d79d97c140058fc5395f4e30891a9d25829f7"
+    },
+    {
+      "path": "shadcn/examples/button-size.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-size.tsx",
+      "sha256": "27e5c88ee966dbc48166a6f3ba0e287a15024f5e874aa5a5e4986f1903d738e4"
+    },
+    {
+      "path": "shadcn/examples/button-spinner.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-spinner.tsx",
+      "sha256": "edb31db23a4d39fa4c2c2712efc595c7c60eccd852368679f3edbcab64929716"
+    },
+    {
+      "path": "shadcn/examples/button-with-icon.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/button-with-icon.tsx",
+      "sha256": "9ae6272b60f6d715dc6435261ec30b4f79fb689953c3550b89db0e4c264b89bf"
+    },
+    {
+      "path": "shadcn/examples/field-checkbox.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-checkbox.tsx",
+      "sha256": "a9d537ad28c1daf72fb5e9315d0a34166b19527cb4564d8e15f636904cc87b44"
+    },
+    {
+      "path": "shadcn/examples/field-choice-card.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-choice-card.tsx",
+      "sha256": "58579490e9a09e6cf945aa68812c8a4b3c1dd685f71f49128d702b0e8133bbe8"
+    },
+    {
+      "path": "shadcn/examples/field-demo.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-demo.tsx",
+      "sha256": "4ac44250626b200412bd8d7f933bfb9ad227b97e6f5c8e73164c0a6b792dc7cf"
+    },
+    {
+      "path": "shadcn/examples/field-fieldset.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-fieldset.tsx",
+      "sha256": "90acf9c6cf606694fd85ff2e1f6132bca849169fff67bad36f88d0525314cccc"
+    },
+    {
+      "path": "shadcn/examples/field-group.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-group.tsx",
+      "sha256": "eef64c44aa9d0440432f34bb14cca91ceeababb5d9047add13a6a66a6d42249e"
+    },
+    {
+      "path": "shadcn/examples/field-input.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-input.tsx",
+      "sha256": "08e10ff210a0a8497826bcc0b2fcbcf9e7f80bf3a849dc51a847bf3f604ce6a7"
+    },
+    {
+      "path": "shadcn/examples/field-radio.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-radio.tsx",
+      "sha256": "ff8b0c0b240834291bbdd2e1a0043053d69a79149a825ad5722a0c6b2baf67b3"
+    },
+    {
+      "path": "shadcn/examples/field-responsive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-responsive.tsx",
+      "sha256": "25b2536183afaddfe7a8410fbbb91a825ffd3ea7ab7ee05772f8f27df31cc9be"
+    },
+    {
+      "path": "shadcn/examples/field-rtl.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-rtl.tsx",
+      "sha256": "fcaf9bc0c464a5d1f121eb78254ae5a1cab3628a17ac563498080e8513b9e535"
+    },
+    {
+      "path": "shadcn/examples/field-select.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-select.tsx",
+      "sha256": "aaeffb2b6f1955236f273132c78c5b50be33dd51a5b09531eecde9feef3c9406"
+    },
+    {
+      "path": "shadcn/examples/field-slider.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-slider.tsx",
+      "sha256": "1f9423dbb0fc94f99d0abed9beeac8b2d15124793a8c96cc0ee9195b098f969f"
+    },
+    {
+      "path": "shadcn/examples/field-switch.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-switch.tsx",
+      "sha256": "c02a5b27e092a815014304fe45c5730e2797d20c7d380ea2a4769df569de6bbe"
+    },
+    {
+      "path": "shadcn/examples/field-textarea.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/field-textarea.tsx",
+      "sha256": "03aa7094a014c645d173ecf4ce6ecfb682590d3031c38c5b8f6f7a9d56a09902"
+    },
+    {
+      "path": "shadcn/examples/input-badge.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-badge.tsx",
+      "sha256": "2629e2047165fbe07f568c548429b598250f1047d450f0dfe6f0e7eef29884b9"
+    },
+    {
+      "path": "shadcn/examples/input-basic.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-basic.tsx",
+      "sha256": "6a77ec6e5b8a6f21a7fdaa5f0e341422dc6d2bda493a0345d542c922ba71451f"
+    },
+    {
+      "path": "shadcn/examples/input-button-group.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-button-group.tsx",
+      "sha256": "f842ecd17663a70fd5b33512f1aa001cfc26c8f3730e41a7385ef86819a5d21e"
+    },
+    {
+      "path": "shadcn/examples/input-demo.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-demo.tsx",
+      "sha256": "b5aa22ce583b4cb4f78dda93f907fa9ad7823dd8db3edbc80769cf8581d0913f"
+    },
+    {
+      "path": "shadcn/examples/input-disabled.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-disabled.tsx",
+      "sha256": "b9f19e42b5057ee571d33bc9e129e89795f958781a158dbc6f6ca512b1974379"
+    },
+    {
+      "path": "shadcn/examples/input-field.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-field.tsx",
+      "sha256": "0fdfae08d6640c432cdbb9dc6317e7362f4370b6a1ec3ba3fa9bfdc0e4485673"
+    },
+    {
+      "path": "shadcn/examples/input-fieldgroup.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-fieldgroup.tsx",
+      "sha256": "954a4c79f88150be38f205358eae4765d5dd87f76137468fc13662589b46a2ed"
+    },
+    {
+      "path": "shadcn/examples/input-file.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-file.tsx",
+      "sha256": "89bb4ee1f39b27ec4419822ed6c3bf7dbc6e283d711553d90cf204a5d2b850fa"
+    },
+    {
+      "path": "shadcn/examples/input-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-form.tsx",
+      "sha256": "12b07dbd02b5a2c8afc2cfce4a0357b2be0efc556232b1d4c617c50d802909a3"
+    },
+    {
+      "path": "shadcn/examples/input-grid.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-grid.tsx",
+      "sha256": "acff97ef04ee16139fb1be832c9bb8362e8117a68e2bdd539a0dad0cbdabff10"
+    },
+    {
+      "path": "shadcn/examples/input-inline.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-inline.tsx",
+      "sha256": "0cd3ae2bc590e53a9dd1297ee115747a0287d6c61ded8bb8cbc9cf39fb836359"
+    },
+    {
+      "path": "shadcn/examples/input-input-group.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-input-group.tsx",
+      "sha256": "f5f4a6ad38c79b48b77775e046c67bd26251a92d21d1badde73c799c554b816c"
+    },
+    {
+      "path": "shadcn/examples/input-invalid.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-invalid.tsx",
+      "sha256": "b94045af4b7dd838e3cec7f95f959f9971b1eeafae01ddd822d4d5c0b5335ee3"
+    },
+    {
+      "path": "shadcn/examples/input-required.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-required.tsx",
+      "sha256": "cda60233dd5c1b376b4cff37b81a6c1e884ef589fd077b89f1afb0f8dd36c98a"
+    },
+    {
+      "path": "shadcn/examples/input-rtl.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/input-rtl.tsx",
+      "sha256": "2ae25ce9ea069cbae5e9a6e0bb533a212df5f1fa92b7c3b43aadcbe6895be41c"
+    },
+    {
+      "path": "shadcn/examples/label-demo.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/label-demo.tsx",
+      "sha256": "10b1d4ad4e9af1f8f16905dc4f2e50ecf87b0da1829fe9225e16025f334c8c37"
+    },
+    {
+      "path": "shadcn/examples/label-rtl.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/examples/base/label-rtl.tsx",
+      "sha256": "785cc6f2e3c656351c69de088a05b2d63e2cda700d519d1cfc32f89793f81a99"
+    },
+    {
+      "path": "shadcn/neutral.json",
+      "from": "https://ui.shadcn.com/r/colors/neutral.json",
+      "sha256": "58f847c9413f0c0e326f4796702a40c31a6d115e2b73b07edc288e7ef949af7f"
+    },
+    {
+      "path": "shadcn/published/nova/alert-dialog.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/alert-dialog.json",
+      "sha256": "974543244faee02eb4ea40264b7e0bbda2b01c3f2c369de965d2ac771c57a8af"
+    },
+    {
+      "path": "shadcn/published/nova/button.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/button.json",
+      "sha256": "9ba7e870178813f0552b818a913a2792fb500c779e36395740b4973e3025d427"
+    },
+    {
+      "path": "shadcn/published/nova/calendar.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/calendar.json",
+      "sha256": "cc9ff16599d1664cec2d6a91ba82d0927953d8eedd51a7d56bba48a6522c28eb"
+    },
+    {
+      "path": "shadcn/published/nova/checkbox.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/checkbox.json",
+      "sha256": "e6df7b595f25a7ee97c3fb94e0ddc35998f74c98b990d3030e485905ec677178"
+    },
+    {
+      "path": "shadcn/published/nova/combobox.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/combobox.json",
+      "sha256": "d4b9231b00428269f6fa42bf3e26714f15c69245f35b62d1bbae6d1a4853d314"
+    },
+    {
+      "path": "shadcn/published/nova/dialog.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/dialog.json",
+      "sha256": "40fc321d25eb9590d07db54b00d9bc1a74274a549aa06d5915a34ba302ed8b94"
+    },
+    {
+      "path": "shadcn/published/nova/dropdown-menu.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/dropdown-menu.json",
+      "sha256": "335c59dba30145f434a9cc9ccb0438a3c5e2afe857fc11b029de1ecb415224d7"
+    },
+    {
+      "path": "shadcn/published/nova/empty.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/empty.json",
+      "sha256": "e89ffe0fc2969956f6e1d601bd3f00b068600ac08e31590f65344e79ff242230"
+    },
+    {
+      "path": "shadcn/published/nova/field.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/field.json",
+      "sha256": "586110f5563cbb5dc0929207ee34361f1349cf2f816465799c60b98821e4cedc"
+    },
+    {
+      "path": "shadcn/published/nova/input-group.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/input-group.json",
+      "sha256": "c392eb16659566cb6370b0da6c4b1333e131e872e2cc68369657825aa7aa4672"
+    },
+    {
+      "path": "shadcn/published/nova/input.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/input.json",
+      "sha256": "bbad1bba130ac9750a61844eeb8f043e8a710846e07689fa85398b80a46c2741"
+    },
+    {
+      "path": "shadcn/published/nova/label.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/label.json",
+      "sha256": "89b01e14fd39dceece9fa421e71e78ea83286bd43a2ca1c2f55d2e8d3958fff2"
+    },
+    {
+      "path": "shadcn/published/nova/pagination.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/pagination.json",
+      "sha256": "d2c45af4aaf4a676f420c673f337e8ba89dc7db75bf9fa11143f8a947f3a7f42"
+    },
+    {
+      "path": "shadcn/published/nova/popover.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/popover.json",
+      "sha256": "ba5fe84f353f6c0fd2133a2ab893f5e8861fc60dc4dea548a7ec875acaa37b2c"
+    },
+    {
+      "path": "shadcn/published/nova/select.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/select.json",
+      "sha256": "425e9b0a28b72617f18fabd75384050113295b88e7ba01c35bede2c72bd5d476"
+    },
+    {
+      "path": "shadcn/published/nova/separator.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/separator.json",
+      "sha256": "3ad65962485f464592201cb90017b3d52a5c9fe272ce41ee049485b4c42e0d76"
+    },
+    {
+      "path": "shadcn/published/nova/sheet.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/sheet.json",
+      "sha256": "72b36d92af7fcbc9bd2d1d4ef0cbc65f4fc8178f7bb2bedaf657460f15011cf4"
+    },
+    {
+      "path": "shadcn/published/nova/switch.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/switch.json",
+      "sha256": "1f22350ccbf358a3aa198305c41d91e146abc0a7d5b18a9a23488b8d6b264ab4"
+    },
+    {
+      "path": "shadcn/published/nova/table.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/table.json",
+      "sha256": "054c89df40058a96723c9ed8cde6308e738f3a303fd19301ce94ade032306b60"
+    },
+    {
+      "path": "shadcn/published/nova/textarea.json",
+      "from": "https://ui.shadcn.com/r/styles/base-nova/textarea.json",
+      "sha256": "8f01f6bc4ee556263bae7644e8b527022fa77ff203f33a258bb47142ef7d9c81"
+    },
+    {
+      "path": "shadcn/published/vega/alert-dialog.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/alert-dialog.json",
+      "sha256": "a6cdc5f604d452e03b91b8635a72f8e1b665b2898c54081dfc771fee96b1dd96"
+    },
+    {
+      "path": "shadcn/published/vega/button.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/button.json",
+      "sha256": "4f4221d600a0b3991aef0fc4fc274511d98630a629cacbe24e4e5308be72113c"
+    },
+    {
+      "path": "shadcn/published/vega/calendar.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/calendar.json",
+      "sha256": "db31c4023af279905dac06ee3a39692f1801bd6d815bdc72ab01948c6e93cb65"
+    },
+    {
+      "path": "shadcn/published/vega/checkbox.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/checkbox.json",
+      "sha256": "e973f85a240695dc60bc20a8498c592067cc91b0fc4e5827e0f010d1f87f47ac"
+    },
+    {
+      "path": "shadcn/published/vega/combobox.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/combobox.json",
+      "sha256": "0ac84ab42a51b4815ca78a8bfa69c3c8bf6a965437907e320ded42a09587e2f5"
+    },
+    {
+      "path": "shadcn/published/vega/dialog.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/dialog.json",
+      "sha256": "6fc68238f119c3d2dfdcf9a610360695df33cbd9417de1e0bb8073c77af6818b"
+    },
+    {
+      "path": "shadcn/published/vega/dropdown-menu.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/dropdown-menu.json",
+      "sha256": "1f9f3e127de1c00c2b1a81f3171638b81d0b85be7f8c745a260a16edfb7befbb"
+    },
+    {
+      "path": "shadcn/published/vega/empty.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/empty.json",
+      "sha256": "c6e2c6f54d7dc05c46364e1877267916389da84ad5d7b6c32622994c7058808f"
+    },
+    {
+      "path": "shadcn/published/vega/field.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/field.json",
+      "sha256": "6c3aee13f0d7e6359624563fada58c3f49463ea4679fea15ddfa3ee02479170d"
+    },
+    {
+      "path": "shadcn/published/vega/input-group.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/input-group.json",
+      "sha256": "db62e38cf703820c35f69fb07770c425a90a6af2fcdfeb094e63ed2511ade8c9"
+    },
+    {
+      "path": "shadcn/published/vega/input.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/input.json",
+      "sha256": "0b10e6ec968fa2c8063a5361248cc5077145033bae0ed32d02316cfb913b6198"
+    },
+    {
+      "path": "shadcn/published/vega/label.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/label.json",
+      "sha256": "deec98789527956c5d8bc49c7829847d626387385f62355d88e0423dae638d22"
+    },
+    {
+      "path": "shadcn/published/vega/pagination.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/pagination.json",
+      "sha256": "7f32d3441df597355f0dd6348ac14f4815e6a1523e27978415744e688caa3fcd"
+    },
+    {
+      "path": "shadcn/published/vega/popover.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/popover.json",
+      "sha256": "17513473532b392203e586e21bcf84b827d09eb4ae837700bf4d6b10a7383e98"
+    },
+    {
+      "path": "shadcn/published/vega/select.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/select.json",
+      "sha256": "c694bb9b6f5df57758a45d5a6e051c7f4918055192961a69f7b49c8df576e2a1"
+    },
+    {
+      "path": "shadcn/published/vega/separator.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/separator.json",
+      "sha256": "4ae86495a7711830cf1e652dce2b2b411e80429c53c50b396e5e23d16c55b392"
+    },
+    {
+      "path": "shadcn/published/vega/sheet.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/sheet.json",
+      "sha256": "8b5b6797b6744a24f8ee18e520a94c870f5340d6cae6b9ab3207f01da4c73d5f"
+    },
+    {
+      "path": "shadcn/published/vega/switch.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/switch.json",
+      "sha256": "2fc376e6570a41050d7ba1df9b762c970b2864e056862fb5502ff0590311d84e"
+    },
+    {
+      "path": "shadcn/published/vega/table.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/table.json",
+      "sha256": "3f78888004e6c18dcf6f7b042f701cee9a22d656512a2030cd4e2c6b52801c90"
+    },
+    {
+      "path": "shadcn/published/vega/textarea.json",
+      "from": "https://ui.shadcn.com/r/styles/base-vega/textarea.json",
+      "sha256": "f243354b3c1d4adccec95116d40ee06829c6c405f4277cb0eabc384a9b5b5dcf"
+    },
+    {
+      "path": "shadcn/styles/nova.css",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/styles/style-nova.css",
+      "sha256": "980a427d441a2503d05f22f7809e60f6d88cc1754e4a1f88df970fd6ffb07ceb"
+    },
+    {
+      "path": "shadcn/styles/vega.css",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/styles/style-vega.css",
+      "sha256": "c16c4b02dbc4db68c3311313d4906eac7220f99b658c031fc0a4ce2fd1f9ad7f"
+    },
+    {
+      "path": "shadcn/tailwind.css",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/shadcn/src/tailwind.css",
+      "sha256": "4c371f7a1ff5d219ae2f7ff28bd256b4346fd546fe46fbae22092e57db2f0fae"
+    },
+    {
+      "path": "shadcn/ui/alert-dialog.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/alert-dialog.tsx",
+      "sha256": "86a20c2cae7d8a686dded2ca61b84f8c0bb4c9e56cd5f423eddac87827469caf"
+    },
+    {
+      "path": "shadcn/ui/button.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/button.tsx",
+      "sha256": "74f982d7ad7a764e3c95a519fc063a671e66ad758ea31dc89d747838e20c2487"
+    },
+    {
+      "path": "shadcn/ui/calendar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/calendar.tsx",
+      "sha256": "0a492edf3888b88a5505786c48165159285cfde7e6c52eb5e4c2fdc44b09ba21"
+    },
+    {
+      "path": "shadcn/ui/checkbox.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/checkbox.tsx",
+      "sha256": "67d7935d6fd74b026cd464acd0c4f60dd8519667364b4ca2c584c0c486c72f3a"
+    },
+    {
+      "path": "shadcn/ui/combobox.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/combobox.tsx",
+      "sha256": "214523dfe45facff2d8ddf4e07fe048a963278431bea997387fd5d21466e19fc"
+    },
+    {
+      "path": "shadcn/ui/dialog.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/dialog.tsx",
+      "sha256": "aba6df6cbf51a1edcc22e415a3a46a666fc8cb66729e47b3ed2ecd97f166adff"
+    },
+    {
+      "path": "shadcn/ui/dropdown-menu.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/dropdown-menu.tsx",
+      "sha256": "18c1829679694a9b9850afcabf1158a80ec3624fb5e03d0d4b13339b729e0503"
+    },
+    {
+      "path": "shadcn/ui/empty.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/empty.tsx",
+      "sha256": "05c419160ac0226973f6f00d7d8865dc46645a75ea0697138992cdbc736efec4"
+    },
+    {
+      "path": "shadcn/ui/field.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/field.tsx",
+      "sha256": "e7305c507a3f777b0193045fdd5ebfb1c58020d3d8e0821cb9e8d19b203576b9"
+    },
+    {
+      "path": "shadcn/ui/input-group.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/input-group.tsx",
+      "sha256": "b1ed344e05b4161c240fff21b6e224fcc61cbe35d5a3aaa997de02c8fb25e1fe"
+    },
+    {
+      "path": "shadcn/ui/input.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/input.tsx",
+      "sha256": "00213ec177e4556e69b6680128c18023d859a8e4eaf4106fbcf6abdc4f2c419b"
+    },
+    {
+      "path": "shadcn/ui/label.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/label.tsx",
+      "sha256": "d11f6ddea1304473d829329f36238c164dbee9fe04c038fd169d70d352b75704"
+    },
+    {
+      "path": "shadcn/ui/pagination.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/pagination.tsx",
+      "sha256": "71bc2c0a87e62898ddb261af9b9f66959dbd806dd231704c4b54c7452fc725c7"
+    },
+    {
+      "path": "shadcn/ui/popover.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/popover.tsx",
+      "sha256": "935bab728b60fd867384ebc6097d6a46c937423e015503e0251999b686f38bb7"
+    },
+    {
+      "path": "shadcn/ui/select.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/select.tsx",
+      "sha256": "6348d30035b68867d5efffe9b0b1611718226bef9fdeef9554349d6b98252110"
+    },
+    {
+      "path": "shadcn/ui/separator.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/separator.tsx",
+      "sha256": "9a80ff8c110e0c55489509f4f82ebcc929c0174b59544047147b7134f86a54e7"
+    },
+    {
+      "path": "shadcn/ui/sheet.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/sheet.tsx",
+      "sha256": "5816119da5f3468b0b91d2c65bcf6befe1d769b7867e236b9f18db83908581cb"
+    },
+    {
+      "path": "shadcn/ui/switch.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/switch.tsx",
+      "sha256": "87aaf20b3209fabbcf0a9520c8b34733ddf2c91524c80ec72ed3dd3684f1bca3"
+    },
+    {
+      "path": "shadcn/ui/table.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/table.tsx",
+      "sha256": "77d15e11fcf1fb2f5e1b814aa64868e7644bb59c5e1498ecb93bcbdca1c7a070"
+    },
+    {
+      "path": "shadcn/ui/textarea.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/ui/textarea.tsx",
+      "sha256": "8f527c89dec40a9b372376dc93d2ebb149bfd82f209856d110ead1aabec19c6a"
+    },
+    {
+      "path": "tw-animate-css/LICENSE",
+      "from": "https://registry.npmjs.org/tw-animate-css/-/tw-animate-css-1.5.0.tgz",
+      "sha256": "039184dfa0a822397b3f45a435b5b1e538721587fbade96b9fa80f86cb354109"
+    },
+    {
+      "path": "tw-animate-css/dist/tw-animate.css",
+      "from": "https://registry.npmjs.org/tw-animate-css/-/tw-animate-css-1.5.0.tgz",
+      "sha256": "1311c70824339d0cf2658c56e9f4cd2aa2bf56c5576c48585c8fc0c125ed79ee"
+    }
+  ]
+}

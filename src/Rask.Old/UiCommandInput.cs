@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 /// <summary>Flux UI's <c>flux:command.input</c>: the search box at the top of a <see cref="UiCommand" />.</summary>
@@ -33,7 +35,7 @@ public sealed partial class UiCommandInput : Component
         "relative inline-flex items-center justify-center gap-2 size-8 rounded-md text-sm font-medium whitespace-nowrap "
         + "text-zinc-500 hover:bg-zinc-800/5 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-white/15 dark:hover:text-white";
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>A button that empties the box, shown while it holds something. Flux draws it unless told not to.</summary>
     public bool? Clearable { get; set; }

@@ -41,7 +41,7 @@ public sealed partial class UiColorPicker : Component, IFormControl<string>, IUi
         ["atomic"] = "true",
     };
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     private string? _ownId;
 
@@ -104,7 +104,7 @@ public sealed partial class UiColorPicker : Component, IFormControl<string>, IUi
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <summary>True for error styling the form did not ask for. A bound picker is invalid while its member holds a message.</summary>
     public bool? Invalid { get; set; }
@@ -117,8 +117,8 @@ public sealed partial class UiColorPicker : Component, IFormControl<string>, IUi
 
     /// <inheritdoc />
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bind;

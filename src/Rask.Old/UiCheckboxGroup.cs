@@ -73,8 +73,8 @@ public sealed partial class UiCheckboxGroup<T> : Component, IFormControl<ICollec
     public bool? Live { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -87,7 +87,7 @@ public sealed partial class UiCheckboxGroup<T> : Component, IFormControl<ICollec
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         List<T> picked = current is null ? [] : [.. current];
         var field = UiWithField.For(this);
         var variant = Variant ?? Ui.CheckboxGroupVariant.Default;
@@ -141,7 +141,7 @@ public sealed partial class UiCheckboxGroup<T> : Component, IFormControl<ICollec
     }
 
     private Task Commit(List<T> next, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
-        UiFormCommit.CommitSelectionAsync(this, accessor, context, next);
+        FormCommit.CommitSelectionAsync(this, accessor, context, next);
 
     // In the default list a row keeps 12px from the next, 16px when it carries a description.
     private static string Look(Ui.CheckboxGroupVariant variant) => variant switch

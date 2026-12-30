@@ -30,7 +30,7 @@ public sealed partial class UiTimePicker<T>
         return box[
             Ui.Icon.Name(Ui.IconName.Clock).Mini.Class(UiTimePickerLook.InputIcon),
             Div.Class(UiTimePickerLook.Segments).Data(UiTimePickerLook.SegmentsMark)
-                .Attributes([("dir", "ltr"), .. UiFormCommit.FirstEdit(accessor, context)])[
+                .Attributes([("dir", "ltr"), .. FormCommit.FirstEdit(accessor, context)])[
                 // Flux keeps a space's width between the minute and AM/PM (measured 2026-10-22).
                 UiTimeParts.Of(twelve, Culture, Disabled == true, first => first.Id(field.ControlId).Aria(Named(field, hour)), space: " "),
                 Whole(chosen)
@@ -67,12 +67,12 @@ public sealed partial class UiTimePicker<T>
             // nothing chosen, where the bound type can say so.
             return UnreadInput.Current is null && UiTimePickerValue.Clears<T>()
                 ? CommitAsync(bound, [])
-                : UiFormCommit.UnreadAsync(this, bound.Accessor, bound.Context, Current(bound), RaskString.ValidationTime);
+                : FormCommit.UnreadAsync(this, bound.Accessor, bound.Context, Current(bound), RaskString.ValidationTime);
         }
 
         // Before Min, after Max or unavailable, it is not taken, and the field says why (#1273).
         return UiPickerLimits.Time(time, Min, Max, Off(time), Written) is { } said
-            ? UiFormCommit.UnreadAsync(this, bound.Accessor, bound.Context, Current(bound), said)
+            ? FormCommit.UnreadAsync(this, bound.Accessor, bound.Context, Current(bound), said)
             : CommitAsync(bound, [time]);
     }
 

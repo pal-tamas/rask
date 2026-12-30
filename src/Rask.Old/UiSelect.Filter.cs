@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 // In a Ui.Filters: bound to the address, live, and said by the option it holds.
@@ -19,7 +21,7 @@ public sealed partial class UiSelect<T> : IUiFilterField
         var cell = UiFilterCell<T>.Over(Bind, "Ui.Select").In(set);
         if (cell.IsNot(Bind))
         {
-            Id ??= UiFieldId.Derive(this, null, Bind, Label);
+            Id ??= FieldId.Derive(this, null, Bind, Label);
             Bind = cell.Bind;
         }
 

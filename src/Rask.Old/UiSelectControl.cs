@@ -25,7 +25,7 @@ namespace Rask.Old;
 /// </remarks>
 public abstract partial class UiSelectControl<T> : Component, IUiFormControl, IDeferredBind, IUiLockable, ICarriesHandSteps
 {
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>Flux's <c>label</c>: wraps the select in a field with this label over it.</summary>
     public string? Label { get; set; }
@@ -118,7 +118,7 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <summary>
     ///     Writes the model as soon as it is chosen, and validates then:
@@ -148,8 +148,8 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     /// <inheritdoc />
     // A select nothing names — no Id, no bound member, no label — has an id of its own, not one they all share.
     string IUiFieldControl.ControlId => Id is null && Bound is null && Label is null
-        ? UiFieldId.Own(_instance)
-        : UiFieldId.Derive(this, Id, Bound, Label);
+        ? FieldId.Own(_instance)
+        : FieldId.Derive(this, Id, Bound, Label);
 
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bound;

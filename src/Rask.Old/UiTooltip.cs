@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Forms;
 
 namespace Rask.Old;
 
@@ -30,7 +31,7 @@ namespace Rask.Old;
 /// </remarks>
 public sealed partial class UiTooltip : Component
 {
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>The text it shows. For anything richer, write a <see cref="UiTooltipContent" /> child instead.</summary>
     public string? Content { get; set; }

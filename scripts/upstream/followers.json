@@ -213,6 +213,16 @@
         "src/Rask.Old/UiEditorIcons.cs"
       ],
       "why": "Held at 0.300.0 on purpose: the release whose boxes match Flux's measured icons. Moves only with Flux."
+    },
+    {
+      "name": "shadcn",
+      "generator": "dotnet run scripts/shadcn/fetch.cs && dotnet run scripts/shadcn/generate.cs",
+      "outputs": [
+        "scripts/shadcn/snapshot/snapshot.json",
+        "src/Rask.Ui/Generated/*.g.cs",
+        "src/Rask.Ui/Styles/generated/*.css"
+      ],
+      "why": "The kit is not finished: a new part or a new class of shadcn's asks for a person until every component is here. Then it follows by itself."
     }
   ]
 }

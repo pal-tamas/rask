@@ -94,7 +94,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
     }
 
     private UiError? Message(string partId, LambdaExpression member) =>
-        ShowValidation == false ? null : Ui.Error.Id(UiFieldId.Error(partId)).For(member);
+        ShowValidation == false ? null : Ui.Error.Id(FieldId.Error(partId)).For(member);
 
     private static bool IsInvalid(EditContext? context, ExpressionAccessor.Accessor member) => context?.IsInvalid(member.Field) == true;
 
@@ -107,7 +107,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
 
     private Task PartDayAsync(DateOnly picked)
     {
-        if (_bound is not { } bound || UiRefusals.Locked(this, bound.Day))
+        if (_bound is not { } bound || ILockedControl.Refuses(this, bound.Day))
         {
             return Task.CompletedTask;
         }
@@ -131,7 +131,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
     }
 
     private Task PartTimeAsync(TimeOnly? picked) =>
-        _bound is not { } bound || UiRefusals.Locked(this, bound.Time)
+        _bound is not { } bound || ILockedControl.Refuses(this, bound.Time)
             ? Task.CompletedTask
             : PartWriteAsync(_timePart, bound.Time, bound.Context, picked);
 
@@ -160,7 +160,7 @@ public sealed partial class UiDayAndTime<T> : ICarriesHandSteps
     // A part left half typed: its member keeps what it held, and the form says so under that part.
     private Task PartUnreadAsync<TPart>(Component? part, ExpressionAccessor.Accessor member, EditContext? context, TPart? shown, string said)
     {
-        if (UiRefusals.Locked(this, member))
+        if (ILockedControl.Refuses(this, member))
         {
             return Task.CompletedTask;
         }

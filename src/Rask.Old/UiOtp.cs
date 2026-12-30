@@ -73,7 +73,7 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <summary>Classes for the row of cells: <c>mx-auto</c>.</summary>
     public string? Class { get; set; }
@@ -113,8 +113,8 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
     public Callback<string> OnComplete { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     string? IUiFormControl.Description => null;
 
@@ -135,7 +135,7 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
     protected override Component? Render()
     {
         var field = UiWithField.For(this);
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         var cells = Children?.Any() == true ? Children.ToList() : Drawn();
         var total = Number(cells, 0);
         var mode = Mode ?? Ui.OtpMode.Numeric;
@@ -228,7 +228,7 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
             return;
         }
 
-        await UiFormCommit.CommitAsync(this, live.Accessor, live.Context, code).ConfigureAwait(false);
+        await FormCommit.CommitAsync(this, live.Accessor, live.Context, code).ConfigureAwait(false);
         if (code.Length == live.Total)
         {
             await OnComplete.Invoke(code).ConfigureAwait(false);

@@ -1,3 +1,4 @@
+using Rask.Core.Forms;
 using Rask.Values;
 
 namespace Rask.OldTests.Components;
@@ -183,8 +184,8 @@ public partial class UiFormBindingTests
         var bound = new UiOtp { Bind = () => model.Code };
         var controlled = new UiOtp { Value = "bug" };
 
-        Assert.Equal("docs", UiFormCommit.Resolve<string>(bound).Current);
-        Assert.Equal("bug", UiFormCommit.Resolve<string>(controlled).Current);
+        Assert.Equal("docs", FormCommit.Resolve<string>(bound).Current);
+        Assert.Equal("bug", FormCommit.Resolve<string>(controlled).Current);
     }
 
     [Fact]
@@ -198,8 +199,8 @@ public partial class UiFormBindingTests
             AfterBind = new Rask.Core.Callback<string>(v => after = v),
         };
 
-        var (acc, ctx, _) = UiFormCommit.Resolve<string>(control);
-        await UiFormCommit.CommitAsync(control, acc, ctx, "docs");
+        var (acc, ctx, _) = FormCommit.Resolve<string>(control);
+        await FormCommit.CommitAsync(control, acc, ctx, "docs");
 
         Assert.Equal("docs", model.Code);
         Assert.Equal("docs", after);
@@ -211,8 +212,8 @@ public partial class UiFormBindingTests
         var seen = "";
         var control = new UiOtp { Value = "bug", OnChange = new Rask.Core.Callback<string>(v => seen = v) };
 
-        var (acc, ctx, _) = UiFormCommit.Resolve<string>(control);
-        await UiFormCommit.CommitAsync(control, acc, ctx, "docs");
+        var (acc, ctx, _) = FormCommit.Resolve<string>(control);
+        await FormCommit.CommitAsync(control, acc, ctx, "docs");
 
         // Controlled means the parent owns it: nothing here writes Value, it only reports.
         Assert.Equal("docs", seen);

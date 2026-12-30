@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 /// <summary>
@@ -46,7 +48,7 @@ public sealed partial class UiAccordion : Component
     {
         var transition = Transition == true;
         var scope = new UiAccordionScope(
-            Exclusive == true ? _group ??= $"ui-accordion-{UiInstanceCounter.Next()}" : null,
+            Exclusive == true ? _group ??= $"ui-accordion-{InstanceNumbers.Next()}" : null,
             Variant == Ui.AccordionVariant.Reverse,
             transition,
             Disabled: false);

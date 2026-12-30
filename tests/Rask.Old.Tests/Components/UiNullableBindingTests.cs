@@ -69,10 +69,10 @@ public partial class UiNullableBindingTests
         var model = new Form();
         var control = new UiSlider<double> { Bind = ExpressionAccessor.NonNullable(() => model.Volume) };
 
-        var (acc, ctx, current) = UiFormCommit.Resolve<double>(control);
+        var (acc, ctx, current) = FormCommit.Resolve<double>(control);
         Assert.Equal(0, current);
 
-        await UiFormCommit.CommitAsync(control, acc, ctx, 4);
+        await FormCommit.CommitAsync(control, acc, ctx, 4);
 
         Assert.Equal(4, model.Volume);
     }

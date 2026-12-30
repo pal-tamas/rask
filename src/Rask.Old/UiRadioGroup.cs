@@ -86,8 +86,8 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
     public bool? Live { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -98,7 +98,7 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var (accessor, context, current) = UiFormCommit.Resolve(this);
+        var (accessor, context, current) = FormCommit.Resolve(this);
         var field = UiWithField.For(this);
         var variant = Variant ?? Ui.RadioGroupVariant.Default;
         var size = Size ?? Ui.RadioGroupSize.Base;
@@ -110,7 +110,7 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
             Indicator != false,
             field.Invalid,
             current,
-            value => value is T typed ? UiFormCommit.CommitAsync(this, accessor, context, typed) : Task.CompletedTask,
+            value => value is T typed ? FormCommit.CommitAsync(this, accessor, context, typed) : Task.CompletedTask,
             Live,
             Draws: UiDraws.Waits(this, Bind is not null));
 

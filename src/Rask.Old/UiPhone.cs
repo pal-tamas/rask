@@ -126,8 +126,8 @@ public sealed partial class UiPhone : Component, IFormControl<string?>, IUiFormC
     }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     string? IUiFormControl.Badge => null;
 

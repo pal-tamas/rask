@@ -37,7 +37,7 @@ public sealed partial class UiFilters : Component
 
     private static readonly UiPartMarker BadgesMarker = new("ui-filters-badges");
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     private IEnumerable<Component?>? _readFrom;
 

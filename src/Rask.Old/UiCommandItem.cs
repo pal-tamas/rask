@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 /// <summary>Flux UI's <c>flux:command.item</c>: one command of a <see cref="UiCommandItems" /> list.</summary>
@@ -14,7 +16,7 @@ public sealed partial class UiCommandItem : Component
         "[:where(&)]:flex h-10 items-center [:where(&)]:rounded-md [:where(&)]:px-2 [:where(&)]:py-1.5 [:where(&)]:text-sm font-medium [:where(&)]:text-zinc-800 outline-none "
         + "data-active:bg-zinc-100 data-hidden:hidden dark:text-white dark:data-active:bg-zinc-600";
 
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>The icon at the start of the row.</summary>
     public Ui.IconName? Icon { get; set; }

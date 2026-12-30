@@ -152,7 +152,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool ILockedControl.Locked => Disabled == true;
 
     /// <inheritdoc cref="IUiFormControl.Invalid" />
     public bool? Invalid { get; set; }
@@ -200,8 +200,8 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     internal TimeOnly? Now { get; set; }
 
     string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
-        ? _ownId ??= UiFieldId.Own(UiInstanceCounter.Next())
-        : UiFieldId.Derive(this, Id, Bind, Label);
+        ? _ownId ??= FieldId.Own(InstanceNumbers.Next())
+        : FieldId.Derive(this, Id, Bind, Label);
 
     LambdaExpression? IUiFieldControl.Bound => Bind;
 
@@ -227,7 +227,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     {
         var field = UiWithField.For(this);
         UiDatetimePickerModes.Check(Mode, Bound);
-        var (acc, ctx, bound) = UiFormCommit.Resolve<T>(this);
+        var (acc, ctx, bound) = FormCommit.Resolve<T>(this);
         // The model holds the moment in UTC; the picker draws and reads it on the clocks of Clock.Zone.
         var committed = Shown(Bind is null && _own.Held && EqualityComparer<T?>.Default.Equals(Value, _own.Given) ? _own.Value : bound);
         var culture = Locale is { } locale ? CultureInfo.GetCultureInfo(locale) : CultureInfo.CurrentCulture;
@@ -238,14 +238,14 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         Task Commit(T value)
         {
             // Locked, it keeps even its own choice: what it was sent was written by hand (#1272).
-            if (UiRefusals.Locked(this, acc))
+            if (ILockedControl.Refuses(this, acc))
             {
                 return Task.CompletedTask;
             }
 
             var held = Held(value);
             _own = (Bind is null, held, Value);
-            return UiFormCommit.CommitAsync(this, acc, ctx, held);
+            return FormCommit.CommitAsync(this, acc, ctx, held);
         }
 
         var scope = new UiDatetimePickerScope
@@ -334,7 +334,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         // A time typed outside the picker's time limits, or a range outside MinRange/MaxRange, can be the reader's:
         // neither is taken, and the field says why (#1273).
         return (TimeRefusal(value, drawn.Times) ?? picks.LengthRefusal(drawn.Options)) is { } said
-            ? UiFormCommit.UnreadAsync(this, drawn.Accessor, drawn.Context, Held(drawn.Committed!), said)
+            ? FormCommit.UnreadAsync(this, drawn.Accessor, drawn.Context, Held(drawn.Committed!), said)
             : drawn.Commit(value);
     }
 
@@ -367,13 +367,13 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
     // Nothing chosen: null where the bound member can say so, the type's unset value where it cannot.
     private Task ClearAsync()
     {
-        if (UiRefusals.Locked(this, Latest.Accessor))
+        if (ILockedControl.Refuses(this, Latest.Accessor))
         {
             return Task.CompletedTask;
         }
 
         _own = (Bind is null, default, Value);
-        return UiFormCommit.ClearAsync(this, Latest.Accessor, Latest.Context);
+        return FormCommit.ClearAsync(this, Latest.Accessor, Latest.Context);
     }
 
     // The caller's own trigger opens the popup as Flux's does: its button names the dialog it opens.

@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask.Old;
 
 // In a Ui.Filters: bound to the address, live, and drawn and said as the picker's button says the choice.
@@ -19,7 +21,7 @@ public abstract partial class UiDatePickerControl<T> : IUiFilterField
         var cell = UiFilterCell<T>.Over(Bind, "Ui.DatePicker").In(set);
         if (cell.IsNot(Bind))
         {
-            Id ??= UiFieldId.Derive(this, null, Bind, Label);
+            Id ??= FieldId.Derive(this, null, Bind, Label);
             Bind = cell.Bind;
         }
 

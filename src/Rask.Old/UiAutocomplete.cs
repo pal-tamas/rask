@@ -25,7 +25,7 @@ namespace Rask.Old;
 /// </remarks>
 public sealed partial class UiAutocomplete : Component, IFormControl<string>, IDeferredBind
 {
-    private readonly int _instance = UiInstanceCounter.Next();
+    private readonly int _instance = InstanceNumbers.Next();
 
     /// <summary>The text, when the page holds it. Pair it with <see cref="OnChange" />.</summary>
     public string? Value { get; set; }
@@ -174,7 +174,7 @@ public sealed partial class UiAutocomplete : Component, IFormControl<string>, ID
             ? Ui.Input.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Debounce(Debounce)
             : Ui.Input.Value(Value ?? string.Empty).OnChange(Told).OnInput(AtEveryKey);
         var input = opened
-            .Id(UiFieldId.Derive(this, Id, Bind, Label))
+            .Id(FieldId.Derive(this, Id, Bind, Label))
             .Type(Type)
             .Label(Label)
             .Description(Description)

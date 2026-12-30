@@ -33,7 +33,7 @@ internal static class UiBoundRange
 
     internal static Component Draw(Component owner, LambdaExpression bind, FieldShape shape, UiBoundLook look)
     {
-        var id = UiFieldId.Derive(owner, null, bind, look.Label);
+        var id = FieldId.Derive(owner, null, bind, look.Label);
         var ends = shape with { Kind = shape.Ends ?? FieldKind.Number };
         var start = Control(new End(bind, EndOf(bind, shape.Start ?? throw UiBoundMember.NoEnds(bind)), id + "-start", ends, look));
         var end = Control(new End(bind, EndOf(bind, shape.End ?? throw UiBoundMember.NoEnds(bind)), id + "-end", ends, look));
