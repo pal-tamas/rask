@@ -111,7 +111,7 @@ Ui.FieldGroup.Class("grid max-w-sm grid-cols-2")[
         DocExample.Name("input-required").Code(""""
 Ui.Field[
     Ui.FieldLabel.For("input-required")[
-        "Required Field",
+        "Required Field ",
         Span.Class("text-destructive")["*"]
     ],
     Ui.Input.Id("input-required").Placeholder("This field is required").Required(),
@@ -120,13 +120,41 @@ Ui.Field[
 """")[InputRequiredExample],
         H2["Badge"],
         DocText.Text("Use `Badge` in the label to highlight a recommended field."),
-        DocMissing.Name("input-badge"),
+        DocExample.Name("input-badge").Code(""""
+Ui.Field[
+    Ui.FieldLabel.For("input-badge")[
+        "Webhook URL",
+        " ",
+        Ui.Badge.Secondary.Class("ml-auto")["Beta"]
+    ],
+    Ui.Input.Id("input-badge").Type(InputType.Url).Placeholder("https://api.example.com/webhook")
+]
+"""")[InputBadgeExample],
         H2["Input Group"],
-        DocText.Text("To add icons, text, or buttons inside an input, use the `InputGroup` component. See the Input Group component for more examples."),
-        DocMissing.Name("input-input-group"),
+        DocText.Text("To add icons, text, or buttons inside an input, use the `InputGroup` component. See the [Input Group](/docs/input-group) component for more examples."),
+        DocExample.Name("input-input-group").Code(""""
+Ui.Field[
+    Ui.FieldLabel.For("input-group-url")["Website URL"],
+    Ui.InputGroup[
+        Ui.InputGroupInput.Id("input-group-url").Placeholder("example.com"),
+        Ui.InputGroupAddon[
+            Ui.InputGroupText["https://"]
+        ],
+        Ui.InputGroupAddon.InlineEnd[Lucide.Info]
+    ]
+]
+"""")[InputInputGroupExample],
         H2["Button Group"],
-        DocText.Text("To add buttons to an input, use the `ButtonGroup` component. See the Button Group component for more examples."),
-        DocMissing.Name("input-button-group"),
+        DocText.Text("To add buttons to an input, use the `ButtonGroup` component. See the [Button Group](/docs/button-group) component for more examples."),
+        DocExample.Name("input-button-group").Code(""""
+Ui.Field[
+    Ui.FieldLabel.For("input-button-group")["Search"],
+    Ui.ButtonGroup[
+        Ui.Input.Id("input-button-group").Placeholder("Type to search..."),
+        Ui.Button.Outline["Search"]
+    ]
+]
+"""")[InputButtonGroupExample],
         H2["Form"],
         DocText.Text("A full form example with multiple inputs, a select, and a button."),
         DocMissing.Name("input-form")

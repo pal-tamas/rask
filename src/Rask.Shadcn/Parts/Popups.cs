@@ -5,9 +5,29 @@ internal sealed record PopupScope(string Id)
 {
     internal static PopupScope? Here => Context.Get<PopupScope>();
 
-    // The browser's own anchor positioning; the runtime keeps the panel inside the viewport from data-rask-place.
-    internal string Hangs(string align) =>
-        $"position-anchor:--{Id};inset:auto;margin:0;top:calc(anchor(bottom) + 4px);{(align == "end" ? "right:anchor(right)" : align == "center" ? "justify-self:anchor-center" : "left:anchor(left)")};position-try-fallbacks:flip-block,flip-inline";
+    /// <summary>Where the panel hangs: the browser's own anchor positioning. The runtime keeps it inside the viewport from <see cref="Told" />.</summary>
+    internal string Hangs(Ui.Side side, Ui.Align align, int gap = 4, int shift = 0)
+    {
+        var across = side is Ui.Side.Top or Ui.Side.Bottom;
+        var away = side switch { Ui.Side.Top => "bottom:calc(anchor(top)", Ui.Side.Right => "left:calc(anchor(right)", Ui.Side.Left => "right:calc(anchor(left)", _ => "top:calc(anchor(bottom)" };
+        var along = align switch
+        {
+            Ui.Align.Start => across ? "left:calc(anchor(left)" : "top:calc(anchor(top)",
+            Ui.Align.End => across ? "right:calc(anchor(right)" : "bottom:calc(anchor(bottom)",
+            _ => null,
+        };
+        var beside = along is null ? across ? "justify-self:anchor-center" : "align-self:anchor-center" : string.Create(CultureInfo.InvariantCulture, $"{along} + {shift}px)");
+        return string.Create(CultureInfo.InvariantCulture, $"position-anchor:--{Id};inset:auto;margin:0;{away} + {gap}px);{beside};position-try-fallbacks:flip-block,flip-inline");
+    }
+
+    internal string Hangs(string align) => Hangs(Ui.Side.Bottom, align switch { "end" => Ui.Align.End, "center" => Ui.Align.Center, _ => Ui.Align.Start });
+
+    /// <summary>The same in the runtime's words.</summary>
+    internal static string Told(Ui.Side side, Ui.Align align, int gap = 4, int shift = 0) => string.Create(CultureInfo.InvariantCulture, $"{Name(side)} {Name(align)} {gap} {shift}");
+
+    internal static string Name(Ui.Side side) => side switch { Ui.Side.Top => "top", Ui.Side.Right => "right", Ui.Side.Left => "left", _ => "bottom" };
+
+    internal static string Name(Ui.Align align) => align switch { Ui.Align.Start => "start", Ui.Align.End => "end", _ => "center" };
 }
 
 /// <summary>What a popover and a menu share: a trigger, and a panel the browser opens beside it.</summary>
@@ -41,8 +61,14 @@ public sealed partial class UiDropdownMenu : UiPopup { private protected overrid
 /// <summary>shadcn's <c>PopoverContent</c>.</summary>
 public sealed partial class UiPopoverContent : Component
 {
+    /// <summary>The side of the trigger it opens on; below when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
     /// <summary>Which edge of the trigger it lines up with; centred when unset.</summary>
     public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it keeps from the trigger; 4 when unset.</summary>
+    public int? SideOffset { get; set; }
 
     /// <summary>Classes for the panel.</summary>
     public string? Class { get; set; }
@@ -59,10 +85,10 @@ public sealed partial class UiPopoverContent : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var align = Align switch { Ui.Align.Start => "start", Ui.Align.End => "end", _ => "center" };
+        var (side, align, gap) = (Side ?? Ui.Side.Bottom, Align ?? Ui.Align.Center, SideOffset ?? 4);
         var panel = Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("dialog").Aria("label", AriaLabel).TabIndex(-1)
-            .Class("ui-popup", Look.PopoverContent, Class).Style(PopupScope.Here?.Hangs(align))
-            .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", "bottom"), ("rask-place", $"bottom {align} 4 0"),
+            .Class("ui-popup", Look.PopoverContent, Class).Style(PopupScope.Here?.Hangs(side, align, gap))
+            .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap)),
                 Pairs.When(Shown is not null, "rask-popover-open", Shown == true ? "true" : "false")));
 
         return (Toggled is { } toggled ? panel.OnToggle(e => toggled(e.NewState == "open")) : panel)[Children ?? []];
@@ -93,8 +119,17 @@ public static partial class Ui
 /// <summary>shadcn's <c>DropdownMenuContent</c>: the menu. The arrows, letters and Escape are the runtime's.</summary>
 public sealed partial class UiDropdownMenuContent : Component
 {
+    /// <summary>The side of the trigger it opens on; below when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
     /// <summary>Which edge of the trigger it lines up with; the start when unset.</summary>
     public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it keeps from the trigger; 4 when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <summary>How many pixels it is moved along the trigger.</summary>
+    public int? AlignOffset { get; set; }
 
     /// <summary>Classes for the menu.</summary>
     public string? Class { get; set; }
@@ -102,59 +137,10 @@ public sealed partial class UiDropdownMenuContent : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var align = Align switch { Ui.Align.End => "end", Ui.Align.Center => "center", _ => "start" };
+        var (side, align, gap, shift) = (Side ?? Ui.Side.Bottom, Align ?? Ui.Align.Start, SideOffset ?? 4, AlignOffset ?? 0);
         return Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1)
-            .Class("ui-popup", Look.DropdownMenuContent, Class).Style(PopupScope.Here?.Hangs(align))
-            .Data(("slot", "dropdown-menu-content"), ("open", ""), ("side", "bottom"), ("rask-place", $"bottom {align} 4 0"),
+            .Class("ui-popup", Look.DropdownMenuContent, Class).Style(PopupScope.Here?.Hangs(side, align, gap, shift))
+            .Data(("slot", "dropdown-menu-content"), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap, shift)),
                 ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), ("rask-lock", ""))[Children ?? []];
-    }
-}
-
-/// <summary>shadcn's <c>DropdownMenuItem</c>: a row that runs something, or goes somewhere with <see cref="Href" />.</summary>
-public sealed partial class UiDropdownMenuItem : UiPart
-{
-    /// <summary><c>.Destructive</c> for what can't be undone.</summary>
-    public Ui.DropdownMenuItemVariant? Variant { get; set; }
-
-    /// <summary>Where it goes.</summary>
-    public RouteUrl? Href { get; set; }
-
-    /// <summary>Whether it is shown and can't be chosen.</summary>
-    public bool? Disabled { get; set; }
-
-    /// <inheritdoc />
-    protected override string? TagName => Href is { Path: not null } ? "a" : "div";
-
-    private protected override string Slot => "dropdown-menu-item";
-
-    private protected override string? PartRole => "menuitem";
-
-    private protected override string? Look => Shadcn.Look.DropdownMenuItem;
-
-    private protected override (string Name, string Value)? Mark => ("variant", Variant == Ui.DropdownMenuItemVariant.Destructive ? "destructive" : "default");
-
-    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
-    {
-        TabIndex ??= -1;
-        if (Disabled == true)
-        {
-            data["disabled"] = "";
-            aria["disabled"] = "true";
-        }
-    }
-
-    /// <inheritdoc />
-    protected override void WriteAttributes(StringBuilder sb)
-    {
-        base.WriteAttributes(sb);
-        if (Href is { Path: not null } href)
-        {
-            var inApp = href.PageType is not null;
-            AppendUrlAttr(sb, "href", inApp ? Rask.Core.Live.LiveOptions.PathBase + href.ToString() : href.ToString());
-            if (inApp)
-            {
-                AppendAttr(sb, "data-rask-nav", null);
-            }
-        }
     }
 }

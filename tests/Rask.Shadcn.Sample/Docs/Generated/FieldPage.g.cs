@@ -148,7 +148,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
         DocExample.Name("field-checkbox").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
+        Ui.FieldLegend.Label["Show these items on the desktop"],
         Ui.FieldDescription["Select the items you want to show on the desktop."],
         Ui.FieldGroup.Class("gap-3")[
             Ui.Field.Horizontal[
@@ -182,7 +182,26 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 ]
 """")[FieldCheckboxExample],
         H2["Radio"],
-        DocMissing.Name("field-radio"),
+        DocExample.Name("field-radio").Code(""""
+Ui.FieldSet.Class("w-full max-w-xs")[
+    Ui.FieldLegend.Label["Subscription Plan"],
+    Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
+    Ui.RadioGroup.Value("monthly")[
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("monthly").Id("plan-monthly"),
+            Ui.FieldLabel.For("plan-monthly").Class("font-normal")["Monthly ($9.99/month)"]
+        ],
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("yearly").Id("plan-yearly"),
+            Ui.FieldLabel.For("plan-yearly").Class("font-normal")["Yearly ($99.99/year)"]
+        ],
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("lifetime").Id("plan-lifetime"),
+            Ui.FieldLabel.For("plan-lifetime").Class("font-normal")["Lifetime ($299.99)"]
+        ]
+    ]
+]
+"""")[FieldRadioExample],
         H2["Switch"],
         DocExample.Name("field-switch").Code(""""
 Ui.Field.Horizontal.Class("w-fit")[
@@ -192,16 +211,41 @@ Ui.Field.Horizontal.Class("w-fit")[
 """")[FieldSwitchExample],
         H2["Choice Card"],
         DocText.Text("Wrap `Field` components inside `FieldLabel` to create selectable field groups. This works with `RadioItem`, `Checkbox` and `Switch` components."),
-        DocMissing.Name("field-choice-card"),
+        DocExample.Name("field-choice-card").Code(""""
+Ui.FieldGroup.Class("w-full max-w-xs")[
+    Ui.FieldSet[
+        Ui.FieldLegend.Label["Compute Environment"],
+        Ui.FieldDescription["Select the compute environment for your cluster."],
+        Ui.RadioGroup.Value("kubernetes")[
+            Ui.FieldLabel.For("kubernetes-r2h")[
+                Ui.Field.Horizontal[
+                    Ui.FieldContent[
+                        Ui.FieldTitle["Kubernetes"],
+                        Ui.FieldDescription["Run GPU workloads on a K8s cluster."]
+                    ],
+                    Ui.RadioGroupItem.Value("kubernetes").Id("kubernetes-r2h")
+                ]
+            ],
+            Ui.FieldLabel.For("vm-z4k")[
+                Ui.Field.Horizontal[
+                    Ui.FieldContent[
+                        Ui.FieldTitle["Virtual Machine"],
+                        Ui.FieldDescription["Access a cluster to run GPU workloads."]
+                    ],
+                    Ui.RadioGroupItem.Value("vm").Id("vm-z4k")
+                ]
+            ]
+        ]
+    ]
+]
+"""")[FieldChoiceCardExample],
         H2["Field Group"],
         DocText.Text("Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them."),
         DocExample.Name("field-group").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
         Ui.FieldLabel["Responses"],
-        Ui.FieldDescription[
-            "Get notified when ChatGPT responds to requests that take time, like research or image generation."
-        ],
+        Ui.FieldDescription["Get notified when ChatGPT responds to requests that take time, like research or image generation."],
         Ui.FieldGroup.Data("slot", "checkbox-group")[
             Ui.Field.Horizontal[
                 Ui.Checkbox.Id("push").Checked().Disabled(),
@@ -270,7 +314,7 @@ Ui.FieldSet[
         DocText.Text("Legend element for a `FieldSet`. Switch to the `label` variant to align with label sizing."),
         DocTable.Rows([("Variant", ".Label", "legend"), ("Class", ".Class(\"…\")", "")]),
         DocCode.Code(""""
-Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"]
+Ui.FieldLegend.Label["Notification Preferences"]
 """"),
         DocText.Text("The `FieldLegend` has two variants: `legend` and `label`. The `label` variant applies label sizing and alignment. Handy if you have nested `FieldSet`."),
         H2["FieldGroup"],

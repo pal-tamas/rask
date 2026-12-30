@@ -8,6 +8,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 if (args is not [var commit, var animate, var lucide])
 {
@@ -15,16 +16,12 @@ if (args is not [var commit, var animate, var lucide])
     return 2;
 }
 
-string[] components =
-[
-    "button", "input", "textarea", "label", "field", "separator", "sheet", "dialog", "alert-dialog", "dropdown-menu", "table",
-    "pagination", "empty", "select", "combobox", "input-group", "popover", "calendar", "checkbox", "switch",
-];
-string[] documented = ["button", "input", "label", "field"];
 string[] styles = ["nova", "vega"];
 
 var folder = Path.Combine(Directory.GetCurrentDirectory(), "scripts/shadcn/snapshot");
-var icons = File.ReadAllLines(Path.Combine(folder, "../icons.txt")).Where(static line => line.Length > 0 && line[0] != '#').ToArray();
+var icons = File.ReadAllLines(Path.Combine(folder, "../icons.txt")).Where(static line => line.Length > 0 && line[0] != '#').ToHashSet(StringComparer.Ordinal);
+// shadcn's own names for what lucide-static files under another one.
+var iconAliases = File.ReadAllLines(Path.Combine(folder, "../icon-aliases.txt")).Where(static line => line.Length > 0 && line[0] != '#').Select(static line => line.Split(' ')).ToDictionary(static p => p[0], static p => p[1], StringComparer.Ordinal);
 using var http = new HttpClient();
 http.DefaultRequestHeaders.UserAgent.ParseAdd("rask-shadcn-snapshot");
 var files = new SortedDictionary<string, (string From, byte[] Bytes)>(StringComparer.Ordinal);
@@ -38,9 +35,10 @@ foreach (var style in styles)
     await Take($"shadcn/styles/{style}.css", raw + $"apps/v4/registry/styles/style-{style}.css");
 }
 
-foreach (var component in components)
+// Every component of the Base UI set. Sonner is the one shadcn's own Toast replaced.
+foreach (var component in (await Listed("registry/bases/base/ui")).Where(static name => name.EndsWith(".tsx", StringComparison.Ordinal) && name[0] != '_' && name != "sonner.tsx").Select(static name => name[..^4]))
 {
-    await Take($"shadcn/ui/{component}.tsx", raw + $"apps/v4/registry/bases/base/ui/{component}.tsx");
+    Icons(await Take($"shadcn/ui/{component}.tsx", raw + $"apps/v4/registry/bases/base/ui/{component}.tsx"));
     foreach (var style in styles)
     {
         // What the site serves to an app: the yardstick generate.cs holds its own reading against.
@@ -48,19 +46,29 @@ foreach (var component in components)
     }
 }
 
-var tree = JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/apps/v4/examples/base?ref={commit}"))!.AsArray()
-    .Select(static entry => (string)entry!["name"]!).ToArray();
-foreach (var component in documented)
+// Their pages, and the examples a page shows. The right-to-left copies are left out.
+var tree = (await Listed("examples/base")).ToHashSet(StringComparer.Ordinal);
+foreach (var document in (await Listed("content/docs/components/base")).Where(static name => name.EndsWith(".mdx", StringComparison.Ordinal)))
 {
-    var page = await Take($"shadcn/docs/{component}.mdx", raw + $"apps/v4/content/docs/components/base/{component}.mdx");
-    foreach (var example in tree.Where(name => page.Contains($"name=\"{Path.GetFileNameWithoutExtension(name)}\"", StringComparison.Ordinal)))
+    var page = await Take($"shadcn/docs/{document}", raw + $"apps/v4/content/docs/components/base/{document}");
+    foreach (var example in Regex.Matches(page, @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value).Distinct().Where(static name => !name.EndsWith("-rtl", StringComparison.Ordinal)))
     {
-        await Take($"shadcn/examples/{example}", raw + "apps/v4/examples/base/" + example);
+        if (!tree.Contains(example + ".tsx"))
+        {
+            Console.WriteLine($"{document} shows {example}, which is not among the examples.");
+            continue;
+        }
+
+        Icons(await Take($"shadcn/examples/{example}.tsx", raw + $"apps/v4/examples/base/{example}.tsx"));
     }
 }
 
 await Package("tw-animate-css", animate, static path => path is "LICENSE" or "dist/tw-animate.css");
-await Package("lucide-static", lucide, path => path == "LICENSE" || icons.Any(icon => path == $"icons/{icon}.svg"));
+await Package("lucide-static", lucide, path => path == "LICENSE" || (path.StartsWith("icons/", StringComparison.Ordinal) && path.EndsWith(".svg", StringComparison.Ordinal) && icons.Contains(path[6..^4])));
+foreach (var missing in icons.Where(icon => !files.ContainsKey($"lucide-static/icons/{icon}.svg")).Order(StringComparer.Ordinal))
+{
+    Console.WriteLine($"lucide-static has no {missing}: give it a line in icon-aliases.txt.");
+}
 
 if (Directory.Exists(folder))
 {
@@ -87,6 +95,21 @@ var manifest = new JsonObject
 File.WriteAllText(Path.Combine(folder, "snapshot.json"), manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
 Console.WriteLine($"{files.Count} files, {files.Values.Sum(static file => file.Bytes.Length) / 1024} KB");
 return 0;
+
+async Task<string[]> Listed(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/apps/v4/{path}?ref={commit}"))!.AsArray()
+    .Select(static entry => (string)entry!["name"]!)];
+
+// The icons a file names: lucide="XIcon" in a component, an import from lucide-react in an example.
+void Icons(string source)
+{
+    var names = Regex.Matches(source, @"\blucide=""(\w+)""").Select(static m => m.Groups[1].Value)
+        .Concat(Regex.Matches(source, @"import \{([^}]*)\} from ""lucide-react""").SelectMany(static m => m.Groups[1].Value.Split(',')).Select(static n => n.Trim().Split(' ')[0]));
+    foreach (var name in names.Where(static n => n.Length > 0 && n is not ("LucideIcon" or "type")))
+    {
+        var bare = name.EndsWith("Icon", StringComparison.Ordinal) ? name[..^4] : name;
+        icons.Add(iconAliases.GetValueOrDefault(bare) ?? Regex.Replace(bare, "(?<=[a-z0-9])(?=[A-Z])|(?<=[a-zA-Z])(?=[0-9])|(?<=[A-Z])(?=[A-Z][a-z])", "-").ToLowerInvariant());
+    }
+}
 
 async Task<string> Take(string path, string url)
 {

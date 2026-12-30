@@ -7,12 +7,12 @@ public static partial class Ui
     /// <summary>shadcn's <c>side</c> of <c>SheetContent</c>. Unset, it is <c>right</c>.</summary>
     public enum SheetContentSide
     {
-        /// <summary><c>left</c></summary>
-        Left,
         /// <summary><c>top</c></summary>
         Top,
         /// <summary><c>bottom</c></summary>
         Bottom,
+        /// <summary><c>left</c></summary>
+        Left,
     }
 }
 

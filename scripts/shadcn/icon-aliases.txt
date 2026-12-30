@@ -1,0 +1,5 @@
+# lucide-react's name, and the file lucide-static keeps it in where that is another one.
+MoreHorizontal ellipsis
+Refresh refresh-cw
+BrandJavascript braces
+InfoCircle info

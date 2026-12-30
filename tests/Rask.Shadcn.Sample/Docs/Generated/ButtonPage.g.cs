@@ -62,7 +62,7 @@ Ui.Button.Destructive["Destructive"]
 """")[ButtonDestructiveExample],
         H2["Link"],
         DocExample.Name("button-link").Code(""""
-Ui.Button.Variant(Ui.ButtonVariant.Link)["Link"]
+Ui.Button.Link["Link"]
 """")[ButtonLinkExample],
         H2["Icon"],
         DocExample.Name("button-icon").Code(""""
@@ -86,9 +86,14 @@ Div.Class("flex gap-2")[
 """")[ButtonRoundedExample],
         H2["Spinner"],
         DocText.Text("Render a `Ui.Spinner` inside the button to show a loading state."),
-        DocMissing.Name("button-spinner"),
+        DocExample.Name("button-spinner").Code(""""
+Div.Class("flex gap-2")[
+    Ui.Button.Outline.Disabled()[Ui.Spinner, "Generating"],
+    Ui.Button.Secondary.Disabled()["Downloading", Ui.Spinner]
+]
+"""")[ButtonSpinnerExample],
         H2["Button Group"],
-        DocText.Text("To create a button group, use the `ButtonGroup` component. See the Button Group documentation for more details."),
+        DocText.Text("To create a button group, use the `ButtonGroup` component. See the [Button Group](/docs/button-group) documentation for more details."),
         DocMissing.Name("button-group-demo"),
         H2["As Link"],
         DocText.Text("A button with an `Href` is a link that looks like a button."),

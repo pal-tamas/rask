@@ -100,6 +100,18 @@
     .ui-input-group-textarea {
       @apply rounded-none border-0 bg-transparent py-2 shadow-none ring-0 flex-1 resize-none;
     }
+    .ui-button-group {
+      @apply flex w-fit items-stretch;
+    }
+    .ui-button-group-orientation-vertical {
+      @apply flex-col;
+    }
+    .ui-button-group-text {
+      @apply bg-muted gap-2 rounded-md border px-2.5 text-sm font-medium shadow-xs flex items-center;
+    }
+    .ui-button-group-separator {
+      @apply bg-input relative self-stretch;
+    }
     .ui-field-set {
       @apply gap-6 flex flex-col;
     }
@@ -538,6 +550,270 @@
     .ui-switch-thumb {
       @apply bg-background rounded-full pointer-events-none block ring-0 transition-transform;
     }
+    .ui-badge {
+      @apply h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium transition-all inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap;
+    }
+    .ui-badge-variant-default {
+      @apply bg-primary text-primary-foreground;
+    }
+    .ui-badge-variant-secondary {
+      @apply bg-secondary text-secondary-foreground;
+    }
+    .ui-badge-variant-destructive {
+      @apply bg-destructive/10 text-destructive;
+    }
+    .ui-badge-variant-outline {
+      @apply border-border text-foreground;
+    }
+    .ui-badge-variant-link {
+      @apply text-primary underline-offset-4;
+    }
+    .ui-alert {
+      @apply grid gap-0.5 rounded-lg border px-4 py-3 text-left text-sm relative w-full;
+    }
+    .ui-alert-variant-default {
+      @apply bg-card text-card-foreground;
+    }
+    .ui-alert-variant-destructive {
+      @apply text-destructive bg-card;
+    }
+    .ui-alert-title {
+      @apply font-medium;
+    }
+    .ui-alert-description {
+      @apply text-muted-foreground text-sm text-balance;
+    }
+    .ui-alert-action {
+      @apply absolute top-2.5 right-3;
+    }
+    .ui-card {
+      @apply ring-foreground/10 bg-card text-card-foreground gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm shadow-xs ring-1 [--card-spacing:--spacing(6)] flex flex-col;
+    }
+    .ui-card-header {
+      @apply gap-1 rounded-t-xl px-(--card-spacing) @container/card-header grid auto-rows-min items-start;
+    }
+    .ui-card-title {
+      @apply text-base leading-normal font-medium font-heading;
+    }
+    .ui-card-description {
+      @apply text-muted-foreground text-sm;
+    }
+    .ui-card-action {
+      @apply col-start-2 row-span-2 row-start-1 self-start justify-self-end;
+    }
+    .ui-card-content {
+      @apply px-(--card-spacing);
+    }
+    .ui-card-footer {
+      @apply rounded-b-xl px-(--card-spacing) flex items-center;
+    }
+    .ui-tabs {
+      @apply gap-2 flex;
+    }
+    .ui-tabs-list {
+      @apply rounded-lg p-[3px] inline-flex w-fit items-center justify-center text-muted-foreground;
+    }
+    .ui-tabs-list-variant-default {
+      @apply bg-muted;
+    }
+    .ui-tabs-list-variant-line {
+      @apply gap-1 bg-transparent;
+    }
+    .ui-tabs-trigger {
+      @apply gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center whitespace-nowrap text-foreground/60 transition-all;
+    }
+    .ui-tabs-content {
+      @apply text-sm flex-1 outline-none;
+    }
+    .ui-radio-group {
+      @apply grid gap-3 w-full;
+    }
+    .ui-radio-group-item {
+      @apply border-input flex size-4 rounded-full relative aspect-square shrink-0 border outline-none;
+    }
+    .ui-radio-group-indicator {
+      @apply flex size-4 items-center justify-center;
+    }
+    .ui-radio-group-indicator-icon, input[data-slot=radio-group-item]:checked::before {
+      @apply bg-primary-foreground absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full;
+    }
+    .ui-breadcrumb-list {
+      @apply text-muted-foreground gap-1.5 text-sm flex flex-wrap items-center wrap-break-word;
+    }
+    .ui-breadcrumb-item {
+      @apply gap-1.5 inline-flex items-center;
+    }
+    .ui-breadcrumb-link {
+      @apply transition-colors;
+    }
+    .ui-breadcrumb-page {
+      @apply text-foreground font-normal;
+    }
+    .ui-breadcrumb-ellipsis {
+      @apply size-5 flex items-center justify-center;
+    }
+    .ui-breadcrumb-ellipsis-span {
+      @apply sr-only;
+    }
+    .ui-tooltip-content-positioner {
+      @apply isolate z-50;
+    }
+    .ui-tooltip-content {
+      @apply inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs z-50 w-fit max-w-xs origin-(--transform-origin) bg-foreground text-background;
+    }
+    .ui-tooltip-arrow {
+      @apply size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] z-50 bg-foreground fill-foreground;
+    }
+    .ui-skeleton {
+      @apply bg-muted rounded-md animate-pulse;
+    }
+    .ui-spinner {
+      @apply size-4 animate-spin;
+    }
+    .ui-item-group {
+      @apply gap-4 flex w-full flex-col;
+    }
+    .ui-item-separator {
+      @apply my-2;
+    }
+    .ui-item {
+      @apply rounded-md border text-sm flex w-full flex-wrap items-center transition-colors duration-100 outline-none;
+    }
+    .ui-item-variant-default {
+      @apply border-transparent;
+    }
+    .ui-item-variant-outline {
+      @apply border-border;
+    }
+    .ui-item-variant-muted {
+      @apply bg-muted/50 border-transparent;
+    }
+    .ui-item-size-default {
+      @apply gap-3.5 px-4 py-3.5;
+    }
+    .ui-item-size-sm {
+      @apply gap-2.5 px-3 py-2.5;
+    }
+    .ui-item-size-xs {
+      @apply gap-2 px-2.5 py-2;
+    }
+    .ui-item-media {
+      @apply gap-2 flex shrink-0 items-center justify-center;
+    }
+    .ui-item-media-variant-default {
+      @apply bg-transparent;
+    }
+    .ui-item-media-variant-image {
+      @apply size-10 overflow-hidden rounded-sm;
+    }
+    .ui-item-content {
+      @apply gap-1 flex flex-1 flex-col;
+    }
+    .ui-item-title {
+      @apply gap-2 text-sm leading-snug font-medium underline-offset-4 line-clamp-1 flex w-fit items-center;
+    }
+    .ui-item-description {
+      @apply text-muted-foreground text-left text-sm leading-normal line-clamp-2 font-normal;
+    }
+    .ui-item-actions {
+      @apply gap-2 flex items-center;
+    }
+    .ui-item-header {
+      @apply gap-2 flex basis-full items-center justify-between;
+    }
+    .ui-item-footer {
+      @apply gap-2 flex basis-full items-center justify-between;
+    }
+    .ui-scroll-area {
+      @apply relative;
+    }
+    .ui-scroll-area-viewport {
+      @apply size-full rounded-[inherit] transition-[color,box-shadow] outline-none;
+    }
+    .ui-scroll-area-scrollbar {
+      @apply flex touch-none p-px transition-colors select-none;
+    }
+    .ui-scroll-area-thumb {
+      @apply rounded-full relative flex-1 bg-border;
+    }
+    .ui-progress-root {
+      @apply flex flex-wrap gap-3;
+    }
+    .ui-progress-track {
+      @apply bg-muted h-1.5 rounded-full relative flex w-full items-center overflow-x-hidden;
+    }
+    .ui-progress-indicator {
+      @apply bg-primary h-full transition-all;
+    }
+    .ui-progress-label {
+      @apply text-sm font-medium;
+    }
+    .ui-progress-value {
+      @apply text-muted-foreground ml-auto text-sm tabular-nums;
+    }
+    .ui-accordion {
+      @apply flex w-full flex-col;
+    }
+    .ui-accordion-trigger-header {
+      @apply flex;
+    }
+    .ui-accordion-trigger {
+      @apply rounded-md py-4 text-left text-sm font-medium relative flex flex-1 items-start justify-between border border-transparent transition-all outline-none;
+    }
+    .ui-accordion-trigger-icon {
+      @apply pointer-events-none shrink-0;
+    }
+    .ui-accordion-trigger-icon-4 {
+      @apply pointer-events-none hidden shrink-0;
+    }
+    .ui-accordion-content {
+      @apply text-sm overflow-hidden;
+    }
+    .ui-accordion-content-inner {
+      @apply pt-0 pb-4 h-(--accordion-panel-height);
+    }
+    .ui-kbd {
+      @apply bg-muted text-muted-foreground h-5 w-fit min-w-5 gap-1 rounded-sm px-1 font-sans text-xs font-medium pointer-events-none inline-flex items-center justify-center select-none;
+    }
+    .ui-kbd-group {
+      @apply gap-1 inline-flex items-center;
+    }
+    .ui-native-select-wrapper {
+      @apply relative w-fit;
+    }
+    .ui-native-select {
+      @apply border-input h-9 w-full min-w-0 appearance-none rounded-md border bg-transparent py-1 pr-8 pl-2.5 text-sm shadow-xs transition-[color,box-shadow] select-none outline-none;
+    }
+    .ui-native-select-icon {
+      @apply text-muted-foreground top-1/2 right-2.5 size-4 -translate-y-1/2 pointer-events-none absolute select-none;
+    }
+    .ui-native-select-option {
+      @apply bg-[Canvas] text-[CanvasText] leading-[inherit];
+    }
+    .ui-native-select-opt-group {
+      @apply bg-[Canvas] text-[CanvasText] leading-[inherit];
+    }
+    .ui-avatar {
+      @apply size-8 rounded-full relative flex shrink-0 select-none;
+    }
+    .ui-avatar-image {
+      @apply rounded-full aspect-square size-full object-cover;
+    }
+    .ui-avatar-fallback {
+      @apply bg-muted text-muted-foreground rounded-full flex size-full items-center justify-center text-sm;
+    }
+    .ui-avatar-badge {
+      @apply bg-primary text-primary-foreground ring-background absolute right-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-blend-color ring-2 select-none;
+    }
+    .ui-avatar-group {
+      @apply flex -space-x-2;
+    }
+    .ui-avatar-group-count {
+      @apply bg-muted text-muted-foreground size-8 rounded-full text-sm relative flex shrink-0 items-center justify-center ring-2 ring-background;
+    }
+    .ui-aspect-ratio {
+      @apply relative aspect-(--ratio);
+    }
   }
 
   @layer ui-states {
@@ -643,6 +919,21 @@
     .ui-input-group-textarea {
       @apply focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent;
     }
+    .ui-button-group {
+      @apply has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md *:focus-visible:relative *:focus-visible:z-10 [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1;
+    }
+    .ui-button-group-orientation-horizontal {
+      @apply [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-md! *:data-slot:rounded-r-none [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0;
+    }
+    .ui-button-group-orientation-vertical {
+      @apply [&>[data-slot]:not(:has(~[data-slot]))]:rounded-b-md! *:data-slot:rounded-b-none [&>[data-slot]~[data-slot]]:rounded-t-none [&>[data-slot]~[data-slot]]:border-t-0;
+    }
+    .ui-button-group-text {
+      @apply [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none;
+    }
+    .ui-button-group-separator {
+      @apply data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto;
+    }
     .ui-field-set {
       @apply has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3;
     }
@@ -665,7 +956,7 @@
       @apply *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px;
     }
     .ui-field-label {
-      @apply has-data-checked:bg-primary/5 has-data-checked:border-primary/30 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 *:data-[slot=field]:p-3 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col;
+      @apply has-native-checked:bg-primary/5 has-native-checked:border-primary/30 dark:has-native-checked:border-primary/20 dark:has-native-checked:bg-primary/10 group-data-[disabled=true]/field:opacity-50 has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 *:data-[slot=field]:p-3 has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col;
     }
     .ui-field-title {
       @apply group-data-[disabled=true]/field:opacity-50;
@@ -725,16 +1016,16 @@
       @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-dropdown-menu-sub-trigger {
-      @apply focus:bg-accent focus:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0;
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-dropdown-menu-sub-content {
       @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2;
     }
     .ui-dropdown-menu-checkbox-item {
-      @apply focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-dropdown-menu-radio-item {
-      @apply focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-dropdown-menu-shortcut {
       @apply group-focus/dropdown-menu-item:text-accent-foreground;
@@ -854,16 +1145,178 @@
       @apply group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70;
     }
     .ui-checkbox {
-      @apply dark:bg-input/30 data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary data-checked:border-primary aria-invalid:aria-checked:border-primary aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 group-has-disabled/field:opacity-50 focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input group-has-[:focus-visible]/field-label:data-checked:border-primary after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50;
+      @apply dark:bg-input/30 native-checked:bg-primary native-checked:text-primary-foreground dark:native-checked:bg-primary native-checked:border-primary aria-invalid:native-checked:border-primary aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 group-has-disabled/field:opacity-50 focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-native-checked:border-input group-has-[:focus-visible]/field-label:native-checked:border-primary after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50;
     }
     .ui-checkbox-indicator {
       @apply [&>svg]:size-3.5;
     }
     .ui-switch {
-      @apply data-checked:bg-primary data-unchecked:bg-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 dark:data-unchecked:bg-input/80 focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:border-transparent data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50;
+      @apply native-checked:bg-primary not-native-checked:bg-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 dark:not-native-checked:bg-input/80 focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:border-transparent data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50;
     }
     .ui-switch-thumb {
-      @apply dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0;
+      @apply dark:not-native-checked:bg-foreground dark:native-checked:bg-primary-foreground group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:native-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:native-checked:translate-x-[calc(100%-2px)] group-data-[size=default]/switch:not-native-checked:translate-x-0 group-data-[size=sm]/switch:not-native-checked:translate-x-0;
+    }
+    .ui-badge {
+      @apply focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50;
+    }
+    .ui-badge-variant-destructive {
+      @apply focus-visible:ring-destructive/20;
+    }
+    .ui-badge-variant-ghost {
+      @apply hover:bg-muted hover:text-muted-foreground;
+    }
+    .ui-badge-variant-link {
+      @apply hover:underline;
+    }
+    .ui-badge {
+      @apply has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none;
+    }
+    .ui-badge-variant-default {
+      @apply [a]:hover:bg-primary/80;
+    }
+    .ui-badge-variant-secondary {
+      @apply [a]:hover:bg-secondary/80;
+    }
+    .ui-badge-variant-destructive {
+      @apply [a]:hover:bg-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20;
+    }
+    .ui-badge-variant-outline {
+      @apply [a]:hover:bg-muted [a]:hover:text-muted-foreground;
+    }
+    .ui-badge-variant-ghost {
+      @apply dark:hover:bg-muted/50;
+    }
+    .ui-alert {
+      @apply has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4;
+    }
+    .ui-alert-variant-destructive {
+      @apply *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current;
+    }
+    .ui-alert-title {
+      @apply group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground;
+    }
+    .ui-alert-description {
+      @apply md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground;
+    }
+    .ui-card {
+      @apply has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl;
+    }
+    .ui-card-header {
+      @apply [.border-b]:pb-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto];
+    }
+    .ui-card-title {
+      @apply group-data-[size=sm]/card:text-sm;
+    }
+    .ui-card-content:has(> [data-slot=questionnaire-choices]) {
+      @apply flex flex-col gap-3;
+    }
+    .ui-card-footer {
+      @apply [.border-t]:pt-(--card-spacing);
+    }
+    .ui-tabs {
+      @apply data-horizontal:flex-col;
+    }
+    .ui-tabs-list {
+      @apply group-data-horizontal/tabs:h-9 data-[variant=line]:rounded-none group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col;
+    }
+    .ui-tabs-trigger {
+      @apply group-data-[variant=default]/tabs-list:data-chosen:shadow-sm group-data-[variant=line]/tabs-list:data-chosen:shadow-none [&_svg:not([class*='size-'])]:size-4 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-chosen:bg-transparent dark:group-data-[variant=line]/tabs-list:data-chosen:border-transparent dark:group-data-[variant=line]/tabs-list:data-chosen:bg-transparent data-chosen:bg-background data-chosen:text-foreground dark:data-chosen:border-input dark:data-chosen:bg-input/30 dark:data-chosen:text-foreground after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-chosen:after:opacity-100;
+    }
+    .ui-radio-group-item {
+      @apply dark:bg-input/30 native-checked:bg-primary native-checked:text-primary-foreground dark:native-checked:bg-primary native-checked:border-primary aria-invalid:native-checked:border-primary aria-invalid:border-destructive focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:border-destructive/50 focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-native-checked:border-input group-has-[:focus-visible]/field-label:native-checked:border-primary after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .ui-breadcrumb-list {
+      @apply sm:gap-2.5;
+    }
+    .ui-breadcrumb-link {
+      @apply hover:text-foreground;
+    }
+    .ui-breadcrumb-separator {
+      @apply [&>svg]:size-3.5;
+    }
+    .ui-breadcrumb-ellipsis {
+      @apply [&>svg]:size-4;
+    }
+    .ui-tooltip-content {
+      @apply data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2;
+    }
+    .ui-tooltip-arrow {
+      @apply data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=bottom]:top-1 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5;
+    }
+    .ui-item-group {
+      @apply has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2;
+    }
+    .ui-item {
+      @apply focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50;
+    }
+    .ui-item {
+      @apply [a]:hover:bg-muted [a]:transition-colors;
+    }
+    .ui-item-size-xs {
+      @apply in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0;
+    }
+    .ui-item-media {
+      @apply group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none;
+    }
+    .ui-item-media-variant-icon {
+      @apply [&_svg:not([class*='size-'])]:size-4;
+    }
+    .ui-item-media-variant-image {
+      @apply group-data-[size=sm]/item:size-8 group-data-[size=xs]/item:size-6 [&_img]:size-full [&_img]:object-cover;
+    }
+    .ui-item-content {
+      @apply group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none;
+    }
+    .ui-item-description {
+      @apply group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary;
+    }
+    .ui-scroll-area-viewport {
+      @apply focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1;
+    }
+    .ui-scroll-area-scrollbar {
+      @apply data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent;
+    }
+    .ui-accordion-item {
+      @apply not-last:border-b;
+    }
+    .ui-accordion-trigger {
+      @apply focus-visible:ring-ring/50 focus-visible:border-ring focus-visible:after:border-ring **:data-[slot=accordion-trigger-icon]:text-muted-foreground hover:underline focus-visible:ring-3 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 aria-disabled:pointer-events-none aria-disabled:opacity-50;
+    }
+    .ui-accordion-trigger-icon {
+      @apply [details[open]>summary_&]:hidden;
+    }
+    .ui-accordion-trigger-icon-4 {
+      @apply [details[open]>summary_&]:inline;
+    }
+    .ui-accordion-content {
+      @apply data-open:animate-accordion-down data-closed:animate-accordion-up;
+    }
+    .ui-accordion-content-inner {
+      @apply data-ending-style:h-0 data-starting-style:h-0 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4;
+    }
+    .ui-kbd {
+      @apply in-data-[slot=tooltip-content]:bg-background/20 in-data-[slot=tooltip-content]:text-background dark:in-data-[slot=tooltip-content]:bg-background/10 [&_svg:not([class*='size-'])]:size-3;
+    }
+    .ui-native-select-wrapper {
+      @apply has-[select:disabled]:opacity-50;
+    }
+    .ui-native-select {
+      @apply placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:ring-3 aria-invalid:ring-3 data-[size=sm]:h-8 disabled:pointer-events-none disabled:cursor-not-allowed;
+    }
+    .ui-avatar {
+      @apply after:rounded-full data-[size=lg]:size-10 data-[size=sm]:size-6 after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten;
+    }
+    .ui-avatar-fallback {
+      @apply group-data-[size=sm]/avatar:text-xs;
+    }
+    .ui-avatar-badge {
+      @apply group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2 group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2;
+    }
+    .ui-avatar-group {
+      @apply *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background;
+    }
+    .ui-avatar-group-count {
+      @apply group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3;
     }
   }
 }

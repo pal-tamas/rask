@@ -40,7 +40,7 @@ public static partial class Ui
 }
 
 /// <summary>shadcn's <c>Button</c>: a <c>&lt;button&gt;</c>.</summary>
-public sealed partial class UiButton : UiPart
+public sealed partial class UiButton : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
     public Ui.ButtonVariant? Variant { get; set; }
@@ -48,8 +48,7 @@ public sealed partial class UiButton : UiPart
     /// <summary>shadcn's <c>size</c>; <c>default</c> when unset.</summary>
     public Ui.ButtonSize? Size { get; set; }
 
-    /// <inheritdoc />
-    protected override string? TagName => Tag;
+    private protected override string PlainTag => "button";
 
     private protected override string Slot => "button";
 

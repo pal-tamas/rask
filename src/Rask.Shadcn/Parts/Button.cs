@@ -1,5 +1,3 @@
-using Rask.Core.Live;
-
 namespace Rask.Shadcn;
 
 public static partial class Ui
@@ -16,9 +14,6 @@ public static partial class Ui
 
 public sealed partial class UiButton : IFormControlElement
 {
-    /// <summary>Where it goes: it is then an <c>&lt;a&gt;</c>, a link that looks like a button.</summary>
-    public RouteUrl? Href { get; set; }
-
     /// <summary>What pressing it does to the form it is in.</summary>
     public Ui.ButtonType? Type { get; set; }
 
@@ -33,10 +28,6 @@ public sealed partial class UiButton : IFormControlElement
 
     /// <summary>What it asks of the dialog, the menu or the popover it is written for.</summary>
     internal (string Name, string? Value)[]? Asks { get; set; }
-
-    private RouteUrl? Link => Href is { Path: not null } ? Href : null;
-
-    private string Tag => Link is null ? "button" : "a";
 
     string IFormControlElement.Control => "Ui.Button";
 
@@ -54,36 +45,14 @@ public sealed partial class UiButton : IFormControlElement
             data["slot"] = As;
         }
 
-        // The icon spaces the words by where it stands: shadcn writes data-icon by hand.
-        Component?[] children = [.. Children ?? []];
-        if (children.Length > 1)
-        {
-            if (children[0] is LucideIcon first)
-            {
-                first.Side = "inline-start";
-            }
-
-            if (children[^1] is LucideIcon last)
-            {
-                last.Side = "inline-end";
-            }
-        }
+        UiDrawing.Space(Children);
     }
 
     /// <inheritdoc />
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
-        if (Link is { } href)
-        {
-            var inApp = href.PageType is not null;
-            AppendUrlAttr(sb, "href", inApp ? LiveOptions.PathBase + href.ToString() : href.ToString());
-            if (inApp)
-            {
-                AppendAttr(sb, "data-rask-nav", null);
-            }
-        }
-        else
+        if (Link is null)
         {
             AppendAttr(sb, "type", Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => "button" });
             if (Disabled == true)

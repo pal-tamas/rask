@@ -34,3 +34,12 @@ tag
 trash
 trash-2
 x
+bell
+braces
+cloud
+copy
+corner-down-left
+folder-code
+refresh-cw
+star
+loader

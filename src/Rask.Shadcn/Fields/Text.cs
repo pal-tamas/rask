@@ -34,8 +34,28 @@ public abstract partial class UiPlain : Component, IFieldControl
 }
 
 /// <summary>shadcn's <c>Input</c>. <c>Ui.Input.Bind(() =&gt; order.Name)</c> two-way binds it; inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
-public sealed partial class UiInput : UiPlain
+public sealed partial class UiInput : UiTextInput
 {
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.Input.Bind(bind));
+}
+
+/// <summary>shadcn's <c>InputGroupInput</c>: the input of a group, which draws the frame for it. It binds as <see cref="UiInput" /> does.</summary>
+public sealed partial class UiInputGroupInput : UiTextInput
+{
+    private protected override string Slot => "input-group-control";
+
+    private protected override string Drawn => Look.Input + " " + Look.InputGroupInput;
+
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.InputGroupInput.Bind(bind));
+}
+
+/// <summary>What the kit's inputs share.</summary>
+public abstract partial class UiTextInput : UiPlain
+{
+    private protected virtual string Slot => "input";
+
+    private protected virtual string Drawn => Look.Input;
+
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
 
@@ -63,18 +83,44 @@ public sealed partial class UiInput : UiPlain
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Input.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly)
-        .Autofocus(Autofocus).MaxLength(MaxLength).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
+    /// <summary>The same steps on the one over the field's member.</summary>
+    private protected Component Same<T>(UiBoundTextInput<T> over)
+    {
+        (over.Id, over.Class, over.Placeholder, over.Disabled, over.ReadOnly, over.Autofocus) = (Id, Class, Placeholder, Disabled, ReadOnly, Autofocus);
+        (over.MaxLength, over.Autocomplete, over.Type, over.Live, over.Blur) = (MaxLength, Autocomplete, Type, Live, Blur);
+        BuilderRuntime.MarkChanged(over);
+        return over;
+    }
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<string>().Id(Id).Class(Look.Input, Class).Data(Pairs.With(Data, ("slot", "input"))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
+        Input.Of<string>().Id(Id).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
 }
 
 /// <summary>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</summary>
-public sealed partial class UiTextarea : UiPlain
+public sealed partial class UiTextarea : UiTextBox
 {
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.Textarea.Bind(bind));
+}
+
+/// <summary>shadcn's <c>InputGroupTextarea</c>: the textarea of a group, which draws the frame for it. It binds as <see cref="UiTextarea" /> does.</summary>
+public sealed partial class UiInputGroupTextarea : UiTextBox
+{
+    private protected override string Slot => "input-group-control";
+
+    private protected override string Drawn => Look.Textarea + " " + Look.InputGroupTextarea;
+
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.InputGroupTextarea.Bind(bind));
+}
+
+/// <summary>What the kit's textareas share.</summary>
+public abstract partial class UiTextBox : UiPlain
+{
+    private protected virtual string Slot => "textarea";
+
+    private protected virtual string Drawn => Look.Textarea;
+
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
 
@@ -96,12 +142,18 @@ public sealed partial class UiTextarea : UiPlain
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Textarea.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Rows(Rows).Disabled(Disabled)
-        .ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Live(Live).Blur(Blur);
+    /// <summary>The same steps on the one over the field's member.</summary>
+    private protected Component Same<T>(UiBoundTextBox<T> over)
+    {
+        (over.Id, over.Class, over.Placeholder, over.Rows, over.Disabled, over.ReadOnly) = (Id, Class, Placeholder, Rows, Disabled, ReadOnly);
+        (over.Autofocus, over.MaxLength, over.Live, over.Blur) = (Autofocus, MaxLength, Live, Blur);
+        BuilderRuntime.MarkChanged(over);
+        return over;
+    }
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Textarea.Of<string>().Id(Id).Class(Look.Textarea, Class).Data(Pairs.With(Data, ("slot", "textarea"))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
+        Textarea.Of<string>().Id(Id).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true);
 }
 
@@ -177,8 +229,26 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
 /// <summary>shadcn's <c>Input</c> over a member.</summary>
 /// <typeparam name="T">The member's type: the text is read as one, and shown as one.</typeparam>
 [RaskChainEntry("UiInput")]
-public sealed partial class UiBoundInput<T> : UiBound<T>
+public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>;
+
+/// <summary>shadcn's <c>InputGroupInput</c> over a member.</summary>
+/// <typeparam name="T">The member's type.</typeparam>
+[RaskChainEntry("UiInputGroupInput")]
+public sealed partial class UiBoundInputGroupInput<T> : UiBoundTextInput<T>
 {
+    private protected override string Slot => "input-group-control";
+
+    private protected override string Drawn => Look.Input + " " + Look.InputGroupInput;
+}
+
+/// <summary>What the kit's bound inputs share.</summary>
+/// <typeparam name="T">The member's type.</typeparam>
+public abstract partial class UiBoundTextInput<T> : UiBound<T>
+{
+    private protected virtual string Slot => "input";
+
+    private protected virtual string Drawn => Look.Input;
+
     /// <inheritdoc cref="UiInput.Placeholder" />
     public string? Placeholder { get; set; }
 
@@ -207,7 +277,7 @@ public sealed partial class UiBoundInput<T> : UiBound<T>
     protected override Component? Render()
     {
         var input = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Input.Value(Value).OnChange(OnChange);
-        return input.Id(ControlId).Class(Look.Input, Class).Data("slot", "input").Type(Type).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
+        return input.Id(ControlId).Class(Drawn, Class).Data("slot", Slot).Type(Type).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
             .MaxLength(MaxLength).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }
@@ -215,8 +285,26 @@ public sealed partial class UiBoundInput<T> : UiBound<T>
 /// <summary>shadcn's <c>Textarea</c> over a member.</summary>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiTextarea")]
-public sealed partial class UiBoundTextarea<T> : UiBound<T>
+public sealed partial class UiBoundTextarea<T> : UiBoundTextBox<T>;
+
+/// <summary>shadcn's <c>InputGroupTextarea</c> over a member.</summary>
+/// <typeparam name="T">The member's type.</typeparam>
+[RaskChainEntry("UiInputGroupTextarea")]
+public sealed partial class UiBoundInputGroupTextarea<T> : UiBoundTextBox<T>
 {
+    private protected override string Slot => "input-group-control";
+
+    private protected override string Drawn => Look.Textarea + " " + Look.InputGroupTextarea;
+}
+
+/// <summary>What the kit's bound textareas share.</summary>
+/// <typeparam name="T">The member's type.</typeparam>
+public abstract partial class UiBoundTextBox<T> : UiBound<T>
+{
+    private protected virtual string Slot => "textarea";
+
+    private protected virtual string Drawn => Look.Textarea;
+
     /// <inheritdoc cref="UiInput.Placeholder" />
     public string? Placeholder { get; set; }
 
@@ -242,7 +330,7 @@ public sealed partial class UiBoundTextarea<T> : UiBound<T>
     protected override Component? Render()
     {
         var area = Bind is { } bind ? Textarea.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Textarea.Value(Value).OnChange(OnChange);
-        return area.Id(ControlId).Class(Look.Textarea, Class).Data("slot", "textarea").Placeholder(Placeholder).Rows(Rows)
+        return area.Id(ControlId).Class(Drawn, Class).Data("slot", Slot).Placeholder(Placeholder).Rows(Rows)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }
