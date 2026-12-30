@@ -14,8 +14,8 @@ public sealed partial class DataTablePagination(RouteState route) : Component
                 ? DataTableWords.Selected(chosen, table.Total)
                 : DataTableWords.Shown(((table.Page - 1) * table.PageSize) + 1, Math.Min(table.Page * table.PageSize, table.Total), table.Total)],
             !table.IsSizable ? null : Div.Class("flex items-center gap-2")[
-                Ui.Label.For("rows-per-page")[DataTableWords.PageSize],
-                Ui.Select.Value(table.PageSize).Items([10, 20, 25, 30, 40, 50]).OnChange(size => table.Resize(size)).Id("rows-per-page")
+                Ui.Label.For("rows-per-page").Class("whitespace-nowrap")[DataTableWords.PageSize],
+                Ui.Select.Value(table.PageSize).Items([10, 20, 25, 30, 40, 50]).OnChange(size => table.Resize(size)).Id("rows-per-page").Class("w-[70px]")
             ],
             Div.Class("flex items-center justify-center text-sm font-medium")[DataTableWords.Page(table.Page, table.Pages)],
             Ui.Pagination.Class("mx-0 w-auto")[
