@@ -391,6 +391,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("PaginationNextText", 0),
         ("PaginationPreviousLabel", 0),
         ("PaginationNextLabel", 0),
+        ("PaginationMore", 0),
         ("SidebarName", 0),
     ];
 

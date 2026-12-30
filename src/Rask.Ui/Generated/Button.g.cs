@@ -40,7 +40,7 @@ public static partial class Ui
 }
 
 /// <summary>shadcn's <c>Button</c>: a <c>&lt;button&gt;</c>.</summary>
-public sealed partial class UiButton : UiLinkPart
+public abstract partial class UiButtonBase : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
     public Ui.ButtonVariant? Variant { get; set; }
@@ -48,9 +48,18 @@ public sealed partial class UiButton : UiLinkPart
     /// <summary>shadcn's <c>size</c>; <c>default</c> when unset.</summary>
     public Ui.ButtonSize? Size { get; set; }
 
+    /// <summary>What it is where the call site doesn't say, for a part made of it.</summary>
+    private protected virtual Ui.ButtonVariant? VariantPreset => null;
+
+    /// <summary>What it is where the call site doesn't say, for a part made of it.</summary>
+    private protected virtual Ui.ButtonSize? SizePreset => null;
+
     private protected override string PlainTag => "button";
 
     private protected override string Slot => "button";
 
-    private protected override string? Look => "ui-button group/button" + " " + (Variant switch { Ui.ButtonVariant.Outline => "ui-button-variant-outline", Ui.ButtonVariant.Secondary => "ui-button-variant-secondary", Ui.ButtonVariant.Ghost => "ui-button-variant-ghost", Ui.ButtonVariant.Destructive => "ui-button-variant-destructive", Ui.ButtonVariant.Link => "ui-button-variant-link", _ => "ui-button-variant-default" }) + " " + (Size switch { Ui.ButtonSize.Xs => "ui-button-size-xs", Ui.ButtonSize.Sm => "ui-button-size-sm", Ui.ButtonSize.Lg => "ui-button-size-lg", Ui.ButtonSize.Icon => "ui-button-size-icon", Ui.ButtonSize.IconXs => "ui-button-size-icon-xs", Ui.ButtonSize.IconSm => "ui-button-size-icon-sm", Ui.ButtonSize.IconLg => "ui-button-size-icon-lg", _ => "ui-button-size-default" });
+    private protected override string? Look => "ui-button group/button" + " " + ((Variant ?? VariantPreset) switch { Ui.ButtonVariant.Outline => "ui-button-variant-outline", Ui.ButtonVariant.Secondary => "ui-button-variant-secondary", Ui.ButtonVariant.Ghost => "ui-button-variant-ghost", Ui.ButtonVariant.Destructive => "ui-button-variant-destructive", Ui.ButtonVariant.Link => "ui-button-variant-link", _ => "ui-button-variant-default" }) + " " + ((Size ?? SizePreset) switch { Ui.ButtonSize.Xs => "ui-button-size-xs", Ui.ButtonSize.Sm => "ui-button-size-sm", Ui.ButtonSize.Lg => "ui-button-size-lg", Ui.ButtonSize.Icon => "ui-button-size-icon", Ui.ButtonSize.IconXs => "ui-button-size-icon-xs", Ui.ButtonSize.IconSm => "ui-button-size-icon-sm", Ui.ButtonSize.IconLg => "ui-button-size-icon-lg", _ => "ui-button-size-default" });
 }
+
+/// <inheritdoc />
+public sealed partial class UiButton : UiButtonBase;

@@ -91,29 +91,71 @@ string[] hand =
 string[] drawn =
 [
     "DialogOverlay", "DialogContent", "DialogFooter", "AlertDialogOverlay", "AlertDialogContent", "SheetOverlay", "SheetContent",
+    "InputGroupButton", "AlertDialogAction", "AlertDialogCancel", "PaginationLink", "PaginationPrevious", "PaginationNext", "PaginationEllipsis",
+    "DialogTrigger", "DialogClose", "SheetTrigger", "SheetClose", "AlertDialogTrigger", "PopoverTrigger", "PopoverContent",
     "SelectContent", "SelectItem", "ComboboxContent", "ComboboxItem",
+    "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem",
+    "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent",
+    "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
+    "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubContent",
+    "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
+    "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
 var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
 {
-    ["DialogPrimitive.Backdrop"] = new("button"), ["DialogPrimitive.Popup"] = new("div", null, "UiModalContent"), ["DialogPrimitive.Close"] = new("button"),
-    ["AlertDialogPrimitive.Backdrop"] = new("button"), ["AlertDialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
+    ["DialogPrimitive.Backdrop"] = new("button"), ["DialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
+    ["AlertDialogPrimitive.Backdrop"] = new("button"), ["AlertDialogPrimitive.Close"] = new("button"), ["AlertDialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
     ["ComboboxPrimitive.Popup"] = new("div", null, "UiPickContent"), ["ComboboxPrimitive.Item"] = new("div", "option", "UiPickItem"), ["ComboboxPrimitive.ItemIndicator"] = new("span"),
+    ["DialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["AlertDialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DialogPrimitive.Close"] = new("render", null, "UiModalClose"),
+    ["PopoverPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["PopoverPrimitive.Popup"] = new("div", "dialog"), ["MenubarPrimitive.Root"] = new("div", "menubar"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
+};
+
+// A menu's pieces are the same whatever opens it.
+foreach (var menu in new[] { "MenuPrimitive", "ContextMenuPrimitive" })
+{
+    pieces[menu + ".Trigger"] = new("render", null, "UiOverlayTrigger");
+    pieces[menu + ".Popup"] = new("div", "menu", "UiMenuContent");
+    pieces[menu + ".Item"] = new("div", null, "UiMenuRow");
+    pieces[menu + ".CheckboxItem"] = new("div", null, "UiMenuCheckboxItem");
+    pieces[menu + ".CheckboxItemIndicator"] = pieces[menu + ".RadioItemIndicator"] = new(null);
+    pieces[menu + ".RadioGroup"] = new("div", "group", "UiMenuRadioGroup");
+    pieces[menu + ".RadioItem"] = new("div", null, "UiMenuRadioItem");
+    pieces[menu + ".SubmenuRoot"] = new("div", null, "UiMenuSub");
+    pieces[menu + ".SubmenuTrigger"] = new("div", null, "UiMenuSubTrigger");
+}
+
+pieces["ContextMenuPrimitive.Trigger"] = new("div");
+
+// Parts of the kit that other parts of it are, with everything that can be said of them.
+var open = new HashSet<string>(StringComparer.Ordinal) { "Button", "PaginationLink" };
+
+// What a part stands on where its piece does not say it: shadcn draws the menu beside a row as a menu, and it opens in another way.
+var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["InputGroupButton"] = "UiBlock", // its sizes are not a button's
+    ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
 };
 
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+    // The menu beside a row stands on the side where there is room.
+    ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
 };
 
 // What a step is for, where shadcn's name for it does not say it.
 var steps = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["SheetContent.side"] = "The side of the screen it comes from.",
+    ["size"] = "How large it is.",
+    ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
+    ["variant"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
+    ["isActive"] = "Whether it is the page shown.", ["text"] = "Its words.",
     ["showCloseButton"] = "Whether it has a button that closes it.",
     ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
     ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
@@ -169,7 +211,9 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
 string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
 
 // Words a part says by itself, in the reader's language.
-var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose" };
+var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["More pages"] = "PaginationMore",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+};
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
 var stands = new Dictionary<string, string>(StringComparer.Ordinal) 
@@ -217,7 +261,7 @@ foreach (var component in components)
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
 var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
-var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), leftOut, steps, Spoken, IconName, Original);
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, standsOn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -312,7 +356,7 @@ static IEnumerable<string> KitFiles() => Directory.EnumerateFiles(Kit, "*.cs", S
     .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
 
 // The files a person wrote for a part: its own, and the one over a member.
-string[] HandFiles(string part) => [.. KitFiles().Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part)).Order(StringComparer.Ordinal)];
+string[] HandFiles(string part) => [.. KitFiles().Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part || name == "Ui" + part + "Base")).Order(StringComparer.Ordinal)];
 
 // A half written by hand goes with the original it was written beside. When shadcn changes that, a person looks at both (hand.json; `-- --seen` takes the new ones).
 void CheckHands()
@@ -476,6 +520,8 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     var elements = new List<JsxElement>();
     Walk(function.Body, elements);
     var main = elements.FirstOrDefault(static e => e.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } }));
+    // `<Button render={<a {...props} />} />`: the props are the button's.
+    main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
     part.Root = elements.FirstOrDefault();
     part.Main = main;
     foreach (var element in elements)
@@ -864,6 +910,14 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         body.Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{axis.Name}</c>; <c>{axis.Default}</c> when unset.</summary>\n    public Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)} {{ get; set; }}\n\n");
     }
 
+    if (open.Contains(part.Name))
+    {
+        foreach (var axis in part.Axes)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is where the call site doesn't say, for a part made of it.</summary>\n    private protected virtual Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)}Preset => null;\n\n");
+        }
+    }
+
     if (part.Defaults.ContainsKey("inset"))
     {
         body.Append("    /// <summary>Whether it is indented, in line with rows that have an icon.</summary>\n    public bool? Inset { get; set; }\n\n    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)\n    {\n        if (Inset == true)\n        {\n            data[\"inset\"] = \"true\";\n        }\n    }\n\n");
@@ -892,7 +946,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
     var names = constants.Where(static c => c.Name.StartsWith("aria-", StringComparison.Ordinal)).Select(c => $"(\"{c.Name[5..]}\", {Spoken(c.Value!)})").ToList();
     if (names.Count > 0)
     {
-        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string Value)[] Names => [{string.Join(", ", names)}];\n");
+        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string? Value)[] Names => [{string.Join(", ", names)}];\n");
     }
 
     // data-*: a constant, a variant's value, and the orientation Base UI writes and shadcn's classes read.
@@ -925,7 +979,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
 
     if (marks.Count > 0)
     {
-        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string Value)[] Marks => [{string.Join(", ", marks)}];\n");
+        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string? Value)[] Marks => [{string.Join(", ", marks)}];\n");
     }
 
     if (Inner(part, root) is { } inner)
@@ -940,10 +994,11 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         body.Append(CultureInfo.InvariantCulture, $"\n    private protected override string? Look => {string.Join(" + \" \" + ", pieces.Select(static p => $"({p})").Prepend($"\"{classes}\""))};\n");
     }
 
-    types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\npublic sealed partial class Ui{part.Name} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n");
+    types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\npublic {(open.Contains(part.Name) ? "abstract" : "sealed")} partial class Ui{part.Name}{(open.Contains(part.Name) ? "Base" : "")} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n")
+        .Append(open.Contains(part.Name) ? $"\n/// <inheritdoc />\npublic sealed partial class Ui{part.Name} : Ui{part.Name}Base;\n" : "");
 
     string Switch(Axis axis, Func<string, string> of) =>
-        $"{Pascal(axis.Name)} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
+        $"{(open.Contains(part.Name) ? $"({Pascal(axis.Name)} ?? {Pascal(axis.Name)}Preset)" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
 }
 
 // What a part draws beside what is written in it: `{children ?? <Chevron />}`, or an icon after them. Null where it is only them.
@@ -1119,6 +1174,9 @@ sealed class Part(string name, string component)
     public List<ClassRule> Rules { get; } = [];
     public List<Axis> Axes { get; } = [];
     public List<string> Written { get; } = [];
+    public string? Source { get; set; }
+    public Dictionary<string, string> Owners { get; } = new(StringComparer.Ordinal);
+    public IReadOnlyList<Node> Over { get; set; } = [];
     public Dictionary<string, bool?> Truths { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> Numbers { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> Imports { get; init; } = new(StringComparer.Ordinal);

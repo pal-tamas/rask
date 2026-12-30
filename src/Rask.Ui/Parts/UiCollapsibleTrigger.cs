@@ -12,7 +12,7 @@ public sealed partial class UiCollapsibleTrigger : Component
             return button;
         }
 
-        if (scope.Disabled && button is UiButton own)
+        if (scope.Disabled && button is UiButtonBase own)
         {
             own.Disabled = true;
         }

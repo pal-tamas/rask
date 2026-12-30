@@ -191,7 +191,7 @@ shadcn's `AlertDialog`: a question that has to be answered. A press outside does
 
 ### AlertDialogTrigger
 
-shadcn's `AlertDialogTrigger`.
+shadcn's `AlertDialogTrigger`: what opens it: the button written inside, or a plain one around its words.
 
 ### AlertDialogOverlay
 
@@ -203,7 +203,7 @@ shadcn's `AlertDialogContent`: the window of an overlay, with the dimmed page be
 
 | Step | Takes | |
 |---|---|---|
-| `.Size` | `.Sm` | shadcn's `size`; `default` when unset. |
+| `.Size` | `.Sm` | How large it is. `default` when unset. |
 
 ### AlertDialogHeader
 
@@ -231,9 +231,10 @@ shadcn's `AlertDialogAction`: yes. It runs its handler and closes the question.
 
 | Step | Takes | |
 |---|---|---|
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | How it is drawn: `.Destructive` for what can't be undone. |
-| `.OnClick` | `Callback` | What yes does. |
-| `.Attributes` | `IReadOnlyDictionary<string, string?>` | What it adds to its button, for a question the runtime asks. |
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### AlertDialogCancel
 
@@ -241,4 +242,7 @@ shadcn's `AlertDialogCancel`: no. Outlined, and it closes the question.
 
 | Step | Takes | |
 |---|---|---|
-| `.Attributes` | `IReadOnlyDictionary<string, string?>` | What it adds to its button, for a question the runtime asks. |
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |

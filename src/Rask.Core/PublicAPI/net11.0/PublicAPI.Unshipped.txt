@@ -21326,6 +21326,7 @@ Rask.Core.Globalization.RaskString.DeletedMeanwhile = 393 -> Rask.Core.Globaliza
 Rask.Core.Globalization.RaskString.ComboboxChipRemove = 394 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.BreadcrumbNavigation = 400 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.BreadcrumbMore = 401 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.PaginationMore = 407 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNavigation = 402 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationPreviousText = 403 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNextText = 404 -> Rask.Core.Globalization.RaskString

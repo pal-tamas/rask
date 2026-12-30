@@ -10,7 +10,7 @@ public sealed partial class UiBreadcrumb : UiPart
 
     private protected override string Slot => "breadcrumb";
 
-    private protected override (string Name, string Value)[] Names => [("label", RaskStrings.Get(RaskString.BreadcrumbNavigation, "breadcrumb"))];
+    private protected override (string Name, string? Value)[] Names => [("label", RaskStrings.Get(RaskString.BreadcrumbNavigation, "breadcrumb"))];
 
     private protected override string? Look => "ui-breadcrumb";
 }
@@ -57,7 +57,7 @@ public sealed partial class UiBreadcrumbPage : UiPart
 
     private protected override string? PartRole => "link";
 
-    private protected override (string Name, string Value)[] Names => [("disabled", "true"), ("current", "page")];
+    private protected override (string Name, string? Value)[] Names => [("disabled", "true"), ("current", "page")];
 
     private protected override string? Look => "ui-breadcrumb-page";
 }
@@ -72,7 +72,7 @@ public sealed partial class UiBreadcrumbSeparator : UiPart
 
     private protected override string? PartRole => "presentation";
 
-    private protected override (string Name, string Value)[] Names => [("hidden", "true")];
+    private protected override (string Name, string? Value)[] Names => [("hidden", "true")];
 
     internal override Component?[]? ChildrenArray => null;
 
@@ -92,7 +92,7 @@ public sealed partial class UiBreadcrumbEllipsis : UiPart
 
     private protected override string? PartRole => "presentation";
 
-    private protected override (string Name, string Value)[] Names => [("hidden", "true")];
+    private protected override (string Name, string? Value)[] Names => [("hidden", "true")];
 
     internal override Component?[]? ChildrenArray => null;
 

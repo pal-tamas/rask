@@ -34,4 +34,31 @@ public abstract partial class UiBlock : Component
         element = element.Id(Id ?? element.Id).Style(Kit.Joined(element.Style, Style, ";"));
         return Kit.Said(names is null ? element : element.Aria(names), slot, look, marks, Data);
     }
+
+    /// <summary>
+    ///     What is written in a part that opens or closes something, as that part: with its slot and class, and what its press asks for. It is said of the
+    ///     element itself, once however often this part is drawn again.
+    /// </summary>
+    private protected Element Opener(Element element, string slot, string? look, string? style, (string Name, string? Value)[] asks)
+    {
+        var names = Aria is null ? element.Aria : Pairs.With(Aria, [.. (element.Aria ?? Pairs.None).Select(static name => (name.Key, name.Value))]);
+        var (more, own) = (New(element.Class, look), New(element.Class, Class));
+        if (Children?.Contains(element) == true)
+        {
+            // Its chain has ended, where the page wrote it: a step would begin a new list of classes.
+            element.Class = Kit.Joined(Kit.Joined(element.Class, more, " "), own, " ");
+        }
+        else if ((more ?? own) is not null)
+        {
+            element = element.Class(more, own);
+        }
+
+        element = element.Id(Id ?? element.Id)
+            .Style(Kit.Joined(Kit.Joined(element.Style, New(element.Style, style), ";"), New(element.Style, Style), ";"))
+            .Data(Pairs.With(Pairs.With(element.Data, ("slot", slot)), [.. (Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value))]))
+            .Attributes(Pairs.With(Pairs.Of(asks), [.. (element.Attributes ?? Pairs.None).Where(a => !asks.Any(ask => string.Equals(ask.Name, a.Key, StringComparison.Ordinal))).Select(static a => (a.Key, a.Value))]));
+        return names is null ? element : element.Aria(names);
+
+        static string? New(string? said, string? more) => more is not null && said?.Contains(more, StringComparison.Ordinal) == true ? null : more;
+    }
 }

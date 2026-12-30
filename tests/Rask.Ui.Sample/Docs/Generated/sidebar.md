@@ -7,27 +7,23 @@ import { ExternalLinkIcon } from "lucide-react"
 <!-- block:sidebar-demo -->
 
 ```csharp
-private static User CurrentUser => new User("shadcn", "m@example.com", "/img/person.svg");
-private static Team[] Teams =>
+private sealed record Team(string Name, LucideIcon Logo, string Plan);
+
+private static readonly (string Title, LucideIcon Icon, string[] Items)[] Platform =
 [
-    new("Acme Inc", Lucide.GalleryVerticalEnd, "Enterprise"),
-    new("Acme Corp.", Lucide.AudioWaveform, "Startup"),
-    new("Evil Corp.", Lucide.Command, "Free"),
+    ("Playground", Lucide.SquareTerminal, ["History", "Starred", "Settings"]),
+    ("Models", Lucide.Bot, ["Genesis", "Explorer", "Quantum"]),
+    ("Documentation", Lucide.BookOpen, ["Introduction", "Get Started", "Tutorials", "Changelog"]),
+    ("Settings", Lucide.Settings2, ["General", "Team", "Billing", "Limits"]),
 ];
-private static NavMainItem[] NavMainItems =>
-[
-    new("Playground", "#", Lucide.SquareTerminal, [new("History", "#"), new("Starred", "#"), new("Settings", "#")], IsActive: true),
-    new("Models", "#", Lucide.Bot, [new("Genesis", "#"), new("Explorer", "#"), new("Quantum", "#")]),
-    new("Documentation", "#", Lucide.BookOpen, [new("Introduction", "#"), new("Get Started", "#"), new("Tutorials", "#"), new("Changelog", "#")]),
-    new("Settings", "#", Lucide.Settings2, [new("General", "#"), new("Team", "#"), new("Billing", "#"), new("Limits", "#")]),
-];
-private static Project[] Projects =>
-[
-    new("Design Engineering", "#", Lucide.Frame),
-    new("Sales & Marketing", "#", Lucide.PieChart),
-    new("Travel", "#", Lucide.Map),
-];
-private Team ActiveTeam { get; set; } = Teams[0];
+
+private static readonly (string Name, LucideIcon Icon)[] Projects =
+    [("Design Engineering", Lucide.Frame), ("Sales & Marketing", Lucide.PieChart), ("Travel", Lucide.Map)];
+
+private static readonly Team[] Teams =
+    [new("Acme Inc", Lucide.GalleryVerticalEnd, "Enterprise"), new("Acme Corp.", Lucide.AudioWaveform, "Startup"), new("Evil Corp.", Lucide.Command, "Free")];
+
+private Team _team = Teams[0];
 
 protected override Component? Render() =>
     Ui.SidebarProvider[
@@ -49,47 +45,36 @@ private Component TeamSwitcher() =>
         Ui.SidebarMenuItem[
             Ui.DropdownMenu[
                 Ui.DropdownMenuTrigger[
-                    Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground")[
-                        Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
-                            ActiveTeam.Logo.Class("size-4")
-                        ],
-                        Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                            Span.Class("truncate font-medium")[ActiveTeam.Name],
-                            Span.Class("truncate text-xs")[ActiveTeam.Plan]
-                        ],
+                    Ui.SidebarMenuButton.Lg[
+                        Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[_team.Logo.Class("size-4")],
+                        TwoLines(_team.Name, _team.Plan),
                         Lucide.ChevronsUpDown.Class("ml-auto")
                     ]
                 ],
-                Ui.DropdownMenuContent.Class("w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg").Align(Ui.Align.Start).Side(Ui.Side.Right).SideOffset(4)[
+                Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start)[
                     Ui.DropdownMenuGroup[
                         Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
-                        Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { ActiveTeam = team; }).Class("gap-2 p-2")[
-                            Div.Class("flex size-6 items-center justify-center rounded-md border")[
-                                team.Logo.Class("size-3.5 shrink-0")
-                            ],
+                        Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).Class("gap-2 p-2").OnClick(() => _team = team)[
+                            Div.Class("flex size-6 items-center justify-center rounded-md border")[team.Logo.Class("size-3.5 shrink-0")],
                             team.Name,
                             Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
                         ])
                     ],
                     Ui.DropdownMenuSeparator,
-                    Ui.DropdownMenuGroup[
-                        Ui.DropdownMenuItem.Class("gap-2 p-2")[
-                            Div.Class("flex size-6 items-center justify-center rounded-md border bg-transparent")[
-                                Lucide.Plus.Class("size-4")
-                            ],
-                            Div.Class("font-medium text-muted-foreground")["Add team"]
-                        ]
+                    Ui.DropdownMenuItem.Class("gap-2 p-2")[
+                        Div.Class("flex size-6 items-center justify-center rounded-md border bg-transparent")[Lucide.Plus.Class("size-4")],
+                        Div.Class("font-medium text-muted-foreground")["Add team"]
                     ]
                 ]
             ]
         ]
     ];
 
-private Component NavMain() =>
+private static Component NavMain() =>
     Ui.SidebarGroup[
         Ui.SidebarGroupLabel["Platform"],
         Ui.SidebarMenu[
-            NavMainItems.Select(item => Ui.Collapsible.Key(item.Title).Open(item.IsActive).Class("group/collapsible")[
+            Platform.Select((item, i) => Ui.Collapsible.Key(item.Title).Open(i == 0).Class("group/collapsible")[
                 Ui.SidebarMenuItem[
                     Ui.CollapsibleTrigger[
                         Ui.SidebarMenuButton.Tooltip(item.Title)[
@@ -100,11 +85,7 @@ private Component NavMain() =>
                     ],
                     Ui.CollapsibleContent[
                         Ui.SidebarMenuSub[
-                            item.Items.Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
-                                Ui.SidebarMenuSubButton.Href(subItem.Url)[
-                                    Span[subItem.Title]
-                                ]
-                            ])
+                            item.Items.Select(sub => Ui.SidebarMenuSubItem.Key(sub)[Ui.SidebarMenuSubButton.Href("#")[Span[sub]]])
                         ]
                     ]
                 ]
@@ -112,84 +93,39 @@ private Component NavMain() =>
         ]
     ];
 
-private Component NavProjects() =>
+private static Component NavProjects() =>
     Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
         Ui.SidebarGroupLabel["Projects"],
         Ui.SidebarMenu[
             Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
-                Ui.SidebarMenuButton.Href(item.Url)[
-                    item.Icon,
-                    Span[item.Name]
-                ],
+                Ui.SidebarMenuButton.Href("#")[item.Icon, Span[item.Name]],
                 Ui.DropdownMenu[
-                    Ui.DropdownMenuTrigger[
-                        Ui.SidebarMenuAction.ShowOnHover()[
-                            Lucide.Ellipsis,
-                            Span.Class("sr-only")["More"]
-                        ]
-                    ],
+                    Ui.DropdownMenuTrigger[Ui.SidebarMenuAction.ShowOnHover().Aria("label", "More of " + item.Name)[Lucide.Ellipsis]],
                     Ui.DropdownMenuContent.Class("w-48 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start)[
-                        Ui.DropdownMenuItem[
-                            Lucide.Folder.Class("text-muted-foreground"),
-                            Span["View Project"]
-                        ],
-                        Ui.DropdownMenuItem[
-                            Lucide.Forward.Class("text-muted-foreground"),
-                            Span["Share Project"]
-                        ],
+                        Ui.DropdownMenuItem[Lucide.Folder.Class("text-muted-foreground"), Span["View Project"]],
+                        Ui.DropdownMenuItem[Lucide.Forward.Class("text-muted-foreground"), Span["Share Project"]],
                         Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuItem[
-                            Lucide.Trash2.Class("text-muted-foreground"),
-                            Span["Delete Project"]
-                        ]
+                        Ui.DropdownMenuItem[Lucide.Trash2.Class("text-muted-foreground"), Span["Delete Project"]]
                     ]
                 ]
             ]),
             Ui.SidebarMenuItem[
-                Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
-                    Lucide.Ellipsis.Class("text-sidebar-foreground/70"),
-                    Span["More"]
-                ]
+                Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[Lucide.Ellipsis.Class("text-sidebar-foreground/70"), Span["More"]]
             ]
         ]
     ];
 
-private Component NavUser() =>
+private static Component NavUser() =>
     Ui.SidebarMenu[
         Ui.SidebarMenuItem[
             Ui.DropdownMenu[
                 Ui.DropdownMenuTrigger[
-                    Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground")[
-                        Ui.Avatar.Class("h-8 w-8 rounded-lg")[
-                            Ui.AvatarImage.Src(CurrentUser.Avatar).Alt(CurrentUser.Name),
-                            Ui.AvatarFallback.Class("rounded-lg")["CN"]
-                        ],
-                        Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                            Span.Class("truncate font-medium")[CurrentUser.Name],
-                            Span.Class("truncate text-xs")[CurrentUser.Email]
-                        ],
-                        Lucide.ChevronsUpDown.Class("ml-auto size-4")
-                    ]
+                    Ui.SidebarMenuButton.Lg[User(), Lucide.ChevronsUpDown.Class("ml-auto size-4")]
                 ],
-                Ui.DropdownMenuContent.Class("w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
-                    Ui.DropdownMenuGroup[
-                        Ui.DropdownMenuLabel.Class("p-0 font-normal")[
-                            Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
-                                Ui.Avatar.Class("h-8 w-8 rounded-lg")[
-                                    Ui.AvatarImage.Src(CurrentUser.Avatar).Alt(CurrentUser.Name),
-                                    Ui.AvatarFallback.Class("rounded-lg")["CN"]
-                                ],
-                                Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                                    Span.Class("truncate font-medium")[CurrentUser.Name],
-                                    Span.Class("truncate text-xs")[CurrentUser.Email]
-                                ]
-                            ]
-                        ]
-                    ],
+                Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End)[
+                    Ui.DropdownMenuLabel.Class("p-0 font-normal")[Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[User()]],
                     Ui.DropdownMenuSeparator,
-                    Ui.DropdownMenuGroup[
-                        Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
-                    ],
+                    Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"],
                     Ui.DropdownMenuSeparator,
                     Ui.DropdownMenuGroup[
                         Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
@@ -197,23 +133,23 @@ private Component NavUser() =>
                         Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
                     ],
                     Ui.DropdownMenuSeparator,
-                    Ui.DropdownMenuGroup[
-                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
-                    ]
+                    Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
                 ]
             ]
         ]
     ];
 
-private sealed record User(string Name, string Email, string Avatar);
+private static Component User() =>
+    (Component)([
+        Ui.Avatar.Class("h-8 w-8 rounded-lg")[Ui.AvatarFallback.Class("rounded-lg")["CN"]],
+        TwoLines("shadcn", "m@example.com")
+    ]);
 
-private sealed record Team(string Name, LucideIcon Logo, string Plan);
-
-private sealed record NavMainItemItem(string Title, string Url);
-
-private sealed record NavMainItem(string Title, string Url, LucideIcon Icon, NavMainItemItem[] Items, bool IsActive = false);
-
-private sealed record Project(string Name, string Url, LucideIcon Icon);
+private static Component TwoLines(string first, string second) =>
+    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+        Span.Class("truncate font-medium")[first],
+        Span.Class("truncate text-xs")[second]
+    ];
 ```
 
 Sidebars are one of the most complex components to build. They are central

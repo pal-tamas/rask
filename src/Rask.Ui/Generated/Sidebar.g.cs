@@ -72,7 +72,7 @@ public sealed partial class UiSidebarHeader : UiPart
 
     private protected override string Slot => "sidebar-header";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "header")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "header")];
 
     private protected override string? Look => "ui-sidebar-header";
 }
@@ -85,7 +85,7 @@ public sealed partial class UiSidebarFooter : UiPart
 
     private protected override string Slot => "sidebar-footer";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "footer")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "footer")];
 
     private protected override string? Look => "ui-sidebar-footer";
 }
@@ -100,7 +100,7 @@ public sealed partial class UiSidebarSeparator : UiPart
 
     private protected override string? PartRole => "separator";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "separator")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "separator")];
 
     private protected override string? Look => "ui-separator ui-sidebar-separator";
 }
@@ -113,7 +113,7 @@ public sealed partial class UiSidebarContent : UiPart
 
     private protected override string Slot => "sidebar-content";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "content")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "content")];
 
     private protected override string? Look => "ui-sidebar-content";
 }
@@ -126,7 +126,7 @@ public sealed partial class UiSidebarGroup : UiPart
 
     private protected override string Slot => "sidebar-group";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "group")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group")];
 
     private protected override string? Look => "ui-sidebar-group";
 }
@@ -139,7 +139,7 @@ public sealed partial class UiSidebarGroupContent : UiPart
 
     private protected override string Slot => "sidebar-group-content";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "group-content")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group-content")];
 
     private protected override string? Look => "ui-sidebar-group-content";
 }
@@ -152,7 +152,7 @@ public sealed partial class UiSidebarMenu : UiPart
 
     private protected override string Slot => "sidebar-menu";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "menu")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu")];
 
     private protected override string? Look => "ui-sidebar-menu";
 }
@@ -165,7 +165,7 @@ public sealed partial class UiSidebarMenuItem : UiPart
 
     private protected override string Slot => "sidebar-menu-item";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "menu-item")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-item")];
 
     private protected override string? Look => "ui-sidebar-menu-item group/menu-item";
 }
@@ -178,7 +178,7 @@ public sealed partial class UiSidebarMenuBadge : UiPart
 
     private protected override string Slot => "sidebar-menu-badge";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "menu-badge")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-badge")];
 
     private protected override string? Look => "ui-sidebar-menu-badge";
 }
@@ -191,7 +191,7 @@ public sealed partial class UiSidebarMenuSub : UiPart
 
     private protected override string Slot => "sidebar-menu-sub";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "menu-sub")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-sub")];
 
     private protected override string? Look => "ui-sidebar-menu-sub";
 }
@@ -204,7 +204,7 @@ public sealed partial class UiSidebarMenuSubItem : UiPart
 
     private protected override string Slot => "sidebar-menu-sub-item";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "menu-sub-item")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-sub-item")];
 
     private protected override string? Look => "ui-sidebar-menu-sub-item group/menu-sub-item";
 }

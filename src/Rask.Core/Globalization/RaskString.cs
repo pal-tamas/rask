@@ -1383,6 +1383,9 @@ public enum RaskString
     /// <summary>The step forward's accessible name in a row of pages. English: <c>Go to next page</c></summary>
     PaginationNextLabel = 406,
 
+    /// <summary>What the dots of a row of pages stand for. English: <c>More pages</c></summary>
+    PaginationMore = 407,
+
     /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
     SidebarName = 410,
 }

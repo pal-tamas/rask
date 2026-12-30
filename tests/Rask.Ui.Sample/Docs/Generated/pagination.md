@@ -138,33 +138,41 @@ shadcn's `PaginationItem`: a `<li>`.
 
 ### PaginationLink
 
-shadcn's `PaginationLink`: a page of the list.
+
 
 | Step | Takes | |
 |---|---|---|
-| `.Href` | `RouteUrl` | The page's address. |
 | `.IsActive` | `bool` | Whether it is the page shown. |
-| `.OnClick` | `Callback` | Runs when it is pressed, for a page that turns its rows where it stands. |
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationPrevious
 
-shadcn's `PaginationPrevious`.
+shadcn's `PaginationPrevious`: a page of the list, by its address, or by what a press runs where the page turns its rows where it stands. With neither there is no page that way.
 
 | Step | Takes | |
 |---|---|---|
-| `.Href` | `RouteUrl` | The page before; none disables it. |
-| `.Text` | `string` | Its words. |
-| `.OnClick` | `Callback` | Runs when it is pressed, for a page that turns its rows where it stands. |
+| `.Text` | `string` | Its words. `Previous` when unset. |
+| `.IsActive` | `bool` | Whether it is the page shown. |
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationNext
 
-shadcn's `PaginationNext`.
+shadcn's `PaginationNext`: a page of the list, by its address, or by what a press runs where the page turns its rows where it stands. With neither there is no page that way.
 
 | Step | Takes | |
 |---|---|---|
-| `.Href` | `RouteUrl` | The page after; none disables it. |
-| `.Text` | `string` | Its words. |
-| `.OnClick` | `Callback` | Runs when it is pressed, for a page that turns its rows where it stands. |
+| `.Text` | `string` | Its words. `Next` when unset. |
+| `.IsActive` | `bool` | Whether it is the page shown. |
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationEllipsis
 

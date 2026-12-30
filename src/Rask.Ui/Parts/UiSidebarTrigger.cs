@@ -16,7 +16,7 @@ public sealed partial class UiSidebarTrigger : UiBlock
             return TriggerButton.Asked(own, "sidebar-trigger", []);
         }
 
-        var button = Ui.Button.Ghost.IconSm.Id(Id).Class(Class).Style(Style).Drawn("sidebar-trigger", UiLook.SidebarTrigger).Data(Pairs.With(Data, ("sidebar", "trigger")))
+        var button = Ui.Button.Ghost.IconSm.Id(Id).Class(Class).Style(Style).Class(UiLook.SidebarTrigger).Data(Pairs.With(Data, ("slot", "sidebar-trigger"), ("sidebar", "trigger")))
             .Aria(Pairs.With(Aria, ("label", RaskStrings.Get(RaskString.SidebarToggle, "Toggle Sidebar"))));
         return (OnClick.HasValue ? button.OnClick(() => OnClick.Invoke().AsTask()) : button)[Lucide.PanelLeft];
     }

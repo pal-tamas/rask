@@ -204,7 +204,7 @@ A class at the call site wins over the part's own, whatever it says: `Ui.Button.
 
 ### Button
 
-shadcn's `Button`: a `<button>`.
+
 
 The `Button` component is a wrapper around the `button` element that adds a variety of styles and functionality.
 

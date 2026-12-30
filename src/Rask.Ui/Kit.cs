@@ -8,6 +8,30 @@ internal static class Kit
     internal static T Part<T>(T element, string? slot, string? look, params ReadOnlySpan<(string Name, string? Value)> marks)
         where T : Element => Said(element, slot, look, marks);
 
+    /// <summary>The element of a part that opens or closes something: the one written inside, or a plain button around its words.</summary>
+    internal static Element Written(IEnumerable<Component?>? children)
+    {
+        Component?[] all = [.. children ?? []];
+        return all switch
+        {
+            [Element own and not UiDrawing] => own,
+            [UiInputGroupButton own] => own.Plain(),
+            _ => (Element)Markup.Button.Type(Rask.Core.ButtonType.Button)[all],
+        };
+    }
+
+    /// <summary><paramref name="element" />, which can't be pressed where <paramref name="off" /> says so.</summary>
+    internal static Element Off(Element element, bool off)
+    {
+        if (off && element is UiButtonBase button)
+        {
+            button.Disabled = true;
+            BuilderRuntime.MarkChanged(button);
+        }
+
+        return off && element is HTMLButtonElement plain ? plain.Disabled(true) : element;
+    }
+
     /// <summary>The attributes a piece asks of the button that is pressed. Asked again with another answer, the last one holds.</summary>
     internal static T Asking<T>(T element, params ReadOnlySpan<(string Name, string? Value)> asks)
         where T : Element

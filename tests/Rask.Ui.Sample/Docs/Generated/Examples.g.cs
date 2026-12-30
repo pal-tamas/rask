@@ -822,33 +822,6 @@ public sealed partial class ButtonGroupInputExample : Component
         ];
 }
 
-public sealed partial class ButtonGroupInputGroupExample : Component
-{
-    private bool VoiceEnabled { get; set; }
-
-    protected override Component? Render() =>
-        Ui.ButtonGroup.Class("[--radius:9999rem]")[
-            Ui.ButtonGroup[
-                Ui.Button.Outline.Icon[Lucide.Plus]
-            ],
-            Ui.ButtonGroup[
-                Ui.InputGroup[
-                    Ui.InputGroupInput.Placeholder((VoiceEnabled ? "Record and send audio..." : "Send a message...")).Disabled(VoiceEnabled),
-                    Ui.InputGroupAddon.InlineEnd[
-                        Ui.Tooltip[
-                            Ui.TooltipTrigger[
-                                Ui.InputGroupButton.IconXs.OnClick(() => { VoiceEnabled = !VoiceEnabled; }).Class("data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700 dark:data-[active=true]:bg-orange-800 dark:data-[active=true]:text-orange-100").Data("active", VoiceEnabled ? "true" : "false").Aria("pressed", VoiceEnabled ? "true" : "false")[
-                                    Lucide.AudioLines
-                                ]
-                            ],
-                            Ui.TooltipContent["Voice Mode"]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-}
-
 public sealed partial class ButtonGroupNestedExample : Component
 {
     protected override Component? Render() =>
@@ -897,42 +870,6 @@ public sealed partial class ButtonGroupPopoverExample : Component
                 ]
             ]
         ];
-}
-
-public sealed partial class ButtonGroupSelectExample : Component
-{
-    private string Currency { get; set; } = "$";
-
-    protected override Component? Render()
-    {
-        var CURRENCIES = new[]
-        {
-            new { Label = "US Dollar", Value = "$" },
-            new { Label = "Euro", Value = "€" },
-            new { Label = "British Pound", Value = "£" },
-        };
-
-        return Ui.ButtonGroup[
-            Ui.ButtonGroup[
-                Ui.Select.Bind(() => Currency)[
-                    Ui.SelectTrigger.Class("font-mono")[Currency],
-                    Ui.SelectContent.AlignItemWithTrigger(false).Align(Ui.Align.Start)[
-                        Ui.SelectGroup[
-                            CURRENCIES.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[
-                                item.Value,
-                                " ",
-                                Span.Class("text-muted-foreground")[item.Label]
-                            ])
-                        ]
-                    ]
-                ],
-                Ui.Input.Placeholder("10.00").Pattern("[0-9]*")
-            ],
-            Ui.ButtonGroup[
-                Ui.Button.Icon.Outline.Aria("label", "Send")[Lucide.ArrowRight]
-            ]
-        ];
-    }
 }
 
 public sealed partial class ButtonGroupSeparatorExample : Component
@@ -1060,162 +997,6 @@ public sealed partial class ButtonWithIconExample : Component
         ];
 }
 
-public sealed partial class CalendarBasicExample : Component
-{
-    protected override Component? Render() =>
-        Ui.Calendar.Class("rounded-lg border");
-}
-
-public sealed partial class CalendarBookedDatesExample : Component
-{
-    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 6);
-
-    protected override Component? Render()
-    {
-        var bookedDates = Enumerable.Range(0, 15).Select(i => new DateOnly(Clock.Today.Year, 1, 12 + i)).ToArray();
-
-        return Ui.Card.Class("mx-auto w-fit p-0")[
-            Ui.CardContent.Class("p-0")[
-                Ui.Calendar.Bind(() => ChosenDate).Unavailable(bookedDates).Class("[&_td[data-disabled]>button]:line-through [&_td[data-disabled]]:opacity-100")
-            ]
-        ];
-    }
-}
-
-public sealed partial class CalendarCaptionExample : Component
-{
-    protected override Component? Render() =>
-        Ui.Calendar.Dropdown().Class("rounded-lg border");
-}
-
-public sealed partial class CalendarDemoExample : Component
-{
-    private DateOnly? ChosenDate { get; set; } = Clock.Today;
-
-    protected override Component? Render() =>
-        Ui.Calendar.Bind(() => ChosenDate).Class("rounded-lg border").Dropdown();
-}
-
-public sealed partial class CalendarPresetsExample : Component
-{
-    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 2, 12);
-
-    protected override Component? Render() =>
-        Ui.Card.Sm.Class("mx-auto w-fit max-w-[300px]")[
-            Ui.CardContent[
-                Ui.Calendar.Bind(() => ChosenDate).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
-            ],
-            Ui.CardFooter.Class("flex flex-wrap gap-2 border-t")[
-                new[]
-                {
-                    new { Label = "Today", Value = 0 },
-                    new { Label = "Tomorrow", Value = 1 },
-                    new { Label = "In 3 days", Value = 3 },
-                    new { Label = "In a week", Value = 7 },
-                    new { Label = "In 2 weeks", Value = 14 },
-                }.Select(preset => Ui.Button.Key(preset.Value).Outline.Sm.Class("flex-1").OnClick(() =>
-                {
-                    var newDate = Clock.Today.AddDays(preset.Value);
-                    ChosenDate = newDate;
-                })[
-                    preset.Label
-                ])
-            ]
-        ];
-}
-
-public sealed partial class CalendarRangeExample : Component
-{
-    private DateRange? DateRange { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 1, 12), new DateOnly(Clock.Today.Year, 1, 12).AddDays(30));
-
-    protected override Component? Render() =>
-        Ui.Calendar.Bind(() => DateRange).NumberOfMonths(2).Class("rounded-lg border");
-}
-
-public sealed partial class CalendarTimeExample : Component
-{
-    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
-
-    protected override Component? Render() =>
-        Ui.Card.Sm.Class("mx-auto w-fit")[
-            Ui.CardContent[Ui.Calendar.Bind(() => ChosenDate).Class("p-0")],
-            Ui.CardFooter.Class("border-t bg-card")[
-                Ui.FieldGroup[
-                    Ui.Field[
-                        Ui.FieldLabel.For("time-from")["Start Time"],
-                        Ui.InputGroup[
-                            Ui.InputGroupInput.Value("10:30:00").Id("time-from").Type(InputType.Time).Class("appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"),
-                            Ui.InputGroupAddon[Lucide.Clock2.Class("text-muted-foreground")]
-                        ]
-                    ],
-                    Ui.Field[
-                        Ui.FieldLabel.For("time-to")["End Time"],
-                        Ui.InputGroup[
-                            Ui.InputGroupInput.Value("12:30:00").Id("time-to").Type(InputType.Time).Class("appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"),
-                            Ui.InputGroupAddon[Lucide.Clock2.Class("text-muted-foreground")]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-}
-
-public sealed partial class CalendarWeekNumbersExample : Component
-{
-    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 12);
-
-    protected override Component? Render() =>
-        Ui.Card.Class("mx-auto w-fit p-0")[
-            Ui.CardContent.Class("p-0")[Ui.Calendar.Bind(() => ChosenDate).ShowWeekNumber()]
-        ];
-}
-
-public sealed partial class CardDemoExample : Component
-{
-    private readonly Answers _answers = new();
-
-    protected override Component? Render() =>
-        Ui.Card.Class("w-full max-w-sm")[
-            Ui.CardHeader[
-                Ui.CardTitle["Login to your account"],
-                Ui.CardDescription["Enter your email below to login to your account"],
-                Ui.CardAction[
-                    Ui.Button.Link["Sign Up"]
-                ]
-            ],
-            Ui.CardContent[
-                Form.Model(_answers).OnSubmit(_ => { })[
-                    Div.Class("flex flex-col gap-6")[
-                        Div.Class("grid gap-2")[
-                            Ui.Label.For("email")["Email"],
-                            Ui.Input.Bind(() => _answers.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
-                        ],
-                        Div.Class("grid gap-2")[
-                            Div.Class("flex items-center")[
-                                Ui.Label.For("password")["Password"],
-                                A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")[
-                                    "Forgot your password?"
-                                ]
-                            ],
-                            Ui.Input.Bind(() => _answers.Password).Id("password").Type(InputType.Password)
-                        ]
-                    ]
-                ]
-            ],
-            Ui.CardFooter.Class("flex-col gap-2")[
-                Ui.Button.Submit.Class("w-full")["Login"],
-                Ui.Button.Outline.Class("w-full")["Login with Google"]
-            ]
-        ];
-
-    private sealed class Answers
-    {
-        public string Email { get; set; } = "";
-
-        public string Password { get; set; } = "";
-    }
-}
-
 public sealed partial class CardEdgeToEdgeExample : Component
 {
     protected override Component? Render() =>
@@ -1295,69 +1076,6 @@ public sealed partial class CardSmallExample : Component
                 Ui.Button.Outline.Sm.Class("w-full")["See what's new"]
             ]
         ];
-}
-
-public sealed partial class CardSpacingExample : Component
-{
-    private readonly Answers _answers = new();
-    private string Spacing { get; set; } = "4";
-
-    protected override Component? Render()
-    {
-        var spacingOptions = new[]
-        {
-            new { ClassName = "[--card-spacing:--spacing(4)]", Label = "16px", Value = "4" },
-            new { ClassName = "[--card-spacing:--spacing(5)]", Label = "20px", Value = "5" },
-            new { ClassName = "[--card-spacing:--spacing(6)]", Label = "24px", Value = "6" },
-            new { ClassName = "[--card-spacing:--spacing(8)]", Label = "32px", Value = "8" },
-        };
-        var selectedSpacing = spacingOptions.First(option => option.Value == Spacing);
-
-        return Div.Class("mx-auto grid w-full max-w-sm gap-4")[
-            Ui.ToggleGroup.Bind(() => Spacing).Outline.Sm.Class("justify-center")[
-                spacingOptions.Select(option => Ui.ToggleGroupItem.Key(option.Value).Value(option.Value)[option.Label])
-            ],
-            Ui.Card.Class(selectedSpacing.ClassName)[
-                Ui.CardHeader[
-                    Ui.CardTitle["Login to your account"],
-                    Ui.CardDescription["Enter your email below to login to your account"],
-                    Ui.CardAction[
-                        Ui.Button.Link["Sign Up"]
-                    ]
-                ],
-                Ui.CardContent[
-                    Form.Model(_answers).OnSubmit(_ => { })[
-                        Div.Class("flex flex-col gap-6")[
-                            Div.Class("grid gap-2")[
-                                Ui.Label.For("email-spacing")["Email"],
-                                Ui.Input.Bind(() => _answers.Email).Id("email-spacing").Type(InputType.Email).Placeholder("m@example.com")
-                            ],
-                            Div.Class("grid gap-2")[
-                                Div.Class("flex items-center")[
-                                    Ui.Label.For("password-spacing")["Password"],
-                                    A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")[
-                                        "Forgot your password?"
-                                    ]
-                                ],
-                                Ui.Input.Bind(() => _answers.Password).Id("password-spacing").Type(InputType.Password)
-                            ]
-                        ]
-                    ]
-                ],
-                Ui.CardFooter.Class("flex-col gap-2")[
-                    Ui.Button.Submit.Class("w-full")["Login"],
-                    Ui.Button.Outline.Class("w-full")["Login with Google"]
-                ]
-            ]
-        ];
-    }
-
-    private sealed class Answers
-    {
-        public string Email { get; set; } = "";
-
-        public string Password { get; set; } = "";
-    }
 }
 
 public sealed partial class CheckboxBasicExample : Component
@@ -1465,74 +1183,6 @@ public sealed partial class CheckboxInvalidExample : Component
         ];
 }
 
-public sealed partial class CheckboxTableExample : Component
-{
-    private static TableDataRow[] TableData =>
-    [
-        new("1", "Sarah Chen", "sarah.chen@example.com", "Admin"),
-        new("2", "Marcus Rodriguez", "marcus.rodriguez@example.com", "User"),
-        new("3", "Priya Patel", "priya.patel@example.com", "User"),
-        new("4", "David Kim", "david.kim@example.com", "Editor"),
-    ];
-    private HashSet<string> SelectedRows { get; set; } = ["1"];
-
-    protected override Component? Render()
-    {
-        var selectAll = SelectedRows.Count == TableData.Length;
-
-        return Ui.Table[
-            Ui.TableHeader[
-                Ui.TableRow[
-                    Ui.TableHead.Class("w-8")[
-                        Ui.Checkbox.Id("select-all-checkbox").Name("select-all-checkbox").Checked(selectAll).OnCheckedChange(HandleSelectAll)
-                    ],
-                    Ui.TableHead["Name"],
-                    Ui.TableHead["Email"],
-                    Ui.TableHead["Role"]
-                ]
-            ],
-            Ui.TableBody[
-                TableData.Select(row => Ui.TableRow.Key(row.Id).Data("state", (SelectedRows.Contains(row.Id) ? "selected" : null))[
-                    Ui.TableCell[
-                        Ui.Checkbox.Id($"row-{row.Id}-checkbox").Name($"row-{row.Id}-checkbox").Checked(SelectedRows.Contains(row.Id)).OnCheckedChange(on => HandleSelectRow(row.Id, on))
-                    ],
-                    Ui.TableCell.Class("font-medium")[row.Name],
-                    Ui.TableCell[row.Email],
-                    Ui.TableCell[row.Role]
-                ])
-            ]
-        ];
-    }
-
-    private void HandleSelectAll(bool on)
-    {
-        if (on)
-        {
-            SelectedRows = [.. TableData.Select(row => row.Id)];
-        }
-        else
-        {
-            SelectedRows = [];
-        }
-    }
-
-    private void HandleSelectRow(string id, bool on)
-    {
-        HashSet<string> newSelected = [.. SelectedRows];
-        if (on)
-        {
-            newSelected.Add(id);
-        }
-        else
-        {
-            newSelected.Remove(id);
-        }
-        SelectedRows = newSelected;
-    }
-
-    private sealed record TableDataRow(string Id, string Name, string Email, string Role);
-}
-
 public sealed partial class CollapsibleBasicExample : Component
 {
     protected override Component? Render() =>
@@ -1584,65 +1234,6 @@ public sealed partial class CollapsibleDemoExample : Component
                 ]
             ]
         ];
-}
-
-public sealed partial class CollapsibleFileTreeExample : Component
-{
-    private static FileTreeItem[] FileTree =>
-    [
-        new("components", [
-            new("ui", [new("button.tsx"), new("card.tsx"), new("dialog.tsx"), new("input.tsx"), new("select.tsx"), new("table.tsx")]),
-            new("login-form.tsx"),
-            new("register-form.tsx"),
-        ]),
-        new("lib", [new("utils.ts"), new("cn.ts"), new("api.ts")]),
-        new("hooks", [new("use-media-query.ts"), new("use-debounce.ts"), new("use-local-storage.ts")]),
-        new("types", [new("index.d.ts"), new("api.d.ts")]),
-        new("public", [new("favicon.ico"), new("logo.svg"), new("images")]),
-        new("app.tsx"),
-        new("layout.tsx"),
-        new("globals.css"),
-        new("package.json"),
-        new("tsconfig.json"),
-        new("README.md"),
-        new(".gitignore"),
-    ];
-
-    protected override Component? Render() =>
-        Ui.Card.Sm.Class("mx-auto w-full max-w-[16rem] gap-2")[
-            Ui.CardHeader[
-                Ui.Tabs.Value("explorer")[
-                    Ui.TabsList.Class("w-full")[
-                        Ui.TabsTrigger.Value("explorer")["Explorer"],
-                        Ui.TabsTrigger.Value("settings")["Outline"]
-                    ]
-                ]
-            ],
-            Ui.CardContent[
-                Div.Class("flex flex-col gap-1")[FileTree.Select(RenderItem)]
-            ]
-        ];
-
-    private static Component RenderItem(FileTreeItem fileItem) =>
-        fileItem.Items is not null
-            ? Ui.Collapsible.Key(fileItem.Name)[
-                Ui.CollapsibleTrigger[
-                    Ui.Button.Ghost.Sm.Class("group w-full justify-start transition-none hover:bg-accent hover:text-accent-foreground")[
-                        Lucide.ChevronRight.Class("transition-transform group-aria-expanded:rotate-90"),
-                        Lucide.Folder,
-                        fileItem.Name
-                    ]
-                ],
-                Ui.CollapsibleContent.Class("mt-1 ml-5")[
-                    Div.Class("flex flex-col gap-1")[fileItem.Items.Select(RenderItem)]
-                ]
-            ]
-            : Ui.Button.Key(fileItem.Name).Link.Sm.Class("w-full justify-start gap-2 text-foreground")[
-                Lucide.File,
-                Span[fileItem.Name]
-            ];
-
-    private sealed record FileTreeItem(string Name, FileTreeItem[]? Items = null);
 }
 
 public sealed partial class CollapsibleSettingsExample : Component
@@ -1737,58 +1328,6 @@ public sealed partial class ComboboxClearExample : Component
     }
 }
 
-public sealed partial class ComboboxCustomExample : Component
-{
-    protected override Component? Render()
-    {
-        var countries = new[]
-        {
-            new { Code = "", Value = "", Continent = "", Label = "Select country" },
-            new { Code = "ar", Value = "argentina", Continent = "South America", Label = "Argentina" },
-            new { Code = "au", Value = "australia", Continent = "Oceania", Label = "Australia" },
-            new { Code = "br", Value = "brazil", Continent = "South America", Label = "Brazil" },
-            new { Code = "ca", Value = "canada", Continent = "North America", Label = "Canada" },
-            new { Code = "cn", Value = "china", Continent = "Asia", Label = "China" },
-            new { Code = "co", Value = "colombia", Continent = "South America", Label = "Colombia" },
-            new { Code = "eg", Value = "egypt", Continent = "Africa", Label = "Egypt" },
-            new { Code = "fr", Value = "france", Continent = "Europe", Label = "France" },
-            new { Code = "de", Value = "germany", Continent = "Europe", Label = "Germany" },
-            new { Code = "it", Value = "italy", Continent = "Europe", Label = "Italy" },
-            new { Code = "jp", Value = "japan", Continent = "Asia", Label = "Japan" },
-            new { Code = "ke", Value = "kenya", Continent = "Africa", Label = "Kenya" },
-            new { Code = "mx", Value = "mexico", Continent = "North America", Label = "Mexico" },
-            new { Code = "nz", Value = "new-zealand", Continent = "Oceania", Label = "New Zealand" },
-            new { Code = "ng", Value = "nigeria", Continent = "Africa", Label = "Nigeria" },
-            new { Code = "za", Value = "south-africa", Continent = "Africa", Label = "South Africa" },
-            new { Code = "kr", Value = "south-korea", Continent = "Asia", Label = "South Korea" },
-            new { Code = "gb", Value = "united-kingdom", Continent = "Europe", Label = "United Kingdom" },
-            new { Code = "us", Value = "united-states", Continent = "North America", Label = "United States" },
-        };
-
-        return Ui.Combobox[
-            Ui.ComboboxInput.Placeholder("Search countries..."),
-            Ui.ComboboxContent[
-                Ui.ComboboxEmpty["No countries found."],
-                Ui.ComboboxList[
-                    countries.Where(country => country.Code != "").Select(country => Ui.ComboboxItem.Key(country.Code).Value(country.Value).Text(country.Label)[
-                        Ui.Item.Xs.Class("p-0")[
-                            Ui.ItemContent[
-                                Ui.ItemTitle.Class("whitespace-nowrap")[country.Label],
-                                Ui.ItemDescription[
-                                    country.Continent,
-                                    " (",
-                                    country.Code,
-                                    ")"
-                                ]
-                            ]
-                        ]
-                    ])
-                ]
-            ]
-        ];
-    }
-}
-
 public sealed partial class ComboboxDemoExample : Component
 {
     protected override Component? Render()
@@ -1819,33 +1358,6 @@ public sealed partial class ComboboxDisabledExample : Component
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
                     frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
-                ]
-            ]
-        ];
-    }
-}
-
-public sealed partial class ComboboxGroupsExample : Component
-{
-    protected override Component? Render()
-    {
-        var timezones = new[]
-        {
-            new { Value = "Americas", Items = new[] { "(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo" } },
-            new { Value = "Europe", Items = new[] { "(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam" } },
-            new { Value = "Asia/Pacific", Items = new[] { "(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul" } },
-        };
-
-        return Ui.Combobox[
-            Ui.ComboboxInput.Placeholder("Select a timezone"),
-            Ui.ComboboxContent[
-                Ui.ComboboxEmpty["No timezones found."],
-                Ui.ComboboxList[
-                    timezones.Select((group, i) => Ui.ComboboxGroup.Key(group.Value)[
-                        Ui.ComboboxLabel[group.Value],
-                        group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item]),
-                        i < timezones.Length - 1 ? Ui.ComboboxSeparator : null
-                    ])
                 ]
             ]
         ];
@@ -1898,27 +1410,6 @@ public sealed partial class ComboboxInvalidExample : Component
     }
 }
 
-public sealed partial class ComboboxMultipleExample : Component
-{
-    protected override Component? Render()
-    {
-        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
-
-        return Ui.Combobox.Value(new[] { frameworks[0] })[
-            Ui.ComboboxChips.Class("w-full max-w-xs")[
-                Ui.ComboboxValue,
-                Ui.ComboboxChipsInput
-            ],
-            Ui.ComboboxContent[
-                Ui.ComboboxEmpty["No items found."],
-                Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
-                ]
-            ]
-        ];
-    }
-}
-
 public sealed partial class ComboboxPopupExample : Component
 {
     protected override Component? Render()
@@ -1960,29 +1451,6 @@ public sealed partial class ComboboxPopupExample : Component
     }
 }
 
-public sealed partial class CommandBasicExample : Component
-{
-    private bool Open { get; set; }
-
-    protected override Component? Render() =>
-        Div.Class("flex flex-col gap-4")[
-            Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
-                Ui.Command[
-                    Ui.CommandInput.Placeholder("Type a command or search..."),
-                    Ui.CommandList[
-                        Ui.CommandEmpty["No results found."],
-                        Ui.CommandGroup.Heading("Suggestions")[
-                            Ui.CommandItem["Calendar"],
-                            Ui.CommandItem["Search Emoji"],
-                            Ui.CommandItem["Calculator"]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-}
-
 public sealed partial class CommandDemoExample : Component
 {
     protected override Component? Render() =>
@@ -2020,230 +1488,6 @@ public sealed partial class CommandDemoExample : Component
                         Lucide.Settings,
                         Span["Settings"],
                         Ui.CommandShortcut["⌘S"]
-                    ]
-                ]
-            ]
-        ];
-}
-
-public sealed partial class CommandGroupsExample : Component
-{
-    private bool Open { get; set; }
-
-    protected override Component? Render() =>
-        Div.Class("flex flex-col gap-4")[
-            Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
-                Ui.Command[
-                    Ui.CommandInput.Placeholder("Type a command or search..."),
-                    Ui.CommandList[
-                        Ui.CommandEmpty["No results found."],
-                        Ui.CommandGroup.Heading("Suggestions")[
-                            Ui.CommandItem[
-                                Lucide.Calendar,
-                                Span["Calendar"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Smile,
-                                Span["Search Emoji"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Calculator,
-                                Span["Calculator"]
-                            ]
-                        ],
-                        Ui.CommandSeparator,
-                        Ui.CommandGroup.Heading("Settings")[
-                            Ui.CommandItem[
-                                Lucide.User,
-                                Span["Profile"],
-                                Ui.CommandShortcut["⌘P"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.CreditCard,
-                                Span["Billing"],
-                                Ui.CommandShortcut["⌘B"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Settings,
-                                Span["Settings"],
-                                Ui.CommandShortcut["⌘S"]
-                            ]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-}
-
-public sealed partial class CommandScrollableExample : Component
-{
-    private bool Open { get; set; }
-
-    protected override Component? Render() =>
-        Div.Class("flex flex-col gap-4")[
-            Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
-                Ui.Command[
-                    Ui.CommandInput.Placeholder("Type a command or search..."),
-                    Ui.CommandList[
-                        Ui.CommandEmpty["No results found."],
-                        Ui.CommandGroup.Heading("Navigation")[
-                            Ui.CommandItem[
-                                Lucide.Home,
-                                Span["Home"],
-                                Ui.CommandShortcut["⌘H"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Inbox,
-                                Span["Inbox"],
-                                Ui.CommandShortcut["⌘I"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.FileText,
-                                Span["Documents"],
-                                Ui.CommandShortcut["⌘D"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Folder,
-                                Span["Folders"],
-                                Ui.CommandShortcut["⌘F"]
-                            ]
-                        ],
-                        Ui.CommandSeparator,
-                        Ui.CommandGroup.Heading("Actions")[
-                            Ui.CommandItem[
-                                Lucide.Plus,
-                                Span["New File"],
-                                Ui.CommandShortcut["⌘N"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.FolderPlus,
-                                Span["New Folder"],
-                                Ui.CommandShortcut["⇧⌘N"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Copy,
-                                Span["Copy"],
-                                Ui.CommandShortcut["⌘C"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Scissors,
-                                Span["Cut"],
-                                Ui.CommandShortcut["⌘X"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.ClipboardPaste,
-                                Span["Paste"],
-                                Ui.CommandShortcut["⌘V"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Trash,
-                                Span["Delete"],
-                                Ui.CommandShortcut["⌫"]
-                            ]
-                        ],
-                        Ui.CommandSeparator,
-                        Ui.CommandGroup.Heading("View")[
-                            Ui.CommandItem[
-                                Lucide.LayoutGrid,
-                                Span["Grid View"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.List,
-                                Span["List View"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.ZoomIn,
-                                Span["Zoom In"],
-                                Ui.CommandShortcut["⌘+"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.ZoomOut,
-                                Span["Zoom Out"],
-                                Ui.CommandShortcut["⌘-"]
-                            ]
-                        ],
-                        Ui.CommandSeparator,
-                        Ui.CommandGroup.Heading("Account")[
-                            Ui.CommandItem[
-                                Lucide.User,
-                                Span["Profile"],
-                                Ui.CommandShortcut["⌘P"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.CreditCard,
-                                Span["Billing"],
-                                Ui.CommandShortcut["⌘B"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Settings,
-                                Span["Settings"],
-                                Ui.CommandShortcut["⌘S"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Bell,
-                                Span["Notifications"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.HelpCircle,
-                                Span["Help & Support"]
-                            ]
-                        ],
-                        Ui.CommandSeparator,
-                        Ui.CommandGroup.Heading("Tools")[
-                            Ui.CommandItem[
-                                Lucide.Calculator,
-                                Span["Calculator"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Calendar,
-                                Span["Calendar"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Image,
-                                Span["Image Editor"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Code,
-                                Span["Code Editor"]
-                            ]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-}
-
-public sealed partial class CommandShortcutsExample : Component
-{
-    private bool Open { get; set; }
-
-    protected override Component? Render() =>
-        Div.Class("flex flex-col gap-4")[
-            Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
-                Ui.Command[
-                    Ui.CommandInput.Placeholder("Type a command or search..."),
-                    Ui.CommandList[
-                        Ui.CommandEmpty["No results found."],
-                        Ui.CommandGroup.Heading("Settings")[
-                            Ui.CommandItem[
-                                Lucide.User,
-                                Span["Profile"],
-                                Ui.CommandShortcut["⌘P"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.CreditCard,
-                                Span["Billing"],
-                                Ui.CommandShortcut["⌘B"]
-                            ],
-                            Ui.CommandItem[
-                                Lucide.Settings,
-                                Span["Settings"],
-                                Ui.CommandShortcut["⌘S"]
-                            ]
-                        ]
                     ]
                 ]
             ]
@@ -2623,108 +1867,6 @@ public sealed partial class ContextMenuSubmenuExample : Component
         ];
 }
 
-public sealed partial class DatePickerBasicExample : Component
-{
-    private DateOnly? ChosenDate { get; set; }
-
-    protected override Component? Render() =>
-        Ui.Field.Class("mx-auto w-44")[
-            Ui.FieldLabel.For("date-picker-simple")["Date"],
-            Ui.Popover[
-                Ui.PopoverTrigger[
-                    Ui.Button.Outline.Id("date-picker-simple").Class("justify-start font-normal")[
-                        ChosenDate is not null ? $"{ChosenDate:MMMM d, yyyy}" : (Component)Span["Pick a date"]
-                    ]
-                ],
-                Ui.PopoverContent.Class("w-auto p-0").Align(Ui.Align.Start)[Ui.Calendar.Bind(() => ChosenDate)]
-            ]
-        ];
-}
-
-public sealed partial class DatePickerDemoExample : Component
-{
-    private DateOnly? ChosenDate { get; set; }
-
-    protected override Component? Render() =>
-        Ui.Popover[
-            Ui.PopoverTrigger[
-                Ui.Button.Outline.Class("w-[212px] justify-between text-left font-normal data-[empty=true]:text-muted-foreground").Data("empty", (ChosenDate is null) ? "true" : "false")[
-                    ChosenDate is not null ? $"{ChosenDate:MMMM d, yyyy}" : (Component)Span["Pick a date"],
-                    Lucide.ChevronDown
-                ]
-            ],
-            Ui.PopoverContent.Class("w-auto p-0").Align(Ui.Align.Start)[Ui.Calendar.Bind(() => ChosenDate)]
-        ];
-}
-
-public sealed partial class DatePickerDobExample : Component
-{
-    private bool Open { get; set; }
-    private DateOnly? ChosenDate { get; set; }
-
-    protected override Component? Render() =>
-        Ui.Field.Class("mx-auto w-44")[
-            Ui.FieldLabel.For("date")["Date of birth"],
-            Ui.Popover.Open(Open).OnOpenChange(open => { Open = open; })[
-                Ui.PopoverTrigger[
-                    Ui.Button.Outline.Id("date").Class("justify-start font-normal")[
-                        (ChosenDate is not null ? $"{ChosenDate:d}" : "Select date")
-                    ]
-                ],
-                Ui.PopoverContent.Class("w-auto overflow-hidden p-0").Align(Ui.Align.Start)[
-                    Ui.Calendar.Bind(() => ChosenDate).AfterBind(_ => { Open = false; }).Dropdown()
-                ]
-            ]
-        ];
-}
-
-public sealed partial class DatePickerRangeExample : Component
-{
-    private DateRange? ChosenDate { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 1, 20), new DateOnly(Clock.Today.Year, 1, 20).AddDays(20));
-
-    protected override Component? Render() =>
-        Ui.Field.Class("mx-auto w-60")[
-            Ui.FieldLabel.For("date-picker-range")["Date Picker Range"],
-            Ui.Popover[
-                Ui.PopoverTrigger[
-                    Ui.Button.Outline.Id("date-picker-range").Class("justify-start px-2.5 font-normal")[
-                        Lucide.Calendar,
-                        ChosenDate is not null ? $"{ChosenDate.From:MMM dd, yyyy} - {ChosenDate.To:MMM dd, yyyy}" : (Component)Span["Pick a date"]
-                    ]
-                ],
-                Ui.PopoverContent.Class("w-auto p-0").Align(Ui.Align.Start)[Ui.Calendar.Bind(() => ChosenDate).NumberOfMonths(2)]
-            ]
-        ];
-}
-
-public sealed partial class DatePickerTimeExample : Component
-{
-    private bool Open { get; set; }
-    private DateOnly? ChosenDate { get; set; }
-
-    protected override Component? Render() =>
-        Ui.FieldGroup.Class("mx-auto max-w-xs flex-row")[
-            Ui.Field[
-                Ui.FieldLabel.For("date-picker-optional")["Date"],
-                Ui.Popover.Open(Open).OnOpenChange(open => { Open = open; })[
-                    Ui.PopoverTrigger[
-                        Ui.Button.Outline.Id("date-picker-optional").Class("w-32 justify-between font-normal")[
-                            (ChosenDate is not null ? $"{ChosenDate:MMMM d, yyyy}" : "Select date"),
-                            Lucide.ChevronDown
-                        ]
-                    ],
-                    Ui.PopoverContent.Class("w-auto overflow-hidden p-0").Align(Ui.Align.Start)[
-                        Ui.Calendar.Bind(() => ChosenDate).AfterBind(_ => { Open = false; }).Dropdown()
-                    ]
-                ]
-            ],
-            Ui.Field.Class("w-32")[
-                Ui.FieldLabel.For("time-picker-optional")["Time"],
-                Ui.Input.Value("10:30:00").Type(InputType.Time).Id("time-picker-optional").Class("appearance-none bg-background [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none")
-            ]
-        ];
-}
-
 public sealed partial class DialogCloseButtonExample : Component
 {
     protected override Component? Render() =>
@@ -2746,45 +1888,6 @@ public sealed partial class DialogCloseButtonExample : Component
                 ]
             ]
         ];
-}
-
-public sealed partial class DialogDemoExample : Component
-{
-    private readonly Answers _answers = new();
-
-    protected override Component? Render() =>
-        Ui.Dialog[
-            Form.Model(_answers).OnSubmit(_ => { })[
-                Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
-                Ui.DialogContent.Class("sm:max-w-sm")[
-                    Ui.DialogHeader[
-                        Ui.DialogTitle["Edit profile"],
-                        Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]
-                    ],
-                    Ui.FieldGroup[
-                        Ui.Field[
-                            Ui.Label.For("name-1")["Name"],
-                            Ui.Input.Bind(() => _answers.Name).Id("name-1")
-                        ],
-                        Ui.Field[
-                            Ui.Label.For("username-1")["Username"],
-                            Ui.Input.Bind(() => _answers.Username).Id("username-1")
-                        ]
-                    ],
-                    Ui.DialogFooter[
-                        Ui.DialogClose[Ui.Button.Outline["Cancel"]],
-                        Ui.Button.Submit["Save changes"]
-                    ]
-                ]
-            ]
-        ];
-
-    private sealed class Answers
-    {
-        public string Name { get; set; } = "Pedro Duarte";
-
-        public string Username { get; set; } = "@peduarte";
-    }
 }
 
 public sealed partial class DialogNoCloseButtonExample : Component
@@ -3436,125 +2539,6 @@ public sealed partial class FieldChoiceCardExample : Component
         ];
 }
 
-public sealed partial class FieldDemoExample : Component
-{
-    private readonly Answers _answers = new();
-
-    protected override Component? Render()
-    {
-        var months = new[]
-        {
-            new { Label = "01", Value = "01" },
-            new { Label = "02", Value = "02" },
-            new { Label = "03", Value = "03" },
-            new { Label = "04", Value = "04" },
-            new { Label = "05", Value = "05" },
-            new { Label = "06", Value = "06" },
-            new { Label = "07", Value = "07" },
-            new { Label = "08", Value = "08" },
-            new { Label = "09", Value = "09" },
-            new { Label = "10", Value = "10" },
-            new { Label = "11", Value = "11" },
-            new { Label = "12", Value = "12" },
-        };
-        var years = new[]
-        {
-            new { Label = "2024", Value = "2024" },
-            new { Label = "2025", Value = "2025" },
-            new { Label = "2026", Value = "2026" },
-            new { Label = "2027", Value = "2027" },
-            new { Label = "2028", Value = "2028" },
-            new { Label = "2029", Value = "2029" },
-        };
-
-        return Div.Class("w-full max-w-md")[
-            Form.Model(_answers).OnSubmit(_ => { })[
-                Ui.FieldGroup[
-                    Ui.FieldSet[
-                        Ui.FieldLegend["Payment Method"],
-                        Ui.FieldDescription["All transactions are secure and encrypted"],
-                        Ui.FieldGroup[
-                            Ui.Field[
-                                Ui.FieldLabel.For("checkout-7j9-card-name-43j")["Name on Card"],
-                                Ui.Input.Bind(() => _answers.NameOnCard).Id("checkout-7j9-card-name-43j").Placeholder("Evil Rabbit")
-                            ],
-                            Ui.Field[
-                                Ui.FieldLabel.For("checkout-7j9-card-number-uw1")["Card Number"],
-                                Ui.Input.Bind(() => _answers.CardNumber).Id("checkout-7j9-card-number-uw1").Placeholder("1234 5678 9012 3456"),
-                                Ui.FieldDescription["Enter your 16-digit card number"]
-                            ],
-                            Div.Class("grid grid-cols-3 gap-4")[
-                                Ui.Field[
-                                    Ui.FieldLabel.For("checkout-exp-month-ts6")["Month"],
-                                    Ui.Select[
-                                        Ui.SelectTrigger.Id("checkout-exp-month-ts6")[Ui.SelectValue.Placeholder("MM")],
-                                        Ui.SelectContent[
-                                            Ui.SelectGroup[
-                                                months.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
-                                            ]
-                                        ]
-                                    ]
-                                ],
-                                Ui.Field[
-                                    Ui.FieldLabel.For("checkout-7j9-exp-year-f59")["Year"],
-                                    Ui.Select[
-                                        Ui.SelectTrigger.Id("checkout-7j9-exp-year-f59")[Ui.SelectValue.Placeholder("YYYY")],
-                                        Ui.SelectContent[
-                                            Ui.SelectGroup[
-                                                years.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
-                                            ]
-                                        ]
-                                    ]
-                                ],
-                                Ui.Field[
-                                    Ui.FieldLabel.For("checkout-7j9-cvv")["CVV"],
-                                    Ui.Input.Bind(() => _answers.CVV).Id("checkout-7j9-cvv").Placeholder("123")
-                                ]
-                            ]
-                        ]
-                    ],
-                    Ui.FieldSeparator,
-                    Ui.FieldSet[
-                        Ui.FieldLegend["Billing Address"],
-                        Ui.FieldDescription["The billing address associated with your payment method"],
-                        Ui.FieldGroup[
-                            Ui.Field.Horizontal[
-                                Ui.Checkbox.Bind(() => _answers.SameAsShippingAddress).Id("checkout-7j9-same-as-shipping-wgm"),
-                                Ui.FieldLabel.For("checkout-7j9-same-as-shipping-wgm").Class("font-normal")["Same as shipping address"]
-                            ]
-                        ]
-                    ],
-                    Ui.FieldSet[
-                        Ui.FieldGroup[
-                            Ui.Field[
-                                Ui.FieldLabel.For("checkout-7j9-optional-comments")["Comments"],
-                                Ui.Textarea.Bind(() => _answers.Comments).Id("checkout-7j9-optional-comments").Placeholder("Add any additional comments").Class("resize-none")
-                            ]
-                        ]
-                    ],
-                    Ui.Field.Horizontal[
-                        Ui.Button.Submit["Submit"],
-                        Ui.Button.Outline["Cancel"]
-                    ]
-                ]
-            ]
-        ];
-    }
-
-    private sealed class Answers
-    {
-        public string NameOnCard { get; set; } = "";
-
-        public string CardNumber { get; set; } = "";
-
-        public string CVV { get; set; } = "";
-
-        public bool SameAsShippingAddress { get; set; } = true;
-
-        public string? Comments { get; set; }
-    }
-}
-
 public sealed partial class FieldFieldsetExample : Component
 {
     protected override Component? Render() =>
@@ -3657,39 +2641,6 @@ public sealed partial class FieldRadioExample : Component
         ];
 }
 
-public sealed partial class FieldResponsiveExample : Component
-{
-    private readonly Answers _answers = new();
-
-    protected override Component? Render() =>
-        Div.Class("w-full max-w-lg")[
-            Form.Model(_answers).OnSubmit(_ => { })[
-                Ui.FieldSet[
-                    Ui.FieldLegend["Profile"],
-                    Ui.FieldDescription["Fill in your profile information."],
-                    Ui.FieldGroup[
-                        Ui.Field.Responsive[
-                            Ui.FieldContent[
-                                Ui.FieldLabel.For("name")["Name"],
-                                Ui.FieldDescription["Provide your full name for identification"]
-                            ],
-                            Ui.Input.Bind(() => _answers.Name).Id("name").Placeholder("Evil Rabbit")
-                        ],
-                        Ui.Field.Responsive[
-                            Ui.Button.Submit["Submit"],
-                            Ui.Button.Outline["Cancel"]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-
-    private sealed class Answers
-    {
-        public string Name { get; set; } = "";
-    }
-}
-
 public sealed partial class FieldSelectExample : Component
 {
     protected override Component? Render()
@@ -3719,28 +2670,6 @@ public sealed partial class FieldSelectExample : Component
             Ui.FieldDescription["Select your department or area of work."]
         ];
     }
-}
-
-public sealed partial class FieldSliderExample : Component
-{
-    private int[] Value { get; set; } = [200, 800];
-
-    protected override Component? Render() =>
-        Ui.Field.Class("w-full max-w-xs")[
-            Ui.FieldTitle["Price Range"],
-            Ui.FieldDescription[
-                "Set your budget range ($",
-                Span.Class("font-medium tabular-nums")[
-                    Value[0]
-                ],
-                " - ",
-                Span.Class("font-medium tabular-nums")[
-                    Value[1]
-                ],
-                ")."
-            ],
-            Ui.Slider.Bind(() => Value).Live().Max(1e3).Min(0).Step(10).Class("mt-2 w-full").Aria(("label", "Price Range"))
-        ];
 }
 
 public sealed partial class FieldSwitchExample : Component
@@ -3777,26 +2706,6 @@ public sealed partial class HoverCardDemoExample : Component
                 Div.Class("mt-1 text-xs text-muted-foreground")["Joined December 2021"]
             ]
         ];
-}
-
-public sealed partial class HoverCardSidesExample : Component
-{
-    protected override Component? Render()
-    {
-        string[] HOVER_CARD_SIDES = ["left", "top", "bottom", "right"];
-
-        return Div.Class("flex flex-wrap justify-center gap-2")[
-            HOVER_CARD_SIDES.Select(side => Ui.HoverCard.Key(side)[
-                Ui.HoverCardTrigger.Delay(100).CloseDelay(100)[Ui.Button.Outline.Class("capitalize")[side]],
-                Ui.HoverCardContent.Side(side switch { "left" => Ui.Side.Left, "top" => Ui.Side.Top, "right" => Ui.Side.Right, _ => Ui.Side.Bottom })[
-                    Div.Class("flex flex-col gap-1")[
-                        H4.Class("font-medium")["Hover Card"],
-                        P["This hover card appears on the ", side, " side of the trigger."]
-                    ]
-                ]
-            ])
-        ];
-    }
 }
 
 public sealed partial class InputBadgeExample : Component
@@ -3889,71 +2798,6 @@ public sealed partial class InputFileExample : Component
         ];
 }
 
-public sealed partial class InputFormExample : Component
-{
-    private readonly Answers _answers = new();
-
-    protected override Component? Render()
-    {
-        var countries = new[]
-        {
-            new { Label = "United States", Value = "us" },
-            new { Label = "United Kingdom", Value = "uk" },
-            new { Label = "Canada", Value = "ca" },
-        };
-
-        return Form.Model(_answers).OnSubmit(_ => { }).Class("w-full max-w-sm")[
-            Ui.FieldGroup[
-                Ui.Field[
-                    Ui.FieldLabel.For("form-name")["Name"],
-                    Ui.Input.Bind(() => _answers.Name).Id("form-name").Type(InputType.Text).Placeholder("Evil Rabbit")
-                ],
-                Ui.Field[
-                    Ui.FieldLabel.For("form-email")["Email"],
-                    Ui.Input.Bind(() => _answers.Email).Id("form-email").Type(InputType.Email).Placeholder("john@example.com"),
-                    Ui.FieldDescription["We'll never share your email with anyone."]
-                ],
-                Div.Class("grid grid-cols-2 gap-4")[
-                    Ui.Field[
-                        Ui.FieldLabel.For("form-phone")["Phone"],
-                        Ui.Input.Bind(() => _answers.Phone).Id("form-phone").Type(InputType.Tel).Placeholder("+1 (555) 123-4567")
-                    ],
-                    Ui.Field[
-                        Ui.FieldLabel.For("form-country")["Country"],
-                        Ui.Select.Value("us")[
-                            Ui.SelectTrigger.Id("form-country")[Ui.SelectValue],
-                            Ui.SelectContent[
-                                Ui.SelectGroup[
-                                    countries.Select(country => Ui.SelectItem.Key(country.Value).Value(country.Value)[country.Label])
-                                ]
-                            ]
-                        ]
-                    ]
-                ],
-                Ui.Field[
-                    Ui.FieldLabel.For("form-address")["Address"],
-                    Ui.Input.Bind(() => _answers.Address).Id("form-address").Type(InputType.Text).Placeholder("123 Main St")
-                ],
-                Ui.Field.Horizontal[
-                    Ui.Button.Outline["Cancel"],
-                    Ui.Button.Submit["Submit"]
-                ]
-            ]
-        ];
-    }
-
-    private sealed class Answers
-    {
-        public string Name { get; set; } = "";
-
-        public string? Email { get; set; }
-
-        public string? Phone { get; set; }
-
-        public string? Address { get; set; }
-    }
-}
-
 public sealed partial class InputGridExample : Component
 {
     protected override Component? Render() =>
@@ -4025,67 +2869,6 @@ public sealed partial class InputGroupBlockStartExample : Component
                     ]
                 ],
                 Ui.FieldDescription["Header positioned above the textarea."]
-            ]
-        ];
-}
-
-public sealed partial class InputGroupButtonExample : Component
-{
-    private bool IsCopied { get; set; }
-    private bool IsFavorite { get; set; }
-
-    protected override Component? Render() =>
-        Div.Class("grid w-full max-w-sm gap-6")[
-            Ui.InputGroup[
-                Ui.InputGroupInput.Placeholder("https://x.com/shadcn").ReadOnly(),
-                Ui.InputGroupAddon.InlineEnd[
-                    Ui.InputGroupButton.IconXs.Title("Copy").OnClick(async () =>
-                    {
-                        await Navigator.Clipboard.WriteText("https://x.com/shadcn");
-                        IsCopied = true;
-                    }).Aria("label", "Copy")[
-                        IsCopied ? Lucide.Check : Lucide.Copy
-                    ]
-                ]
-            ],
-            Ui.InputGroup.Class("[--radius:9999px]")[
-                Ui.Popover[
-                    Ui.PopoverTrigger[
-                        Ui.InputGroupAddon[
-                            Ui.InputGroupButton.Secondary.IconXs[Lucide.Info]
-                        ]
-                    ],
-                    Ui.PopoverContent.Align(Ui.Align.Start).Class("flex flex-col gap-1 rounded-xl text-sm")[
-                        P.Class("font-medium")["Your connection is not secure."],
-                        P["You should not enter any sensitive information on this site."]
-                    ]
-                ],
-                Ui.InputGroupAddon.Class("pl-1.5 text-muted-foreground")["https://"],
-                Ui.InputGroupInput.Id("input-secure-19"),
-                Ui.InputGroupAddon.InlineEnd[
-                    Ui.InputGroupButton.IconXs.OnClick(() => { IsFavorite = !IsFavorite; })[
-                        Lucide.Star.Class("data-[favorite=true]:fill-blue-600 data-[favorite=true]:stroke-blue-600").Data("favorite", IsFavorite ? "true" : "false")
-                    ]
-                ]
-            ],
-            Ui.InputGroup[
-                Ui.InputGroupInput.Placeholder("Type to search..."),
-                Ui.InputGroupAddon.InlineEnd[
-                    Ui.InputGroupButton.Secondary["Search"]
-                ]
-            ]
-        ];
-}
-
-public sealed partial class InputGroupCustomExample : Component
-{
-    protected override Component? Render() =>
-        Div.Class("grid w-full max-w-sm gap-6")[
-            Ui.InputGroup[
-                Textarea.Of<string>().Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm").Placeholder("Autoresize textarea...").Data("slot", "input-group-control"),
-                Ui.InputGroupAddon.BlockEnd[
-                    Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Submit"]
-                ]
             ]
         ];
 }
@@ -4328,26 +3111,6 @@ public sealed partial class InputOtpAlphanumericExample : Component
         ];
 }
 
-public sealed partial class InputOtpControlledExample : Component
-{
-    private string Value { get; set; } = "";
-
-    protected override Component? Render() =>
-        Div.Class("space-y-2")[
-            Ui.InputOTP.Bind(() => Value).MaxLength(6)[
-                Ui.InputOTPGroup[
-                    Ui.InputOTPSlot,
-                    Ui.InputOTPSlot,
-                    Ui.InputOTPSlot,
-                    Ui.InputOTPSlot,
-                    Ui.InputOTPSlot,
-                    Ui.InputOTPSlot
-                ]
-            ],
-            Div.Class("text-center text-sm")[Value == "" ? "Enter your one-time password." : $"You entered: {Value}"]
-        ];
-}
-
 public sealed partial class InputOtpDemoExample : Component
 {
     protected override Component? Render() =>
@@ -4431,20 +3194,6 @@ public sealed partial class InputOtpFourDigitsExample : Component
                 Ui.InputOTPSlot,
                 Ui.InputOTPSlot
             ]
-        ];
-}
-
-public sealed partial class InputOtpInvalidExample : Component
-{
-    private string Value { get; set; } = "000000";
-
-    protected override Component? Render() =>
-        Ui.InputOTP.Bind(() => Value).MaxLength(6)[
-            Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
-            Ui.InputOTPSeparator,
-            Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
-            Ui.InputOTPSeparator,
-            Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))]
         ];
 }
 
@@ -5375,31 +4124,6 @@ public sealed partial class PopoverFormExample : Component
         ];
 }
 
-public sealed partial class ProgressControlledExample : Component
-{
-    private int Value { get; set; } = 50;
-
-    protected override Component? Render() =>
-        Div.Class("flex w-full max-w-sm flex-col gap-4")[
-            Ui.Progress.Value(Value).Class("w-full"),
-            Ui.Slider.Bind(() => Value).Live().Min(0).Max(100).Step(1)
-        ];
-}
-
-public sealed partial class ProgressDemoExample : Component
-{
-    private int ChosenProgress { get; set; } = 13;
-
-    protected override Component? Render() =>
-        Ui.Progress.Value(ChosenProgress).Class("w-[60%]");
-
-    protected override async Task OnMount()
-    {
-        await Task.Delay(500);
-        ChosenProgress = 66;
-    }
-}
-
 public sealed partial class ProgressLabelExample : Component
 {
     protected override Component? Render() =>
@@ -5930,246 +4654,6 @@ public sealed partial class SheetNoCloseButtonExample : Component
         ];
 }
 
-public sealed partial class SheetSideExample : Component
-{
-    protected override Component? Render()
-    {
-        string[] SHEET_SIDES = ["top", "right", "bottom", "left"];
-
-        return Div.Class("flex flex-wrap gap-2")[
-            SHEET_SIDES.Select(side => Ui.Sheet.Key(side)[
-                Ui.SheetTrigger[Ui.Button.Outline.Class("capitalize")[side]],
-                Ui.SheetContent.Side(side switch { "top" => Ui.SheetContentSide.Top, "bottom" => Ui.SheetContentSide.Bottom, "left" => Ui.SheetContentSide.Left, _ => null }).Class("data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]")[
-                    Ui.SheetHeader[
-                        Ui.SheetTitle["Edit profile"],
-                        Ui.SheetDescription["Make changes to your profile here. Click save when you're done."]
-                    ],
-                    Div.Class("no-scrollbar overflow-y-auto px-4")[
-                        Enumerable.Range(0, 10).Select(i => P.Key(i).Class("mb-2 leading-relaxed")[
-                            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
-                        ])
-                    ],
-                    Ui.SheetFooter[
-                        Ui.Button.Submit["Save changes"],
-                        Ui.SheetClose[Ui.Button.Outline["Cancel"]]
-                    ]
-                ]
-            ])
-        ];
-    }
-}
-
-public sealed partial class SidebarDemoExample : Component
-{
-    private static User CurrentUser => new User("shadcn", "m@example.com", "/img/person.svg");
-    private static Team[] Teams =>
-    [
-        new("Acme Inc", Lucide.GalleryVerticalEnd, "Enterprise"),
-        new("Acme Corp.", Lucide.AudioWaveform, "Startup"),
-        new("Evil Corp.", Lucide.Command, "Free"),
-    ];
-    private static NavMainItem[] NavMainItems =>
-    [
-        new("Playground", "#", Lucide.SquareTerminal, [new("History", "#"), new("Starred", "#"), new("Settings", "#")], IsActive: true),
-        new("Models", "#", Lucide.Bot, [new("Genesis", "#"), new("Explorer", "#"), new("Quantum", "#")]),
-        new("Documentation", "#", Lucide.BookOpen, [new("Introduction", "#"), new("Get Started", "#"), new("Tutorials", "#"), new("Changelog", "#")]),
-        new("Settings", "#", Lucide.Settings2, [new("General", "#"), new("Team", "#"), new("Billing", "#"), new("Limits", "#")]),
-    ];
-    private static Project[] Projects =>
-    [
-        new("Design Engineering", "#", Lucide.Frame),
-        new("Sales & Marketing", "#", Lucide.PieChart),
-        new("Travel", "#", Lucide.Map),
-    ];
-    private Team ActiveTeam { get; set; } = Teams[0];
-
-    protected override Component? Render() =>
-        Ui.SidebarProvider[
-            Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.Icon)[
-                Ui.SidebarHeader[TeamSwitcher()],
-                Ui.SidebarContent[NavMain(), NavProjects()],
-                Ui.SidebarFooter[NavUser()],
-                Ui.SidebarRail
-            ],
-            Ui.SidebarInset[
-                Header.Class("flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12")[
-                    Div.Class("flex items-center gap-2 px-4")[Ui.SidebarTrigger.Class("-ml-1")]
-                ]
-            ]
-        ];
-
-    private Component TeamSwitcher() =>
-        Ui.SidebarMenu[
-            Ui.SidebarMenuItem[
-                Ui.DropdownMenu[
-                    Ui.DropdownMenuTrigger[
-                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground")[
-                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
-                                ActiveTeam.Logo.Class("size-4")
-                            ],
-                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                                Span.Class("truncate font-medium")[ActiveTeam.Name],
-                                Span.Class("truncate text-xs")[ActiveTeam.Plan]
-                            ],
-                            Lucide.ChevronsUpDown.Class("ml-auto")
-                        ]
-                    ],
-                    Ui.DropdownMenuContent.Class("w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg").Align(Ui.Align.Start).Side(Ui.Side.Right).SideOffset(4)[
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
-                            Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { ActiveTeam = team; }).Class("gap-2 p-2")[
-                                Div.Class("flex size-6 items-center justify-center rounded-md border")[
-                                    team.Logo.Class("size-3.5 shrink-0")
-                                ],
-                                team.Name,
-                                Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
-                            ])
-                        ],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuItem.Class("gap-2 p-2")[
-                                Div.Class("flex size-6 items-center justify-center rounded-md border bg-transparent")[
-                                    Lucide.Plus.Class("size-4")
-                                ],
-                                Div.Class("font-medium text-muted-foreground")["Add team"]
-                            ]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-
-    private Component NavMain() =>
-        Ui.SidebarGroup[
-            Ui.SidebarGroupLabel["Platform"],
-            Ui.SidebarMenu[
-                NavMainItems.Select(item => Ui.Collapsible.Key(item.Title).Open(item.IsActive).Class("group/collapsible")[
-                    Ui.SidebarMenuItem[
-                        Ui.CollapsibleTrigger[
-                            Ui.SidebarMenuButton.Tooltip(item.Title)[
-                                item.Icon,
-                                Span[item.Title],
-                                Lucide.ChevronRight.Class("ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90")
-                            ]
-                        ],
-                        Ui.CollapsibleContent[
-                            Ui.SidebarMenuSub[
-                                item.Items.Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
-                                    Ui.SidebarMenuSubButton.Href(subItem.Url)[
-                                        Span[subItem.Title]
-                                    ]
-                                ])
-                            ]
-                        ]
-                    ]
-                ])
-            ]
-        ];
-
-    private Component NavProjects() =>
-        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
-            Ui.SidebarGroupLabel["Projects"],
-            Ui.SidebarMenu[
-                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
-                    Ui.SidebarMenuButton.Href(item.Url)[
-                        item.Icon,
-                        Span[item.Name]
-                    ],
-                    Ui.DropdownMenu[
-                        Ui.DropdownMenuTrigger[
-                            Ui.SidebarMenuAction.ShowOnHover()[
-                                Lucide.Ellipsis,
-                                Span.Class("sr-only")["More"]
-                            ]
-                        ],
-                        Ui.DropdownMenuContent.Class("w-48 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start)[
-                            Ui.DropdownMenuItem[
-                                Lucide.Folder.Class("text-muted-foreground"),
-                                Span["View Project"]
-                            ],
-                            Ui.DropdownMenuItem[
-                                Lucide.Forward.Class("text-muted-foreground"),
-                                Span["Share Project"]
-                            ],
-                            Ui.DropdownMenuSeparator,
-                            Ui.DropdownMenuItem[
-                                Lucide.Trash2.Class("text-muted-foreground"),
-                                Span["Delete Project"]
-                            ]
-                        ]
-                    ]
-                ]),
-                Ui.SidebarMenuItem[
-                    Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
-                        Lucide.Ellipsis.Class("text-sidebar-foreground/70"),
-                        Span["More"]
-                    ]
-                ]
-            ]
-        ];
-
-    private Component NavUser() =>
-        Ui.SidebarMenu[
-            Ui.SidebarMenuItem[
-                Ui.DropdownMenu[
-                    Ui.DropdownMenuTrigger[
-                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground")[
-                            Ui.Avatar.Class("h-8 w-8 rounded-lg")[
-                                Ui.AvatarImage.Src(CurrentUser.Avatar).Alt(CurrentUser.Name),
-                                Ui.AvatarFallback.Class("rounded-lg")["CN"]
-                            ],
-                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                                Span.Class("truncate font-medium")[CurrentUser.Name],
-                                Span.Class("truncate text-xs")[CurrentUser.Email]
-                            ],
-                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
-                        ]
-                    ],
-                    Ui.DropdownMenuContent.Class("w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
-                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
-                                    Ui.Avatar.Class("h-8 w-8 rounded-lg")[
-                                        Ui.AvatarImage.Src(CurrentUser.Avatar).Alt(CurrentUser.Name),
-                                        Ui.AvatarFallback.Class("rounded-lg")["CN"]
-                                    ],
-                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
-                                        Span.Class("truncate font-medium")[CurrentUser.Name],
-                                        Span.Class("truncate text-xs")[CurrentUser.Email]
-                                    ]
-                                ]
-                            ]
-                        ],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
-                        ],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
-                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
-                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
-                        ],
-                        Ui.DropdownMenuSeparator,
-                        Ui.DropdownMenuGroup[
-                            Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
-                        ]
-                    ]
-                ]
-            ]
-        ];
-
-    private sealed record User(string Name, string Email, string Avatar);
-
-    private sealed record Team(string Name, LucideIcon Logo, string Plan);
-
-    private sealed record NavMainItemItem(string Title, string Url);
-
-    private sealed record NavMainItem(string Title, string Url, LucideIcon Icon, NavMainItemItem[] Items, bool IsActive = false);
-
-    private sealed record Project(string Name, string Url, LucideIcon Icon);
-}
-
 public sealed partial class SkeletonAvatarExample : Component
 {
     protected override Component? Render() =>
@@ -6231,20 +4715,6 @@ public sealed partial class SkeletonTextExample : Component
         ];
 }
 
-public sealed partial class SliderControlledExample : Component
-{
-    private double[] Value { get; set; } = [0.3, 0.7];
-
-    protected override Component? Render() =>
-        Div.Class("mx-auto grid w-full max-w-xs gap-3")[
-            Div.Class("flex items-center justify-between gap-2")[
-                Ui.Label.For("slider-demo-temperature")["Temperature"],
-                Span.Class("text-sm text-muted-foreground")[string.Join(", ", Value)]
-            ],
-            Ui.Slider.Bind(() => Value).Live().Id("slider-demo-temperature").Min(0).Max(1).Step(0.1)
-        ];
-}
-
 public sealed partial class SliderDemoExample : Component
 {
     protected override Component? Render() =>
@@ -6296,12 +4766,6 @@ public sealed partial class SpinnerButtonExample : Component
             Ui.Button.Outline.Sm.Disabled()[Ui.Spinner, "Please wait"],
             Ui.Button.Secondary.Sm.Disabled()[Ui.Spinner, "Processing"]
         ];
-}
-
-public sealed partial class SpinnerCustomExample : Component
-{
-    protected override Component? Render() =>
-        Div.Class("flex items-center gap-4")[Ui.Spinner];
 }
 
 public sealed partial class SpinnerDemoExample : Component
@@ -6793,39 +5257,6 @@ public sealed partial class ToggleGroupDisabledExample : Component
         ];
 }
 
-public sealed partial class ToggleGroupFontWeightSelectorExample : Component
-{
-    private string FontWeight { get; set; } = "normal";
-
-    protected override Component? Render() =>
-        Ui.Field[
-            Ui.FieldLabel["Font Weight"],
-            Ui.ToggleGroup.Bind(() => FontWeight).Outline.Lg.Spacing(2)[
-                Ui.ToggleGroupItem.Value("light").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Light"))[
-                    Span.Class("text-2xl leading-none font-light")["Aa"],
-                    Span.Class("text-xs text-muted-foreground")["Light"]
-                ],
-                Ui.ToggleGroupItem.Value("normal").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Normal"))[
-                    Span.Class("text-2xl leading-none font-normal")["Aa"],
-                    Span.Class("text-xs text-muted-foreground")["Normal"]
-                ],
-                Ui.ToggleGroupItem.Value("medium").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Medium"))[
-                    Span.Class("text-2xl leading-none font-medium")["Aa"],
-                    Span.Class("text-xs text-muted-foreground")["Medium"]
-                ],
-                Ui.ToggleGroupItem.Value("bold").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Bold"))[
-                    Span.Class("text-2xl leading-none font-bold")["Aa"],
-                    Span.Class("text-xs text-muted-foreground")["Bold"]
-                ]
-            ],
-            Ui.FieldDescription[
-                "Use ",
-                Code.Class("rounded-md bg-muted px-1 py-0.5 font-mono")[$"font-{FontWeight}"],
-                " to set the font weight."
-            ]
-        ];
-}
-
 public sealed partial class ToggleGroupOutlineExample : Component
 {
     protected override Component? Render() =>
@@ -6935,19 +5366,6 @@ public sealed partial class TooltipKeyboardExample : Component
                 "Save Changes ",
                 Ui.Kbd["S"]
             ]
-        ];
-}
-
-public sealed partial class TooltipSidesExample : Component
-{
-    protected override Component? Render() =>
-        Div.Class("flex flex-wrap gap-2")[
-            new[] { "left", "top", "bottom", "right" }.Select(side => Ui.Tooltip.Key(side)[
-                Ui.TooltipTrigger[Ui.Button.Outline.Class("w-fit capitalize")[side]],
-                Ui.TooltipContent.Side(side switch { "left" => Ui.Side.Left, "top" => Ui.Side.Top, "right" => Ui.Side.Right, _ => Ui.Side.Bottom })[
-                    P["Add to library"]
-                ]
-            ])
         ];
 }
 
@@ -7076,6 +5494,8 @@ public sealed partial class DocExampleOf : Component
         "date-picker-basic" => DatePickerBasicExample,
         "date-picker-demo" => DatePickerDemoExample,
         "date-picker-dob" => DatePickerDobExample,
+        "date-picker-input" => DatePickerInputExample,
+        "date-picker-natural-language" => DatePickerNaturalLanguageExample,
         "date-picker-range" => DatePickerRangeExample,
         "date-picker-time" => DatePickerTimeExample,
         "dialog-close-button" => DialogCloseButtonExample,

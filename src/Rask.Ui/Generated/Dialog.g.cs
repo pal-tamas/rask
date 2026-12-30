@@ -35,6 +35,22 @@ public sealed partial class UiDialogDescription : UiPart
     private protected override string? Look => "ui-dialog-description";
 }
 
+/// <summary>shadcn's <c>DialogTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiDialogTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "dialog-trigger");
+}
+
+/// <summary>shadcn's <c>DialogClose</c>: what closes the dialog it stands in: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiDialogClose : UiModalClose
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Close(Kit.Written(Children), "dialog-close");
+}
+
 /// <summary>shadcn's <c>DialogOverlay</c>.</summary>
 public sealed partial class UiDialogOverlay : UiBlock
 {

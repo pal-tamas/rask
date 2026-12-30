@@ -143,70 +143,46 @@ Ui.FieldSet[
 <!-- example:checkbox-table -->
 
 ```csharp
-private static TableDataRow[] TableData =>
+private static readonly (string Id, string Name, string Email, string Role)[] People =
 [
-    new("1", "Sarah Chen", "sarah.chen@example.com", "Admin"),
-    new("2", "Marcus Rodriguez", "marcus.rodriguez@example.com", "User"),
-    new("3", "Priya Patel", "priya.patel@example.com", "User"),
-    new("4", "David Kim", "david.kim@example.com", "Editor"),
+    ("1", "Sarah Chen", "sarah.chen@example.com", "Admin"),
+    ("2", "Marcus Rodriguez", "marcus.rodriguez@example.com", "User"),
+    ("3", "Priya Patel", "priya.patel@example.com", "User"),
+    ("4", "David Kim", "david.kim@example.com", "Editor"),
 ];
-private HashSet<string> SelectedRows { get; set; } = ["1"];
 
-protected override Component? Render()
-{
-    var selectAll = SelectedRows.Count == TableData.Length;
+private readonly HashSet<string> _picked = ["1"];
 
-    return Ui.Table[
+protected override Component? Render() =>
+    Ui.Table[
         Ui.TableHeader[
             Ui.TableRow[
-                Ui.TableHead.Class("w-8")[
-                    Ui.Checkbox.Id("select-all-checkbox").Name("select-all-checkbox").Checked(selectAll).OnCheckedChange(HandleSelectAll)
-                ],
+                Ui.TableHead.Class("w-8")[Ui.Checkbox.Value(_picked.Count == People.Length).OnChange(PickAll).Id("select-all")],
                 Ui.TableHead["Name"],
                 Ui.TableHead["Email"],
                 Ui.TableHead["Role"]
             ]
         ],
         Ui.TableBody[
-            TableData.Select(row => Ui.TableRow.Key(row.Id).Data("state", (SelectedRows.Contains(row.Id) ? "selected" : null))[
-                Ui.TableCell[
-                    Ui.Checkbox.Id($"row-{row.Id}-checkbox").Name($"row-{row.Id}-checkbox").Checked(SelectedRows.Contains(row.Id)).OnCheckedChange(on => HandleSelectRow(row.Id, on))
-                ],
-                Ui.TableCell.Class("font-medium")[row.Name],
-                Ui.TableCell[row.Email],
-                Ui.TableCell[row.Role]
+            People.Select(person => Ui.TableRow.Key(person.Id).Data("state", _picked.Contains(person.Id) ? "selected" : "")[
+                Ui.TableCell[Ui.Checkbox.Value(_picked.Contains(person.Id)).OnChange(on => Pick(person.Id, on)).Id($"row-{person.Id}")],
+                Ui.TableCell.Class("font-medium")[person.Name],
+                Ui.TableCell[person.Email],
+                Ui.TableCell[person.Role]
             ])
         ]
     ];
-}
 
-private void HandleSelectAll(bool on)
+private void PickAll(bool on)
 {
+    _picked.Clear();
     if (on)
     {
-        SelectedRows = [.. TableData.Select(row => row.Id)];
-    }
-    else
-    {
-        SelectedRows = [];
+        _picked.UnionWith(People.Select(person => person.Id));
     }
 }
 
-private void HandleSelectRow(string id, bool on)
-{
-    HashSet<string> newSelected = [.. SelectedRows];
-    if (on)
-    {
-        newSelected.Add(id);
-    }
-    else
-    {
-        newSelected.Remove(id);
-    }
-    SelectedRows = newSelected;
-}
-
-private sealed record TableDataRow(string Id, string Name, string Email, string Role);
+private void Pick(string id, bool on) => _ = on ? _picked.Add(id) : _picked.Remove(id);
 ```
 
 ## API Reference

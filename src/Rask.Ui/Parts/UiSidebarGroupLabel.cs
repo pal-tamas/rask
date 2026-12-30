@@ -12,7 +12,7 @@ public sealed partial class UiSidebarGroupLabel : UiPart, IPressable
 
     private protected override string? Slot => "sidebar-group-label";
 
-    private protected override (string Name, string Value)[] Marks => [("sidebar", "group-label")];
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group-label")];
 
     private protected override string? Look => UiLook.SidebarGroupLabel;
 

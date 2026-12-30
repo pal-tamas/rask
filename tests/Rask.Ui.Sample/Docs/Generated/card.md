@@ -5,43 +5,39 @@ Displays a card with header, content, and footer.
 <!-- example:card-demo -->
 
 ```csharp
-private readonly Answers _answers = new();
+private readonly Login _login = new();
 
 protected override Component? Render() =>
     Ui.Card.Class("w-full max-w-sm")[
         Ui.CardHeader[
             Ui.CardTitle["Login to your account"],
             Ui.CardDescription["Enter your email below to login to your account"],
-            Ui.CardAction[
-                Ui.Button.Link["Sign Up"]
-            ]
+            Ui.CardAction[Ui.Button.Link["Sign Up"]]
         ],
         Ui.CardContent[
-            Form.Model(_answers).OnSubmit(_ => { })[
+            Form.Model(_login).Id("login").OnSubmit(_ => Task.CompletedTask)[
                 Div.Class("flex flex-col gap-6")[
                     Div.Class("grid gap-2")[
                         Ui.Label.For("email")["Email"],
-                        Ui.Input.Bind(() => _answers.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
+                        Ui.Input.Bind(() => _login.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
                     ],
                     Div.Class("grid gap-2")[
                         Div.Class("flex items-center")[
                             Ui.Label.For("password")["Password"],
-                            A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")[
-                                "Forgot your password?"
-                            ]
+                            A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")["Forgot your password?"]
                         ],
-                        Ui.Input.Bind(() => _answers.Password).Id("password").Type(InputType.Password)
+                        Ui.Input.Bind(() => _login.Password).Id("password").Type(InputType.Password)
                     ]
                 ]
             ]
         ],
         Ui.CardFooter.Class("flex-col gap-2")[
-            Ui.Button.Submit.Class("w-full")["Login"],
+            Ui.Button.Submit.Class("w-full").Attributes(("form", "login"))["Login"],
             Ui.Button.Outline.Class("w-full")["Login with Google"]
         ]
     ];
 
-private sealed class Answers
+private sealed class Login
 {
     public string Email { get; set; } = "";
 
@@ -123,65 +119,49 @@ In addition to `.Size`, you can use the `--card-spacing` CSS variable to control
 <!-- example:card-spacing -->
 
 ```csharp
-private readonly Answers _answers = new();
 private string Spacing { get; set; } = "4";
 
-protected override Component? Render()
-{
-    var spacingOptions = new[]
-    {
-        new { ClassName = "[--card-spacing:--spacing(4)]", Label = "16px", Value = "4" },
-        new { ClassName = "[--card-spacing:--spacing(5)]", Label = "20px", Value = "5" },
-        new { ClassName = "[--card-spacing:--spacing(6)]", Label = "24px", Value = "6" },
-        new { ClassName = "[--card-spacing:--spacing(8)]", Label = "32px", Value = "8" },
-    };
-    var selectedSpacing = spacingOptions.First(option => option.Value == Spacing);
-
-    return Div.Class("mx-auto grid w-full max-w-sm gap-4")[
+protected override Component? Render() =>
+    Div.Class("mx-auto grid w-full max-w-sm gap-4")[
         Ui.ToggleGroup.Bind(() => Spacing).Outline.Sm.Class("justify-center")[
-            spacingOptions.Select(option => Ui.ToggleGroupItem.Key(option.Value).Value(option.Value)[option.Label])
+            Ui.ToggleGroupItem.Value("4")["16px"],
+            Ui.ToggleGroupItem.Value("5")["20px"],
+            Ui.ToggleGroupItem.Value("6")["24px"],
+            Ui.ToggleGroupItem.Value("8")["32px"]
         ],
-        Ui.Card.Class(selectedSpacing.ClassName)[
+        Ui.Card.Class(Spacing switch
+        {
+            "5" => "[--card-spacing:--spacing(5)]",
+            "6" => "[--card-spacing:--spacing(6)]",
+            "8" => "[--card-spacing:--spacing(8)]",
+            _ => "[--card-spacing:--spacing(4)]",
+        })[
             Ui.CardHeader[
                 Ui.CardTitle["Login to your account"],
                 Ui.CardDescription["Enter your email below to login to your account"],
-                Ui.CardAction[
-                    Ui.Button.Link["Sign Up"]
-                ]
+                Ui.CardAction[Ui.Button.Link["Sign Up"]]
             ],
             Ui.CardContent[
-                Form.Model(_answers).OnSubmit(_ => { })[
-                    Div.Class("flex flex-col gap-6")[
-                        Div.Class("grid gap-2")[
-                            Ui.Label.For("email-spacing")["Email"],
-                            Ui.Input.Bind(() => _answers.Email).Id("email-spacing").Type(InputType.Email).Placeholder("m@example.com")
+                Div.Class("flex flex-col gap-6")[
+                    Div.Class("grid gap-2")[
+                        Ui.Label.For("email-spacing")["Email"],
+                        Ui.Input.Id("email-spacing").Type(InputType.Email).Placeholder("m@example.com").Required()
+                    ],
+                    Div.Class("grid gap-2")[
+                        Div.Class("flex items-center")[
+                            Ui.Label.For("password-spacing")["Password"],
+                            A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")["Forgot your password?"]
                         ],
-                        Div.Class("grid gap-2")[
-                            Div.Class("flex items-center")[
-                                Ui.Label.For("password-spacing")["Password"],
-                                A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")[
-                                    "Forgot your password?"
-                                ]
-                            ],
-                            Ui.Input.Bind(() => _answers.Password).Id("password-spacing").Type(InputType.Password)
-                        ]
+                        Ui.Input.Id("password-spacing").Type(InputType.Password).Required()
                     ]
                 ]
             ],
             Ui.CardFooter.Class("flex-col gap-2")[
-                Ui.Button.Submit.Class("w-full")["Login"],
+                Ui.Button.Class("w-full")["Login"],
                 Ui.Button.Outline.Class("w-full")["Login with Google"]
             ]
         ]
     ];
-}
-
-private sealed class Answers
-{
-    public string Email { get; set; } = "";
-
-    public string Password { get; set; } = "";
-}
 ```
 
 Use negative margins with `-mx-(--card-spacing)` to make content go edge to edge while keeping it aligned with the card inset. When the edge-to-edge content sits above a footer, use `-mb-(--card-spacing)` on `CardContent` to remove the section gap.

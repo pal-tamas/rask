@@ -29,5 +29,5 @@ public sealed partial class UiComboboxChip : Component
         (HTMLDivElement)Markup.Div.Class(UiLook.ComboboxChip, own).Data("slot", "combobox-chip")[Markup.Fragment[words ?? []], cross];
 
     private static UiButton Cross(Picker picker) =>
-        (UiButton)Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "")[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
+        (UiButton)Kit.Part(Ui.Button.Ghost.IconXs, "combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data(("slot", "combobox-chip-remove"), ("rask-list-remove", ""))[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
 }

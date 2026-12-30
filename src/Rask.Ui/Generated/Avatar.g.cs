@@ -25,7 +25,7 @@ public sealed partial class UiAvatar : UiPart
 
     private protected override string Slot => "avatar";
 
-    private protected override (string Name, string Value)[] Marks => [("size", Size switch { Ui.AvatarSize.Sm => "sm", Ui.AvatarSize.Lg => "lg", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("size", Size switch { Ui.AvatarSize.Sm => "sm", Ui.AvatarSize.Lg => "lg", _ => "default" })];
 
     private protected override string? Look => "ui-avatar group/avatar";
 }

@@ -31,7 +31,10 @@ You can replace the default spinner icon with any other icon by editing the `Spi
 <!-- example:spinner-custom -->
 
 ```csharp
-Div.Class("flex items-center gap-4")[Ui.Spinner]
+protected override Component? Render() =>
+    Div.Class("flex items-center gap-4")[
+        Lucide.Loader.Class("size-4 animate-spin").Role("status").Aria(("label", "Loading"), ("hidden", "false"))
+    ];
 ```
 
 ## Size

@@ -20,7 +20,7 @@ public sealed partial class UiComboboxTrigger : Component
         button.Id ??= picker.Ask.ControlId;
         button.Role = "combobox";
         button.Aria = picker.Names(button.Aria);
-        if (button is UiButton own && picker.Ask.Locked)
+        if (button is UiButtonBase own && picker.Ask.Locked)
         {
             own.Disabled = true;
         }

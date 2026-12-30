@@ -43,7 +43,7 @@ public sealed partial class UiFieldLegend : UiPart
 
     private protected override string Slot => "field-legend";
 
-    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.FieldLegendVariant.Label => "label", _ => "legend" })];
+    private protected override (string Name, string? Value)[] Marks => [("variant", Variant switch { Ui.FieldLegendVariant.Label => "label", _ => "legend" })];
 
     private protected override string? Look => "ui-field-legend";
 }

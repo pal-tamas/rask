@@ -30,7 +30,7 @@ public sealed partial class UiBadge : UiLinkPart
 
     private protected override string Slot => "badge";
 
-    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.BadgeVariant.Secondary => "secondary", Ui.BadgeVariant.Destructive => "destructive", Ui.BadgeVariant.Outline => "outline", Ui.BadgeVariant.Ghost => "ghost", Ui.BadgeVariant.Link => "link", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("variant", Variant switch { Ui.BadgeVariant.Secondary => "secondary", Ui.BadgeVariant.Destructive => "destructive", Ui.BadgeVariant.Outline => "outline", Ui.BadgeVariant.Ghost => "ghost", Ui.BadgeVariant.Link => "link", _ => "default" })];
 
     private protected override string? Look => "ui-badge group/badge" + " " + (Variant switch { Ui.BadgeVariant.Secondary => "ui-badge-variant-secondary", Ui.BadgeVariant.Destructive => "ui-badge-variant-destructive", Ui.BadgeVariant.Outline => "ui-badge-variant-outline", Ui.BadgeVariant.Ghost => "ui-badge-variant-ghost", Ui.BadgeVariant.Link => "ui-badge-variant-link", _ => "ui-badge-variant-default" });
 }

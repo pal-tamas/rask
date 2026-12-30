@@ -4,7 +4,7 @@ public sealed partial class CommandGroupsExample : Component
 {
     protected override Component? Render() =>
         Ui.CommandDialog[
-            Ui.DialogTrigger["Open Menu"],
+            Ui.DialogTrigger[Ui.Button.Outline.Class("w-fit")["Open Menu"]],
             Ui.Command[
                 Ui.CommandInput.Placeholder("Type a command or search..."),
                 Ui.CommandList[

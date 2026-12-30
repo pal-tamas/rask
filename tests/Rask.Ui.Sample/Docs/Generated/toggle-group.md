@@ -111,28 +111,15 @@ private string FontWeight { get; set; } = "normal";
 protected override Component? Render() =>
     Ui.Field[
         Ui.FieldLabel["Font Weight"],
-        Ui.ToggleGroup.Bind(() => FontWeight).Outline.Lg.Spacing(2)[
-            Ui.ToggleGroupItem.Value("light").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Light"))[
-                Span.Class("text-2xl leading-none font-light")["Aa"],
-                Span.Class("text-xs text-muted-foreground")["Light"]
-            ],
-            Ui.ToggleGroupItem.Value("normal").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Normal"))[
-                Span.Class("text-2xl leading-none font-normal")["Aa"],
-                Span.Class("text-xs text-muted-foreground")["Normal"]
-            ],
-            Ui.ToggleGroupItem.Value("medium").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Medium"))[
-                Span.Class("text-2xl leading-none font-medium")["Aa"],
-                Span.Class("text-xs text-muted-foreground")["Medium"]
-            ],
-            Ui.ToggleGroupItem.Value("bold").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Bold"))[
-                Span.Class("text-2xl leading-none font-bold")["Aa"],
-                Span.Class("text-xs text-muted-foreground")["Bold"]
-            ]
+        Ui.ToggleGroup.Bind(() => FontWeight).Outline.Spacing(2).Lg[
+            new[] { "light", "normal", "medium", "bold" }.Select(weight =>
+                Ui.ToggleGroupItem.Key(weight).Value(weight).Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", weight))[
+                    Span.Class("text-2xl leading-none").Style("font-weight:" + (weight switch { "light" => 300, "medium" => 500, "bold" => 700, _ => 400 }))["Aa"],
+                    Span.Class("text-xs text-muted-foreground capitalize")[weight]
+                ])
         ],
         Ui.FieldDescription[
-            "Use ",
-            Code.Class("rounded-md bg-muted px-1 py-0.5 font-mono")[$"font-{FontWeight}"],
-            " to set the font weight."
+            "Use ", Code.Class("rounded-md bg-muted px-1 py-0.5 font-mono")["font-" + FontWeight], " to set the font weight."
         ]
     ];
 ```
