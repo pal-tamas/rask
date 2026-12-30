@@ -57,3 +57,10 @@ public sealed partial class VirtualPage : Component
 {
     protected override Component? Render() => VirtualListPage;
 }
+
+/// <summary>The image that is none, which the Server host draws too (<c>EarlyImagePage</c>).</summary>
+[Route("/early-image")]
+public sealed partial class EarlyPage : Component
+{
+    protected override Component? Render() => EarlyImagePage;
+}
