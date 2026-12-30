@@ -128,7 +128,7 @@ async Task Try(string name, IPage page, Func<Task> steps)
     {
         failed++;
         Console.WriteLine($"RESULT {name} FAILS: {string.Join(" | ", why.Message.Split('\n').Take(4))}");
-        await page.ScreenshotAsync(new() { Path = $"{folder}/{name}-failed.png" });
+        try { await page.ScreenshotAsync(new() { Path = $"{folder}/{name}-failed.png" }); } catch (TimeoutException) { }
     }
 }
 
@@ -138,7 +138,7 @@ async Task<IPage> Open(string language, int width, bool dark)
     context.SetDefaultTimeout(8000);
     if (dark)
     {
-        await context.AddInitScriptAsync("const d = () => document.documentElement?.classList.add('dark'); d(); new MutationObserver(d).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});");
+        await context.AddInitScriptAsync("const d = () => { const h = document.documentElement; if (h && !h.classList.contains('dark')) h.classList.add('dark'); }; d(); new MutationObserver(d).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});");
     }
 
     return await context.NewPageAsync();
@@ -148,4 +148,8 @@ async Task Shot(IPage page, string name)
 {
     await page.WaitForTimeoutAsync(350);
     await page.ScreenshotAsync(new() { Path = $"{folder}/{name}.png" });
+    if (name.Contains("1280-form", StringComparison.Ordinal))
+    {
+        File.WriteAllText($"{folder}/{name}.html", await page.ContentAsync());
+    }
 }

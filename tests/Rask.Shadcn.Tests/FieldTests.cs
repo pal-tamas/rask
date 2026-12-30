@@ -45,7 +45,7 @@ public sealed partial class FieldTests : ComponentTest
 
         Assert.Contains("ui-input w-40", page.Html, StringComparison.Ordinal);
         Assert.Contains("placeholder=\"Ada\"", page.Html, StringComparison.Ordinal);
-        Assert.Contains("name=\"Name\"", page.Html, StringComparison.Ordinal);
+        Assert.Contains("id=\"f-name\"", page.Html, StringComparison.Ordinal);
         Assert.Contains("Full name</label>", page.Html, StringComparison.Ordinal);
     }
 

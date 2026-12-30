@@ -13,7 +13,7 @@ public abstract partial class UiToggled<T> : UiBound<T>
     private protected HTMLInputElement<T> Box(string slot, string look)
     {
         var box = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Input.Value(Value).OnChange(OnChange).Checked(Checked);
-        return box.Id(ControlId).Type(InputType.Checkbox).Class(look, Class).Data("slot", slot).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        return box.Id(ControlId).Type(InputType.Checkbox).Class(look, Class).Data(("slot", slot), ("size", "default")).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }
 
@@ -32,7 +32,7 @@ public sealed partial class UiBoundCheckbox<T> : UiToggled<T>
 public sealed partial class UiBoundSwitch<T> : UiToggled<T>
 {
     /// <inheritdoc />
-    protected override Component? Render() => Box("switch", Look.Switch).Role("switch").Data("size", "default");
+    protected override Component? Render() => Box("switch", Look.Switch).Role("switch");
 }
 
 /// <summary>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
