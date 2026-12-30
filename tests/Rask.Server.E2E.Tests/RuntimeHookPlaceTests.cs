@@ -145,6 +145,17 @@ public sealed class RuntimeHookPlaceTests(PlaywrightFixture playwright) : IClass
             await ClosedAsync(session, "low");
         });
 
+        await session.StepAsync("a panel that grows into view comes to rest in the middle of its trigger and says the side it took", async () =>
+        {
+            await OpenedAsync(session, "zoom");
+            await page.EvaluateAsync("() => Promise.all(document.getElementById('zoom').getAnimations().map(a => a.finished))");
+
+            Assert.Equal("560,535,200,100", await page.EvaluateAsync<string>(Box, "zoom"));
+            Assert.Equal("top center", await page.EvaluateAsync<string>("() => { const p = document.getElementById('zoom'); return p.dataset.side + ' ' + p.dataset.align; }"));
+            Assert.Equal("top", await page.GetAttributeAsync("#zoom-point", "data-side"));
+            await ClosedAsync(session, "zoom");
+        });
+
         await session.StepAsync("a menu at the pointer in the bottom corner opens over the pointer and inside the viewport", async () =>
         {
             await page.Mouse.ClickAsync(940, 650, new MouseClickOptions { Button = MouseButton.Right });
@@ -250,6 +261,8 @@ public sealed partial class PlaceHookPage : Component
           .trigger, #area { position: fixed; width: 120px; height: 40px; padding: 0 }
           [popover] { box-sizing: border-box; width: 200px; height: 100px; margin: 0; padding: 0; border: 1px solid #888 }
           #tall { height: auto }
+          @keyframes zoom { from { transform: scale(.5) } }
+          #zoom:popover-open { animation: zoom .2s }
           html.gutter { scrollbar-gutter: stable; overflow: hidden }
           #edge { width: auto; height: auto; min-width: 150px; max-width: 250px; border: 0 }
           #edge span { display: inline-block; width: 50px; height: 20px; vertical-align: top }
@@ -268,6 +281,8 @@ public sealed partial class PlaceHookPage : Component
         <div id="edge" popover data-rask-place="bottom start 5 0" style="position-anchor:--edge;inset:auto;top:calc(anchor(bottom) + 5px);left:anchor(left)"><span></span><span></span><span></span><span></span><span></span></div>
         <button id="low-open" class="trigger" style="left:400px;top:640px;anchor-name:--low" popovertarget="low">low</button>
         <div id="low" popover data-rask-place="bottom start 5 0" style="position-anchor:--low;inset:auto;top:calc(anchor(bottom) + 5px);left:anchor(left)">low</div>
+        <button id="zoom-open" class="trigger" style="left:600px;top:640px;anchor-name:--zoom" popovertarget="zoom">zoom</button>
+        <div id="zoom" popover data-side="bottom" data-align="center" data-rask-place="bottom center 5 0" style="position-anchor:--zoom;inset:auto;top:calc(anchor(bottom) + 5px);justify-self:anchor-center">zoom<i id="zoom-point" data-side="bottom"></i></div>
         <button id="tall-open" class="trigger" style="left:100px;top:300px;anchor-name:--tall" popovertarget="tall">tall</button>
         <div id="tall" popover data-rask-place="bottom start 5 0" style="position-anchor:--tall;inset:auto;top:calc(anchor(bottom) + 5px);left:anchor(left)"><div style="height:1000px"></div></div>
         <div id="area" style="left:900px;top:620px;width:80px;height:60px" data-rask-contextmenu="ctx">area</div>

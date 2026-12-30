@@ -6,7 +6,7 @@ using static Rask.Markup;
 
 // A component whose props come from a CHILDREN-FUNCTION's argument (#1050).
 //
-// `Form.Model(m)[submitting => [ … ]]` calls its children function on every render with whether a submit
+// `Form.Model(m)[(r, submit) => [ … ]]` calls its children function on every render with whether a submit
 // is in flight. A kit component in there whose prop derives from that flag kept its old value for the
 // whole submit: the button written as `submitting ? "Saving…" : "Sign up"` stayed "Sign up".
 //

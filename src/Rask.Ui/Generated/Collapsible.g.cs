@@ -6,7 +6,7 @@ public sealed partial class UiCollapsible
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Scoped(Box(Root(Markup.Div), "collapsible", null)[Children ?? []]);
+        Scoped(Box(Root(Markup.Div), "collapsible", null)[Inside(Children ?? [])]);
 }
 
 public sealed partial class UiCollapsibleTrigger

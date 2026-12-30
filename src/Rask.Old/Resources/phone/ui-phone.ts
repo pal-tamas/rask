@@ -1,5 +1,5 @@
 // Ui.Phone's engine: intl-tel-input, the library fluxui.dev's phone field runs, and the country picker drawn
-// around it. Loaded by the runtime's hook (rask-phone.ts) the first time a page carries a phone field, and by
+// around it. Loaded by the runtime's hook (rask-hooks/phone.ts) the first time a page carries a phone field, and by
 // no page before that. The utils (Google's libphonenumber, compiled) are a file of their own, fetched when the
 // first field mounts.
 //

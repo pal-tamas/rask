@@ -13,7 +13,7 @@
 // it or its table changes size (a ResizeObserver: a narrower window, rows that arrive wider), and as it arrives.
 // A mark is written only when it changes, and held against the morph (rask-owned.ts).
 
-import {own, page} from "./rask-owned.js";
+import {own, page} from "../rask-owned.js";
 
 const ATTR = "data-rask-scroll-edges";
 

@@ -3,19 +3,19 @@ using System.ComponentModel;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     What a form's submit is doing right now, handed to the children so they can render it:
-///     <c>Form.Model(m).OnSubmit(Save)[f =&gt; [ … ]]</c>.
+///     What a form's submit is doing right now, handed to the form's content after the model:
+///     <c>Form.Model(m).OnSubmit(Save)[(r, submit) =&gt; [ … ]]</c>.
 /// </summary>
 /// <remarks>
 ///     <code>
-///     Form.Model(_model).OnSubmit(async m =&gt; await Product.Create(m))[f =&gt; [
-///         Ui.Input.Bind(() =&gt; _model.Name).Label("Name"),
-///         f.Error is not null ? Ui.Callout.Danger.Role("alert").Heading("Something went wrong.") : null,
-///         Ui.Button.Submit.Primary.Disabled(f.Submitting)[f.Submitting ? "Saving…" : "Save"],
+///     Form.Model(_product).OnSubmit(Save)[(r, submit) =&gt; [
+///         Input.Bind(() =&gt; r.Name),
+///         submit.Error is not null ? P.Role("alert")["Something went wrong."] : null,
+///         Button.Type(ButtonType.Submit).Disabled(submit.Submitting)[submit.Submitting ? "Saving…" : "Save"],
 ///     ]]
 ///     </code>
 ///     <para>
-///         Only the lambda's parameter is ever written, so the type itself stays out of completion.
+///         Only the lambda's second parameter is ever written, so the type itself stays out of completion.
 ///     </para>
 /// </remarks>
 /// <param name="Submitting">Whether a submit is in flight. False again however the handler ended.</param>

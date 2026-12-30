@@ -222,7 +222,7 @@ public partial class NavLinkTests
     public void A_link_to_a_section_hands_its_active_class_to_the_runtime_instead()
     {
         // The fragment never reaches the server, so a section link is not active on its own page; the runtime marks
-        // it while its section is read (rask-nav-spy.ts), with the class it is handed.
+        // it while its section is read (rask-hooks/nav-spy.ts), with the class it is handed.
         using var _ = BeginRoute("/");
 
         var html = NavLink.Href("/#contact").Class("menu-link").ActiveClass("text-brand").ToHtml();

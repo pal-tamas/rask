@@ -29,6 +29,7 @@
 // A page with a `[role=tablist]` loads the hooks (rask-hook-loader.ts), as one with an `input[role=switch]` does.
 
 import {listen, named, near, own, page} from "./rask-owned.js";
+import {pageSays} from "./rask-hooks/lib/page-says.js";
 
 const LIST = "[role=tablist]";
 const SAYS = "data-rask-tabs";
@@ -67,30 +68,6 @@ export function tabFor(key: string, disabled: readonly boolean[], from: number):
         default:
             return -1;
     }
-}
-
-function wordOf(said: string | null): [string, string | null] {
-    const cut = said ? said.indexOf(" ") : -1;
-    return cut < 0 ? ["", null] : [said!.slice(0, cut), said!.slice(cut + 1)];
-}
-
-/**
- * What a tablist does with the page's word on which tab is selected: `null` when it is the answer to something
- * the reader chose (taken out of `told`, with every answer owed before it), else the name to show.
- * Exported for the fixture.
- */
-export function pageSays(before: string | null, after: string | null, told: string[]): string | null {
-    const [turn, name] = wordOf(after);
-    if (name === null) {
-        return null;
-    }
-    const echo = turn === wordOf(before)[0] ? told.indexOf(name) : -1;
-    if (echo >= 0) {
-        told.splice(0, echo + 1);
-        return null;
-    }
-    told.length = 0;
-    return name;
 }
 
 const told = new WeakMap<Element, string[]>();

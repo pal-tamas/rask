@@ -147,7 +147,7 @@ public sealed partial class WharfFormApp : Component
     private string _saved = "";
 
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(Save)[f =>
+        Form.Model(_model).OnSubmit(Save)[(_, f) =>
         [
             Markup.P[$"fault={f.Error?.GetType().Name ?? "none"}"],
             Markup.P[$"saved={_saved}"],
@@ -168,7 +168,7 @@ public sealed partial class CraneFormApp : Component
     private readonly CraneDraft _model = new();
 
     protected override Component? Render() =>
-        Form.Model(_model).OnSubmit(Save)[f =>
+        Form.Model(_model).OnSubmit(Save)[(_, f) =>
         [
             Markup.P[$"fault={f.Error?.GetType().Name ?? "none"}"],
             Input.Bind(() => _model.Pier).Id("pier"),

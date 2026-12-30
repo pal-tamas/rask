@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Rask.Core.Components;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
@@ -24,8 +25,7 @@ namespace Rask.Core.Forms;
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
 ///         <see cref="Failed" /> — nothing, unless given; a record that is not there (<c>NotFound</c>) answers the page's
-///         first request 404. The kit's <c>Ui.Form.Model(query)</c> is this form with its
-///         own look in those places.
+///         first request 404. An app says those three once, for all its forms, with a <see cref="QueryFormLook" />.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads: the form's model.</typeparam>
@@ -35,12 +35,12 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
 {
     private Query<T>? _query;
     private Func<T, Task>? _submit;
-    private Func<T, IEnumerable<Component?>> _body = static _ => [];
+    private Func<T, FormSubmit, IEnumerable<Component?>> _body = static (_, _) => [];
     private Func<T, Task>? _invalid;
     private FormLook _look = new();
     private Component? _loading;
     private Func<Exception, Component?>? _failed;
-    private Func<Action, Component?> _changed = DefaultChanged;
+    private Func<Action, Component?>? _changed;
 
     // The copy the form edits, the answer of the query looked at last, and the question (whose record) the copy answers.
     private T? _copy;
@@ -65,6 +65,18 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <summary>The form's content over the working copy: <c>[r =&gt; [Input.Bind(() =&gt; r.Name), Button["Save"]]]</c>.</summary>
     /// <param name="body">The content, given the copy.</param>
     public QueryForm<T> this[Func<T, IEnumerable<Component?>> body]
+    {
+        get
+        {
+            ArgumentNullException.ThrowIfNull(body);
+            _body = (copy, _) => body(copy);
+            return this;
+        }
+    }
+
+    /// <summary>The content over the working copy and how its submit is going: <c>[(r, submit) =&gt; […, Button.Disabled(submit.Submitting)["Save"]]]</c>.</summary>
+    /// <param name="body">The content, given the copy and what the submit is doing.</param>
+    public QueryForm<T> this[Func<T, FormSubmit, IEnumerable<Component?>> body]
     {
         get
         {
@@ -252,12 +264,13 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <inheritdoc />
     protected override Component? Render()
     {
+        var app = Context.Get<QueryFormLook>();
         if (_query is not { Data: { } read } query)
         {
             _copy = null;
             if (_query is not { Error: { } error })
             {
-                return _loading;
+                return Waiting();
             }
 
             // The address of a record that is not there: the page stays, says so, and the first response answers 404.
@@ -267,7 +280,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
                 route.MarkSaidMissing();
             }
 
-            return _failed is { } failed ? failed(error) : _loading;
+            return (_failed ?? app?.Failed) is { } failed ? failed(error) : Waiting();
         }
 
         var copy = Copied(query, read);
@@ -287,7 +300,9 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         form = _look.Applied(form);
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.
-        return form[_ => changed ? [_changed(Reload), .. _body(copy)] : _body(copy)];
+        return form[(r, submit) => changed ? [(_changed ?? app?.ChangedMeanwhile ?? DefaultChanged)(Reload), .. _body(r, submit)] : _body(r, submit)];
+
+        Component? Waiting() => _loading ?? app?.Loading?.Invoke();
     }
 
     // The copy the form edits: the reader's own until their save has been read again, the query asks for another record, or

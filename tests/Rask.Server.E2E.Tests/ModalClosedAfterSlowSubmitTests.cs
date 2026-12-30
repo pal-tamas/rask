@@ -108,7 +108,7 @@ public sealed partial class SlowSubmitModalPage : Component
             P.Id("runs")[_runs.ToString(CultureInfo.InvariantCulture)],
             Ui.Button.Id("open").OnClick(() => { _model = new(); _open = true; })["Distribute"],
             Ui.Dialog.Key("distribution").Class("min-w-[22rem] md:w-[28rem]").Open(_open).OnClose(() => _open = false)[
-                Form.Model(_model).OnSubmit(Distribute).Class("space-y-6")[submit =>
+                Form.Model(_model).OnSubmit(Distribute).Class("space-y-6")[(_, submit) =>
                 [
                     Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Distribute"], Ui.Text.Class("mt-2")["Recomputes the prices."]],
                     Div.Id("company")[Ui.Field[

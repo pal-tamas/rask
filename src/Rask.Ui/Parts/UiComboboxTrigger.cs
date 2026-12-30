@@ -11,7 +11,8 @@ public sealed partial class UiComboboxTrigger : UiBlock
         var picker = PickerScope.Of("ComboboxTrigger").Picker;
         if (_arrow is null || opener.Children?.Contains(_arrow) != true)
         {
-            opener.Children = [.. opener.Children ?? [], _arrow = arrow];
+            _arrow = arrow;
+            opener.Children = [.. opener.Children ?? [], arrow];
         }
 
         opener = Kit.Off(opener.Id(opener.Id ?? picker.Ask.ControlId).Role("combobox").Aria(picker.Names(opener.Aria)), picker.Ask.Locked);

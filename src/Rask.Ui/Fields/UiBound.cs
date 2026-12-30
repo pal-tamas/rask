@@ -60,11 +60,19 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
         return names.Where(static n => n.Value is not null).ToDictionary(StringComparer.Ordinal);
     }
 
-    private protected T? Current() => FormCommit.Resolve(this).Current;
+    // The form it was drawn in: a press is heard outside any walk, where nobody says which form that was.
+    private EditContext? _form;
+
+    private protected T? Current()
+    {
+        var (_, form, current) = FormCommit.Resolve(this);
+        _form = form ?? _form;
+        return current;
+    }
 
     private protected Task Commit(T value)
     {
-        var (accessor, context, _) = FormCommit.Resolve(this);
-        return FormCommit.CommitAsync(this, accessor, context, value);
+        var (accessor, form, _) = FormCommit.Resolve(this);
+        return FormCommit.CommitAsync(this, accessor, form ?? _form, value);
     }
 }

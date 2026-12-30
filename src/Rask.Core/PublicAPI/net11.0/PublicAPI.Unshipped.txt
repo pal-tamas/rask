@@ -10976,7 +10976,6 @@ Rask.Core.HTMLFormElement<TModel>.OnSubmit.get -> Rask.Core.Callback<TModel>
 Rask.Core.HTMLFormElement<TModel>.OnSubmit.set -> void
 Rask.Core.HTMLFormElement<TModel>.Validate.get -> Rask.Core.Validator<TModel>?
 Rask.Core.HTMLFormElement<TModel>.Validate.set -> void
-Rask.Core.HTMLFormElement<TModel>.this[System.Func<Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
 Rask.Core.HTMLHRElement
 Rask.Core.HTMLHRElement.HTMLHRElement() -> void
 Rask.Core.HTMLHeadElement
@@ -22383,3 +22382,45 @@ static Rask.Core.Command<TArg, TResult>.implicit operator System.Func<TArg, Syst
 Rask.ChoiceRows
 static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, TKey? id) -> string?
 static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey!>>! rows, TKey? key) -> string?
+Rask.Core.Forms.FieldScope
+override Rask.Core.Forms.FieldScope.ToString() -> string!
+static Rask.Core.Forms.FieldScope.operator !=(Rask.Core.Forms.FieldScope? left, Rask.Core.Forms.FieldScope? right) -> bool
+static Rask.Core.Forms.FieldScope.operator ==(Rask.Core.Forms.FieldScope? left, Rask.Core.Forms.FieldScope? right) -> bool
+override Rask.Core.Forms.FieldScope.GetHashCode() -> int
+override Rask.Core.Forms.FieldScope.Equals(object? obj) -> bool
+Rask.Core.Forms.FieldScope.Equals(Rask.Core.Forms.FieldScope? other) -> bool
+Rask.Core.Forms.FieldScope.<Clone>$() -> Rask.Core.Forms.FieldScope!
+Rask.Core.Forms.QueryFormLook
+override Rask.Core.Forms.QueryFormLook.ToString() -> string!
+static Rask.Core.Forms.QueryFormLook.operator !=(Rask.Core.Forms.QueryFormLook? left, Rask.Core.Forms.QueryFormLook? right) -> bool
+static Rask.Core.Forms.QueryFormLook.operator ==(Rask.Core.Forms.QueryFormLook? left, Rask.Core.Forms.QueryFormLook? right) -> bool
+override Rask.Core.Forms.QueryFormLook.GetHashCode() -> int
+override Rask.Core.Forms.QueryFormLook.Equals(object? obj) -> bool
+Rask.Core.Forms.QueryFormLook.Equals(Rask.Core.Forms.QueryFormLook? other) -> bool
+Rask.Core.Forms.QueryFormLook.<Clone>$() -> Rask.Core.Forms.QueryFormLook!
+Rask.Core.Forms.QueryFormLook.QueryFormLook() -> void
+Rask.Core.HTMLFormElement<TModel>.this[System.Func<TModel, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
+Rask.Core.HTMLFormElement<TModel>.this[System.Func<TModel, Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
+Rask.Core.Forms.QueryFormLook.Loading.get -> System.Func<Rask.Core.Component?>?
+Rask.Core.Forms.QueryFormLook.Failed.get -> System.Func<System.Exception!, Rask.Core.Component?>?
+Rask.Core.Forms.QueryFormLook.Loading.init -> void
+Rask.Core.Forms.QueryFormLook.Failed.init -> void
+Rask.Core.Forms.QueryFormLook.ChangedMeanwhile.get -> System.Func<System.Action!, Rask.Core.Component?>?
+Rask.Core.Forms.QueryFormLook.ChangedMeanwhile.init -> void
+Rask.Core.Forms.QueryForm<T>.this[System.Func<T!, Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! body].get -> Rask.Core.Forms.QueryForm<T!>!
+static Rask.Core.Forms.FieldScope.Here.get -> Rask.Core.Forms.FieldScope?
+Rask.Core.Forms.FieldScope.ControlId.get -> string!
+Rask.Core.Forms.FieldScope.LabelId.get -> string!
+Rask.Core.Forms.FieldScope.DescriptionId.get -> string!
+Rask.Core.Forms.FieldScope.ErrorId.get -> string!
+Rask.Core.Forms.FieldScope.Invalid.get -> bool
+Rask.Core.Forms.FieldScope.Locked.get -> bool
+Rask.Core.Forms.FieldScope.Required.get -> bool
+Rask.Core.Forms.FieldScope.Described.get -> bool
+Rask.Core.Forms.FieldScope.DescribedBy.get -> string?
+Rask.Core.Forms.FieldScope.Message.get -> string?
+static Rask.Core.Forms.FieldScope.For(string! id) -> Rask.Core.Forms.FieldScope?
+static Rask.Core.Forms.FieldScope.Around(System.Collections.Generic.IEnumerable<Rask.Core.Component?>? parts, bool described = false) -> Rask.Core.Forms.FieldScope?
+Rask.Core.Forms.IFormControl.Bound.get -> System.Linq.Expressions.LambdaExpression?
+Rask.Core.Forms.IFormControl.Id.get -> string?
+Rask.Core.Forms.IFormControl.Locked.get -> bool

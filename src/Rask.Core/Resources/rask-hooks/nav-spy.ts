@@ -12,7 +12,7 @@
 // The hook holds the class and aria-current only while it has marked them (rask-owned.ts), so a render around
 // a marked link does not strip the mark, and an unmarked link is the render's alone.
 
-import {disown, own, page} from "./rask-owned.js";
+import {disown, own, page} from "../rask-owned.js";
 
 const SPY = "data-rask-nav-spy";
 

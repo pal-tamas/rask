@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Rask.Cli.Commands;
 using Rask.Cli.Scaffolding;
@@ -301,6 +302,14 @@ public sealed class ProjectGeneratorBuildE2ETests
 
             var (exit, output) = await CliBuildE2E.RunDotnet($"build \"{Path.Combine(projectDir, name + ".csproj")}\" -warnaserror -m:1");
             Assert.True(exit == 0, $"[pwa={pwa}] generated wasm project failed to build.{CliBuildE2E.Diagnostics(output)}");
+
+            // Served beside the runtime, from the package: rask-hooks.js, and each component's own script under its name.
+            var manifest = Assert.Single(Directory.GetFiles(Path.Combine(projectDir, "bin"), name + ".staticwebassets.endpoints.json", SearchOption.AllDirectories));
+            var served = JsonDocument.Parse(await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken)).RootElement
+                .GetProperty("Endpoints").EnumerateArray().Select(endpoint => endpoint.GetProperty("Route").GetString()).ToHashSet(StringComparer.Ordinal);
+            var scripts = Directory.GetFiles(Path.Combine(CliBuildE2E.FindRepoRoot(), "src", "Rask.Core", "Resources", "rask-hooks"), "*.ts")
+                .Select(source => $"rask-hooks/{Path.GetFileNameWithoutExtension(source)}.js").Append("rask-hooks.js");
+            Assert.Empty(scripts.Except(served, StringComparer.Ordinal));
         }
         finally
         {

@@ -6,7 +6,7 @@ namespace Rask.Core.Tests.Live;
 // left edge and `data-scrolled-left` while something is hidden past its right one — Flux's marks, which a sticky
 // column's shadow is drawn on.
 //
-// It is a behaviour hook (rask-scroll-edges.ts) because only the browser knows how far a box has scrolled. The rule is
+// It is a behaviour hook (rask-hooks/scroll-edges.ts) because only the browser knows how far a box has scrolled. The rule is
 // a pure function, driven here in-process on Jint; that the marks land and draw the shadow is the site's E2E
 // (UiKitDataDisplayTests).
 public sealed class ScrollEdgesTests

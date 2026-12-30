@@ -240,6 +240,12 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
 };
 
+// What a part asks of the runtime, where shadcn's has a handler of its own.
+var asks = new Dictionary<string, string[]>(StringComparer.Ordinal)
+{
+    ["InputGroupAddon"] = ["rask-focus"], // a press on it is a press in the group's input
+};
+
 // The parts that are a link when they are given an address: Base UI is handed an <a> to draw them with.
 string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
 
@@ -1058,6 +1064,7 @@ body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is, for a p
         }
     }
 
+    marks.AddRange((asks.GetValueOrDefault(part.Name) ?? []).Select(static ask => $"(\"{ask}\", \"\")"));
     if (marks.Count > 0)
     {
         body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string? Value)[] Marks => [{string.Join(", ", marks)}];\n");

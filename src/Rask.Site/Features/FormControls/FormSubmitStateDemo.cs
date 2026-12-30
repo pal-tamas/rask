@@ -1,6 +1,6 @@
 namespace Rask.Site.Features;
 
-// Children as a FUNCTION of the submit state. `Form.Model(model)[submitting => [ … ]]` is called on
+// Children as a FUNCTION of the model and the submit's state. `Form.Model(model)[(r, submit) => [ … ]]` is called on
 // every render with whether a submit is in flight, so the busy affordance — the disabled input, the
 // button that reads "Saving…" — lives in the markup rather than in a bool this component maintains
 // beside the model. The flag is raised when the handler starts and cleared when it returns, and the
@@ -13,14 +13,14 @@ public sealed partial class FormSubmitStateDemo : Component
     protected override Component? Render() =>
         Div.Class("grid grid-cols-12 gap-4")[
             Div.Class("col-span-12 md:col-span-7")[
-                Form.Model(_model).OnSubmit(Save).Id("fss-form")[f => [
-                    Ui.Input.Bind(() => _model.Username).Label("Username")
-                        .Disabled(f.Submitting)
+                Form.Model(_model).OnSubmit(Save).Id("fss-form")[(r, submit) => [
+                    Ui.Input.Bind(() => r.Username).Label("Username")
+                        .Disabled(submit.Submitting)
                         .Id("fss-input").Class("mb-2"),
                     Ui.Button.Primary
                         .Submit
-                        .Disabled(f.Submitting)
-                        .Id("fss-submit")[f.Submitting ? "Saving…" : "Sign up"]
+                        .Disabled(submit.Submitting)
+                        .Id("fss-submit")[submit.Submitting ? "Saving…" : "Sign up"]
                 ]]
             ],
             Div.Class("col-span-12 md:col-span-5")[

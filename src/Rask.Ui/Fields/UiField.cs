@@ -16,9 +16,10 @@ public sealed partial class UiField : UiBlock
     private HTMLDivElement Root(HTMLDivElement box)
     {
         var parts = Parts().ToList();
+        var described = parts.Exists(static c => c is UiFieldDescription);
         _scope = parts.OfType<IFieldControl>().FirstOrDefault(static c => c.Bound is not null) is { } control
-            ? FieldScope.From(control, parts.Exists(static c => c is UiFieldDescription))
-            : null;
+            ? new FieldScope(control.ControlId, control.Bound!, control.Locked, described)
+            : FieldScope.Around(parts, described);
         return box.Data(Pairs.Of(Pairs.When(_scope?.Invalid == true, "invalid", "true"), Pairs.When(_scope?.Locked == true, "disabled", "true")));
     }
 
