@@ -114,6 +114,14 @@ public partial class TypedAriaTests
     }
 
     [Fact]
+    public void An_aria_pair_with_no_value_is_not_written()
+    {
+        var html = Div.Aria("describedby", null).ToHtml() + Div.Aria(("label", "l"), ("describedby", null)).ToHtml();
+
+        Assert.Equal("<div></div><div aria-label=\"l\"></div>", html);
+    }
+
+    [Fact]
     public void An_element_naming_no_typed_aria_carries_no_store()
     {
         var div = Div.Class("x").Aria("label", "l");

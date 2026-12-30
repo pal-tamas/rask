@@ -353,8 +353,8 @@ public sealed partial class ComponentFactoryGenerator
         && !taken.Contains(c.TypeName) && !taken.Contains(c.EntryName);
 
     /// <summary>
-    ///     Whether a <i>generic</i> component can have an entry: it must be constructible, and it must
-    ///     have something to infer its type argument from.
+    ///     Whether a <i>generic</i> component can have an entry: it must be constructible. One with nothing to infer its
+    ///     type argument from is opened by stating it, <c>Tally.Of&lt;Order&gt;()</c>.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -371,7 +371,7 @@ public sealed partial class ComponentFactoryGenerator
     ///     </para>
     /// </remarks>
     private static bool HasGenericEntryShape(Candidate c) =>
-        c.HasParameterlessCtor && PinSets(c).Count != 0;
+        c.HasParameterlessCtor || c.HasDIConstructor;
 
     /// <summary>
     ///     The seed a generic component's entry hands back — the receiver its pins extend.

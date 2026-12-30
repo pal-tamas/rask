@@ -1,8 +1,8 @@
 namespace Rask.Core.Globalization;
 
-// Core's own Hungarian: the sentences a write's refusal and a field's rule say — a value object's words, a bare
-// column's limits, Rules, a stale save, a row in use, a key no row has. They
-// are Core's, not the kit's: an app that draws no Rask.Ui control (an API, a job host) still refuses in Hungarian.
+// Core's own Hungarian: every sentence the framework says with no kit in the app — a write's refusal and a field's rule,
+// the error and not-found pages, a lost connection, a form that asks before it is left. An app that draws no control of a
+// kit (an API, a job host, plain markup) still speaks Hungarian.
 // Asked as a library's translations are, under the app's own catalog, and only in a language the app ships.
 internal sealed class CoreHungarian : IRaskStringSource
 {
@@ -18,7 +18,7 @@ internal sealed class CoreHungarian : IRaskStringSource
             ? Text(key)
             : null;
 
-    private static string? Text(RaskString key) => Validation(key) ?? Others(key);
+    private static string? Text(RaskString key) => Validation(key) ?? Pages(key) ?? Forms(key) ?? Connection(key) ?? Others(key);
 
     // A field's rule and a value object's words: the ValidationX keys.
     private static string? Validation(RaskString key) => key switch
@@ -27,6 +27,10 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ChangedMeanwhileReread => "Közben valaki módosította. Frissítettük – nézze át, és próbálja újra.",
         RaskString.DeletedAlready => "Ezt közben valaki már törölte.",
         RaskString.DeletedMeanwhile => "Ezt közben valaki törölte.",
+        RaskString.ValidationColor => "Érvényes színt adjon meg.",
+        RaskString.ValidationDate => "Érvényes dátumot adjon meg.",
+        RaskString.ValidationDateMax => "Válasszon {0} vagy korábbi dátumot.",
+        RaskString.ValidationDateMin => "Válasszon {0} vagy későbbi dátumot.",
         RaskString.ValidationDecimals => "Legfeljebb {0} tizedesjegy adható meg.",
         RaskString.ValidationDeletedSince => "Közben más törölte.",
         RaskString.ValidationDigits => "Legfeljebb {0} számjegy adható meg, ebből legfeljebb {1} tizedesjegy.",
@@ -51,10 +55,55 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationTaxNumber => "Érvényes adószámot adjon meg, pl. {0}.",
         RaskString.ValidationIban => "Érvényes bankszámlaszámot adjon meg, pl. {0}.",
         RaskString.ValidationTaken => "Ez már foglalt.",
+        RaskString.ValidationTime => "Érvényes időpontot adjon meg.",
         RaskString.ValidationTooLong => "Maximum {0} karakter hosszúnak kell lennie.",
         RaskString.ValidationTooShort => "Legalább {0} karakter hosszúnak kell lennie.",
         RaskString.ValidationWebAddress => "Érvényes webcímet adjon meg (http vagy https).",
         RaskString.ValidationWholeNumber => "Egész számot adjon meg.",
+        _ => null,
+    };
+
+    // The error page, the not-found page, a page or a press that is not this reader's, and the foot of a printed page.
+    private static string? Pages(RaskString key) => key switch
+    {
+        RaskString.ErrorHeading => "Hiba történt",
+        RaskString.ErrorReference => "A hibát rögzítettük. Ha újra előfordul, erre az azonosítóra hivatkozzon: {0}",
+        RaskString.ErrorReload => "Az oldal újratöltése",
+        RaskString.ErrorTitle => "Alkalmazáshiba",
+        RaskString.ErrorTryAgain => "Újrapróbálom",
+        RaskString.HandlerFailed => "Nem sikerült. Kérjük, próbálja újra.",
+        RaskString.HandlerForbidden => "Ehhez nincs jogosultsága.",
+        RaskString.NotFoundBackHome => "Vissza a kezdőlapra",
+        RaskString.NotFoundBody => "Ezen a címen nincs oldal: {0}",
+        RaskString.NotFoundTitle => "Az oldal nem található",
+        RaskString.PageForbidden => "Nincs jogosultsága az oldal megtekintéséhez.",
+        RaskString.PageNotFound => "A kért oldal nem található.",
+        RaskString.PdfPageNumber => "{0} / {1} oldal",
+        _ => null,
+    };
+
+    // A form that asks before it is left, that could not save, whose record changed meanwhile.
+    private static string? Forms(RaskString key) => key switch
+    {
+        RaskString.ConfirmLeaveHeading => "Mentetlen változások",
+        RaskString.ConfirmLeaveQuestion => "Elveti a módosításokat?",
+        RaskString.FormChangedMeanwhile => "Közben valaki módosította.",
+        RaskString.FormReload => "Újratöltés",
+        RaskString.FormSaveFailed => "A mentés nem sikerült. Kérjük, próbálja újra.",
+        _ => null,
+    };
+
+    // What the browser says while it has lost the server (ConnectionTexts).
+    private static string? Connection(RaskString key) => key switch
+    {
+        RaskString.ConnectionAuthenticating => "Hitelesítés…",
+        RaskString.ConnectionOffline => "Nincs internetkapcsolat — várakozás az újracsatlakozásra…",
+        RaskString.ConnectionReconnecting => "Újracsatlakozás…",
+        RaskString.ConnectionReload => "Újratöltés",
+        RaskString.ConnectionRetry => "Újrapróbálás most",
+        RaskString.ConnectionSessionTimedOut => "A munkamenet lejárt. A folytatáshoz töltse újra az oldalt.",
+        RaskString.ConnectionStillTrying => "Az újracsatlakozás még folyamatban van…",
+        RaskString.ConnectionUpdating => "Frissítés…",
         _ => null,
     };
 

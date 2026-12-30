@@ -135,7 +135,6 @@
   "ConfirmLeaveStay": "Mégse",
   "ConfirmLeaveLeave": "Elvetés",
   "ConfirmLeaveQuestion": "Elveti a módosításokat?",
-  "ConfirmLeaveHeading": "Mentetlen változások",
 
   "OtpCharacter": "{0}. karakter, összesen {1}",
 
@@ -166,7 +165,6 @@
   "ColorPickerClear": "Szín törlése",
   "ColorPickerCancel": "Mégse",
   "ColorPickerSelect": "Kiválasztás",
-  "ValidationColor": "Érvényes színt adjon meg.",
   "ColorSwatchRed": "Piros",
   "ColorSwatchOrange": "Narancssárga",
   "ColorSwatchAmber": "Borostyánsárga",
@@ -192,17 +190,6 @@
   "ColorSwatchBlack": "Fekete",
   "ColorSwatchWhite": "Fehér",
 
-  "ValidationDate": "Érvényes dátumot adjon meg.",
-  "ValidationTime": "Érvényes időpontot adjon meg.",
-  "FormSaveFailed": "A mentés nem sikerült. Kérjük, próbálja újra.",
-  "ErrorHeading": "Hiba történt",
-  "ErrorTryAgain": "Újrapróbálom",
-  "ErrorReload": "Az oldal újratöltése",
-  "ErrorReference": "A hibát rögzítettük. Ha újra előfordul, erre az azonosítóra hivatkozzon: {0}",
-  "HandlerFailed": "Nem sikerült. Kérjük, próbálja újra.",
-  "ErrorTitle": "Alkalmazáshiba",
-  "NotFoundTitle": "Az oldal nem található",
-  "NotFoundBody": "Ezen a címen nincs oldal: {0}",
   "NotFoundBackHome": "Vissza a kezdőlapra",
 
   "CarouselRole": "lapozó",
@@ -215,19 +202,10 @@
   "CarouselShowSlide": "{0}. dia megjelenítése",
   "PhoneChangeCountry": "Ország módosítása",
 
-  "ConnectionReconnecting": "Újracsatlakozás…",
-  "ConnectionOffline": "Nincs internetkapcsolat — várakozás az újracsatlakozásra…",
-  "ConnectionStillTrying": "Az újracsatlakozás még folyamatban van…",
-  "ConnectionRetry": "Újrapróbálás most",
-  "ConnectionReload": "Újratöltés",
-  "ConnectionUpdating": "Frissítés…",
-  "ConnectionAuthenticating": "Hitelesítés…",
-  "ConnectionSessionTimedOut": "A munkamenet lejárt. A folytatáshoz töltse újra az oldalt.",
 
   "CommandClear": "Keresőmező törlése",
   "CommandClose": "Parancspaletta bezárása",
 
-  "HandlerForbidden": "Ehhez nincs jogosultsága.",
   "PageForbidden": "Nincs jogosultsága az oldal megtekintéséhez.",
   "PageNotFound": "A kért oldal nem található.",
 
@@ -243,7 +221,6 @@
   "RowActionsHeading": "Műveletek",
   "RowActionsView": "Megtekintés",
   "RemoveQuestion": "Biztos törölni szeretné?",
-  "PdfPageNumber": "{0} / {1} oldal",
 
   "TableEmpty": "Nincs találat.",
 

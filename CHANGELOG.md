@@ -25,6 +25,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
 - RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
+- A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
 - **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
@@ -57,6 +58,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- An app with no kit says the error page, the not-found page, a lost connection and a failed save in Hungarian too.
+- `.Aria("describedby", null)` writes no attribute; it wrote an empty one.
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
 - A trimmed browser app stores aggregates with typed ids and secrets: "Cannot create an instance of value converter type" was what each save and read said.
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
