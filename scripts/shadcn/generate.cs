@@ -28,8 +28,7 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
 ];
 
-// Calendar has its page when its engine is in.
-string[] documented = [.. components.Except(["calendar"], StringComparer.Ordinal)];
+string[] documented = components;
 string[] looks = ["nova", "vega"];
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.

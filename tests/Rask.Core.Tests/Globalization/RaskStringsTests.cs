@@ -83,7 +83,7 @@ public partial class RaskStringsTests : IDisposable
 
         var text = RaskStrings.Get(highest, "Someone deleted this meanwhile.");
 
-        Assert.Equal(RaskString.DeletedMeanwhile, highest);
+        Assert.Equal(RaskString.ComboboxChipRemove, highest);
         Assert.Equal("Someone deleted this meanwhile.", text);
     }
 
