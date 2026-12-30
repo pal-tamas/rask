@@ -25,54 +25,41 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
 
     internal IMutableEntityType Row { get; }
 
-    /// <summary>Keeps it in a table an app has already: its name, and those of its two columns.</summary>
+    /// <summary>Keeps it in a table an app has already, whose name is not the one Rask gives it.</summary>
     /// <param name="name">The table.</param>
-    /// <param name="ownerColumn">The column of this aggregate's id.</param>
-    /// <param name="targetColumn">The column of the id referred to.</param>
+    /// <param name="ownerColumn">The column of this aggregate's id, where it is not named as the app names a column.</param>
+    /// <param name="targetColumn">The column of the id referred to, likewise.</param>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> ToTable(string name, string ownerColumn, string targetColumn)
+    public ReferencesBuilder<TEntity, TTarget> ToTable(string name, string? ownerColumn = null, string? targetColumn = null)
     {
         _row.ToTable(name);
-        _row.IndexerProperty(Row.FindProperty(BelongsToLinks.Owner)!.ClrType, BelongsToLinks.Owner).HasColumnName(ownerColumn);
-        _row.IndexerProperty(Row.FindProperty(BelongsToLinks.Target)!.ClrType, BelongsToLinks.Target).HasColumnName(targetColumn);
+        Name(BelongsToLinks.Owner, ownerColumn);
+        Name(BelongsToLinks.Target, targetColumn);
         return this;
     }
 
     /// <summary>
     ///     Keeps the id a table's rows had while they had a class of their own: the column stays its key, a new row gets a new one,
-    ///     and nothing is migrated.
+    ///     and nothing is migrated. The id is of the kind this aggregate's is, a number or a uuid, and stored as that one is.
     /// </summary>
-    /// <param name="column">The column of the row's own id.</param>
-    /// <param name="textType">
-    ///     The column's type where it holds the id as text, <c>nvarchar(1000)</c>: an id is then read and compared as it is written
-    ///     there, and a new one is lower case with dashes. Left out for a column of the database's own type for an id.
-    /// </param>
+    /// <param name="column">The column of the row's own id, where it is not named as the app names an <c>Id</c>.</param>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column, string? textType = null)
-    {
-        if (textType is null)
-        {
-            _row.IndexerProperty<Guid>(BelongsToLinks.RowId).HasColumnName(column).ValueGeneratedOnAdd();
-        }
-        else
-        {
-            _row.IndexerProperty<string>(BelongsToLinks.RowId).HasColumnName(column).HasColumnType(textType).HasValueGenerator<TextRowId>().ValueGeneratedOnAdd();
-        }
+    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string? column = null) =>
+        KeepsRowId(Row.FindProperty(BelongsToLinks.Owner)!.ClrType, column);
 
-        _row.HasKey(BelongsToLinks.RowId);
-        if (Row.FindKey([Row.FindProperty(BelongsToLinks.Owner)!, Row.FindProperty(BelongsToLinks.Target)!]) is { } pair)
-        {
-            Row.RemoveKey(pair);
-        }
-
-        return this;
-    }
-
-    /// <summary>One <typeparamref name="TEntity" /> a <typeparamref name="TTarget" />: a second that refers to it is refused with <paramref name="message" />.</summary>
-    /// <param name="message">What the reader is told, under the list.</param>
-    /// <param name="indexName">The name of the index, where the table has one.</param>
+    /// <summary><see cref="KeepsRowId(string?)" />, for rows whose id is not of the kind this aggregate's is.</summary>
+    /// <param name="column">The column of the row's own id, where it is not named as the app names an <c>Id</c>.</param>
+    /// <typeparam name="TId">The id's type: <c>int</c>, <c>long</c> or <c>Guid</c>.</typeparam>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> Unique(string message, string? indexName = null)
+    public ReferencesBuilder<TEntity, TTarget> KeepsRowId<TId>(string? column = null)
+        where TId : struct =>
+        KeepsRowId(typeof(TId), column);
+
+    /// <summary>One <typeparamref name="TEntity" /> a <typeparamref name="TTarget" />: a second that refers to it is refused under the list.</summary>
+    /// <param name="message">What the reader is told; left out, that it is already taken.</param>
+    /// <param name="indexName">The name of the index, where the table has one the app does not name so.</param>
+    /// <returns>This builder.</returns>
+    public ReferencesBuilder<TEntity, TTarget> Unique(string? message = null, string? indexName = null)
     {
         var index = _row.HasIndex(BelongsToLinks.Target).IsUnique();
         if (indexName is not null)
@@ -80,7 +67,11 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
             index.HasDatabaseName(indexName);
         }
 
-        index.Refused(message);
+        if (message is not null)
+        {
+            index.Refused(message);
+        }
+
         return this;
     }
 
@@ -104,5 +95,34 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
         var key = Row.FindForeignKeys(Row.FindProperty(BelongsToLinks.Target)!).Single();
         _row.HasOne(typeof(TTarget)).WithMany().HasForeignKey(key.Properties[0].Name).OnDelete(DeleteBehavior.NoAction, message);
         return this;
+    }
+
+    private ReferencesBuilder<TEntity, TTarget> KeepsRowId(Type type, string? column)
+    {
+        var id = _row.IndexerProperty(type, BelongsToLinks.RowId).ValueGeneratedOnAdd();
+        DeclaredColumn.As(id, nameof(Entity<int>.Id));
+        Name(BelongsToLinks.RowId, column);
+        if (NewKeys.Makes(type))
+        {
+            id.HasValueGenerator<RowIdGenerator>();
+        }
+
+        _row.HasKey(BelongsToLinks.RowId);
+        if (Row.FindKey([Row.FindProperty(BelongsToLinks.Owner)!, Row.FindProperty(BelongsToLinks.Target)!]) is { } pair)
+        {
+            Row.RemoveKey(pair);
+        }
+
+        // The pair's key found an aggregate's rows; without it, its own index does.
+        _row.HasIndex(BelongsToLinks.Owner);
+        return this;
+    }
+
+    private void Name(string property, string? column)
+    {
+        if (column is not null)
+        {
+            _row.IndexerProperty(Row.FindProperty(property)!.ClrType, property).HasColumnName(column);
+        }
     }
 }

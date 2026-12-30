@@ -163,6 +163,25 @@ internal static class BelongsToLinks
         }
     }
 
+    /// <summary>
+    ///     Stores the id a row keeps as its owner's is stored, once the app has said how that is: an app that keeps its ids as text keeps
+    ///     every one of them so.
+    /// </summary>
+    internal static void StoreRowIds(IConventionModel model)
+    {
+        foreach (var row in model.GetEntityTypes().Where(static t => typeof(ISharedRow).IsAssignableFrom(t.ClrType)))
+        {
+            if (row.FindProperty(RowId) is not { } id || row.FindProperty(Owner)?.FindFirstPrincipal() is not { } owner || owner.ClrType != id.ClrType)
+            {
+                continue;
+            }
+
+            id.Builder.HasColumnType(owner.GetColumnType());
+            id.Builder.HasMaxLength(owner.GetMaxLength());
+            id.Builder.IsUnicode(owner.IsUnicode());
+        }
+    }
+
     /// <summary>The class a table of links is named after, as if it had one: <c>TankPistol</c> for the <c>Pistols</c> of a <c>Tank</c>.</summary>
     internal static string ClassOf(IReadOnlyEntityType row) =>
         row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault() is { } list

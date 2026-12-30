@@ -7,7 +7,8 @@ namespace Rask.Providers.E2E.Tests;
 
 /// <summary>
 ///     An app that kept its links in a class of their own moves them to a <c>BelongsToMany</c> with no migration: rows with an id of
-///     their own kept as text and an index with the app's sentence, and rows keyed by the two ids — each with its tenant's column.
+///     their own, a uuid kept as text or a number of the database's, an index with the app's sentence, and rows keyed by the two
+///     ids — each with its tenant's column.
 /// </summary>
 /// <remarks>Proved without a server — a model needs a provider but no connection.</remarks>
 public sealed class LinkMappingDiffTests

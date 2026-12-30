@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Providers.E2E.Tests.Links;
@@ -11,8 +12,8 @@ public sealed class Harbour : Aggregate<Guid>
     public string Name { get; private set; } = "";
 }
 
-/// <summary>A lamp.</summary>
-public sealed partial class Lamp : Aggregate<Guid>, IBelongsTo<Harbour>
+/// <summary>A lamp, which knows the one mast it hangs on.</summary>
+public sealed partial class Lamp : Aggregate<LampId>, IBelongsTo<Harbour>
 {
     public string Name { get; private set; } = "";
 
@@ -22,7 +23,7 @@ public sealed partial class Lamp : Aggregate<Guid>, IBelongsTo<Harbour>
 }
 
 /// <summary>A mast and its lamps, each lamp on one mast, over rows with an id of their own.</summary>
-public sealed partial class Mast : Aggregate<Guid>, IBelongsTo<Harbour>
+public sealed partial class Mast : Aggregate<MastId>, IBelongsTo<Harbour>
 {
     public BelongsToOneOrMany<Lamp> Lamps { get; } = [];
 
@@ -33,14 +34,11 @@ public sealed partial class Mast : Aggregate<Guid>, IBelongsTo<Harbour>
     public void Darken() => Lamps.Clear();
 
     public static void Configure(EntityTypeBuilder<Mast> b) =>
-        b.Reference(m => m.Lamps)
-            .ToTable("MastLamp", "mastId", "lampId")
-            .KeepsRowId("id", "nvarchar(1000)")
-            .Unique(LinkRows.MastLampRow.Taken, "MastLamp_one_mast");
+        b.Reference(m => m.Lamps).ToTable("MastLamp", "mastId", "lampId").KeepsRowId().Unique(LinkRows.MastLampRow.Taken);
 }
 
 /// <summary>A round of lamps, over rows keyed by the two ids.</summary>
-public sealed partial class NightRound : Aggregate<Guid>, IBelongsTo<Harbour>
+public sealed partial class NightRound : Aggregate<NightRoundId>, IBelongsTo<Harbour>
 {
     public BelongsToMany<Lamp> Lamps { get; } = [];
 
@@ -49,10 +47,35 @@ public sealed partial class NightRound : Aggregate<Guid>, IBelongsTo<Harbour>
     public static void Configure(EntityTypeBuilder<NightRound> b) => b.Reference(r => r.Lamps).ClearsOnDelete();
 }
 
+/// <summary>A bollard, numbered by the database.</summary>
+public sealed partial class NumberedBollard : Aggregate<int>, IBelongsTo<Harbour>
+{
+    public string Name { get; private set; } = "";
+
+    public static Task<NumberedBollard> Create(string name) => Create<NumberedBollard>(() => new NumberedBollard { Name = name });
+}
+
+/// <summary>A boat of numbered ids: its bollards over rows numbered themselves, and those it may use over rows of the two numbers.</summary>
+public sealed partial class NumberedBoat : Aggregate<int>, IBelongsTo<Harbour>
+{
+    public BelongsToMany<NumberedBollard> Bollards { get; } = [];
+
+    public BelongsToMany<NumberedBollard> Spares { get; } = [];
+
+    public static Task<NumberedBoat> Create(CreateRequest r) => Create<NumberedBoat>(r);
+
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    public static void Configure(EntityTypeBuilder<NumberedBoat> b) => b.Reference(r => r.Bollards).KeepsRowId();
+}
+
 /// <summary>The same tables, held by references alone.</summary>
 public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbContext(options), ITenantScoped
 {
     public const string Schema = "rask_links";
+
+    /// <summary>The column every typed id of the app is kept in: text, on each server.</summary>
+    internal static string TextType(DatabaseFacade database) => database.IsNpgsql() ? "varchar(1000)" : "nvarchar(1000)";
 
     /// <summary>The names and the delete an app's schema was made with, before Rask.</summary>
     internal static void Conventions(ModelConfigurationBuilder configurationBuilder)
@@ -69,7 +92,14 @@ public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbConte
         configurationBuilder.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: DeleteBehavior.NoAction);
     }
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => Conventions(configurationBuilder);
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        Conventions(configurationBuilder);
+        var text = TextType(Database);
+        configurationBuilder.Properties<LampId>().HaveColumnType(text);
+        configurationBuilder.Properties<MastId>().HaveColumnType(text);
+        configurationBuilder.Properties<NightRoundId>().HaveColumnType(text);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,14 +109,12 @@ public sealed class LinkContext(DbContextOptions<LinkContext> options) : DbConte
         modelBuilder.Entity<Lamp>();
         modelBuilder.Entity<Mast>();
         modelBuilder.Entity<NightRound>();
+        modelBuilder.Entity<NumberedBollard>();
+        modelBuilder.Entity<NumberedBoat>();
         modelBuilder.ApplyRaskConventions(this);
         Mast.Configure(modelBuilder.Entity<Mast>());
         NightRound.Configure(modelBuilder.Entity<NightRound>());
-        if (Database.IsNpgsql())
-        {
-            modelBuilder.Entity<Mast>().Reference(m => m.Lamps).KeepsRowId("id", "varchar(1000)");
-        }
-
+        NumberedBoat.Configure(modelBuilder.Entity<NumberedBoat>());
         ModelBuilderExtensions.SettleTenancyThroughParents(modelBuilder, this);
     }
 }

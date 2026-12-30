@@ -5,8 +5,8 @@ using Rask.Providers.E2E.Tests.Links;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>
-///     References to many rows on every provider, in tables an app made for a class of its own: rows with an id kept as text and one
-///     owner a target, and rows keyed by the two ids.
+///     References to many rows on every provider, in tables an app made for a class of its own: rows with an id kept as text or
+///     numbered by the database, one owner a target, and rows keyed by the two ids.
 /// </summary>
 public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext>(leg)
 {
@@ -16,25 +16,43 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
     private protected override LinkContext Open() => Leg.Open<LinkContext>(static o => new LinkContext(o));
 
     [Fact]
-    public async Task Rows_the_app_wrote_are_read_changed_and_removed_whatever_their_ids_look_like()
+    public async Task Rows_with_an_id_of_their_own_keep_it_and_a_new_one_gets_one()
     {
         RequireServer();
         using var tenant = TenantInFlight.Use(Here);
-        var kept = await OnTheSurface(async () =>
+        var (stored, kept) = await OnTheSurface(async () =>
         {
             var (red, green, blue) = (await Lamp.Create("red"), await Lamp.Create("green"), await Lamp.Create("blue"));
             var mast = await Mast.Create(new() { Lamps = [red.Id, green.Id] }, Ct);
-            await Renamed(red.Id, "2F9A41C0-0B1E-4D5C-9E57-AB01CD23EF45");
-            await Renamed(green.Id, "ckx-of-another-system");
+            var made = await Rows();
 
             await Mast.Update(mast.Id, new() { Lamps = [green.Id, blue.Id] }, Ct);
-            return await Mast.UpdateRequest.Of(mast.Id, Ct);
+            return (made, await Mast.UpdateRequest.Of(mast.Id, Ct));
         });
 
         var rows = await Rows();
-        Assert.Equal(2, kept.Lamps.Count);
-        Assert.Equal(2, rows.Count);
-        Assert.Contains("ckx-of-another-system", rows);
+        Assert.Equal((2, 2, 2), (stored.Count, kept.Lamps.Count, rows.Count));
+        Assert.Single(rows.Intersect(stored));
+        Assert.All(rows, static id => Assert.True(Guid.TryParse(id, out _), id));
+    }
+
+    [Fact]
+    public async Task Rows_the_database_numbers_and_rows_of_two_numbers_change_with_their_owner()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        await OnTheSurface(async () =>
+        {
+            var (a, b, c) = (await NumberedBollard.Create("a"), await NumberedBollard.Create("b"), await NumberedBollard.Create("c"));
+            var boat = await NumberedBoat.Create(new() { Bollards = [a.Id, b.Id], Spares = [c.Id] }, Ct);
+
+            await NumberedBoat.Update(boat.Id, new() { Bollards = [b.Id, c.Id], Spares = [a.Id, c.Id] }, Ct);
+
+            var stored = await NumberedBoat.UpdateRequest.Of(boat.Id, Ct);
+            Assert.Equal([b.Id, c.Id], stored.Bollards.Order());
+            Assert.Equal([a.Id, c.Id], stored.Spares.Order());
+            return 0;
+        });
     }
 
     [Fact]
@@ -104,21 +122,11 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         Assert.Equal((mast.Id, green.Id, "red"), (Assert.Single(of), Assert.Single(free), Assert.Single(loaded.Lamps).Name));
     }
 
-    // The row's id as another writer of the table wrote it: found through the model, as SQL Server keeps a Guid in an order of Rask's.
-    private async Task Renamed(Guid lamp, string id)
-    {
-        await using var db = Open();
-        var renamed = await db.Set<ReferenceTo<Lamp>>("MastLamps")
-            .Where(row => EF.Property<Guid>(row, BelongsToLinks.Target) == lamp)
-            .ExecuteUpdateAsync(row => row.SetProperty(r => EF.Property<string>(r, BelongsToLinks.RowId), id), Ct);
-        Assert.Equal(1, renamed);
-    }
-
     private async Task<List<string>> Rows()
     {
         await using var db = Open();
         var table = db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"";
-#pragma warning disable EF1002, EF1003 // as above
+#pragma warning disable EF1002, EF1003 // the table's name, written by the test
         return await db.Database.SqlQueryRaw<string>("SELECT id AS \"Value\" FROM " + table).ToListAsync(Ct);
 #pragma warning restore EF1002, EF1003
     }
