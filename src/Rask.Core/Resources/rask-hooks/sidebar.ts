@@ -14,7 +14,7 @@ import {disown, listen, own} from "../rask-owned.js";
 
 const SAID = "data-rask-sidebar";
 const BOX = "[" + SAID + "]";
-const FRAME = "[data-slot=sidebar][data-collapses]";
+const FRAME = "[data-slot=sidebar][data-collapsible]";
 const COOKIE = "sidebar_state";
 const WEEK = 60 * 60 * 24 * 7;
 
@@ -56,7 +56,7 @@ function draw(box: Element): void {
     for (const frame of framesOf(box)) {
         hold(frame, "data-state", wide ? "expanded" : "collapsed");
         // The sheet of a phone always shows its words.
-        hold(frame, "data-collapsible", wide || phone.matches ? "" : frame.getAttribute("data-collapses"));
+        hold(frame, "data-collapsible", wide || phone.matches ? "" : panelOf(frame)?.getAttribute("data-collapses") ?? "");
     }
 }
 

@@ -120,6 +120,7 @@ string[] drawn =
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
+    "SidebarProvider", "Sidebar", "SidebarTrigger",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -187,6 +188,9 @@ var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
+    ["SidebarProvider"] = ["defaultOpen"], // open for who has never closed it: Open, or the member bound
+    ["Sidebar"] = ["isMobile", "dir"], // on a phone the runtime shows the same markup as a sheet over the page
+    ["SidebarTrigger"] = ["onClick"], // a step of every button
     ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
@@ -202,6 +206,8 @@ var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 var steps = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["SheetContent.side"] = "The side of the screen it comes from.",
+    ["Sidebar.side"] = "The side of the page it stands on.", ["Sidebar.variant"] = "How it stands beside the page: against its edge, <c>.Floating</c> over it, or <c>.Inset</c>, where the page is the card.",
+    ["Sidebar.collapsible"] = "What closing it leaves: nothing, or with <c>.Icon</c> its icons. <c>.None</c> can't be closed.",
     ["size"] = "How large it is.",
     ["showOnHover"] = "Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it.", ["showIcon"] = "Whether the row has an icon.",
     ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
@@ -562,6 +568,7 @@ List<Part> Read(string component)
 {
     var source = File.ReadAllText($"{Snapshot}/shadcn/ui/{component}.tsx");
     var program = ParseUi(source);
+    var words = program.Body.SelectMany(Declarators).Where(static d => d is { Id: Identifier, Init: StringLiteral }).ToDictionary(static d => ((Identifier)d.Id).Name, static d => Text(d.Init)!, StringComparer.Ordinal);
     var imports = Regex.Matches(source, @"\b(\w+) as (\w+Primitive)\b").ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
     var variants = new Dictionary<string, Cva>(StringComparer.Ordinal);
     foreach (var declared in program.Body.SelectMany(Declarators))
@@ -576,6 +583,11 @@ List<Part> Read(string component)
     foreach (var function in program.Body.Select(static node => node is ExportNamedDeclaration { Declaration: { } inner } ? inner : node).OfType<FunctionDeclaration>())
     {
         var part = ReadPart(component, function, variants, imports);
+        foreach (var (name, said) in words)
+        {
+            part.Words[name] = said;
+        }
+
         foreach (var (prop, values) in Unions(source, part.Name))
         {
             part.Takes[prop] = values;
@@ -642,6 +654,8 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
 
     var elements = new List<JsxElement>();
     Walk(function.Body, elements);
+    // What it is under a condition: `if (collapsible === "none") { return <div>…</div> }`.
+    part.Earlier.AddRange(function.Body.Body.OfType<IfStatement>().Select(static i => (Test: (Node)i.Test, Returned: i.Consequent is BlockStatement { Body: [ReturnStatement { Argument: JsxElement only }] } ? only : null)).Where(static e => e.Returned is not null).Select(static e => (e.Test, e.Returned!)));
     var main = elements.FirstOrDefault(static e => e.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } }));
     // `<Button render={<a {...props} />} />`: the props are the button's.
     main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
@@ -654,7 +668,9 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
         part.Root = inside.Contains(main) ? returned : main;
     }
 
-    part.Main = main;
+    // Its class has the part's name; what is drawn last is the part.
+    part.Main = part.Earlier.Count > 0 && function.Body.Body.OfType<ReturnStatement>().LastOrDefault()?.Argument is JsxElement usual ? Spread(usual) : main;
+    part.Root = part.Earlier.Count > 0 && part.Main is not null ? (JsxElement)function.Body.Body.OfType<ReturnStatement>().Last().Argument! : part.Root;
     foreach (var element in elements)
     {
         ReadClasses(part, element, ReferenceEquals(element, main), variants);
@@ -669,6 +685,13 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     }
 
     return part;
+
+    static JsxElement? Spread(JsxElement within)
+    {
+        var inside = new List<JsxElement>();
+        Walk(within, inside);
+        return inside.Find(static e => e.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } }));
+    }
 }
 
 void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cva> variants)
@@ -1097,6 +1120,13 @@ void WriteParts()
             }
         }
 
+        // Numbers and words the file keeps for itself, for the half by hand: SIDEBAR_WIDTH_MOBILE.
+        if (component.First().Words is { Count: > 0 } words && component.Any(p => hand.Contains(p.Name)))
+        {
+            types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>What shadcn's file keeps for itself.</summary>\ninternal static class {Pascal(component.Key)}Words\n{{\n")
+                .Append(string.Join("\n", words.Select(static w => $"    internal const string {string.Concat(w.Key.Split('_').Select(static one => one[..1] + one[1..].ToLowerInvariant()))} = {Said(w.Value)};\n"))).Append("}\n");
+        }
+
         if (types.Length + enums.Length == 0)
         {
             continue;
@@ -1497,6 +1527,8 @@ sealed class Part(string name, string component)
     public Dictionary<JsxElement, List<(Node Test, string Yes, string? No)>> Forks { get; } = new(ReferenceEqualityComparer.Instance);
     public Dictionary<string, string[]> Takes { get; } = new(StringComparer.Ordinal);
     public Dictionary<JsxElement, string> ClassOf { get; } = new(ReferenceEqualityComparer.Instance);
+    public Dictionary<string, string> Words { get; } = new(StringComparer.Ordinal); // the file's own: SIDEBAR_WIDTH
+    public List<(Node Test, JsxElement Drawn)> Earlier { get; } = [];
     public JsxElement? Root { get; set; }
     public JsxElement? Main { get; set; }
     public ClassRule? MainRule { get; private set; }

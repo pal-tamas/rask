@@ -460,8 +460,8 @@
     "why": ""
   },
   "Sidebar": {
-    "original": "0d22655e4ff688aea1c6c8ab928a9b0f652aba10177cdb0c20071e33e74e90db",
-    "why": "STILL DRAWN BY HAND: one markup for the desktop and the phone, where shadcn's script picks one of three"
+    "original": "da956d0dabd7df699ba2617fd6f4cffae5964aa214833d727ba4a135e687a780",
+    "why": "on a phone the same markup is a sheet over the page, where shadcn's script draws another"
   },
   "SidebarGroupAction": {
     "original": "87c089481728feb4cf81a049a0657767e05ea7d463f020573d302144f7ba9e58",
@@ -492,16 +492,16 @@
     "why": "lit by its address"
   },
   "SidebarProvider": {
-    "original": "4a6fdb402fbce41da5a3e42a91f7e468bd2ae70589a0a25073e8cfb64baf6247",
-    "why": "STILL DRAWN BY HAND: whether it is open, remembered between visits; its box is to be generated"
+    "original": "11a49d8db4d4d845eea958be6a6093fda4085f14dd5e8a1287fa7d2adcaf68ba",
+    "why": "whether it is open, remembered between visits, and the page's word on it"
   },
   "SidebarRail": {
     "original": "14199fd4e04e3e7c92d1fcf951b52e81ebb98c4c83cb16789c298e7065fa1de4",
     "why": "out of the keyboard's way"
   },
   "SidebarTrigger": {
-    "original": "e5bf7b3ac8ae97b35cfb74b678d8f27b4899e105fffcab375fc178d494b0437a",
-    "why": "STILL DRAWN BY HAND: a button written in it takes its place"
+    "original": "4156ed713e56ab4bf2be86755d77e580cde1c7bec5199faffe598992f2d96db5",
+    "why": ""
   },
   "Slider": {
     "original": "686b1eced60704d321fa4c4ad607238eadbf9c2d35b4403ef04e8ac499b30174",

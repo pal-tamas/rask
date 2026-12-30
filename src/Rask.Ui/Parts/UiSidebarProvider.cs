@@ -73,17 +73,12 @@ public sealed partial class UiSidebarProvider : UiBlock
         await OnOpenChange.Invoke(open);
     }
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var open = IsOpen;
-        // The widths before what the call site says: its own win.
-        return Div.Id(Id).Class(UiLook.SidebarProvider, Class)
-            .Style("--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem" + (Style is null ? "" : ";" + Style)).Aria(Aria)
-            .Data(Pairs.With(Data, ("slot", "sidebar-wrapper"), ("rask-sidebar", _state.Says(open, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")))[
-            // The browser's word on it, told with every press.
-            Input.Value(open ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)),
-            Context.Provide(new SidebarScope(open))[Children ?? []]
-        ];
-    }
+    // What the runtime reads and turns: whether it is open, by whose word, and whether it is this browser's to remember.
+    private HTMLDivElement Root(HTMLDivElement box) => box.Style(Kit.Joined(box.Style, "--sidebar-width-mobile:" + SidebarWords.SidebarWidthMobile, ";")).Data(Pairs.Of(("rask-sidebar", _state.Says(IsOpen, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")));
+
+    // The browser's word on it, told with every press.
+    private IEnumerable<Component?> Inside(IEnumerable<Component?> children) =>
+        [Input.Value(IsOpen ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)), .. children];
+
+    private Component Scoped(Component drawn) => Context.Provide(new SidebarScope(IsOpen))[drawn];
 }

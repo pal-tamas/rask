@@ -48,7 +48,7 @@ if (look != "today")
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });
-    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*.md").Order(StringComparer.Ordinal))
+    foreach (var file in Directory.EnumerateFiles("artifacts/docs/components", "*.md").Where(static f => !f.EndsWith("introduction.md", StringComparison.Ordinal)).Order(StringComparer.Ordinal)) // written as the sample is built
     {
         var doc = Path.GetFileNameWithoutExtension(file);
         await Try($"{look}-docs-{doc}", page, async () =>
@@ -59,6 +59,25 @@ if (look != "today")
             File.WriteAllLines($"{folder}/{look}-docs-{doc}.txt", await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('[data-example]')].map(e => e.dataset.example + '\\t' + e.innerHTML.replace(/[\\n\\t]/g, ' '))"));
         });
     }
+
+    // What stands in a frame on its page, and the recipe that is an app's own: for the computed styles too (prove.cs).
+    await Try($"{look}-docs-frames", page, async () =>
+    {
+        var frames = new List<string>();
+        async Task Take(string name, string of) => frames.Add(name + "\t" + await page.Locator(of).First.EvaluateAsync<string>("e => e.innerHTML.replace(/[\\n\\t]/g, ' ')"));
+        await page.GotoAsync(url + "/view/sidebar-demo");
+        await page.Locator("html:not([data-rask-prerendered])").WaitForAsync();
+        await Take("sidebar-demo", "[data-example]");
+        await page.Locator("[data-slot=sidebar-trigger]").ClickAsync();
+        await page.Locator("[data-slot=sidebar][data-collapsible=icon]").WaitForAsync();
+        await Take("sidebar-demo-icons", "[data-example]");
+        await page.GotoAsync(url + "/sidebars");
+        await Take("sidebars", "main");
+        await page.GotoAsync(url + "/payments");
+        await page.GetByRole(AriaRole.Row).Nth(1).WaitForAsync();
+        await Take("payments", "main");
+        File.WriteAllLines($"{folder}/{look}-docs-frames.txt", frames);
+    });
 
     var parts = await Open("en", 1280, false);
     foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("own-days", DaysOfOnesOwn), ("otp", Otp), ("command", Commands), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
