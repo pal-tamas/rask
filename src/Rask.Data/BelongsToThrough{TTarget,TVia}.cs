@@ -2,13 +2,13 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Another aggregate's row this one reaches, read-only, through a link entity — the yard a shelf stands in, through the
-///     yard's <c>YardShelf</c> row naming it. Read, never written from here.
+///     yard's <c>YardPlace</c> row naming it. Read, never written from here.
 /// </summary>
 /// <remarks>
 ///     <code>
 /// public sealed class Shelf : Entity&lt;ShelfId&gt;
 /// {
-///     public BelongsToThrough&lt;Yard, YardShelf&gt; Yard { get; }
+///     public BelongsToThrough&lt;Yard, YardPlace&gt; Yard { get; }
 /// }
 ///
 /// shelfRead.Yard?.Name                                   // the read face's single navigation
@@ -16,8 +16,8 @@ namespace Rask.Data;
 ///     </code>
 ///     <para>
 ///         The second type argument names the path: <typeparamref name="TVia" /> holds a reference to this entity and one to
-///         the target (or is a child of the target, as <c>YardShelf</c> is of <c>Yard</c>). It holds nothing and adds no
-///         column, and a save never writes it: the link is kept by whoever owns it — the yard's <c>YardShelf</c> rows.
+///         the target (or is a child of the target, as <c>YardPlace</c> is of <c>Yard</c>). It holds nothing and adds no
+///         column, and a save never writes it: the link is kept by whoever owns it — the yard's <c>YardPlace</c> rows.
 ///         A link holding no such pair of references, or two, is RASK302.
 ///     </para>
 ///     <para>
@@ -52,6 +52,6 @@ public readonly struct BelongsToThrough<TTarget, TVia> : IEquatable<BelongsToThr
     /// <inheritdoc />
     public override int GetHashCode() => 0;
 
-    /// <summary>The target's and the link's names: <c>HasOne Yard through YardShelf</c>.</summary>
+    /// <summary>The target's and the link's names: <c>HasOne Yard through YardPlace</c>.</summary>
     public override string ToString() => "HasOne " + typeof(TTarget).Name + " through " + typeof(TVia).Name;
 }

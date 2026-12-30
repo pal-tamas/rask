@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class HasOneNavigationTests
 {
-    // An app's shape: a stand's shelf draws from the yard whose YardShelf row names it, one row a shelf.
+    // An app's shape: a stand's shelf draws from the yard whose YardPlace row names it, one row a shelf.
     private const string Plant = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -24,19 +24,19 @@ public class HasOneNavigationTests
         {
             private Shelf() { }
             public string Serial { get; private set; } = "";
-            public BelongsToThrough<Yard, YardShelf> Yard { get; }
+            public BelongsToThrough<Yard, YardPlace> Yard { get; }
         }
         public sealed class Yard : Aggregate<int>
         {
             private Yard() { }
             public string Name { get; private set; } = "";
-            public HasMany<YardShelf> Drawn { get; } = [];
+            public HasMany<YardPlace> Drawn { get; } = [];
         }
-        public sealed class YardShelf : Entity<int>
+        public sealed class YardPlace : Entity<int>
         {
-            private YardShelf() { }
+            private YardPlace() { }
             public int ShelfId { get; private set; }
-            public static void Configure(EntityTypeBuilder<YardShelf> b)
+            public static void Configure(EntityTypeBuilder<YardPlace> b)
             {
                 b.HasOne<Shelf>().WithMany().HasForeignKey(l => l.ShelfId);
             }
@@ -81,10 +81,10 @@ public class HasOneNavigationTests
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK302");
         Assert.Contains(
-            "public global::Plant.YardRead? Yard => global::System.Linq.Enumerable.FirstOrDefault(global::System.Linq.Enumerable.Select(YardShelves, link => link.Yard));",
+            "public global::Plant.YardRead? Yard => global::System.Linq.Enumerable.FirstOrDefault(global::System.Linq.Enumerable.Select(YardPlaces, link => link.Yard));",
             shelf, StringComparison.Ordinal);
         Assert.Contains("HasOnePaths.Declare<global::Plant.ShelfRead, global::Plant.YardRead>(\"Yard\", row => ", shelf, StringComparison.Ordinal);
-        Assert.Contains("\"YardShelves.Yard\");", shelf, StringComparison.Ordinal);
+        Assert.Contains("\"YardPlaces.Yard\");", shelf, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -149,7 +149,7 @@ public class HasOneNavigationTests
 
         var message = MessageOf(run);
 
-        Assert.Contains("'Shelf.Yard' (BelongsToThrough<Yard, YardShelf>) finds no path through 'YardShelf'", message, StringComparison.Ordinal);
+        Assert.Contains("'Shelf.Yard' (BelongsToThrough<Yard, YardPlace>) finds no path through 'YardPlace'", message, StringComparison.Ordinal);
     }
 
     [Fact]
