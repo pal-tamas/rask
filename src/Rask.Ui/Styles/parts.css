@@ -90,6 +90,40 @@
       inset: 0;
     }
 
+    /* A list: the browser hides the rows a search leaves out, and shows the words for no match once none is left. */
+    :is([data-slot="combobox-item"], [data-slot="combobox-empty"], [data-slot="combobox-group"], [data-slot="select-item"])[data-hidden],
+    [data-slot="combobox-group"]:not(:has([role="option"]:not([data-hidden]))),
+    [data-slot="combobox-group"]:not(:has(~ [data-slot="combobox-group"] [role="option"]:not([data-hidden]))) > [data-slot="combobox-separator"] {
+      display: none;
+    }
+    [data-slot="combobox-empty"]:not([data-hidden]) {
+      display: flex;
+    }
+    [data-slot="combobox-list"]:not(:has([role="option"]:not([data-hidden]))) {
+      padding: 0;
+    }
+    .ui-row {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The words Core says while an answer is on its way stand over the ones for no match. */
+    [data-rask-list]:has([data-loading]) [data-rask-list-loading] {
+      font-size: 0;
+    }
+    [data-rask-list]:has([data-loading]) [data-rask-list-loading]::after {
+      content: attr(data-rask-list-loading);
+      font-size: 0.875rem;
+    }
+    /* The rows of a long list that are not drawn yet: a line for each, where its words would start. */
+    .ui-list-unseen {
+      background-image: linear-gradient(transparent calc(50% - 0.375rem), var(--muted) calc(50% - 0.375rem) calc(50% + 0.375rem), transparent calc(50% + 0.375rem));
+      background-position: 0.375rem 0;
+      background-size: calc(60% - 0.375rem) 28px;
+      background-repeat: repeat-y;
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

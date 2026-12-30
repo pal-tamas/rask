@@ -1,0 +1,32 @@
+namespace Rask;
+
+/// <summary>Several answers as a member holds them.</summary>
+internal static class Answers
+{
+    /// <summary>A collection of <paramref name="declared" /> holding <paramref name="picked" />: an array, a set, or a list, which every interface of the rest takes.</summary>
+    internal static object Of<T>(Type declared, IReadOnlyList<object?> picked)
+    {
+        IEnumerable<T> answers = picked.Cast<T>();
+        if (declared == typeof(T[]))
+        {
+            return answers.ToArray();
+        }
+
+        return declared == typeof(HashSet<T>) || declared == typeof(ISet<T>) || declared == typeof(IReadOnlySet<T>) ? answers.ToHashSet() : answers.ToList();
+    }
+
+    /// <summary>What <paramref name="held" /> holds, one by one: a member of one answer has one or none.</summary>
+    internal static IReadOnlyList<object?> In(object? held, bool several) => (held, several) switch
+    {
+        (null, _) => [],
+        (System.Collections.IEnumerable all, true) => [.. all.Cast<object?>()],
+        _ => [held],
+    };
+
+    /// <summary>Whether a member of <paramref name="type" /> holds several answers.</summary>
+    internal static bool Several(Type type) => type != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(type);
+
+    /// <summary>Whether choosing nothing is an answer: the member can hold none, and no rule asks for one.</summary>
+    internal static bool MayBeNone(Type type, LambdaExpression? bound) =>
+        (!type.IsValueType || Nullable.GetUnderlyingType(type) is not null) && (bound is null || !RaskValidation.IsRequired(bound));
+}

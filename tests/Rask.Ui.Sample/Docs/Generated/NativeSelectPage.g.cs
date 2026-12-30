@@ -9,7 +9,7 @@ public sealed partial class NativeSelectPage : Component
         DocText.Text("import { InfoIcon } from \"lucide-react\""),
         DocText.Text(""""
 }>
-For a styled select component, see the Select
+For a styled select component, see the [Select](/docs/select)
 component.
 """"),
         DocExample.Name("native-select-demo").Code(""""

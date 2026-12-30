@@ -1356,4 +1356,9 @@ public enum RaskString
     ///     English: <c>Someone deleted this meanwhile.</c>
     /// </summary>
     DeletedMeanwhile = 393,
+
+    /// <summary>
+    ///     The accessible name of the cross that takes one answer off a combobox of several. English: <c>Remove {0}</c>
+    /// </summary>
+    ComboboxChipRemove = 394,
 }

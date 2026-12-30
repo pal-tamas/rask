@@ -82,6 +82,29 @@ Ui.Pagination[
 """")[PaginationSimpleExample],
         H2["Icons Only"],
         DocText.Text("Use just the previous and next buttons without page numbers. This is useful for data tables with a rows per page selector."),
-        DocMissing.Name("pagination-icons-only")
+        DocExample.Name("pagination-icons-only").Code(""""
+Div.Class("flex items-center justify-between gap-4")[
+    Ui.Field.Horizontal.Class("w-fit")[
+        Ui.FieldLabel.For("select-rows-per-page")["Rows per page"],
+        Ui.Select.Value("25")[
+            Ui.SelectTrigger.Class("w-20").Id("select-rows-per-page")[Ui.SelectValue],
+            Ui.SelectContent.Align(Ui.Align.Start)[
+                Ui.SelectGroup[
+                    Ui.SelectItem.Value("10")["10"],
+                    Ui.SelectItem.Value("25")["25"],
+                    Ui.SelectItem.Value("50")["50"],
+                    Ui.SelectItem.Value("100")["100"]
+                ]
+            ]
+        ]
+    ],
+    Ui.Pagination.Class("mx-0 w-auto")[
+        Ui.PaginationContent[
+            Ui.PaginationItem[Ui.PaginationPrevious.Href("#")],
+            Ui.PaginationItem[Ui.PaginationNext.Href("#")]
+        ]
+    ]
+]
+"""")[PaginationIconsOnlyExample]
     ];
 }

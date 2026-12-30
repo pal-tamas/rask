@@ -11,3 +11,40 @@ public static partial class Ui
         Sm,
     }
 }
+
+/// <summary>shadcn's <c>SelectGroup</c>: a <c>&lt;div&gt;</c>.</summary>
+public sealed partial class UiSelectGroup : UiPart
+{
+    /// <inheritdoc />
+    protected override string? TagName => "div";
+
+    private protected override string Slot => "select-group";
+
+    private protected override string? PartRole => "group";
+
+    private protected override string? Look => "ui-select-group";
+}
+
+/// <summary>shadcn's <c>SelectLabel</c>: a <c>&lt;div&gt;</c>.</summary>
+public sealed partial class UiSelectLabel : UiPart
+{
+    /// <inheritdoc />
+    protected override string? TagName => "div";
+
+    private protected override string Slot => "select-label";
+
+    private protected override string? Look => "ui-select-label";
+}
+
+/// <summary>shadcn's <c>SelectSeparator</c>: a <c>&lt;div&gt;</c>.</summary>
+public sealed partial class UiSelectSeparator : UiPart
+{
+    /// <inheritdoc />
+    protected override string? TagName => "div";
+
+    private protected override string Slot => "select-separator";
+
+    private protected override string? PartRole => "separator";
+
+    private protected override string? Look => "ui-select-separator";
+}

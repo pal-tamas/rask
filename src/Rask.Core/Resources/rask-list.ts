@@ -20,6 +20,7 @@
 //   clears    a closed text input is emptied;
 //   text      the answer IS the input's text: a pick writes the row's words into it and announces them;
 //   top       after a pick emptied the search the cursor goes back to the first row;
+//   ends      Home and End light the first and the last row (a windowed list's always do);
 //   held      a pick, a pill taken off, the clear button wait for the next action: the browser draws them and
 //             holds the answers (rask-list-held.ts).
 // A WINDOWED list (`data-rask-list-window="<row height> <set> <rows>"` on the box that scrolls the rows) has only the
@@ -1167,6 +1168,13 @@ if (page) {
             } else if ((key === "Home" || key === "End") && windowOf(root)) {
                 const box = windowOf(root)!;
                 goTo(root, box, key === "Home" ? 0 : windowSays(box).rows - 1, key === "Home" ? 1 : -1);
+            } else if ((key === "Home" || key === "End") && has(root, "ends")) {
+                const rows = rowsOf(root).filter(function (row) { return !skips(row); });
+                const end = rows[key === "Home" ? 0 : rows.length - 1];
+                if (end) {
+                    light(root, end);
+                    reveal(end);
+                }
             } else if (letters && windowOf(root)) {
                 seek(root, key, true);
             } else if (letters) {

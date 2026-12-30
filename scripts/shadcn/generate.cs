@@ -28,8 +28,8 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
 ];
 
-// Select, Combobox and Calendar have their pages when their engines are in.
-string[] documented = [.. components.Except(["select", "combobox", "calendar"], StringComparer.Ordinal)];
+// Calendar has its page when its engine is in.
+string[] documented = [.. components.Except(["calendar"], StringComparer.Ordinal)];
 string[] looks = ["nova", "vega"];
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
@@ -40,6 +40,8 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
     ["DialogPrimitive.Title"] = ("h2", null), ["DialogPrimitive.Description"] = ("p", null),
     ["AlertDialogPrimitive.Title"] = ("h2", null), ["AlertDialogPrimitive.Description"] = ("p", null),
     ["PopoverPrimitive.Title"] = ("h2", null), ["PopoverPrimitive.Description"] = ("p", null),
+    ["SelectPrimitive.Group"] = ("div", "group"), ["SelectPrimitive.GroupLabel"] = ("div", null), ["SelectPrimitive.Separator"] = ("div", "separator"),
+    ["ComboboxPrimitive.GroupLabel"] = ("div", null), ["ComboboxPrimitive.Separator"] = ("div", "separator"),
     ["MenuPrimitive.Group"] = ("div", "group"), ["MenuPrimitive.GroupLabel"] = ("div", null), ["MenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
@@ -57,6 +59,7 @@ string[] hand =
     "Popover", "PopoverTrigger", "PopoverContent", "Checkbox", "Switch",
     "Select", "SelectValue", "SelectTrigger", "SelectContent", "SelectItem",
     "Combobox", "ComboboxInput", "ComboboxContent", "ComboboxList", "ComboboxItem", "ComboboxEmpty",
+    "ComboboxValue", "ComboboxTrigger", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Calendar", "CalendarDayButton",
     "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem",
     "InputGroupButton", "InputGroupInput", "InputGroupTextarea",
@@ -70,16 +73,14 @@ string[] nothing =
 [
     "ScrollBar", // the browser's own bar shows on whichever side the content runs over
     "TooltipProvider", // it hands a delay down, and there is none
+    "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
+    "ComboboxClear", // the input draws it: ShowClear
+    "ComboboxCollection", // the rows of a group are written in it
     "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
-string[] later =
-[
-    "SelectGroup", "SelectLabel", "SelectSeparator", "SelectScrollUpButton", "SelectScrollDownButton",
-    "ComboboxValue", "ComboboxTrigger", "ComboboxClear", "ComboboxGroup", "ComboboxLabel", "ComboboxCollection", "ComboboxSeparator",
-    "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
-];
+string[] later = [];
 
 // Props that mean something else in Rask, and ones a part does not take.
 var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["url"] = "Url", ["number"] = "Number", ["search"] = "Search" };
