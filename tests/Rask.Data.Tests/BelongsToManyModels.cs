@@ -113,32 +113,36 @@ public sealed partial class LampPost : Aggregate<LampPostId>
     }
 }
 
-/// <summary>A pier whose jetties — parts of it — each show one lamp at least and are one at least themselves.</summary>
-public sealed partial class JettyPier : Aggregate<JettyPierId>
+/// <summary>A pier whose slips — parts of it — each show one lamp at least and are one at least themselves.</summary>
+public sealed partial class SlipPier : Aggregate<SlipPierId>
 {
-    public HasOneOrMany<Jetty> Jetties { get; } = [];
+    public HasOneOrMany<Slip> Slips { get; } = [];
 
-    public static Task<JettyPier> Create(IReadOnlyList<IReadOnlyList<QuayLampId>> jetties) => Create<JettyPier>(() =>
+    public static Task<SlipPier> Create(IReadOnlyList<IReadOnlyList<QuayLampId>> slips) => Create<SlipPier>(() =>
     {
-        var pier = new JettyPier();
-        pier.Jetties.Add(jetties.Select(Jetty.Of));
+        var pier = new SlipPier();
+        pier.Slips.Add(slips.Select(Slip.Of));
         return pier;
     });
 
-    public void Darken(JettyId jetty) => Jetties.Single(j => j.Id == jetty).Lamps.Clear();
+    public void Darken(SlipId slip) => Slips.Single(j => j.Id == slip).Darken();
 
-    public void Light(JettyId jetty, IReadOnlyList<QuayLampId> lamps) => Jetties.Single(j => j.Id == jetty).Lamps.Set(lamps);
+    public void Light(SlipId slip, IReadOnlyList<QuayLampId> lamps) => Slips.Single(j => j.Id == slip).Light(lamps);
 }
 
-/// <summary>A jetty of a pier.</summary>
-public sealed partial class Jetty : Entity<JettyId>
+/// <summary>A slip of a pier.</summary>
+public sealed partial class Slip : Entity<SlipId>
 {
     public BelongsToOneOrMany<QuayLamp> Lamps { get; } = [];
 
-    internal static Jetty Of(IReadOnlyList<QuayLampId> lamps)
+    internal void Darken() => Lamps.Clear();
+
+    internal void Light(IReadOnlyList<QuayLampId> lamps) => Lamps.Set(lamps);
+
+    internal static Slip Of(IReadOnlyList<QuayLampId> lamps)
     {
-        var jetty = new Jetty();
-        jetty.Lamps.Set(lamps);
-        return jetty;
+        var slip = new Slip();
+        slip.Lamps.Set(lamps);
+        return slip;
     }
 }

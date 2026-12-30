@@ -239,17 +239,17 @@ public sealed class BelongsToManyTests : IDisposable
     {
         await using var db = await Start();
         var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
-        var pier = await JettyPier.Create([[red.Id], [red.Id, green.Id]]);
-        var second = pier.Jetties[1].Id;
+        var pier = await SlipPier.Create([[red.Id], [red.Id, green.Id]]);
+        var second = pier.Slips[1].Id;
 
-        var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Create([[red.Id], []]));
-        var none = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Create([]));
-        var darkened = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => JettyPier.Darken(pier.Id, second, TestContext.Current.CancellationToken));
-        await JettyPier.Light(pier.Id, second, [green.Id], TestContext.Current.CancellationToken);
+        var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SlipPier.Create([[red.Id], []]));
+        var none = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SlipPier.Create([]));
+        var darkened = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SlipPier.Darken(pier.Id, second, TestContext.Current.CancellationToken));
+        await SlipPier.Light(pier.Id, second, [green.Id], TestContext.Current.CancellationToken);
 
-        Assert.Equal(("Jetties[1].Lamps", "Jetties"), (Assert.Single(made.Errors.Keys), Assert.Single(none.Errors.Keys)));
-        Assert.Matches(@"^Jetties\[[01]\]\.Lamps$", Assert.Single(darkened.Errors.Keys));
-        Assert.Equal(green.Id, Assert.Single((await db.Load<JettyPier>(pier.Id, TestContext.Current.CancellationToken))!.Jetties.Single(j => j.Id == second).Lamps).Id);
+        Assert.Equal(("Slips[1].Lamps", "Slips"), (Assert.Single(made.Errors.Keys), Assert.Single(none.Errors.Keys)));
+        Assert.Matches(@"^Slips\[[01]\]\.Lamps$", Assert.Single(darkened.Errors.Keys));
+        Assert.Equal(green.Id, Assert.Single((await db.Load<SlipPier>(pier.Id, TestContext.Current.CancellationToken))!.Slips.Single(j => j.Id == second).Lamps).Id);
     }
 
     // What a job asks of a class of links: who holds each of these.
@@ -261,7 +261,7 @@ public sealed class BelongsToManyTests : IDisposable
         var (first, second) = (await QuayMast.Create([red.Id, green.Id]), await QuayMast.Create([blue.Id]));
         QuayLampId[] asked = [red.Id, blue.Id];
 
-        var pairs = await QuayLamp.Where(l => asked.Contains(l.Id)).Select(l => new { l.Id, Mast = l.QuayMasts.Select(m => m.Id).Single() });
+        var pairs = await QuayLamp.FilterIn(l => l.Id, asked).Select(l => new { l.Id, Mast = l.QuayMasts.Select(m => m.Id).Single() });
 
         Assert.Equal(
             new Dictionary<QuayLampId, QuayMastId> { [red.Id] = first.Id, [blue.Id] = second.Id },
