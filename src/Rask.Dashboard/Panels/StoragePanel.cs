@@ -63,7 +63,7 @@ internal sealed class StoragePanel<TContext>(
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var rows = await query
-            .OrderByDescending(f => f.CreatedAt)
+            .OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id)
             .Skip(skip)
             .Take(take)
             .Select(f => new StoredFileRow(f.Id, f.Name, f.ContentType, f.Size, f.Provider, f.Public, f.CreatedAt.Utc.UtcDateTime))

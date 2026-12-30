@@ -59,7 +59,7 @@ internal sealed class CachePanel<TContext>(
 
         var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
         var rows = await query
-            .OrderBy(e => e.ExpiresAt)
+            .OrderBy(e => e.ExpiresAt).ThenBy(e => e.Key)
             .Skip(skip)
             .Take(take)
             .Select(e => new CacheKeyRow(e.Key, e.Value.Length, e.CreatedAt.Utc.UtcDateTime, e.ExpiresAt.Utc.UtcDateTime, e.SlidingSeconds))
