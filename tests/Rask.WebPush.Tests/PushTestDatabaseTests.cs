@@ -33,4 +33,15 @@ public sealed class PushTestDatabaseTests : IDisposable
 
         database.Push.Sent().To(ada).WithTitle("Order shipped").Once();
     }
+
+    [Fact]
+    public async Task A_model_without_the_push_table_has_the_fake_as_well()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
+        var ada = Guid.NewGuid();
+
+        await Push.Send(WebPushMessage.Text("Order shipped", "#1042 is on its way"), Ct).To(ada);
+
+        database.Push.Sent().To(ada).Once();
+    }
 }

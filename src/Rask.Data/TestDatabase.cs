@@ -274,15 +274,15 @@ public partial class TestDatabase : IAsyncDisposable
         }
 
         // Rask's own services first, so the context that builds the model is configured as every later one is (EF Core
-        // keys its internal services on the interceptors that shape materialization). Building the model loads a
-        // battery's assembly when the model maps its tables; with the batteries announced, the services are registered
-        // again with what they add — the outbox's interceptor.
+        // keys its internal services on the interceptors that shape materialization). With the model known, the services
+        // are registered again with what the batteries add — their fakes, and the outbox's interceptor.
         var services = Wired(model: null);
 
         // A test starts no host, so the app's language is the one the services it registers name (AddRaskCulture), for
         // the contexts this flow opens — its text compares as the app's database compares it.
         AppLanguage.UseInFlow(services);
         var model = ModelOf(write);
+        TestDatabaseBatteries.Load();
         if (!TestDatabaseBatteries.All.IsEmpty)
         {
             services.Dispose();

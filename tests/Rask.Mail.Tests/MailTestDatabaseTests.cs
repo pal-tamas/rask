@@ -48,13 +48,24 @@ public sealed class MailTestDatabaseTests : IDisposable
     }
 
     [Fact]
-    public async Task A_model_without_the_mail_table_has_no_mail_fake_and_says_how_to_map_it()
+    public async Task A_model_without_the_mail_table_has_the_fake_as_well()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
 
-        var missing = Assert.Throws<InvalidOperationException>(() => database.Mail);
+        await Mail.Send(Mail.Message.To("ann@x.io").Subject("Welcome").Html("<p>hi</p>"), Ct);
 
-        Assert.Contains("modelBuilder.AddRaskMail()", missing.Message, StringComparison.Ordinal);
+        database.Mail.Sent().To("ann@x.io").Once();
+    }
+
+    [Fact]
+    public async Task The_real_battery_the_test_registers_keeps_the_mail_in_its_table()
+    {
+        await using var database = await TestDatabase.Start<PostContext>(
+            o => o.UseSqlite(_db.ConnectionString), services: s => s.AddRaskMail<PostContext>(static m => m.From = "shop@x.io"), cancellationToken: Ct);
+
+        await Mail.Send(Mail.Message.To("ann@x.io").Subject("Welcome").Html("<p>hi</p>"), Ct);
+
+        Assert.Equal(1, await database.Context.Set<QueuedMail>().CountAsync(Ct));
     }
 
     private sealed class OwnMail : IMail

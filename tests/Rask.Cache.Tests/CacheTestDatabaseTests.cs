@@ -34,4 +34,25 @@ public sealed class CacheTestDatabaseTests : IDisposable
 
         database.Cache.Loaded("products").Once();
     }
+
+    [Fact]
+    public async Task A_model_without_the_cache_table_has_the_fake_as_well()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
+
+        await Cache.Forget("products", Ct);
+
+        database.Cache.Forgotten("products").Once();
+    }
+
+    [Fact]
+    public async Task The_real_battery_the_test_registers_keeps_the_value_in_its_table()
+    {
+        await using var database = await TestDatabase.Start<ShelfContext>(
+            o => o.UseSqlite(_db.ConnectionString), services: static s => s.AddRaskCache<ShelfContext>(), cancellationToken: Ct);
+
+        await Cache.Remember("products", static () => 3, Ct).For(10.Minutes);
+
+        Assert.Equal(1, await database.Context.Set<CacheEntry>().CountAsync(Ct));
+    }
 }
