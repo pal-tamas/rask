@@ -100,6 +100,26 @@ public sealed partial class FieldTests : ComponentTest
     }
 
     [Fact]
+    public async Task What_is_picked_in_a_control_of_the_kits_own_answers_the_forms_refusal_at_once()
+    {
+        _order.Day = new DateOnly(2026, 3, 4);
+        var page = Render(Form.Model(_order).OnSubmit(_ => { })[
+            Ui.Field[Ui.FieldLabel["Day"], Ui.DatePicker.Bind(() => _order.Day).Validate(day => day?.Day == 4 ? ["Closed that day."] : [])], Ui.Button.Submit["Save"]]);
+        await page.On("form").Submit();
+        var refused = page.Html;
+
+        await page.On("[data-day=\"2026-03-05\"]").Click();
+        await page.On("form").Submit();
+        await page.On("[data-day=\"2026-03-04\"]").Click();
+        var pickedAgain = page.Html;
+        await page.On("[data-day=\"2026-03-05\"]").Click();
+
+        Assert.Contains("Closed that day.", refused, StringComparison.Ordinal);
+        Assert.Contains("Closed that day.", pickedAgain, StringComparison.Ordinal);
+        Assert.DoesNotContain("Closed that day.", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_field_the_form_has_nothing_against_draws_no_message()
     {
         var page = Render(Form.Model(_order).OnSubmit(_ => { })[Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _order.Name)]]);
