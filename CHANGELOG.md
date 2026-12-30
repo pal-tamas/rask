@@ -34,7 +34,6 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
-- A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. The process's default culture is the first started host's.
 - `.SortBy(…)` on an `IQueryable` orders rows of one value by their key, as a model query's does: no row is on two pages.
 - A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
 - A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
