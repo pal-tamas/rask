@@ -175,7 +175,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         };
     }
 
-    // BelongsToMany<Pistol> Pistols { get; } = []: the table of the two ids, and the same typed Id and conversions of its target.
+    // BelongsToMany<Lamp> Lamps { get; } = []: the table of the two ids, and the same typed Id and conversions of its target.
     private static Reference? DescribeMany(IPropertySymbol property, Compilation compilation)
     {
         if (BelongsToShape.ManyTargetOf(property.Type) is not { } target || !AggregateShape.TryGetIdType(target, out var key))
@@ -418,7 +418,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.Append(indent).AppendLine("}");
     }
 
-    // `tank.Pistols.Select(p => p.Id)` and `Pistols.Set(ids)`: the ids a BelongsToMany holds, typed.
+    // `mast.Lamps.Select(l => l.Id)` and `Lamps.Set(ids)`: the ids a BelongsToMany holds, typed.
     private static void AppendManyIds(StringBuilder s, Target target, string indent)
     {
         s.AppendLine();

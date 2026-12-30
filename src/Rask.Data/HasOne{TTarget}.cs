@@ -17,7 +17,8 @@ namespace Rask.Data;
 ///     <para>
 ///         It holds nothing and adds no column, and a save never writes it: the content names the file by its own
 ///         <c>BelongsTo&lt;TransactionFile&gt;</c>, and that reference — covered by a unique index alone, so one content at
-///         most names a file — is the path the build reads it through. No such reference, or two, is RASK302.
+///         most names a file — is the path the build reads it through. So is a list of references one row at most may name it in,
+///         <c>b.Reference(m =&gt; m.Lamps).Unique()</c>: a lamp's <c>HasOne&lt;Mast&gt;</c>. No such reference, or two, is RASK302.
 ///     </para>
 ///     <para>
 ///         The read face carries it as the target's read face, nullable — <c>TransactionFileRead.Content</c> is a

@@ -8,8 +8,8 @@ using Rask.Generators.Shared;
 namespace Rask.Data;
 
 /// <summary>
-///     How each <see cref="BelongsToMany{TTarget}" /> is mapped: a table of the two ids — <c>tank_pistols(tank_id, pistol_id)</c>,
-///     keyed by both, named as a class <c>TankPistol</c> of them would be — whose rows are the owner's, loaded, saved and deleted with it, and whose reference to the other side is a
+///     How each <see cref="BelongsToMany{TTarget}" /> is mapped: a table of the two ids — <c>mast_lamps(mast_id, lamp_id)</c>,
+///     keyed by both, named as a class <c>MastLamp</c> of them would be — whose rows are the owner's, loaded, saved and deleted with it, and whose reference to the other side is a
 ///     <see cref="BelongsTo{TTarget}" />'s: no navigation, no cascade, an index of its own.
 /// </summary>
 internal static class BelongsToLinks
@@ -36,7 +36,7 @@ internal static class BelongsToLinks
             typeof(TEntity), typeof(ReferenceTo<TTarget>), property,
             static (model, name) => Map<TEntity, TTarget, TKey>(model, name));
 
-    /// <summary>What <c>b.Reference(t =&gt; t.Pistols)</c> hands out: the link, mapped now.</summary>
+    /// <summary>What <c>b.Reference(m =&gt; m.Lamps)</c> hands out: the link, mapped now.</summary>
     public static ReferencesBuilder<TEntity, TTarget> Of<TEntity, [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(EntityTypeBuilder<TEntity> owner, string property)
         where TEntity : class
         where TTarget : class, IEntity =>
@@ -144,7 +144,7 @@ internal static class BelongsToLinks
     }
 
     /// <summary>
-    ///     Takes out the links of an aggregate a context ignored after they were mapped — <c>modelBuilder.Ignore&lt;Tank&gt;()</c>: they have
+    ///     Takes out the links of an aggregate a context ignored after they were mapped — <c>modelBuilder.Ignore&lt;Mast&gt;()</c>: they have
     ///     no class it could ignore beside it.
     /// </summary>
     internal static void DropOrphans(IConventionModel model)
@@ -182,7 +182,7 @@ internal static class BelongsToLinks
         }
     }
 
-    /// <summary>The class a table of links is named after, as if it had one: <c>TankPistol</c> for the <c>Pistols</c> of a <c>Tank</c>.</summary>
+    /// <summary>The class a table of links is named after, as if it had one: <c>MastLamp</c> for the <c>Lamps</c> of a <c>Mast</c>.</summary>
     internal static string ClassOf(IReadOnlyEntityType row) =>
         row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault() is { } list
             ? list.DeclaringEntityType.ClrType.Name + FormListName.Singular(list.Name)

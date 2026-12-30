@@ -14,6 +14,11 @@ namespace Rask.Data;
 ///         A part is an <see cref="Entity{TId}" />. Declare the list <c>{ get; } = [];</c> and that is the whole mapping: the build makes
 ///         its table, its key to the aggregate and <c>OrderLineRow</c>, what a form posts for one line.
 ///     </para>
+///     <para><b>One at least</b></para>
+///     <para>
+///         <c>HasOneOrMany&lt;OrderLine></c> is the same list where none is refused: "This field is required." under it, whatever emptied it,
+///         and a form marks it and says so at its first submit.
+///     </para>
 ///     <para><b>Writing the whole list</b></para>
 ///     <para>
 ///         The aggregate's <c>Update</c> takes the parts as rows, as a form shows them. A row with the <c>Id</c> of a part changes that

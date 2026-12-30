@@ -13,6 +13,18 @@ namespace Rask.Data;
 ///         restored and deleted, and any other save of it asks for one. <c>UpdateWhere</c> writes columns alone and asks nothing.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Lamp : Aggregate<LampId>;
+///
+/// public sealed partial class Mast : Aggregate<MastId>
+/// {
+///     public BelongsToOneOrMany<Lamp> Lamps { get; } = [];
+///
+///     public static Task<Mast> Create(CreateRequest r) => Create<Mast>(r);
+/// }
+///     ]]></code>
+/// </example>
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
 [CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.BelongsToOneOrMany))]

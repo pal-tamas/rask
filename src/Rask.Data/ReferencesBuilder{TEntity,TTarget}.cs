@@ -6,9 +6,22 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     The table a <see cref="BelongsToMany{TTarget}" /> is kept in, as <c>b.Reference(t =&gt; t.Pistols)</c> hands it out. Left alone it
-///     is <c>TankPistols</c>, of the two ids and keyed by both.
+///     The table a <see cref="BelongsToMany{TTarget}" /> is kept in, as <c>b.Reference(m =&gt; m.Lamps)</c> hands it out. Left alone it
+///     is <c>mast_lamps</c>, of the two ids and keyed by both.
 /// </summary>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Lamp : Aggregate<LampId>;
+///
+/// public sealed partial class Mast : Aggregate<MastId>
+/// {
+///     public BelongsToMany<Lamp> Lamps { get; } = [];
+///
+///     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Mast> b) =>
+///         b.Reference(m => m.Lamps).ToTable("MastLamp", "mastId", "lampId").KeepsRowId("id").Unique("The lamp is on another mast.");
+/// }
+///     ]]></code>
+/// </example>
 /// <typeparam name="TEntity">The aggregate that refers.</typeparam>
 /// <typeparam name="TTarget">What it refers to.</typeparam>
 public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>

@@ -5,35 +5,58 @@ using System.Runtime.CompilerServices;
 namespace Rask.Data;
 
 /// <summary>
-///     References to any number of rows of another aggregate, each once: a round's lamps. The aggregate keeps their ids and nothing of
-///     the lamps is loaded, saved or deleted with it.
+///     References to any number of rows of another aggregate, or of its parts, each once: the lamps of a round. The aggregate keeps
+///     their ids, and nothing of the lamps is loaded, saved or deleted with it.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Declare it <c>{ get; } = [];</c>. The ids are kept in a table of the two, <c>lamp_round_lamps</c>, which needs no class. An
-///         entry takes them as a list of ids under the property's name, and a form offers them as any list of choices. Say
-///         <see cref="BelongsToOneOrMany{TTarget}" /> where the list may not be empty.
+///         Declare it <c>{ get; } = [];</c> and that is the whole mapping: the ids are kept in a table of the two, <c>lamp_round_lamps</c>,
+///         which has no class. An entry takes them as a list of ids under the property's name, and a form binds that to any control
+///         that picks several. In the aggregate, <c>Set(ids)</c> makes them these and no others, <c>Add</c> and <c>Remove</c> take one.
+///     </para>
+///     <para><b>One at least</b></para>
+///     <para>
+///         <c>BelongsToOneOrMany&lt;Lamp></c> is the same list where none is refused: "This field is required." under it, whatever emptied
+///         it, and a form marks it and says so at its first submit.
 ///     </para>
 ///     <para><b>Reading</b></para>
 ///     <para>
 ///         Both ends read as rows: a round's <c>Lamps</c>, and a lamp's <c>LampRounds</c>. A query asks through either, and
-///         <c>Include</c> loads them. An id of a lamp that is not there, or is another tenant's, is refused under the list.
+///         <c>Include</c> loads them. The id of a lamp that is not there, or is another tenant's, is refused under the list: do not look
+///         first.
+///     </para>
+///     <para><b>One owner each</b></para>
+///     <para>
+///         <c>b.Reference(m => m.Lamps).Unique()</c> lets one mast at most refer to a lamp; a second is refused under the list, in your words
+///         when you give it some. A lamp then has a mast of its own: declare <c>HasOne&lt;Mast> Mast { get; }</c> on it and read
+///         <c>l.Mast</c>, which is <c>null</c> for a lamp on none.
 ///     </para>
 ///     <para><b>The delete of a lamp</b></para>
 ///     <para>
-///         Refused while a round refers to it, saying who does. <c>b.Reference(r => r.Lamps).ClearsOnDelete()</c> lets the reference go
-///         instead, in a save of each round.
+///         It is refused while a round refers to it, and says so. <c>b.Reference(r => r.Lamps).ClearsOnDelete()</c> takes it off each round
+///         instead; the last of a list that holds one at least still refuses.
 ///     </para>
-///     <para><b>When it is no BelongsToMany</b></para>
-///     <para>A link that says more than who it links — a quantity, a date — is a part of the aggregate: a <see cref="HasMany{TChild}" />.</para>
+///     <para><b>A table that is there already</b></para>
+///     <para>
+///         <c>b.Reference(r => r.Lamps).ToTable("RoundLamp", "roundId", "lampId")</c> gives its names, those the app does not make so by
+///         itself, and <c>KeepsRowId("id")</c> says that a row has an id of its own. No row moves and nothing is migrated.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Writing a class for the link. It is needed only where a link says more than whom it links, a number or a date: then it is a
+///         part of the aggregate, in a <see cref="HasMany{TChild}" />.
+///     </para>
 /// </remarks>
 /// <example>
 ///     <code><![CDATA[
 /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
 ///
+/// public sealed partial record LampName(string Value) : Text(Value, MaxLength: 100);
+///
 /// public sealed partial class Lamp : Aggregate<LampId>
 /// {
-///     public string Name { get; private set; } = "";
+///     public LampName Name { get; private set; }
+///     public HasOne<Mast> Mast { get; }
 ///
 ///     public static Task<Lamp> Create(CreateRequest r) => Create<Lamp>(r);
 /// }
@@ -48,16 +71,30 @@ namespace Rask.Data;
 ///
 ///     public void Skip(LampId lamp) => Lamps.Remove(lamp);
 /// }
+///
+/// public sealed partial class Mast : Aggregate<MastId>
+/// {
+///     public BelongsToOneOrMany<Lamp> Lamps { get; } = [];
+///
+///     public static Task<Mast> Create(CreateRequest r) => Create<Mast>(r);
+///
+///     public static void Configure(EntityTypeBuilder<Mast> b) => b.Reference(m => m.Lamps).Unique("The lamp is on another mast.");
+/// }
 ///     ]]></code>
 ///     <para>Anywhere in the app:</para>
 ///     <code><![CDATA[
-/// var red = await Lamp.Create(new() { Name = "Red" });
+/// var red = await Lamp.Create(new() { Name = LampName.Create("Red") });
 /// var round = await LampRound.Create(new() { Lamps = [red.Id] });
+/// var mast = await Mast.Create(new() { Lamps = [red.Id] });
 ///
 /// var visiting = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id));
 /// var unvisited = await Lamp.Where(l => !l.LampRounds.Any());
+///
+/// var hanging = await Lamp.Where(l => l.Mast!.Id == mast.Id).Select(l => l.Name);
+/// var spare = await Lamp.Where(l => l.Mast == null);
 ///     ]]></code>
 /// </example>
+/// <page address="many-references" title="References to many" group="Data" order="9" steps="none" members="BelongsToMany ReferencesBuilder" search="Many-to-many between DDD aggregates in EF Core, with no join class" description="An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each." />
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
 [CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.BelongsToMany))]

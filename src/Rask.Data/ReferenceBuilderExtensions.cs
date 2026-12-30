@@ -58,11 +58,11 @@ public static class ReferenceBuilderExtensions
         return Relationship<TEntity, TTarget>(builder, NameOf(reference.Body));
     }
 
-    /// <summary>The table of the references a <see cref="BelongsToMany{TTarget}" /> holds: <c>b.Reference(t =&gt; t.Pistols).Unique("…")</c>.</summary>
+    /// <summary>The table of the references a <see cref="BelongsToMany{TTarget}" /> holds: <c>b.Reference(m =&gt; m.Lamps).Unique("…")</c>.</summary>
     /// <typeparam name="TEntity">The aggregate that refers.</typeparam>
     /// <typeparam name="TTarget">What it refers to.</typeparam>
     /// <param name="builder">The aggregate's builder.</param>
-    /// <param name="references">The property: <c>t =&gt; t.Pistols</c>.</param>
+    /// <param name="references">The property: <c>m =&gt; m.Lamps</c>.</param>
     /// <returns>What is configured of the table.</returns>
     public static ReferencesBuilder<TEntity, TTarget> Reference<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
