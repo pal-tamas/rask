@@ -35,6 +35,9 @@
 // one nothing names sits at the pointer (--rask-context-x / -y, which the context-menu opener sets) — flipped,
 // slid and held to a height as any other (Flux 2.22 holds its context menu too).
 //
+// THE SIDE IT TOOK. A panel that says `data-side` (and `data-align`) is told the ones it landed on, and so is what it
+// draws of itself, a tooltip's point: a class that slides it in or draws the point reads them.
+//
 // WHAT IT WRITES is one rule per open panel in a stylesheet of its own, keyed on data-rask-placed, which it
 // holds against the morph: the panel's style attribute stays the render's, a strict Content-Security-Policy
 // has nothing to object to, and a closed panel is the stylesheet's and the anchor rules' again. The panel is
@@ -66,10 +69,12 @@ export interface Box {
     h: number;
 }
 
-/** Where a panel lands in the viewport, and the height it is held to — null when it fits. */
+/** Where a panel lands in the viewport, the side and alignment it took, and the height it is held to — null when it fits. */
 export interface Landing {
     x: number;
     y: number;
+    side: string;
+    align: string;
     cap: number | null;
 }
 
@@ -154,9 +159,10 @@ export function landing(place: string, a: Box, w: number, natural: number,
     let x = 0;
     let y = 0;
     let cap: number | null = null;
+    let took = words;
     // Capped, the panel is another height and may fit somewhere it did not: placed again, until it settles.
     for (let pass = 0; pass < 4; pass++) {
-        const taken = fit(words[0], words[1] || "start", a, w, h, gap, offset, vw, vh, rtl);
+        const taken = took = fit(words[0], words[1] || "start", a, w, h, gap, offset, vw, vh, rtl);
         const at = corner(taken[0], taken[1], a, w, h, gap, offset, rtl);
         x = at[0];
         y = at[1];
@@ -174,7 +180,7 @@ export function landing(place: string, a: Box, w: number, natural: number,
         }
         h = next;
     }
-    return {x, y, cap};
+    return {x, y, side: took[0], align: took[1] || "start", cap};
 }
 
 /** One open panel while a pass places it. */
@@ -194,8 +200,10 @@ interface Placing {
     cap: number | null;
     /** What its padding and border add to a `max-height` under `box-sizing: content-box`; 0 under `border-box`. */
     frame: number;
-    /** The inset its last landing wrote, in page coordinates. */
+    /** The inset its last landing wrote, in page coordinates, and the side and alignment it took. */
     inset?: string;
+    side?: string;
+    align?: string;
 }
 
 // What a panel's padding and border add above and below the height its `max-height` holds. A page with no reset —
@@ -212,6 +220,28 @@ function frameOf(panel: Element): number {
     return framed(style.boxSizing, [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]);
 }
 
+// A panel's size as it is laid out. One that grows into view (a zoom from 95 %) is drawn smaller than it is for as long
+// as that runs, and placed by what is drawn it would come to rest beside the middle. The drawn size is the finer one, so
+// it is taken wherever the two say the same.
+function sizeOf(panel: HTMLElement): {w: number; h: number} {
+    const box = panel.getBoundingClientRect();
+    const drawn = Math.abs(box.width - panel.offsetWidth) < 1 && Math.abs(box.height - panel.offsetHeight) < 1;
+    return drawn ? {w: box.width, h: box.height} : {w: panel.offsetWidth, h: panel.offsetHeight};
+}
+
+// Which side of its anchor the panel is on, said where a render said the one asked for (data-side, data-align): on the
+// panel and on a point it draws of itself. Held against the morph while it is open.
+function said(p: Placing): void {
+    for (const el of [p.panel, ...Array.from(p.panel.children)]) {
+        for (const [name, value] of [["data-side", p.side], ["data-align", p.align]]) {
+            if (value && el.hasAttribute(name!) && el.getAttribute(name!) !== value) {
+                own(el, name!);
+                el.setAttribute(name!, value);
+            }
+        }
+    }
+}
+
 // The inset that hangs a panel at the side and alignment it asks for, in page coordinates.
 function hangs(p: Placing, sx: number, sy: number): string {
     const words = p.place.split(" ");
@@ -223,11 +253,11 @@ function hangs(p: Placing, sx: number, sy: number): string {
 // Whether a panel placed at `size` came out another width, taking the size it is to be placed at next. A height
 // measured under a cap is the cap's, so a capped panel keeps the height it was placed with.
 function resized(p: Placing): boolean {
-    const box = p.panel.getBoundingClientRect();
-    if (Math.abs(box.width - p.size.w) < 0.5) {
+    const box = sizeOf(p.panel);
+    if (Math.abs(box.w - p.size.w) < 0.5) {
         return false;
     }
-    p.size = {w: box.width, h: p.cap === null ? box.height : p.size.h};
+    p.size = {w: box.w, h: p.cap === null ? box.h : p.size.h};
     return true;
 }
 
@@ -298,6 +328,11 @@ if (page) {
         opening.delete(panel);
         panel.removeAttribute(PLACED);
         disown(panel, PLACED);
+        // The side stays as it is until the next render or the next open says another: it may be closing towards it.
+        for (const el of [panel, ...Array.from(panel.children)]) {
+            disown(el, "data-side");
+            disown(el, "data-align");
+        }
         if (sizes) {
             sizes.unobserve(panel);
             if (held && held.anchor) {
@@ -377,12 +412,12 @@ if (page) {
             const held = open.get(panel)!;
             const at = held.anchor ? held.anchor.getBoundingClientRect() : null;
             const a = at ? {x: at.left, y: at.top, w: at.width, h: at.height} : pointer();
-            const box = panel.getBoundingClientRect();
+            const box = sizeOf(panel);
             return {
                 panel, n: held.n, place: panel.getAttribute(PLACE)!, anchored: !!held.anchor,
                 a: !a || held.anchor === panel || (at && !at.width && !at.height) ? null : a,
                 rtl: getComputedStyle(panel).direction === "rtl",
-                natural: {w: box.width, h: box.height}, size: {w: box.width, h: box.height}, cap: null,
+                natural: box, size: box, cap: null,
                 frame: frameOf(panel),
             };
         });
@@ -392,6 +427,8 @@ if (page) {
             }
             const to = landing(p.place, p.a, p.size.w, p.size.h, vw, vh, p.rtl, free);
             p.cap = to.cap;
+            p.side = to.side;
+            p.align = to.align;
             p.inset = (to.y + view.scrollY) + "px auto auto " + (to.x + view.scrollX) + "px";
             return rule(p.n, p.inset, to.cap === null ? null : to.cap - p.frame);
         };
@@ -404,8 +441,7 @@ if (page) {
                 return p.a && p.anchored ? rule(p.n, landed.get(p.panel) ?? hangs(p, view.scrollX, view.scrollY), null) : "";
             }).join(""));
             for (const p of moving) {
-                const box = p.panel.getBoundingClientRect();
-                p.size = {w: box.width, h: box.height};
+                p.size = sizeOf(p.panel);
             }
         }
         // Where it lands it may be another width again, and is placed again at the width it has there until it
@@ -429,6 +465,7 @@ if (page) {
         placing.forEach(function (p) {
             if (p.a && p.anchored && p.inset) {
                 landed.set(p.panel, p.inset);
+                said(p);
             }
         });
         // Measuring let a capped panel grow, and a box that no longer overflows forgets where it was scrolled to.
