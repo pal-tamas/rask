@@ -20,6 +20,9 @@ internal sealed partial class Picker
     // The rows of the answers held, as the last answer named them, archived ones included.
     private PickRow[] _named = [];
 
+    // The values the last answer was asked to name.
+    private IReadOnlyList<object?> _askedFor = [];
+
     // Which question was asked last, what it asked, and of which search.
     private int _asked;
     private string _question = string.Empty;
@@ -58,7 +61,7 @@ internal sealed partial class Picker
     private async Task Hear(string text)
     {
         // An input that says its answer again once the list has shut is told so: words that name the answer are no search.
-        var words = !HasButton && !Ask.Many && _faces is [var face, ..] && string.Equals(face.Text, text, StringComparison.Ordinal) ? string.Empty : text;
+        var words = !HasButton && !Ask.Many && _view?.Faces is [var face, ..] && string.Equals(face.Text, text, StringComparison.Ordinal) ? string.Empty : text;
         if (string.Equals(words, _heard, StringComparison.Ordinal))
         {
             return;
@@ -149,9 +152,10 @@ internal sealed partial class Picker
         var reading = Supersede();
         Interlocked.Increment(ref _unanswered);
         OfferedPage page;
+        var held = Ask.Current();
         try
         {
-            page = await ReadUnder(reading, () => items.Page(typed.Trim(), 0, ListWindow.Page, Ask.Current()));
+            page = await ReadUnder(reading, () => items.Page(typed.Trim(), 0, ListWindow.Page, held));
         }
         catch (Exception) when (reading.IsCancellationRequested)
         {
@@ -167,7 +171,8 @@ internal sealed partial class Picker
             return;
         }
 
-        PickRow[] outside = typed.Trim().Length > 0 ? [] : [.. page.Held.Where(held => !page.Rows.Any(row => Equals(row.Value, held.Value)))];
+        PickRow[] outside = typed.Trim().Length > 0 ? [] : [.. page.Held.Where(named => !page.Rows.Any(row => Equals(row.Value, named.Value)))];
+        _askedFor = held;
         (_named, _outside, _found) = (page.Held, outside.Length, [.. outside, .. page.Rows]);
         _answers++;
         _answered = asked;

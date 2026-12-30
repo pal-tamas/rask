@@ -149,10 +149,11 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         await using var session = await HookSession.OpenAsync<RefusedTextPage>(
             playwright, services: services => services.AddSingleton(new RefusedTextShown(barge.Id, form)), journey: nameof(RefusedTextTests) + "-half-" + form);
         var page = session.Page;
+        var fourthOfMarch = await FourthOfMarchAsync(page);
 
         foreach (var (id, half, whole, value, said) in new[]
                  {
-                     ("sailed", "12", "03042026", "2026-03-04", "Enter a valid date."),
+                     ("sailed", "12", fourthOfMarch, "2026-03-04", "Enter a valid date."),
                      ("at", "09", "0930AM", "09:30", "Enter a valid time."),
                  })
         {
@@ -187,6 +188,22 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                 });
             }
         }
+    }
+
+    // A browser orders the parts of a date as its machine writes one, whatever language it is told to speak.
+    private static async Task<string> FourthOfMarchAsync(IPage page)
+    {
+        await page.EvaluateAsync("() => document.body.insertAdjacentHTML('beforeend', '<input id=order type=date>')");
+        await page.Locator("#order").FocusAsync();
+        await page.Keyboard.TypeAsync("01022003");
+        var typed = await page.Locator("#order").InputValueAsync();
+        await page.EvaluateAsync("() => document.getElementById('order').remove()");
+        return typed switch
+        {
+            "2003-01-02" => "03042026",
+            "2003-02-01" => "04032026",
+            _ => "0020260304", // a year takes six digits
+        };
     }
 
     private static async Task TypeAsync(IPage page, ILocator field, string text)

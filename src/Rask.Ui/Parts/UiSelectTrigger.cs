@@ -6,7 +6,7 @@ public sealed partial class UiSelectTrigger : UiBlock
     private static HTMLButtonElement Trigger(HTMLButtonElement button)
     {
         var (picker, view, _) = PickerScope.Of("SelectTrigger");
-        return button.Id(picker.Ask.ControlId).Type(Rask.Core.ButtonType.Button).Disabled(picker.Ask.Locked).Style("anchor-name:--" + picker.ListId).Aria(picker.Names(null))
-            .Attributes(("popovertarget", picker.PanelId)).Data(Pairs.Of(Pairs.When(view.Faces.Count == 0, "placeholder", "")));
+        return picker.Marked(button.Id(picker.Ask.ControlId).Type(Rask.Core.ButtonType.Button).Disabled(picker.Ask.Locked).Style("anchor-name:--" + picker.ListId).Aria(picker.Names(null))
+            .Attributes(("popovertarget", picker.PanelId)).Data(Pairs.Of(Pairs.When(view.Faces.Count == 0, "placeholder", ""))));
     }
 }

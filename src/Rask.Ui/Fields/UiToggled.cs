@@ -13,6 +13,6 @@ public abstract partial class UiToggled<T> : UiBound<T>
     private protected HTMLInputElement<T> Box()
     {
         var box = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Input.Value(Value).OnChange(OnChange).Checked(Checked);
-        return box.Id(ControlId).Type(InputType.Checkbox).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        return Said(box.Id(ControlId).Type(InputType.Checkbox).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy));
     }
 }

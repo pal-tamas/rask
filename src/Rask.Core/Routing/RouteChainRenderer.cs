@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Components;
 using Rask.Core.Live;
 
@@ -60,7 +61,9 @@ internal static class RouteChainRenderer
         // The path goes in with the values: a multi-route page can change address without changing a
         // property (`/todos` ↔ `/todos/new`, Id null on both), and whatever it derives from RouteState.Path
         // must still be rendered again and hear Updated.
-        var propsChanged = PageBinder.Bind(page, route.Values, route.Query, route.Path);
+        var navigator = ctx.Services?.GetService<Navigator>();
+        var propsChanged = PageBinder.Bind(page, route.Values, route.Query, route.Path, keepsWritten: navigator?.IsHandling is true);
+        navigator?.Route.Shows(index, page);
 
         LiveRenderContext.NotifyParameters(page, propsChanged);
 

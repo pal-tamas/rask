@@ -32,6 +32,21 @@ public sealed partial class VisitMovedPage : Component
     protected override Component? Render() => H1["Moved"];
 }
 
+[Route("/visit-tests/search")]
+public sealed partial class VisitSearchPage : Component
+{
+    [QueryParam] public string? Name { get; set; }
+
+    [QueryParam] public int Page { get; set; } = 1;
+
+    protected override Component? Render() =>
+    [
+        Input.Bind(() => Name).AriaLabel("Name"),
+        Button.OnClick(() => Page++)["Next"],
+        P[$"{Name} on page {Page}"]
+    ];
+}
+
 // Rendered.Visit opens the app at a URL through the real router, so a test walks pages the way a person does.
 public sealed class VisitTests
 {
@@ -43,6 +58,18 @@ public sealed class VisitTests
         page.Shows("All products");
 
         page.IsAt("/visit-tests/list");
+    }
+
+    [Fact]
+    public async Task A_member_of_the_address_moves_it_from_a_handler_and_from_a_field()
+    {
+        var page = Rendered.Visit("/visit-tests/search?page=3");
+
+        await page.Type("oak ").Into("Name");
+        await page.Click("Next");
+
+        page.Shows("oak on page 4");
+        page.IsAt("/visit-tests/search?page=4&name=oak");
     }
 
     [Fact]

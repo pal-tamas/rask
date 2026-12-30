@@ -7,6 +7,7 @@
 //    With the folder, so is every example of the docs, as the site draws it.
 // 2. A class at the call site does to ours what it does to shadcn's, on every part it is tried on.
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -89,7 +90,7 @@ foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) //
     var words = string.Join(' ', calls.Select(static c => c.Class));
     var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
-    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@source \"{work}/theirs.html\";\n@source inline(\"{words}\");");
+    var classed = Sheet($"@import \"tailwindcss\" source(none);\n{Unmarked(Path.Combine(kit, ".."))}@source \"{work}/theirs.html\";\n@source inline(\"{words}\");");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
     foreach (var dark in new[] { "", "dark" })
@@ -142,7 +143,7 @@ if (args.Length > 2)
         File.WriteAllText(Path.Combine(work, "examples-ours.html"), System.Net.WebUtility.HtmlDecode(ours));
         File.WriteAllText(Path.Combine(work, "examples-theirs.html"), System.Net.WebUtility.HtmlDecode(theirs));
         var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
-        var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@source \"{work}/examples-theirs.html\";");
+        var classed = Sheet($"@import \"tailwindcss\" source(none);\n{Unmarked(kit)}@source \"{work}/examples-theirs.html\";");
         foreach (var dark in new[] { "", "dark" })
         {
             var a = await Open(ours, layered, dark);
@@ -167,6 +168,21 @@ return failed == 0 ? 0 : 1;
 
 string Fill(string html, Func<string, string> name, string call) =>
     Regex.Replace(html, @"\{([a-z][\w-]*)\}", m => rules.ContainsKey(m.Groups[1].Value) ? name(m.Groups[1].Value) : throw new KeyNotFoundException(m.Groups[1].Value)).Replace("@@", call, StringComparison.Ordinal);
+
+// The kit's own sheets for shadcn's side of the page, without the tag that lets a class at the call site be told from a part's own: shadcn's variants
+// weigh nothing, and with the tag one would win where shadcn's own order says another.
+string Unmarked(string kit)
+{
+    var css = new StringBuilder();
+    foreach (var name in new[] { "generated/theme.css", "kit.css", "parts.css" })
+    {
+        var copy = Path.Combine(work, "unmarked-" + Path.GetFileName(name));
+        File.WriteAllText(copy, File.ReadAllText(Path.Combine(kit, name)).Replace(":not(ui)", "", StringComparison.Ordinal));
+        css.Append(CultureInfo.InvariantCulture, $"@import \"{copy}\";\n");
+    }
+
+    return css.ToString();
+}
 
 string Sheet(string css)
 {

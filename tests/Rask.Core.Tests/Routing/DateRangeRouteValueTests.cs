@@ -4,7 +4,7 @@ using Rask.Values;
 
 namespace Rask.Core.Tests.Routing;
 
-/// <summary>A range of days in the address: ISO 8601's interval, <c>?days=2026-11-01/2026-11-30</c>, read and written.</summary>
+/// <summary>Days and times in the address, ISO 8601's as the browser's own fields write them, a range as its interval: read and written.</summary>
 public class DateRangeRouteValueTests
 {
     [Fact]
@@ -13,6 +13,26 @@ public class DateRangeRouteValueTests
         var written = RouteValueFormatter.Format(new DateRange(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
 
         Assert.Equal("2026-11-01/2026-11-30", written);
+    }
+
+    public static TheoryData<object, string> Moments => new()
+    {
+        { new DateOnly(2026, 3, 5), "2026-03-05" },
+        { new DateTime(2026, 3, 5, 9, 30, 0, DateTimeKind.Unspecified), "2026-03-05T09:30:00" },
+        { new DateTimeOffset(2026, 3, 5, 9, 30, 0, TimeSpan.FromHours(1)), "2026-03-05T09:30:00+01:00" },
+        { new TimeOnly(9, 30), "09:30" },
+        { new TimeOnly(9, 30, 15), "09:30:15" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Moments))]
+    public void A_day_and_a_time_are_written_as_ISO_and_read_back(object value, string text)
+    {
+        var written = RouteValueFormatter.Format(value);
+
+        Assert.Equal(text, Uri.UnescapeDataString(written));
+        Assert.True(RouteValueParser.TryParse(value.GetType(), text, out var read));
+        Assert.Equal(value, read);
     }
 
     [Fact]

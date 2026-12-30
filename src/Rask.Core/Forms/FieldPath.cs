@@ -86,7 +86,7 @@ internal static class FieldPath
                 continue;
             }
 
-            if (property.GetIndexParameters().Length > 0 || !property.CanRead || Read(property, node) is not { } value
+            if (property.GetIndexParameters().Length > 0 || !property.CanRead || ModelGraphWalker.IsMarkup(property) || Read(property, node) is not { } value
                 || ModelGraphWalker.IsLeaf(value.GetType()))
             {
                 continue;

@@ -678,6 +678,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
 
                 string? historyUrl = null;
                 var historyReplace = false;
+                navigator.FollowPages();
                 if (navigator.TryConsumeHistory(out var url, out var replace))
                 {
                     historyUrl = url;

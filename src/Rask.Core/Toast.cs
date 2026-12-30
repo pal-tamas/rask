@@ -78,6 +78,84 @@ public static class Toast
     public static ShowingToast Show(string message) => Show(ToastLevel.Plain, message);
 
     /// <summary>
+    ///     One toast for work that takes a while: it says <paramref name="loading" /> until <paramref name="work" /> ends, and then how it ended.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A failure is thrown on, so what comes after the call doesn't run, and it is logged as from any handler, with no second toast. A
+    ///         <see href="https://rask.sh/docs/guides/refusals/">refusal</see> says its own sentence, where it says it always, in place of <c>error</c>.
+    ///     </para>
+    ///     <para>The work goes on when the reader leaves the page. The toast goes with the page, and the next one says nothing of it.</para>
+    /// </remarks>
+    /// <param name="work">The work, already begun: <c>Order.Create(request)</c>.</param>
+    /// <param name="loading">What to say meanwhile.</param>
+    /// <param name="success">What to say of what came of it.</param>
+    /// <param name="error">What to say when it failed.</param>
+    /// <returns>What came of the work.</returns>
+    /// <example>
+    ///     <code>
+    /// var order = await Toast.Promise(Order.Create(request), "Creating the order…", o =&gt; $"Order {o.Number} is created", "The order was not created");
+    ///     </code>
+    /// </example>
+    public static Task<T> Promise<T>(Task<T> work, string loading, Func<T, string> success, string error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return Promise(work, loading, success, _ => error);
+    }
+
+    /// <inheritdoc cref="Promise{T}(Task{T}, string, Func{T, string}, string)" />
+    public static async Task<T> Promise<T>(Task<T> work, string loading, Func<T, string> success, Func<Exception, string> error)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentNullException.ThrowIfNull(success);
+        ArgumentNullException.ThrowIfNull(error);
+        var toast = Show(ToastLevel.Loading, loading);
+        T made;
+        try
+        {
+            made = await work;
+        }
+        catch (Exception why)
+        {
+            // A refusal is said by whoever says every other: under the field it is about, or as a toast of its own.
+            if (Refusal.Find(why) is not null || Refusal.Of<NotAdmitted>(why) is not null || Authorization.HandlerForbiddenException.Find(why) is not null)
+            {
+                toast.Close();
+            }
+            else
+            {
+                toast.Ends(ToastLevel.Error, error(why));
+                HandlerFault.IsSaid(why);
+            }
+
+            throw;
+        }
+
+        toast.Ends(ToastLevel.Success, success(made));
+        return made;
+    }
+
+    /// <inheritdoc cref="Promise{T}(Task{T}, string, Func{T, string}, string)" />
+    public static Task Promise(Task work, string loading, string success, string error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return Promise(work, loading, success, _ => error);
+    }
+
+    /// <inheritdoc cref="Promise{T}(Task{T}, string, Func{T, string}, string)" />
+    public static Task Promise(Task work, string loading, string success, Func<Exception, string> error)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        return Promise(Done(), loading, _ => success, error);
+
+        async Task<bool> Done()
+        {
+            await work;
+            return true;
+        }
+    }
+
+    /// <summary>
     ///     Records this test's toasts instead of showing them: <c>using var toasts = Toast.Fake();</c>, then
     ///     <c>toasts.Shown("Saved").Once()</c>.
     /// </summary>

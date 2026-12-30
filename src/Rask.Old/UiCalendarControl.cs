@@ -187,7 +187,7 @@ public abstract partial class UiCalendarControl<T> : Component, IFormControl<T>,
             return CommitAsync(accessor, context, value);
         }
 
-        if (Bind is not null && Live == true)
+        if (Bind is not null && !PendingBinds.Waits(this))
         {
             return field.OnInput(Changed);
         }

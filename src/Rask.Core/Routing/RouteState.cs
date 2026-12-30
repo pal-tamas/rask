@@ -80,6 +80,25 @@ public sealed class RouteState
     /// </summary>
     public event EventHandler? Changed;
 
+    // The pages of the route on screen, outermost first, as the router last bound them to the address.
+    private readonly List<Component> _shown = [];
+
+    /// <summary>The pages of the route on screen, outermost first.</summary>
+    internal IReadOnlyList<Component> Shown => _shown;
+
+    /// <summary>The router bound <paramref name="page" /> at its place in the route.</summary>
+    internal void Shows(int index, Component page)
+    {
+        if (index < _shown.Count && ReferenceEquals(_shown[index], page))
+        {
+            return;
+        }
+
+        // Another page here: whatever stood below the one before it went with it.
+        _shown.RemoveRange(Math.Min(index, _shown.Count), _shown.Count - Math.Min(index, _shown.Count));
+        _shown.Add(page);
+    }
+
     /// <summary>
     ///     The route table this session navigates within, or <c>null</c> for every page in every assembly.
     /// </summary>

@@ -1,3 +1,5 @@
+using Rask.Core.Routing;
+
 namespace Rask.Core.Forms;
 
 // When a bound field writes what was typed back to the model. Unset, it waits for the next action — a press on
@@ -87,8 +89,22 @@ internal struct BindTiming
 
     /// <summary>
     ///     The timing the field is drawn with in <paramref name="form" />: one that names no step commits as it is left
-    ///     where the form asks for that (a form over an entry's request), and waits for the next action everywhere else.
+    ///     where the form asks for that (a form over an entry's request), as it is typed where its member is the address
+    ///     (<see cref="AddressMember" />), and waits for the next action everywhere else.
     /// </summary>
-    public readonly BindTiming Under(EditContext? form) =>
-        _steps == 0 && form?.CommitsOnLeave == true ? new BindTiming { Blur = true } : this;
+    public readonly BindTiming Under(EditContext? form, ExpressionAccessor.Accessor member)
+    {
+        var speaks = AddressMember.Drawn(member);
+        if (_steps != 0)
+        {
+            return this;
+        }
+
+        if (speaks)
+        {
+            return new BindTiming { Live = true };
+        }
+
+        return form?.CommitsOnLeave == true ? new BindTiming { Blur = true } : this;
+    }
 }

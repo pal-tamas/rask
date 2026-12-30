@@ -24,6 +24,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("how TanStack Table is written", new(@"@tanstack|[Tt]an[Ss]tack|`table\.|`row\.|`header`|`cell`|`actions`|[Ff]eatures object|Table Features|`\w+Feature`|[Ff]lexRender|`useTable`|row model|columns definition|visibility API")),
         ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
         ("React's theme provider: in Rask the page's head begins with the script that knows the theme", new(@"[Tt]heme ?[Pp]rovider")),
+        ("what a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it", new(@"`actionProps`|`type` option|`success`, `info`")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
     ];
 
@@ -87,6 +88,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
 
         // A link goes to our page, or is its words; <Spinner /> is Spinner; variant="outline" is .Outline; `size` is .Size where a part has it.
         var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
+        plain = Regex.Replace(plain, @"`toast\.(\w+)`", static m => $"`Toast.{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: ?/)?>`", "`$1`");
         plain = Regex.Replace(plain, @"(?:the )?`type=""(\w+)""`(?: prop)?", static m => $"`.Type(InputType.{Pascal(m.Groups[1].Value)})`");
         plain = Regex.Replace(plain, @"(?:the )?`mode=""\w+""`(?: prop)?", "@@");

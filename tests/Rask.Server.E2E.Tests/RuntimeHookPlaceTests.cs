@@ -216,10 +216,16 @@ public sealed class RuntimeHookPlaceTests(PlaywrightFixture playwright) : IClass
         // gutter as Flux's lock does (`scrollbar-gutter: stable`, 15 px in a browser that hides its scrollbars), so its
         // panels hang in 985 px. Under its trigger's start (870) the panel has 115 px and is 150 (its min-width), which
         // runs past the edge: turned to the trigger's end (990), it starts at 840 and is 150 there too, three 50 px
-        // blocks to a line. Placed at its full 250 it would have started at 740.
+        // blocks to a line. Placed at its full 250 it would have started at 740. A Mac set to scrollbars drawn over the page
+        // reserves no gutter and has no such page: the step is for the browsers that do, CI's among them.
         await session.StepAsync("a panel by the edge is placed at the width it has where it hangs", async () =>
         {
             await page.EvaluateAsync("() => document.documentElement.classList.add('gutter')");
+            if (OperatingSystem.IsMacOS() && await page.EvaluateAsync<int>("() => document.body.offsetWidth") == 1000)
+            {
+                await page.EvaluateAsync("() => document.documentElement.classList.remove('gutter')");
+                return;
+            }
 
             var open = await OpenedAsync(session, "edge");
 

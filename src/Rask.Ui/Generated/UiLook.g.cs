@@ -259,4 +259,11 @@ internal static class UiLook
     internal const string ResizablePanelGroup = "ui-resizable-panel-group";
     internal const string ResizableHandle = "ui-resizable-handle";
     internal const string ResizableHandleIcon = "ui-resizable-handle-icon";
+    internal const string ToastViewport = "ui-toast-viewport";
+    internal const string ToastAction = "ui-toast-action";
+    internal const string ToastClose = "ui-toast-close";
+    internal const string ToastIconIconPlaceholder = "ui-toast-icon-icon-placeholder";
+    internal const string ToastIconIconPlaceholder2 = "ui-toast-icon-icon-placeholder-2";
+    internal const string ToastIcon = "ui-toast-icon";
+    internal const string ToastListDiv = "ui-toast-list-div";
 }

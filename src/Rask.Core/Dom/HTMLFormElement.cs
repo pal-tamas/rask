@@ -27,7 +27,8 @@ namespace Rask.Core;
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Step</term><description>Writes the object and runs the rules</description></listheader>
-///         <item><term>none</term><description>with the next action</description></item>
+///         <item><term>none</term>
+///             <description>with the next action; at once for a <c>[QueryParam]</c> of the page in a form with no submit</description></item>
 ///         <item><term><c>.Live()</c></term>
 ///             <description>while the reader types, 150 ms after the last key; at once for a box or a select</description></item>
 ///         <item><term><c>.Debounce(300.Milliseconds)</c></term>
@@ -425,6 +426,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
         // A form over an entry's request asks as each field is left what the entry would refuse (BindTiming.Under).
         ctx.CommitsOnLeave = ctx.Model is IUnsetMembers;
+        ctx.Submits = OnSubmit.HasValue || OnAnySubmit.HasValue;
         RegisterBuiltInValidators(ctx);
 
         // Whichever shape was given; null clears a prior registration so a re-render that drops the
@@ -487,6 +489,11 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             {
                 // On the handler's own context (contributing/code-analysis.md): OnSubmit never runs beside the page's repaints.
                 var isValid = await Validated(ctx);
+                if (isValid)
+                {
+                    ctx.LetGo();
+                }
+
                 await RunSubmitHandler(isValid, ctx, formData);
 
                 // Only here: a refused submit and a handler that threw both leave the form unsaved.

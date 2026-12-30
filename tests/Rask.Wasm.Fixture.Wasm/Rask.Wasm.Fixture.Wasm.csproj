@@ -38,6 +38,8 @@
   <ItemGroup>
     <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+    <!-- The list whose filters are its address (AddressListTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\AddressListPage.cs" Link="AddressListPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>

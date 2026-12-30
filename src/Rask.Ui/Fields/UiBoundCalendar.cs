@@ -121,8 +121,8 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     {
         var ask = Asking();
         var months = ask.Months;
-        return UiCalendar.Drawn(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
-            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask))), Class)[
+        return UiCalendar.Drawn(Said(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
+            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask)))), Class)[
             Input.Key("held").Value(ChosenDays.Write(ask.Chosen, Mode)).Type(InputType.Hidden).Name(IsLocked ? null : PostsUnder).OnChange(Announced),
             _draws is { } draws
                 ? Fragment.Key("days")[

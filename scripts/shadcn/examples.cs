@@ -98,6 +98,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             Hear(made);
         }
 
+        // function showToast() { … } inside it: a method.
+        foreach (var said in function.Body.Body.OfType<FunctionDeclaration>().Where(static f => f.Params.Count == 0))
+        {
+            var does = Statements(said.Body.Body, scope, 4);
+            var isAsync = does.Contains("await ", StringComparison.Ordinal);
+            scope[said.Id!.Name] = Pascal(said.Id.Name);
+            methods.Insert(0, $"private {(isAsync ? "async Task" : "void")} {Pascal(said.Id.Name)}()\n{{\n{does}\n}}");
+        }
+
         foreach (var declared in program.Body.Select(static n => n is ExportNamedDeclaration { Declaration: VariableDeclaration data } ? data : n).Concat(function.Body.Body.SkipLast(1))
                      .Where(static n => n is not (ImportDeclaration or ExportDefaultDeclaration or ExportNamedDeclaration or FunctionDeclaration or Directive)))
         {
@@ -323,6 +332,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var pad = new string(' ', indent);
         return string.Join('\n', body.Select(one => one switch
         {
+            ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: var says } }, Arguments: var told } } => $"{pad}{Toast(says, told, scope, indent)};",
+            // const id = toast.add(…): only its own button speaks of it, to close it, which a toast's button does by itself.
+            VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: "add" } }, Arguments: var told } }] } => $"{pad}{Toast("add", told, scope, indent)};",
             BlockStatement { Body: var all } => Statements(all, scope, indent),
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set }, Arguments: [var to] } } when setters.TryGetValue(set, out var state) && scope.TryGetValue(state, out var field) => $"{pad}{field} = {Value(to, scope)};",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set } } } when setters.TryGetValue(set, out var state) && !scope.ContainsKey(state) => "", // state no control of Rask's needs
@@ -341,6 +353,44 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             scope[name] = name;
             return init is NewExpression { Callee: Identifier { Name: "Set" } } ? $"{pad}HashSet<string> {name} = {value};" : $"{pad}var {name} = {value};";
         }
+    }
+
+    // toast.add({ type: "success", title: "…", description: "…", actionProps: { children: "Undo", onClick() { … } } }), toast.promise(new Promise(…), { … })
+    private string Toast(string says, IReadOnlyList<Expression> told, Dictionary<string, string> scope, int indent)
+    {
+        if (says is "add" && told is [ObjectExpression { Properties: var parts }])
+        {
+            Node? Of(string name) => parts.FirstOrDefault(p => Key(p) == name) is Property { Value: var value } ? value : null;
+            if (parts.FirstOrDefault(static p => Key(p) is not ("type" or "title" or "description" or "actionProps" or "priority")) is { } other)
+            {
+                throw new NotSupportedException($"says {Key(other)} of a toast");
+            }
+
+            var (title, words) = (Of("title"), Of("description"));
+            var said = $"Toast.{(Of("type") is { } type ? Pascal(Text(type)!) : "Show")}({Value((words ?? title)!, scope)})" + (words is null || title is null ? "" : $".Heading({Value(title, scope)})");
+            if (Of("actionProps") is not ObjectExpression { Properties: var button })
+            {
+                return said;
+            }
+
+            var pressed = button.OfType<Property>().FirstOrDefault(static p => Key(p) == "onClick")?.Value is FunctionExpression { Body.Body: var does } ? Statements(does.Where(static d => !Closes(d)), scope, indent + 4) : throw new NotSupportedException("has a button on a toast that does nothing");
+            return $"{said}.Action({Value(((Property)button.First(static p => Key(p) == "children")).Value, scope)}, () => {(pressed.Length == 0 ? "{ }" : "{ " + pressed.Trim() + " }")})";
+        }
+
+        if (says is "promise" && told is [NewExpression { Callee: Identifier { Name: "Promise" }, Arguments: [ArrowFunctionExpression { Body: BlockStatement { Body: [ExpressionStatement { Expression: CallExpression { Arguments: [ArrowFunctionExpression { Body: CallExpression { Arguments: [ObjectExpression { Properties: [Property made] }] } }, NumericLiteral { Value: var after }] } }] } }] },
+            ObjectExpression { Properties: [Property { Value: var loading }, Property { Value: ArrowFunctionExpression { Params: [Identifier { Name: var given }], Body: var success } }, Property { Value: var error }] }])
+        {
+            // The work the page pretends to do: what it makes, some time later.
+            var shape = Regex.Match(source, @"new Promise<\{ (\w+): (\w+) \}>") is { Success: true, Groups: var g } && g[2].Value == "string" ? Pascal(g[1].Value) : throw new NotSupportedException("waits for something that isn't known");
+            nested.Add($"private sealed record {Pascal(given)}(string {shape});");
+            methods.Add($"private static async Task<{Pascal(given)}> Create()\n{{\n    await Task.Delay({after});\n    return new({Value(made.Value, scope)});\n}}");
+            var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [given] = given };
+            return $"await Toast.Promise(Create(), {Value(loading, scope)}, {given} => {Value(success, inner)}, {Value(error, scope)})";
+        }
+
+        throw new NotSupportedException($"calls toast.{says} in a way that isn't known");
+
+        static bool Closes(Node node) => node is ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: "close" } } } };
     }
 
     // onClick={() => setOpen(true)}, onCheckedChange={(checked) => row(id, checked === true)}, onCheckedChange={all}

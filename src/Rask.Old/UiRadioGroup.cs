@@ -111,7 +111,7 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
             field.Invalid,
             current,
             value => value is T typed ? FormCommit.CommitAsync(this, accessor, context, typed) : Task.CompletedTask,
-            Live,
+            Bind is null || PendingBinds.Waits(this) ? Live : true,
             Draws: UiDraws.Waits(this, Bind is not null));
 
         // The radios are grouped by name already; the GROUP has a name of its own to announce — the heading.
