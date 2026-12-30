@@ -5,6 +5,8 @@ namespace Rask.Cli.Commands;
 /// <summary>The <c>dotnet watch</c> command line and environment <c>rask dev</c> starts, built without side effects.</summary>
 internal static class DotnetWatchInvocation
 {
+    private const string Urls = "ASPNETCORE_URLS";
+
     internal static Dictionary<string, string> Overlay(
         IReadOnlyDictionary<string, string> environment, IEnumerable<KeyValuePair<string, string>> overrides)
     {
@@ -99,10 +101,25 @@ internal static class DotnetWatchInvocation
 
         if (urls is { Length: > 0 })
         {
-            env["ASPNETCORE_URLS"] = urls;
+            env[Urls] = urls;
         }
 
         return env;
+    }
+
+    /// <summary>
+    /// <paramref name="args" /> with the address of <paramref name="environment" /> told to <c>dotnet run</c> itself: the launch
+    /// profile's <c>applicationUrl</c> beats a variable the app would only inherit, and the app then answers somewhere else.
+    /// </summary>
+    internal static IReadOnlyList<string> AnsweringAt(IReadOnlyList<string> args, IReadOnlyDictionary<string, string> environment)
+    {
+        if (!environment.TryGetValue(Urls, out var urls))
+        {
+            return args;
+        }
+
+        var run = args.TakeWhile(static a => !string.Equals(a, "run", StringComparison.Ordinal)).Count() + 1;
+        return [.. args.Take(run), "-e", $"{Urls}={urls}", .. args.Skip(run)];
     }
 
     internal static string? FirstUrl(string? urls) =>
