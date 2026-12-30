@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
@@ -33,6 +34,7 @@ public sealed class UiRequestFormMoneyTests : IDisposable
     [Fact]
     public async Task Money_of_one_currency_offers_no_other_and_money_of_any_offers_them_all()
     {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US"); // writes the euro as its sign, on any machine
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         _ = database.Context.Model;
@@ -42,7 +44,7 @@ public sealed class UiRequestFormMoneyTests : IDisposable
         var tip = Rendered.Render(() => Ui.Form.Model(request)[r => [Ui.Input.Bind(() => r.Tip).Label("Tip")]]);
 
         Assert.False(share.Exists("select"));
-        Assert.Contains("EUR", share.TextOf("form"), StringComparison.Ordinal);
+        Assert.Contains("€", share.TextOf("form"), StringComparison.Ordinal);
         Assert.True(tip.Exists("select"));
     }
 }
