@@ -60,7 +60,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -106,6 +106,16 @@ async Task Journey(IPage page)
     await day.ClickAsync();
     await page.GetByRole(AriaRole.Grid).First.WaitForAsync();
     await Shot(page, look + "-calendar");
+    var caption = page.Locator("[data-slot=calendar] [role=status]");
+    var month = await caption.InnerTextAsync();
+    await page.Locator("[data-slot=calendar] button[tabindex='0']").FocusAsync();
+    var on = await page.EvaluateAsync<string>("document.activeElement.dataset.day");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Said("the arrow goes to the next day", await page.EvaluateAsync<string>("document.activeElement.dataset.day") != on);
+    await page.Keyboard.PressAsync("PageDown");
+    await Said("PageDown turns the month: " + await caption.InnerTextAsync(), await caption.InnerTextAsync() != month);
+    await Said("and keeps the focus on a day", await page.EvaluateAsync<bool>("!!document.activeElement.dataset.day"));
+    await page.Keyboard.PressAsync("PageUp");
     await page.GetByRole(AriaRole.Gridcell).Filter(new() { HasText = "15" }).First.GetByRole(AriaRole.Button).ClickAsync();
     await page.WaitForTimeoutAsync(400);
     await Said("the day is picked: " + await day.InnerTextAsync(), (await day.InnerTextAsync()).Contains("15", StringComparison.Ordinal));
@@ -130,6 +140,51 @@ async Task Journey(IPage page)
     await Shot(page, look + "-delete");
     await sure.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
     await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona", Exact = true }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+}
+
+// A select by its keys and letters, a combobox typed into before its list is open, and one of several answers.
+async Task Lists(IPage page)
+{
+    await page.GotoAsync(url + "/docs/select");
+    var select = Example(page, "select-demo").GetByRole(AriaRole.Combobox);
+    var words = select.Locator("[data-slot=select-value]");
+    await select.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Assert("the arrow opens the select", () => select.GetAttributeAsync("aria-expanded"), "true");
+    await page.Keyboard.PressAsync("End");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("End and Enter choose the last row", async () => await words.InnerTextAsync(), "Pineapple");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await page.Keyboard.PressAsync("b");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("a letter goes to the row that starts with it", async () => await words.InnerTextAsync(), "Banana");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Shot(page, look + "-select-open");
+    await page.Keyboard.PressAsync("Escape");
+    await Assert("Escape shuts it", () => select.GetAttributeAsync("aria-expanded"), "false");
+
+    await page.GotoAsync(url + "/docs/combobox");
+    var box = Example(page, "combobox-basic").GetByRole(AriaRole.Combobox);
+    await box.FocusAsync();
+    await page.Keyboard.TypeAsync("sv");
+    await Assert("typing opens the list", () => box.GetAttributeAsync("aria-expanded"), "true");
+    await Shot(page, look + "-combobox-open");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("Enter picks the row found", async () => await box.InputValueAsync(), "SvelteKit");
+    await box.FocusAsync();
+    await page.Keyboard.TypeAsync("zzz");
+    await Example(page, "combobox-basic").Locator("[data-slot=combobox-empty]").WaitForAsync();
+    await page.Keyboard.PressAsync("Tab");
+    await Assert("Tab leaves with the answer", async () => await box.InputValueAsync(), "SvelteKit");
+
+    var many = Example(page, "combobox-multiple");
+    var chips = many.Locator("[data-slot=combobox-chip]");
+    await many.GetByRole(AriaRole.Combobox).ClickAsync();
+    await many.GetByRole(AriaRole.Option, new() { Name = "Remix" }).ClickAsync();
+    await Assert("a second answer is a second chip", async () => string.Join(' ', await chips.AllInnerTextsAsync()).Trim(), "Next.js Remix");
+    await Shot(page, look + "-combobox-chips");
+    await page.Keyboard.PressAsync("Backspace");
+    await Assert("Backspace takes the last one off", async () => string.Join(' ', await chips.AllInnerTextsAsync()).Trim(), "Next.js");
 }
 
 ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");
