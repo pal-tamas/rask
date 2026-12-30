@@ -117,7 +117,13 @@ public sealed class TemplateImageStartsE2ETests
         await Dotnet("restore", Path.Combine(project, $"{Name}.csproj"));
         var (exit, output) = await DeployE2E.RunAsync(
             Path.Combine(tools, "dotnet-ef"), ["migrations", "add", "Initial", "--project", Path.Combine(project, $"{Name}.csproj")]);
-        Assert.True(exit == 0, $"dotnet-ef failed.\n{Tail(output)}");
+        if (exit != 0)
+        {
+            // It says only that the build failed.
+            var (_, built) = await DeployE2E.RunAsync("dotnet", ["build", Path.Combine(project, $"{Name}.csproj"), "--nologo", "-v", "q"]);
+            Assert.Fail($"dotnet-ef failed.\n{Tail(output)}\n{Tail(built)}");
+        }
+
         Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(project, "Migrations"), "*_Initial.cs"));
     }
 
