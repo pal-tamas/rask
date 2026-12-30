@@ -60,7 +60,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -272,6 +272,102 @@ async Task Amounts(IPage page)
 
     // Whichever space the language groups with.
     static string Plain(string text) => Regex.Replace(text, @"\s", " ");
+}
+
+async Task Toggles(IPage page)
+{
+    await page.GotoAsync(url + "/docs/toggle");
+    var toggle = Example(page, "toggle-demo").GetByRole(AriaRole.Button);
+    await toggle.ClickAsync();
+    await Assert("a toggle stays pressed", () => toggle.GetAttributeAsync("data-rask-pressed"), "true");
+    await Assert("and says so", () => toggle.GetAttributeAsync("aria-pressed"), "true");
+    await page.GotoAsync(url + "/docs/toggle-group");
+    var items = Example(page, "toggle-group-outline").GetByRole(AriaRole.Button);
+    await items.Nth(1).ClickAsync();
+    await Assert("one of a group is pressed", async () => string.Join(' ', await items.EvaluateAllAsync<string[]>("all => all.map(e => e.getAttribute('data-rask-pressed'))")), "false true");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Assert("the arrow walks the group", () => page.EvaluateAsync<string?>("() => document.activeElement.textContent.trim()"), "All");
+    await Said("which is one stop of the Tab key", string.Join(' ', await items.EvaluateAllAsync<string[]>("all => all.map(e => String(e.tabIndex))")) == "0 -1");
+    await Shot(page, look + "-toggle-group");
+}
+
+async Task Sliders(IPage page)
+{
+    await page.GotoAsync(url + "/docs/slider");
+    var slider = Example(page, "slider-controlled").Locator("[data-slot=slider]");
+    var says = Example(page, "slider-controlled").Locator("span").First;
+    var box = (await slider.BoundingBoxAsync())!;
+    var y = box.Y + box.Height / 2;
+    await page.Mouse.MoveAsync(box.X + box.Width * 0.3f, y);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X + box.Width * 0.5f, y, new() { Steps = 4 });
+    var thumb = (await slider.Locator("[data-slot=slider-thumb]").First.BoundingBoxAsync())!;
+    await Said($"the thumb is under the pointer: {thumb.X + thumb.Width / 2 - box.X - box.Width * 0.5:0.#} off", Math.Abs(thumb.X + thumb.Width / 2 - box.X - box.Width * 0.5) < box.Width * 0.06);
+    await page.Mouse.UpAsync();
+    await Assert("a thumb is dragged", async () => await says.InnerTextAsync(), "0.5, 0.7");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Assert("and goes on by the arrow", async () => await says.InnerTextAsync(), "0.6, 0.7");
+    await page.Keyboard.PressAsync("End");
+    await Assert("up to its neighbour", async () => await says.InnerTextAsync(), "0.7, 0.7");
+    await Shot(page, look + "-slider");
+    var standing = Example(page, "slider-vertical").Locator("[data-slot=slider]").First;
+    var tall = (await standing.BoundingBoxAsync())!;
+    await page.Mouse.ClickAsync(tall.X + tall.Width / 2, tall.Y + 4);
+    await Said("one that stands goes up", double.Parse(await standing.Locator("input").InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture) > 90);
+}
+
+async Task Hover(IPage page)
+{
+    await page.GotoAsync(url + "/docs/hover-card");
+    var demo = Example(page, "hover-card-demo");
+    var card = demo.Locator("[data-slot=hover-card-content]");
+    await demo.Locator("[data-slot=hover-card-trigger]").HoverAsync();
+    await card.WaitForAsync();
+    await Shot(page, look + "-hover-card");
+    await card.HoverAsync();
+    await Task.Delay(400);
+    await Said("the card stays under the pointer", await card.IsVisibleAsync());
+    await page.Mouse.MoveAsync(2, 2);
+    await page.Mouse.MoveAsync(4, 4);
+    await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+    await Said("and goes once it has left", true);
+}
+
+async Task ContextMenus(IPage page)
+{
+    await page.GotoAsync(url + "/docs/context-menu");
+    var demo = Example(page, "context-menu-submenu");
+    var area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
+    await demo.Locator("[data-slot=context-menu-trigger]").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 30 } });
+    var menu = demo.Locator("[data-slot=context-menu-content]");
+    await menu.WaitForAsync();
+    var at = (await menu.BoundingBoxAsync())!;
+    await Said($"the menu is at the pointer: {at.X - area.X - 20:0.#}, {at.Y - area.Y - 30:0.#} off", Math.Abs(at.X - area.X - 20) < 6 && Math.Abs(at.Y - area.Y - 30) < 8);
+    await demo.GetByRole(AriaRole.Menuitem, new() { Name = "More Tools" }).HoverAsync();
+    await demo.GetByRole(AriaRole.Menuitem, new() { Name = "Name Window..." }).WaitForAsync();
+    await Shot(page, look + "-context-menu");
+    await page.Keyboard.PressAsync("Escape");
+    await page.Keyboard.PressAsync("Escape");
+    await menu.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+}
+
+async Task Menubars(IPage page)
+{
+    await page.GotoAsync(url + "/docs/menubar");
+    var bar = Example(page, "menubar-demo").GetByRole(AriaRole.Menubar);
+    var words = bar.Locator("[data-slot=menubar-trigger]");
+    var open = bar.Locator("[data-slot=menubar-trigger][aria-expanded=true]");
+    await words.First.ClickAsync();
+    await Assert("the first menu opens", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "File");
+    await Shot(page, look + "-menubar");
+    await words.Nth(1).HoverAsync();
+    await Assert("the pointer goes on to the next", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "Edit");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Assert("and so does the arrow", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "View");
+    await page.Keyboard.PressAsync("Escape");
+    await Assert("Escape shuts it", async () => (await open.CountAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture), "0");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Assert("and the arrows walk the bar", () => page.EvaluateAsync<string?>("() => document.activeElement.textContent.trim()"), "Edit");
 }
 
 ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");

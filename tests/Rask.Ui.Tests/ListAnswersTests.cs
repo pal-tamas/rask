@@ -5,7 +5,7 @@ using static UiTests.Companies;
 
 namespace UiTests;
 
-public sealed class Order
+public sealed class Freight
 {
     public Guid? Ticket { get; set; }
 
@@ -28,7 +28,7 @@ public sealed partial class ListAnswersTests : ComponentTest
 
     private static readonly ChoiceRow<int>[] Towns = [new(3, "Wien"), new(1, "Graz", "Styria"), new(2, "Linz")];
 
-    private readonly Order _order = new();
+    private readonly Freight _order = new();
 
     private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => row.Attribute("data-rask-list-text")!)];
 

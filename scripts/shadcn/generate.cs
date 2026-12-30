@@ -26,6 +26,7 @@ string[] components =
     "table", "pagination", "empty", "select", "combobox", "popover", "calendar", "checkbox", "switch",
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
+    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar",
 ];
 
 string[] documented = components;
@@ -42,6 +43,7 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
     ["SelectPrimitive.Group"] = ("div", "group"), ["SelectPrimitive.GroupLabel"] = ("div", null), ["SelectPrimitive.Separator"] = ("div", "separator"),
     ["ComboboxPrimitive.GroupLabel"] = ("div", null), ["ComboboxPrimitive.Separator"] = ("div", "separator"),
     ["MenuPrimitive.Group"] = ("div", "group"), ["MenuPrimitive.GroupLabel"] = ("div", null), ["MenuPrimitive.Separator"] = ("div", "separator"),
+    ["ContextMenuPrimitive.Group"] = ("div", "group"), ["ContextMenuPrimitive.GroupLabel"] = ("div", null), ["ContextMenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
 };
@@ -65,6 +67,11 @@ string[] hand =
     "Tabs", "TabsList", "TabsTrigger", "TabsContent", "RadioGroup", "RadioGroupItem", "Tooltip", "TooltipTrigger", "TooltipContent",
     "ScrollArea", "Progress", "ProgressValue", "Collapsible", "CollapsibleTrigger", "CollapsibleContent",
     "Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "AvatarImage",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "HoverCard", "HoverCardTrigger", "HoverCardContent", "Slider",
+    "ContextMenu", "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubContent",
+    "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
+    "Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
+    "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
 ];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
@@ -74,7 +81,7 @@ string[] nothing =
     "TooltipProvider", // it hands a delay down, and there is none
     "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
     "ComboboxCollection", // the rows of a group are written in it
-    "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", // the browser's top layer is where a popup is
+    "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
@@ -90,6 +97,12 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["SelectItem"] = [("focus:", "data-highlighted:")], ["DropdownMenuItem"] = [("focus:", "data-highlighted:")],
     ["DropdownMenuCheckboxItem"] = [("focus:", "data-highlighted:")], ["DropdownMenuRadioItem"] = [("focus:", "data-highlighted:")],
     ["DropdownMenuSubTrigger"] = [("focus:", "data-highlighted:")],
+    // The thumb's focus is its input's, the browser's own.
+    ["Slider"] = [("focus-visible:", "has-focus-visible:"), ("disabled:", "has-disabled:")],
+    ["ContextMenuItem"] = [("focus:", "data-highlighted:")], ["ContextMenuCheckboxItem"] = [("focus:", "data-highlighted:")],
+    ["ContextMenuRadioItem"] = [("focus:", "data-highlighted:")], ["ContextMenuSubTrigger"] = [("focus:", "data-highlighted:")],
+    ["MenubarItem"] = [("focus:", "data-highlighted:")], ["MenubarCheckboxItem"] = [("focus:", "data-highlighted:")],
+    ["MenubarRadioItem"] = [("focus:", "data-highlighted:")], ["MenubarSubTrigger"] = [("focus:", "data-highlighted:")],
     ["TabsTrigger"] = [("data-active:", "data-chosen:")],
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
@@ -116,6 +129,7 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "HoverCardContent", "ContextMenuTrigger",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
@@ -1122,8 +1136,11 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         else if (name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
         {
             // What opens is the button written in it, drawn as it is.
+            var own = attributes.OfType<JsxAttribute>().Where(static a => a.Name is JsxIdentifier { Name: "delay" or "closeDelay" }).ToList(); // what the trigger waits is no button's
+            attributes.RemoveAll(own.Contains);
+            var trigger = $"Ui.{name}" + string.Concat(own.Select(a => Step(name, a, scope)));
             var button = Markup(drawn, indent, scope, attributes, drawn.Children.Count > 0 ? drawn.Children : written);
-            return button.Contains('\n', StringComparison.Ordinal) ? $"Ui.{name}[\n{new string(' ', indent + 4)}{button.Replace("\n", "\n    ", StringComparison.Ordinal)}\n{new string(' ', indent)}]" : $"Ui.{name}[{button}]";
+            return button.Contains('\n', StringComparison.Ordinal) ? $"{trigger}[\n{new string(' ', indent + 4)}{button.Replace("\n", "\n    ", StringComparison.Ordinal)}\n{new string(' ', indent)}]" : $"{trigger}[{button}]";
         }
         else
         {
@@ -1238,6 +1255,9 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "autoHighlight" when element == "Combobox" => "", // the first row always is
         "anchor" or "ref" when given.Length == 0 => "",
         "showClear" or "showTrigger" or "showRemove" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
+        "delay" or "closeDelay" or "spacing" => $".{Pascal(name)}({given})",
+        "step" when element == "Slider" => $".Step({given})",
+        "pressed" or "defaultPressed" => text == "true" ? ".Pressed()" : text == "false" ? ".Pressed(false)" : $".Pressed({given})",
         "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",

@@ -1449,6 +1449,379 @@ public sealed partial class ComboboxPopupExample : Component
     }
 }
 
+public sealed partial class ContextMenuBasicExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem["Back"],
+                    Ui.ContextMenuItem.Disabled()["Forward"],
+                    Ui.ContextMenuItem["Reload"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuCheckboxesExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuCheckboxItem["Show Bookmarks Bar"],
+                    Ui.ContextMenuCheckboxItem["Show Full URLs"],
+                    Ui.ContextMenuCheckboxItem["Show Developer Tools"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent.Class("w-48")[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[
+                        "Back",
+                        Ui.ContextMenuShortcut[
+                            "⌘["
+                        ]
+                    ],
+                    Ui.ContextMenuItem.Disabled()[
+                        "Forward",
+                        Ui.ContextMenuShortcut["⌘]"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Reload",
+                        Ui.ContextMenuShortcut["⌘R"]
+                    ],
+                    Ui.ContextMenuSub[
+                        Ui.ContextMenuSubTrigger["More Tools"],
+                        Ui.ContextMenuSubContent.Class("w-44")[
+                            Ui.ContextMenuGroup[
+                                Ui.ContextMenuItem["Save Page..."],
+                                Ui.ContextMenuItem["Create Shortcut..."],
+                                Ui.ContextMenuItem["Name Window..."]
+                            ],
+                            Ui.ContextMenuSeparator,
+                            Ui.ContextMenuGroup[
+                                Ui.ContextMenuItem["Developer Tools"]
+                            ],
+                            Ui.ContextMenuSeparator,
+                            Ui.ContextMenuGroup[
+                                Ui.ContextMenuItem.Destructive["Delete"]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuCheckboxItem.Checked()["Show Bookmarks"],
+                    Ui.ContextMenuCheckboxItem["Show Full URLs"]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuRadioGroup.Value("pedro")[
+                        Ui.ContextMenuLabel["People"],
+                        Ui.ContextMenuRadioItem.Value("pedro")["Pedro Duarte"],
+                        Ui.ContextMenuRadioItem.Value("colm")["Colm Tuite"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuDestructiveExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[Lucide.Pencil, "Edit"],
+                    Ui.ContextMenuItem[Lucide.Share, "Share"]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem.Destructive[Lucide.Trash, "Delete"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuGroupsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuLabel["File"],
+                    Ui.ContextMenuItem[
+                        "New File",
+                        Ui.ContextMenuShortcut["⌘N"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Open File",
+                        Ui.ContextMenuShortcut["⌘O"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Save",
+                        Ui.ContextMenuShortcut["⌘S"]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuLabel["Edit"],
+                    Ui.ContextMenuItem[
+                        "Undo",
+                        Ui.ContextMenuShortcut["⌘Z"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Redo",
+                        Ui.ContextMenuShortcut["⇧⌘Z"]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[
+                        "Cut",
+                        Ui.ContextMenuShortcut["⌘X"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Copy",
+                        Ui.ContextMenuShortcut["⌘C"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Paste",
+                        Ui.ContextMenuShortcut["⌘V"]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem.Destructive[
+                        "Delete",
+                        Ui.ContextMenuShortcut["⌫"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuIconsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[Lucide.Copy, "Copy"],
+                    Ui.ContextMenuItem[Lucide.Scissors, "Cut"],
+                    Ui.ContextMenuItem[Lucide.ClipboardPaste, "Paste"]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem.Destructive[Lucide.Trash, "Delete"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuRadioExample : Component
+{
+    private string User { get; set; } = "pedro";
+    private string Theme { get; set; } = "light";
+
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuLabel["People"],
+                    Ui.ContextMenuRadioGroup.Bind(() => User)[
+                        Ui.ContextMenuRadioItem.Value("pedro")["Pedro Duarte"],
+                        Ui.ContextMenuRadioItem.Value("colm")["Colm Tuite"]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuLabel["Theme"],
+                    Ui.ContextMenuRadioGroup.Bind(() => Theme)[
+                        Ui.ContextMenuRadioItem.Value("light")["Light"],
+                        Ui.ContextMenuRadioItem.Value("dark")["Dark"],
+                        Ui.ContextMenuRadioItem.Value("system")["System"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuShortcutsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[
+                        "Back",
+                        Ui.ContextMenuShortcut[
+                            "⌘["
+                        ]
+                    ],
+                    Ui.ContextMenuItem.Disabled()[
+                        "Forward",
+                        Ui.ContextMenuShortcut["⌘]"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Reload",
+                        Ui.ContextMenuShortcut["⌘R"]
+                    ]
+                ],
+                Ui.ContextMenuSeparator,
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[
+                        "Save",
+                        Ui.ContextMenuShortcut["⌘S"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Save As...",
+                        Ui.ContextMenuShortcut["⇧⌘S"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuSidesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("grid w-full max-w-sm grid-cols-2 gap-4")[
+            Ui.ContextMenu[
+                Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                    Span.Class("hidden pointer-fine:inline-block")["Right click (top)"],
+                    Span.Class("hidden pointer-coarse:inline-block")["Long press (top)"]
+                ],
+                Ui.ContextMenuContent.Side(Ui.Side.Top)[
+                    Ui.ContextMenuGroup[
+                        Ui.ContextMenuItem["Back"],
+                        Ui.ContextMenuItem["Forward"],
+                        Ui.ContextMenuItem["Reload"]
+                    ]
+                ]
+            ],
+            Ui.ContextMenu[
+                Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                    Span.Class("hidden pointer-fine:inline-block")["Right click (right)"],
+                    Span.Class("hidden pointer-coarse:inline-block")["Long press (right)"]
+                ],
+                Ui.ContextMenuContent.Side(Ui.Side.Right)[
+                    Ui.ContextMenuGroup[
+                        Ui.ContextMenuItem["Back"],
+                        Ui.ContextMenuItem["Forward"],
+                        Ui.ContextMenuItem["Reload"]
+                    ]
+                ]
+            ],
+            Ui.ContextMenu[
+                Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                    Span.Class("hidden pointer-fine:inline-block")["Right click (bottom)"],
+                    Span.Class("hidden pointer-coarse:inline-block")["Long press (bottom)"]
+                ],
+                Ui.ContextMenuContent.Side(Ui.Side.Bottom)[
+                    Ui.ContextMenuGroup[
+                        Ui.ContextMenuItem["Back"],
+                        Ui.ContextMenuItem["Forward"],
+                        Ui.ContextMenuItem["Reload"]
+                    ]
+                ]
+            ],
+            Ui.ContextMenu[
+                Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                    Span.Class("hidden pointer-fine:inline-block")["Right click (left)"],
+                    Span.Class("hidden pointer-coarse:inline-block")["Long press (left)"]
+                ],
+                Ui.ContextMenuContent.Side(Ui.Side.Left)[
+                    Ui.ContextMenuGroup[
+                        Ui.ContextMenuItem["Back"],
+                        Ui.ContextMenuItem["Forward"],
+                        Ui.ContextMenuItem["Reload"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ContextMenuSubmenuExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ContextMenu[
+            Ui.ContextMenuTrigger.Class("flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm")[
+                Span.Class("hidden pointer-fine:inline-block")["Right click here"],
+                Span.Class("hidden pointer-coarse:inline-block")["Long press here"]
+            ],
+            Ui.ContextMenuContent[
+                Ui.ContextMenuGroup[
+                    Ui.ContextMenuItem[
+                        "Copy",
+                        Ui.ContextMenuShortcut["⌘C"]
+                    ],
+                    Ui.ContextMenuItem[
+                        "Cut",
+                        Ui.ContextMenuShortcut["⌘X"]
+                    ]
+                ],
+                Ui.ContextMenuSub[
+                    Ui.ContextMenuSubTrigger["More Tools"],
+                    Ui.ContextMenuSubContent[
+                        Ui.ContextMenuGroup[
+                            Ui.ContextMenuItem["Save Page..."],
+                            Ui.ContextMenuItem["Create Shortcut..."],
+                            Ui.ContextMenuItem["Name Window..."]
+                        ],
+                        Ui.ContextMenuSeparator,
+                        Ui.ContextMenuGroup[
+                            Ui.ContextMenuItem["Developer Tools"]
+                        ],
+                        Ui.ContextMenuSeparator,
+                        Ui.ContextMenuGroup[
+                            Ui.ContextMenuItem.Destructive["Delete"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class DialogCloseButtonExample : Component
 {
     protected override Component? Render() =>
@@ -2278,6 +2651,19 @@ public sealed partial class FieldTextareaExample : Component
         ];
 }
 
+public sealed partial class HoverCardDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.HoverCard[
+            Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Variant(Ui.ButtonVariant.Link)["Hover Here"]],
+            Ui.HoverCardContent.Class("flex w-64 flex-col gap-0.5")[
+                Div.Class("font-semibold")["@nextjs"],
+                Div["The React Framework – created and maintained by @vercel."],
+                Div.Class("mt-1 text-xs text-muted-foreground")["Joined December 2021"]
+            ]
+        ];
+}
+
 public sealed partial class InputBadgeExample : Component
 {
     protected override Component? Render() =>
@@ -3074,6 +3460,283 @@ public sealed partial class LabelDemoExample : Component
         Div.Class("flex gap-2")[
             Ui.Checkbox.Id("terms"),
             Ui.Label.For("terms")["Accept terms and conditions"]
+        ];
+}
+
+public sealed partial class MenubarCheckboxExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Menubar.Class("w-72")[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["View"],
+                Ui.MenubarContent.Class("w-64")[
+                    Ui.MenubarCheckboxItem["Always Show Bookmarks Bar"],
+                    Ui.MenubarCheckboxItem.Checked()["Always Show Full URLs"],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarItem.Inset()[
+                        "Reload ",
+                        Ui.MenubarShortcut["⌘R"]
+                    ],
+                    Ui.MenubarItem.Disabled().Inset()[
+                        "Force Reload ",
+                        Ui.MenubarShortcut["⇧⌘R"]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Format"],
+                Ui.MenubarContent[
+                    Ui.MenubarCheckboxItem.Checked()["Strikethrough"],
+                    Ui.MenubarCheckboxItem["Code"],
+                    Ui.MenubarCheckboxItem["Superscript"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MenubarDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Menubar.Class("w-72")[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["File"],
+                Ui.MenubarContent[
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem[
+                            "New Tab ",
+                            Ui.MenubarShortcut["⌘T"]
+                        ],
+                        Ui.MenubarItem[
+                            "New Window ",
+                            Ui.MenubarShortcut["⌘N"]
+                        ],
+                        Ui.MenubarItem.Disabled()["New Incognito Window"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarSub[
+                            Ui.MenubarSubTrigger["Share"],
+                            Ui.MenubarSubContent[
+                                Ui.MenubarGroup[
+                                    Ui.MenubarItem["Email link"],
+                                    Ui.MenubarItem["Messages"],
+                                    Ui.MenubarItem["Notes"]
+                                ]
+                            ]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem[
+                            "Print... ",
+                            Ui.MenubarShortcut["⌘P"]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Edit"],
+                Ui.MenubarContent[
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem[
+                            "Undo ",
+                            Ui.MenubarShortcut["⌘Z"]
+                        ],
+                        Ui.MenubarItem[
+                            "Redo ",
+                            Ui.MenubarShortcut["⇧⌘Z"]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarSub[
+                            Ui.MenubarSubTrigger["Find"],
+                            Ui.MenubarSubContent[
+                                Ui.MenubarGroup[
+                                    Ui.MenubarItem["Search the web"]
+                                ],
+                                Ui.MenubarSeparator,
+                                Ui.MenubarGroup[
+                                    Ui.MenubarItem["Find..."],
+                                    Ui.MenubarItem["Find Next"],
+                                    Ui.MenubarItem["Find Previous"]
+                                ]
+                            ]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem["Cut"],
+                        Ui.MenubarItem["Copy"],
+                        Ui.MenubarItem["Paste"]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["View"],
+                Ui.MenubarContent.Class("w-44")[
+                    Ui.MenubarGroup[
+                        Ui.MenubarCheckboxItem["Bookmarks Bar"],
+                        Ui.MenubarCheckboxItem.Checked()["Full URLs"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem.Inset()[
+                            "Reload ",
+                            Ui.MenubarShortcut["⌘R"]
+                        ],
+                        Ui.MenubarItem.Disabled().Inset()[
+                            "Force Reload ",
+                            Ui.MenubarShortcut["⇧⌘R"]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem.Inset()["Toggle Fullscreen"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem.Inset()["Hide Sidebar"]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Profiles"],
+                Ui.MenubarContent[
+                    Ui.MenubarRadioGroup.Value("benoit")[
+                        Ui.MenubarRadioItem.Value("andy")["Andy"],
+                        Ui.MenubarRadioItem.Value("benoit")["Benoit"],
+                        Ui.MenubarRadioItem.Value("Luis")["Luis"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem.Inset()["Edit..."]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem.Inset()["Add Profile..."]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MenubarIconsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Menubar.Class("w-72")[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["File"],
+                Ui.MenubarContent[
+                    Ui.MenubarItem[
+                        Lucide.File,
+                        "New File ",
+                        Ui.MenubarShortcut["⌘N"]
+                    ],
+                    Ui.MenubarItem[Lucide.Folder, "Open Folder"],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarItem[
+                        Lucide.Save,
+                        "Save ",
+                        Ui.MenubarShortcut["⌘S"]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["More"],
+                Ui.MenubarContent[
+                    Ui.MenubarGroup[
+                        Ui.MenubarItem[Lucide.Settings, "Settings"],
+                        Ui.MenubarItem[Lucide.HelpCircle, "Help"],
+                        Ui.MenubarSeparator,
+                        Ui.MenubarItem.Destructive[Lucide.Trash, "Delete"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MenubarRadioExample : Component
+{
+    private string User { get; set; } = "benoit";
+    private string Theme { get; set; } = "system";
+
+    protected override Component? Render() =>
+        Ui.Menubar.Class("w-72")[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Profiles"],
+                Ui.MenubarContent[
+                    Ui.MenubarRadioGroup.Bind(() => User)[
+                        Ui.MenubarRadioItem.Value("andy")["Andy"],
+                        Ui.MenubarRadioItem.Value("benoit")["Benoit"],
+                        Ui.MenubarRadioItem.Value("luis")["Luis"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarItem.Inset()["Edit..."],
+                    Ui.MenubarItem.Inset()["Add Profile..."]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Theme"],
+                Ui.MenubarContent[
+                    Ui.MenubarRadioGroup.Bind(() => Theme)[
+                        Ui.MenubarRadioItem.Value("light")["Light"],
+                        Ui.MenubarRadioItem.Value("dark")["Dark"],
+                        Ui.MenubarRadioItem.Value("system")["System"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MenubarSubmenuExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Menubar.Class("w-72")[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["File"],
+                Ui.MenubarContent[
+                    Ui.MenubarSub[
+                        Ui.MenubarSubTrigger["Share"],
+                        Ui.MenubarSubContent[
+                            Ui.MenubarItem["Email link"],
+                            Ui.MenubarItem["Messages"],
+                            Ui.MenubarItem["Notes"]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarItem[
+                        "Print... ",
+                        Ui.MenubarShortcut["⌘P"]
+                    ]
+                ]
+            ],
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["Edit"],
+                Ui.MenubarContent[
+                    Ui.MenubarItem[
+                        "Undo ",
+                        Ui.MenubarShortcut["⌘Z"]
+                    ],
+                    Ui.MenubarItem[
+                        "Redo ",
+                        Ui.MenubarShortcut["⇧⌘Z"]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarSub[
+                        Ui.MenubarSubTrigger["Find"],
+                        Ui.MenubarSubContent[
+                            Ui.MenubarItem["Find..."],
+                            Ui.MenubarItem["Find Next"],
+                            Ui.MenubarItem["Find Previous"]
+                        ]
+                    ],
+                    Ui.MenubarSeparator,
+                    Ui.MenubarItem["Cut"],
+                    Ui.MenubarItem["Copy"],
+                    Ui.MenubarItem["Paste"]
+                ]
+            ]
         ];
 }
 
@@ -3889,6 +4552,39 @@ public sealed partial class SkeletonTextExample : Component
         ];
 }
 
+public sealed partial class SliderDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Slider.Value(75).Max(100).Step(1).Class("mx-auto w-full max-w-xs");
+}
+
+public sealed partial class SliderDisabledExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Slider.Value(50).Max(100).Step(1).Disabled().Class("mx-auto w-full max-w-xs");
+}
+
+public sealed partial class SliderMultipleExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Slider.Value(10, 20, 70).Max(100).Step(10).Class("mx-auto w-full max-w-xs");
+}
+
+public sealed partial class SliderRangeExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Slider.Value(25, 50).Max(100).Step(5).Class("mx-auto w-full max-w-xs");
+}
+
+public sealed partial class SliderVerticalExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("mx-auto flex w-full max-w-xs items-center justify-center gap-6")[
+            Ui.Slider.Value(50).Max(100).Step(1).Vertical.Class("h-40"),
+            Ui.Slider.Value(25).Max(100).Step(1).Vertical.Class("h-40")
+        ];
+}
+
 public sealed partial class SpinnerBadgeExample : Component
 {
     protected override Component? Render() =>
@@ -4358,6 +5054,118 @@ public sealed partial class TextareaInvalidExample : Component
             Ui.Textarea.Id("textarea-invalid").Placeholder("Type your message here.").Aria(("invalid", "true")),
             Ui.FieldDescription["Please enter a valid message."]
         ];
+}
+
+public sealed partial class ToggleDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Toggle.Sm.Outline.Aria(("label", "Toggle bookmark"))[
+            Lucide.Bookmark.Class("group-aria-pressed/toggle:fill-foreground"),
+            "Bookmark"
+        ];
+}
+
+public sealed partial class ToggleDisabledExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap items-center gap-2")[
+            Ui.Toggle.Disabled().Aria(("label", "Toggle disabled"))["Disabled"],
+            Ui.Toggle.Outline.Disabled().Aria(("label", "Toggle disabled outline"))["Disabled"]
+        ];
+}
+
+public sealed partial class ToggleGroupDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ToggleGroup.Outline.Multiple()[
+            Ui.ToggleGroupItem.Value("bold").Aria(("label", "Toggle bold"))[Lucide.Bold],
+            Ui.ToggleGroupItem.Value("italic").Aria(("label", "Toggle italic"))[Lucide.Italic],
+            Ui.ToggleGroupItem.Value("strikethrough").Aria(("label", "Toggle strikethrough"))[Lucide.Underline]
+        ];
+}
+
+public sealed partial class ToggleGroupDisabledExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ToggleGroup.Disabled()[
+            Ui.ToggleGroupItem.Value("bold").Aria(("label", "Toggle bold"))[Lucide.Bold],
+            Ui.ToggleGroupItem.Value("italic").Aria(("label", "Toggle italic"))[Lucide.Italic],
+            Ui.ToggleGroupItem.Value("strikethrough").Aria(("label", "Toggle strikethrough"))[Lucide.Underline]
+        ];
+}
+
+public sealed partial class ToggleGroupOutlineExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ToggleGroup.Value("all").Outline[
+            Ui.ToggleGroupItem.Value("all").Aria(("label", "Toggle all"))["All"],
+            Ui.ToggleGroupItem.Value("missed").Aria(("label", "Toggle missed"))["Missed"]
+        ];
+}
+
+public sealed partial class ToggleGroupSizesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-col gap-4")[
+            Ui.ToggleGroup.Value("top").Sm.Outline[
+                Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
+                Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
+                Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
+                Ui.ToggleGroupItem.Value("right").Aria(("label", "Toggle right"))["Right"]
+            ],
+            Ui.ToggleGroup.Value("top").Outline[
+                Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
+                Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
+                Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
+                Ui.ToggleGroupItem.Value("right").Aria(("label", "Toggle right"))["Right"]
+            ]
+        ];
+}
+
+public sealed partial class ToggleGroupSpacingExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ToggleGroup.Value("top").Sm.Outline.Spacing(2)[
+            Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
+            Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
+            Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
+            Ui.ToggleGroupItem.Value("right").Aria(("label", "Toggle right"))["Right"]
+        ];
+}
+
+public sealed partial class ToggleGroupVerticalExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ToggleGroup.Value("bold", "italic").Multiple().Vertical.Spacing(1)[
+            Ui.ToggleGroupItem.Value("bold").Aria(("label", "Toggle bold"))[Lucide.Bold],
+            Ui.ToggleGroupItem.Value("italic").Aria(("label", "Toggle italic"))[Lucide.Italic],
+            Ui.ToggleGroupItem.Value("underline").Aria(("label", "Toggle underline"))[Lucide.Underline]
+        ];
+}
+
+public sealed partial class ToggleOutlineExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap items-center gap-2")[
+            Ui.Toggle.Outline.Aria(("label", "Toggle italic"))[Lucide.Italic, "Italic"],
+            Ui.Toggle.Outline.Aria(("label", "Toggle bold"))[Lucide.Bold, "Bold"]
+        ];
+}
+
+public sealed partial class ToggleSizesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap items-center gap-2")[
+            Ui.Toggle.Outline.Sm.Aria(("label", "Toggle small"))["Small"],
+            Ui.Toggle.Outline.Aria(("label", "Toggle default"))["Default"],
+            Ui.Toggle.Outline.Lg.Aria(("label", "Toggle large"))["Large"]
+        ];
+}
+
+public sealed partial class ToggleTextExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Toggle.Aria(("label", "Toggle italic"))[Lucide.Italic, "Italic"];
 }
 
 public sealed partial class TooltipDemoExample : Component

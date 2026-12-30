@@ -13,7 +13,7 @@ public sealed partial class ListQuestionsTests : ComponentTest
 
     private const string Empty = "[data-slot=\"combobox-empty\"]";
 
-    private readonly Order _order = new();
+    private readonly Freight _order = new();
 
     private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => row.Attribute("data-rask-list-text")!)];
 

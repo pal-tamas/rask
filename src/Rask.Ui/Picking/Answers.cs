@@ -15,6 +15,28 @@ internal static class Answers
         return declared == typeof(HashSet<T>) || declared == typeof(ISet<T>) || declared == typeof(IReadOnlySet<T>) ? answers.ToHashSet() : answers.ToList();
     }
 
+    /// <summary>The same where the answers' own type is known by the member alone: an array of any, or a list of text.</summary>
+    internal static object Of(Type declared, IReadOnlyList<object?> picked)
+    {
+        if (declared == typeof(List<string>) || declared == typeof(IReadOnlyList<string>) || declared == typeof(ICollection<string>))
+        {
+            return picked.Cast<string>().ToList();
+        }
+
+        if (!declared.IsArray)
+        {
+            throw new InvalidOperationException($"Several answers are held in an array, or a list of text; not in a {declared.Name}.");
+        }
+
+        var answers = Array.CreateInstanceFromArrayType(declared, picked.Count);
+        for (var i = 0; i < picked.Count; i++)
+        {
+            answers.SetValue(picked[i], i);
+        }
+
+        return answers;
+    }
+
     /// <summary>What <paramref name="held" /> holds, one by one: a member of one answer has one or none.</summary>
     internal static IReadOnlyList<object?> In(object? held, bool several) => (held, several) switch
     {

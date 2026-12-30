@@ -176,6 +176,38 @@
       color: var(--muted-foreground);
     }
 
+    /* A slider: where its thumbs stand is said in numbers, 0 to 1. A thumb is moved back by as much of itself, so it never leaves the track. */
+    .ui-slider-fill {
+      position: absolute;
+      inset-inline: calc(var(--from) * 100%) calc((1 - var(--to)) * 100%);
+    }
+    .ui-slider-fill[data-vertical] {
+      inset-inline: 0;
+      inset-block: calc((1 - var(--to)) * 100%) calc(var(--from) * 100%);
+    }
+    .ui-slider-seat {
+      position: absolute;
+      inset-inline-start: calc(var(--at) * 100%);
+      translate: calc(var(--at) * -100%);
+    }
+    .ui-slider-seat:dir(rtl) {
+      translate: calc(var(--at) * 100%);
+    }
+    [data-vertical] > .ui-slider-seat {
+      inset-inline-start: auto;
+      bottom: calc(var(--at) * 100%);
+      translate: 0 calc(var(--at) * 100%);
+    }
+    .ui-slider-seat input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

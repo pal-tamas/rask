@@ -12,6 +12,9 @@ public abstract partial class UiOverlayTrigger : Component
 
     internal void Anchors(string name) => _style = "anchor-name:--" + name;
 
+    /// <summary>The element that opens it.</summary>
+    private protected virtual Element Drawn() => TriggerButton.Of(Children);
+
     /// <inheritdoc />
-    protected override Component? Render() => TriggerButton.Asked(TriggerButton.Of(Children), TriggerSlot, _asks, _style);
+    protected override Component? Render() => TriggerButton.Asked(Drawn(), TriggerSlot, _asks, _style);
 }

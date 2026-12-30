@@ -1,10 +1,9 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>DropdownMenuSubContent</c>: the menu beside the row.</summary>
-public sealed partial class UiDropdownMenuSubContent : UiBlock
+public sealed partial class UiDropdownMenuSubContent : UiMenuSubContent
 {
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        Box("dropdown-menu-sub-content", "ui-menu-flyout " + UiLook.DropdownMenuContent + " " + UiLook.DropdownMenuSubContent, ("open", ""), ("side", "right"), ("rask-menu-pointer", "")).Role("menu").TabIndex(-1)
-            .Style("position-anchor:--" + MenuSubScope.Here?.Anchor + (Style is null ? "" : ";" + Style))[Children ?? []];
+    private protected override string PanelSlot => "dropdown-menu-sub-content";
+
+    private protected override string PanelLook => UiLook.DropdownMenuContent + " " + UiLook.DropdownMenuSubContent;
 }

@@ -814,6 +814,129 @@
     .ui-aspect-ratio {
       @apply relative aspect-(--ratio);
     }
+    .ui-toggle {
+      @apply gap-1 rounded-md text-sm font-medium transition-[color,box-shadow] inline-flex items-center justify-center whitespace-nowrap outline-none;
+    }
+    .ui-toggle-variant-default {
+      @apply bg-transparent;
+    }
+    .ui-toggle-variant-outline {
+      @apply border-input border bg-transparent shadow-xs;
+    }
+    .ui-toggle-size-default {
+      @apply h-9 min-w-9 px-2.5;
+    }
+    .ui-toggle-size-sm {
+      @apply h-8 min-w-8 px-2.5;
+    }
+    .ui-toggle-size-lg {
+      @apply h-10 min-w-10 px-2.5;
+    }
+    .ui-toggle-group {
+      @apply rounded-md flex w-fit flex-row items-center gap-[--spacing(var(--gap))];
+    }
+    .ui-toggle-group-item {
+      @apply shrink-0;
+    }
+    .ui-hover-card-content-positioner {
+      @apply isolate z-50;
+    }
+    .ui-hover-card-content {
+      @apply ring-foreground/10 bg-popover text-popover-foreground w-64 rounded-lg p-4 text-sm shadow-md ring-1 duration-100 z-50 origin-(--transform-origin) outline-hidden;
+    }
+    .ui-slider-2 {
+      @apply relative flex w-full touch-none items-center select-none;
+    }
+    .ui-slider-track {
+      @apply bg-muted rounded-full relative grow overflow-hidden select-none;
+    }
+    .ui-slider-range {
+      @apply bg-primary select-none;
+    }
+    .ui-slider-thumb {
+      @apply border-primary ring-ring/50 size-4 rounded-full border bg-white shadow-sm transition-[color,box-shadow] block shrink-0 select-none;
+    }
+    .ui-context-menu-trigger {
+      @apply select-none;
+    }
+    .ui-context-menu-content-positioner {
+      @apply isolate z-50 outline-none;
+    }
+    .ui-context-menu-content {
+      @apply ring-foreground/10 bg-popover text-popover-foreground min-w-36 rounded-md p-1 shadow-md ring-1 duration-100 z-50 max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none;
+    }
+    .ui-context-menu-label {
+      @apply text-muted-foreground px-2 py-1.5 text-xs font-medium;
+    }
+    .ui-context-menu-item {
+      @apply gap-2 rounded-sm px-2 py-1.5 text-sm relative flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-context-menu-sub-trigger {
+      @apply rounded-sm px-2 py-1.5 text-sm flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-context-menu-sub-trigger-icon-placeholder {
+      @apply ml-auto;
+    }
+    .ui-context-menu-subcontent {
+      @apply shadow-lg;
+    }
+    .ui-context-menu-checkbox-item {
+      @apply gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm relative flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-context-menu-item-indicator {
+      @apply absolute right-2 pointer-events-none;
+    }
+    .ui-context-menu-radio-item {
+      @apply gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm relative flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-context-menu-item-indicator {
+      @apply absolute right-2 pointer-events-none;
+    }
+    .ui-context-menu-separator {
+      @apply bg-border -mx-1 my-1 h-px;
+    }
+    .ui-context-menu-shortcut {
+      @apply text-muted-foreground ml-auto text-xs tracking-widest;
+    }
+    .ui-menubar {
+      @apply h-9 gap-1 rounded-md border p-1 shadow-xs flex items-center;
+    }
+    .ui-menubar-trigger {
+      @apply rounded-sm px-2 py-1 text-sm font-medium flex items-center outline-hidden select-none;
+    }
+    .ui-menubar-content {
+      @apply bg-popover text-popover-foreground ring-foreground/10 min-w-36 rounded-md p-1 shadow-md ring-1 duration-100;
+    }
+    .ui-menubar-item {
+      @apply gap-2 rounded-sm px-2 py-1.5 text-sm;
+    }
+    .ui-menubar-checkbox-item {
+      @apply gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm relative flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-menubar-checkbox-item-indicator {
+      @apply left-2 size-4 pointer-events-none absolute flex items-center justify-center;
+    }
+    .ui-menubar-radio-item {
+      @apply gap-2 rounded-md py-1.5 pr-2 pl-8 text-sm relative flex cursor-default items-center outline-hidden select-none;
+    }
+    .ui-menubar-radio-item-indicator {
+      @apply left-2 size-4 pointer-events-none absolute flex items-center justify-center;
+    }
+    .ui-menubar-label {
+      @apply px-2 py-1.5 text-sm font-medium;
+    }
+    .ui-menubar-separator {
+      @apply bg-border -mx-1 my-1 h-px;
+    }
+    .ui-menubar-shortcut {
+      @apply text-muted-foreground text-xs tracking-widest ml-auto;
+    }
+    .ui-menubar-sub-trigger {
+      @apply gap-2 rounded-sm px-2 py-1.5 text-sm;
+    }
+    .ui-menubar-sub-content {
+      @apply bg-popover text-popover-foreground ring-foreground/10 min-w-32 rounded-md p-1 shadow-lg ring-1 duration-100;
+    }
   }
 
   @layer ui-states {
@@ -1317,6 +1440,102 @@
     }
     .ui-avatar-group-count {
       @apply group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3;
+    }
+    .ui-toggle {
+      @apply hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 hover:bg-muted focus-visible:ring-[3px];
+    }
+    .ui-toggle-variant-outline {
+      @apply hover:bg-muted;
+    }
+    .ui-toggle {
+      @apply aria-pressed:bg-muted aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive [&_svg:not([class*='size-'])]:size-4 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-toggle-size-default {
+      @apply has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2;
+    }
+    .ui-toggle-size-sm {
+      @apply has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5;
+    }
+    .ui-toggle-size-lg {
+      @apply has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2;
+    }
+    .ui-toggle-group {
+      @apply data-[spacing=0]:data-[variant=outline]:shadow-xs data-vertical:flex-col data-vertical:items-stretch;
+    }
+    .ui-toggle-group-item {
+      @apply data-[state=on]:bg-muted group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:shadow-none group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-md group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-md group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-md group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-md focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t;
+    }
+    .ui-hover-card-content {
+      @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2;
+    }
+    .ui-slider {
+      @apply data-horizontal:w-full data-vertical:h-full;
+    }
+    .ui-slider-2 {
+      @apply data-vertical:min-h-40 data-has-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col;
+    }
+    .ui-slider-track {
+      @apply data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5;
+    }
+    .ui-slider-range {
+      @apply data-horizontal:h-full data-vertical:w-full;
+    }
+    .ui-slider-thumb {
+      @apply hover:ring-4 has-focus-visible:ring-4 has-focus-visible:outline-hidden has-disabled:pointer-events-none has-disabled:opacity-50;
+    }
+    .ui-context-menu-content {
+      @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2;
+    }
+    .ui-context-menu-label {
+      @apply data-inset:pl-8;
+    }
+    .ui-context-menu-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:*:[svg]:text-destructive data-highlighted:*:[svg]:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-context-menu-sub-trigger {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-context-menu-checkbox-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-context-menu-radio-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-context-menu-shortcut {
+      @apply group-focus/context-menu-item:text-accent-foreground;
+    }
+    .ui-menubar-trigger {
+      @apply hover:bg-muted aria-expanded:bg-muted;
+    }
+    .ui-menubar-content {
+      @apply data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2;
+    }
+    .ui-menubar-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:*:[svg]:text-destructive! not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:opacity-50 data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4;
+    }
+    .ui-menubar-checkbox-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-inset:pl-8 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-menubar-checkbox-item-indicator {
+      @apply [&_svg:not([class*='size-'])]:size-4;
+    }
+    .ui-menubar-radio-item {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:opacity-50 data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    }
+    .ui-menubar-radio-item-indicator {
+      @apply [&_svg:not([class*='size-'])]:size-4;
+    }
+    .ui-menubar-label {
+      @apply data-inset:pl-8;
+    }
+    .ui-menubar-shortcut {
+      @apply group-focus/menubar-item:text-accent-foreground;
+    }
+    .ui-menubar-sub-trigger {
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4;
+    }
+    .ui-menubar-sub-content {
+      @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2;
     }
   }
 }

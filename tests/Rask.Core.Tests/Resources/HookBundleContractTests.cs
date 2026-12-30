@@ -31,6 +31,10 @@ public partial class HookBundleContractTests
     {
         ["data-rask-discard"] = "a Cancel that only matters inside a form that asks before it is left, which is what loads the hooks",
         ["data-rask-hover-if"] = "on a data-rask-hover",
+        ["data-rask-hover-delay"] = "on a data-rask-hover",
+        ["data-rask-bar-item"] = "inside a data-rask-bar",
+        ["data-rask-pressed-one"] = "around a data-rask-pressed",
+        ["data-rask-slider-thumb"] = "inside a data-rask-slider",
         ["data-rask-open-mark"] = "on a popover, which is what loads the hooks",
         ["data-rask-place"] = "on a popover, which is what loads the hooks",
         ["data-rask-placed"] = "written by the place hook",

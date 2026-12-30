@@ -48,5 +48,9 @@ import "./rask-skeleton.js"; // data-rask-skeleton: a table's skeleton rows from
 import "./rask-nav-spy.js";  // data-rask-nav-spy: a NavLink to a section of its page lights while it is read
 import "./rask-virtual.js";  // data-rask-virtual: a measured virtual list's box held steady, its tail followed, scrolled to a row
 
+import "./rask-bar.js";      // data-rask-bar: a row of buttons that is one tab stop, and a bar of menus
+import "./rask-pressed.js";  // data-rask-pressed: a button that stays pressed says so before its answer
+import "./rask-slider.js";   // data-rask-slider: a slider's thumbs drawn where its range inputs are
+
 // Last, when every hook is listening: what the reader did while this bundle was on its way.
 replayMissed();

@@ -64,6 +64,9 @@ export const HOOK_ATTRIBUTES: string[] = (
     + " skeleton"                                                 // rask-skeleton
     + " nav-spy"                                                  // rask-nav-spy
     + " virtual"                                                  // rask-virtual
+    + " bar"                                                      // rask-bar
+    + " pressed"                                                  // rask-pressed
+    + " slider"                                                   // rask-slider
 ).split(" ").map(function (name) { return "data-rask-" + name; }).concat(
     // And the ones the platform named: any popover (rask-overlay closes it when focus leaves), an invoker
     // command (the fallback), a switch (rask-field), a tablist (rask-tabs) or a menu (rask-menu-keys), a listbox's

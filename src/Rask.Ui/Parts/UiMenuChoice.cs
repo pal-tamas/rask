@@ -7,6 +7,8 @@ public abstract partial class UiMenuChoice : UiMenuRow
 
     private protected abstract string Indicator { get; }
 
+    private protected abstract string IndicatorLook { get; }
+
     /// <summary>What pressing it does.</summary>
     private protected abstract Func<Task> Chosen { get; }
 
@@ -29,7 +31,7 @@ public abstract partial class UiMenuChoice : UiMenuRow
     /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() =>
     [
-        Span.Class(UiLook.DropdownMenuItemIndicator).Data("slot", Indicator)[IsChecked ? Lucide.Check : null],
+        Span.Class(IndicatorLook).Data("slot", Indicator)[IsChecked ? Lucide.Check : null],
         .. base.RenderChildren(),
     ];
 }
