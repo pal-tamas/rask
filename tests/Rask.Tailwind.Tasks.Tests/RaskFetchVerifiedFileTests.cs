@@ -91,7 +91,7 @@ public sealed class RaskFetchVerifiedFileTests : IDisposable
         Assert.Equal(3, host.Requests);
         var error = Assert.Single(engine.Errors);
         Assert.Contains("after 3 attempts", error, StringComparison.Ordinal);
-        Assert.Contains("caching-the-builds-tools-in-ci", error, StringComparison.Ordinal);
+        Assert.Contains("https://rask.sh/docs/guides/deployment/#from-github-actions", error, StringComparison.Ordinal);
         Assert.Contains(_dir, error, StringComparison.Ordinal);
     }
 
