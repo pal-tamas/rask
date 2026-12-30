@@ -28,6 +28,11 @@
     <Using Include="Rask.Core.Forms"/>
   </ItemGroup>
 
+  <!-- The sample's own table: an app component over the kit's parts, tested as an app tests one. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Ui.Sample\DataTables\*.cs" LinkBase="DataTables"/>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>

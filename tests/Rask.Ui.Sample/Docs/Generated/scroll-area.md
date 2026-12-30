@@ -56,8 +56,7 @@ return Ui.ScrollArea.Class("w-96 rounded-md border whitespace-nowrap")[
                 Img.Src(artwork.Art).Alt($"Photo by {artwork.Artist}").Class("aspect-[3/4] h-fit w-fit object-cover").Width(300).Height(400)
             ],
             Figcaption.Class("pt-2 text-xs text-muted-foreground")[
-                "Photo by",
-                " ",
+                "Photo by ",
                 Span.Class("font-semibold text-foreground")[artwork.Artist]
             ]
         ])

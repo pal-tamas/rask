@@ -46,14 +46,12 @@ Use the `KbdGroup` component to group keyboard keys together.
 ```csharp
 Div.Class("flex flex-col items-center gap-4")[
     P.Class("text-sm text-muted-foreground")[
-        "Use",
-        " ",
+        "Use ",
         Ui.KbdGroup[
             Ui.Kbd["Ctrl + B"],
             Ui.Kbd["Ctrl + K"]
         ],
-        " ",
-        "to open the command palette"
+        " to open the command palette"
     ]
 ]
 ```
@@ -66,8 +64,7 @@ Use the `Kbd` component inside a `Button` component to display a keyboard key in
 
 ```csharp
 Ui.Button.Outline[
-    "Accept",
-    " ",
+    "Accept ",
     Ui.Kbd.Class("translate-x-0.5")["⏎"]
 ]
 ```
@@ -91,8 +88,7 @@ Div.Class("flex flex-wrap gap-4")[
         Ui.Tooltip[
             Ui.TooltipTrigger[Ui.Button.Outline["Print"]],
             Ui.TooltipContent[
-                "Print Document",
-                " ",
+                "Print Document ",
                 Ui.KbdGroup[
                     Ui.Kbd["Ctrl"],
                     Ui.Kbd["P"]

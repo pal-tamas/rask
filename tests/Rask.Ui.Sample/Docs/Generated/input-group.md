@@ -214,35 +214,48 @@ Div.Class("grid w-full max-w-sm gap-6")[
 <!-- example:input-group-button -->
 
 ```csharp
-private bool _favorite;
+private bool IsCopied { get; set; }
+private bool IsFavorite { get; set; }
 
 protected override Component? Render() =>
     Div.Class("grid w-full max-w-sm gap-6")[
         Ui.InputGroup[
-            Ui.InputGroupInput.Placeholder("https://x.com/shadcn").ReadOnly().Aria(("label", "Address")),
-            Ui.InputGroupAddon.InlineEnd[Ui.InputGroupButton.IconXs.Aria(("label", "Copy"))[Lucide.Copy]]
+            Ui.InputGroupInput.Placeholder("https://x.com/shadcn").ReadOnly(),
+            Ui.InputGroupAddon.InlineEnd[
+                Ui.InputGroupButton.IconXs.Title("Copy").OnClick(async () =>
+                {
+                    await Navigator.Clipboard.WriteText("https://x.com/shadcn");
+                    IsCopied = true;
+                }).Aria("label", "Copy")[
+                    IsCopied ? Lucide.Check : Lucide.Copy
+                ]
+            ]
         ],
         Ui.InputGroup.Class("[--radius:9999px]")[
-            Ui.InputGroupAddon[
-                Ui.Popover[
-                    Ui.PopoverTrigger[Ui.InputGroupButton.Secondary.IconXs.Aria(("label", "About this connection"))[Lucide.Info]],
-                    Ui.PopoverContent.Align(Ui.Align.Start).Class("flex flex-col gap-1 rounded-xl text-sm")[
-                        P.Class("font-medium")["Your connection is not secure."],
-                        P["You should not enter any sensitive information on this site."]
+            Ui.Popover[
+                Ui.PopoverTrigger[
+                    Ui.InputGroupAddon[
+                        Ui.InputGroupButton.Secondary.IconXs[Lucide.Info]
                     ]
+                ],
+                Ui.PopoverContent.Align(Ui.Align.Start).Class("flex flex-col gap-1 rounded-xl text-sm")[
+                    P.Class("font-medium")["Your connection is not secure."],
+                    P["You should not enter any sensitive information on this site."]
                 ]
             ],
             Ui.InputGroupAddon.Class("pl-1.5 text-muted-foreground")["https://"],
-            Ui.InputGroupInput.Id("input-secure-19").Aria(("label", "Site")),
+            Ui.InputGroupInput.Id("input-secure-19"),
             Ui.InputGroupAddon.InlineEnd[
-                Ui.InputGroupButton.IconXs.OnClick(() => { _favorite = !_favorite; }).Aria(("label", "Favourite"), ("pressed", _favorite ? "true" : "false"))[
-                    Lucide.Star.Class(_favorite ? "fill-blue-600 stroke-blue-600" : "")
+                Ui.InputGroupButton.IconXs.OnClick(() => { IsFavorite = !IsFavorite; })[
+                    Lucide.Star.Class("data-[favorite=true]:fill-blue-600 data-[favorite=true]:stroke-blue-600").Data("favorite", IsFavorite ? "true" : "false")
                 ]
             ]
         ],
         Ui.InputGroup[
-            Ui.InputGroupInput.Placeholder("Type to search...").Aria(("label", "Search")),
-            Ui.InputGroupAddon.InlineEnd[Ui.InputGroupButton.Secondary["Search"]]
+            Ui.InputGroupInput.Placeholder("Type to search..."),
+            Ui.InputGroupAddon.InlineEnd[
+                Ui.InputGroupButton.Secondary["Search"]
+            ]
         ]
     ];
 ```
@@ -341,11 +354,11 @@ Div.Class("grid w-full max-w-md gap-4")[
         Ui.InputGroupTextarea.Id("textarea-code-32").Placeholder("console.log('Hello, world!');").Class("min-h-[200px]"),
         Ui.InputGroupAddon.BlockEnd.Class("border-t")[
             Ui.InputGroupText["Line 1, Column 1"],
-            Ui.InputGroupButton.Sm.Class("ml-auto").Default["Run ", Lucide.CornerDownLeft]
+            Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Run ", Lucide.CornerDownLeft]
         ],
         Ui.InputGroupAddon.BlockStart.Class("border-b")[
             Ui.InputGroupText.Class("font-mono font-medium")[Lucide.Braces, "script.js"],
-            Ui.InputGroupButton.Class("ml-auto").IconXs[Lucide.RefreshCw],
+            Ui.InputGroupButton.IconXs.Class("ml-auto")[Lucide.RefreshCw],
             Ui.InputGroupButton.IconXs[Lucide.Copy]
         ]
     ]
@@ -359,14 +372,14 @@ Here's an example of a custom resizable textarea from a third-party library.
 <!-- example:input-group-custom -->
 
 ```csharp
-protected override Component? Render() =>
-    Div.Class("grid w-full max-w-sm gap-6")[
-        Ui.InputGroup[
-            Textarea.Of<string>().Data("slot", "input-group-control").Placeholder("Autoresize textarea...")
-                .Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm"),
-            Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Submit"]]
+Div.Class("grid w-full max-w-sm gap-6")[
+    Ui.InputGroup[
+        Textarea.Of<string>().Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm").Placeholder("Autoresize textarea...").Data("slot", "input-group-control"),
+        Ui.InputGroupAddon.BlockEnd[
+            Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Submit"]
         ]
-    ];
+    ]
+]
 ```
 
 ## API Reference
@@ -429,6 +442,7 @@ Displays buttons within input groups.
 | `.Size` | `.Sm` `.IconXs` `.IconSm` | How large it is. |
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled. |
+| `.Title` | `string` | What the browser shows beside the pointer over it. |
 | `.OnClick` | `Callback` | Runs when it is pressed. |
 
 ### InputGroupText

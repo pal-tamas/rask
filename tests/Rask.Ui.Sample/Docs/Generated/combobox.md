@@ -95,22 +95,25 @@ Combobox
 Use `itemToStringValue` when your items are objects.
 
 ```csharp
-var frameworks = new[]
-{
-    new { Label = "Next.js", Value = "next" },
-    new { Label = "SvelteKit", Value = "sveltekit" },
-    new { Label = "Nuxt", Value = "nuxt" },
-};
-
-return Ui.Combobox[
-    Ui.ComboboxInput.Placeholder("Select a framework"),
-    Ui.ComboboxContent[
-        Ui.ComboboxEmpty["No items found."],
-        Ui.ComboboxList[
-            frameworks.Select(framework => Ui.ComboboxItem.Key(framework.Value).Value(framework.Value).Text(framework.Label)[framework.Label])
-        ]
-    ]
+private static Framework[] Frameworks =>
+[
+    new("Next.js", "next"),
+    new("SvelteKit", "sveltekit"),
+    new("Nuxt", "nuxt"),
 ];
+
+protected override Component? Render() =>
+    Ui.Combobox[
+        Ui.ComboboxInput.Placeholder("Select a framework"),
+        Ui.ComboboxContent[
+            Ui.ComboboxEmpty["No items found."],
+            Ui.ComboboxList[
+                Frameworks.Select(framework => Ui.ComboboxItem.Key(framework.Value).Value(framework.Value).Text(framework.Label)[framework.Label])
+            ]
+        ]
+    ];
+
+private sealed record Framework(string Label, string Value);
 ```
 
 ## Multiple Selection
@@ -124,7 +127,7 @@ protected override Component? Render()
 {
     string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
-    return Ui.Combobox.Bind(() => Value).Multiple()[
+    return Ui.Combobox.Bind(() => Value)[
         Ui.ComboboxChips[
             Ui.ComboboxValue[
                 Value.Select(item => Ui.ComboboxChip.Key(item)[item])
@@ -168,12 +171,20 @@ A combobox with multiple selection using `multiple` and `ComboboxChips`.
 <!-- example:combobox-multiple -->
 
 ```csharp
-private static readonly string[] Frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
-private List<string> Chosen { get; set; } = [Frameworks[0]];
-
-protected override Component? Render() =>
-    Ui.Combobox.Bind(() => Chosen).Items(Frameworks).Class("w-full max-w-xs");
+return Ui.Combobox.Value(new[] { frameworks[0] })[
+    Ui.ComboboxChips.Class("w-full max-w-xs")[
+        Ui.ComboboxValue,
+        Ui.ComboboxChipsInput
+    ],
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
 ```
 
 ## Clear Button
@@ -203,27 +214,26 @@ Use `ComboboxGroup` and `ComboboxSeparator` to group items.
 <!-- example:combobox-groups -->
 
 ```csharp
-private static readonly (string Name, string[] Zones)[] Timezones =
-[
-    ("Americas", ["(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo"]),
-    ("Europe", ["(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam"]),
-    ("Asia/Pacific", ["(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul"]),
-];
+var timezones = new[]
+{
+    new { Value = "Americas", Items = new[] { "(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo" } },
+    new { Value = "Europe", Items = new[] { "(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam" } },
+    new { Value = "Asia/Pacific", Items = new[] { "(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul" } },
+};
 
-protected override Component? Render() =>
-    Ui.Combobox[
-        Ui.ComboboxInput.Placeholder("Select a timezone"),
-        Ui.ComboboxContent[
-            Ui.ComboboxEmpty["No timezones found."],
-            Ui.ComboboxList[
-                Timezones.Select((group, i) => Ui.ComboboxGroup.Key(group.Name)[
-                    Ui.ComboboxLabel[group.Name],
-                    group.Zones.Select(zone => Ui.ComboboxItem.Key(zone)[zone]),
-                    i < Timezones.Length - 1 ? Ui.ComboboxSeparator : null
-                ])
-            ]
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a timezone"),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No timezones found."],
+        Ui.ComboboxList[
+            timezones.Select((group, i) => Ui.ComboboxGroup.Key(group.Value)[
+                Ui.ComboboxLabel[group.Value],
+                group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item]),
+                i < timezones.Length - 1 ? Ui.ComboboxSeparator : null
+            ])
         ]
-    ];
+    ]
+];
 ```
 
 ## Custom Items
@@ -233,32 +243,51 @@ You can render a custom component inside `ComboboxItem`.
 <!-- example:combobox-custom -->
 
 ```csharp
-private static readonly (string Code, string Label, string Continent)[] Countries =
-[
-    ("ar", "Argentina", "South America"), ("au", "Australia", "Oceania"), ("br", "Brazil", "South America"), ("ca", "Canada", "North America"),
-    ("cn", "China", "Asia"), ("co", "Colombia", "South America"), ("eg", "Egypt", "Africa"), ("fr", "France", "Europe"), ("de", "Germany", "Europe"),
-    ("it", "Italy", "Europe"), ("jp", "Japan", "Asia"), ("ke", "Kenya", "Africa"), ("mx", "Mexico", "North America"), ("nz", "New Zealand", "Oceania"),
-    ("ng", "Nigeria", "Africa"), ("za", "South Africa", "Africa"), ("kr", "South Korea", "Asia"), ("gb", "United Kingdom", "Europe"),
-    ("us", "United States", "North America"),
-];
+var countries = new[]
+{
+    new { Code = "", Value = "", Continent = "", Label = "Select country" },
+    new { Code = "ar", Value = "argentina", Continent = "South America", Label = "Argentina" },
+    new { Code = "au", Value = "australia", Continent = "Oceania", Label = "Australia" },
+    new { Code = "br", Value = "brazil", Continent = "South America", Label = "Brazil" },
+    new { Code = "ca", Value = "canada", Continent = "North America", Label = "Canada" },
+    new { Code = "cn", Value = "china", Continent = "Asia", Label = "China" },
+    new { Code = "co", Value = "colombia", Continent = "South America", Label = "Colombia" },
+    new { Code = "eg", Value = "egypt", Continent = "Africa", Label = "Egypt" },
+    new { Code = "fr", Value = "france", Continent = "Europe", Label = "France" },
+    new { Code = "de", Value = "germany", Continent = "Europe", Label = "Germany" },
+    new { Code = "it", Value = "italy", Continent = "Europe", Label = "Italy" },
+    new { Code = "jp", Value = "japan", Continent = "Asia", Label = "Japan" },
+    new { Code = "ke", Value = "kenya", Continent = "Africa", Label = "Kenya" },
+    new { Code = "mx", Value = "mexico", Continent = "North America", Label = "Mexico" },
+    new { Code = "nz", Value = "new-zealand", Continent = "Oceania", Label = "New Zealand" },
+    new { Code = "ng", Value = "nigeria", Continent = "Africa", Label = "Nigeria" },
+    new { Code = "za", Value = "south-africa", Continent = "Africa", Label = "South Africa" },
+    new { Code = "kr", Value = "south-korea", Continent = "Asia", Label = "South Korea" },
+    new { Code = "gb", Value = "united-kingdom", Continent = "Europe", Label = "United Kingdom" },
+    new { Code = "us", Value = "united-states", Continent = "North America", Label = "United States" },
+};
 
-protected override Component? Render() =>
-    Ui.Combobox[
-        Ui.ComboboxInput.Placeholder("Search countries..."),
-        Ui.ComboboxContent[
-            Ui.ComboboxEmpty["No countries found."],
-            Ui.ComboboxList[
-                Countries.Select(country => Ui.ComboboxItem.Key(country.Code).Value(country.Code).Text(country.Label)[
-                    Ui.Item.Xs.Class("p-0")[
-                        Ui.ItemContent[
-                            Ui.ItemTitle.Class("whitespace-nowrap")[country.Label],
-                            Ui.ItemDescription[$"{country.Continent} ({country.Code})"]
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Search countries..."),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No countries found."],
+        Ui.ComboboxList[
+            countries.Where(country => country.Code != "").Select(country => Ui.ComboboxItem.Key(country.Code).Value(country.Value).Text(country.Label)[
+                Ui.Item.Xs.Class("p-0")[
+                    Ui.ItemContent[
+                        Ui.ItemTitle.Class("whitespace-nowrap")[country.Label],
+                        Ui.ItemDescription[
+                            country.Continent,
+                            " (",
+                            country.Code,
+                            ")"
                         ]
                     ]
-                ])
-            ]
+                ]
+            ])
         ]
-    ];
+    ]
+];
 ```
 
 ## Invalid

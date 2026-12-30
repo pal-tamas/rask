@@ -16,7 +16,7 @@ Div.Class("flex w-full flex-wrap justify-center gap-2")[
 ## Usage
 
 ```csharp
-Ui.Badge.Default | outline | secondary | destructive["Badge"]
+Ui.Badge.Outline["Badge"]
 ```
 
 ## Variants

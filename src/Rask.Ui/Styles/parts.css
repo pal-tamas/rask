@@ -317,50 +317,6 @@
       display: none;
     }
 
-    /* A data table: what shadcn's recipe and its Tasks example write around the table. */
-    .ui-data-table-toolbar {
-      @apply flex flex-wrap items-center gap-2 py-4;
-    }
-    .ui-data-table-view {
-      @apply ml-auto;
-    }
-    .ui-data-table-frame {
-      @apply overflow-hidden rounded-md border;
-    }
-    .ui-data-table-sort {
-      @apply -ml-3 h-8;
-    }
-    .ui-data-table-end {
-      @apply text-right;
-    }
-    .ui-data-table-end > .ui-data-table-sort {
-      @apply -mr-3 ml-0;
-    }
-    .ui-data-table-empty {
-      @apply h-24 text-center;
-    }
-    .ui-data-table-wait {
-      @apply h-4 w-full;
-    }
-    .ui-data-table-pages {
-      @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2 py-4;
-    }
-    .ui-data-table-count {
-      @apply text-muted-foreground flex-1 text-sm;
-    }
-    .ui-data-table-size {
-      @apply flex items-center gap-2 text-sm font-medium;
-    }
-    .ui-data-table-at {
-      @apply flex items-center justify-center text-sm font-medium;
-    }
-    .ui-data-table-steps {
-      @apply flex items-center gap-2;
-    }
-    .ui-data-table-far {
-      @apply hidden lg:inline-flex;
-    }
-
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

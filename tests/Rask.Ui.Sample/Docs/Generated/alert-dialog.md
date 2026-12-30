@@ -163,8 +163,7 @@ Ui.AlertDialog[
             ],
             Ui.AlertDialogTitle["Delete chat?"],
             Ui.AlertDialogDescription[
-                "This will permanently delete this chat conversation. View",
-                " ",
+                "This will permanently delete this chat conversation. View ",
                 A.Href("#")["Settings"],
                 " delete any memories saved during this chat."
             ]

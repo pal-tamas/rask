@@ -24,7 +24,7 @@ public sealed partial class DaysPage : Component
     private DateOnly? Delivery { get; set; }
 
     [Display(Name = "Stay")]
-    private DateRange? Stay { get; set; } = new(new DateOnly(2027, 1, 20), new DateOnly(2027, 2, 9));
+    private DateRange? Stay { get; set; } = DateRange.Create(new DateOnly(2027, 1, 20), new DateOnly(2027, 2, 9));
 
     [Display(Name = "Date of birth")]
     private DateOnly? Born { get; set; } = new(1987, 5, 14);

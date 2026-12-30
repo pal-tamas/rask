@@ -15,6 +15,9 @@ public sealed partial class UiInputGroupButton : UiBlock
     /// <summary>Whether it is disabled.</summary>
     public bool? Disabled { get; set; }
 
+    /// <summary>What the browser shows beside the pointer over it.</summary>
+    public string? Title { get; set; }
+
     /// <summary>Runs when it is pressed.</summary>
     public Callback OnClick { get; set; }
 
@@ -40,7 +43,7 @@ public sealed partial class UiInputGroupButton : UiBlock
             Ui.InputGroupButtonVariant.Link => Ui.ButtonVariant.Link,
             _ => Ui.ButtonVariant.Ghost,
         };
-        var button = Ui.Button.Variant(variant).Type(Type).Disabled(Disabled).Id(Id).Class(Class).Style(Style)
+        var button = Ui.Button.Variant(variant).Type(Type).Disabled(Disabled).Id(Id).Class(Class).Style(Style).Title(Title)
             .Drawn("button", UiLook.InputGroupButton + " " + look).Aria(Aria).Data(Pairs.With(Data, ("size", size)));
         return (UiButton)(OnClick.HasValue ? button.OnClick(() => OnClick.Invoke().AsTask()) : button)[Children ?? []];
     }

@@ -21,8 +21,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Markdig"/>
+    <!-- The kit's pages (scripts/shadcn/generate.cs), as the site draws them too. -->
+    <EmbeddedResource Include="Docs/Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
+    <!-- Examples written by hand while the generator could not translate them: `-p:TranslatedOnly=true`, after generate.cs with its switch to translate them all, proves it can. -->
+    <Compile Remove="Docs/Written/**" Condition="'$(TranslatedOnly)' == 'true'"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
+    <Using Include="Rask.Web"/>
     <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Routing"/>
   </ItemGroup>

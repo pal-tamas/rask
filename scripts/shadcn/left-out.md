@@ -16,16 +16,19 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
 
-## A block of code that holds Identifier
-
-- sidebar: <SidebarProvider>   <Sidebar variant="inset" />   <SidebarInset>     <main>{children}</main>   </SidebarInset> </SidebarProvider>
-- sidebar: <SidebarMenu>   {projects.map((project) => (     <SidebarMenuItem key={project.name}>       <SidebarMenuButton render={<a href={project.url} />}>         <project.icon />         <span>{project.name}</span>       </SidebarMenuButton>     </SidebarMenuItem>   ))} </SidebarMenu>
-
 ## A block of code that holds MemberExpression
 
 - field: <FieldError errors={errors.username} />
 
-## A block of code that holds UnaryExpression
+## A block of code that holds children
+
+- sidebar: <SidebarProvider>   <Sidebar variant="inset" />   <SidebarInset>     <main>{children}</main>   </SidebarInset> </SidebarProvider>
+
+## A block of code that holds projects
+
+- sidebar: <SidebarMenu>   {projects.map((project) => (     <SidebarMenuItem key={project.name}>       <SidebarMenuButton render={<a href={project.url} />}>         <project.icon />         <span>{project.name}</span>       </SidebarMenuButton>     </SidebarMenuItem>   ))} </SidebarMenu>
+
+## A block of code that keeps UnaryExpression
 
 - calendar: export function CalendarWithTimezone() {   const [date, setDate] = React.useState<Date | undefined>(undefined)   const [timeZone, setTimeZone] = React.useState<string | undefined>(undefined)    React.useEffect(() => {     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)   }, [])    return (     <Calendar       mode="single"       selected={date}       onSelect={setDate}       timeZone={timeZone}     />   ) }
 

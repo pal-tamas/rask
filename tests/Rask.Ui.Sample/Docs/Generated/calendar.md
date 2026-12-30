@@ -5,10 +5,10 @@ A calendar component that allows users to select a date or a range of dates.
 <!-- example:calendar-demo -->
 
 ```csharp
-private DateOnly? Day { get; set; } = Clock.Today;
+private DateOnly? ChosenDate { get; set; } = Clock.Today;
 
 protected override Component? Render() =>
-    Ui.Calendar.Bind(() => Day).Dropdown().Class("rounded-lg border");
+    Ui.Calendar.Bind(() => ChosenDate).Class("rounded-lg border").Dropdown();
 ```
 
 ## Usage
@@ -37,8 +37,7 @@ A basic calendar component. We used `.Class("rounded-lg border")` to style the c
 <!-- example:calendar-basic -->
 
 ```csharp
-protected override Component? Render() =>
-    Ui.Calendar.Class("rounded-lg border");
+Ui.Calendar.Class("rounded-lg border")
 ```
 
 ## Range Calendar
@@ -46,10 +45,10 @@ protected override Component? Render() =>
 <!-- example:calendar-range -->
 
 ```csharp
-private DateRange? Days { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 1, 12), new DateOnly(Clock.Today.Year, 2, 11));
+private DateRange? DateRange { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 1, 12), new DateOnly(Clock.Today.Year, 1, 12).AddDays(30));
 
 protected override Component? Render() =>
-    Ui.Calendar.Bind(() => Days).NumberOfMonths(2).Class("rounded-lg border");
+    Ui.Calendar.Bind(() => DateRange).NumberOfMonths(2).Class("rounded-lg border");
 ```
 
 ## Month and Year Selector
@@ -59,8 +58,7 @@ Use `.Dropdown()` to show month and year dropdowns.
 <!-- example:calendar-caption -->
 
 ```csharp
-protected override Component? Render() =>
-    Ui.Calendar.Dropdown().Class("rounded-lg border");
+Ui.Calendar.Dropdown().Class("rounded-lg border")
 ```
 
 ## Presets
@@ -68,17 +66,28 @@ protected override Component? Render() =>
 <!-- example:calendar-presets -->
 
 ```csharp
-private static readonly (string Label, int Days)[] Presets = [("Today", 0), ("Tomorrow", 1), ("In 3 days", 3), ("In a week", 7), ("In 2 weeks", 14)];
-
-private DateOnly? Day { get; set; } = new(Clock.Today.Year, 2, 12);
+private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 2, 12);
 
 protected override Component? Render() =>
     Ui.Card.Sm.Class("mx-auto w-fit max-w-[300px]")[
         Ui.CardContent[
-            Ui.Calendar.Bind(() => Day).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
+            Ui.Calendar.Bind(() => ChosenDate).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
         ],
         Ui.CardFooter.Class("flex flex-wrap gap-2 border-t")[
-            Presets.Select(preset => Ui.Button.Key(preset.Days).Outline.Sm.Class("flex-1").OnClick(() => { Day = Clock.Today.AddDays(preset.Days); })[preset.Label])
+            new[]
+            {
+                new { Label = "Today", Value = 0 },
+                new { Label = "Tomorrow", Value = 1 },
+                new { Label = "In 3 days", Value = 3 },
+                new { Label = "In a week", Value = 7 },
+                new { Label = "In 2 weeks", Value = 14 },
+            }.Select(preset => Ui.Button.Key(preset.Value).Outline.Sm.Class("flex-1").OnClick(() =>
+            {
+                var newDate = Clock.Today.AddDays(preset.Value);
+                ChosenDate = newDate;
+            })[
+                preset.Label
+            ])
         ]
     ];
 ```
@@ -88,19 +97,27 @@ protected override Component? Render() =>
 <!-- example:calendar-time -->
 
 ```csharp
-private TimeOnly From { get; set; } = new(10, 30);
-
-private TimeOnly To { get; set; } = new(12, 30);
-
-private DateOnly? Day { get; set; } = new(Clock.Today.Year, Clock.Today.Month, 12);
+private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
 
 protected override Component? Render() =>
     Ui.Card.Sm.Class("mx-auto w-fit")[
-        Ui.CardContent[Ui.Calendar.Bind(() => Day).Class("p-0")],
+        Ui.CardContent[Ui.Calendar.Bind(() => ChosenDate).Class("p-0")],
         Ui.CardFooter.Class("border-t bg-card")[
             Ui.FieldGroup[
-                Ui.Field[Ui.FieldLabel["Start Time"], Ui.InputGroup[Ui.InputGroupInput.Bind(() => From), Ui.InputGroupAddon[Lucide.Clock]]],
-                Ui.Field[Ui.FieldLabel["End Time"], Ui.InputGroup[Ui.InputGroupInput.Bind(() => To), Ui.InputGroupAddon[Lucide.Clock]]]
+                Ui.Field[
+                    Ui.FieldLabel.For("time-from")["Start Time"],
+                    Ui.InputGroup[
+                        Ui.InputGroupInput.Value("10:30:00").Id("time-from").Type(InputType.Time).Class("appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"),
+                        Ui.InputGroupAddon[Lucide.Clock2.Class("text-muted-foreground")]
+                    ]
+                ],
+                Ui.Field[
+                    Ui.FieldLabel.For("time-to")["End Time"],
+                    Ui.InputGroup[
+                        Ui.InputGroupInput.Value("12:30:00").Id("time-to").Type(InputType.Time).Class("appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"),
+                        Ui.InputGroupAddon[Lucide.Clock2.Class("text-muted-foreground")]
+                    ]
+                ]
             ]
         ]
     ];
@@ -111,16 +128,18 @@ protected override Component? Render() =>
 <!-- example:calendar-booked-dates -->
 
 ```csharp
-private static readonly DateOnly[] Booked = [.. Enumerable.Range(12, 15).Select(day => new DateOnly(Clock.Today.Year, 1, day))];
+private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 6);
 
-private DateOnly? Day { get; set; } = new(Clock.Today.Year, 1, 6);
+protected override Component? Render()
+{
+    var bookedDates = Enumerable.Range(0, 15).Select(i => new DateOnly(Clock.Today.Year, 1, 12 + i)).ToArray();
 
-protected override Component? Render() =>
-    Ui.Card.Class("mx-auto w-fit p-0")[
+    return Ui.Card.Class("mx-auto w-fit p-0")[
         Ui.CardContent.Class("p-0")[
-            Ui.Calendar.Bind(() => Day).Unavailable(Booked).Class("[&_td[data-disabled]_button]:line-through [&_td[data-disabled]]:opacity-100")
+            Ui.Calendar.Bind(() => ChosenDate).Unavailable(bookedDates).Class("[&_td[data-disabled]>button]:line-through [&_td[data-disabled]]:opacity-100")
         ]
     ];
+}
 ```
 
 ## Custom Cell Size
@@ -150,13 +169,11 @@ Use `showWeekNumber` to show week numbers.
 <!-- example:calendar-week-numbers -->
 
 ```csharp
-private DateOnly? Day { get; set; } = new(Clock.Today.Year, 1, 12);
+private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, 1, 12);
 
 protected override Component? Render() =>
     Ui.Card.Class("mx-auto w-fit p-0")[
-        Ui.CardContent.Class("p-0")[
-            Ui.Calendar.Bind(() => Day).ShowWeekNumber()
-        ]
+        Ui.CardContent.Class("p-0")[Ui.Calendar.Bind(() => ChosenDate).ShowWeekNumber()]
     ];
 ```
 

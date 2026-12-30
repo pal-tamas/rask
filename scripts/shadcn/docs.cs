@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using static Jsx;
 
-internal sealed class KitPage(string component, string mdx, IReadOnlyList<string> parts, KitCode code, Prose prose, IReadOnlyDictionary<string, string> examples, Func<string, string> translate, List<string> stops)
+internal sealed class KitPage(string component, string mdx, IReadOnlyList<string> parts, KitCode code, Prose prose, IReadOnlyDictionary<string, string> examples, Func<string, Example> translate, List<string> stops)
 {
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
@@ -19,6 +19,10 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
     public string Description { get; private set; } = "";
     public List<string> Blocks { get; } = [];
     public List<string> Missing { get; } = [];
+
+    /// <summary>The blocks of code of the text, each as the class body it compiles in.</summary>
+    public List<string> Compiled { get; } = [];
+
     public int Own { get; private set; }
 
     public string Write()
@@ -150,7 +154,9 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
 
         try
         {
-            return $"```csharp\n{translate(text)}\n```";
+            var made = translate(text);
+            Compiled.Add(made.Class);
+            return $"```csharp\n{made.Shown}\n```";
         }
         catch (NotSupportedException why)
         {

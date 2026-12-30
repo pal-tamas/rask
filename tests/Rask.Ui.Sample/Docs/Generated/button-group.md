@@ -202,19 +202,22 @@ Wrap an `InputGroup` component to create complex input layouts.
 <!-- example:button-group-input-group -->
 
 ```csharp
-private bool _voice;
+private bool VoiceEnabled { get; set; }
 
 protected override Component? Render() =>
     Ui.ButtonGroup.Class("[--radius:9999rem]")[
-        Ui.ButtonGroup[Ui.Button.Outline.Icon.Aria("label", "Attach")[Lucide.Plus]],
+        Ui.ButtonGroup[
+            Ui.Button.Outline.Icon[Lucide.Plus]
+        ],
         Ui.ButtonGroup[
             Ui.InputGroup[
-                Ui.InputGroupInput.Placeholder(_voice ? "Record and send audio..." : "Send a message...").Disabled(_voice),
+                Ui.InputGroupInput.Placeholder((VoiceEnabled ? "Record and send audio..." : "Send a message...")).Disabled(VoiceEnabled),
                 Ui.InputGroupAddon.InlineEnd[
                     Ui.Tooltip[
                         Ui.TooltipTrigger[
-                            Ui.InputGroupButton.IconXs.OnClick(() => { _voice = !_voice; }).Data(("active", _voice ? "true" : "false")).Aria(("pressed", _voice ? "true" : "false"), ("label", "Voice mode"))
-                                .Class("data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700 dark:data-[active=true]:bg-orange-800 dark:data-[active=true]:text-orange-100")[Lucide.AudioLines]
+                            Ui.InputGroupButton.IconXs.OnClick(() => { VoiceEnabled = !VoiceEnabled; }).Class("data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700 dark:data-[active=true]:bg-orange-800 dark:data-[active=true]:text-orange-100").Data("active", VoiceEnabled ? "true" : "false").Aria("pressed", VoiceEnabled ? "true" : "false")[
+                                Lucide.AudioLines
+                            ]
                         ],
                         Ui.TooltipContent["Voice Mode"]
                     ]
@@ -260,25 +263,38 @@ Pair with a `Select` component.
 <!-- example:button-group-select -->
 
 ```csharp
-private static readonly (string Sign, string Name)[] Currencies = [("$", "US Dollar"), ("€", "Euro"), ("£", "British Pound")];
-
 private string Currency { get; set; } = "$";
 
-protected override Component? Render() =>
-    Ui.ButtonGroup[
+protected override Component? Render()
+{
+    var CURRENCIES = new[]
+    {
+        new { Label = "US Dollar", Value = "$" },
+        new { Label = "Euro", Value = "€" },
+        new { Label = "British Pound", Value = "£" },
+    };
+
+    return Ui.ButtonGroup[
         Ui.ButtonGroup[
             Ui.Select.Bind(() => Currency)[
                 Ui.SelectTrigger.Class("font-mono")[Currency],
                 Ui.SelectContent.AlignItemWithTrigger(false).Align(Ui.Align.Start)[
                     Ui.SelectGroup[
-                        Currencies.Select(currency => Ui.SelectItem.Key(currency.Sign).Value(currency.Sign)[currency.Sign, " ", Span.Class("text-muted-foreground")[currency.Name]])
+                        CURRENCIES.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[
+                            item.Value,
+                            " ",
+                            Span.Class("text-muted-foreground")[item.Label]
+                        ])
                     ]
                 ]
             ],
             Ui.Input.Placeholder("10.00").Pattern("[0-9]*")
         ],
-        Ui.ButtonGroup[Ui.Button.Outline.Icon.Aria("label", "Send")[Lucide.ArrowRight]]
+        Ui.ButtonGroup[
+            Ui.Button.Icon.Outline.Aria("label", "Send")[Lucide.ArrowRight]
+        ]
     ];
+}
 ```
 
 ## Popover
