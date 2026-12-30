@@ -75,7 +75,7 @@ internal sealed record Offered<TKey>(IChoiceSource<TKey> Source) : IOffered
 {
     public async Task<(IReadOnlyList<(object? Id, string Text, string? Detail)> Rows, int Total, (object? Id, string Text)? Held)> Page(string typed, int skip, int take, object? held)
     {
-        var page = await Source.Page(typed, skip, take, held is TKey id ? [id] : null).ConfigureAwait(false);
+        var page = await Source.Page(typed, skip, take, held is TKey id ? [id] : null);
         return ([.. page.Rows.Select(static r => ((object?)r.Id, r.Text, r.Detail))], page.Total, page.Picked is [var first, ..] ? (first.Id, first.Text) : null);
     }
 }
@@ -157,7 +157,7 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
         }
 
         var question = ++_asked;
-        var (rows, total, held) = await _items.Page(typed, skip, PageSize, Current()).ConfigureAwait(false);
+        var (rows, total, held) = await _items.Page(typed, skip, PageSize, Current());
         if (question != _asked)
         {
             return; // an answer to words since typed over
@@ -187,8 +187,8 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
     private async Task Pick(object? id)
     {
         _held = (id, _rows.FirstOrDefault(row => Equals(row.Id, id)).Text ?? "");
-        await Commit((T)id!).ConfigureAwait(false);
-        await Ask("", 0).ConfigureAwait(false);
+        await Commit((T)id!);
+        await Ask("", 0);
     }
 
     /// <inheritdoc />

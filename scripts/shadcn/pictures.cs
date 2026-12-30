@@ -43,7 +43,7 @@ if (look != "today")
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Actions") }).First.ClickAsync();
         await page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete" }).ClickAsync();
         await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Delete this sender?" }).GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
-        await page.GotoAsync(url + "/senders/3/update-parts");
+        await page.GotoAsync(url + "/senders/5/update-parts");
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });

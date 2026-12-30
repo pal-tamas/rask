@@ -43,7 +43,7 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
     private async Task Pick(DateOnly day)
     {
         _open = false;
-        await Set(day, Parts(Current()).Time).ConfigureAwait(false);
+        await Set(day, Parts(Current()).Time);
     }
 
     /// <inheritdoc />
@@ -65,7 +65,8 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
     }
 }
 
-/// <summary>shadcn's <c>Calendar</c>: a month to pick a day from. The arrows walk the days, as in a grid.</summary>
+/// <summary>shadcn's <c>Calendar</c>: a month to pick a day from.</summary>
+/// <remarks>Tab walks the days of the month. The arrows, which walk them in shadcn's, come with Core's calendar in the real kit.</remarks>
 public sealed partial class UiCalendar : Component
 {
     private DateOnly? _month;
@@ -88,7 +89,6 @@ public sealed partial class UiCalendar : Component
         var back = ((int)month.DayOfWeek - (int)culture.DateTimeFormat.FirstDayOfWeek + 7) % 7;
         var first = month.AddDays(-back);
         var weeks = (back + DateTime.DaysInMonth(month.Year, month.Month) + 6) / 7;
-        var stop = Selected is { } chosen && chosen.Year == month.Year && chosen.Month == month.Month ? chosen : month;
         return Div.Class(Look.Calendar, Look.CalendarRoot, Class).Data("slot", "calendar")[
             Div.Class(Look.CalendarMonths)[
                 Div.Class(Look.CalendarNav)[
@@ -100,7 +100,7 @@ public sealed partial class UiCalendar : Component
                     Table.Class(Look.CalendarMonthGrid).Role("grid").Aria("label", month.ToString("Y", culture))[
                         Thead[Tr.Class(Look.CalendarWeekdays)[Enumerable.Range(0, 7).Select(i => first.AddDays(i)).Select(d =>
                             Th.Key(d.DayOfWeek.ToString()).Class(Look.CalendarWeekday).Aria("label", d.ToString("dddd", culture))[culture.DateTimeFormat.GetShortestDayName(d.DayOfWeek)])]],
-                        Tbody[Enumerable.Range(0, weeks).Select(w => Tr.Key(w.ToString(culture)).Class(Look.CalendarWeek)[Enumerable.Range(0, 7).Select(i => Day(first.AddDays(w * 7 + i), month, stop))])]
+                        Tbody[Enumerable.Range(0, weeks).Select(w => Tr.Key(w.ToString(culture)).Class(Look.CalendarWeek)[Enumerable.Range(0, 7).Select(i => Day(first.AddDays(w * 7 + i), month))])]
                     ]
                 ]
             ]
@@ -110,12 +110,12 @@ public sealed partial class UiCalendar : Component
             Ui.Button.Ghost.Icon.Drawn("button", look).Aria("label", name).OnClick(() => { _month = month.AddMonths(by); })[icon];
     }
 
-    private Component Day(DateOnly day, DateOnly month, DateOnly stop)
+    private Component Day(DateOnly day, DateOnly month)
     {
         var (picked, today, outside) = (day == Selected, day == Clock.Today, day.Month != month.Month);
         return Td.Key(day.ToString("O", CultureInfo.InvariantCulture)).Class(Look.CalendarDay, today ? Look.CalendarToday : null, outside ? Look.CalendarOutside : null)
             .Role("gridcell").Aria("selected", picked ? "true" : "false").Data(Pairs.Of(Pairs.When(picked, "selected", "true"), Pairs.When(today, "today", "true"), Pairs.When(outside, "outside", "true")))[
-            Ui.Button.Ghost.Icon.Drawn("button", Look.CalendarDayButton).TabIndex(day == stop ? 0 : -1).Aria("label", day.ToString("D", CultureInfo.CurrentCulture))
+            Ui.Button.Ghost.Icon.Drawn("button", Look.CalendarDayButton).TabIndex(outside ? -1 : 0).Aria("label", day.ToString("D", CultureInfo.CurrentCulture))
                 .Data(Pairs.Of(("day", day.ToString("O", CultureInfo.InvariantCulture)), Pairs.When(picked, "selected-single", "true")))
                 .OnClick(() => OnSelect.Invoke(day).AsTask())[day.Day.ToString(CultureInfo.CurrentCulture)]
         ];
