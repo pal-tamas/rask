@@ -10,5 +10,5 @@ public sealed partial class App : Component
 [Route("/")]
 public sealed partial class HomePage : Component
 {
-    protected override Component? Render() => Main.Class("p-8")[Ui.Button.Href(Routes.SendersPage())[Words.Senders, Lucide.ArrowRight]];
+    protected override Component? Render() => Main.Class("p-8")[Ui.Button.Href(Routes.SendersPage())[Words.Senders, Lucide.ArrowRight], Ui.Button.Outline.Href(Routes.MenuInPage())["Menu"]];
 }

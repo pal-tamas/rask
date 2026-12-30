@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -107,6 +107,48 @@ async Task SidebarOnAPhone()
     await sheet.WaitForAsync();
     await page.Mouse.ClickAsync(370, 500);
     await sheet.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+}
+
+// Out of the layout and back, twice, with no page load: one press is still one turn, and a row is lit where it leads.
+async Task SidebarOverPages()
+{
+    const string State = "document.querySelector('[data-slot=sidebar]').dataset.state";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/menu/in");
+    await Live(page);
+    await page.EvaluateAsync("() => { window.samePage = true; }");
+    for (var round = 0; round < 2; round++)
+    {
+        await page.GetByRole(AriaRole.Link, new() { Name = "Going out" }).ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new() { Name = "Going out" }).WaitForAsync();
+        await Until(page, "the row of the page is lit", "() => [...document.querySelectorAll('[data-sidebar=menu-button][data-active]')].map(r => r.textContent.trim()).join() === 'Going out'");
+        await page.GetByRole(AriaRole.Link, new() { Name = "Start" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Menu" }).ClickAsync();
+        await page.GetByRole(AriaRole.Heading, new() { Name = "Coming in" }).WaitForAsync();
+        await Quiet(page);
+    }
+
+    Holds("it is the same page all along", await page.EvaluateAsync<bool>("() => window.samePage === true"));
+    foreach (var state in new[] { "collapsed", "expanded" })
+    {
+        await page.Keyboard.PressAsync("Control+b");
+        await Quiet(page);
+        Holds("one press of the keys is one turn, to " + state, await page.EvaluateAsync<string>("() => " + State) == state);
+        await page.Locator("[data-slot=sidebar-trigger]").ClickAsync();
+        await Quiet(page);
+        Holds("one press of the button is one turn", await page.EvaluateAsync<string>("() => " + State) != state);
+        await page.Locator("[data-slot=sidebar-trigger]").ClickAsync();
+        await Quiet(page);
+    }
+
+    var phone = await Open(390, false);
+    await phone.GotoAsync(url + "/menu/in");
+    await Live(phone);
+    await phone.Locator("[data-slot=sidebar-trigger]").ClickAsync();
+    await phone.GetByRole(AriaRole.Dialog, new() { Name = "Sidebar" }).GetByRole(AriaRole.Link, new() { Name = "Going out" }).ClickAsync();
+    await phone.GetByRole(AriaRole.Heading, new() { Name = "Going out" }).WaitForAsync();
+    await phone.GetByRole(AriaRole.Dialog, new() { Name = "Sidebar" }).WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+    Holds("the page can be used after the move", await phone.EvaluateAsync<bool>("() => !document.querySelector('[inert]')"));
 }
 
 async Task Live(IPage page)

@@ -56,7 +56,7 @@ public sealed partial class SidebarTests : ComponentTest
         Assert.Equal("", frame.Attribute("data-collapsible"));
         Assert.Equal("right", frame.Attribute("data-side"));
         Assert.Equal("floating", frame.Attribute("data-variant"));
-        Assert.Equal("0 expanded", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-sidebar-state"));
+        Assert.Equal("0 expanded", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-rask-sidebar"));
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed partial class SidebarTests : ComponentTest
         Assert.False(Open);
         Assert.Equal([false], heard);
         Assert.Equal("icon", page.Find("[data-slot=\"sidebar\"]").Attribute("data-collapsible"));
-        Assert.Equal("0 collapsed", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-sidebar-state"));
+        Assert.Equal("0 collapsed", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-rask-sidebar"));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed partial class SidebarTests : ComponentTest
 
         await page.On("#mine").Click();
 
-        Assert.Equal("1 collapsed", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-sidebar-state"));
+        Assert.Equal("1 collapsed", page.Find("[data-slot=\"sidebar-wrapper\"]").Attribute("data-rask-sidebar"));
     }
 
     [Fact]

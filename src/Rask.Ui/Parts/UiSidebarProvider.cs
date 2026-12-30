@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
-using Rask.Core.ScopedAssets;
 
 namespace Rask;
 
@@ -28,7 +27,6 @@ namespace Rask;
 /// ]
 ///     ]]></code>
 /// </example>
-[ScriptWhenDrawn]
 public sealed partial class UiSidebarProvider : UiBlock
 {
     private const string Expanded = "expanded", Collapsed = "collapsed";
@@ -47,9 +45,6 @@ public sealed partial class UiSidebarProvider : UiBlock
 
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
-
-    /// <inheritdoc />
-    protected override Component? HeadAssets => ScriptWhenDrawnAttribute.Tag<UiSidebarProvider>();
 
     private bool IsOpen => Bind is { } bind
         ? (bool)ExpressionAccessor.Parse(bind).Getter()!
@@ -78,7 +73,7 @@ public sealed partial class UiSidebarProvider : UiBlock
         // The widths before what the call site says: its own win.
         return Div.Id(Id).Class(UiLook.SidebarProvider, Class)
             .Style("--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem" + (Style is null ? "" : ";" + Style)).Aria(Aria)
-            .Data(Pairs.With(Data, ("slot", "sidebar-wrapper"), ("sidebar-state", _state.Says(open, Expanded, Collapsed)), Pairs.When(Bind is null, "sidebar-remembered", "")))[
+            .Data(Pairs.With(Data, ("slot", "sidebar-wrapper"), ("rask-sidebar", _state.Says(open, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")))[
             // The browser's word on it, told with every press.
             Input.Value(open ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)),
             Context.Provide(new SidebarScope(open))[Children ?? []]

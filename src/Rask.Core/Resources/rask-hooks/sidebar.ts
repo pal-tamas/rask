@@ -1,17 +1,19 @@
 // The sidebar in the browser: opening and closing it, the shortcut, what this browser remembers, and the sheet it is on a phone.
 //
-// THE PROVIDER'S BOX says `data-sidebar-state="<turn> expanded|collapsed"`, the page's word. A new turn is the page opening or
+// THE PROVIDER'S BOX says `data-rask-sidebar="<turn> expanded|collapsed"`, the page's word. A new turn is the page opening or
 // closing it itself; the same turn is the answer to a press, which may come late and is passed over (BrowserState.cs). Its hidden
 // field tells the page what the reader did.
 //
 // EACH SIDEBAR's `data-state` and `data-collapsible` are what shadcn's classes read. They are held against the page's renders
-// (the runtime's seam, rask-owned.ts), so one drawn meanwhile leaves the sidebar as the reader has it.
+// (rask-owned.ts), so one drawn meanwhile leaves the sidebar as the reader has it.
 //
 // ON A PHONE the same box is a popover over the page: Escape and a press outside close it, and so does following a link in it
 // (rask-close-on-navigate.ts). The page behind it is inert meanwhile, which makes it the dialog it says it is.
 
-const BOX = "[data-slot=sidebar-wrapper]";
-const SAID = "data-sidebar-state";
+import {disown, listen, own} from "../rask-owned.js";
+
+const SAID = "data-rask-sidebar";
+const BOX = "[" + SAID + "]";
 const FRAME = "[data-slot=sidebar][data-collapses]";
 const COOKIE = "sidebar_state";
 const WEEK = 60 * 60 * 24 * 7;
@@ -22,21 +24,13 @@ const phone = matchMedia("(width < 48rem)");
 const isOpen = new WeakMap<Element, boolean>();
 const told = new WeakMap<Element, string[]>();
 
-interface Seam { owned: WeakMap<Element, Set<string>>; }
-
 function hold(el: Element, name: string, value: string | null): void {
-    const seam = (globalThis as unknown as {__raskHookSeam?: Seam}).__raskHookSeam;
-    if (seam) {
-        const names = seam.owned.get(el) || new Set<string>();
-        names.add(name);
-        seam.owned.set(el, names);
-    }
+    own(el, name);
     if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
 }
 
 function letGo(el: Element, name: string): void {
-    const seam = (globalThis as unknown as {__raskHookSeam?: Seam}).__raskHookSeam;
-    seam?.owned.get(el)?.delete(name);
+    disown(el, name);
     el.removeAttribute(name);
 }
 
@@ -125,13 +119,13 @@ function unshade(): void {
     behind = [];
 }
 
-document.addEventListener("click", e => {
+listen("click", e => {
     const button = e.target instanceof Element ? e.target.closest("[data-sidebar=trigger],[data-sidebar=rail]") : null;
     const box = button?.closest(BOX);
     if (box && !button!.matches(":disabled")) press(box);
 });
 
-document.addEventListener("keydown", e => {
+listen("keydown", e => {
     if (e.key !== "b" || !(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented) return;
     const boxes = document.querySelectorAll(BOX);
     if (boxes.length === 0) return;
@@ -183,7 +177,7 @@ new MutationObserver(records => {
 function remember(): void {
     const kept = document.cookie.split("; ").find(one => one.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
     document.querySelectorAll(BOX).forEach(box => {
-        if (kept && box.hasAttribute("data-sidebar-remembered") && open(box) !== (kept === "true")) {
+        if (kept && box.hasAttribute("data-rask-sidebar-remembered") && open(box) !== (kept === "true")) {
             isOpen.set(box, kept === "true");
             draw(box);
             tell(box, kept === "true");
