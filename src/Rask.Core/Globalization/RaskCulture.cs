@@ -264,8 +264,9 @@ public static class RaskCulture
     ///     Makes the language <paramref name="options" /> name the process's (<see cref="UseApp" />,
     ///     <see cref="UseAppAsProcessDefault" />) as a host starts — where none has yet: the process's language is one
     ///     value, and a host that starts beside another must not turn what the first left to it. Everything a host does
-    ///     reads the host's own instead (<see cref="HostCulture" />); only a thread or a hosted service of the app's own
-    ///     is left to the process's.
+    ///     reads the host's own instead (<see cref="HostCulture" />); work started outside every host's scope — a timer, a
+    ///     thread or a hosted service of the app's own — reads the process's. With one host a process, as an app runs, that
+    ///     is the app's own language.
     /// </summary>
     internal static void StartApp(RaskCultureOptions? options)
     {
