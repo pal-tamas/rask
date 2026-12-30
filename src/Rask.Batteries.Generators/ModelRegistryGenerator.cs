@@ -1174,7 +1174,11 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         source.AppendLine("    }");
         source.AppendLine();
+        EmitIdConverters(source, ids);
+    }
 
+    private static void EmitIdConverters(StringBuilder source, List<StronglyTypedId> ids)
+    {
         foreach (var id in ids)
         {
             source.Append("    private sealed class ").Append(ConverterName(id))
