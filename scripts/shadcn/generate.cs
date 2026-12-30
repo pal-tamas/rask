@@ -67,6 +67,12 @@ string[] later =
 // Props that mean something else in Rask, and ones a part does not take.
 var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["number"] = "Number", ["search"] = "Search" };
 
+// Rows Base UI focuses as the pointer goes over them. Core lights the row and leaves the focus where it was.
+string[] lit = ["SelectItem", "DropdownMenuItem"];
+
+// What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
+var stands = new Dictionary<string, string>(StringComparer.Ordinal) { ["field-group"] = "form:has(> [data-slot=field])" };
+
 // Icon names lucide-react keeps under another name than lucide-static's file.
 var iconAliases = new Dictionary<string, string>(StringComparer.Ordinal) { ["MoreHorizontal"] = "ellipsis" };
 
@@ -276,6 +282,14 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     foreach (var element in elements)
     {
         ReadClasses(part, element, ReferenceEquals(element, main), variants);
+        if (Attribute(element, "classNames") is ObjectExpression map)
+        {
+            // react-day-picker's parts by name: month_caption, range_start. One rule each.
+            foreach (var entry in map.Properties.OfType<Property>())
+            {
+                part.Add($"{Kebab(part.Name)}-{Key(entry).Replace('_', '-')}", [.. Strings(entry.Value).Where(static w => w != "default")], false);
+            }
+        }
     }
 
     return part;
@@ -486,6 +500,11 @@ void WriteCss()
                 .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)))
                 // `text-[0.8rem]` stands in for a `text-sm` of the part's base, line height and all: in CSS the base's would stay.
                 .SelectMany(static w => w.StartsWith("text-[", StringComparison.Ordinal) ? [w, "leading-[inherit]"] : new[] { w }).ToList();
+            if (lit.Contains(part))
+            {
+                words = [.. words.Select(static w => w.Replace("focus:", "data-highlighted:", StringComparison.Ordinal))];
+            }
+
             Rule(plain, rule.Name, words.Where(static w => !IsState(w)));
             // A variant's `focus-visible:` may not come after the base's `aria-invalid:`, as it doesn't in Tailwind's own order.
             Rule(states, rule.Name, words.Where(w => IsState(w) && (!varies || IsPointed(w))));
@@ -500,12 +519,12 @@ void WriteCss()
             + "@layer components {\n  @layer ui-look, ui-states;\n\n  @layer ui-look {\n" + plain + "  }\n\n  @layer ui-states {\n" + states + "  }\n}\n";
     }
 
-    static void Rule(StringBuilder into, string name, IEnumerable<string> words)
+    void Rule(StringBuilder into, string name, IEnumerable<string> words)
     {
         var list = string.Join(' ', words.Distinct());
         if (list.Length > 0)
         {
-            into.Append(CultureInfo.InvariantCulture, $"    .ui-{name} {{\n      @apply {list};\n    }}\n");
+            into.Append(CultureInfo.InvariantCulture, $"    .ui-{name}{(stands.TryGetValue(name, out var selector) ? ", " + selector : "")} {{\n      @apply {list};\n    }}\n");
         }
     }
 }
@@ -731,7 +750,7 @@ void WriteIcons()
         }
     }
 
-    var source = new StringBuilder(Notice("//", "") + "using Rask.Shadcn;\nusing Ui = Rask.Shadcn.Ui;\n\nnamespace Rask.Shadcn.Sample.Docs;\n");
+    var source = new StringBuilder(Notice("//", "") + "using Rask.Shadcn;\n\nnamespace Parcels.Docs;\n");
     foreach (var (name, markup) in written)
     {
         source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n    protected override Component? Render() =>\n        {markup};\n}}\n");
@@ -847,7 +866,7 @@ void WritePages()
         var front = Regex.Match(text, @"\A---\n(.*?)\n---\n", RegexOptions.Singleline);
         var title = Regex.Match(front.Value, @"^title: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var description = Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value;
-        var page = new StringBuilder(Notice("//", "") + $"using Rask.Shadcn;\nusing Ui = Rask.Shadcn.Ui;\n\nnamespace Rask.Shadcn.Sample.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
+        var page = new StringBuilder(Notice("//", "") + $"using Rask.Shadcn;\n\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
         string[] left = ["Installation", "RTL", "Cursor"];
         foreach (var section in Regex.Split(text[front.Length..], @"^(?=##+ )", RegexOptions.Multiline))
         {

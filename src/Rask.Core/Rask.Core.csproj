@@ -81,6 +81,7 @@
     <!-- For ToastOutlet.TemplateTimes: Ui.Toast hands each toast's countdown to the browser, where it pauses under
          the pointer, so the outlet it mounts must start no timer of its own. -->
     <InternalsVisibleTo Include="Rask.Ui"/>
+    <InternalsVisibleTo Include="Rask.Shadcn"/>
     <!-- Mail is a base with the markup entries, as a component is (RaskMarkup). -->
     <InternalsVisibleTo Include="Rask.Mail"/>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>

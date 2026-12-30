@@ -1,0 +1,152 @@
+/*
+  What shadcn leaves to Base UI's script, said in CSS, once for every part.
+
+  Its classes wait for state names a script writes. Core writes most of them under its own names, and a native <dialog> and [popover]
+  know the rest themselves, so each name is given its meaning here and no script writes it twice.
+*/
+
+/* The row the pointer or the arrows are on. */
+@custom-variant data-highlighted (&[data-active]);
+
+/* Coming in and going out: the browser's own @starting-style, and a dialog that is no longer open. */
+@custom-variant data-starting-style {
+  @starting-style {
+    @slot;
+  }
+}
+@custom-variant data-ending-style (dialog:not([open]) &);
+
+/* A trigger while its popup is open: Core keeps aria-expanded true to it. */
+@custom-variant data-popup-open (&[aria-expanded="true"]);
+
+@layer components {
+  @layer ui-look, ui-states, ui-kit;
+
+  @layer ui-kit {
+    /* The <dialog> itself draws nothing: the dimmed page and the panel inside it are shadcn's. */
+    .ui-modal {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      overflow: visible;
+      transition: display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+    }
+    .ui-modal::backdrop {
+      background: transparent;
+    }
+    .ui-modal > button[data-open] {
+      cursor: default;
+    }
+
+    /* A popup hangs from its trigger. Base UI measures these three; the browser knows them. */
+    .ui-popup {
+      --anchor-width: anchor-size(width);
+      --available-height: calc(100dvh - 2rem);
+      --transform-origin: top;
+      color: var(--popover-foreground);
+    }
+    .ui-popup:not(:popover-open) {
+      display: none;
+    }
+    .ui-popup-list {
+      min-width: anchor-size(width);
+    }
+    .ui-popup[data-slot="dropdown-menu-content"] {
+      width: max-content;
+    }
+    .ui-row-detail {
+      margin-inline-start: 0.5rem;
+      color: var(--muted-foreground);
+    }
+
+    /* The red star of a field that has to be filled. */
+    [data-slot="field-label"][data-required]::after {
+      content: "*";
+      content: "*" / "";
+      margin-inline-start: -0.25rem;
+      color: var(--destructive);
+    }
+
+    /* The browser's own checkbox, drawn as shadcn's: its tick and its thumb are the box's own ::before. */
+    input[data-slot="checkbox"],
+    input[data-slot="switch"] {
+      appearance: none;
+    }
+    input[data-slot="checkbox"]:checked {
+      border-color: var(--primary);
+      background-color: var(--primary);
+    }
+    input[data-slot="checkbox"]:checked::before {
+      content: "";
+      width: 0.875rem;
+      height: 0.875rem;
+      background: var(--primary-foreground);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    input[data-slot="switch"] {
+      background-color: var(--input);
+    }
+    input[data-slot="switch"]:checked {
+      background-color: var(--primary);
+    }
+    input[data-slot="switch"]::before {
+      content: "";
+      width: 1rem;
+      height: 1rem;
+      border-radius: 9999px;
+      background: var(--background);
+      transition: transform 0.15s;
+    }
+    input[data-slot="switch"]:checked::before {
+      transform: translateX(calc(100% - 2px));
+    }
+
+    /* A form in a sheet: its fields scroll, its footer stays. shadcn writes this box by hand each time. */
+    [data-slot="sheet-content"] > form {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    [data-slot="sheet-content"] > form > :not([data-slot="sheet-footer"]) {
+      width: auto;
+      margin-inline: 1rem;
+    }
+    [data-slot="sheet-content"] > form > [data-slot="sheet-footer"] {
+      position: sticky;
+      bottom: 0;
+      background: var(--popover);
+    }
+
+    /* The date recipe: a button as wide as the field, its words at the start; a time beside it. */
+    .ui-date-picker {
+      width: 100%;
+      justify-content: space-between;
+      font-weight: 400;
+    }
+    .ui-date-picker[data-empty="true"] {
+      color: var(--muted-foreground);
+    }
+    .ui-date-picker-content {
+      width: auto;
+      padding: 0;
+    }
+    .ui-date-time {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .ui-date-time > input {
+      width: 7rem;
+      flex: none;
+    }
+  }
+}

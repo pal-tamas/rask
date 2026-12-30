@@ -1,0 +1,5 @@
+/* shadcn's vega look. An app's stylesheet takes it with one line: @import "…/vega.css"; */
+@import "tailwindcss";
+@import "./generated/theme.css";
+@import "./kit.css";
+@import "./generated/vega.css";

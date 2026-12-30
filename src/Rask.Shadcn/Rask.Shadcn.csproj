@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The pilot of the kit drawn from shadcn/ui: its parts, their CSS in two looks and the icons are written by
+    scripts/shadcn/generate.cs (Generated/, Styles/generated/); what a part does is written here. Not packed, not published.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Shadcn.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+    <!-- The pieces of behaviour that move from the kit to Core before the real kit does: a bound control's commit, its ids. -->
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

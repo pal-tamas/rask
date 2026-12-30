@@ -106,7 +106,7 @@
     .ui-field-legend {
       @apply mb-3 font-medium;
     }
-    .ui-field-group {
+    .ui-field-group, form:has(> [data-slot=field]) {
       @apply gap-7 @container/field-group flex w-full flex-col;
     }
     .ui-field {
@@ -436,13 +436,88 @@
     .ui-calendar {
       @apply p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] bg-background;
     }
+    .ui-calendar-root {
+      @apply w-fit;
+    }
+    .ui-calendar-months {
+      @apply relative flex flex-col gap-4;
+    }
+    .ui-calendar-month {
+      @apply flex w-full flex-col gap-4;
+    }
+    .ui-calendar-nav {
+      @apply absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1;
+    }
+    .ui-calendar-button-previous {
+      @apply size-(--cell-size) p-0 select-none;
+    }
+    .ui-calendar-button-next {
+      @apply size-(--cell-size) p-0 select-none;
+    }
+    .ui-calendar-month-caption {
+      @apply flex h-(--cell-size) w-full items-center justify-center px-(--cell-size);
+    }
+    .ui-calendar-dropdowns {
+      @apply flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium;
+    }
+    .ui-calendar-dropdown-root {
+      @apply border-input border shadow-xs relative rounded-(--cell-radius);
+    }
+    .ui-calendar-dropdown {
+      @apply absolute inset-0 bg-popover opacity-0;
+    }
+    .ui-calendar-caption-label {
+      @apply font-medium select-none label text-sm h-8 pr-1 pl-2 flex items-center gap-1 rounded-(--cell-radius);
+    }
+    .ui-calendar-month-grid {
+      @apply w-full border-collapse;
+    }
+    .ui-calendar-weekdays {
+      @apply flex;
+    }
+    .ui-calendar-weekday {
+      @apply flex-1 rounded-(--cell-radius) text-[0.8rem] leading-[inherit] font-normal text-muted-foreground select-none;
+    }
+    .ui-calendar-week {
+      @apply mt-2 flex w-full;
+    }
+    .ui-calendar-week-number-header {
+      @apply w-(--cell-size) select-none;
+    }
+    .ui-calendar-week-number {
+      @apply text-[0.8rem] leading-[inherit] text-muted-foreground select-none;
+    }
+    .ui-calendar-day {
+      @apply relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none;
+    }
+    .ui-calendar-range-start {
+      @apply relative isolate z-0 rounded-l-(--cell-radius) bg-muted;
+    }
+    .ui-calendar-range-middle {
+      @apply rounded-none;
+    }
+    .ui-calendar-range-end {
+      @apply relative isolate z-0 rounded-r-(--cell-radius) bg-muted;
+    }
+    .ui-calendar-today {
+      @apply rounded-(--cell-radius) bg-muted text-foreground;
+    }
+    .ui-calendar-outside {
+      @apply text-muted-foreground;
+    }
+    .ui-calendar-disabled {
+      @apply text-muted-foreground opacity-50;
+    }
+    .ui-calendar-hidden {
+      @apply invisible;
+    }
     .ui-calendar-icon-placeholder {
       @apply size-4;
     }
-    .ui-calendar-icon-placeholder-3 {
+    .ui-calendar-icon-placeholder-28 {
       @apply size-4;
     }
-    .ui-calendar-icon-placeholder-4 {
+    .ui-calendar-icon-placeholder-29 {
       @apply size-4;
     }
     .ui-calendar-div {
@@ -574,7 +649,7 @@
     .ui-field-legend {
       @apply data-[variant=label]:text-sm data-[variant=legend]:text-base;
     }
-    .ui-field-group {
+    .ui-field-group, form:has(> [data-slot=field]) {
       @apply data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4;
     }
     .ui-field {
@@ -647,7 +722,7 @@
       @apply data-inset:pl-8;
     }
     .ui-dropdown-menu-item {
-      @apply focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive/20 data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:data-highlighted:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-dropdown-menu-sub-trigger {
       @apply focus:bg-accent focus:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-8 [&_svg:not([class*='size-'])]:size-4 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0;
@@ -707,7 +782,7 @@
       @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 data-[align-trigger=true]:animate-none;
     }
     .ui-select-item {
-      @apply focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+      @apply data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
     }
     .ui-select-scroll-up-button {
       @apply [&_svg:not([class*='size-'])]:size-4;
@@ -747,6 +822,36 @@
     }
     .ui-calendar {
       @apply in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent;
+    }
+    .ui-calendar-months {
+      @apply md:flex-row;
+    }
+    .ui-calendar-button-previous {
+      @apply aria-disabled:opacity-50;
+    }
+    .ui-calendar-button-next {
+      @apply aria-disabled:opacity-50;
+    }
+    .ui-calendar-dropdown-root {
+      @apply has-focus:border-ring has-focus:ring-ring/50 has-focus:ring-3;
+    }
+    .ui-calendar-caption-label {
+      @apply [&>svg]:size-3.5 [&>svg]:text-muted-foreground;
+    }
+    .ui-calendar-day {
+      @apply [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius) [&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius) [&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius);
+    }
+    .ui-calendar-range-start {
+      @apply after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-muted;
+    }
+    .ui-calendar-range-end {
+      @apply after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-muted;
+    }
+    .ui-calendar-today {
+      @apply data-[selected=true]:rounded-none;
+    }
+    .ui-calendar-outside {
+      @apply aria-selected:text-muted-foreground;
     }
     .ui-calendar-day-button {
       @apply group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70;
