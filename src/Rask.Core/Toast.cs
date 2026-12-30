@@ -73,6 +73,10 @@ public static class Toast
     /// <param name="message">What to say.</param>
     public static ShowingToast Error(string message) => Show(ToastLevel.Error, message);
 
+    /// <summary>News of no kind, with no icon: <c>Toast.Show("Sunday, 9 o'clock").Heading("Event created")</c>.</summary>
+    /// <param name="message">What to say.</param>
+    public static ShowingToast Show(string message) => Show(ToastLevel.Plain, message);
+
     /// <summary>
     ///     Records this test's toasts instead of showing them: <c>using var toasts = Toast.Fake();</c>, then
     ///     <c>toasts.Shown("Saved").Once()</c>.
