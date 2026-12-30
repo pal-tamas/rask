@@ -319,6 +319,9 @@ plans() {
 named='[.[].name]'
 plans "the gate script tests are a job of their own, building nothing" 'any(.[]; .name == "gate scripts" and .part == "checks" and .when == "scripts")' push 'gate scripts' ""
 plans "...started beside analyzer shard 1, which never runs them (RASK_NO_CHECKS)" 'any(.[]; .part == "checks") and any(.[]; .part == "analyzers-1")' push "" ""
+plans "a whole run compiles everything in the analyzer shards: no job for the reached projects" 'all(.[]; (.part // "") != "reached")' push "" ""
+wired "a car compiles what it reaches and nothing else of it builds" gates.yml '"name": "reached projects compile", "wasm": true, "run": "scripts/run-unit-local\.sh --lane-slots \$\(nproc\)", "part": "reached"'
+wired "...only where no analyzer shard runs"          gates.yml '\[ "\$analyze" = changed \] \|\| gates='
 plans "only= names one job"                                "$named == [\"templates\"]" push 'templates$' ""
 plans "a NuGet bump takes the deps set"                    "($named | index(\"templates\") != null) and any(.[]; .part == \"analyzers-1\")" deps "" "$nuget_bump~1" "$nuget_bump"
 plans "...and no release-only gate"                        "$named | index(\"deploy\") == null" deps "" "$nuget_bump~1" "$nuget_bump"

@@ -40,7 +40,8 @@ gh run watch --interval 120
 ```
 
 - **A car** is a `ci/**` branch that is neither `ci/train-*` nor `ci/release/**`. Its run is the fast lane: the build and
-  analyzers over the projects it touched, the unit shards it reaches, the gate script tests. A heavy gate runs only when
+  analyzers over the projects it touched, the unit shards it reaches, the gate script tests, and `reached projects compile`:
+  the fixtures, E2E suites and benchmarks it reaches, compiled and not run. A heavy gate runs only when
   the car touched that gate's own inputs (`FAST_OWN_INPUTS` in `affected_gates.py`), so a green push run may have left the
   browser suites, the byte budgets or coverage out.
 - A car that changes `ci.yml`, `gates.yml` or the setup action runs the whole set; one that changes the rules
