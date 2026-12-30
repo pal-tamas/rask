@@ -105,7 +105,7 @@ public sealed record FieldScope
         {
             if (part is IFormControl { Bound: { } bound } control)
             {
-                var scope = new FieldScope(FieldId.Derive(part, control.Id, bound, null), bound, control.Locked, described);
+                var scope = new FieldScope(FieldId.Derive(part, control.Id, bound, null), bound, IsLocked(control), described);
                 if (part is Element element)
                 {
                     // One of the page's own tags: it writes the id its label names, and what describes it. The tag outlives a drawing of the
@@ -125,6 +125,9 @@ public sealed record FieldScope
 
         return null;
     }
+
+    private static bool IsLocked(IFormControl control) =>
+        control.Locked || control is IFormControlElement { DrawnDisabled: true } or ILockedControl { Locked: true };
 
     private static bool Of(LambdaExpression bound, out EditContext context, out ExpressionAccessor.Accessor accessor)
     {

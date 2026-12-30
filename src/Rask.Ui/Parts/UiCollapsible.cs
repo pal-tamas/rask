@@ -41,7 +41,9 @@ public sealed partial class UiCollapsible : UiBlock
         }
         else
         {
-            _open = OnOpenChange.HasValue && Open is not null ? null : open;
+            // A page that hears of it and says itself whether it is open is the one that knows.
+            var isThePages = OnOpenChange.HasValue && Open is not null;
+            _open = isThePages ? null : open;
         }
 
         await OnOpenChange.Invoke(open);

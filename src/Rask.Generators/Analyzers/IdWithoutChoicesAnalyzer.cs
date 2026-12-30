@@ -77,7 +77,7 @@ public sealed class IdWithoutChoicesAnalyzer : DiagnosticAnalyzer
         var (steps, children) = Rest(bind);
         var said = isField
             ? children is not null && !children.Arguments.All(static a => IsWords(a.Expression))
-            : children is not null || steps.Contains("Items");
+            : children is not null || steps.Contains("Items", System.StringComparer.Ordinal);
         if (!said)
         {
             var bound = bind.ArgumentList.Arguments is { Count: > 0 } arguments && arguments[0].Expression is LambdaExpressionSyntax { Body: MemberAccessExpressionSyntax member }
@@ -126,7 +126,7 @@ public sealed class IdWithoutChoicesAnalyzer : DiagnosticAnalyzer
                 case InvocationExpressionSyntax call:
                     at = call.Expression;
                     break;
-                case MemberAccessExpressionSyntax access when Words.Contains(access.Name.Identifier.ValueText):
+                case MemberAccessExpressionSyntax access when Words.Contains(access.Name.Identifier.ValueText, System.StringComparer.Ordinal):
                     return true;
                 case MemberAccessExpressionSyntax access:
                     at = access.Expression;

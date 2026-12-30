@@ -12,5 +12,5 @@ public interface IFormControl
     string? Id => null;
 
     /// <summary>Whether it is drawn disabled.</summary>
-    bool Locked => this is IFormControlElement { DrawnDisabled: true } or ILockedControl { Locked: true };
+    bool Locked => false;
 }
