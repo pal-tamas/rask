@@ -46,9 +46,9 @@
                       ReferenceOutputAssembly="false"/>
     <!-- ScriptFixture, which runs the host-script fixtures below. -->
     <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
-    <!-- The panel is drawn with Rask.Ui, which Rask.DevTools references privately: an app brings its own copy, and so
+    <!-- The panel is drawn with Rask.Old, which Rask.DevTools references privately: an app brings its own copy, and so
          does this test host. -->
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -84,7 +84,11 @@
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.DevTools\**" />
-    <RaskTestReads Include="..\Rask.Ui.Tests\Flux\flux.snapshot.json" />
+    <RaskTestReads Include="..\Rask.Old.Tests\Flux\flux.snapshot.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

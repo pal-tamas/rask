@@ -75,8 +75,8 @@ public sealed class ScopedTypeScriptOutputPathTests
             var probe = WriteProbe(project.FullName);
             Touch(project.FullName, "Widget.ts");
             Touch(project.FullName, "Types", "lib.d.ts");
-            Touch(project.FullName, "Users", "me", "Bench-1", "obj", "Rask.Ui", "rask", "ts", "UiEditor.d.ts");
-            Touch(project.FullName, "Users", "me", "Bench-1", "obj", "Rask.Ui", "rask", "ts", "UiEditor.ts");
+            Touch(project.FullName, "Users", "me", "Bench-1", "obj", "Rask.Old", "rask", "ts", "UiEditor.d.ts");
+            Touch(project.FullName, "Users", "me", "Bench-1", "obj", "Rask.Old", "rask", "ts", "UiEditor.ts");
             Touch(project.FullName, "artifacts", "obj", "UiEditor.d.ts");
             Touch(project.FullName, "moved-obj", "rask", "ts", "Stale.d.ts");
             Touch(project.FullName, "moved-bin", "Stale.ts");

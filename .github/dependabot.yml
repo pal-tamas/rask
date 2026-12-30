@@ -64,7 +64,7 @@ updates:
           - "SQLitePCLRaw.*"
 
   # No npm entry: nothing in Rask runs on Node (scripts/tests/no-node.test.sh holds it there). The lockfiles beside
-  # Rask.Ui's engines (src/Rask.Ui/Resources/editor, phone) are integrity pins, not installs: the tiptap and
+  # Rask.Old's engines (src/Rask.Old/Resources/editor, phone) are integrity pins, not installs: the tiptap and
   # intl-tel-input followers move them together with the committed bundles (scripts/upstream/followers.json),
   # where a version PR here would move the lock alone.
 

@@ -52,12 +52,16 @@
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Dashboard\**" />
-    <RaskTestReads Include="..\Rask.Ui.Tests\Flux\flux.snapshot.json" />
+    <RaskTestReads Include="..\Rask.Old.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
     <Using Include="Rask.Tests.Shared"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

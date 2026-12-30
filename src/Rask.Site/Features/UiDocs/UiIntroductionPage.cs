@@ -37,8 +37,8 @@ public sealed partial class UiIntroductionPage : Component
         UiDocsSection.Key("Install").Heading("Install")[
             Ui.Text["An app made with ", Code["rask new"], " has it already: the template imports the kit into its one "
                     + "stylesheet, and every page starts with the kit's dark-mode script. Anywhere else, add the package:"],
-            CodeBlock.Source("dotnet add package Rask.Ui").Language("bash"),
-            Ui.Text["Every component is reached from ", Code["Ui"], ", in the ", Code["Rask"], " namespace every template "
+            CodeBlock.Source("dotnet add package Rask.Old").Language("bash"),
+            Ui.Text["Every component is reached from ", Code["Ui"], ", in the ", Code["Rask.Old"], " namespace every template "
                     + "already imports: ", Code["Ui.Button.Primary[\"Save\"]"], "."]],
         UiDocsSection.Key("Wiring a host by hand").Heading("Wiring a host by hand")[
             Ui.Text["Only for a host wired with ", Code["AddRask()"], " and ", Code["MapRask<App>()"], ": a RaskApp "

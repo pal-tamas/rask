@@ -117,7 +117,7 @@
          and the host reference does not flow it to the compiler — dropping it takes `Component` itself
          out of scope, which arrives as ~1,900 errors that all look like missing usings. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
@@ -197,6 +197,10 @@
     <EmbeddedResource Include="Shared/**/*.cs;Shared/**/*.ts;Shared/**/*.css">
       <LogicalName>raksrc/%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

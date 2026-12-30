@@ -11,9 +11,9 @@ leading one. Checked against Flux's page in 43 locales, every join equal.
 The data is cldr-dates-full's latest release on npm (the Unicode CLDR JSON, Unicode License v3), read in memory and
 checked against the registry's integrity. Out of it come:
 
-    src/Rask.Ui/UiDatetimePickerJoins.g.cs    locale -> " word " or "{1}, {0}": only where it differs from its
+    src/Rask.Old/UiDatetimePickerJoins.g.cs    locale -> " word " or "{1}, {0}": only where it differs from its
                                                parent (fr-CA -> fr -> root), and the release it was taken from
-    src/Rask.Ui/Resources/cldr.LICENSE.txt     that release's licence, packed with the kit
+    src/Rask.Old/Resources/cldr.LICENSE.txt     that release's licence, packed with the kit
 
 Usage:  scripts/upstream/cldr.py            # regenerate from the latest release
         scripts/upstream/cldr.py --check    # exit 1 when the committed files are not that release's
@@ -31,8 +31,8 @@ from upstream import ROOT, ShapeChanged, follow
 PACKAGE = "cldr-dates-full"
 ROOT_LOCALE = "und"
 GENERATOR = "scripts/upstream/cldr.py"
-JOINS = ROOT / "src/Rask.Ui/UiDatetimePickerJoins.g.cs"
-LICENCE = ROOT / "src/Rask.Ui/Resources/cldr.LICENSE.txt"
+JOINS = ROOT / "src/Rask.Old/UiDatetimePickerJoins.g.cs"
+LICENCE = ROOT / "src/Rask.Old/Resources/cldr.LICENSE.txt"
 GREGORIAN = re.compile(r"package/main/([^/]+)/ca-gregorian\.json")
 
 

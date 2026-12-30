@@ -10,7 +10,7 @@ namespace Rask.Site.E2E.Tests;
 ///     the clipboard. Two journeys, each over one load of the page: the first picker on the page, then its variants.
 /// </summary>
 /// <remarks>
-///     What a picker renders — a disabled one's disabled controls among it — is <c>Rask.Ui.Tests</c>'
+///     What a picker renders — a disabled one's disabled controls among it — is <c>Rask.Old.Tests</c>'
 ///     <c>UiColorPickerTests</c>.
 /// </remarks>
 [Collection(ClipboardCollection.Name)]

@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     Two journeys, one per screen, each opening the table, tabs and chart pages once. Which tables ask for scroll marks,
-///     a disabled tab, and the line chart's name and the rows that describe it are <c>Rask.Ui.Tests</c>'
+///     a disabled tab, and the line chart's name and the rows that describe it are <c>Rask.Old.Tests</c>'
 ///     <c>UiTableTests</c>, <c>UiTabsTests</c> and <c>UiChartTests</c>.
 /// </remarks>
 public sealed class UiKitAccessibilityTests(WasmExampleAppFixture app, PlaywrightFixture pw)

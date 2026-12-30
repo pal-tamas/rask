@@ -14,7 +14,7 @@ namespace Rask.Server.E2E.Tests;
 ///     One journey: the save that throws, then the second try.
 /// </summary>
 /// <remarks>
-///     That the toast says nothing of the exception is the kit's own test's (<c>Rask.UiTests.Live.SaveThatThrowsTests</c>).
+///     That the toast says nothing of the exception is the kit's own test's (<c>Rask.OldTests.Live.SaveThatThrowsTests</c>).
 /// </remarks>
 public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {

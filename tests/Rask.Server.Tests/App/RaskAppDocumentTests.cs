@@ -110,7 +110,7 @@ public sealed class RaskAppDocumentTests
     [Fact]
     public void An_app_whose_stylesheet_carries_the_kit_links_no_second_kit_sheet()
     {
-        // Rask.Ui's build writes this when Styles/app.css imports rask-ui.css: the kit's classes are in
+        // Rask.Old's build writes this when Styles/app.css imports rask-ui.css: the kit's classes are in
         // the app's own sheet. The precompiled one linked beside it is two `@layer utilities` ranked by
         // link order — the app's `bg-white` over the kit's `dark:bg-zinc-800`.
         var compiledIn = AppWith(

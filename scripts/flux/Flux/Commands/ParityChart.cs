@@ -16,7 +16,7 @@ namespace Rask.Flux.Commands;
 ///         Flux's docs page draws its charts from data its server makes up on EVERY request (random values, dates counted
 ///         back from now), so two loads never show the same chart. <c>--measure</c> therefore pins one load: the document is
 ///         fetched once, kept in artifacts/flux-parity/flux/chart/document.html, and replayed for both schemes, so light and
-///         dark draw the same numbers; each chart's data is written to tests/Rask.Ui.Tests/Flux/Parity/ChartParity.data.json,
+///         dark draw the same numbers; each chart's data is written to tests/Rask.Old.Tests/Flux/Parity/ChartParity.data.json,
 ///         which ChartParity.cs draws from (data, not code); the measurement lands where parity caches it, so
 ///         <c>flux parity chart</c> (WITHOUT --refresh, which would roll new numbers) compares styles against the very same
 ///         load; all of it on a desktop and on a phone (<see cref="Views" />), from that one document, and each drawing's box
@@ -25,7 +25,7 @@ namespace Rask.Flux.Commands;
 ///     <code>
 ///     flux parity-chart --measure     # pin a load of Flux's page (rarely)
 ///     flux parity-chart --remeasure   # measure the pinned load again, no new numbers
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages
 ///     flux parity chart [--view 390x844]                 # boxes and styles
 ///     flux parity-chart [--view 390x844] [--all]         # geometry; exit code 1 over the tolerance
 ///     flux parity-chart --pointer [--view 390x844]       # what follows the pointer, on the same pin
@@ -132,7 +132,7 @@ public sealed partial class ParityChart : IFluxCommand
 
     private readonly string output = Repo.Parity();
     private readonly string fluxDir = Repo.Parity("flux", "chart");
-    private readonly string dataFile = Repo.Path("tests", "Rask.Ui.Tests", "Flux", "Parity", "ChartParity.data.json");
+    private readonly string dataFile = Repo.Path("tests", "Rask.Old.Tests", "Flux", "Parity", "ChartParity.data.json");
     private int[] view = Views[0];
     private int limit = 8;
 
@@ -153,7 +153,7 @@ public sealed partial class ParityChart : IFluxCommand
         var raskPage = Path.Combine(output, "rask", $"chart{Sized(view)}.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux chart parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux chart parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             await browser.CloseAsync();
             return 1;
         }

@@ -1,10 +1,10 @@
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Measures Flux UI's live documentation examples, so a Rask.Ui component can be held to them exactly.
+///     Measures Flux UI's live documentation examples, so a Rask.Old component can be held to them exactly.
 /// </summary>
 /// <remarks>
-///     Rask.Ui must look and behave as Flux does, and is written without Flux's source. What makes that possible is that
+///     Rask.Old must look and behave as Flux does, and is written without Flux's source. What makes that possible is that
 ///     the docs render every example live: this opens a docs page in Chromium and records, for each example, what the
 ///     browser computed — boxes, type, colours, borders, radii, shadows — in light and in dark, plus how each control
 ///     changes when hovered, pressed and keyboard-focused. Numbers, not markup: no class attribute is recorded.

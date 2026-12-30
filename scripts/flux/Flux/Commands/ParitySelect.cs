@@ -11,7 +11,7 @@ namespace Rask.Flux.Commands;
 ///     The measuring, the comparison and the walk are <see cref="OpenList" />'s, shared with every control that opens a
 ///     list; what is the select's own — its selectors and its walks — is here.
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask page
 ///     flux parity-select                                            # every custom example, light and dark
 ///     flux parity-select --refresh                                  # re-measure Flux
 ///     flux parity-select --section combobox --all                   # one section, every difference
@@ -32,7 +32,7 @@ public sealed class ParitySelect : IFluxCommand
         Trigger: "button[role=combobox], input[role=combobox]",
         Popup: "[data-flux-options], [data-ui-options]",
         Rows: "[data-flux-option], [data-ui-option]",
-        // Flux's custom elements and the native element Rask.Ui writes in their place, with the same role.
+        // Flux's custom elements and the native element Rask.Old writes in their place, with the same role.
         Native: new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ui-select"] = "div",

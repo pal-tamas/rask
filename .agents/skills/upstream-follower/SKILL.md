@@ -68,5 +68,5 @@ A dispatch of `upstream.yml` from any ref but main only measures and reports: ev
 issue write and `gh workflow run` sits behind `github.ref == 'refs/heads/main'` (`scripts/tests/upstream-ref-guard.test.sh`
 keeps it so). `-f parity_only=true` runs the flux-parity measurement alone, so a flux car proves parity in CI on its branch.
 
-Rask.Ui's generators (`scripts/flux/Flux`, the C# harness, and `scripts/tools/KitBundle`, the editor and phone
+Rask.Old's generators (`scripts/flux/Flux`, the C# harness, and `scripts/tools/KitBundle`, the editor and phone
 engines) are changed through the `flux-component` skill.

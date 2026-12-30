@@ -84,8 +84,8 @@ expect "a source-linked shared file"  "src/Rask.Generators.Shared/DiagnosticHelp
 expect "a shared test helper"         "tests/Shared.TestFiles/RepoFiles.cs"          full
 
 # --- the things that may be narrowed --------------------------------------------------------------
-expect "a Rask.Ui component reaches its own tests" \
-  "src/Rask.Ui/Components/UiSelect.cs" scoped "tests/Rask.Ui.Tests/Rask.Ui.Tests.csproj"
+expect "a Rask.Old component reaches its own tests" \
+  "src/Rask.Old/Components/UiSelect.cs" scoped "tests/Rask.Old.Tests/Rask.Old.Tests.csproj"
 
 # Rask.Site.Tests compiles the site's sources through a "..\Rask.Site\**\*.cs" glob rather than a
 # ProjectReference. A graph built from ProjectReference alone calls it unaffected and is wrong.
@@ -123,7 +123,7 @@ expect "the test-name rule reaches every test project" \
 # A file outside src/ and tests/ scopes to the tests that declare reading it, instead of FULL — which
 # is what nearly every commit used to be, because a feature carries its CHANGELOG line and its docs.
 expect "the CHANGELOG reaches the repo-wide Bootstrap scan" \
-  "CHANGELOG.md" scoped "tests/Rask.Ui.Tests/Rask.Ui.Tests.csproj"
+  "CHANGELOG.md" scoped "tests/Rask.Old.Tests/Rask.Old.Tests.csproj"
 expect "the CHANGELOG does not force the whole solution" \
   "CHANGELOG.md" absent "tests/Rask.Server.Tests/Rask.Server.Tests.csproj"
 expect "a docs page reaches the tests that walk docs/" \
@@ -144,7 +144,7 @@ expect "the server runtime's rask.ts reaches the Core client-contract tests" \
 expect "the site shell reaches the WASM prerender test" \
   "src/Rask.Site/wwwroot/index.html" scoped "tests/Rask.Wasm.Tests/Rask.Wasm.Tests.csproj"
 expect "the kit stylesheet reaches the site's contrast tests" \
-  "src/Rask.Ui/Styles/ui.css" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
+  "src/Rask.Old/Styles/ui.css" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
 expect "a precise glob keeps its extension filter" \
   "docs/ui-kit.md" absent "tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj"
 
@@ -191,11 +191,11 @@ gate_expect() {
 gate_expect "the public-API prober runs for its probe project"   public-api-gate "src/Rask.Cache/CacheEntry.cs"       yes
 gate_expect "the public-API prober runs for a nested MSBuild import" public-api-gate "src/Directory.Build.targets"    yes
 gate_expect "the public-API prober runs for the analyzer severity" public-api-gate ".editorconfig"                    yes
-gate_expect "the public-API prober skips an unrelated component" public-api-gate "src/Rask.Ui/Components/UiSelect.cs" no
+gate_expect "the public-API prober skips an unrelated component" public-api-gate "src/Rask.Old/Components/UiSelect.cs" no
 gate_expect "the installer test runs for the installer"          install-script  "rask.ps1"                           yes
 gate_expect "the installer test runs for the install docs"       install-script  "src/Rask.Cli/CliMetadata.cs"               yes
 gate_expect "the front-doors test runs for the site hero"        front-doors     "src/Rask.Site/Features/Home/HomePage.cs" yes
-gate_expect "the graph test runs for a project file"             affected-projects "tests/Rask.Ui.Tests/Rask.Ui.Tests.csproj" yes
+gate_expect "the graph test runs for a project file"             affected-projects "tests/Rask.Old.Tests/Rask.Old.Tests.csproj" yes
 gate_expect "a pure-script test runs for its script"             machine-lane    "scripts/lib/machine-lane.sh"        yes
 gate_expect "a pure-script test skips a source change"           machine-lane    "src/Rask.Core/Component.cs"         no
 gate_expect "every test runs for a hook change"                  push-verdict    ".githooks/pre-push"                 yes

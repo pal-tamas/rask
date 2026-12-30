@@ -89,4 +89,8 @@
     <RaskTestReads Include="..\..\src\Rask.Wasm\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
 </Project>

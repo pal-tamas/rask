@@ -84,7 +84,7 @@ public sealed class NavigationAnnouncedTests(PlaywrightFixture playwright) : ICl
         await session.StepAsync("a slow handler shows the bar in the app's accent until it is answered", async () =>
         {
             await LoadAsync(session);
-            await page.EvaluateAsync("() => document.documentElement.style.setProperty('--color-accent', 'rgb(1, 2, 3)')");
+            await page.EvaluateAsync("() => document.documentElement.style.setProperty('--color-old-accent', 'rgb(1, 2, 3)')");
 
             var drawn = await SlowPressAsync(page, "backgroundImage");
 

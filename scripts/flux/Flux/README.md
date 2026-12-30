@@ -1,6 +1,6 @@
 # scripts/flux/Flux — the Flux UI harness
 
-Measures Flux UI's live docs (fluxui.dev) and holds Rask.Ui to them: the `flux-component` skill's tool. One
+Measures Flux UI's live docs (fluxui.dev) and holds Rask.Old to them: the `flux-component` skill's tool. One
 C# console app on Microsoft.Playwright — the version `Directory.Packages.props` pins for the E2E suites — so
 neither a user nor a maintainer nor CI needs Node or npm. The runtime bundles a parity page gets are built with
 the native esbuild the build already caches (`ResolveTypeScriptToolTask`).

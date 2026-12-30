@@ -23,7 +23,7 @@ files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/ima
        src/Rask.Core/build/cldr/hu.text.json src/Rask.Core/Globalization/CldrWeek.g.cs
        src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/Values/Culture.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
        src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props
-       src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt tests/Rask.Generators.Tests/cldr-plurals.json
+       src/Rask.Old/UiDatetimePickerJoins.g.cs src/Rask.Old/Resources/cldr.LICENSE.txt tests/Rask.Generators.Tests/cldr-plurals.json
        src/Rask.Cli/Commands/DeployCommand.cs src/Rask.Cli/Commands/DbCommand.Backup.cs tests/Rask.Cli.Tests/DeployCommandTests.cs
        tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs
        src/Rask.Templates/wasm/Dockerfile
@@ -281,7 +281,7 @@ check "a registry that does not answer says so: 75, not nothing moved" 75 "$(exi
 check "...and moves nothing"                           "" "$(unchanged "$snapshot")"
 check "...while --check has nothing to compare, and passes" 0 "$(exited plurals --check)"
 check "...for the date-time joins too"                 75 "$(exited run cldr.py)"
-check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
+check "...which stay as they were"                     "" "$(unchanged src/Rask.Old/UiDatetimePickerJoins.g.cs src/Rask.Old/Resources/cldr.LICENSE.txt)"
 check "...for the currencies and countries too"        75 "$(exited run cldr-money.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/Values/Culture.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props)"
 

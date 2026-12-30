@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Holds the whole of Rask.Ui to Flux UI's live documentation: every page's look on a desktop and on a phone, and
+# Holds the whole of Rask.Old to Flux UI's live documentation: every page's look on a desktop and on a phone, and
 # every walk the behaviour checks take (open, keys, pointer). `flux sync` locks Flux's LOOK on one platform to see
 # Flux move; this compares the two side by side on the same machine, so it needs no lock and runs anywhere — and,
 # with main matching Flux, a red line here is Flux having moved (or Rask having drifted) since.
@@ -28,14 +28,14 @@ dotnet build scripts/flux/Flux -c Release -m:2 -nodeReuse:false > "$out/flux-bui
 export FLUX="$PWD/scripts/flux/Flux/bin/Release/net11.0/flux.dll"
 dotnet "$FLUX" parity-chart --measure > "$out/chart-measure.log" 2>&1
 [ -s "$pinned" ] || { echo "parity-all: could not pin the chart's load"; tail -20 "$out/chart-measure.log"; exit 1; }
-dotnet test tests/Rask.Ui.Tests -m:2 -nodeReuse:false -p:RaskMdnRefresh=false --filter FluxParityPages > "$out/pages.log" 2>&1 \
+dotnet test tests/Rask.Old.Tests -m:2 -nodeReuse:false -p:RaskMdnRefresh=false --filter FluxParityPages > "$out/pages.log" 2>&1 \
   || { echo "parity-all: could not write the Rask pages"; tail -20 "$out/pages.log"; exit 1; }
 
 checks() {
   # Every docs page, desktop and phone (layouts are measured at both widths by `parity` itself).
   python3 -c '
 import json
-for p in json.load(open("tests/Rask.Ui.Tests/Flux/flux.snapshot.json"))["pages"]:
+for p in json.load(open("tests/Rask.Old.Tests/Flux/flux.snapshot.json"))["pages"]:
     page = "layouts/" + p["slug"] if p["kind"] == "layouts" else p["slug"]
     if page == "chart":
         continue

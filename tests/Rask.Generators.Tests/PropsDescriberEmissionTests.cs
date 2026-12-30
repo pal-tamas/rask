@@ -5,7 +5,7 @@ namespace Rask.Generators.Tests;
 // No reflection, so a trimmed app describes as much as a JIT one — and nothing to strip in Release, because
 // the emission is gated on the RaskDevTools build property and a build that never asks gets no override at all.
 //
-// Two behaviours cannot be demonstrated by the kit, which is what these pin: the gate (Rask.Ui builds with the
+// Two behaviours cannot be demonstrated by the kit, which is what these pin: the gate (Rask.Old builds with the
 // property ON, so its overrides only ever prove the ON half), and redaction (no component in the kit has a
 // password-ish property, so nothing there would ever take the redacting branch).
 public class PropsDescriberEmissionTests

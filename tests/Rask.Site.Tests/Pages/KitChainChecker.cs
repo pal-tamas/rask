@@ -11,7 +11,7 @@ namespace Rask.Site.Tests.Pages;
 /// enum that step takes.
 /// </summary>
 /// <remarks>
-/// Reflection over <c>Rask.Ui</c>, not a compile. The receiver of a chain is the component from the first
+/// Reflection over <c>Rask.Old</c>, not a compile. The receiver of a chain is the component from the first
 /// step to the last, so a step can be checked against one type without binding anything else in the snippet —
 /// which is what lets it run over prose that mentions types it never defines.
 /// </remarks>

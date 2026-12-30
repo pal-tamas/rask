@@ -78,7 +78,7 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         RegisterAppServices(context);
     }
 
-    // Components in REFERENCED assemblies (Rask.Ui's Ui*, any third-party component library)
+    // Components in REFERENCED assemblies (Rask.Old's Ui*, any third-party component library)
     // are in neither of the two paths above: they are not Rask.Core's, so they cannot ride on
     // Component, and they are not in this compilation's syntax, so they are not consumer candidates.
     // Each assembly publishes its own entries as a public `RaskEntries{Assembly}` class, which is what

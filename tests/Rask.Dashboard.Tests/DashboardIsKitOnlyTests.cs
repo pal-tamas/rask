@@ -10,7 +10,7 @@ namespace Rask.Dashboard.Tests;
 using static Rask.Markup;
 
 /// <summary>
-///     The console is drawn with Flux UI's pieces from <c>Rask.Ui</c>, and with nothing else of the kit's.
+///     The console is drawn with Flux UI's pieces from <c>Rask.Old</c>, and with nothing else of the kit's.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -129,5 +129,5 @@ public sealed partial class DashboardIsKitOnlyTests : ComponentTest
 
     // Flux's catalogue as the kit's conformance gate reads it (declared in the csproj's RaskTestReads).
     private static string SnapshotPath([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "Rask.Ui.Tests", "Flux", "flux.snapshot.json"));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "Rask.Old.Tests", "Flux", "flux.snapshot.json"));
 }

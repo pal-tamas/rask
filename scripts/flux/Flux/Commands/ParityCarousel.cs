@@ -17,7 +17,7 @@ namespace Rask.Flux.Commands;
 ///         the exception — a clock is what it is — and is held to the half second.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages   # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages   # writes the Rask page
 ///     flux parity-carousel
 ///     flux parity-carousel --live http://localhost:5000/ui/carousel/
 ///     flux parity-carousel --record                                # Flux alone, every line printed
@@ -105,7 +105,7 @@ public sealed class ParityCarousel : IFluxCommand
             direction => $"[data-direction=\"{direction}\"]", "[data-rask-carousel-indicators]", "[data-ui-carousel-controls]", live is null);
         if (!record && live is null && !File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux carousel: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux carousel: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

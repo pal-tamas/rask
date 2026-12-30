@@ -13,7 +13,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What the accordion renders — no handler on an item nobody listens to, <c>aria-disabled</c> on a disabled heading —
-///     is <c>Rask.Ui.Tests</c>' <c>UiAccordionTests</c>.
+///     is <c>Rask.Old.Tests</c>' <c>UiAccordionTests</c>.
 /// </remarks>
 public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

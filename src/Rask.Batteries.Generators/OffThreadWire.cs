@@ -77,7 +77,7 @@ internal static class OffThreadWire
         var assembly = type.ContainingAssembly?.Name;
         var pageOnly = ns is "Microsoft.JSInterop"
                        || (named?.OriginalDefinition.Name is "ElementRef" && ns is "Rask.Core" or "Rask")
-                       || assembly is "Rask.Ui";
+                       || assembly is "Rask.Old";
         return pageOnly ? type.ToDisplayString() : null;
     }
 

@@ -50,12 +50,12 @@ figure() { python3 -I -c "import json,sys; p=json.load(open(sys.argv[1]))['packa
 
 echo "==> coverage: a shard folds its test projects, the merge unions the shards"
 cobertura "$work/r1/Rask.Core.Tests/g1/coverage.cobertura.xml" "1 1 0 0" "1/2"
-cobertura "$work/r2/Rask.Ui.Tests/g2/coverage.cobertura.xml" "0 0 1 0" "2/2"
+cobertura "$work/r2/Rask.Old.Tests/g2/coverage.cobertura.xml" "0 0 1 0" "2/2"
 python3 -I "$cov" shard "$work/r1" "$work/shards/unit-1.json" --part unit-1 >/dev/null
 python3 -I "$cov" shard "$work/r2" "$work/shards/unit-2.json" --part unit-2 >/dev/null
 python3 -I "$cov" merge "$work/shards" "$work/merged.json" --baseline "$work/none.json" >/dev/null
 same "a line is covered when any test project hit it; branches are the best one project's" \
-  "$(figure "$work/merged.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Ui.Tests"
+  "$(figure "$work/merged.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Old.Tests"
 same "an assembly not built from src/ is no package" "$(figure "$work/merged.json" Lib.Elsewhere)" "absent"
 
 echo "==> coverage: the halves of a split suite union their branches exactly"
@@ -103,14 +103,14 @@ rooted() {
 XML
 }
 rooted "$work/r5/Rask.Core.Tests/g/coverage.cobertura.xml" "$work/repo/src/Rask.Core/" "B.cs" 1
-rooted "$work/r5/Rask.Ui.Tests/g/coverage.cobertura.xml" "$work/repo/" "src/Rask.Core/B.cs" 0
+rooted "$work/r5/Rask.Old.Tests/g/coverage.cobertura.xml" "$work/repo/" "src/Rask.Core/B.cs" 0
 python3 -I "$cov" shard "$work/r5" "$work/roots/unit-1.json" >/dev/null
 python3 -I "$cov" merge "$work/roots" "$work/roots.json" --baseline "$work/none.json" >/dev/null
 same "the two reports fold into one file's two lines" "$(figure "$work/roots.json" Rask.Core | cut -d' ' -f1)" "50.0"
 
 echo "==> coverage: raise only ever raises"
 python3 -I "$cov" raise "$work/merged.json" --baseline "$work/base.json" >/dev/null
-same "the first raise records the figure and the tests behind it" "$(figure "$work/base.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Ui.Tests"
+same "the first raise records the figure and the tests behind it" "$(figure "$work/base.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Old.Tests"
 cobertura "$work/r3/Rask.Core.Tests/g3/coverage.cobertura.xml" "1 0 0 0" "1/2"
 python3 -I "$cov" shard "$work/r3" "$work/low/unit-1.json" >/dev/null
 python3 -I "$cov" merge "$work/low" "$work/low.json" --baseline "$work/none.json" >/dev/null
@@ -123,18 +123,18 @@ python3 -I "$cov" raise "$work/merged.json" --baseline "$work/base.json" >/dev/n
 echo "==> coverage: the ratchet"
 python3 -I "$cov" merge "$work/shards" "$work/m.json" --baseline "$work/base.json" --check >/dev/null
 same "the same figure holds" "$?" "0"
-cobertura "$work/r4/Rask.Ui.Tests/g4/coverage.cobertura.xml" "0 0 0 0" "0/2"
+cobertura "$work/r4/Rask.Old.Tests/g4/coverage.cobertura.xml" "0 0 0 0" "0/2"
 mkdir -p "$work/drop"; cp "$work/shards/unit-1.json" "$work/drop/"
 python3 -I "$cov" shard "$work/r4" "$work/drop/unit-2.json" >/dev/null
 python3 -I "$cov" merge "$work/drop" "$work/m.json" --baseline "$work/base.json" --check >/dev/null 2>&1
 same "a drop with every test project behind the floor run fails" "$?" "1"
 python3 -I "$cov" merge "$work/low" "$work/m.json" --baseline "$work/base.json" --check >/dev/null 2>&1
 same "a scoped run that ran only some of them is not checked" "$?" "0"
-# The floor names Rask.Core.Tests alone, but Rask.Ui.Tests measures too and references Rask.Core (the real graph):
+# The floor names Rask.Core.Tests alone, but Rask.Old.Tests measures too and references Rask.Core (the real graph):
 # the list is short (code only it covers came after the last raise), and a run without it measured less.
 cat >"$work/short.json" <<'JSON'
 {"packages": {"Rask.Core": {"line": 75.0, "branch": 100.0, "tests": ["Rask.Core.Tests"]},
-              "Rask.Ui": {"line": 0.0, "branch": 0.0, "tests": ["Rask.Ui.Tests"]}}}
+              "Rask.Old": {"line": 0.0, "branch": 0.0, "tests": ["Rask.Old.Tests"]}}}
 JSON
 python3 -I "$cov" merge "$work/low" "$work/m.json" --baseline "$work/short.json" --check >/dev/null 2>&1
 same "a floor whose list misses a measuring test project that references it is not checked without it" "$?" "0"

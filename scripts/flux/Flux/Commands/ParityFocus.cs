@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Holds what FOCUS draws on Rask.Ui's controls to what it draws on Flux UI's: after a mouse press, and after the
+///     Holds what FOCUS draws on Rask.Old's controls to what it draws on Flux UI's: after a mouse press, and after the
 ///     keyboard.
 /// </summary>
 /// <remarks>
@@ -24,7 +24,7 @@ namespace Rask.Flux.Commands;
 ///         (<c>--webkit</c>), since Safari draws its own blue ring.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-focus [--webkit] [--only &lt;name&gt;] [--shots &lt;dir&gt;] [--all]
 ///     </code>
 ///     Exit code 1 on any difference. <c>--shots &lt;dir&gt;</c> writes a 1280-wide screenshot of every step on both sides.
@@ -157,7 +157,7 @@ public sealed partial class ParityFocus : IFluxCommand
 
           // The accent, resolved to the colour the browser writes: what an accent ring is drawn in (Departed.FocusAccent).
           const probe = document.body.appendChild(document.createElement('i'));
-          probe.style.color = 'var(--color-accent)';
+          probe.style.color = 'var(--color-old-accent, var(--color-accent))';
           const accent = getComputedStyle(probe).color;
           probe.remove();
           return { where, focusVisible: Boolean(active && active !== document.body && active.matches(':focus-visible')), rings, accent };
@@ -257,7 +257,7 @@ public sealed partial class ParityFocus : IFluxCommand
         var file = Repo.Parity("rask", where);
         if (side == "rask" && !File.Exists(file))
         {
-            throw new FluxExit(1, $"flux parity: {file} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            throw new FluxExit(1, $"flux parity: {file} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
         }
 
         var url = side == "flux" ? $"https://fluxui.dev/{where}" : Repo.FileUrl(file);

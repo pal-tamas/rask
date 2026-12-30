@@ -17,7 +17,7 @@
 import {announce, bind, boundOf} from "./rask-bound.js";
 import {listen, own, page, unasked} from "./rask-owned.js";
 
-/** What the engine module exports (Rask.Ui's Resources/phone/ui-phone.ts). */
+/** What the engine module exports (Rask.Old's Resources/phone/ui-phone.ts). */
 interface Engine {
     mount(root: Element, kit: Kit): void;
     current(root: Element): string | null;

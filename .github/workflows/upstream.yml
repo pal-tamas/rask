@@ -13,12 +13,12 @@ name: upstream
 #            so the lock is measured HERE, on the runner: `-f relock=true` (or a lock from another
 #            platform, or taken by measuring code that has changed since) re-measures every look and
 #            lands the lock instead of reporting them. It runs after flux-parity: when every move it sees is a look
-#            (or the release) and flux-parity found Rask.Ui matching Flux's live pages, only the lock is stale — it
+#            (or the release) and flux-parity found Rask.Old matching Flux's live pages, only the lock is stale — it
 #            lands the lock it just measured and opens no issue. An issue is for a difference a person must match.
 #   phone-oracle (weekly) Rask.Core's phone engine against libphonenumber-csharp (PhoneOracleTests with
 #            RASK_PHONE_ORACLE=1): a disagreement opens an issue, never a gate — Google's release reaches the metadata
 #            follower and the NuGet package on different days.
-#   flux-parity  (weekly) scripts/flux/parity-all.sh — does Rask.Ui still match Flux UI? Every page's look on a desktop
+#   flux-parity  (weekly) scripts/flux/parity-all.sh — does Rask.Old still match Flux UI? Every page's look on a desktop
 #            and a phone and every walk the behaviour scripts take, Rask's page beside Flux's live one on this
 #            runner: no lock, so a red check is Flux having moved since main matched it.
 #
@@ -48,7 +48,7 @@ on:
   workflow_dispatch:
     inputs:
       relock:
-        description: Rask.Ui matches Flux UI again — lock every look as the runner measures it now
+        description: Rask.Old matches Flux UI again — lock every look as the runner measures it now
         type: boolean
         default: false
       parity_only:
@@ -129,10 +129,10 @@ jobs:
       actions: write    # the ci run a push from here cannot start
       issues: write
     env:
-      LOCK: tests/Rask.Ui.Tests/Flux/flux.lock.json
+      LOCK: tests/Rask.Old.Tests/Flux/flux.lock.json
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TITLE: Flux UI moved past the Rask.Ui that matches it
+      TITLE: Flux UI moved past the Rask.Old that matches it
     steps:
       - uses: actions/checkout@v7
 
@@ -170,13 +170,13 @@ jobs:
           esac
           [ "$verdict" = 2 ] || exit 0
 
-          # Moved against the lock, yet Rask.Ui's pages match Flux's live ones (flux-parity, this run): what moved
-          # is the lock, not Flux away from Rask.Ui — a date an example shows, a pixel the runner's Chromium draws
+          # Moved against the lock, yet Rask.Old's pages match Flux's live ones (flux-parity, this run): what moved
+          # is the lock, not Flux away from Rask.Old — a date an example shows, a pixel the runner's Chromium draws
           # anew. `sync` has already written what it measured into the lock; land that, and ask nobody. A catalogue
           # move (props, parts, pages) is FluxConformanceTests' and still a person's.
           others="$(sed -n '/flux sync: Flux moved/,$p' "$RUNNER_TEMP/flux.log" | sed '1d' | grep -vE '^  (look|release): ' | grep -c . || true)"
           if [ "$PARITY_DRIFTED" = "false" ] && [ "$others" = 0 ]; then
-            echo "::notice::Flux moved against the lock only; flux-parity found Rask.Ui matching Flux, so the lock is relocked."
+            echo "::notice::Flux moved against the lock only; flux-parity found Rask.Old matching Flux, so the lock is relocked."
             echo "relocked=true" >> "$GITHUB_OUTPUT"
             echo "moved=false" >> "$GITHUB_OUTPUT"
           else
@@ -210,7 +210,7 @@ jobs:
         run: |
           set -eu
           {
-            echo "Flux UI is no longer where Rask.Ui last matched it ($RUN):"
+            echo "Flux UI is no longer where Rask.Old last matched it ($RUN):"
             echo
             echo '```'
             sed -n '/flux sync: Flux moved/,$p' "$RUNNER_TEMP/flux.log"
@@ -220,14 +220,14 @@ jobs:
             echo "props, \`dotnet run --project scripts/flux/Flux -- parity <slug>\` the pixels), then \`gh workflow run upstream.yml -f relock=true\`."
             echo "The lock is measured on the runner, so a local \`flux sync\` measures but does not compare."
             echo
-            echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when Flux and Rask.Ui match again.</sub>"
+            echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when Flux and Rask.Old match again.</sub>"
           } > "$RUNNER_TEMP/body.md"
           scripts/upstream/issue.sh "$TITLE" "$RUNNER_TEMP/body.md"
 
       - name: Flux UI matches
         if: steps.sync.outputs.moved == 'false' && github.ref == 'refs/heads/main'
         run: |
-          scripts/upstream/issue.sh --close "$TITLE" "Rask.Ui matches Flux UI again: $RUN"
+          scripts/upstream/issue.sh --close "$TITLE" "Rask.Old matches Flux UI again: $RUN"
 
       - name: Flux UI could not be measured
         if: failure() && github.ref == 'refs/heads/main'
@@ -293,8 +293,8 @@ jobs:
         run: |
           scripts/upstream/issue.sh --close "$TITLE" "Rask's phone engine agrees with libphonenumber again: $RUN"
 
-  # Rask.Ui beside Flux UI's live docs, every page and every walk, on a desktop and a phone. The `flux` job above
-  # sees Flux move against a lock taken on this platform; this one sees Rask.Ui stop matching, which is the
+  # Rask.Old beside Flux UI's live docs, every page and every walk, on a desktop and a phone. The `flux` job above
+  # sees Flux move against a lock taken on this platform; this one sees Rask.Old stop matching, which is the
   # question a person acts on — and it needs no lock, because both pages are measured here, now.
   flux-parity:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1'
@@ -308,7 +308,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TITLE: Rask.Ui no longer matches Flux UI
+      TITLE: Rask.Old no longer matches Flux UI
     steps:
       - uses: actions/checkout@v7
 
@@ -320,7 +320,7 @@ jobs:
         run: dotnet run --project scripts/flux/Flux -c Release -- install --with-deps chromium
 
       # 0 matches, 2 differs (a person is needed), 1 could not tell — fluxui.dev down, a crash: no news about Flux.
-      - name: Does Rask.Ui still match Flux UI?
+      - name: Does Rask.Old still match Flux UI?
         id: parity
         run: |
           set -u
@@ -341,12 +341,12 @@ jobs:
             artifacts/flux-parity
           retention-days: 7   # read the week it drifted, by whoever fixes it
 
-      - name: Rask.Ui no longer matches Flux UI
+      - name: Rask.Old no longer matches Flux UI
         if: steps.parity.outputs.drifted == 'true' && github.ref == 'refs/heads/main'
         run: |
           set -eu
           {
-            echo "Rask.Ui and Flux UI's live docs, measured side by side on the runner, now differ ($RUN):"
+            echo "Rask.Old and Flux UI's live docs, measured side by side on the runner, now differ ($RUN):"
             echo
             echo '```'
             sed -n '/parity-all: /,$p' "$RUNNER_TEMP/parity.log" | head -200
@@ -356,23 +356,23 @@ jobs:
             echo "each difference, and match the component the Flux way (\`flux-component\` skill). The measurements of both"
             echo "pages are in the run's \`flux-parity\` artifact."
             echo
-            echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when Rask.Ui matches Flux UI again.</sub>"
+            echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when Rask.Old matches Flux UI again.</sub>"
           } > "$RUNNER_TEMP/body.md"
           scripts/upstream/issue.sh "$TITLE" "$RUNNER_TEMP/body.md"
 
-      - name: Rask.Ui matches Flux UI
+      - name: Rask.Old matches Flux UI
         if: steps.parity.outputs.drifted == 'false' && github.ref == 'refs/heads/main'
         run: |
-          scripts/upstream/issue.sh --close "$TITLE" "Rask.Ui matches Flux UI again: $RUN"
+          scripts/upstream/issue.sh --close "$TITLE" "Rask.Old matches Flux UI again: $RUN"
 
-      - name: Rask.Ui could not be held to Flux UI
+      - name: Rask.Old could not be held to Flux UI
         if: failure() && github.ref == 'refs/heads/main'
         run: |
-          printf '%s\n\n%s\n' "The flux-parity job could not tell whether Rask.Ui still matches Flux UI: $RUN" \
+          printf '%s\n\n%s\n' "The flux-parity job could not tell whether Rask.Old still matches Flux UI: $RUN" \
             "<sub>Opened by \`.github/workflows/upstream.yml\`, and closed by its next run that can tell.</sub>" > "$RUNNER_TEMP/body.md"
           scripts/upstream/issue.sh "Upstream: flux-parity could not be followed" "$RUNNER_TEMP/body.md"
 
-      - name: Rask.Ui held to Flux UI
+      - name: Rask.Old held to Flux UI
         if: success() && github.ref == 'refs/heads/main'
         run: |
           scripts/upstream/issue.sh --close "Upstream: flux-parity could not be followed" "Measured again: $RUN"

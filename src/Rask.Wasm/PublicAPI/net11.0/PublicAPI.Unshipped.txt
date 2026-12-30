@@ -29,7 +29,7 @@ Rask.RaskWasmOptions.RaskWasmOptions() -> void
 Rask.WasmHostBuilderExtensions
 static Rask.WasmHostBuilderExtensions.Configure(this Rask.Wasm.WasmHostBuilder! host, System.Action<Rask.RaskWasmOptions!>! configure) -> Rask.Wasm.WasmHostBuilder!
 Rask.RaskWasmOptions.Ui.get -> Rask.Battery!
-Rask.RaskWasmOptions.Toasts.get -> Rask.ToastOptions!
+Rask.RaskWasmOptions.Toasts.get -> Rask.Old.ToastOptions!
 Rask.Core.WasmElementRefMembers
 Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!)
 Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).RequestFullscreen() -> System.Threading.Tasks.ValueTask

@@ -3,7 +3,7 @@ using Rask.Core.Globalization;
 namespace Rask.Core.Tests.Globalization;
 
 /// <summary>
-///     Core says a refusal's and a field rule's sentences in Hungarian itself — an app with no Rask.Ui control (an API,
+///     Core says a refusal's and a field rule's sentences in Hungarian itself — an app with no Rask.Old control (an API,
 ///     a job host) refuses in Hungarian too.
 /// </summary>
 public sealed class CoreHungarianTests

@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// <remarks>
 ///     What the controls render — the attributes a field takes from its member or its value object, a field's
 ///     invalid marks and the message describing its control, the switch's role, the one-time code's cells, names, tab
-///     stop, label and groups — is <c>Rask.Ui.Tests</c>' (<c>UiFieldTests</c>, <c>UiFieldBindTests</c>,
+///     stop, label and groups — is <c>Rask.Old.Tests</c>' (<c>UiFieldTests</c>, <c>UiFieldBindTests</c>,
 ///     <c>UiFieldTextKindTests</c>, <c>UiFieldLengthTests</c>, <c>UiFieldNamesItsControlTests</c>, <c>UiInputTests</c>,
 ///     <c>UiSwitchTests</c>, <c>UiOtpTests</c>).
 /// </remarks>

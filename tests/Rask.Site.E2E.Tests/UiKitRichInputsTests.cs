@@ -10,7 +10,7 @@ namespace Rask.Site.E2E.Tests;
 ///     one load of it.
 /// </summary>
 /// <remarks>
-///     What an upload renders — a disabled one's disabled input among it — is <c>Rask.Ui.Tests</c>'
+///     What an upload renders — a disabled one's disabled input among it — is <c>Rask.Old.Tests</c>'
 ///     <c>UiFileUploadTests</c>.
 /// </remarks>
 public sealed class UiKitRichInputsTests(WasmExampleAppFixture app, PlaywrightFixture pw)
@@ -356,7 +356,7 @@ public sealed class UiKitRichInputsTests(WasmExampleAppFixture app, PlaywrightFi
                   await Promise.all(z.getAnimations().map(a => a.finished.catch(() => null)));
                   const s = getComputedStyle(z);
                   const probe = document.body.appendChild(document.createElement('i'));
-                  probe.style.color = s.getPropertyValue('--color-accent').trim();
+                  probe.style.color = s.getPropertyValue('--color-old-accent').trim();
                   const accent = getComputedStyle(probe).color;
                   probe.remove();
                   return [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.outlineColor === accent ? 'accent' : s.outlineColor];

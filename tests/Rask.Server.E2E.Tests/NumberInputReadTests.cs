@@ -19,7 +19,7 @@ namespace Rask.Server.E2E.Tests;
 ///     field holding a lone minus as empty. Two journeys: a Hungarian reader's fraction and its correction; and,
 ///     in English, text each kind of input holds back from the page, Enter, a live and a blur-bound field, and a
 ///     required field beside one. Which sentence the server says for which text, and that the field is marked
-///     invalid, is <c>UnreadValueTests</c>' (Rask.Core.Tests) and <c>UiUnreadValueTests</c>' (Rask.Ui.Tests).
+///     invalid, is <c>UnreadValueTests</c>' (Rask.Core.Tests) and <c>UiUnreadValueTests</c>' (Rask.Old.Tests).
 ///     The session fails any journey whose page raised an error nothing caught.
 /// </remarks>
 public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>

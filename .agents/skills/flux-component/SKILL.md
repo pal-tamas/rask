@@ -1,11 +1,11 @@
 ---
 name: flux-component
-description: Build or change a Rask.Ui component so it looks and behaves EXACTLY like its Flux UI (fluxui.dev) counterpart. Use for every component of the Flux rebuild — a new `Ui.*` component, replacing a kit component that is not Flux's, or fixing a parity difference. Measures Flux's live docs, writes the C# component from the measurements, proves parity with the `flux parity` command (scripts/flux/Flux, C# on Microsoft.Playwright — no Node), converts call sites, and deletes the component it replaces.
+description: Build or change a Rask.Old component so it looks and behaves EXACTLY like its Flux UI (fluxui.dev) counterpart. Use for every component of the Flux rebuild — a new `Ui.*` component, replacing a kit component that is not Flux's, or fixing a parity difference. Measures Flux's live docs, writes the C# component from the measurements, proves parity with the `flux parity` command (scripts/flux/Flux, C# on Microsoft.Playwright — no Node), converts call sites, and deletes the component it replaces.
 ---
 
 # flux-component — one Flux UI component, exactly
 
-Rask.Ui mirrors Flux UI: Flux's catalogue (51 components, 199 parts), Flux's names, Flux's look and
+Rask.Old mirrors Flux UI: Flux's catalogue (51 components, 199 parts), Flux's names, Flux's look and
 behaviour **to the pixel and to the keypress**. Its theme is Flux's alone: the zinc scale, the accent and a
 `dark` class (the component library the kit started on was removed 2026-10-22).
 
@@ -41,7 +41,7 @@ darker, an inset highlight, 12px on the icon side and 16px on the other.
 **A layout page** (`layouts/header`, `layouts/sidebar`) has no examples: it links to full-document demos
 (`fluxui.dev/demo/<name>`). `flux parity layouts/<slug>` measures each demo whole — 1280 and 390 wide, light
 and dark, as loaded, narrowed to its rail and slid over the page — against one document per demo, written
-from a `FluxLayoutParity` (`tests/Rask.Ui.Tests/Flux/Parity/SidebarLayoutParity.cs`). What is not rendered
+from a `FluxLayoutParity` (`tests/Rask.Old.Tests/Flux/Parity/SidebarLayoutParity.cs`). What is not rendered
 is not compared, and another component placed in the layout is compared as a box.
 
 Behaviour is measured too: open the page, use the component with keyboard and pointer (Playwright via
@@ -60,13 +60,13 @@ decided on the server and cannot be measured — say so in the component, never 
   XML-doc every public member in a line or two.
 
 ## 3. Prove it (detail: `reference.md` §3 and *The harness, as it is*)
-1. `tests/Rask.Ui.Tests/Flux/Parity/<Name>Parity.cs` derives from `FluxParity` and translates EVERY example
+1. `tests/Rask.Old.Tests/Flux/Parity/<Name>Parity.cs` derives from `FluxParity` and translates EVERY example
    on Flux's page, in order.
 2. Add the part to `Built` in `FluxConformanceTests` (what does not translate goes in `NotTranslated`, with its reason).
 3. `flux parity <slug>` until it prints "matches Flux", on both widths (`--view 390x844`); the open-state
    scripts (`flux parity-menu`, `parity-modal`, `parity-select`, …) for whatever opens. Before landing,
    `scripts/flux/parity-all.sh`. Fix the COMPONENT, never the harness, to pass a page.
-4. Unit tests in `tests/Rask.Ui.Tests/Components/Ui<Name>Tests.cs` — names are sentences, three blocks.
+4. Unit tests in `tests/Rask.Old.Tests/Components/Ui<Name>Tests.cs` — names are sentences, three blocks.
 
 ## 4. Replace what it supersedes (detail: `reference.md` §4)
 One commit per component: delete what it replaces and its tests, convert every call site (`src/`,

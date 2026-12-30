@@ -11,7 +11,7 @@ namespace Rask.Site.E2E.Tests;
 ///     What only a browser shows: that a press, Space and Enter turn it, that the stylesheet swaps the drawing on
 ///     <c>data-checked</c>, that its tooltip shows under the pointer, that a bound toggle that saves waits visibly, and
 ///     that a disabled one takes no press. What it renders — its role, its starting state, no handler when nobody
-///     listens, the tooltip naming it, the disabled attribute — is <c>Rask.Ui.Tests</c>' <c>UiToggleTests</c>.
+///     listens, the tooltip naming it, the disabled attribute — is <c>Rask.Old.Tests</c>' <c>UiToggleTests</c>.
 /// </remarks>
 public sealed class UiKitToggleTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

@@ -37,7 +37,7 @@ internal static class QueryCalls
     ///     registration is about them.
     /// </summary>
     internal static bool IsFramework(Compilation compilation) =>
-        compilation.AssemblyName is "Rask.Core" or "Rask.Ui";
+        compilation.AssemblyName is "Rask.Core" or "Rask.Old";
 
     /// <summary><c>Command(…)</c>, declared on <c>Rask.Core.Component</c>.</summary>
     internal static bool IsCommand(IMethodSymbol method) => IsComponentMember(method, "Command");

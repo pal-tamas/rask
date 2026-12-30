@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What they render — the clear button's place in the Tab order, a picker with no type drawing typed fields, a
-///     datetime picker's Select waiting disabled — is <c>Rask.Ui.Tests</c>' <c>UiDatePickerTests</c>,
+///     datetime picker's Select waiting disabled — is <c>Rask.Old.Tests</c>' <c>UiDatePickerTests</c>,
 ///     <c>UiTimePickerTests</c>, <c>UiDatePickerBindTests</c> and <c>UiDatetimePickerTests</c>.
 /// </remarks>
 public sealed class UiKitPickersTests(WasmExampleAppFixture app, PlaywrightFixture pw)
