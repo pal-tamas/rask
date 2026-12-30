@@ -106,9 +106,9 @@ async Task Journey(IPage page)
     await day.ClickAsync();
     await page.GetByRole(AriaRole.Grid).First.WaitForAsync();
     await Shot(page, look + "-calendar");
-    var caption = page.Locator("[data-slot=calendar] [role=status]");
+    var caption = page.Locator("[data-slot=popover-content]:popover-open [role=status]");
     var month = await caption.InnerTextAsync();
-    await page.Locator("[data-slot=calendar] button[tabindex='0']").FocusAsync();
+    await page.Locator("[data-slot=popover-content]:popover-open button[tabindex='0']").FocusAsync();
     var on = await page.EvaluateAsync<string>("document.activeElement.dataset.day");
     await page.Keyboard.PressAsync("ArrowRight");
     await Said("the arrow goes to the next day", await page.EvaluateAsync<string>("document.activeElement.dataset.day") != on);
@@ -148,6 +148,11 @@ async Task Lists(IPage page)
     await page.GotoAsync(url + "/docs/select");
     var select = Example(page, "select-demo").GetByRole(AriaRole.Combobox);
     var words = select.Locator("[data-slot=select-value]");
+    Console.WriteLine("RESULT select width: " + await select.EvaluateAsync<string>("""
+        e => { const out = [getComputedStyle(e).width + " in " + getComputedStyle(e.parentElement.parentElement).width];
+          const walk = (rules, at) => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules, at + "/" + (r.name || r.conditionText || "")); else if (r.selectorText && r.style.width) { try { if (e.matches(r.selectorText)) out.push(at + " " + r.selectorText + " " + r.style.width); } catch {} } } };
+          for (const s of document.styleSheets) walk(s.cssRules, ""); return out.join(" | "); }
+        """));
     await select.FocusAsync();
     await page.Keyboard.PressAsync("ArrowDown");
     await Assert("the arrow opens the select", () => select.GetAttributeAsync("aria-expanded"), "true");

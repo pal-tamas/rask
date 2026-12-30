@@ -89,6 +89,7 @@ internal sealed partial class Picker : Component
         if (IsTyped && !HasButton)
         {
             words.Add(Ask.Many ? "clears" : "strict");
+            words.Add("keeps");
         }
 
         return string.Join(' ', words);

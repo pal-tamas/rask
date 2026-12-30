@@ -250,7 +250,7 @@ public sealed partial class ComboboxTests : ComponentTest
     {
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Framework).Items(Frameworks));
 
-        Assert.Equal("filter strict", page.Find("[data-rask-list]").Attribute("data-rask-list"));
+        Assert.Equal("filter strict keeps", page.Find("[data-rask-list]").Attribute("data-rask-list"));
         Assert.Equal(Frameworks, Rows(page));
         Assert.DoesNotContain("data-rask-on-pause", page.Html, StringComparison.Ordinal);
     }

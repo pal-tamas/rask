@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- Hungarian names, amounts and words are tested. -->
+    <RaskCldrLanguages>en;hu</RaskCldrLanguages>
     <NoWarn>$(NoWarn);RASK014</NoWarn>
     <!-- Outside Rask, as an app is. -->
     <RootNamespace>UiTests</RootNamespace>

@@ -102,6 +102,10 @@
     [data-slot="combobox-list"]:not(:has([role="option"]:not([data-hidden]))) {
       padding: 0;
     }
+    /* The cross takes the place of the arrow: shadcn hides the arrow's button beside it, and both are an input group's button. */
+    .ui-input-group-button[data-slot="combobox-clear"] {
+      display: flex;
+    }
     .ui-row {
       min-width: 0;
       overflow: hidden;

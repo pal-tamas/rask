@@ -20,6 +20,7 @@
 //   clears    a closed text input is emptied;
 //   text      the answer IS the input's text: a pick writes the row's words into it and announces them;
 //   top       after a pick emptied the search the cursor goes back to the first row;
+//   keeps     a press in the list leaves the focus in the input, which goes on being typed into;
 //   ends      Home and End light the first and the last row (a windowed list's always do);
 //   held      a pick, a pill taken off, the clear button wait for the next action: the browser draws them and
 //             holds the answers (rask-list-held.ts).
@@ -1027,7 +1028,7 @@ if (page) {
     listen("mousedown", function (e) {
         const root = near(e.target, ROOT);
         const popup = root ? popupOf(root) : null;
-        if (root && popup && has(root, "text") && e.target instanceof Node && popup.contains(e.target)) {
+        if (root && popup && (has(root, "text") || has(root, "keeps")) && e.target instanceof Node && popup.contains(e.target)) {
             e.preventDefault();
         }
     }, true);

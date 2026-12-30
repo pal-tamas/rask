@@ -38,7 +38,7 @@ public sealed partial class AmountTests : ComponentTest
     public Task A_decimal_is_shown_and_read_in_Hungarian_marks() => In("hu-HU", async () =>
     {
         _bill.Rate = 1234.5m;
-        var page = Render(() => Ui.Input.Bind(() => _bill.Rate).Live());
+        var page = Render(() => Ui.Input.Bind(() => _bill.Rate));
         var shown = page.Find("input").Attribute("value");
 
         await Type(page, "input", "9 876,25");
