@@ -1,8 +1,8 @@
 # The documentation is written in the code
 
 A guide on rask.sh is the `///` comment of the type it is about. `scripts/docs/pages.cs` makes the pages from it; the site's
-build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin and `llms-full.txt`. What is still
-in `docs/` moves type by type: until a subject is done, the rest of `docs/{address}.md` follows the type's own text on one page.
+build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin, `llms.txt` and `llms-full.txt`. Two
+guides are still files, `docs/query.md` and `docs/ui-kit.md`.
 
 ## A page
 
@@ -33,7 +33,7 @@ The comment of the type a reader starts from, or of a method that is a subject o
 | `<see href="https://rask.sh/docs/guides/forms/">` | a link to a page of another package: the whole address, which an IDE opens |
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
-| `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries. A rule about one member stands there, not in the prose |
+| `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries, or the names of an enum. A rule about one member stands there, not in the prose |
 | `<settings section="Rask:Cache" page="cache" />` on an options class | the page's table of settings: name, default, summary. The build asks for it on every section Rask reads. `file=".rask/deploy.json"` names another file than `appsettings.json` |
 | `<commands />` | the table of the `rask` tool's commands |
 | `<diagnostics />` | every descriptor with its two examples (skill `add-diagnostic`) |
@@ -66,4 +66,8 @@ You build a products catalog …
 namespace Shop.Features.Products;
 ```
 
-`files` names the folder's files in the order they are read. Break a file with text only between its types.
+`files` names the folder's files in the order they are read. Break a file with text only between its types. A lesson with nothing to
+type is one file that holds only text. `description` is as on a type's page. A code fence inside the text is shown, not compiled.
+
+A chapter adds files and never changes one of an earlier chapter: a class it adds to is `partial`, and gets a file of its own. The
+chapters are also typed into a new app, one after another (`TutorialChapterBuildE2ETests`).

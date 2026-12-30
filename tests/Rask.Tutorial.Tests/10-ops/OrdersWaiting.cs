@@ -29,7 +29,7 @@ public sealed class OrdersWaiting : IHealthCheck
         var yesterday = Moment.At(Clock.Now - 24.Hours);
         var waiting = await Order
             .Where(o => o.Status == OrderStatus.Placed && o.CancelledAt == null && o.CreatedAt < yesterday)
-            .Count();
+            .Count(cancellationToken);
 
         return waiting == 0
             ? HealthCheckResult.Healthy()
