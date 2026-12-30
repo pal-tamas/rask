@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Components;
 
 namespace Rask.Site.Kit;
@@ -85,7 +86,7 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
                         null => Enumerable.Range(0, Math.Min(PageSize, 10)).Select(i => Ui.TableRow.Key("wait-" + i)[
                             columns.Select(c => Ui.TableCell.Key(c.Key).Class(c.Classes)[Ui.Skeleton.Class("h-4 w-full")])]),
                         [] => [Ui.TableRow.Key("empty")[Ui.TableCell.ColSpan(columns.Length).Class("h-24 text-center")[NoRow]]],
-                        _ => rows.SelectMany((row, i) => Drawn(row, KeyOf(row, i), columns)),
+                        _ => rows.SelectMany((row, i) => Drawn(row, IdOf(row) ?? i, columns)),
                     }]
                 ]
             ],
@@ -93,7 +94,9 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
         ];
     }
 
-    private static object KeyOf(TRow row, int at) => typeof(TRow).GetProperty("Id")?.GetValue(row) ?? at;
+    // What tells a row apart from the others, on this page and the next.
+    [UnconditionalSuppressMessage("Trimming", "IL2090", Justification = "A row whose Id nothing reads is told apart by itself.")]
+    private static object? IdOf(TRow row) => typeof(TRow).GetProperty("Id")?.GetValue(row);
 
     private Component Heading(DataTableColumn<TRow> column, IReadOnlyList<TRow> rows)
     {
@@ -110,19 +113,19 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
     {
         yield return Ui.TableRow.Key(key).Data("state", _all.Any(c => c.IsChosen?.Invoke(row) == true) ? "selected" : null)[
             columns.Select(c => Ui.TableCell.Key(c.Key).Class(c.Classes)[c.Cells(row)])];
-        if (Under is not null && _unfolded.Contains(key))
+        if (Under is not null && _unfolded.Contains(IdOf(row) ?? row!))
         {
-            yield return Ui.TableRow.Key("under-" + key).Id(UnderId(key))[Ui.TableCell.ColSpan(columns.Length).Class("whitespace-normal")[Under(row)]];
+            yield return Ui.TableRow.Key("under-" + key).Id(UnderId(row))[Ui.TableCell.ColSpan(columns.Length).Class("whitespace-normal")[Under(row)]];
         }
     }
 
     private DataTableColumn<TRow> Unfolding() => new("#unfold", null, row =>
     {
-        var key = KeyOf(row, 0);
+        var key = IdOf(row) ?? row!;
         var isOpen = _unfolded.Contains(key);
-        return Ui.Button.Ghost.IconXs.Aria(("label", DataTableWords.Unfold), ("expanded", isOpen ? "true" : "false"), ("controls", isOpen ? UnderId(key) : null))
+        return Ui.Button.Ghost.IconXs.Aria(("label", DataTableWords.Unfold), ("expanded", isOpen ? "true" : "false"), ("controls", isOpen ? UnderId(row) : null))
             .OnClick(() => _ = isOpen ? _unfolded.Remove(key) : _unfolded.Add(key))[isOpen ? Lucide.ChevronDown : Lucide.ChevronRight];
     }) { Classes = "w-0" };
 
-    private static string UnderId(object key) => "under-" + key;
+    private static string UnderId(TRow row) => "under-" + (IdOf(row) ?? row!.GetHashCode());
 }

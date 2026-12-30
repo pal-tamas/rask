@@ -193,9 +193,19 @@ async Task<IPage> Open(string html, string css, string mode)
 }
 
 // Every element's every property, custom ones left out: Tailwind's own variables differ where the look does not.
-static async Task<string[]> Styles(IPage opened) => await opened.EvaluateAsync<string[]>("""
-    () => [...document.body.querySelectorAll('*')].flatMap(el => ['', '::before', '::after', '::placeholder', '::file-selector-button'].map(p => { const s = getComputedStyle(el, p || null); return [...s].filter(n => !n.startsWith('--') && !n.startsWith('transition') && !n.startsWith('animation') && n !== 'will-change').map(n => n + ':' + s.getPropertyValue(n)).join('\n'); }))
-    """);
+// Some elements at a time: all of the examples' at once is more than the browser can hand over.
+static async Task<string[]> Styles(IPage opened)
+{
+    var all = new List<string>();
+    for (int count = await opened.EvaluateAsync<int>("() => document.body.querySelectorAll('*').length"), at = 0; at < count; at += 400)
+    {
+        all.AddRange(await opened.EvaluateAsync<string[]>("""
+            at => [...document.body.querySelectorAll('*')].slice(at, at + 400).flatMap(el => ['', '::before', '::after', '::placeholder', '::file-selector-button'].map(p => { const s = getComputedStyle(el, p || null); return [...s].filter(n => !n.startsWith('--') && !n.startsWith('transition') && !n.startsWith('animation') && n !== 'will-change').map(n => n + ':' + s.getPropertyValue(n)).join('\n'); }))
+            """, at));
+    }
+
+    return [.. all];
+}
 
 static async Task Force(IPage opened, string[] states)
 {
@@ -245,6 +255,7 @@ static (Regex Of, Regex What, string Why)[] Reasons() =>
 [
     (new(" ui-menu-flyout "), new("^(width|inline-size):"), "as wide as their rows by themselves: Base UI's positioner says it for shadcn"),
     (new(" ui-radio-group-item .*::before$"), new("."), "draw their dot in the browser's own radio, where shadcn's has an element"),
+    (new("^sidebar.* (ui-tooltip-(content|point)|svg lucide lucide-chevron)"), new("."), "are a row's bubble, unseen while the words beside its icon are: shadcn's stands at the end of the page"),
     (new(" ui-select-(trigger|value)"), new("^(width|inline-size|perspective-origin|transform-origin):"), "are as wide as their field, as shadcn's: the list's own box stands between"),
     (new(" BUTTON ui-(sheet|dialog|alert-dialog)-overlay"), new("^z-index:"), "behind the window by number: it is written after it, so that the window's first field has the focus"),
 ];
@@ -266,7 +277,7 @@ static string Merge(string classes)
 
         var (state, rest) = (word[..at] + (word.EndsWith('!') ? "!" : ""), word[at..].TrimEnd('!'));
         rest = rest.StartsWith("-m", StringComparison.Ordinal) ? rest[1..] : rest;
-        var kind = rest.StartsWith("[--", StringComparison.Ordinal) ? rest[..rest.IndexOf(':', StringComparison.Ordinal)] : text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" or "hidden" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
+        var kind = rest.StartsWith("[--", StringComparison.Ordinal) ? rest[..rest.IndexOf(':', StringComparison.Ordinal)] : text.Contains(rest.Split('/')[0]) ? "text" : Regex.IsMatch(rest, "^text-(left|center|right|justify|start|end)$") ? "text-align" : rest.StartsWith("gap-x-", StringComparison.Ordinal) ? "gap-x" : rest.StartsWith("gap-y-", StringComparison.Ordinal) ? "gap-y" : rest is "flex" or "inline-flex" or "grid" or "block" or "hidden" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
             : Regex.Match(rest, "^(rounded|size|gap|whitespace|overflow-x|overflow-y|overflow|z|tracking|h|w|px|py|p|pl|pr|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
             : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" && !rest.StartsWith("bg-blend-", StringComparison.Ordinal) ? "bg" : rest is "underline" or "no-underline" or "line-through" ? "decoration" : Regex.IsMatch(rest, "^font-(normal|medium|semibold|bold|light)$") ? "weight" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
         string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "overflow" ? ["overflow", "overflow-x", "overflow-y"] : kind == "gap" ? ["gap", "gap-x", "gap-y"] : kind == "px" ? ["px", "pl", "pr"] : kind == "border" ? ["border", "border-t", "border-b", "border-l", "border-r"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
