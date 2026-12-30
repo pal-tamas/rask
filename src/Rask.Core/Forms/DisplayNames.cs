@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using Rask.Core.Globalization;
 
 namespace Rask.Core.Forms;
 
@@ -54,6 +55,24 @@ internal static class DisplayNames
         }
 
         return words.ToString();
+    }
+
+    /// <summary>"Jármű" → "jármű", "VIN" and "VIN number" kept: a name read inside a sentence.</summary>
+    internal static string Lowered(string name) =>
+        name.Length > 1 && char.IsUpper(name[0]) && !char.IsUpper(name[1])
+            ? char.ToLowerInvariant(name[0]) + name[1..]
+            : name;
+
+    /// <summary>
+    ///     What a picker over <paramref name="bound" /> says of an id it was handed and no row it may show has — one the
+    ///     address names, of a row that is gone or another tenant's: "No such depot." It names no row, so it tells of none.
+    /// </summary>
+    internal static string NoSuch(LambdaExpression bound)
+    {
+        var type = Nullable.GetUnderlyingType(bound.ReturnType) ?? bound.ReturnType;
+        var member = Unwrapped(bound.Body) is MemberExpression { Member.Name: var called } ? called : type.Name;
+        var name = Of(bound) ?? Words(TypedIds.Is(type) ? type.Name[..^"Id".Length] : member);
+        return RaskStrings.Get(RaskString.ValidationNoSuch, "No such {0}.", Lowered(name));
     }
 
     private static DisplayAttribute? Declared(LambdaExpression? bound) =>

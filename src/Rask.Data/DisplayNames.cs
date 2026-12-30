@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Reflection;
 
 namespace Rask.Data;
@@ -39,8 +38,5 @@ internal static class DisplayNames
     internal static string Words(string name) => Rask.Core.Forms.DisplayNames.Words(name);
 
     /// <summary>"Jármű" → "jármű", "VIN" and "VIN number" kept: a name read inside a sentence.</summary>
-    internal static string Lowered(string name) =>
-        name.Length > 1 && char.IsUpper(name[0]) && !char.IsUpper(name[1])
-            ? char.ToLower(name[0], CultureInfo.InvariantCulture) + name[1..]
-            : name;
+    internal static string Lowered(string name) => Rask.Core.Forms.DisplayNames.Lowered(name);
 }

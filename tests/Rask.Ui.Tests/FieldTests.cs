@@ -15,6 +15,21 @@ public sealed class Order
     public DateTime? Moment { get; set; }
     public bool Insured { get; set; }
     public Guid Company { get; set; }
+    public Guid? Depot { get; set; }
+}
+
+/// <summary>One depot to pick.</summary>
+public sealed class Depots : IChoiceSource<Guid>
+{
+    private static readonly ChoiceRow<Guid> North = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "North");
+
+    public object? Question => null;
+
+    public Task<ChoiceRowPage<Guid>> Page(
+        string typed, int skip, int take, IReadOnlyCollection<Guid>? picked = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new ChoiceRowPage<Guid>([North], 1, picked?.Contains(North.Id) == true ? [North] : []));
+
+    public Task<ChoiceRow<Guid>?> Find(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<ChoiceRow<Guid>?>(id == North.Id ? North : null);
 }
 
 /// <summary>An app's own control, written as the docs say: a box for a code, over any text.</summary>
@@ -113,6 +128,20 @@ public sealed partial class FieldTests : ComponentTest
 #pragma warning restore RASK388
 
         Assert.Contains("Ui.Combobox.Items(", refused.ToString(), StringComparison.Ordinal);
+    }
+
+    // The id a link brought, of a row that is gone or not this reader's.
+    [Theory]
+    [InlineData(null, "")]
+    [InlineData("11111111-1111-1111-1111-111111111111", "North")]
+    [InlineData("22222222-2222-2222-2222-222222222222", "No such depot.")]
+    public void A_picker_says_of_an_id_no_row_has_that_there_is_none(string? id, string says)
+    {
+        _order.Depot = id is null ? null : Guid.Parse(id);
+
+        var page = Render(Ui.Combobox.Bind(() => _order.Depot).Items(new Depots()));
+
+        Assert.Contains($"value=\"{says}\"", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -76,12 +76,16 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
         await Ask("", 0);
     }
 
+    // An id the rows were asked for and none of them has.
+    private string Missing(object? current) =>
+        Bind is { } bind && _total >= 0 && current is not null && !TypedIds.IsUnset(current) ? DisplayNames.NoSuch(bind) : "";
+
     /// <inheritdoc />
     protected override Component? Render()
     {
         var current = (object?)Current();
         var list = ControlId + "-list";
-        var says = _held is { } held && Equals(held.Id, current) ? held.Text : "";
+        var says = _held is { } held && Equals(held.Id, current) ? held.Text : Missing(current);
         var locked = IsLocked;
         return Div.Data("rask-list", "strict").Class("ui-no-box")[
             Div.Class(UiLook.InputGroup, UiLook.ComboboxInput, Class).Role("group").Data(Pairs.Of(("slot", "input-group"), Pairs.When(locked, "disabled", "true"))).Style("anchor-name:--" + list)[
