@@ -6,6 +6,8 @@ using Rask.Core.Messaging;
 using Rask.Core.Routing;
 using Rask.Wire;
 
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
+
 namespace Rask.Core.Tests.Live;
 
 using static Rask.Markup;
