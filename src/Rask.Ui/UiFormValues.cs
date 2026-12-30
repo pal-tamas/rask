@@ -25,14 +25,9 @@ internal static class UiFormValues
             field.Append(field.Length > 1 ? ",\"" : "\"");
             for (var i = 0; i < value.Length; i++)
             {
-                if (char.IsSurrogatePair(value, i))
-                {
-                    field.Append(value, i++, 2);
-                }
-                else
-                {
-                    Append(field, value[i]);
-                }
+                // Half an emoji is written as its code; a whole one as itself.
+                var paired = char.IsSurrogatePair(value, Math.Max(0, i - (char.IsLowSurrogate(value[i]) ? 1 : 0)));
+                _ = paired && char.IsSurrogate(value[i]) ? field.Append(value[i]) : Append(field, value[i]);
             }
 
             field.Append('"');
@@ -41,7 +36,7 @@ internal static class UiFormValues
         return field.Append(']').ToString();
     }
 
-    private static void Append(StringBuilder field, char c) => _ = c switch
+    private static StringBuilder Append(StringBuilder field, char c) => c switch
     {
         '"' or '\\' => field.Append('\\').Append(c),
         '\b' => field.Append("\\b"),
