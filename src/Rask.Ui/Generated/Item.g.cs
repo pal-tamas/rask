@@ -60,7 +60,6 @@ public sealed partial class UiItemSeparator : UiPart
     private protected override string? Look => "ui-separator ui-item-separator";
 }
 
-/// <summary>shadcn's <c>Item</c>: a <c>&lt;div&gt;</c>.</summary>
 public sealed partial class UiItem : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>

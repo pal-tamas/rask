@@ -1,6 +1,12 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>InputOTP</c>: a code of a few characters, each in a cell of its own. <c>Ui.InputOTP.Bind(() =&gt; r.Code)</c> writes it to a member.</summary>
+/// <remarks>
+///     <para><b>Controlled</b></para>
+///     <para><c>Bind</c> writes the code to a member with every character.</para>
+///     <para><b>Invalid</b></para>
+///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
+/// </remarks>
 public sealed partial class UiInputOTP : UiPlain
 {
     /// <inheritdoc cref="UiBoundInputOTP{T}.MaxLength" />

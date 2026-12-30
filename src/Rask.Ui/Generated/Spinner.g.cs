@@ -2,7 +2,6 @@
 #nullable enable
 namespace Rask;
 
-/// <summary>shadcn's <c>Spinner</c>: a <c>&lt;svg&gt;</c>.</summary>
 public sealed partial class UiSpinner : UiDrawing
 {
     private protected override string Drawing => """<path d="M21 12a9 9 0 1 1-6.219-8.56"/>""";

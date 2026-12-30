@@ -2,8 +2,12 @@ namespace Rask;
 
 /// <summary>shadcn's <c>Field</c>: a control with its label, its help and its error.</summary>
 /// <remarks>
-///     Around a bound control the field does the rest: the label names it and carries the required mark, the form's refusal stands under it, and
-///     a field that is refused, disabled or not this reader's to change is drawn so. A part you write is the one that is drawn.
+///     <para>
+///         Around a bound control the field does the rest: the label names it and carries the required mark, the form's refusal stands under it, and
+///         a field that is refused, disabled or not this reader's to change is drawn so. A part you write is the one that is drawn.
+///     </para>
+///     <para><b>Validation and Errors</b></para>
+///     <para>Around a bound control the field marks itself and its control, and shows what the form refuses: nothing of it is written.</para>
 /// </remarks>
 public sealed partial class UiField : Component
 {

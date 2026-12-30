@@ -2,8 +2,12 @@ namespace Rask;
 
 /// <summary>shadcn's <c>Select</c>: one of a few. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 /// <remarks>
-///     An enum or a code offers its own values. Other rows are handed to <c>Items</c>, or written: <c>Ui.SelectTrigger</c> with a <c>Ui.SelectValue</c>, and
-///     <c>Ui.SelectContent</c> with a <c>Ui.SelectItem</c> for each. For rows of a table, found by typing, there is <c>Ui.Combobox</c>.
+///     <para>
+///         An enum or a code offers its own values. Other rows are handed to <c>Items</c>, or written: <c>Ui.SelectTrigger</c> with a <c>Ui.SelectValue</c>, and
+///         <c>Ui.SelectContent</c> with a <c>Ui.SelectItem</c> for each. For rows of a table, found by typing, there is <c>Ui.Combobox</c>.
+///     </para>
+///     <para><b>Invalid</b></para>
+///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
 /// </remarks>
 public sealed partial class UiSelect : Component, IFieldControl
 {

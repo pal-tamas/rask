@@ -20,7 +20,6 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Badge</c>: a <c>&lt;span&gt;</c>.</summary>
 public sealed partial class UiBadge : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>

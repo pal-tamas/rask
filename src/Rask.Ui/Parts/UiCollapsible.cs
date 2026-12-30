@@ -1,6 +1,10 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>Collapsible</c>: a button that shows and hides a part of the page. The two may stand anywhere inside it.</summary>
+/// <remarks>
+///     <para><b>Controlled State</b></para>
+///     <para>Bound, the member is written as the reader opens and shuts it, and opens or shuts it when the page writes it.</para>
+/// </remarks>
 public sealed partial class UiCollapsible : UiBlock
 {
     private string? _own;

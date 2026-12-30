@@ -22,6 +22,7 @@
         <Project Path="src/Rask.Generators.CodeFixes/Rask.Generators.CodeFixes.csproj" />
         <Project Path="src/Rask.Server/Rask.Server.csproj" />
         <Project Path="src/Rask.Site/Rask.Site.csproj" />
+        <Project Path="src/Rask.Site.Kit/Rask.Site.Kit.csproj" />
         <Project Path="src/Rask.Storage/Rask.Storage.csproj" />
         <Project Path="src/Rask.Spa.Hosting/Rask.Spa.Hosting.csproj" />
         <Project Path="src/Rask.Tailwind/Rask.Tailwind.csproj" />

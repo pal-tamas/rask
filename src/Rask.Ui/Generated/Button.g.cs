@@ -39,7 +39,6 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Button</c>: a <c>&lt;button&gt;</c>.</summary>
 public sealed partial class UiButton : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>

@@ -37,7 +37,6 @@ public sealed partial class UiBreadcrumbItem : UiPart
     private protected override string? Look => "ui-breadcrumb-item";
 }
 
-/// <summary>shadcn's <c>BreadcrumbLink</c>: a <c>&lt;a&gt;</c>.</summary>
 public sealed partial class UiBreadcrumbLink : UiLinkPart
 {
     private protected override string PlainTag => "a";

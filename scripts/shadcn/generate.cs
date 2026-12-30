@@ -38,7 +38,7 @@ string[] components =
     "sidebar",
 ];
 
-string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
+string[] documented = [.. components, "date-picker", "typography"]; // recipes, each with a page of its own
 string[] looks = ["nova", "vega"];
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
@@ -167,7 +167,7 @@ var merged = new HashSet<(string Look, string Part, string Word)>();
 
 const string Snapshot = "scripts/shadcn/snapshot";
 const string Kit = "src/Rask.Ui";
-const string Sample = "tests/Rask.Ui.Sample";
+const string Site = "src/Rask.Site.Kit"; // the kit's pages and examples
 var check = args.Contains("--check");
 var stops = new List<string>();
 var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -231,7 +231,7 @@ if (args.Contains("--hands"))
 }
 
 var changed = 0;
-var folders = new[] { $"{Kit}/Generated", $"{Kit}/Styles/generated", $"{Sample}/Docs/Generated" };
+var folders = new[] { $"{Kit}/Generated", $"{Kit}/Styles/generated", $"{Site}/Generated" };
 foreach (var (path, text) in output)
 {
     if (!File.Exists(path) || File.ReadAllText(path) != text)
@@ -879,7 +879,9 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         body.Append(CultureInfo.InvariantCulture, $"\n    private protected override string? Look => {string.Join(" + \" \" + ", pieces.Select(static p => $"({p})").Prepend($"\"{classes}\""))};\n");
     }
 
-    types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\npublic sealed partial class Ui{part.Name} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n");
+    // A half by hand may say what it is for.
+    var summary = HandFiles(part.Name).Any(static f => Regex.IsMatch(File.ReadAllText(f), @"^/// <summary>", RegexOptions.Multiline)) ? "" : $"/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\n";
+    types.Append(CultureInfo.InvariantCulture, $"\n{summary}public sealed partial class Ui{part.Name} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n");
 
     string Switch(Axis axis, Func<string, string> of) =>
         $"{Pascal(axis.Name)} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
@@ -973,7 +975,7 @@ void WriteIcons()
 {
     var written = new Dictionary<string, string>(StringComparer.Ordinal);
     var skipped = new List<string>();
-    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n");
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
     var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
     foreach (var name in shown.Order(StringComparer.Ordinal))
@@ -997,24 +999,24 @@ void WriteIcons()
             skipped.Add($"{name} ({(line["missing"] is null ? "by hand" : "missing")}: {(string)line["why"]!})");
             if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) != (string)line["original"]!)
             {
-                stops.Add($"shadcn changed {name}: look at {Sample}/Docs/Written/{Pascal(name)}Example.cs, then give written.json the new hash.");
+                stops.Add($"shadcn changed {name}: look at {Site}/Examples/{Pascal(name)}Example.cs, then give written.json the new hash.");
             }
 
             if (line["missing"] is null)
             {
-                written[name] = Regex.Replace(Regex.Match(File.ReadAllText($"{Sample}/Docs/Written/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value, "^    ", "", RegexOptions.Multiline).Trim();
+                written[name] = Regex.Replace(Regex.Match(File.ReadAllText($"{Site}/Examples/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value, "^    ", "", RegexOptions.Multiline).Trim();
             }
         }
     }
 
     stops.AddRange(byHand.Keys.Select(static gone => $"written.json has a line for {gone}, which no page shows any more or examples.cs translates."));
-    source.Append("\n/// <summary>The examples by the names shadcn gives them.</summary>\npublic sealed partial class DocExampleOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n");
+    source.Append("\n/// <summary>The examples by the names shadcn gives them.</summary>\npublic sealed partial class KitExampleOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n");
     foreach (var name in written.Keys.Order(StringComparer.Ordinal))
     {
         source.Append(CultureInfo.InvariantCulture, $"        \"{name}\" => {Pascal(name)}Example,\n");
     }
 
-    output[$"{Sample}/Docs/Generated/Examples.g.cs"] = source.Append("        _ => null,\n    };\n}\n").ToString();
+    output[$"{Site}/Generated/Examples.g.cs"] = source.Append("        _ => null,\n    };\n}\n").ToString();
     return (written, skipped);
 }
 
@@ -1022,22 +1024,30 @@ void WriteIcons()
 List<KitPage> WritePages()
 {
     var all = new List<KitPage>();
-    var list = new StringBuilder(Notice("//", "") + "#nullable enable\nnamespace Parcels.Docs;\n\ninternal static class KitPages\n{\n    public static readonly (string Address, string Title, string Description)[] All =\n    [\n");
-    foreach (var component in documented)
+    var list = new StringBuilder(Notice("//", "") + "#nullable enable\nnamespace Rask.Site.Kit;\n\npublic static partial class KitPages\n{\n    /// <summary>Every page, by its title.</summary>\n    public static IReadOnlyList<KitPageEntry> All { get; } =\n    [\n");
+    foreach (var component in documented.Order(StringComparer.Ordinal))
     {
         var page = new KitPage(component, File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx"), [.. parts.Where(p => p.Component == component && !nothing.Contains(p.Name)).Select(static p => p.Name)], kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code), stops);
-        output[$"{Sample}/Docs/Generated/{component}.md"] = page.Write();
+        var text = output[$"{Site}/Generated/{component}.md"] = page.Write();
         all.Add(page);
-        list.Append(CultureInfo.InvariantCulture, $"        (\"{component}\", {Said(page.Title)}, {Said(page.Description)}),\n");
+        list.Append(CultureInfo.InvariantCulture, $"        new(\"{component}\", {Said(page.Title)}, {Said(page.Description)}, [{string.Join(", ", Headings(text))}]),\n");
     }
 
+    // What the kit is and how it is written: the comment on its own class.
+    var introduction = $"# Rask.Ui\n\n{kit.Summary("")}\n\n{string.Join("\n\n", kit.Sections("").Select(static x => x.Heading.Length == 0 ? x.Text : $"## {x.Heading}\n\n{x.Text}"))}\n";
+    output[$"{Site}/Generated/introduction.md"] = introduction;
+    list.Append(CultureInfo.InvariantCulture, $"    ];\n\n    /// <summary>What the kit is, before its components.</summary>\n    public static KitPageEntry Introduction {{ get; }} = new(\"introduction\", \"Rask.Ui\", {Said(kit.Summary(""))}, [{string.Join(", ", Headings(introduction))}]);\n}}\n");
     // What a page shows in its text compiles as well.
-    output[$"{Sample}/Docs/Generated/Blocks.g.cs"] = Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n"
-        + string.Concat(documented.Zip(all).SelectMany(static p => p.Second.Compiled.Select((block, i) => $"\npublic sealed partial class {Pascal(p.First)}Block{i + 1} : Component\n{{\n    {Indented(block, 4)}\n}}\n")));
-    output[$"{Sample}/Docs/Generated/KitPages.g.cs"] = list.Append("    ];\n}\n").ToString();
+    output[$"{Site}/Generated/Blocks.g.cs"] = Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n"
+        + string.Concat(documented.Order(StringComparer.Ordinal).Zip(all).SelectMany(static p => p.Second.Compiled.Select((block, i) => $"\npublic sealed partial class {Pascal(p.First)}Block{i + 1} : Component\n{{\n    {Indented(block, 4)}\n}}\n")));
+    output[$"{Site}/Generated/KitPages.g.cs"] = list.ToString();
     output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
         + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
     return all;
+
+    // Outside its code, `## With Icon` is with-icon, as GitHub and Markdig make it.
+    static IEnumerable<string> Headings(string page) => Regex.Matches(Regex.Replace(page, "^```.*?^```", "", RegexOptions.Multiline | RegexOptions.Singleline), "^(###?) (.*)$", RegexOptions.Multiline)
+        .Select(static m => $"new({m.Groups[1].Length}, \"{Regex.Replace(m.Groups[2].Value.ToLowerInvariant(), @"[^\w\- ]", "").Replace(' ', '-')}\", {Said(m.Groups[2].Value)})");
 }
 
 // ---- What is read -----------------------------------------------------------------------------------------------------------------

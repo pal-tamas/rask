@@ -91,7 +91,7 @@ internal sealed partial class SiteHeader : Component
                             .Class("docs-tab max-sm:hidden")["Docs"],
                         // Rask.Ui's own docs, beside the guides: hidden below sm for the same 390px reason as "Docs".
                         Ui.NavbarItem
-                            .Href(PageMeta.LinkTo(Routes.UiIntroductionPage()))
+                            .Href(PageMeta.LinkTo(Routes.KitIndexPage()))
                             .Current(UiTabCurrent == true)
                             .Class("ui-tab max-sm:hidden")["UI"],
                         Ui.NavbarItem.Href(SiteIdentity.Repository).IconTrailing(Ui.IconName.ArrowTopRightOnSquare)["GitHub"]

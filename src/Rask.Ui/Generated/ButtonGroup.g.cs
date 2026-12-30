@@ -19,7 +19,6 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>ButtonGroup</c>: a <c>&lt;div&gt;</c>.</summary>
 public sealed partial class UiButtonGroup : UiPart
 {
     /// <summary>shadcn's <c>orientation</c>; <c>horizontal</c> when unset.</summary>

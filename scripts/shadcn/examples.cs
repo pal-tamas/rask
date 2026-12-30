@@ -609,6 +609,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         NonUpdateUnaryExpression { Operator: Operator.Void } => "null", // esbuild's undefined
         NonUpdateUnaryExpression { Operator: Operator.LogicalNot, Argument: var not } => IsTruth(not) ? "!" + Value(not, scope) : $"{Value(not, scope)} is null",
         Identifier { Name: "undefined" } or NullLiteral => "null",
+        Identifier { Name: "children" } when loose => "Children ?? []",
         Identifier { Name: var icon } when drawnIcons.Contains(icon) => "Lucide." + tables.IconName(icon),
         NewExpression { Callee: Identifier { Name: "Date" }, Arguments: [] } => "Clock.Today",
         NewExpression { Callee: Identifier { Name: "Date" }, Arguments: [var written] } when Text(written) is { } day && DateOnly.TryParse(day, CultureInfo.InvariantCulture, out var on) => $"new DateOnly({on.Year}, {on.Month}, {on.Day})",
@@ -711,6 +712,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
             {
                 attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
+            }
+            else if (Name(drawn) is "CollapsibleTrigger" or "Label")
+            {
+                // A heading that folds what is under it is held by what folds it; words that label a control hold the label.
+                var parted = Name(drawn) == "Label" ? (Out: element, In: drawn, Of: drawn.OpeningElement.Attributes.Cast<Node>().ToList(), On: attributes.Cast<Node>().ToList()) : (Out: drawn, In: element, Of: attributes.Cast<Node>().ToList(), On: drawn.OpeningElement.Attributes.Cast<Node>().ToList());
+                var held = $"Ui.{Name(parted.In)}" + string.Concat(parted.Of.OfType<JsxAttribute>().Select(a => Step(Name(parted.In), a, scope)));
+                held += Inside(written, held, indent + 4, scope);
+                var holder = $"Ui.{Name(parted.Out)}" + string.Concat(parted.On.OfType<JsxAttribute>().Select(a => Step(Name(parted.Out), a, scope)));
+                return held.Contains('\n', StringComparison.Ordinal) ? $"{holder}[\n{new string(' ', indent + 4)}{held}\n{new string(' ', indent)}]" : $"{holder}[{held}]";
             }
             else if (name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
             {
@@ -909,6 +919,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         return name switch
         {
+            "type" when element == "ToggleGroup" => "", // of one answer, as it is without `Multiple`
             "autoHighlight" when element == "Combobox" => "", // the first row always is
             "captionLayout" when text == "dropdown" => ".Dropdown()",
             "showWeekNumber" or "fixedWeeks" => $".{Pascal(name)}()",
