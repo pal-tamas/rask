@@ -8,7 +8,7 @@ namespace Parcels.Docs;
 public sealed partial class InputPage : Component
 {
     protected override Component? Render() => DocPage.Title("Input").Description("A text input component for forms and user data entry with built-in styling and accessibility features.")[
-        DocExample.Code(""""
+        DocExample.Name("input-demo").Code(""""
 Ui.Field[
     Ui.FieldLabel.For("input-demo-api-key")["API Key"],
     Ui.Input.Id("input-demo-api-key").Type(InputType.Password).Placeholder("sk-..."),
@@ -20,7 +20,7 @@ Ui.Field[
 Ui.Input
 """"),
         H2["Basic"],
-        DocExample.Code(""""
+        DocExample.Name("input-basic").Code(""""
 Ui.Input.Placeholder("Enter text")
 """")[InputBasicExample],
         H2["Field"],
@@ -28,7 +28,7 @@ Ui.Input.Placeholder("Enter text")
 Use `Field`, `FieldLabel`, and `FieldDescription` to create an input with a
 label and description.
 """"),
-        DocExample.Code(""""
+        DocExample.Name("input-field").Code(""""
 Ui.Field[
     Ui.FieldLabel.For("input-field-username")["Username"],
     Ui.Input.Id("input-field-username").Type(InputType.Text).Placeholder("Enter your username"),
@@ -37,7 +37,7 @@ Ui.Field[
 """")[InputFieldExample],
         H2["Field Group"],
         DocText.Text("Use `FieldGroup` to show multiple `Field` blocks and to build forms."),
-        DocExample.Code(""""
+        DocExample.Name("input-fieldgroup").Code(""""
 Ui.FieldGroup[
     Ui.Field[
         Ui.FieldLabel.For("fieldgroup-name")["Name"],
@@ -56,7 +56,7 @@ Ui.FieldGroup[
 """")[InputFieldgroupExample],
         H2["Disabled"],
         DocText.Text("Use `Disabled` to disable the input. The `Field` around it is drawn disabled too."),
-        DocExample.Code(""""
+        DocExample.Name("input-disabled").Code(""""
 Ui.Field.Data(("disabled", "true"))[
     Ui.FieldLabel.For("input-demo-disabled")["Email"],
     Ui.Input.Id("input-demo-disabled").Type(InputType.Email).Placeholder("Email").Disabled(),
@@ -65,7 +65,7 @@ Ui.Field.Data(("disabled", "true"))[
 """")[InputDisabledExample],
         H2["Invalid"],
         DocText.Text("A bound input is marked invalid by its form, and so is its `Field`. An input of its own says `aria-invalid`, and its field `data-invalid`."),
-        DocExample.Code(""""
+        DocExample.Name("input-invalid").Code(""""
 Ui.Field.Data(("invalid", "true"))[
     Ui.FieldLabel.For("input-invalid")["Invalid Input"],
     Ui.Input.Id("input-invalid").Placeholder("Error").Aria(("invalid", "true")),
@@ -74,7 +74,7 @@ Ui.Field.Data(("invalid", "true"))[
 """")[InputInvalidExample],
         H2["File"],
         DocText.Text("Use `Type(InputType.File)` to create a file input."),
-        DocExample.Code(""""
+        DocExample.Name("input-file").Code(""""
 Ui.Field[
     Ui.FieldLabel.For("picture")["Picture"],
     Ui.Input.Id("picture").Type(InputType.File),
@@ -86,7 +86,7 @@ Ui.Field[
 Use `Field` with `.Horizontal` to create an inline input.
 Pair with `Button` to create a search input with a button.
 """"),
-        DocExample.Code(""""
+        DocExample.Name("input-inline").Code(""""
 Ui.Field.Horizontal[
     Ui.Input.Type(InputType.Search).Placeholder("Search..."),
     Ui.Button["Search"]
@@ -94,7 +94,7 @@ Ui.Field.Horizontal[
 """")[InputInlineExample],
         H2["Grid"],
         DocText.Text("Use a grid layout to place multiple inputs side by side."),
-        DocExample.Code(""""
+        DocExample.Name("input-grid").Code(""""
 Ui.FieldGroup.Class("grid max-w-sm grid-cols-2")[
     Ui.Field[
         Ui.FieldLabel.For("first-name")["First Name"],
@@ -108,7 +108,7 @@ Ui.FieldGroup.Class("grid max-w-sm grid-cols-2")[
 """")[InputGridExample],
         H2["Required"],
         DocText.Text("Use the `required` attribute to indicate required inputs."),
-        DocExample.Code(""""
+        DocExample.Name("input-required").Code(""""
 Ui.Field[
     Ui.FieldLabel.For("input-required")[
         "Required Field",

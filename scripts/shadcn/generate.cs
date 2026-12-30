@@ -904,7 +904,7 @@ void WritePages()
                 {
                     var name = preview.Groups[1].Value;
                     page.Append(examples.Written.TryGetValue(name, out var code)
-                        ? $"        DocExample.Code(\"\"\"\"\n{Regex.Replace(code, "^        ", "", RegexOptions.Multiline)}\n\"\"\"\")[{Pascal(name)}Example],\n"
+                        ? $"        DocExample.Name(\"{name}\").Code(\"\"\"\"\n{Regex.Replace(code, "^        ", "", RegexOptions.Multiline)}\n\"\"\"\")[{Pascal(name)}Example],\n"
                         : $"        DocMissing.Name(\"{name}\"),\n");
                     continue;
                 }

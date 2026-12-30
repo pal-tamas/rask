@@ -89,7 +89,7 @@ Ui.Field[
         H2["Form"],
         DocText.Text("A field in a form says its label, its control and its error by itself: `Ui.Field.Bind(() => account.Name)`."),
         H2["Input"],
-        DocExample.Code(""""
+        DocExample.Name("field-input").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
     Ui.FieldGroup[
         Ui.Field[
@@ -106,7 +106,7 @@ Ui.FieldSet.Class("w-full max-w-xs")[
 ]
 """")[FieldInputExample],
         H2["Textarea"],
-        DocExample.Code(""""
+        DocExample.Name("field-textarea").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
     Ui.FieldGroup[
         Ui.Field[
@@ -122,7 +122,7 @@ Ui.FieldSet.Class("w-full max-w-xs")[
         H2["Slider"],
         DocMissing.Name("field-slider"),
         H2["Fieldset"],
-        DocExample.Code(""""
+        DocExample.Name("field-fieldset").Code(""""
 Ui.FieldSet.Class("w-full max-w-sm")[
     Ui.FieldLegend["Address Information"],
     Ui.FieldDescription["We need your address to deliver your order."],
@@ -145,7 +145,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
 ]
 """")[FieldFieldsetExample],
         H2["Checkbox"],
-        DocExample.Code(""""
+        DocExample.Name("field-checkbox").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
         Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
@@ -184,7 +184,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
         H2["Radio"],
         DocMissing.Name("field-radio"),
         H2["Switch"],
-        DocExample.Code(""""
+        DocExample.Name("field-switch").Code(""""
 Ui.Field.Horizontal.Class("w-fit")[
     Ui.FieldLabel.For("2fa")["Multi-factor authentication"],
     Ui.Switch.Id("2fa")
@@ -195,7 +195,7 @@ Ui.Field.Horizontal.Class("w-fit")[
         DocMissing.Name("field-choice-card"),
         H2["Field Group"],
         DocText.Text("Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them."),
-        DocExample.Code(""""
+        DocExample.Name("field-group").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
         Ui.FieldLabel["Responses"],

@@ -8,7 +8,7 @@ namespace Parcels.Docs;
 public sealed partial class LabelPage : Component
 {
     protected override Component? Render() => DocPage.Title("Label").Description("Renders an accessible label associated with controls.")[
-        DocExample.Code(""""
+        DocExample.Name("label-demo").Code(""""
 Div.Class("flex gap-2")[
     Ui.Checkbox.Id("terms"),
     Ui.Label.For("terms")["Accept terms and conditions"]

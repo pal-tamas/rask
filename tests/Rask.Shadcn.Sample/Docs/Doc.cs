@@ -26,11 +26,12 @@ public sealed partial class DocCode : Component
 
 public sealed partial class DocExample : Component
 {
+    public required string Name { get; set; }
     public required string Code { get; set; }
 
     protected override Component? Render() =>
         Div.Class("rounded-lg border")[
-            Div.Class("flex min-h-40 items-center justify-center p-10").Data("example", "")[Children ?? []],
+            Div.Class("flex min-h-40 items-center justify-center p-10").Data("example", Name)[Children ?? []],
             Pre.Class("overflow-x-auto border-t bg-muted p-4 text-sm")[Markup.Code[Code]]];
 }
 

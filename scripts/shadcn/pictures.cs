@@ -41,6 +41,7 @@ if (look != "today")
     {
         await page.GotoAsync($"{url}/docs/{doc}");
         await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-docs-{doc}.png", FullPage = true });
+        File.WriteAllLines($"{folder}/{look}-docs-{doc}.txt", await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('[data-example]')].map(e => e.dataset.example + '\\t' + e.innerHTML.replace(/[\\n\\t]/g, ' '))"));
     }
 }
 

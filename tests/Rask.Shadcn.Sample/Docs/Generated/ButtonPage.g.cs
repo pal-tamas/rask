@@ -8,7 +8,7 @@ namespace Parcels.Docs;
 public sealed partial class ButtonPage : Component
 {
     protected override Component? Render() => DocPage.Title("Button").Description("Displays a button or a component that looks like a button.")[
-        DocExample.Code(""""
+        DocExample.Name("button-demo").Code(""""
 Div.Class("flex flex-wrap items-center gap-2 md:flex-row")[
     Ui.Button.Outline["Button"],
     Ui.Button.Outline.Icon.Aria("label", "Submit")[Lucide.ArrowUp]
@@ -20,7 +20,7 @@ Ui.Button.Outline["Button"]
 """"),
         H2["Size"],
         DocText.Text("Use a size step to change the size of the button."),
-        DocExample.Code(""""
+        DocExample.Name("button-size").Code(""""
 Div.Class("flex flex-col items-start gap-8 sm:flex-row")[
     Div.Class("flex items-start gap-2")[
         Ui.Button.Xs.Outline["Extra Small"],
@@ -41,36 +41,36 @@ Div.Class("flex flex-col items-start gap-8 sm:flex-row")[
 ]
 """")[ButtonSizeExample],
         H2["Default"],
-        DocExample.Code(""""
+        DocExample.Name("button-default").Code(""""
 Ui.Button["Button"]
 """")[ButtonDefaultExample],
         H2["Outline"],
-        DocExample.Code(""""
+        DocExample.Name("button-outline").Code(""""
 Ui.Button.Outline["Outline"]
 """")[ButtonOutlineExample],
         H2["Secondary"],
-        DocExample.Code(""""
+        DocExample.Name("button-secondary").Code(""""
 Ui.Button.Secondary["Secondary"]
 """")[ButtonSecondaryExample],
         H2["Ghost"],
-        DocExample.Code(""""
+        DocExample.Name("button-ghost").Code(""""
 Ui.Button.Ghost["Ghost"]
 """")[ButtonGhostExample],
         H2["Destructive"],
-        DocExample.Code(""""
+        DocExample.Name("button-destructive").Code(""""
 Ui.Button.Destructive["Destructive"]
 """")[ButtonDestructiveExample],
         H2["Link"],
-        DocExample.Code(""""
+        DocExample.Name("button-link").Code(""""
 Ui.Button.Variant(Ui.ButtonVariant.Link)["Link"]
 """")[ButtonLinkExample],
         H2["Icon"],
-        DocExample.Code(""""
+        DocExample.Name("button-icon").Code(""""
 Ui.Button.Outline.Icon[Lucide.CircleFadingArrowUp]
 """")[ButtonIconExample],
         H2["With Icon"],
         DocText.Text("An icon is a child. The button spaces it by where it stands, before the words or after them."),
-        DocExample.Code(""""
+        DocExample.Name("button-with-icon").Code(""""
 Div.Class("flex gap-2")[
     Ui.Button.Outline[Lucide.GitBranch, " New Branch"],
     Ui.Button.Outline["Fork", Lucide.GitFork]
@@ -78,7 +78,7 @@ Div.Class("flex gap-2")[
 """")[ButtonWithIconExample],
         H2["Rounded"],
         DocText.Text("Use the `rounded-full` class to make the button rounded."),
-        DocExample.Code(""""
+        DocExample.Name("button-rounded").Code(""""
 Div.Class("flex gap-2")[
     Ui.Button.Class("rounded-full")["Get Started"],
     Ui.Button.Outline.Icon.Class("rounded-full")[Lucide.ArrowUp]
@@ -93,7 +93,7 @@ Div.Class("flex gap-2")[
         H2["As Link"],
         DocText.Text("A button with an `Href` is a link that looks like a button."),
         DocText.Text("Give the button an address with `Href` and it is an `<a>`, a link to assistive tech too."),
-        DocExample.Code(""""
+        DocExample.Name("button-render").Code(""""
 Ui.Button.Secondary.Sm.Href("#")["Login"]
 """")[ButtonRenderExample],
         H2["API Reference"],
