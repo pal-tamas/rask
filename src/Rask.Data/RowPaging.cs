@@ -59,14 +59,20 @@ internal static class RowPaging
     ///     <paramref name="rows" /> in an order no two rows share: the order they have, then by the key — unless that
     ///     order already ends with it — or by the key alone when they have none.
     /// </summary>
-    internal static IQueryable<T> Stable<T>(IQueryable<T> rows)
+    internal static IQueryable<T> Stable<T>(IQueryable<T> rows) =>
+        StableRows<T>(rows.Expression) is var stable && ReferenceEquals(stable, rows.Expression)
+            ? rows
+            : rows.Provider.CreateQuery<T>(stable);
+
+    /// <inheritdoc cref="Stable{T}(IQueryable{T})" />
+    internal static Expression StableRows<T>(Expression rows)
     {
-        if (KeyOf(rows.Expression) is not { } key)
+        if (KeyOf<T>(rows) is not { } key)
         {
             return rows;
         }
 
-        var last = LastOrdering(rows.Expression);
+        var last = LastOrdering(rows);
         if (last is not null && EndsWith(last, key))
         {
             return rows;
@@ -74,7 +80,7 @@ internal static class RowPaging
 
         // Each key property follows the order there is, where it is in the chain — a Where after an OrderBy keeps it.
         var row = Expression.Parameter(typeof(T), "row");
-        var ordered = last ?? rows.Expression;
+        var ordered = last ?? rows;
         var opening = last is null;
         foreach (var property in key.Properties)
         {
@@ -83,18 +89,28 @@ internal static class RowPaging
             opening = false;
         }
 
-        return rows.Provider.CreateQuery<T>(last is null ? ordered : new Replacing(last, ordered).Visit(rows.Expression)!);
+        return last is null ? ordered : new Replacing(last, ordered).Visit(rows)!;
     }
 
-    // The key of the table the query reads, found at the foot of its chain of operators; null for a keyless one.
-    private static IReadOnlyKey? KeyOf(Expression query)
+    /// <summary>
+    ///     <see cref="Stable{T}" /> for rows a caller goes on composing. A model query's rows know their table only once
+    ///     they are bound to a context, so there the key is put in by <see cref="ModelQueryBinder" />.
+    /// </summary>
+    internal static IOrderedQueryable<T> ThenByKey<T>(IOrderedQueryable<T> rows) =>
+        (IOrderedQueryable<T>)(rows.Provider is IModelQueryProvider
+            ? rows.Provider.CreateQuery<T>(new KeyOrderExpression<T>(rows.Expression))
+            : Stable(rows));
+
+    // The key of the table the query reads, found at the foot of its chain of operators; null for a keyless one, and
+    // where a projection made the rows something else than the table's.
+    private static IReadOnlyKey? KeyOf<T>(Expression query)
     {
         while (query is MethodCallExpression { Arguments.Count: > 0 } call)
         {
             query = call.Arguments[0];
         }
 
-        return query is EntityQueryRootExpression root ? root.EntityType.FindPrimaryKey() : null;
+        return query is EntityQueryRootExpression root && root.EntityType.ClrType == typeof(T) ? root.EntityType.FindPrimaryKey() : null;
     }
 
     // The ordering the query's rows come out in last — its outermost OrderBy, ThenBy or best-match order — or null when it

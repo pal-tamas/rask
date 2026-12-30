@@ -34,6 +34,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Fixed
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. The process's default culture is the first started host's.
+- `.SortBy(…)` on an `IQueryable` orders rows of one value by their key, as a model query's does: no row is on two pages.
+- A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
 - `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.

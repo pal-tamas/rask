@@ -41,7 +41,7 @@ internal static partial class AfterCommitSteps
             return;
         }
 
-        var services = Db.ScopeServices ?? Ambient.Services;
+        var services = Db.ScopeServices ?? Ambient.Services ?? Ambient.DatabaseServices?.Invoke();
         var policy = services?.GetService<IOptions<RaskDataOptions>>()?.Value.AfterCommitFailures ?? AfterCommitFailure.Log;
         if (policy == AfterCommitFailure.Throw)
         {

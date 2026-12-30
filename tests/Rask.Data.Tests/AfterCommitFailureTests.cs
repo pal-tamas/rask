@@ -77,6 +77,19 @@ public sealed class AfterCommitFailureTests : IAsyncDisposable
         Assert.Equal(["the first step", "the second step"], thrown.InnerExceptions.Select(e => e.Message));
     }
 
+    [Fact]
+    public async Task In_a_test_database_the_test_hears_what_a_listener_threw_after_the_commit()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+
+        var alone = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedModelWrites.Create(Brazier.Lit()));
+        var inATransaction = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Db.Transaction(() => GeneratedModelWrites.Create(Brazier.Lit())));
+
+        Assert.Equal(("The brazier is out.", "The brazier is out."), (alone.Message, inATransaction.Message));
+        Assert.Equal(2, await Brazier.All.Count());
+    }
+
     private static Action Failing(string message) => () => throw new InvalidOperationException(message);
 
     private IDisposable Start(AfterCommitFailure failures)
