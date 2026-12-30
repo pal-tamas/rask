@@ -18,6 +18,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
 - **BREAKING** `RefusedRow<TRow>.Refusal` is an `IRefusal`: a `Conflict`, a `NotFound` or a `Forbidden` names its row in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
+- RASK038 and RASK039 are gone, with `[RaskRequiredProperties]`: a chain that leaves out a required property has not compiled for long.
 - **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.

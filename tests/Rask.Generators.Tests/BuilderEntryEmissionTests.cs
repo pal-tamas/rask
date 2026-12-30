@@ -181,7 +181,7 @@ public class BuilderEntryEmissionTests
     // factory demands it on every call and re-assigns it on every render. That used to withhold the
     // entry, because an entry has no argument to carry the value and nothing was putting it back —
     // `Widget.Title("x")` on one render and a bare `Widget` on the next silently kept the title. Both
-    // halves have an answer now (RASK038 at the call site, `default!` in the reset), so the component
+    // halves have an answer now (a step on the seed, `default!` in the reset), so the component
     // gets its entry, and this pins that the reset comes with it: an entry without one is the silent
     // failure, and the two are emitted from different passes.
     [Fact]
@@ -217,7 +217,7 @@ public class BuilderEntryEmissionTests
     // constrained `where T : Component, new()` and a type with a required member does not satisfy
     // `new()` (CS9040). That is a construction problem with a construction answer: requiredness carries
     // no runtime enforcement, so EntryRequired<T> builds through Activator instead and drops the
-    // constraint. What enforces the value is RASK038 on the chain.
+    // constraint. What enforces the value is the seed's step.
     [Fact]
     public void A_component_with_a_required_member_is_built_through_Activator()
     {
