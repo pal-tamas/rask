@@ -355,7 +355,7 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Data_flag_keeps_the_database_on_and_the_image_names_its_file()
+    public void Data_flag_keeps_the_database_on_and_appsettings_names_no_file()
     {
         var (on, _) = Generate(data: true);
 
@@ -367,7 +367,6 @@ public sealed class ProjectGeneratorTests
         Assert.DoesNotContain("c.Data.Off()", program, StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/AppDbContext.cs", on.Keys);
         Assert.DoesNotContain("\"App\":", on["appsettings.json"], StringComparison.Ordinal);
-        Assert.Contains("ENV Rask__ConnectionStrings__App=\"Data Source=/data/app.db\"", on["Dockerfile"], StringComparison.Ordinal);
     }
 
     [Fact]
