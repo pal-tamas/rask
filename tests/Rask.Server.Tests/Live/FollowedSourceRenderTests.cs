@@ -222,6 +222,25 @@ public sealed class FollowedSourceRenderTests
         Assert.DoesNotContain(page.Heard, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
     }
 
+    // The page is there before its first read is back, so a push may be read beside it: whichever ends last, the push stays.
+    [Fact]
+    public async Task A_read_that_comes_back_after_a_newer_ones_does_not_take_its_place()
+    {
+        var board = new PumpBoard();
+        var older = board.HoldTick(0);
+        await using var page = await Page.Open(board);
+        await page.Navigate("/board/ticks");
+        await page.Until("read 0.");
+        board.Burst(1, threads: 1);
+        await page.Until("read 1.");
+
+        older.SetResult();
+        board.Burst(2, threads: 1);
+        var frames = await page.UntilAll("read 2.");
+
+        Assert.DoesNotContain(frames, static frame => frame.Contains("read 0.", StringComparison.Ordinal));
+    }
+
     // A dispatch, or a render asked for, renders at most this often before it lets the session go.
     private const int RendersARequestMayMake = 3;
 
@@ -317,6 +336,20 @@ public sealed class FollowedSourceRenderTests
             ws.ReceiveUntilAsync(
                 frame => texts.All(text => frame.Contains(text, StringComparison.Ordinal)),
                 $"a frame that shows '{string.Join("' and '", texts)}'");
+
+        /// <summary>Every frame up to the first that shows <paramref name="text" />, that one included.</summary>
+        public async Task<List<string>> UntilAll(string text)
+        {
+            List<string> frames = [];
+            await ws.ReceiveUntilAsync(
+                frame =>
+                {
+                    frames.Add(frame);
+                    return frame.Contains(text, StringComparison.Ordinal);
+                },
+                $"a frame that shows '{text}'");
+            return frames;
+        }
 
         public Task<List<string>> Settled() => ws.SettledAsync();
 
