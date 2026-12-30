@@ -23,10 +23,11 @@
     .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
       visibility: hidden;
     }
-    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last. */
+    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last.
+       Only that it goes is timed (kit.css): it is drawn, and seen, until its way out is over. */
     .ui-popup,
     .ui-menu-flyout {
-      transition-property: none;
+      transition-property: display, overlay, visibility;
     }
     .ui-popup[data-slot="context-menu-content"] {
       --transform-origin: left top;
