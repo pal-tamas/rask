@@ -66,3 +66,25 @@ public sealed partial class UiAlertDialogDescription : UiPart
 
     private protected override string? Look => "ui-alert-dialog-description";
 }
+
+/// <summary>shadcn's <c>AlertDialogOverlay</c>.</summary>
+public sealed partial class UiAlertDialogOverlay : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(AlertDialogPrimitive.Backdrop(Markup.Button), "alert-dialog-overlay", "ui-alert-dialog-overlay")[Children ?? []];
+}
+
+/// <summary>shadcn's <c>AlertDialogContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
+public sealed partial class UiAlertDialogContent : UiModalContent
+{
+    /// <summary>shadcn's <c>size</c>; <c>default</c> when unset.</summary>
+    public Ui.AlertDialogContentSize? Size { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(
+            Ui.AlertDialogOverlay,
+            Box(Popup(Markup.Div), "alert-dialog-content", "ui-alert-dialog-content group/alert-dialog-content", ("size", Size switch { Ui.AlertDialogContentSize.Sm => "sm", _ => "default" }))[Children ?? []]
+        );
+}

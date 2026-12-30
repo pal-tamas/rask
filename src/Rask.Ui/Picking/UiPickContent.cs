@@ -1,37 +1,28 @@
 namespace Rask;
 
-/// <summary>What the popups of a combobox and of a select share: where they open.</summary>
-public abstract partial class UiPickContent : Component
+/// <summary>The list, which opens beside what is pressed or typed into. Left empty, it draws the rows it was handed.</summary>
+public abstract partial class UiPickContent : UiBlock
 {
-    /// <summary>The side it opens on; below when unset.</summary>
-    public Ui.Side? Side { get; set; }
-
-    /// <summary>Which edge it lines up with; the start when unset.</summary>
-    public Ui.Align? Align { get; set; }
-
-    /// <summary>How many pixels it keeps away.</summary>
-    public int? SideOffset { get; set; }
-
-    /// <summary>How many pixels it is moved along.</summary>
-    public int? AlignOffset { get; set; }
-
-    /// <summary>Classes for it.</summary>
-    public string? Class { get; set; }
-
-    private protected abstract string Part { get; }
-
-    /// <summary>Which edge it lines up with when none is said.</summary>
-    private protected virtual Ui.Align Lined => Ui.Align.Start;
-
-    /// <summary>Whether its chosen row opens over the trigger.</summary>
-    private protected virtual bool Over => false;
+    private protected static Component Portal(Component popup) => PopupScope.Aside(popup);
 
     // Opened and shut in the browser: the page says nothing of it, and hears nothing.
-    private protected HTMLDivElement Popup(PickerScope scope, string slot, string look, int gap, params ReadOnlySpan<(string, string?)> marks)
+    private protected static HTMLDivElement Popup(HTMLDivElement popup, Ui.Side side, Ui.Align align, int sideOffset, int alignOffset, bool alignItemWithTrigger = false)
     {
-        var (side, align, away, along) = (Side ?? Ui.Side.Bottom, Align ?? Lined, SideOffset ?? gap, AlignOffset ?? 0);
-        return Div.Id(scope.Picker.PanelId).Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup ui-popup-list", look, Class)
-            .Style(new PopupScope(scope.Picker.ListId).Hangs(side, align, away, along))
-            .Data(Pairs.Of([("slot", slot), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, away, along) + (Over ? " over" : "")), .. marks]));
+        var (picker, view, _) = PickerScope.Of("SelectContent or ComboboxContent");
+        popup = popup.Id(picker.PanelId).Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup ui-popup-list")
+            .Style(new PopupScope(picker.ListId).Hangs(side, align, sideOffset, alignOffset))
+            .Data(Pairs.Of([
+                ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, sideOffset, alignOffset) + (alignItemWithTrigger ? " over" : "")),
+                .. picker.Ask.Select
+                    ? [("rask-lock", ""), .. picker.WindowMarks(view)]
+                    : new[] { Pairs.When(picker.Ask.Many, "chips", "true"), Pairs.When(view.Rows.Count == 0, "empty", "") }]));
+        return picker.Ask.Select && picker.Windowed ? popup.OnScroll(picker.Scrolled) : popup;
+    }
+
+    private protected static HTMLDivElement List(HTMLDivElement list)
+    {
+        var picker = PickerScope.Of("SelectContent").Picker;
+        return list.Id(picker.ListId).TabIndex(-1).Data("slot", "select-list").Aria(Pairs.Of(
+            Pairs.When(FieldScope.For(picker.Ask.ControlId) is not null, "labelledby", picker.Ask.ControlId + "-label"), Pairs.When(picker.Ask.Many, "multiselectable", "true")));
     }
 }

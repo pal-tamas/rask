@@ -6,6 +6,7 @@
 #:include comments.cs
 #:include prose.cs
 #:include docs.cs
+#:include drawing.cs
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
 // the icons, the examples in C# and their docs pages.
 //   dotnet run scripts/shadcn/generate.cs            writes
@@ -86,6 +87,39 @@ string[] hand =
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
 ];
 
+// Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
+string[] drawn =
+[
+    "DialogOverlay", "DialogContent", "DialogFooter", "AlertDialogOverlay", "AlertDialogContent", "SheetOverlay", "SheetContent",
+    "SelectContent", "SelectItem", "ComboboxContent", "ComboboxItem",
+];
+
+// What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
+var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
+{
+    ["DialogPrimitive.Backdrop"] = new("button"), ["DialogPrimitive.Popup"] = new("div", null, "UiModalContent"), ["DialogPrimitive.Close"] = new("button"),
+    ["AlertDialogPrimitive.Backdrop"] = new("button"), ["AlertDialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
+    ["ComboboxPrimitive.Popup"] = new("div", null, "UiPickContent"), ["ComboboxPrimitive.Item"] = new("div", "option", "UiPickItem"), ["ComboboxPrimitive.ItemIndicator"] = new("span"),
+    ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
+    ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
+};
+
+// Props of shadcn's a part of Rask does not take: what they are for is known without them.
+var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
+{
+    ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+};
+
+// What a step is for, where shadcn's name for it does not say it.
+var steps = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["SheetContent.side"] = "The side of the screen it comes from.",
+    ["showCloseButton"] = "Whether it has a button that closes it.",
+    ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
+    ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
+    ["alignItemWithTrigger"] = "Whether the chosen row opens over the trigger, its words where the trigger's stand, with a mouse and where there is room.",
+};
+
 // Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
 string[] forks = ["Sidebar", "SidebarMenuAction"];
 
@@ -135,7 +169,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
 string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
 
 // Words a part says by itself, in the reader's language.
-var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation" };
+var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose" };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
 var stands = new Dictionary<string, string>(StringComparer.Ordinal) 
@@ -183,6 +217,7 @@ foreach (var component in components)
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
 var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), leftOut, steps, Spoken, IconName, Original);
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -195,7 +230,7 @@ WriteCss();
 WriteParts();
 WriteLook();
 WriteIcons();
-var kit = new KitCode(Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/')).Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Select(File.ReadAllText)
+var kit = new KitCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
 var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon);
 var prose = new Prose([.. documented], stops);
@@ -272,10 +307,12 @@ string Original(Part part)
     return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
 }
 
+// What is written by hand in the kit.
+static IEnumerable<string> KitFiles() => Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/'))
+    .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+
 // The files a person wrote for a part: its own, and the one over a member.
-string[] HandFiles(string part) =>
-    [.. Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/')).Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal))
-        .Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part)).Order(StringComparer.Ordinal)];
+string[] HandFiles(string part) => [.. KitFiles().Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part)).Order(StringComparer.Ordinal)];
 
 // A half written by hand goes with the original it was written beside. When shadcn changes that, a person looks at both (hand.json; `-- --seen` takes the new ones).
 void CheckHands()
@@ -362,10 +399,14 @@ Dictionary<string, string[]> Rules(string css)
 ILookup<string, (string When, string[] Words)> Conditions(string css) =>
     Regex.Matches(css, @"^\s*\.cn-([\w-]+)([^\w\s{-][^{\n]*?)\s*\{\s*@apply\s+([^;]*);\s*\}", RegexOptions.Multiline).ToLookup(static m => m.Groups[1].Value, static m => (m.Groups[2].Value, Words(m.Groups[3].Value)), StringComparer.Ordinal);
 
+// 4, -3
+static string? Number(Node node) => node switch { NumericLiteral { Raw: var raw } => raw, UnaryExpression { Operator: Acornima.Operator.UnaryNegation, Argument: NumericLiteral { Raw: var raw } } => "-" + raw, _ => null };
+
 List<Part> Read(string component)
 {
     var source = File.ReadAllText($"{Snapshot}/shadcn/ui/{component}.tsx");
     var program = ParseUi(source);
+    var imports = Regex.Matches(source, @"\b(\w+) as (\w+Primitive)\b").ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
     var variants = new Dictionary<string, Cva>(StringComparer.Ordinal);
     foreach (var declared in program.Body.SelectMany(Declarators))
     {
@@ -378,7 +419,7 @@ List<Part> Read(string component)
     var read = new List<Part>();
     foreach (var function in program.Body.Select(static node => node is ExportNamedDeclaration { Declaration: { } inner } ? inner : node).OfType<FunctionDeclaration>())
     {
-        var part = ReadPart(component, function, variants);
+        var part = ReadPart(component, function, variants, imports);
         foreach (var (prop, values) in Unions(source, part.Name))
         {
             part.Takes[prop] = values;
@@ -412,14 +453,23 @@ Cva ReadCva(CallExpression call)
         [.. ((ObjectExpression)((Property)p).Value).Properties.Select(static v => (Key(v), Text(((Property)v).Value)!))]))]);
 }
 
-Part ReadPart(string component, FunctionDeclaration function, Dictionary<string, Cva> variants)
+Part ReadPart(string component, FunctionDeclaration function, Dictionary<string, Cva> variants, Dictionary<string, string> imports)
 {
-    var part = new Part(function.Id!.Name, component);
+    var part = new Part(function.Id!.Name, component) { Imports = imports };
     if (function.Params is [ObjectPattern { Properties: var properties }, ..])
     {
         foreach (var property in properties.OfType<Property>())
         {
-            part.Defaults[Key(property)] = property.Value is AssignmentPattern { Right: var right } ? Text(right) : null;
+            var preset = property.Value is AssignmentPattern { Right: var right } ? right : null;
+            part.Defaults[Key(property)] = Text(preset);
+            if (preset is BooleanLiteral { Value: var truth })
+            {
+                part.Truths[Key(property)] = truth;
+            }
+            else if (preset is not null && Number(preset) is { } number)
+            {
+                part.Numbers[Key(property)] = number;
+            }
         }
     }
 
@@ -729,6 +779,17 @@ void WriteParts()
         foreach (var part in component.Where(p => hand.Contains(p.Name)))
         {
             Enums(part, enums);
+            if (drawn.Contains(part.Name))
+            {
+                try
+                {
+                    types.Append(new Drawing(part, drawings).Write());
+                }
+                catch (NotSupportedException why)
+                {
+                    stops.Add($"{part.Name} can't be drawn: it {why.Message}.");
+                }
+            }
         }
 
         if (types.Length + enums.Length == 0)
@@ -917,7 +978,7 @@ string Fixed(Part part, JsxElement drawn)
     return start + (part.ClassOf.TryGetValue(drawn, out var look) ? $".Class(\"{look}\")" : "") + (slot is null ? "" : $".Data(\"slot\", \"{slot}\")") + inside;
 }
 
-string Spoken(string words) => spoken.TryGetValue(words, out var key) ? $"Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.{key}, \"{words}\")" : $"\"{words}\"";
+string Spoken(string words) => spoken.TryGetValue(words, out var key) ? $"RaskStrings.Get(RaskString.{key}, \"{words}\")" : $"\"{words}\"";
 
 // lucide-react's name is the C# one; where lucide-static files it under another, that one.
 string IconName(string name)
@@ -1055,6 +1116,10 @@ sealed class Part(string name, string component)
     public List<ClassRule> Rules { get; } = [];
     public List<Axis> Axes { get; } = [];
     public List<string> Written { get; } = [];
+    public Dictionary<string, bool?> Truths { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Numbers { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Imports { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<JsxElement, List<(Node Test, string Yes, string? No)>> Forks { get; } = new(ReferenceEqualityComparer.Instance);
     public Dictionary<string, string[]> Takes { get; } = new(StringComparer.Ordinal);
     public Dictionary<JsxElement, string> ClassOf { get; } = new(ReferenceEqualityComparer.Instance);
     public JsxElement? Root { get; set; }

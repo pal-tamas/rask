@@ -423,10 +423,10 @@ shadcn's `ComboboxContent`: what opens under the field. The words for no match a
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side it opens on; below when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge it lines up with; the start when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps away. |
-| `.AlignOffset` | `int` | How many pixels it is moved along. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `6` when unset. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `start` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `0` when unset. |
 
 ### ComboboxList
 

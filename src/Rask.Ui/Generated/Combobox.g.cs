@@ -25,3 +25,33 @@ public sealed partial class UiComboboxSeparator : UiPart
 
     private protected override string? Look => "ui-combobox-separator";
 }
+
+public sealed partial class UiComboboxContent
+{
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>6</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>0</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 6, align: Align ?? Ui.Align.Start, alignOffset: AlignOffset ?? 0), "combobox-content", "ui-combobox-content group/combobox-content")[Inside(Children ?? [])]);
+}
+
+/// <summary>shadcn's <c>ComboboxItem</c>: one row, and the tick of a chosen one. What is written in it is what is drawn; <c>Text</c> is what it is found by when that is more than words.</summary>
+public sealed partial class UiComboboxItem : UiPickItem
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Item(Markup.Div.Role("option")), "combobox-item", "ui-combobox-item")[
+            Inside(Children ?? []),
+            ShowsItemIndicator ? Kit.Part(ItemIndicator(Markup.Span), null, "ui-combobox-item-indicator")[Lucide.Check.Class("ui-combobox-item-indicator-icon")] : null
+        ];
+}

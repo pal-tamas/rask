@@ -7,14 +7,14 @@ internal sealed partial class Picker
     {
         if (view.Window is not { } window)
         {
-            return Enumerable.Range(0, view.Rows.Count).Select(at => Row(view, at, null, null));
+            return Enumerable.Range(0, view.Rows.Count).Select(at => Row(view, at));
         }
 
         var drawn = Math.Max(window.Start, Math.Min(window.End, view.Rows.Count));
         return
         [
             Unseen("before", window.OffsetBefore),
-            .. Enumerable.Range(window.Start, drawn - window.Start).Select(at => Row(view, at, null, null)),
+            .. Enumerable.Range(window.Start, drawn - window.Start).Select(at => Row(view, at)),
             Unseen("after", window.OffsetAfter + ((window.End - drawn) * ListWindow.Row)),
         ];
     }
@@ -23,34 +23,38 @@ internal sealed partial class Picker
     private static HTMLDivElement Unseen(string key, int height) =>
         Div.Key("ui:" + key).Style(string.Create(CultureInfo.InvariantCulture, $"height:{height}px")).Class("ui-list-unseen").Aria("hidden", "true");
 
-    /// <summary>The row at <paramref name="at" />, drawn as shadcn's item: its words or <paramref name="content" />, and the tick of a chosen one.</summary>
-    internal Component Row(PickerView view, int at, IEnumerable<Component?>? content, string? own)
+    // One of the rows it was handed, as shadcn's item.
+    private Component Row(PickerView view, int at)
     {
         var row = view.Rows[at];
-        var picked = view.IsPicked(row);
-        var (slot, look) = Ask.Select ? ("select-item", UiLook.SelectItem) : ("combobox-item", UiLook.ComboboxItem);
-        Component?[] words = [.. content ?? row.Draw?.Invoke() ?? [Span.Class("ui-row")[row.Text], row.Detail is { } detail ? Span.Class("ui-row-detail")[detail] : null]];
+        return Ask.Select ? At(Ui.SelectItem.Key(row.Value ?? "ui:none")) : At(Ui.ComboboxItem.Key(row.Value ?? "ui:none"));
 
-        var item = Div.Key(row.Value ?? "ui:none").Id(ListId + "-" + at.ToString(CultureInfo.InvariantCulture)).Role("option").Class(look, own)
+        T At<T>(T item)
+            where T : UiPickItem
+        {
+            item.At = at;
+            BuilderRuntime.MarkChanged(item);
+            return item;
+        }
+    }
+
+    /// <summary>What a row does, drawn or not in a window of many: a press picks it, the browser finds it by its words.</summary>
+    internal HTMLDivElement Item(HTMLDivElement item, PickerView view, int at, PickRow row)
+    {
+        var picked = view.IsPicked(row);
+        item = item.Key(row.Value ?? "ui:none").Id(ListId + "-" + at.ToString(CultureInfo.InvariantCulture))
             .Aria(Pairs.Of(
                 ("selected", picked ? "true" : "false"), Pairs.When(row.Off, "disabled", "true"),
                 Pairs.When(_windowed, "posinset", (at + 1).ToString(CultureInfo.InvariantCulture)),
                 Pairs.When(_windowed, "setsize", Counted(view).ToString(CultureInfo.InvariantCulture))))
             .Data(Pairs.Of(
-                ("slot", slot), ("rask-list-text", row.Text), Pairs.When(row.Detail is not null, "rask-list-keywords", row.Detail),
+                ("rask-list-text", row.Text), Pairs.When(row.Detail is not null, "rask-list-keywords", row.Detail),
                 Pairs.When(picked, "selected", ""), Pairs.When(row.Off, "disabled", "")));
         if (_windowed)
         {
             item = item.Style(string.Create(CultureInfo.InvariantCulture, $"height:{ListWindow.Row}px")).Title(row.Title);
         }
 
-        return (row.Off ? item : item.OnClick(Picking(row.Value)))[
-            Ask.Select ? Span.Class(UiLook.SelectItemText)[words] : Fragment[words],
-            picked ? Tick() : null
-        ];
+        return row.Off ? item : item.OnClick(Picking(row.Value));
     }
-
-    private HTMLSpanElement Tick() =>
-        (HTMLSpanElement)Span.Class(Ask.Select ? UiLook.SelectItemIndicator : UiLook.ComboboxItemIndicator).Aria("hidden", "true")[
-            Lucide.Check.Class(Ask.Select ? UiLook.SelectItemIndicatorIcon : UiLook.ComboboxItemIndicatorIcon)];
 }

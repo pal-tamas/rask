@@ -21,4 +21,17 @@ public abstract partial class UiBlock : Component
     /// <summary>The <c>&lt;div&gt;</c> that stands for it.</summary>
     private protected HTMLDivElement Box(string slot, string? look, params ReadOnlySpan<(string Name, string? Value)> marks) =>
         Div.Id(Id).Class(look, Class).Style(Style).Aria(Aria).Data(Pairs.With(Data, [("slot", slot), .. marks]));
+
+    /// <summary><paramref name="element" />, standing for the part: shadcn's slot, class and marks over what its piece does, and over them what the call site says.</summary>
+    private protected T Box<T>(T element, string? slot, string? look, params ReadOnlySpan<(string Name, string? Value)> marks)
+        where T : Element => Frame(element, slot, Kit.Joined(look, Class, " "), marks);
+
+    /// <summary>The same for a part whose <c>Class</c> is for an element inside it.</summary>
+    private protected T Frame<T>(T element, string? slot, string? look, params ReadOnlySpan<(string Name, string? Value)> marks)
+        where T : Element
+    {
+        var names = Aria is null ? element.Aria : Pairs.With(Aria, [.. (element.Aria ?? Pairs.None).Select(static name => (name.Key, name.Value))]);
+        element = element.Id(Id ?? element.Id).Style(Kit.Joined(element.Style, Style, ";"));
+        return Kit.Said(names is null ? element : element.Aria(names), slot, look, marks, Data);
+    }
 }

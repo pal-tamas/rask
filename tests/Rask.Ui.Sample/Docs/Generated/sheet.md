@@ -125,14 +125,18 @@ shadcn's `SheetTrigger`.
 
 shadcn's `SheetClose`.
 
+### SheetOverlay
+
+shadcn's `SheetOverlay`.
+
 ### SheetContent
 
-shadcn's `SheetContent`. Written only to say something of it: its side, its width.
+shadcn's `SheetContent`: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Bottom` `.Left` | The side it comes from; the right when unset. |
-| `.ShowCloseButton` | `bool` | False leaves the cross out. |
+| `.Side` | `.Top` `.Bottom` `.Left` | The side of the screen it comes from. `right` when unset. |
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `true` when unset. |
 
 ### SheetHeader
 

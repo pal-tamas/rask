@@ -1,0 +1,448 @@
+// The drawing half of a part that behaves: shadcn's JSX as C#, element by element. What a Base UI piece DOES is written by hand under
+// the piece's own name, and the drawing calls it: `<DialogPrimitive.Close>` is DialogPrimitive.Close(…) or, where the part keeps state of
+// its own, a method Close of the part or of the class it stands on. What is not found by hand is only an element.
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using Acornima.Ast;
+using Acornima.Jsx.Ast;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static Jsx;
+
+// What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
+internal sealed record Piece(string? Tag, string? Role = null, string? Stands = null);
+
+// The C# written by hand in src/Rask.Ui, as far as the drawings ask of it.
+internal sealed class HandCode
+{
+    private readonly ILookup<string, TypeDeclarationSyntax> _types;
+
+    public HandCode(IEnumerable<string> sources) =>
+        _types = sources.SelectMany(static text => CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Preview)).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+            .ToLookup(static t => t.Identifier.Text, StringComparer.Ordinal);
+
+    public string? Base(string type) => _types[type].Select(static t => t.BaseList?.Types.Select(static b => Regex.Replace(b.Type.ToString(), "<.*", "")).FirstOrDefault(static b => b.StartsWith("Ui", StringComparison.Ordinal) || b == "Component")).FirstOrDefault(static b => b is not null);
+
+    public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString().Contains("<summary>", StringComparison.Ordinal));
+
+    // The member of that name in the type or in what it stands on.
+    public bool Has(string? type, string member)
+    {
+        for (var at = type; at is not null; at = Base(at))
+        {
+            if (_types[at].SelectMany(static t => t.Members).Any(m => m is MethodDeclarationSyntax method && method.Identifier.Text == member || m is PropertyDeclarationSyntax property && property.Identifier.Text == member))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public string? About(string type) => _types[type].Select(static t => Regex.Match(t.GetLeadingTrivia().ToFullString(), @"<summary>\s*(.*?)\s*</summary>", RegexOptions.Singleline)).FirstOrDefault(static m => m.Success)?.Groups[1].Value;
+}
+
+internal sealed record DrawingTables(
+    IReadOnlyDictionary<string, Part> Parts, IReadOnlyDictionary<string, Piece> Pieces, HandCode Hand, IReadOnlySet<string> Nothing, IReadOnlyDictionary<string, string[]> LeftOut, IReadOnlyDictionary<string, string> About,
+    Func<string, string> Spoken, Func<string, string> IconName, Func<Part, string> Source);
+
+internal sealed class Drawing(Part part, DrawingTables tables)
+{
+    // A prop that is not said by a type of the kit's own: what it is called in Base UI, and its type here.
+    private static readonly Dictionary<string, string> Places = new(StringComparer.Ordinal) { ["side"] = "Ui.Side", ["align"] = "Ui.Align" };
+
+    private static readonly string[] Written = ["className", "children", "render", "key", "style", "nativeButton", "thumbAlignment"];
+
+    private readonly string _type = "Ui" + part.Name;
+    private string? _stands;
+    private bool _element; // the part is one element, with every step an element takes; else a box that draws itself
+    private readonly List<(string Name, string Value)> _place = [];
+
+    private bool IsLeftOut(string prop) => tables.LeftOut.GetValueOrDefault(part.Name)?.Contains(prop) == true;
+
+    private bool Hooked(string member) => tables.Hand.Has(_type, member) || tables.Hand.Has(_stands, member);
+
+    /// <summary>The generated half, or why there can be none.</summary>
+    public string Write()
+    {
+        var root = part.Root ?? throw new NotSupportedException("draws nothing");
+        var at = Name(root);
+        var piece = tables.Pieces.GetValueOrDefault(Real(Name(part.Main ?? root)));
+        var under = tables.Parts.GetValueOrDefault(at);
+        _stands = tables.Hand.Base(_type) ?? piece?.Stands ?? (under is not null && ReferenceEquals(root, part.Main) ? "Ui" + under.Name : char.IsLower(at[0]) && ReferenceEquals(root, part.Main) ? "UiPart" : "UiBlock");
+        _element = IsElement(_stands);
+        var body = new StringBuilder();
+        foreach (var (name, type, preset) in Props())
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    /// <summary>{About(name, preset)}</summary>\n    public {type}? {Pascal(name)} {{ get; set; }}\n\n");
+        }
+
+        body.Append(_element ? Element(root, under, piece) : Block(root));
+        var named = tables.Hand.Speaks(_type) ? "" : $"/// <summary>shadcn's <c>{part.Name}</c>{(piece?.Stands is { } does && tables.Hand.About(does) is { } about ? ": " + char.ToLowerInvariant(about[0]) + about[1..] : ".")}</summary>\n";
+        return $"\n{named}public sealed partial class {_type}{(tables.Hand.Base(_type) is null ? " : " + _stands : "")}\n{{\n{body.ToString().TrimEnd('\n')}\n}}\n";
+    }
+
+    private bool IsElement(string type)
+    {
+        for (var at = type; at is not null; at = tables.Hand.Base(at))
+        {
+            if (at is "UiPart" or "UiLinkPart" || (at.Length > 2 && tables.Parts.ContainsKey(at[2..]) && tables.Hand.Base(at) is null))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // ---- The part's own steps -----------------------------------------------------------------------------------------------------
+
+    private IEnumerable<(string Name, string Type, string? Preset)> Props()
+    {
+        var source = tables.Source(part);
+        foreach (var (name, preset) in part.Defaults)
+        {
+            var called = Pascal(name);
+            if (name is "className" or "children" || IsLeftOut(name) || Hooked(called) || Has("UiPart", called))
+            {
+                continue;
+            }
+
+            if (part.Choices().FirstOrDefault(c => c.Name == name) is { } axis)
+            {
+                yield return (name, $"Ui.{part.Name}{called}", axis.Default);
+            }
+            else if (Places.TryGetValue(name, out var place))
+            {
+                yield return (name, place, preset);
+            }
+            else if (part.Truths.TryGetValue(name, out var truth))
+            {
+                yield return (name, "bool", truth is { } said ? (said ? "true" : "false") : null);
+            }
+            else if (part.Numbers.TryGetValue(name, out var number))
+            {
+                yield return (name, "int", number);
+            }
+            else if (Regex.IsMatch(source, $@"\b{name}\?: boolean"))
+            {
+                yield return (name, "bool", null);
+            }
+            else if (Regex.IsMatch(source, $@"\b{name}\?: string") || preset is not null)
+            {
+                yield return (name, "string", preset);
+            }
+        }
+
+        bool Has(string type, string member) => _element && tables.Hand.Has(type, member);
+    }
+
+    private string About(string name, string? preset) =>
+        (tables.About.GetValueOrDefault($"{part.Name}.{name}") ?? tables.About.GetValueOrDefault(name)) is { } about ? about + (preset is null ? "" : $" <c>{preset}</c> when unset.") : $"shadcn's <c>{name}</c>{(preset is null ? "" : $"; <c>{preset}</c> when unset")}.";
+
+    // ---- A part that is one element -----------------------------------------------------------------------------------------------
+
+    private string Element(JsxElement root, Part? under, Piece? piece)
+    {
+        var body = new StringBuilder();
+        var written = Whole(root);
+        if (under is null && !Hooked("TagName") && !Hooked("PlainTag"))
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    /// <inheritdoc />\n    protected override string? TagName => \"{(char.IsLower(Name(root)[0]) ? Name(root) : piece?.Tag)}\";\n\n");
+        }
+
+        if (Slot(written) is { } slot)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    private protected override string Slot => \"{slot}\";\n\n");
+        }
+
+        if ((Text(Of(written, "role")) ?? (Hooked("PartRole") ? null : piece?.Role)) is { } role)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    private protected override string? PartRole => \"{role}\";\n\n");
+        }
+
+        if (part.ClassOf.GetValueOrDefault(root) is { } look)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    private protected override string? Look => {(under is null ? "" : "base.Look + \" \" + ")}{Looks(root, look)};\n\n");
+        }
+
+        if (Marks(written).ToList() is { Count: > 0 } marks)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    private protected override (string Name, string? Value)[] Marks => [{string.Join(", ", marks)}];\n\n");
+        }
+
+        if (Names(written).ToList() is { Count: > 0 } names)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"    private protected override (string Name, string? Value)[] Names => [{string.Join(", ", names)}];\n\n");
+        }
+
+        var inside = Kids(root.Children, 4);
+        if (inside.Count > 0 && inside is not [".. base.RenderChildren()"])
+        {
+            body.Append("    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws\n\n    /// <inheritdoc />\n    protected override IEnumerable<Component?> RenderChildren() =>\n    ")
+                .Append(List(inside, 4)).Append(";\n");
+        }
+
+        return body.ToString();
+    }
+
+    // ---- A part that draws itself ------------------------------------------------------------------------------------------------
+
+    private string Block(JsxElement root) => "    /// <inheritdoc />\n    protected override Component? Render() =>\n        " + Drawn(root, 8) + ";\n";
+
+    // An element as C#: what makes it, what its piece does to it, its slot, class and marks, and what is in it.
+    private string Drawn(JsxElement element, int indent)
+    {
+        var name = Name(element);
+        var real = Real(name);
+        if (name is "IconPlaceholder" || tables.Pieces.GetValueOrDefault(real) is { Tag: "svg" })
+        {
+            return Icon(name is "IconPlaceholder" ? element : (JsxElement)Attribute(element, "render")!);
+        }
+
+        if (tables.Nothing.Contains(name) || real.EndsWith(".Portal", StringComparison.Ordinal) || real.EndsWith(".Positioner", StringComparison.Ordinal) || name.EndsWith(".Provider", StringComparison.Ordinal))
+        {
+            // No element of its own: the browser's top layer is where a popup is, and where it hangs is told to the popup.
+            _place.AddRange(Own(element));
+            var several = element.Children.Count(static c => c is JsxElement) > 1;
+            var inside = Kids(element.Children, several ? indent : indent - 4);
+            var wraps = name.EndsWith("Portal", StringComparison.Ordinal) && Hooked("Portal") ? "Portal" : null;
+            return wraps is null ? inside is [var only] ? only : "Fragment" + List(inside, indent) : several ? wraps + "(" + List(inside, indent)[1..^1] + ")" : $"{wraps}({inside[0]})";
+        }
+
+        var written = Whole(element);
+        var piece = real.Split('.')[^1];
+        var made = Made(element, real);
+        var call = name.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null;
+        var look = part.ClassOf.GetValueOrDefault(element) ?? (Attribute(element, "render") is JsxElement drawn ? part.ClassOf.GetValueOrDefault(drawn) : null);
+        var looks = look is null ? null : Looks(element, look);
+        var (slot, marks) = (Slot(written), Marks(written).ToList());
+        if (call is not null)
+        {
+            var own = Own(element).Concat(_place).Select(static p => $"{p.Name}: {p.Value}").ToList();
+            _place.Clear();
+            made = $"{call}({string.Join(", ", own.Prepend(made))})";
+        }
+
+        var (spread, classed) = (Spreads(element) || (Attribute(element, "render") is JsxElement r && Spreads(r)), IsClassed(element));
+        string start;
+        if (spread || call is not null)
+        {
+            start = $"{(!spread ? "Kit.Part" : classed ? "Box" : "Frame")}({string.Join(", ", new[] { made, slot is null ? "null" : $"\"{slot}\"", looks ?? "null" }.Concat(marks))})";
+        }
+        else
+        {
+            start = made + (looks is null ? classed ? ".Class(Class)" : "" : classed ? $".Class({looks}, Class)" : $".Class({looks})")
+                    + (slot is null && marks.Count == 0 ? "" : marks.Count == 0 ? $".Data(\"slot\", \"{slot}\")" : $".Data(Pairs.Of({string.Join(", ", marks.Prepend($"(\"slot\", \"{slot}\")"))}))");
+        }
+
+        var kids = Kids(element.Children is { Count: > 0 } ? element.Children : Attribute(element, "render") is JsxElement { Children: var its } ? its : element.Children, indent);
+        var whole = start + (kids.Count == 0 ? spread && !_element ? $"[{Inside()}]" : "" : List(kids, indent));
+        return call is not null && Hooked("Shows" + piece) ? $"Shows{piece} ? {whole} : null" : whole;
+    }
+
+    // The element before anything is said of it: a tag, a part of the kit, or what `render` hands over.
+    private string Made(JsxElement element, string real)
+    {
+        if (Attribute(element, "render") is JsxElement drawn)
+        {
+            return Made(drawn, Real(Name(drawn)));
+        }
+
+        var name = Name(element);
+        string made;
+        if (tables.Parts.TryGetValue(name, out var kit))
+        {
+            made = "Ui." + name + string.Concat(element.OpeningElement.Attributes.OfType<JsxAttribute>().Select(a => Step(kit, a)));
+        }
+        else if (char.IsLower(name[0]))
+        {
+            made = "Markup." + Pascal(name);
+        }
+        else
+        {
+            var piece = tables.Pieces.GetValueOrDefault(real) is { Tag: not null } known ? known : throw new NotSupportedException($"draws {real}, which has no line in Pieces");
+            made = "Markup." + Pascal(piece.Tag!) + (piece.Role is { } role ? $".Role(\"{role}\")" : "");
+        }
+
+        if (tables.Parts.ContainsKey(name))
+        {
+            return made;
+        }
+
+        if (Text(Attribute(element, "role")) is { } said)
+        {
+            made += $".Role(\"{said}\")";
+        }
+
+        return Names(element.OpeningElement.Attributes).ToList() is { Count: > 0 } names ? made + $".Aria(Pairs.Of({string.Join(", ", names)}))" : made;
+    }
+
+    private string Step(Part kit, JsxAttribute attribute)
+    {
+        var name = ((JsxIdentifier)attribute.Name).Name;
+        var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
+        if (name is "className" or "data-slot" || name.StartsWith("data-", StringComparison.Ordinal))
+        {
+            return "";
+        }
+
+        if (kit.Choices().FirstOrDefault(c => c.Name == name) is { } axis && Text(value) is { } chosen)
+        {
+            return chosen == axis.Default ? "" : "." + Pascal(chosen);
+        }
+
+        return $".{Pascal(name)}({Value(value!)})";
+    }
+
+    private static string? Call(string real, string piece, HandCode hand, bool own) => own ? piece : hand.Has(real.Split('.')[0], piece) ? real.Split('.')[0] + "." + piece : null;
+
+    private string? Call(string real, string piece) => Call(real, piece, tables.Hand, Hooked(piece));
+
+    private string Icon(JsxElement element)
+    {
+        var icon = "Lucide." + tables.IconName(Text(Attribute(element, "lucide"))!);
+        return icon + (part.ClassOf.TryGetValue(element, out var look) ? $".Class({Looks(element, look)})" : "") + string.Concat(Attributes(element).Where(static a => a.Name.StartsWith("data-", StringComparison.Ordinal)).Select(a => $".Data(\"{a.Name[5..]}\", {Value(a.Value!)})"));
+    }
+
+    // ---- What is said of an element ----------------------------------------------------------------------------------------------
+
+    private static IEnumerable<(string Name, Node? Value)> Attributes(JsxElement element) => Attributes(element.OpeningElement.Attributes);
+
+    private static IEnumerable<(string Name, Node? Value)> Attributes(IEnumerable<Node> attributes) =>
+        attributes.OfType<JsxAttribute>().Where(static a => a.Name is JsxIdentifier).Select(static a => (((JsxIdentifier)a.Name).Name, a.Value is JsxExpressionContainer { Expression: var inner } ? inner : (Node?)a.Value));
+
+    // The element's attributes and, over them, those of what it is drawn with.
+    private static List<Node> Whole(JsxElement element) =>
+        [.. element.OpeningElement.Attributes, .. Attribute(element, "render") is JsxElement drawn ? drawn.OpeningElement.Attributes.Where(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } && (n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal))) : []];
+
+    private static Node? Of(IEnumerable<Node> written, string name) => Attributes(written).LastOrDefault(a => a.Name == name).Value;
+
+    private static string? Slot(IEnumerable<Node> written) => Text(Of(written, "data-slot"));
+
+    private IEnumerable<string> Marks(IEnumerable<Node> written) => Attributes(written).Where(static a => a.Name.StartsWith("data-", StringComparison.Ordinal) && a.Name != "data-slot").Select(a => Pair(a.Name[5..], a.Value)).OfType<string>();
+
+    private IEnumerable<string> Names(IEnumerable<Node> written) => Attributes(written).Where(static a => a.Name.StartsWith("aria-", StringComparison.Ordinal)).Select(a => Pair(a.Name[5..], a.Value)).OfType<string>();
+
+    // ("size", …), or a pair that is there only when it has something to say.
+    private string? Pair(string name, Node? value) => value switch
+    {
+        null => $"(\"{name}\", \"true\")",
+        _ when Names(value).Any(IsLeftOut) => null,
+        ConditionalExpression { Test: var test, Consequent: var yes, Alternate: Identifier { Name: "undefined" } } => $"Pairs.When({Truth(test)}, \"{name}\", {Value(yes)})",
+        Identifier { Name: var prop } when IsTruth(value) && part.Truths.GetValueOrDefault(prop) is null => $"Pairs.When({Truth(value)}, \"{name}\", \"true\")",
+        _ when IsTruth(value) => $"(\"{name}\", {Truth(value)} ? \"true\" : \"false\")",
+        Identifier { Name: var prop } when !part.Defaults.ContainsKey(prop) => throw new NotSupportedException($"says data-{name} by {prop}, which is no prop"),
+        Identifier { Name: var prop } when tables.Hand.Has(_type, "Say") && Place(prop) is null => null,
+        _ => $"(\"{name}\", {Value(value)})",
+    };
+
+    private static IEnumerable<string> Names(Node node) => node is Identifier { Name: var name } ? [name] : node.ChildNodes.Where(static c => c is not null).SelectMany(static c => Names(c!));
+
+    // What a piece is asked beside what every element takes, by name.
+    private IEnumerable<(string Name, string Value)> Own(JsxElement element) => Attributes(element)
+        .Where(a => !Written.Contains(a.Name) && !IsLeftOut(a.Name) && !a.Name.Contains('-', StringComparison.Ordinal) && a.Name is not "role" && !(a.Value is Identifier { Name: var same } && same == a.Name && Hooked(Pascal(same)) && !Places.ContainsKey(same)))
+        .Select(a => (a.Name, a.Value is null ? "true" : IsTruth(a.Value) ? Truth(a.Value) : Typed(a.Value)));
+
+    // As its own type, not as a word: a side is a side.
+    private string Typed(Node value) => value is Identifier { Name: var name } && Place(name) is { } place ? place : Value(value);
+
+    private string? Place(string prop) => Places.TryGetValue(prop, out var type) && part.Choices().All(c => c.Name != prop) ? part.Defaults.GetValueOrDefault(prop) is { } preset ? $"{Pascal(prop)} ?? {type}.{Pascal(preset)}" : Pascal(prop) : null;
+
+    private string Looks(JsxElement element, string look)
+    {
+        var chosen = ReferenceEquals(element, part.Main) ? part.Axes.Select(axis => Switch(axis, value => axis.Values.First(v => v.Value == value).Classes)) : [];
+        var forked = part.Forks.GetValueOrDefault(element)?.Select(f => $"({Truth(f.Test)} ? \"{f.Yes}\" : {(f.No is null ? "null" : $"\"{f.No}\"")})") ?? [];
+        return string.Join(" + \" \" + ", chosen.Select(static c => $"({c})").Concat(forked).Prepend($"\"{look}\""));
+    }
+
+    private string Switch(Axis axis, Func<string, string> of) =>
+        $"{Pascal(axis.Name)} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
+
+    private static bool Spreads(JsxElement element) => element.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } });
+
+    private static bool IsClassed(JsxElement element) => Attribute(element, "className") switch
+    {
+        Identifier { Name: "className" } => true,
+        CallExpression { Arguments: var given } => given.Any(static a => a is Identifier { Name: "className" }),
+        _ => false,
+    };
+
+    // ---- What is in it -----------------------------------------------------------------------------------------------------------
+
+    private List<string> Kids(IEnumerable<Node> children, int indent) => [.. children.Select(child => Kid(child, indent)).OfType<string>()];
+
+    private string? Kid(Node child, int indent) => child switch
+    {
+        JsxText { Value: var words } => string.IsNullOrWhiteSpace(words) ? null : tables.Spoken(Regex.Replace(words, @"\s+", " ").Trim()),
+        JsxExpressionContainer { Expression: JsxEmptyExpression } => null,
+        JsxExpressionContainer { Expression: var expression } => Kid(expression, indent),
+        Identifier { Name: "children" } => Inside(),
+        LogicalExpression { Left: Identifier { Name: "children" }, Operator: Acornima.Operator.LogicalOr or Acornima.Operator.NullishCoalescing, Right: var own } => _element
+            ? $".. Children is null ? [{Kid(own, indent)}] : base.RenderChildren()" : $"Children ?? [{Kid(own, indent)}]",
+        LogicalExpression { Left: var test, Operator: Acornima.Operator.LogicalAnd, Right: var shown } => $"{Truth(test)} ? {Kid(shown, indent)} : null",
+        ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Kid(yes, indent)} : {Kid(no, indent)}",
+        NullLiteral => "null",
+        JsxFragment { Children: var several } => "Fragment" + List(Kids(several, indent), indent),
+        JsxElement element => tables.Nothing.Contains(Name(element)) && element.Children.Count == 0 ? null : Drawn(element, indent + 4),
+        Identifier => Value(child),
+        _ => throw new NotSupportedException($"holds {child.Type}"),
+    };
+
+    private string Inside() => Hooked("Inside") ? "Inside(Children ?? [])" : _element ? ".. base.RenderChildren()" : "Children ?? []";
+
+    private static string List(List<string> inside, int indent)
+    {
+        var line = string.Join(", ", inside);
+        var pad = "\n" + new string(' ', indent);
+        return inside.Count < 2 && !line.Contains('\n', StringComparison.Ordinal) || line.Length < 90 && !line.Contains('\n', StringComparison.Ordinal) ? $"[{line}]" : $"[{pad}    {string.Join("," + pad + "    ", inside)}{pad}]";
+    }
+
+    // ---- What a prop says --------------------------------------------------------------------------------------------------------
+
+    private bool IsTruth(Node node) => node switch
+    {
+        Identifier { Name: var name } => part.Truths.ContainsKey(name) || (part.Defaults.ContainsKey(name) && Regex.IsMatch(tables.Source(part), $@"\b{name}\?: boolean")),
+        UnaryExpression { Operator: Acornima.Operator.LogicalNot } or BinaryExpression => true,
+        BooleanLiteral => true,
+        _ => false,
+    };
+
+    private string Truth(Node node) => node switch
+    {
+        BooleanLiteral { Value: var always } => always ? "true" : "false",
+        Identifier { Name: "children" } => "Children is not null",
+        Identifier { Name: var name } when part.Truths.GetValueOrDefault(name) == true => $"{Pascal(name)} != false",
+        Identifier { Name: var name } when IsTruth(node) => $"{Pascal(name)} == true",
+        Identifier { Name: var name } => $"{Pascal(name)} is not null",
+        UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: var twice } } => Truth(twice),
+        UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: var not } => $"!({Truth(not)})",
+        BinaryExpression { Left: Identifier { Name: var name }, Right: var right, Operator: var how } when part.Choices().FirstOrDefault(c => c.Name == name) is { } axis && Text(right) is { } value =>
+            $"{Pascal(name)} is {(how is Acornima.Operator.StrictInequality ? "not " : "")}{(value == axis.Default ? "null" : $"Ui.{part.Name}{Pascal(name)}.{Pascal(value)}")}",
+        LogicalExpression { Left: var left, Right: var right, Operator: var how } => $"({Truth(left)} {(how is Acornima.Operator.LogicalAnd ? "&&" : "||")} {Truth(right)})",
+        _ => throw new NotSupportedException($"asks {node.Type}"),
+    };
+
+    private string Value(Node node) => node switch
+    {
+        _ when Text(node) is { } words => tables.Spoken(words),
+        NumericLiteral { Raw: var raw } => raw,
+        BooleanLiteral { Value: var truth } => truth ? "true" : "false",
+        Identifier { Name: var name } when part.Choices().FirstOrDefault(c => c.Name == name) is { } axis => Switch(axis, static v => v),
+        Identifier { Name: var name } when part.Defaults.GetValueOrDefault(name) is { } preset => $"{Pascal(name)} ?? {tables.Spoken(preset)}",
+        Identifier { Name: var name } when part.Numbers.GetValueOrDefault(name) is { } number => $"{Pascal(name)} ?? {number}",
+        Identifier { Name: var name } when part.Defaults.ContainsKey(name) => Pascal(name),
+        ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Value(yes)} : {Value(no)}",
+        _ => throw new NotSupportedException($"says {node.Type}"),
+    };
+
+    // `import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"`: DialogPrimitive, whatever a file calls it.
+    private string Real(string name)
+    {
+        var dot = name.IndexOf('.', StringComparison.Ordinal);
+        var called = dot < 0 ? name : name[..dot];
+        return part.Imports.TryGetValue(called, out var real) ? real + "Primitive" + (dot < 0 ? "" : name[dot..]) : name;
+    }
+}

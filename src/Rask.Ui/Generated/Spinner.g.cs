@@ -11,7 +11,7 @@ public sealed partial class UiSpinner : UiDrawing
 
     private protected override string? PartRole => "status";
 
-    private protected override (string Name, string Value)[] Names => [("label", Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.SelectLoading, "Loading"))];
+    private protected override (string Name, string Value)[] Names => [("label", RaskStrings.Get(RaskString.SelectLoading, "Loading"))];
 
     private protected override string? Look => "ui-spinner";
 }

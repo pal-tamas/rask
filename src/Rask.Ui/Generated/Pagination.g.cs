@@ -12,7 +12,7 @@ public sealed partial class UiPagination : UiPart
 
     private protected override string? PartRole => "navigation";
 
-    private protected override (string Name, string Value)[] Names => [("label", Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.PaginationNavigation, "pagination"))];
+    private protected override (string Name, string Value)[] Names => [("label", RaskStrings.Get(RaskString.PaginationNavigation, "pagination"))];
 
     private protected override string? Look => "ui-pagination";
 }

@@ -33,7 +33,11 @@ public sealed partial class UiButton : IFormControlElement
             data["slot"] = As;
         }
 
-        UiDrawing.Space(Children);
+        // A button of an icon alone has no words beside it, only a name for a screen reader.
+        if (Size is not (Ui.ButtonSize.Icon or Ui.ButtonSize.IconXs or Ui.ButtonSize.IconSm or Ui.ButtonSize.IconLg))
+        {
+            UiDrawing.Space(Children);
+        }
     }
 
     /// <inheritdoc />

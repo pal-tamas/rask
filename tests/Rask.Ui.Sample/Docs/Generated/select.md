@@ -309,11 +309,11 @@ shadcn's `SelectContent`: the list. Left empty, it draws the rows the select was
 
 | Step | Takes | |
 |---|---|---|
-| `.AlignItemWithTrigger` | `bool` | Whether the chosen row opens over the trigger, its words where the trigger's stand. It does, with a mouse and where there is room; `false` opens the list beside the trigger. |
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side it opens on; below when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge it lines up with; the start when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps away. |
-| `.AlignOffset` | `int` | How many pixels it is moved along. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `4` when unset. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `center` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `0` when unset. |
+| `.AlignItemWithTrigger` | `bool` | Whether the chosen row opens over the trigger, its words where the trigger's stand, with a mouse and where there is room. `true` when unset. |
 
 ### SelectLabel
 
@@ -321,7 +321,7 @@ shadcn's `SelectLabel`: a `<div>`.
 
 ### SelectItem
 
-shadcn's `SelectItem`: one row, and the tick of a chosen one. `Ui.SelectItem.None["Any size"]` chooses nothing.
+shadcn's `SelectItem`: one row, and the tick of a chosen one. What is written in it is what is drawn; `Text` is what it is found by when that is more than words.
 
 | Step | Takes | |
 |---|---|---|

@@ -106,7 +106,7 @@ internal sealed partial class Picker : Component
     // What the browser draws a pick with until the page has answered it: the tick of a row, and a chip with no words yet.
     private HTMLTemplateElement Drafts() =>
         (HTMLTemplateElement)Template.Data("rask-list-sent", "")[
-            Tick().Data("rask-list-tick", ""),
+            Ask.Select ? UiPickItem.Blank(Ui.SelectItem) : UiPickItem.Blank(Ui.ComboboxItem),
             Ask.Select ? null : UiComboboxChip.Blank(this).Data(("slot", "combobox-chip"), ("rask-list-chip", ""))
         ];
 

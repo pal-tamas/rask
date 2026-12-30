@@ -194,13 +194,17 @@ shadcn's `AlertDialog`: a question that has to be answered. A press outside does
 
 shadcn's `AlertDialogTrigger`.
 
+### AlertDialogOverlay
+
+shadcn's `AlertDialogOverlay`.
+
 ### AlertDialogContent
 
-shadcn's `AlertDialogContent`. Written only to say something of it.
+shadcn's `AlertDialogContent`: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.
 
 | Step | Takes | |
 |---|---|---|
-| `.Size` | `.Sm` | How large it is. |
+| `.Size` | `.Sm` | shadcn's `size`; `default` when unset. |
 
 ### AlertDialogHeader
 

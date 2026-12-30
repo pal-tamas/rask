@@ -179,13 +179,17 @@ shadcn's `DialogTrigger`.
 
 shadcn's `DialogClose`.
 
+### DialogOverlay
+
+shadcn's `DialogOverlay`.
+
 ### DialogContent
 
-shadcn's `DialogContent`. Written only to say something of it.
+shadcn's `DialogContent`: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.
 
 | Step | Takes | |
 |---|---|---|
-| `.ShowCloseButton` | `bool` | False leaves the cross out. |
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `true` when unset. |
 
 ### DialogHeader
 
@@ -194,6 +198,10 @@ shadcn's `DialogHeader`: a `<div>`.
 ### DialogFooter
 
 shadcn's `DialogFooter`.
+
+| Step | Takes | |
+|---|---|---|
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `false` when unset. |
 
 ### DialogTitle
 
