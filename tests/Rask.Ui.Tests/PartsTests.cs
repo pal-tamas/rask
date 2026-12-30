@@ -282,4 +282,18 @@ public sealed partial class PartsTests : ComponentTest
         Assert.Equal("10 100", quick.Find("[data-slot=\"hover-card\"]").Attribute("data-rask-hover-delay"));
         Assert.Equal("a", quick.Find("[data-slot=\"hover-card-trigger\"]").Tag);
     }
+
+    [Fact]
+    public async Task A_page_is_turned_where_it_stands_or_by_an_address_and_one_with_neither_can_not_be()
+    {
+        var at = 1;
+        var page = Render(() => Ui.Pagination[Ui.PaginationPrevious, Ui.PaginationLink.IsActive().OnClick(() => at = 2)["2"], Ui.PaginationLink.Href("/3")["3"]]);
+
+        await page.On("button[data-active=\"true\"]").Click();
+
+        Assert.Equal(2, at);
+        Assert.NotNull(page.FindAll("button")[0].Attribute("disabled"));
+        Assert.Equal("page", page.Find("[data-active=\"true\"]").Attribute("aria-current"));
+        Assert.Null(page.Find("a").Attribute("aria-current"));
+    }
 }

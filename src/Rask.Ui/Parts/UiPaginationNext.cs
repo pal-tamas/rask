@@ -9,8 +9,14 @@ public sealed partial class UiPaginationNext : Component
     /// <summary>Its words.</summary>
     public string? Text { get; set; }
 
+    /// <summary>Classes for it.</summary>
+    public string? Class { get; set; }
+
+    /// <summary>Runs when it is pressed, for a page that turns its rows where it stands.</summary>
+    public Callback OnClick { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render() =>
-        Ui.Button.Ghost.Href(Href).Disabled(Href is not { Path: not null }).Drawn("pagination-link", UiLook.PaginationNext).Aria("label", Text ?? RaskStrings.Get(RaskString.PaginationNextLabel, "Go to next page"))[
+        PageStep.Of(Ui.Button.Ghost, Href, OnClick, Class, UiLook.PaginationNext).Aria("label", Text ?? RaskStrings.Get(RaskString.PaginationNextLabel, "Go to next page"))[
             Span.Class(UiLook.PaginationNextText)[Text ?? RaskStrings.Get(RaskString.PaginationNextText, "Next")], Lucide.ChevronRight];
 }
