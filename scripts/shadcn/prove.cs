@@ -252,7 +252,7 @@ static (Regex Of, Regex What, string Why)[] Reasons() =>
 // What tailwind-merge does to the classes of one element, for the kinds of class that meet here: the later of two that say one thing.
 static string Merge(string classes)
 {
-    string[] text = ["text-xs", "text-sm", "text-base", "text-lg", "text-[0.8rem]"];
+    string[] text = ["text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl", "text-[0.8rem]"];
     var kept = new List<(string Key, string Word)>();
     foreach (var word in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {

@@ -39,6 +39,12 @@ string[] components =
     "sidebar",
 ];
 
+// Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
+string[] waiting =
+[
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "toast", "trace",
+];
+
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
 string[] looks = ["nova", "vega"];
 string[] widths = ["sm", "md", "lg", "xl", "2xl"];
@@ -323,6 +329,7 @@ foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
     stops.Add($"{stale} has a line in the table and is no longer a part of shadcn's.");
 }
 
+stops.AddRange(Directory.EnumerateFiles($"{Snapshot}/shadcn/ui", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal).Where(name => !components.Contains(name) && !waiting.Contains(name)).Select(static name => $"shadcn has a component more, {name}: put it in components."));
 CrossCheck();
 CheckHands();
 WriteCss();
@@ -360,7 +367,7 @@ if (args.Contains("--hands"))
     foreach (var part in parts.Where(p => hand.Contains(p.Name) && !nothing.Contains(p.Name)))
     {
         var files = HandFiles(part.Name);
-        Console.WriteLine($"| {part.Name} | {(drawn.Contains(part.Name) ? "yes" : (string?)hands[part.Name]?["why"] is { } why && why.StartsWith("STILL", StringComparison.Ordinal) ? "no" : "nothing to draw, or its classes")} | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(Lines)} | {(files.Length == 0 ? "" : (string?)hands[part.Name]?["why"])} |");
+        Console.WriteLine($"| {part.Name} | {(drawn.Contains(part.Name) ? "yes" : (string?)hands[part.Name]?["why"] is { } why && why.StartsWith("STILL", StringComparison.Ordinal) ? "no" : "draws no element there")} | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(Lines)} | {(files.Length == 0 ? "" : (string?)hands[part.Name]?["why"])} |");
     }
 
     Console.WriteLine("\nWhat several of them stand on, by hand once:\n\n| class | lines | what it does |\n|---|---:|---|");
@@ -916,7 +923,7 @@ void WriteCss()
             Rule(plain, rule.Name, words.Where(static w => !IsState(w)), always: true);
             foreach (var (when, held) in within[look][rule.Name])
             {
-                states.Append(CultureInfo.InvariantCulture, $"  :where(.ui-{rule.Name}){when} {{\n    @apply {string.Join(' ', held)};\n  }}\n");
+                states.Append(CultureInfo.InvariantCulture, $"  :where(.ui-{rule.Name}):not(ui ui){when} {{\n    @apply {string.Join(' ', held)};\n  }}\n");
             }
 
             Rule(light, rule.Name, words.Where(w => IsState(w) && !Weighs(w)).Select(OwnTwin), weighs: false);
@@ -943,7 +950,7 @@ void WriteCss()
         if (list.Length > 0)
         {
             var selector = $".ui-{name}{(stands.TryGetValue(name, out var also) ? ", " + also : "")}";
-            into.Append(always ? $"    {selector} {{\n      @apply {list};\n    }}\n" : $"  {(weighs ? $":where({selector})" : selector)} {{\n    @apply {list};\n  }}\n");
+            into.Append(always ? $"    {selector} {{\n      @apply {list};\n    }}\n" : $"  {(weighs ? $":where({selector}):not(ui ui)" : selector)} {{\n    @apply {list};\n  }}\n");
         }
     }
 }

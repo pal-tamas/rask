@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT
 # A copy of what the generator reads and writes: other tests read the tree meanwhile. It works on the folder it is run in.
 mkdir -p "$tmp/tree/scripts/shadcn" "$tmp/tree/src/Rask.Ui" "$tmp/tree/tests/Rask.Ui.Sample"
 cp -R scripts/shadcn/. "$tmp/tree/scripts/shadcn/"
-cp -R src/Rask.Ui/Generated src/Rask.Ui/Styles "$tmp/tree/src/Rask.Ui/"
+cp -R src/Rask.Ui/. "$tmp/tree/src/Rask.Ui/"  # with what is written by hand, which the drawings ask of
 cp -R tests/Rask.Ui.Sample/Docs "$tmp/tree/tests/Rask.Ui.Sample/"
 probe="scripts/shadcn/snapshot/shadcn/ui/label.tsx"
 

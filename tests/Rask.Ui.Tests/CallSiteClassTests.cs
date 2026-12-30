@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace UiTests;
 
-/// <summary>A class written where a part is used wins over the part's own look: held over every rule of the kit's sheets and every class its code writes.</summary>
+/// <summary>A class written where a part is used stands to the part's own look as in shadcn: held over every rule of the kit's sheets and every class its code writes.</summary>
 public sealed partial class CallSiteClassTests
 {
     private static readonly string[] Sheets =
@@ -15,12 +15,13 @@ public sealed partial class CallSiteClassTests
     private const string LessMotion = "@media (prefers-reduced-motion: reduce)";
 
     [Fact]
-    public void Every_rule_of_the_kit_stands_in_a_layer_below_the_utilities()
+    public void What_always_holds_stands_below_the_utilities_and_what_holds_in_a_state_among_them()
     {
         var blocks = Sheets.SelectMany(static sheet => OutermostOf(Sheet(sheet)).Select(block => (sheet, block))).ToArray();
 
         var above = blocks.Where(static b => !DrawNothing.Any(word => b.block.StartsWith(word, StringComparison.Ordinal))
-                                             && b.block is not ("@layer components" or "@layer base" or "@layer theme" or LessMotion)).ToArray();
+                                             && b.block is not ("@layer components" or "@layer base" or "@layer theme" or LessMotion)
+                                             && !(b.block is "@layer utilities" && b.sheet.StartsWith("generated/", StringComparison.Ordinal))).ToArray();
 
         Assert.True(blocks.Length > 60, $"{blocks.Length} blocks were read.");
         Assert.True(above.Length == 0, "These win over a class at the call site: " + string.Join(" | ", above.Select(static b => b.sheet + ": " + b.block)));
