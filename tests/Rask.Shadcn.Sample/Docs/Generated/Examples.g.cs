@@ -76,19 +76,19 @@ public sealed partial class ButtonSizeExample : Component
         Div.Class("flex flex-col items-start gap-8 sm:flex-row")[
             Div.Class("flex items-start gap-2")[
                 Ui.Button.Xs.Outline["Extra Small"],
-                Ui.Button.IconXs.Aria("label", "Submit").Outline[Lucide.ArrowUpRight]
+                Ui.Button.IconXs.Outline.Aria("label", "Submit")[Lucide.ArrowUpRight]
             ],
             Div.Class("flex items-start gap-2")[
                 Ui.Button.Sm.Outline["Small"],
-                Ui.Button.IconSm.Aria("label", "Submit").Outline[Lucide.ArrowUpRight]
+                Ui.Button.IconSm.Outline.Aria("label", "Submit")[Lucide.ArrowUpRight]
             ],
             Div.Class("flex items-start gap-2")[
                 Ui.Button.Outline["Default"],
-                Ui.Button.Icon.Aria("label", "Submit").Outline[Lucide.ArrowUpRight]
+                Ui.Button.Icon.Outline.Aria("label", "Submit")[Lucide.ArrowUpRight]
             ],
             Div.Class("flex items-start gap-2")[
                 Ui.Button.Outline.Lg["Large"],
-                Ui.Button.IconLg.Aria("label", "Submit").Outline[Lucide.ArrowUpRight]
+                Ui.Button.IconLg.Outline.Aria("label", "Submit")[Lucide.ArrowUpRight]
             ]
         ];
 }

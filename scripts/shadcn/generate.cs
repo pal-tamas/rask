@@ -802,7 +802,7 @@ string Markup(JsxElement element, int indent)
         throw new NotSupportedException("needs " + name);
     }
 
-    foreach (var attribute in attributes)
+    foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } && (n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal))))
     {
         chain.Append(attribute is JsxAttribute written ? Step(name, written) : throw new NotSupportedException("spreads props"));
     }
