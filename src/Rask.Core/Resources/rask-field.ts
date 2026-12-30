@@ -4,7 +4,9 @@
 //     here, in the click's own call stack, because a clipboard write needs the gesture and a handler that ran
 //     a round trip later no longer has it. The button then carries data-copied for 2 s (Flux UI's copyable
 //     input, measured), which is what swaps its icon for a tick.
-//   * data-rask-focus="<id>" focuses that element after a click; data-rask-clear="<id>" empties it first and
+//   * data-rask-focus="<id>" focuses that element after a click. With no id, on what stands beside a field in one box — a
+//     currency, a search icon — it focuses that box's field, and a press on a control in it stays that control's.
+//     data-rask-clear="<id>" empties it first and
 //     tells the page with a real `input` event. Clearing has to happen HERE for a bound field: the field takes
 //     focus, and a render does not overwrite the value of the field the reader is in.
 //   * data-rask-mask="(999) 999-9999" re-shapes what is typed — 9 a digit, a a letter, * either, anything else
@@ -20,6 +22,12 @@
 // Delegated to the document throughout. The shaping functions are exported for the script fixture.
 
 import {disown, listen, named, near, own, page} from "./rask-owned.js";
+
+// The field of the box `el` stands in, unless the press was on a control of `el`'s own.
+function fieldBeside(el: Element, pressed: EventTarget | null): HTMLElement | null {
+    const own = near(pressed, "button, a[href], input, select, textarea, label");
+    return own && el.contains(own) ? null : el.parentElement!.querySelector<HTMLElement>("input:not([type=hidden]), textarea");
+}
 
 /** How long a button says it copied. Flux UI's input shows its tick for this long. */
 export const COPIED_MS = 2000;
@@ -210,7 +218,7 @@ if (page) {
             view(viewer, viewed, viewed.type === "password");
         }
         const focuser = near(e.target, "[data-rask-focus]");
-        const target = cleared || (focuser ? named(focuser, "data-rask-focus") : null);
+        const target = cleared || (!focuser ? null : focuser.getAttribute("data-rask-focus") ? named(focuser, "data-rask-focus") : fieldBeside(focuser, e.target));
         if (target) {
             target.focus();
         }

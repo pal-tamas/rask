@@ -77,7 +77,7 @@ public sealed partial class UiInputGroupAddon : UiPart
 
     private protected override string? PartRole => "group";
 
-    private protected override (string Name, string Value)[] Marks => [("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" })];
+    private protected override (string Name, string Value)[] Marks => [("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" }), ("rask-focus", "")];
 
     private protected override string? Look => "ui-input-group-addon" + " " + (Align switch { Ui.InputGroupAddonAlign.InlineEnd => "ui-input-group-addon-align-inline-end", Ui.InputGroupAddonAlign.BlockStart => "ui-input-group-addon-align-block-start", Ui.InputGroupAddonAlign.BlockEnd => "ui-input-group-addon-align-block-end", _ => "ui-input-group-addon-align-inline-start" });
 }
