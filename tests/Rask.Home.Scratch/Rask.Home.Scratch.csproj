@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Three directions of the site's new home page, on the server host, to work on: dotnet run, then /a, /b and /c. It goes when one is chosen. -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <!-- Outside Rask, as an app is. -->
+    <RootNamespace>TodoApp</RootNamespace>
+    <Look Condition="'$(Look)' == ''">nova</Look>
+    <RaskTailwindInput>Styles/$(Look).css</RaskTailwindInput>
+    
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Core"/><Using Include="Rask.Data"/><Using Include="Rask.Values"/><Using Include="Rask.Core.Forms"/>
+    <Using Include="Rask.Core.Authentication"/>
+    <Using Include="Rask.Core.Routing"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
+    <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Todos/*.cs" LogicalName="raksrc/%(Filename)%(Extension)"/>
+    <ProjectReference Include="../../src/Rask.Data/Rask.Data.csproj"/>
+    <ProjectReference Include="../../src/Rask.SQLite.EntityFrameworkCore/Rask.SQLite.EntityFrameworkCore.csproj"/>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+  </ItemGroup>
+</Project>
+
