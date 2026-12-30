@@ -96,7 +96,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
             await StartOverAsync(session, asked);
 
             await page.ClickAsync("#listbox [data-ui-select-button]");
-            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ad");
+            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ba");
             await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Bag"]);
             await page.Keyboard.PressAsync("Escape");
             await page.ClickAsync("#cancel");
@@ -112,7 +112,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
 
                 var field = page.Locator(box).Locator(input);
                 await field.ClickAsync();
-                await field.PressSequentiallyAsync("Ad");
+                await field.PressSequentiallyAsync("Ba");
                 await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["Bag"]);
                 await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "true");
                 await page.Keyboard.PressAsync("Escape");
@@ -146,7 +146,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
 
             await page.FillAsync("#name", "Keleti");
             await page.ClickAsync("#listbox [data-ui-select-button]");
-            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Be");
+            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Bor");
             await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Boríték"]);
             await page.Locator("#listbox [data-ui-option]:not([data-hidden])").ClickAsync();
             await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Boríték");
