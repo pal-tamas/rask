@@ -91,7 +91,7 @@ internal sealed class StoreNameConvention(ProviderConventionSetBuilderDependenci
     {
         base.ProcessModelFinalizing(modelBuilder, context);
         BelongsToLinks.DropOrphans(modelBuilder.Metadata);
-        BelongsToLinks.StoreRowIds(modelBuilder.Metadata);
+        BelongsToLinks.StoreRowIds(modelBuilder.Metadata, (IRelationalTypeMappingSource)Dependencies.TypeMappingSource);
 
         var entityTypes = modelBuilder.Metadata.GetEntityTypes().ToList();
 

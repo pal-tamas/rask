@@ -36,6 +36,55 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         Assert.All(rows, static id => Assert.True(Guid.TryParse(id, out _), id));
     }
 
+    // Another system wrote them: in capitals, or by a scheme of its own. A row is found by what stands there.
+    [Theory]
+    [InlineData("upper(\"id\")")]
+    [InlineData("concat('row-', \"lampId\")")]
+    public async Task A_row_id_kept_as_text_is_the_text_it_is(string text)
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        var stored = await OnTheSurface(async () =>
+        {
+            var (red, green, blue) = (await Lamp.Create("red"), await Lamp.Create("green"), await Lamp.Create("blue"));
+            var mast = await Mast.Create(new() { Lamps = [red.Id, green.Id] }, Ct);
+            await using (var db = Open())
+            {
+#pragma warning disable EF1002, EF1003 // the table's name and the expression, written by the test
+                await db.Database.ExecuteSqlRawAsync($"UPDATE {MastLamps(db)} SET \"id\" = {text}", Ct);
+#pragma warning restore EF1002, EF1003
+            }
+
+            var made = await Rows();
+            await Mast.Update(mast.Id, new() { Lamps = [green.Id, blue.Id] }, Ct);
+            return made;
+        });
+
+        var rows = await Rows();
+        Assert.Equal(2, rows.Count);
+        Assert.Single(rows.Intersect(stored, StringComparer.Ordinal));
+        Assert.Single(rows, static id => Guid.TryParse(id, out _) && id == id.ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task Rows_with_a_uuid_in_the_servers_own_column_keep_it_and_a_new_one_gets_one()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        var stored = await OnTheSurface(async () =>
+        {
+            var (a, b, c) = (await NumberedBollard.Create("a"), await NumberedBollard.Create("b"), await NumberedBollard.Create("c"));
+            var boat = await NumberedBoat.Create(new() { Borrowed = [a.Id, b.Id] }, Ct);
+            var made = await Uuids();
+
+            await NumberedBoat.Update(boat.Id, new() { Borrowed = [b.Id, c.Id] }, Ct);
+            return made;
+        });
+
+        var rows = await Uuids();
+        Assert.Equal((2, 1), (rows.Count, rows.Intersect(stored).Count()));
+    }
+
     [Fact]
     public async Task Rows_the_database_numbers_and_rows_of_two_numbers_change_with_their_owner()
     {
@@ -144,10 +193,22 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         Assert.Equal(new Dictionary<LampId, MastId?> { [red.Id] = mast.Id, [green.Id] = null }, loaded);
     }
 
+    private static string MastLamps(LinkContext db) => db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"";
+
+    // As the server holds them: a column that is not of its own uuid type is no Guid to read.
+    private async Task<List<Guid>> Uuids()
+    {
+        await using var db = Open();
+        var table = db.Database.IsNpgsql() ? "\"rask_links\".borrowed_bollards" : "borrowed_bollards";
+#pragma warning disable EF1002, EF1003 // the table's name, written by the test
+        return await db.Database.SqlQueryRaw<Guid>("SELECT id AS \"Value\" FROM " + table).ToListAsync(Ct);
+#pragma warning restore EF1002, EF1003
+    }
+
     private async Task<List<string>> Rows()
     {
         await using var db = Open();
-        var table = db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"";
+        var table = MastLamps(db);
 #pragma warning disable EF1002, EF1003 // the table's name, written by the test
         return await db.Database.SqlQueryRaw<string>("SELECT id AS \"Value\" FROM " + table).ToListAsync(Ct);
 #pragma warning restore EF1002, EF1003

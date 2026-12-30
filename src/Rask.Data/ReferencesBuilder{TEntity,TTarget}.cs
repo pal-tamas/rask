@@ -53,7 +53,8 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
 
     /// <summary>
     ///     Keeps the id a table's rows had while they had a class of their own: the column stays its key, a new row gets a new one,
-    ///     and nothing is migrated. The id is of the kind this aggregate's is, a number or a uuid, and stored as that one is.
+    ///     and nothing is migrated. The id is of the kind this aggregate's is, a number or a uuid, and stored as that one is. An id kept
+    ///     as text stays the text it is, whatever wrote it: capitals, or no uuid at all.
     /// </summary>
     /// <param name="column">The column of the row's own id, where it is not named as the app names an <c>Id</c>.</param>
     /// <returns>This builder.</returns>
@@ -112,10 +113,13 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
 
     private ReferencesBuilder<TEntity, TTarget> KeepsRowId([DynamicallyAccessedMembers(DataTrimming.Entity)] Type type, string? column)
     {
-        var id = _row.IndexerProperty(type, BelongsToLinks.RowId).ValueGeneratedOnAdd();
+        // A uuid is held as its text: where the column is text, the row is found by what is written there (BelongsToLinks.StoreRowIds).
+        var isUuid = NewKeys.Makes(type);
+        var id = _row.IndexerProperty(isUuid ? typeof(string) : type, BelongsToLinks.RowId).ValueGeneratedOnAdd();
         DeclaredColumn.As(id, nameof(Entity<int>.Id));
         Name(BelongsToLinks.RowId, column);
-        if (NewKeys.Makes(type))
+        id.HasAnnotation(BelongsToLinks.RowIdAsOwners, type == Row.FindProperty(BelongsToLinks.Owner)!.ClrType);
+        if (isUuid)
         {
             id.HasValueGenerator<RowIdGenerator>();
         }

@@ -164,15 +164,19 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal((2, true), ((await Ids(db)).Count, (await Ids(db)).Contains(Assert.Single(stored))));
     }
 
-    // Rows the app wrote itself, their ids as its own text: found by it, whatever the database compares.
-    [Fact]
-    public async Task A_row_whose_id_the_app_kept_as_text_is_removed_and_its_neighbour_stays()
+    // Rows the app wrote itself, their ids as its own text: found by it, however it is written and whether it is a uuid.
+    [Theory]
+    [InlineData("lower(\"id\")")]
+    [InlineData("upper(\"id\")")]
+    [InlineData("'row-' || \"lampId\"")]
+    public async Task A_row_whose_id_the_app_kept_as_text_is_removed_and_its_neighbour_keeps_its_own(string text)
     {
         await using var db = await Start();
         var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
         var mast = await QuayMast.Create([red.Id, green.Id]);
-        await db.Context.Database.ExecuteSqlRawAsync(
-            "UPDATE \"MastLamp\" SET \"id\" = lower(\"id\")", TestContext.Current.CancellationToken);
+#pragma warning disable EF1002, EF1003 // the expression, written by the test
+        await db.Context.Database.ExecuteSqlRawAsync("UPDATE \"MastLamp\" SET \"id\" = " + text, TestContext.Current.CancellationToken);
+#pragma warning restore EF1002, EF1003
         var stored = await Ids(db);
 
         await QuayMast.Hang(mast.Id, [green.Id], TestContext.Current.CancellationToken);

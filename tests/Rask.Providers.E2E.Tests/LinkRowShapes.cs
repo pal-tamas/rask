@@ -74,6 +74,25 @@ public sealed class NumberedBoatBefore : Aggregate<int>, IBelongsTo<HarbourBefor
     public HasMany<NumberedBoatBollardRow> Bollards { get; } = [];
 
     public HasMany<NumberedBoatSpareRow> Spares { get; } = [];
+
+    public HasMany<BorrowedBollardRow> Borrowed { get; } = [];
+}
+
+/// <summary>A bollard a boat borrows: a row with a uuid of its own, stored as the server stores one.</summary>
+public sealed class BorrowedBollardRow : Entity<Guid>
+{
+    public int BoatId { get; private set; }
+
+    public int BollardId { get; private set; }
+
+    public static void AsItWas(EntityTypeBuilder<BorrowedBollardRow> b)
+    {
+        b.ToTable("borrowed_bollards");
+        b.Property(l => l.BoatId).HasColumnName("numbered_boat_id");
+        b.Property(l => l.BollardId).HasColumnName("numbered_bollard_id");
+        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.BollardId).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(l => l.BoatId);
+    }
 }
 
 /// <summary>A bollard a boat is tied to.</summary>
@@ -129,10 +148,13 @@ public sealed class LinkRowContext(DbContextOptions<LinkRowContext> options) : D
         var boat = modelBuilder.Entity<NumberedBoatBefore>().ToTable("numbered_boats");
         boat.HasMany(m => m.Bollards).WithOne().HasForeignKey(l => l.BoatId);
         boat.HasMany(m => m.Spares).WithOne().HasForeignKey(l => l.NumberedBoatBeforeId);
+        boat.HasMany(m => m.Borrowed).WithOne().HasForeignKey(l => l.BoatId);
         MastLampRow.AsItWas(modelBuilder.Entity<MastLampRow>());
         NightRoundLampRow.AsItWas(modelBuilder.Entity<NightRoundLampRow>());
         NumberedBoatBollardRow.AsItWas(modelBuilder.Entity<NumberedBoatBollardRow>());
         NumberedBoatSpareRow.AsItWas(modelBuilder.Entity<NumberedBoatSpareRow>());
+        BorrowedBollardRow.AsItWas(modelBuilder.Entity<BorrowedBollardRow>());
         modelBuilder.ApplyRaskConventions(this);
+        ModelBuilderExtensions.SettleTenancyThroughParents(modelBuilder, this);
     }
 }

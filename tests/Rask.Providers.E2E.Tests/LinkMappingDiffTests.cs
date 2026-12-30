@@ -15,15 +15,16 @@ public sealed class LinkMappingDiffTests
 {
     [Fact]
     public void On_sql_server_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(SqlServer, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(SqlServer, static o => new(o)));
+        Assert.Empty(AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(SqlServer, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(SqlServer, static o => new(o))));
 
     [Fact]
     public void On_postgresql_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Postgres, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Postgres, static o => new(o)));
+        Assert.Empty(AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Postgres, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Postgres, static o => new(o))));
 
+    // The way back to a class makes a Guid of a row's id again, which may be any text: one rewrite, of the ids into lower case.
     [Fact]
     public void On_sqlite_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Sqlite, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Sqlite, static o => new(o)));
+        Assert.Equal(["SqlOperation"], AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Sqlite, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Sqlite, static o => new(o))));
 
     // The options every suite of a provider has: a shape of its own would be one more of the twenty a process may hold.
     private static DbContextOptionsBuilder<T> SqlServer<T>(DbContextOptionsBuilder<T> o)
@@ -35,7 +36,8 @@ public sealed class LinkMappingDiffTests
     private static DbContextOptionsBuilder<T> Sqlite<T>(DbContextOptionsBuilder<T> o)
         where T : DbContext => o.UseRaskSqliteAt("Data Source=:memory:");
 
-    private static void AreTheSame(DbContext rows, DbContext links)
+    // What the way back would migrate, the way there being nothing.
+    private static IReadOnlyList<string> AreTheSame(DbContext rows, DbContext links)
     {
         using var before = rows;
         using var after = links;
@@ -44,7 +46,7 @@ public sealed class LinkMappingDiffTests
 
         Assert.Equal(Statements(rows), Statements(links));
         Assert.Empty(forward);
-        Assert.Empty(back);
+        return back;
     }
 
     private static IEnumerable<string> Statements(DbContext context) =>

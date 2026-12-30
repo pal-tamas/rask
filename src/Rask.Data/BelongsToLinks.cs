@@ -3,6 +3,8 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Rask.Generators.Shared;
 
 namespace Rask.Data;
@@ -22,6 +24,9 @@ internal static class BelongsToLinks
 
     /// <summary>The id of its own a row of an app's table keeps.</summary>
     public const string RowId = "RowId";
+
+    /// <summary>The annotation of a row's own id: whether it is of the type its owner's is, and so stored as that one.</summary>
+    public const string RowIdAsOwners = "Rask:RowIdAsOwners";
 
     private static readonly ConcurrentDictionary<(Type Entity, string Property), Declaration> Declared = new();
 
@@ -165,22 +170,40 @@ internal static class BelongsToLinks
 
     /// <summary>
     ///     Stores the id a row keeps as its owner's is stored, once the app has said how that is: an app that keeps its ids as text keeps
-    ///     every one of them so.
+    ///     every one of them so. A uuid is read and written as the text it is there, and as a uuid where the column is one.
     /// </summary>
-    internal static void StoreRowIds(IConventionModel model)
+    /// <param name="model">The model being finalized.</param>
+    /// <param name="typeMappings">What the provider stores a type as.</param>
+    internal static void StoreRowIds(IConventionModel model, IRelationalTypeMappingSource typeMappings)
     {
         foreach (var row in model.GetEntityTypes().Where(static t => typeof(ISharedRow).IsAssignableFrom(t.ClrType)))
         {
-            if (row.FindProperty(RowId) is not { } id || row.FindProperty(Owner)?.FindFirstPrincipal() is not { } owner || owner.ClrType != id.ClrType)
+            // The annotation never stays: a migration's snapshot has no use for it.
+            if (row.FindProperty(RowId) is not { } id || id.RemoveAnnotation(RowIdAsOwners) is not { Value: bool asOwners })
             {
                 continue;
             }
 
-            id.Builder.HasColumnType(owner.GetColumnType());
-            id.Builder.HasMaxLength(owner.GetMaxLength());
-            id.Builder.IsUnicode(owner.IsUnicode());
+            if (asOwners && row.FindProperty(Owner)?.FindFirstPrincipal() is { } owner)
+            {
+                id.Builder.HasColumnType(owner.GetColumnType());
+                id.Builder.HasMaxLength(owner.GetMaxLength());
+                id.Builder.IsUnicode(owner.IsUnicode());
+            }
+
+            if (id.ClrType == typeof(string) && !IsText(id.GetColumnType() ?? typeMappings.FindMapping(typeof(Guid))?.StoreType, typeMappings))
+            {
+                id.Builder.HasConversion(new StringToGuidConverter());
+            }
         }
     }
+
+    /// <summary>Whether <paramref name="property" /> is the id of its own a link's row keeps.</summary>
+    internal static bool IsRowId(IReadOnlyProperty property) =>
+        typeof(ISharedRow).IsAssignableFrom(property.DeclaringType.ClrType) && string.Equals(property.Name, RowId, StringComparison.Ordinal);
+
+    private static bool IsText(string? storeType, IRelationalTypeMappingSource typeMappings) =>
+        storeType is not null && typeMappings.FindMapping(storeType)?.ClrType == typeof(string);
 
     /// <summary>The class a table of links is named after, as if it had one: <c>MastLamp</c> for the <c>Lamps</c> of a <c>Mast</c>.</summary>
     internal static string ClassOf(IReadOnlyEntityType row) =>

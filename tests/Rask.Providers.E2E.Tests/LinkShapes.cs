@@ -57,18 +57,25 @@ public sealed partial class NumberedBollard : Aggregate<int>, IBelongsTo<Harbour
     public static Task<NumberedBollard> Create(string name) => Create<NumberedBollard>(() => new NumberedBollard { Name = name });
 }
 
-/// <summary>A boat of numbered ids: its bollards over rows numbered themselves, and those it may use over rows of the two numbers.</summary>
+/// <summary>A boat of numbered ids: its bollards over rows numbered themselves, those it may use over rows of the two
+/// numbers, and those it borrows over rows with a uuid.</summary>
 public sealed partial class NumberedBoat : Aggregate<int>, IBelongsTo<Harbour>
 {
     public BelongsToMany<NumberedBollard> Bollards { get; } = [];
 
     public BelongsToMany<NumberedBollard> Spares { get; } = [];
 
+    public BelongsToMany<NumberedBollard> Borrowed { get; } = [];
+
     public static Task<NumberedBoat> Create(CreateRequest r) => Create<NumberedBoat>(r);
 
     public void Update(UpdateRequest r) => base.Update(r);
 
-    public static void Configure(EntityTypeBuilder<NumberedBoat> b) => b.Reference(r => r.Bollards).KeepsRowId();
+    public static void Configure(EntityTypeBuilder<NumberedBoat> b)
+    {
+        b.Reference(r => r.Bollards).KeepsRowId();
+        b.Reference(r => r.Borrowed).ToTable("borrowed_bollards").KeepsRowId<Guid>();
+    }
 }
 
 /// <summary>The same tables, held by references alone.</summary>
