@@ -137,14 +137,13 @@ public sealed class RedirectAfterAwaitTests
     public async Task A_page_that_loads_and_then_redirects_into_a_guarded_layout_sends_an_anonymous_reader_to_sign_in()
     {
         await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
-        var constructedBefore = RedirectVaultPage.Constructed;
 
         await redirects.Send(new { type = "navigate", path = "/redirect/late-vault", query = "" });
         var landing = await redirects.Ws.ReceiveNavigationToAsync("/login?returnUrl=%2Fredirect-vault%2Finside");
 
         Assert.Equal("replace", HistoryAction(landing));
         Assert.DoesNotContain("vault-content", landing);
-        Assert.Equal(constructedBefore, RedirectVaultPage.Constructed);
+        Assert.Equal(0, RedirectingSession.VaultsBuilt(redirects.Server));
     }
 
     [Fact]
