@@ -39,8 +39,7 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
         var marks = Type is null && Bind is { } typed ? NumberMarks.For(typeof(T), RaskValidation.ShapeOf(ExpressionAccessor.Parse(typed))) : null;
         if (marks is not null)
         {
-            input.Money = marks;
-            input = input.InputMode(InputMode.Decimal);
+            input = NumberMarks.On(input, marks);
         }
 
         return input.Id(ControlId).Class(Drawn, Class).Data(Pairs.Of(("slot", Slot), Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)

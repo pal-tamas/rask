@@ -1,0 +1,15 @@
+{
+  "ComboboxChipRemove": "{0} törlése",
+  "DatePickerMonth": "Hónap",
+  "DatePickerPlaceholder": "Válasszon dátumot",
+  "DatePickerYear": "Év",
+  "DatetimePickerTime": "Időpont",
+  "ModalClose": "Ablak bezárása",
+  "PickerNextMonth": "Következő hónap",
+  "PickerPreviousMonth": "Előző hónap",
+  "SelectChoose": "Válasszon…",
+  "SelectClear": "Kiválasztás törlése",
+  "SelectEmpty": "Nincs találat",
+  "SelectLoading": "Betöltés…",
+  "SelectSearchPlaceholder": "Keresés…"
+}

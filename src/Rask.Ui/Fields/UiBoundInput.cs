@@ -28,13 +28,11 @@ public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>
         var marks = NumberMarks.Of(currency.MinorUnit);
         var locked = IsLocked;
         var scope = FieldScope.For(ControlId);
-        var input = Input.Value<decimal?>(held?.Amount).OnChange((decimal? typed) => Write(typed, currency)).Id(ControlId).Type(InputType.Text)
-            .InputMode(currency.MinorUnit == 0 ? InputMode.Numeric : InputMode.Decimal).Class(UiLook.Input, UiLook.InputGroupInput)
+        var input = NumberMarks.On(Input.Value<decimal?>(held?.Amount).OnChange((decimal? typed) => Write(typed, currency)), marks).Id(ControlId).Type(InputType.Text).Class(UiLook.Input, UiLook.InputGroupInput)
             .Data(("slot", "input-group-control"), ("rask-mask-money", marks.Attribute)).Placeholder(Placeholder).Autofocus(Autofocus == true).Disabled(locked).ReadOnly(ReadOnly == true)
             .Aria(Pairs.Of(
                 Pairs.When(scope?.DescribedBy is not null, "describedby", scope?.DescribedBy), Pairs.When(scope?.Invalid == true, "invalid", "true"),
                 Pairs.When(scope?.Required == true, "required", "true")));
-        input.Money = marks;
 
         return Div.Class(UiLook.InputGroup, Class).Role("group").Data(Pairs.Of(("slot", "input-group"), Pairs.When(locked, "disabled", "true")))[
             input,
@@ -51,7 +49,8 @@ public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>
     private Task Write(decimal? typed, Currency currency)
     {
         var (accessor, context, _) = FormCommit.Resolve(this);
-        return IsLocked ? Task.CompletedTask : FormCommit.CommitAsync(this, accessor, context ?? _form, typed is { } amount ? (T)(object)new Money(amount, currency) : default!);
+        var money = typed is { } amount ? new Money(amount, currency) : null;
+        return IsLocked ? Task.CompletedTask : FormCommit.CommitAsync(this, accessor, context ?? _form, (T)(object)money!);
     }
 
     // Another currency: the amount typed so far is kept, in it.

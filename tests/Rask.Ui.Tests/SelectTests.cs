@@ -73,4 +73,21 @@ public sealed partial class SelectTests : ComponentTest
         Assert.Equal("f-size-label", button.Attribute("aria-labelledby"));
         Assert.Equal("true", page.Find("[data-rask-list-text=\"Large\"]").Attribute("aria-selected"));
     }
+
+    [Fact]
+    public void The_words_it_says_by_itself_are_the_readers()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("hu-HU");
+        try
+        {
+            var page = Render(() => Ui.Select.Bind(() => _box.Lid));
+
+            Assert.Equal("Válasszon…", page.TextOf("[data-slot=\"select-value\"]"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+    }
 }

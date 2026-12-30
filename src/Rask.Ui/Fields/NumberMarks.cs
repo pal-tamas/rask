@@ -19,6 +19,13 @@ internal static class NumberMarks
         return new MoneyMarks(mark, format.NumberGroupSeparator is [var group, ..] && group != mark ? group : ' ', decimals);
     }
 
+    /// <summary><paramref name="input" />, shown and read with <paramref name="marks" />: no step says them.</summary>
+    internal static HTMLInputElement<T> On<T>(HTMLInputElement<T> input, MoneyMarks marks)
+    {
+        input.Money = marks;
+        return input.InputMode(marks.Precision == 0 ? InputMode.Numeric : InputMode.Decimal);
+    }
+
     /// <summary>The currency of the reader's country; euros where it is not known.</summary>
     internal static Currency OwnCurrency()
     {
