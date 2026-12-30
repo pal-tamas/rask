@@ -111,7 +111,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
         if (Written(call, context.CancellationToken) is { } written && !SymbolEqualityComparer.Default.Equals(written.OriginalDefinition, owner.OriginalDefinition))
         {
             context.ReportDiagnostic(Diagnostic.Create(
-                Rule, call.Syntax.GetLocation(), owner.Name, Plural(owner.Name), written.Name));
+                Rule, call.Syntax.GetLocation(), owner.Name, StoreNames.ClassPlural(owner.Name), written.Name));
         }
     }
 
@@ -184,17 +184,5 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
         return named.TypeArguments.Concat(named.AllInterfaces.SelectMany(static i => i.TypeArguments))
             .OfType<INamedTypeSymbol>()
             .FirstOrDefault(static t => AggregateShape.IsAggregate(t));
-    }
-
-    private static string Plural(string name)
-    {
-        if (name.EndsWith("s", StringComparison.Ordinal) || name.EndsWith("x", StringComparison.Ordinal))
-        {
-            return name + "es";
-        }
-
-        var consonantY = name.EndsWith("y", StringComparison.Ordinal) && name.Length > 1 &&
-                         "aeiou".IndexOf(name[name.Length - 2]) < 0;
-        return consonantY ? name.Substring(0, name.Length - 1) + "ies" : name + "s";
     }
 }

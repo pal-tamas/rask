@@ -744,38 +744,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
-    /// <summary>
-    ///     The documented pluralisation: <c>s</c>, <c>es</c> after s/x/z/ch/sh, and <c>y</c> to <c>ies</c>
-    ///     after a consonant.
-    /// </summary>
-    /// <remarks>
-    ///     Deliberately not clever. An irregular-plural dictionary would be right more often and wrong
-    ///     unpredictably, and a name you cannot guess from the type is worse than one you can — a Person
-    ///     becomes db.Persons here, and that is the trade.
-    /// </remarks>
-    internal static string SetNameOf(string name)
-    {
-        if (name.Length == 0)
-        {
-            return name;
-        }
-
-        if (name.EndsWith("s", StringComparison.Ordinal) || name.EndsWith("x", StringComparison.Ordinal) ||
-            name.EndsWith("z", StringComparison.Ordinal) || name.EndsWith("ch", StringComparison.Ordinal) ||
-            name.EndsWith("sh", StringComparison.Ordinal))
-        {
-            return name + "es";
-        }
-
-        if (name.EndsWith("y", StringComparison.Ordinal) && name.Length > 1 && !IsVowel(name[name.Length - 2]))
-        {
-            return name.Substring(0, name.Length - 1) + "ies";
-        }
-
-        return name + "s";
-
-        static bool IsVowel(char c) => "aeiouAEIOU".IndexOf(c) >= 0;
-    }
+    /// <summary>The set's name: the class in the plural its table has (<c>Shelf</c>: <c>db.Shelves</c>, <c>shelves</c>).</summary>
+    internal static string SetNameOf(string name) => StoreNames.ClassPlural(name);
 
     // What a DbContext already declares. An extension member never wins against one of these, so a set that
     // lands on the name would compile and quietly mean something else.
