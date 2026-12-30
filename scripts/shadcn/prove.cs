@@ -240,7 +240,7 @@ int Compare(string what, string[] ours, string[] theirs, string[] which)
     }
 
     Console.WriteLine($"{what}: {ours.Length / 5} elements, {elements} differ");
-    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(8))
+    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(40))
     {
         Console.WriteLine($"   {count} x {key}");
     }
