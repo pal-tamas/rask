@@ -294,6 +294,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(AccountName<TUser, TKey>.Is(db, AccountName<TUser, TKey>.Normalize(name)))
+            .OrderBy(u => u.Id)
             .Select(u => u.Id)
             .Take(2)
             .ToListAsync(cancellationToken)
