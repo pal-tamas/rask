@@ -232,7 +232,7 @@ Div.Class("grid w-full max-w-sm gap-4")[
         Ui.InputGroupInput.Placeholder("Enter file name"),
         Ui.InputGroupAddon.InlineEnd[
             Ui.DropdownMenu[
-                Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
+                Ui.DropdownMenuTrigger[Ui.InputGroupButton.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
                 Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
                     Ui.DropdownMenuGroup[
                         Ui.DropdownMenuItem["Settings"],
@@ -247,7 +247,7 @@ Div.Class("grid w-full max-w-sm gap-4")[
         Ui.InputGroupInput.Placeholder("Enter search query"),
         Ui.InputGroupAddon.InlineEnd[
             Ui.DropdownMenu[
-                Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
+                Ui.DropdownMenuTrigger[Ui.InputGroupButton.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
                 Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
                     Ui.DropdownMenuGroup[
                         Ui.DropdownMenuItem["Documentation"],
@@ -299,7 +299,7 @@ Div.Class("grid w-full max-w-md gap-4")[
         Ui.InputGroupAddon.BlockStart.Class("border-b")[
             Ui.InputGroupText.Class("font-mono font-medium")[Lucide.Braces, "script.js"],
             Ui.InputGroupButton.Class("ml-auto").IconXs[Lucide.RefreshCw],
-            Ui.InputGroupButton.Ghost.IconXs[Lucide.Copy]
+            Ui.InputGroupButton.IconXs[Lucide.Copy]
         ]
     ]
 ]
@@ -315,7 +315,7 @@ public sealed partial class InputGroupCustomExample : Component
             Ui.InputGroup[
                 Textarea.Of<string>().Data("slot", "input-group-control").Placeholder("Autoresize textarea...")
                     .Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm"),
-                Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Variant(Ui.ButtonVariant.Outline).Class("ml-auto")["Submit"]]
+                Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Submit"]]
             ]
         ];
 }

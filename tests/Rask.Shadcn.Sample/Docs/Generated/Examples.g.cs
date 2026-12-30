@@ -2256,7 +2256,7 @@ public sealed partial class InputGroupDropdownExample : Component
                 Ui.InputGroupInput.Placeholder("Enter file name"),
                 Ui.InputGroupAddon.InlineEnd[
                     Ui.DropdownMenu[
-                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
+                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.IconXs.Aria("label", "More")[Lucide.Ellipsis]],
                         Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
                             Ui.DropdownMenuGroup[
                                 Ui.DropdownMenuItem["Settings"],
@@ -2271,7 +2271,7 @@ public sealed partial class InputGroupDropdownExample : Component
                 Ui.InputGroupInput.Placeholder("Enter search query"),
                 Ui.InputGroupAddon.InlineEnd[
                     Ui.DropdownMenu[
-                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.Ghost.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
+                        Ui.DropdownMenuTrigger[Ui.InputGroupButton.Class("pr-1.5! text-xs")["Search In... ", Lucide.ChevronDown.Class("size-3")]],
                         Ui.DropdownMenuContent.Align(Ui.Align.End).SideOffset(8).AlignOffset(-4)[
                             Ui.DropdownMenuGroup[
                                 Ui.DropdownMenuItem["Documentation"],
@@ -2426,7 +2426,7 @@ public sealed partial class InputGroupTextareaExample : Component
                 Ui.InputGroupAddon.BlockStart.Class("border-b")[
                     Ui.InputGroupText.Class("font-mono font-medium")[Lucide.Braces, "script.js"],
                     Ui.InputGroupButton.Class("ml-auto").IconXs[Lucide.RefreshCw],
-                    Ui.InputGroupButton.Ghost.IconXs[Lucide.Copy]
+                    Ui.InputGroupButton.IconXs[Lucide.Copy]
                 ]
             ]
         ];

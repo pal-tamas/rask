@@ -3,8 +3,8 @@ namespace Rask.Shadcn;
 /// <summary>shadcn's <c>InputGroupButton</c>: a small button inside a group. Ghost and <c>xs</c> unless a step says otherwise.</summary>
 public sealed partial class UiInputGroupButton : UiBlock
 {
-    /// <summary>How it is drawn.</summary>
-    public Ui.ButtonVariant? Variant { get; set; }
+    /// <summary>How it is drawn; as a ghost when unset, and <c>.Default</c> is the filled button.</summary>
+    public Ui.InputGroupButtonVariant? Variant { get; set; }
 
     /// <summary>How large it is.</summary>
     public Ui.InputGroupButtonSize? Size { get; set; }
@@ -31,7 +31,16 @@ public sealed partial class UiInputGroupButton : UiBlock
             Ui.InputGroupButtonSize.IconSm => ("icon-sm", Look.InputGroupButtonSizeIconSm),
             _ => ("xs", Look.InputGroupButtonSizeXs),
         };
-        var button = Ui.Button.Variant(Variant ?? Ui.ButtonVariant.Ghost).Type(Type).Disabled(Disabled).Id(Id).Class(Class).Style(Style)
+        Ui.ButtonVariant? variant = Variant switch
+        {
+            Ui.InputGroupButtonVariant.Default => null,
+            Ui.InputGroupButtonVariant.Outline => Ui.ButtonVariant.Outline,
+            Ui.InputGroupButtonVariant.Secondary => Ui.ButtonVariant.Secondary,
+            Ui.InputGroupButtonVariant.Destructive => Ui.ButtonVariant.Destructive,
+            Ui.InputGroupButtonVariant.Link => Ui.ButtonVariant.Link,
+            _ => Ui.ButtonVariant.Ghost,
+        };
+        var button = Ui.Button.Variant(variant).Type(Type).Disabled(Disabled).Id(Id).Class(Class).Style(Style)
             .Drawn("button", Look.InputGroupButton + " " + look).Aria(Aria).Data(Pairs.With(Data, ("size", size)));
         return (UiButton)(OnClick.HasValue ? button.OnClick(() => OnClick.Invoke().AsTask()) : button)[Children ?? []];
     }

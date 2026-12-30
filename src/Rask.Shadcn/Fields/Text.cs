@@ -249,28 +249,28 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
 
     private protected virtual string Drawn => Look.Input;
 
-    /// <inheritdoc cref="UiInput.Placeholder" />
+    /// <inheritdoc cref="UiTextInput.Placeholder" />
     public string? Placeholder { get; set; }
 
-    /// <inheritdoc cref="UiInput.ReadOnly" />
+    /// <inheritdoc cref="UiTextInput.ReadOnly" />
     public bool? ReadOnly { get; set; }
 
-    /// <inheritdoc cref="UiInput.Autofocus" />
+    /// <inheritdoc cref="UiTextInput.Autofocus" />
     public bool? Autofocus { get; set; }
 
-    /// <inheritdoc cref="UiInput.MaxLength" />
+    /// <inheritdoc cref="UiTextInput.MaxLength" />
     public int? MaxLength { get; set; }
 
-    /// <inheritdoc cref="UiInput.Autocomplete" />
+    /// <inheritdoc cref="UiTextInput.Autocomplete" />
     public string? Autocomplete { get; set; }
 
-    /// <inheritdoc cref="UiInput.Type" />
+    /// <inheritdoc cref="UiTextInput.Type" />
     public InputType? Type { get; set; }
 
-    /// <inheritdoc cref="UiInput.Live" />
+    /// <inheritdoc cref="UiTextInput.Live" />
     public bool? Live { get; set; }
 
-    /// <inheritdoc cref="UiInput.Blur" />
+    /// <inheritdoc cref="UiTextInput.Blur" />
     public bool? Blur { get; set; }
 
     /// <inheritdoc />
@@ -305,25 +305,25 @@ public abstract partial class UiBoundTextBox<T> : UiBound<T>
 
     private protected virtual string Drawn => Look.Textarea;
 
-    /// <inheritdoc cref="UiInput.Placeholder" />
+    /// <inheritdoc cref="UiTextInput.Placeholder" />
     public string? Placeholder { get; set; }
 
-    /// <inheritdoc cref="UiTextarea.Rows" />
+    /// <inheritdoc cref="UiTextBox.Rows" />
     public int? Rows { get; set; }
 
-    /// <inheritdoc cref="UiInput.ReadOnly" />
+    /// <inheritdoc cref="UiTextInput.ReadOnly" />
     public bool? ReadOnly { get; set; }
 
-    /// <inheritdoc cref="UiInput.MaxLength" />
+    /// <inheritdoc cref="UiTextInput.MaxLength" />
     public int? MaxLength { get; set; }
 
-    /// <inheritdoc cref="UiInput.Autofocus" />
+    /// <inheritdoc cref="UiTextInput.Autofocus" />
     public bool? Autofocus { get; set; }
 
-    /// <inheritdoc cref="UiInput.Live" />
+    /// <inheritdoc cref="UiTextInput.Live" />
     public bool? Live { get; set; }
 
-    /// <inheritdoc cref="UiInput.Blur" />
+    /// <inheritdoc cref="UiTextInput.Blur" />
     public bool? Blur { get; set; }
 
     /// <inheritdoc />

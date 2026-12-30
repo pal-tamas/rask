@@ -9,7 +9,7 @@ public sealed partial class InputGroupCustomExample : Component
             Ui.InputGroup[
                 Textarea.Of<string>().Data("slot", "input-group-control").Placeholder("Autoresize textarea...")
                     .Class("flex field-sizing-content min-h-16 w-full resize-none rounded-md bg-transparent px-3 py-2.5 text-base transition-[color,box-shadow] outline-none md:text-sm"),
-                Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Variant(Ui.ButtonVariant.Outline).Class("ml-auto")["Submit"]]
+                Ui.InputGroupAddon.BlockEnd[Ui.InputGroupButton.Sm.Default.Class("ml-auto")["Submit"]]
             ]
         ];
 }

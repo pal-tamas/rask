@@ -47,11 +47,22 @@ if (look != "today")
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });
-    foreach (var doc in new[] { "button", "field", "input", "label" })
+    foreach (var file in Directory.EnumerateFiles("tests/Rask.Shadcn.Sample/Docs/Generated", "*Page.g.cs").Order(StringComparer.Ordinal))
     {
-        await page.GotoAsync($"{url}/docs/{doc}");
-        await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-docs-{doc}.png", FullPage = true });
-        File.WriteAllLines($"{folder}/{look}-docs-{doc}.txt", await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('[data-example]')].map(e => e.dataset.example + '\\t' + e.innerHTML.replace(/[\\n\\t]/g, ' '))"));
+        var doc = Regex.Match(File.ReadAllText(file), @"\[Route\(""/docs/([\w-]+)""\)\]").Groups[1].Value;
+        await Try($"{look}-docs-{doc}", page, async () =>
+        {
+            var answer = await page.GotoAsync($"{url}/docs/{doc}");
+            await Said($"the page of {doc} answers", answer?.Ok == true);
+            await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-docs-{doc}.png", FullPage = true });
+            File.WriteAllLines($"{folder}/{look}-docs-{doc}.txt", await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('[data-example]')].map(e => e.dataset.example + '\\t' + e.innerHTML.replace(/[\\n\\t]/g, ' '))"));
+        });
+    }
+
+    var parts = await Open("en", 1280, false);
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    {
+        await Try($"{look}-{name}", parts, () => journey(parts));
     }
 }
 
@@ -119,6 +130,145 @@ async Task Journey(IPage page)
     await Shot(page, look + "-delete");
     await sure.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
     await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona", Exact = true }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+}
+
+ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");
+
+async Task Tabs(IPage page)
+{
+    await page.GotoAsync(url + "/docs/tabs");
+    var example = Example(page, "tabs-demo");
+    var tabs = example.GetByRole(AriaRole.Tab);
+    await tabs.Nth(0).ClickAsync();
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Assert("the arrow chooses the next tab", () => tabs.Nth(1).GetAttributeAsync("aria-selected"), "true");
+    await Said("and its panel is the one shown", await example.GetByRole(AriaRole.Tabpanel).CountAsync() == 1);
+    await Said("named by its tab", await example.GetByRole(AriaRole.Tabpanel, new() { Name = await tabs.Nth(1).InnerTextAsync() }).CountAsync() == 1);
+    await Shot(page, look + "-tabs-second");
+}
+
+async Task Accordion(IPage page)
+{
+    await page.GotoAsync(url + "/docs/accordion");
+    var items = Example(page, "accordion-demo").Locator("details");
+    await Said("the first is open", await items.Nth(0).GetAttributeAsync("open") is not null);
+    await items.Nth(1).Locator("summary").FocusAsync();
+    await page.Keyboard.PressAsync("Enter");
+    await Said("Enter opens the second", await items.Nth(1).GetAttributeAsync("open") is not null);
+    await Said("and closes the first", await items.Nth(0).GetAttributeAsync("open") is null);
+    var several = Example(page, "accordion-multiple").Locator("details");
+    await several.Nth(0).Locator("summary").ClickAsync();
+    await several.Nth(1).Locator("summary").ClickAsync();
+    await Shot(page, look + "-accordion-second");
+}
+
+async Task Collapsible(IPage page)
+{
+    await page.GotoAsync(url + "/docs/collapsible");
+    var example = Example(page, "collapsible-demo");
+    var button = example.GetByRole(AriaRole.Button, new() { Name = "Toggle details" });
+    await Said("closed, it says so", await button.GetAttributeAsync("aria-expanded") == "false" && !await example.GetByText("Shipping address").IsVisibleAsync());
+    await button.FocusAsync();
+    await page.Keyboard.PressAsync("Space");
+    await example.GetByText("Shipping address").WaitForAsync();
+    await Assert("open, it says so", () => button.GetAttributeAsync("aria-expanded"), "true");
+}
+
+async Task Tooltip(IPage page)
+{
+    await page.GotoAsync(url + "/docs/tooltip");
+    var button = Example(page, "tooltip-demo").GetByRole(AriaRole.Button);
+    await button.HoverAsync();
+    var words = Example(page, "tooltip-demo").Locator("[data-slot=tooltip-content]");
+    await words.WaitForAsync();
+    await Said("it describes its button", await button.GetAttributeAsync("aria-describedby") == await words.GetAttributeAsync("id"));
+    await Shot(page, look + "-tooltip");
+    var (a, b) = (await button.BoundingBoxAsync(), await words.BoundingBoxAsync());
+    await Said($"above it, in the middle: {b!.Y + b.Height:0.#} over {a!.Y:0.#}", b.Y + b.Height <= a.Y && Math.Abs((b.X + b.Width / 2) - (a.X + a.Width / 2)) < 1.5);
+    await page.Keyboard.PressAsync("Escape");
+    await words.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+    foreach (var side in new[] { "Left", "Top", "Bottom", "Right" })
+    {
+        var sides = Example(page, "tooltip-sides");
+        await sides.GetByRole(AriaRole.Button, new() { Name = side }).HoverAsync();
+        await sides.Locator($"[data-slot=tooltip-content][data-side={side.ToLowerInvariant()}]").WaitForAsync();
+        await Shot(page, $"{look}-tooltip-{side.ToLowerInvariant()}");
+    }
+}
+
+async Task Menu(IPage page)
+{
+    await page.GotoAsync(url + "/docs/dropdown-menu");
+    var example = Example(page, "dropdown-menu-submenu");
+    await example.GetByRole(AriaRole.Button).FocusAsync();
+    await page.Keyboard.PressAsync("Enter");
+    var row = example.GetByRole(AriaRole.Menuitem, new() { Name = "Invite users" });
+    await row.HoverAsync();
+    await example.GetByRole(AriaRole.Menuitem, new() { Name = "Email" }).WaitForAsync();
+    await Shot(page, look + "-submenu");
+    var (a, b) = (await row.BoundingBoxAsync(), await example.Locator("[data-slot=dropdown-menu-sub-content]").First.BoundingBoxAsync());
+    await Said($"the menu beside is beside: {b!.X:0.#} after {a!.X + a.Width:0.#}", b.X >= a.X + a.Width - 6);
+    await page.Keyboard.PressAsync("Escape");
+    await page.Keyboard.PressAsync("Escape");
+
+    var boxes = Example(page, "dropdown-menu-checkboxes");
+    await boxes.GetByRole(AriaRole.Button).ClickAsync();
+    var panel = boxes.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Panel" });
+    await panel.ClickAsync();
+    await Assert("a ticked row says so, and the menu stays", () => panel.GetAttributeAsync("aria-checked"), "true");
+    await Said("a disabled row can't be ticked", await boxes.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Activity Bar" }).GetAttributeAsync("aria-disabled") == "true");
+    await Shot(page, look + "-menu-checkboxes");
+    await page.Keyboard.PressAsync("Escape");
+    var radios = Example(page, "dropdown-menu-radio-group");
+    await radios.GetByRole(AriaRole.Button).ClickAsync();
+    await radios.GetByRole(AriaRole.Menuitemradio, new() { Name = "Top" }).ClickAsync();
+    await Assert("a chosen row says so", () => radios.GetByRole(AriaRole.Menuitemradio, new() { Name = "Top" }).GetAttributeAsync("aria-checked"), "true");
+    await Assert("and the one before no longer", () => radios.GetByRole(AriaRole.Menuitemradio, new() { Name = "Bottom" }).GetAttributeAsync("aria-checked"), "false");
+}
+
+async Task Radio(IPage page)
+{
+    await page.GotoAsync(url + "/docs/radio-group");
+    var radios = Example(page, "radio-group-demo").GetByRole(AriaRole.Radio);
+    await Said("the default is chosen", await radios.Nth(1).IsCheckedAsync() || await radios.Nth(0).IsCheckedAsync());
+    await radios.Nth(1).ClickAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Said("the arrow chooses the next", await radios.Nth(2).IsCheckedAsync());
+    await Said("a label names it", await Example(page, "radio-group-demo").GetByLabel("Compact").IsCheckedAsync());
+    await Shot(page, look + "-radio");
+}
+
+async Task Dialogs(IPage page)
+{
+    await page.GotoAsync(url + "/docs/dialog");
+    await Example(page, "dialog-demo").GetByRole(AriaRole.Button, new() { Name = "Open Dialog" }).ClickAsync();
+    await page.GetByRole(AriaRole.Dialog, new() { Name = "Edit profile" }).WaitForAsync();
+    await Shot(page, look + "-dialog");
+    await page.Keyboard.PressAsync("Escape");
+    await page.GotoAsync(url + "/docs/alert-dialog");
+    await Example(page, "alert-dialog-media").GetByRole(AriaRole.Button).ClickAsync();
+    await page.GetByRole(AriaRole.Alertdialog).WaitForAsync();
+    await Shot(page, look + "-alert-dialog-media");
+}
+
+async Task Avatar(IPage page)
+{
+    await page.RouteAsync("**/img/person.svg", static route => route.AbortAsync());
+    await page.GotoAsync(url + "/docs/avatar");
+    await Example(page, "avatar-demo").Locator("[data-slot=avatar-image]").First.WaitForAsync(new() { State = WaitForSelectorState.Detached });
+    await Said("a picture that can't be loaded gives way to its letters", await Example(page, "avatar-demo").Locator("[data-slot=avatar-fallback]").First.IsVisibleAsync());
+}
+
+// Waits for what a press answers over the wire.
+async Task Assert(string what, Func<Task<string?>> read, string wanted)
+{
+    var until = DateTime.UtcNow.AddSeconds(5);
+    while (await read() != wanted && DateTime.UtcNow < until)
+    {
+        await Task.Delay(50);
+    }
+
+    await Said(what, await read() == wanted);
 }
 
 Task Said(string what, bool holds)

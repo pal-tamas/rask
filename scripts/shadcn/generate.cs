@@ -1486,6 +1486,7 @@ sealed class Part(string name, string component)
         // Said by another part's type, not by the part's own.
         ("FieldLegend", "variant") => [("legend", ""), ("label", "")],
         ("Separator" or "ButtonGroupSeparator" or "Tabs", "orientation") => [("horizontal", ""), ("vertical", "")],
+        ("InputGroupButton", "variant") => [("ghost", ""), ("default", ""), ("outline", ""), ("secondary", ""), ("destructive", ""), ("link", "")],
         ("NativeSelect", "size") => [("default", ""), ("sm", "")],
         _ when Takes.TryGetValue(prop, out var values) => [.. values.Select(static v => (v, ""))],
         _ => null,

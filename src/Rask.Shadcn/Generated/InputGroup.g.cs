@@ -34,6 +34,21 @@ public static partial class Ui
         /// <summary><c>reset</c></summary>
         Reset,
     }
+
+    /// <summary>shadcn's <c>variant</c> of <c>InputGroupButton</c>. Unset, it is <c>ghost</c>.</summary>
+    public enum InputGroupButtonVariant
+    {
+        /// <summary><c>default</c></summary>
+        Default,
+        /// <summary><c>outline</c></summary>
+        Outline,
+        /// <summary><c>secondary</c></summary>
+        Secondary,
+        /// <summary><c>destructive</c></summary>
+        Destructive,
+        /// <summary><c>link</c></summary>
+        Link,
+    }
 }
 
 /// <summary>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</summary>
