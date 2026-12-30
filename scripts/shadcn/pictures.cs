@@ -37,6 +37,16 @@ if (look != "today")
 {
     var page = await Open("en", 1280, false);
     await Try(look + "-journey", page, () => Journey(page));
+    await Try(look + "-short-list", page, async () =>
+    {
+        await page.GotoAsync(url + "/senders-short");
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Actions") }).First.ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new() { Name = "Delete" }).ClickAsync();
+        await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Delete this sender?" }).GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await page.GotoAsync(url + "/senders/3/update-parts");
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
+        await Shot(page, look + "-parts-form");
+    });
     foreach (var doc in new[] { "button", "field", "input", "label" })
     {
         await page.GotoAsync($"{url}/docs/{doc}");
@@ -98,7 +108,7 @@ async Task Journey(IPage page)
     await Said("the form is still there", await name.InputValueAsync() == "Szabó Ilona");
     await sheet.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
     await page.WaitForURLAsync("**/senders");
-    await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona" }).WaitForAsync();
+    await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona", Exact = true }).WaitForAsync();
 
     // The delete asks, and its button deletes.
     await page.GetByRole(AriaRole.Button, new() { Name = "Actions: Szabó Ilona" }).FocusAsync();
@@ -108,7 +118,7 @@ async Task Journey(IPage page)
     await sure.WaitForAsync();
     await Shot(page, look + "-delete");
     await sure.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
-    await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona" }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+    await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona", Exact = true }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
 }
 
 Task Said(string what, bool holds)
