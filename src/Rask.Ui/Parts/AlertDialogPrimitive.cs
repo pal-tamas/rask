@@ -1,6 +1,6 @@
 namespace Rask;
 
-/// <summary>What the pieces of a question do.</summary>
+/// <summary>Base UI's <c>AlertDialog.Backdrop</c>: the page behind a question, which a press on it does not close.</summary>
 internal static class AlertDialogPrimitive
 {
     /// <summary>A question is not closed by a press beside it.</summary>

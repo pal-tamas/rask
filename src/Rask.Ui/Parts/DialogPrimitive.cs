@@ -1,6 +1,6 @@
 namespace Rask;
 
-/// <summary>What the pieces of a dialog do, a sheet's among them.</summary>
+/// <summary>Base UI's <c>Dialog</c>, a sheet's too: <c>Backdrop</c>, the dimmed page, and <c>Close</c>, what closes it.</summary>
 internal static class DialogPrimitive
 {
     /// <summary>A press on the dimmed page asks the dialog to close, as Escape does. Neither the keyboard nor a screen reader meets it.</summary>

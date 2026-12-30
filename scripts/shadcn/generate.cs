@@ -332,12 +332,22 @@ if (stops.Count > 0)
 // What is by hand, why, and how much of it: a table for a person.
 if (args.Contains("--hands"))
 {
-    Console.WriteLine("| part | shadcn's file | by hand | lines | why it is not in the source |\n|---|---|---|---|---|");
-    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    var kitCode = new HandCode(KitFiles().Select(File.ReadAllText));
+    Console.WriteLine("| part | drawn from the source | by hand | lines | what is by hand |\n|---|---|---|---:|---|");
+    foreach (var part in parts.Where(p => hand.Contains(p.Name) && !nothing.Contains(p.Name)))
     {
         var files = HandFiles(part.Name);
-        Console.WriteLine($"| {part.Name} | ui/{part.Component}.tsx | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(static f => File.ReadLines(f).Count())} | {(string?)hands[part.Name]?["why"]} |");
+        Console.WriteLine($"| {part.Name} | {(drawn.Contains(part.Name) ? "yes" : (string?)hands[part.Name]?["why"] is { } why && why.StartsWith("STILL", StringComparison.Ordinal) ? "no" : "nothing to draw, or its classes")} | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(Lines)} | {(files.Length == 0 ? "" : (string?)hands[part.Name]?["why"])} |");
     }
+
+    Console.WriteLine("\nWhat several of them stand on, by hand once:\n\n| class | lines | what it does |\n|---|---:|---|");
+    foreach (var file in KitFiles().Where(static f => f.Contains("Primitive", StringComparison.Ordinal) || Path.GetFileName(f) is "Kit.cs" || Path.GetFileNameWithoutExtension(f) is "UiModal" or "UiModalClose" or "UiModalContent" or "UiOverlayTrigger" or "UiPopup"
+        || (Path.GetFileNameWithoutExtension(f) is { } n && (n.StartsWith("UiMenu", StringComparison.Ordinal) && !n.StartsWith("UiMenubar", StringComparison.Ordinal) || n.StartsWith("UiPick", StringComparison.Ordinal) || n is "UiSidebarPress" or "UiSidebarRow" or "UiTextInput" or "UiTextBox" or "UiToggled"))))
+    {
+        Console.WriteLine($"| {Path.GetFileNameWithoutExtension(file)} | {Lines(file)} | {Regex.Replace(kitCode.About(Path.GetFileNameWithoutExtension(file)) ?? "", @"</?\w+[^>]*>|\s+", static m => m.Value.Trim().Length == 0 ? " " : "")} |");
+    }
+
+    static int Lines(string file) => File.ReadLines(file).Count(static l => l.Trim() is { Length: > 0 } code && !code.StartsWith("//", StringComparison.Ordinal));
 
     return 0;
 }
