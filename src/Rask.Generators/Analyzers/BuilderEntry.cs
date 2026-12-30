@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -29,8 +28,6 @@ internal static class BuilderEntry
     private const string MarkupClassName = "Markup";
 
     private const string SkipFactoryFullName = "Rask.Core.SkipFactoryAttribute";
-
-    private const string GlobalPrefix = "global::";
 
     // The generated seed struct a generic component's or form control's entry hands back, spelled the
     // same way ComponentFactoryGenerator spells it (SeedName = "RaskSeed_" + TypeName).

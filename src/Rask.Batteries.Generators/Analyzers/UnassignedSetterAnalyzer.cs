@@ -73,7 +73,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         {
             if (IsAsked(outer))
             {
-                Record(context, outer, AssignedIn(assignedIn, outer));
+                Watch(context, outer, AssignedIn(assignedIn, outer));
             }
         }
 
@@ -89,7 +89,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         }
 
         var assigned = AssignedIn(assignedIn, type);
-        Record(context, type, assigned);
+        Watch(context, type, assigned);
         context.RegisterSymbolEndAction(c =>
         {
             foreach (var property in candidates.Where(p => !assigned.ContainsKey(p)))
@@ -110,12 +110,6 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         ConcurrentDictionary<INamedTypeSymbol, ConcurrentDictionary<IPropertySymbol, bool>> assignedIn, INamedTypeSymbol type) =>
         assignedIn.GetOrAdd(type, static _ => new ConcurrentDictionary<IPropertySymbol, bool>(SymbolEqualityComparer.Default));
 
-    private static void Record(SymbolStartAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<IPropertySymbol, bool> assigned) =>
-        context.RegisterOperationAction(
-            c => Record(c, type, assigned),
-            OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
-            OperationKind.Increment, OperationKind.Decrement, OperationKind.DeconstructionAssignment);
-
     // `public string Plate { get; private set; }`, declared here once. A stamp — `CreatedAt`, `UpdatedAt` — is Rask's to
     // write on save, and keeps the shape the docs give it.
     private static bool IsCandidate(IPropertySymbol property, System.Threading.CancellationToken cancellationToken) =>
@@ -130,6 +124,12 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         !declaration.Modifiers.Any(SyntaxKind.PartialKeyword) &&
         declaration is { ExpressionBody: null, AccessorList.Accessors: { Count: 2 } accessors } &&
         accessors.All(static a => a is { Body: null, ExpressionBody: null });
+
+    private static void Watch(SymbolStartAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<IPropertySymbol, bool> assigned) =>
+        context.RegisterOperationAction(
+            c => Record(c, type, assigned),
+            OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
+            OperationKind.Increment, OperationKind.Decrement, OperationKind.DeconstructionAssignment);
 
     private static void Record(OperationAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<IPropertySymbol, bool> assigned)
     {
