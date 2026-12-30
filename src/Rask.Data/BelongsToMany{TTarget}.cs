@@ -87,11 +87,11 @@ namespace Rask.Data;
 /// var round = await LampRound.Create(new() { Lamps = [red.Id] });
 /// var mast = await Mast.Create(new() { Lamps = [red.Id] });
 ///
-/// var visiting = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id));
-/// var unvisited = await Lamp.Where(l => !l.LampRounds.Any());
-///
 /// var hanging = await Lamp.Where(l => l.Mast == mast.Id).Select(l => l.Name);
 /// var spare = await Lamp.Where(l => l.Mast == null);
+///
+/// var visiting = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id));
+/// var unvisited = await Lamp.Where(l => !l.LampRounds.Any());
 ///
 /// List<LampId> asked = [red.Id];
 /// var mastOf = (await Lamp.Include(l => l.Mast).Where(l => asked.Contains(l.Id))).ToDictionary(l => l.Id, l => l.Mast?.Id);

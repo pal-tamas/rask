@@ -17,6 +17,8 @@ public sealed partial class Lamp : Aggregate<LampId>, IBelongsTo<Harbour>
 {
     public string Name { get; private set; } = "";
 
+    public HasOne<Mast> Mast { get; }
+
     public static Task<Lamp> Create(string name) => Create<Lamp>(() => new Lamp { Name = name });
 
     public new void Delete() => base.Delete();

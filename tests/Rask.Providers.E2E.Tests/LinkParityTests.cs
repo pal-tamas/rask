@@ -122,6 +122,28 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         Assert.Equal((mast.Id, green.Id, "red"), (Assert.Single(of), Assert.Single(free), Assert.Single(loaded.Lamps).Name));
     }
 
+    [Fact]
+    public async Task The_one_owner_of_a_row_is_compared_and_loaded()
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        using var write = Db.Use(Open);
+        using var read = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(static o => new RaskReadDbContext(o)));
+
+        var (red, green) = (await Lamp.Create("red"), await Lamp.Create("green"));
+        var mast = await Mast.Create(new() { Lamps = [red.Id] }, Ct);
+
+        var its = await Lamp.Where(l => l.Mast == mast.Id).Select(l => l.Name);
+        var others = await Lamp.Where(l => l.Mast != mast.Id).Select(l => l.Name);
+        var free = await Lamp.Where(l => l.Mast == null).Select(l => l.Name);
+        var ids = await Lamp.OrderBy(l => l.Name).Select(l => (MastId?)l.Mast!.Id);
+        var loaded = (await Lamp.Include(l => l.Mast)).ToDictionary(l => l.Id, l => l.Mast?.Id);
+
+        Assert.Equal(("red", "green", "green"), (Assert.Single(its), Assert.Single(others), Assert.Single(free)));
+        Assert.Equal([null, mast.Id], ids);
+        Assert.Equal(new Dictionary<LampId, MastId?> { [red.Id] = mast.Id, [green.Id] = null }, loaded);
+    }
+
     private async Task<List<string>> Rows()
     {
         await using var db = Open();
