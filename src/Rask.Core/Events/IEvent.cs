@@ -25,6 +25,14 @@ namespace Rask;
 ///     <para>
 ///         The event is stored under its type's name. Before you rename the type, give it the old one with <c>[Event("…")]</c>.
 ///     </para>
+///     <para>
+///         A listener hears the events of one aggregate in the order they were raised: a later one waits while an earlier one is tried
+///         again. Those of different aggregates have no order.
+///     </para>
+///     <para>
+///         An event is kept as JSON. Give it ids and small values, never an aggregate, and listen for the event itself: a listener of its
+///         base type hears nothing.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Calling another system in a listener as if it ran once. Its writes to the database count once; a call outside may be made

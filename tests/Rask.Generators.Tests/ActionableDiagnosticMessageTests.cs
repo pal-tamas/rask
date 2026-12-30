@@ -83,7 +83,7 @@ public class ActionableDiagnosticMessageTests
     }
 
     // The opt-out is the point: an orphan stylesheet is very often a deliberate global one, and until now
-    // the only way to learn that the escape hatch existed was to read docs/diagnostics.md.
+    // the only way to learn that the escape hatch existed was to read https://rask.sh/docs/guides/diagnostics/.
     [Fact]
     public void RASK015_mentions_the_auto_include_opt_out()
     {

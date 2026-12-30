@@ -5,20 +5,161 @@ using Rask.Core.Live;
 namespace Rask.Core.Forms;
 
 /// <summary>
-///     The validation state of one form: which fields the user has touched or modified, what is wrong with
-///     them, and which checks are still running. A <c>Form</c> creates and owns one, so most apps never
-///     construct it — reach for it when you need to ask about validity outside a control, or drive
-///     validation yourself.
+///     The validation state of one form: which fields the user has touched or modified, what is wrong with them, and
+///     which checks are still running. A <c>Form</c> creates and owns one, so most apps never construct it. Reach for it when
+///     you need to ask about validity outside a control, or to drive validation yourself.
 /// </summary>
 /// <remarks>
-///     Fields are identified by <see cref="FieldIdentifier" />, which is an object reference plus a
-///     property name — so a field on a nested sub-object is distinct from a same-named field on the root,
-///     and no string path has to be assembled.
 ///     <para>
-///         Whatever this says, validate again on the server. Client-side validation exists to tell the
-///         user what is wrong before they submit, not to keep bad data out.
+///         This page is the form's side: the rules written on a control or on the form. A rule that belongs to a type
+///         and is asked wherever the type travels is on <see href="https://rask.sh/docs/guides/validation/">validation</see>.
+///     </para>
+///     <para><b>A rule on a field</b></para>
+///     <para>
+///         <c>.Validate(…)</c> on a bound control takes the value and returns the messages that refuse it; nothing returned
+///         means valid. A second <c>.Validate(…)</c> adds a rule: they run in the order written, and a rule is not asked about
+///         a value an earlier one refused. The same step on the form takes the model, for a rule over several fields, and
+///         its messages belong to the form, so <c>Validation.Summary</c> draws them. There are no validation attributes:
+///         one left on a model is a build error, and a field that must be filled says so by its type.
+///     </para>
+///     <para><b>When the rules run</b></para>
+///     <para>
+///         A field's rules run when its value reaches the model: with the next action, unless the field says <c>.Live()</c>,
+///         <c>.Debounce(…)</c> or <c>.Blur()</c>, and again on submit, for every field. A plain form shows no message while the
+///         reader types or moves between fields; the messages come at Save. Every field is asked, drawn or not: a field on a
+///         tab that is not shown, or behind an <c>if</c>, is saved like any other. A row taken out of the model takes its fields
+///         and what they said with it.
+///     </para>
+///     <para><b>A rule that asks something</b></para>
+///     <para>
+///         The same step takes an <c>async</c> lambda. A new change cancels the check in flight through
+///         <c>Current.Cancellation</c>, which anything awaited inside the rule picks up, so an answer for an older value never
+///         lands on a newer one. A rule that is dear even then goes on the form, which asks it once, on submit. A rule still
+///         running when Save is pressed is asked again, and the submit waits for it.
+///     </para>
+///     <para>
+///         While a check runs, <c>IsValidating(field)</c> and <c>IsValidatingAny</c> say so exactly: use them to disable a
+///         button. <c>Validation.Indicator</c> draws its template while <c>ShouldShowValidatingIndicator(field)</c> says so,
+///         which holds on for <c>ValidatingStickyMs</c> (200 by default, 0 to turn it off) so that a quick check is seen.
+///     </para>
+///     <para><b>The first message wins</b></para>
+///     <para>
+///         The stages run in order: the rules written on the control, the form's own, every <see cref="IFieldValidator" />,
+///         then every <see cref="IAsyncFieldValidator" />. Once one has refused a field, the later stages stay quiet about it,
+///         so correcting the first message shows the next. A rule that throws is one message, "Validation could not be
+///         completed.", and never a crashed form.
+///     </para>
+///     <para><b>A field that must be filled</b></para>
+///     <para>
+///         A member whose type cannot be left empty, a value object, a typed id or a value type held without <c>?</c>, is
+///         required with nothing written. Left empty, its field says "This field is required." before any rule of yours is
+///         asked, and a control announces it as <c>aria-required</c>. A field that is required only now and then says so with
+///         <c>.AriaRequired(() =&gt; buyer.IsCompany)</c>, and the rule itself goes into the model's <c>Rules()</c>.
+///     </para>
+///     <para><b>Your own context</b></para>
+///     <para>
+///         <c>.Context(ctx)</c> on the form hands it an <c>EditContext</c> you made. Add a validator that needs services, or one
+///         you reuse in several forms, with <c>AddValidator</c>, and ask <c>await ctx.Validate()</c> yourself. Without one the
+///         form keeps a context for each model object, so what the fields said survives a render.
+///     </para>
+///     <para><b>To try</b></para>
+///     <code source="ValueObjectValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="InlineValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="ModelRulesDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="ValidationFieldsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="DateRangeDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="CrossFieldSummaryDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="FirstErrorWinsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="InlineAsyncValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="AsyncValidationDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="ProgrammaticValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="BindTimingDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="RefusedSaveDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="SaveFailsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Trusting the form. Whatever it says, the data is checked again where it is written: put the rule on the type,
+///         and the form, the endpoint and the save all ask it.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class RedeemPage : Component
+/// {
+///     private readonly Promo _promo = new();
+///
+///     protected override Component? Render() =>
+///         Form.Model(_promo).OnSubmit(_ => { })[
+///             Input.Bind(() => _promo.Code).Live()
+///                 .Validate(code => code.Length >= 4 ? [] : ["At least 4 characters."])
+///                 .Validate(async code => await IsReserved(code) ? [$"\"{code}\" is reserved."] : []),
+///             Validation.Message.Template(errors => P[errors[0]]).For(() => _promo.Code),
+///             Validation.Indicator.Template(() => Span["Checking…"]).For(() => _promo.Code),
+///             Button.Type(ButtonType.Submit)["Redeem"]
+///         ];
+///
+///     private static async Task<bool> IsReserved(string code)
+///     {
+///         await Task.Delay(200, Current.Cancellation);
+///         return code == "ADMIN";
+///     }
+///
+///     private sealed class Promo
+///     {
+///         public string Code { get; set; } = "";
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <example>
+///     <para>A validator of your own, on a context of your own:</para>
+///     <code><![CDATA[
+/// public sealed class UsernameIsFree : IAsyncFieldValidator
+/// {
+///     public ValueTask Validate(EditContext context, CancellationToken cancellationToken) => default;
+///
+///     public async ValueTask ValidateField(
+///         EditContext context, FieldIdentifier field, CancellationToken cancellationToken)
+///     {
+///         if (context.Model is Signup signup && field.FieldName == nameof(Signup.Username))
+///         {
+///             await Task.Delay(300, cancellationToken);
+///             if (signup.Username == "ada")
+///             {
+///                 context.AddValidationMessage(field, "Already taken.");
+///             }
+///         }
+///     }
+/// }
+///
+/// public sealed class Signup
+/// {
+///     public string Username { get; set; } = "";
+/// }
+///
+/// public sealed partial class SignupPage : Component
+/// {
+///     private readonly Signup _signup = new();
+///     private readonly EditContext _context;
+///
+///     public SignupPage()
+///     {
+///         _context = new EditContext(_signup);
+///         _context.AddValidator(new UsernameIsFree());
+///     }
+///
+///     protected override Component? Render() =>
+///         Form.Model(_signup).OnSubmit(_ => { }).Context(_context)[
+///             Input.Bind(() => _signup.Username).Live(),
+///             Validation.Message.Template(errors => P[errors[0]]).For(() => _signup.Username),
+///             Button.Type(ButtonType.Submit).Disabled(_context.IsValidatingAny)["Sign up"]
+///         ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="form-rules" title="Form rules" group="Forms" order="3" steps="none"
+///       description="Write a rule on a field or on the form, make it asynchronous, see when each runs and which message wins, and drive it yourself."
+///       search="Form validation in C#: rules on fields, async checks" />
 public sealed partial class EditContext : IDisposable
 {
     // Default sticky window for the Validation.Indicator. After PendingCount

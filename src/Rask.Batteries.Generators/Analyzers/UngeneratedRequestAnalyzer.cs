@@ -21,6 +21,35 @@ public sealed class UngeneratedRequestAnalyzer : DiagnosticAnalyzer
 {
     private const string Request = "Request";
 
+    /// <summary>RASK383: The request of an entry is not generated, as the entry takes a value no request holds.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name, Stream logo) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public static class Seed
+    /// {
+    ///     public static Task Tea() => Product.Create(new() { Name = "Tea" });   // RASK383
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name, Stream logo) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public static class Seed
+    /// {
+    ///     public static Task Tea(Stream logo) => Product.Create("Tea", logo);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask383 = new(
         "RASK383",
         "The request of an entry is not generated, as the entry takes a value no request holds",

@@ -11,7 +11,7 @@ root `AGENTS.md`.
 | [`land-on-main`](land-on-main/SKILL.md) | Landing a finished change: Conventional Commit, merge `origin/main`, push `ci/<topic>`, then `git push origin HEAD:main` once that run is green — never a PR. |
 | [`rask-review`](rask-review/SKILL.md) | Reviewing a diff for security, performance, memory, and .NET/C# best practices. |
 | [`add-html-tag`](add-html-tag/SKILL.md) | An HTML/SVG element or attribute missing or wrong in `Rask.Core` — refresh the MDN snapshot, a hand partial only for behaviour MDN cannot know. |
-| [`add-diagnostic`](add-diagnostic/SKILL.md) | Adding a RASK diagnostic (descriptor + `docs/diagnostics.md` + test). |
+| [`add-diagnostic`](add-diagnostic/SKILL.md) | Adding a RASK diagnostic (descriptor + `https://rask.sh/docs/guides/diagnostics/` + test). |
 | [`add-codefix`](add-codefix/SKILL.md) | Adding an IDE quick-fix (CodeFixProvider) for a RASK diagnostic in `Rask.Generators.CodeFixes` + test. |
 | [`rename-public-member`](rename-public-member/SKILL.md) | Renaming a public Rask member across the whole repository in one Roslyn pass. |
 | [`flux-component`](flux-component/SKILL.md) | A `Rask.Ui` component exactly as Flux UI draws and behaves it — measure, write, prove with `flux parity`. |

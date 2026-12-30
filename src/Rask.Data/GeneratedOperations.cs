@@ -288,7 +288,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> on each aggregate whose id is given, as one write — what a
-    ///     generated <c>await Fueling.MoveTo(ids, tank)</c> does: every row, or none. Written by generated code only.
+    ///     generated <c>await Parcel.MoveTo(ids, shelf)</c> does: every row, or none. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <typeparam name="TId">Its id.</typeparam>
@@ -324,7 +324,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs one operation of <typeparamref name="TAggregate" /> on each aggregate whose id is given, as one write — what a
-    ///     generated <c>await Fueling.MoveTo(ids, tank)</c> does: every row, or none. Written by generated code only.
+    ///     generated <c>await Parcel.MoveTo(ids, shelf)</c> does: every row, or none. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <typeparam name="TId">Its id.</typeparam>
@@ -360,7 +360,7 @@ public static class GeneratedOperations
     }
 
     /// <summary>
-    ///     Deletes each aggregate whose id is given, as one write — what a generated <c>await Supply.Delete(ids)</c> does: every
+    ///     Deletes each aggregate whose id is given, as one write — what a generated <c>await Parcel.Delete(ids)</c> does: every
     ///     row, or none, each as <see cref="Remove{TAggregate}" /> deletes one. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
@@ -384,7 +384,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Runs an operation that takes nothing but the row it is pressed on for each aggregate whose id is given, as one write —
-    ///     what a generated <c>await Lorry.Archive(ids)</c> and <c>Lorry.Restore(ids)</c> do: every row, or none, each as
+    ///     what a generated <c>await Parcel.Archive(ids)</c> and <c>Parcel.Restore(ids)</c> do: every row, or none, each as
     ///     <see cref="RunPressed{TAggregate}" /> runs one. Written by generated code only.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>

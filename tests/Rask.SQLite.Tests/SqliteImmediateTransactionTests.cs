@@ -141,7 +141,7 @@ public sealed class SqliteImmediateTransactionTests : IDisposable
     public async Task Recovers_when_the_leaked_transaction_also_has_an_active_statement()
     {
         // A pooled handle can arrive not just mid-transaction but with a statement still active on it — a
-        // reader the GC collected whose finalizer hasn't run yet, the hazard docs/sqlite.md describes for
+        // reader the GC collected whose finalizer hasn't run yet, the hazard https://rask.sh/docs/guides/sqlite/ describes for
         // EF's pool return. Modern SQLite permits ROLLBACK in that state (the active statements abort on
         // their next step), so this documents that the entry guard copes rather than reproducing a failure:
         // it passes both before and after the retry hardening.

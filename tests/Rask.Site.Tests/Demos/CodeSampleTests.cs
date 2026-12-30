@@ -91,6 +91,19 @@ public sealed partial class CodeSampleTests : ComponentTest
     }
 
     [Fact]
+    public async Task A_chosen_tab_does_not_carry_over_to_another_pages_sample_of_fewer_files()
+    {
+        var page = Rendered.Render(() => SampleOnTwoPages, TestServices.Default(js: new TestJSRuntime()));
+        await page.On(".sample-tabs > input[type=\"hidden\"]").Change("ElementRefDemo.ts");
+        Assert.Contains("language-typescript", page.Html);
+
+        await page.On("#next").Click();
+
+        Assert.Contains("language-csharp", page.Html);
+        Assert.DoesNotContain("sample-tabs", page.Html);
+    }
+
+    [Fact]
     public void EmbeddedSource_reads_the_real_file_text()
     {
         // The real scoped JS the ElementRef sample shows must be readable from the manifest.
@@ -113,4 +126,16 @@ public sealed partial class CodeSampleTests : ComponentTest
         Assert.Contains("class=\"string\"", html);
         Assert.DoesNotContain("/lib/highlightjs/", html);
     }
+}
+
+// As two guides do: the second page's sample stands where the first one's stood.
+internal sealed partial class SampleOnTwoPages : Component
+{
+    private bool _next;
+
+    protected override Component? Render() =>
+        Div[
+            Button.Id("next").OnClick(() => _next = true)["Next"],
+            CodeSample.Files(_next ? ["CultureFormatsDemo.cs"] : ["ElementRefDemo.cs", "ElementRefDemo.ts"])
+        ];
 }

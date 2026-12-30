@@ -8,11 +8,6 @@ public static class GuideCatalog
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         // ---- Start here ----
-        new("installation", "Installing Rask", "One line to the CLI and everything it needs — options, upgrade, uninstall.", "Start here")
-        {
-            SearchTitle = "Install the CLI and .NET 11 SDK in one command",
-            Description = "Install the rask CLI with one curl or PowerShell command. It adds the .NET SDK, dotnet-ef and the wasm-tools workload under your home directory, no sudo.",
-        },
         new("getting-started", "Getting started", "Scaffold a project and build your first component.", "Start here")
         {
             SearchTitle = "Getting started: a full-stack C# web app in .NET",
@@ -108,210 +103,28 @@ public static class GuideCatalog
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
         },
-        new("sqlite", "Production SQLite", "WAL + busy-timeout pragmas, continuous backup, snapshots.", "Data")
-        {
-            SearchTitle = "SQLite in production for .NET: WAL and pragmas",
-            Description = "Run SQLite as a production database with ADO.NET or EF Core: WAL pragmas, BEGIN IMMEDIATE retries, STRICT tables, FTS5 full-text search and Litestream backup.",
-        },
-        new("database-backups", "Database backups", "Scheduled SQL Server backups off the box, point-in-time restore, verify, deploy rehearsal.", "Data")
-        {
-            SearchTitle = "SQL Server backups for .NET apps: restore and verify",
-            Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
-        },
 
         // ---- Auth ----
-        new("authentication-cookie", "Auth — cookie", "Cookie login and session on Server and on a WASM SPA with an API host.", "Auth")
-        {
-            SearchTitle = "Cookie authentication for server and WASM apps",
-            Description = "Wire cookie-based login and sessions by hand, for the server-rendered WebSocket host and for a WebAssembly SPA backed by your own ASP.NET Core API.",
-        },
-        new("authentication-providers", "Auth — providers", "Keycloak, Auth0, and other OIDC providers.", "Auth")
-        {
-            SearchTitle = "OpenID Connect and external identity providers",
-            Description = "Sign in through Keycloak, Auth0, AWS Cognito or Duende IdentityServer over OpenID Connect, with Rask still owning the session cookie.",
-        },
-        new("authentication-hardening", "Auth — hardening", "Production hardening for cookies, tokens, and sessions.", "Auth")
-        {
-            SearchTitle = "Production security hardening for .NET web apps",
-            Description = "Harden authentication for production: session trust model, CSRF protection, reverse proxy forwarded headers, Content-Security-Policy and a security checklist.",
-        },
 
         // ---- Backend services ----
 
         // ---- Realtime ----
-        new("webrtc", "IWebRtc", "Typed browser API: IWebRtc.", "Realtime", "apis/webrtc.md")
-        {
-            SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
-            Description = "Connect two browsers peer-to-peer from C# with IWebRtc: WebRTC data channels with batched messages plus camera, microphone and screen streams.",
-        },
 
         // ---- Frontend ----
-        new("elements", "Elements & the DSL", "Primitives, tag entries, universal props, SVG, the element catalog.", "Frontend")
-        {
-            SearchTitle = "HTML and SVG elements as typed C# components",
-            Description = "Reference for HTML in C#: Text, Raw and Doctype primitives, a typed entry for every HTML and SVG element, universal attributes and the children indexer.",
-        },
-        new("composition", "Composition", "Children, fragments, callbacks, context, virtualize.", "Frontend")
-        {
-            SearchTitle = "Component composition: children and fragments",
-            Description = "How C# components compose: children and fragments through the indexer, static vs stateless vs stateful components, and hosting components built at runtime.",
-        },
-        new("composition-callbacks-context", "Composition — callbacks & context", "Child→parent callbacks and provide/consume context.", "Frontend")
-        {
-            SearchTitle = "Child-to-parent callbacks and context in C#",
-            Description = "Send events from a child component to its parent with Callback properties that re-render the owner, and pass values down with context, not prop drilling.",
-        },
-        new("composition-lists", "Composition — lists & more", "Virtualize, keyed lists, toasts, drag-and-drop, error boundaries.", "Frontend")
-        {
-            SearchTitle = "Virtualized lists, toasts and drag and drop",
-            Description = "Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.",
-        },
-        new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
-        {
-            SearchTitle = "Live server-rendered pages without hydration in C#",
-            Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
-        },
-        new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
-        {
-            SearchTitle = "Form validation with inline rules in C#",
-            Description = "Validate a form with inline rules on a field or the form, sync or async, or with its model's Rules(). A unique-constraint error shows under its field.",
-        },
-        new("forms-advanced", "Forms — advanced", "Nested/complex models, radio & checkbox groups, custom controls.", "Frontend")
-        {
-            SearchTitle = "Nested form models and custom form controls",
-            Description = "Bind and validate nested models and collections, build radio and checkbox groups, keep form state across a redeploy, and write your own form controls in C#.",
-        },
-        new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
-        {
-            SearchTitle = "Scoped CSS and TypeScript for C# components",
-            Description = "Ship component-scoped CSS and TypeScript with C# components, call the script's exports as typed C# methods, and see how the assets are compiled and cached.",
-        },
-        new("js-interop-runtime", "JS interop — runtime", "Calling JS, the typed browser-API layer, element refs, third-party libs.", "Frontend")
-        {
-            SearchTitle = "Calling JavaScript from C# with IJSRuntime",
-            Description = "Call JavaScript from C# with an injected IJSRuntime, use typed browser APIs and element refs, and wrap a third-party JavaScript library with TypeScript types.",
-        },
-        new("tailwind", "Tailwind CSS", "Tailwind v4 compiled by dotnet build — no npm, no config file.", "Frontend")
-        {
-            SearchTitle = "Tailwind CSS in .NET without npm or Node.js",
-            Description = "Compile Tailwind CSS with dotnet build: no package.json, node_modules or PostCSS. The build scans your C# for classes, with knobs and fixes.",
-        },
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
             SearchTitle = "Flux UI components as typed C# components",
             Description = "Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.",
         },
-        new("accessibility", "Accessibility", "ARIA, focus management, the img-alt analyzer.", "Frontend")
-        {
-            SearchTitle = "Accessible C# components: ARIA, roles and focus",
-            Description = "Set ARIA attributes, roles, tab order and language on any element, trap focus in overlays, and catch missing image alt text with a compile-time analyzer.",
-        },
-        new("localization", "Localization", "Ship in more than one language: negotiated culture, typed catalogs, plurals.", "Frontend")
-        {
-            SearchTitle = "Localization and translation for .NET web apps",
-            Description = "Ship an app in several languages: how the visitor's culture is chosen, translating text with placeholders and plurals, right-to-left layouts and WASM ICU.",
-        },
 
         // ---- Deploy & operate ----
         // No "generate": that command was removed, and a card naming a verb the CLI does not have
         // is the first thing a reader types. The list is the commands `rask --help` prints.
-        new("cli", "The rask CLI", "new, dev, db, deploy, info, doctor — the front door.",
-            "Deploy & operate")
-        {
-            SearchTitle = "A .NET CLI to scaffold, run, migrate and deploy apps",
-            Description = "Reference for the rask .NET tool: rask new to scaffold projects, rask dev for hot reload, rask db for EF Core migrations and backups, rask deploy over SSH.",
-        },
-        new("deployment", "Deployment", "rask deploy: a bare VPS to a live HTTPS site, zero downtime.", "Deploy & operate")
-        {
-            SearchTitle = "Deploy an ASP.NET Core app with Docker and HTTPS",
-            Description = "Ship a .NET app to a single VPS with rask deploy: host setup, images built off the box, automatic HTTPS, CI-gated GitHub Actions and backups.",
-        },
-        new("scaling", "Scaling", "How far one box goes, measured — and where the wall actually is.", "Deploy & operate")
-        {
-            SearchTitle = "Scaling a single-server .NET app on SQLite",
-            Description = "How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.",
-        },
-        new("dashboard", "Dashboard", "An operator dashboard over every battery's table.", "Deploy & operate")
-        {
-            SearchTitle = "Operator dashboard for jobs, outbox and logs",
-            Description = "The operator dashboard a server app ships with, over your own database: outbox, job and mail queues, dead letters, cache, live logs, backups and SQLite status.",
-        },
-        new("observability", "Observability", "Logging, tracing, diagnostics.", "Deploy & operate")
-        {
-            SearchTitle = ".NET metrics, tracing and health checks",
-            Description = "Monitor a .NET web app in production with structured logging, Meter metrics, ActivitySource tracing and health checks, ready to export via OpenTelemetry.",
-        },
 
         // ---- Browser & devices ----
-        new("web-apis", "Web APIs from MDN", "Every web API the browser ships, as MDN names it, from C#.", "Browser & devices")
-        {
-            SearchTitle = "Call any browser Web API from C#, generated from MDN",
-            Description = "Every web API the browser ships, generated from MDN into C#: Navigator, Window, Document, localStorage by MDN's names, one round trip per await.",
-        },
-        new("browser-apis", "Browser APIs", "MDN's browser APIs in C#, the typed wrappers beside them, sharing and subscriptions.", "Browser & devices")
-        {
-            SearchTitle = "Browser Web APIs from C#: MDN's surface, typed",
-            Description = "Call browser Web APIs from C#: MDN's surface in Rask.Web, typed wrappers, Web Share and gesture triggers on the server host, subscriptions into C#.",
-        },
-        new("browser-apis-reference", "Browser APIs — reference & demos", "Which host each wrapper works on, and every browser API with a live demo.", "Browser & devices")
-        {
-            SearchTitle = "Browser API reference with live C# demos",
-            Description = "Which browser API wrapper works on the server host and on WebAssembly, then runnable demos with C# beside the result: storage, sensors, media, crypto and files.",
-        },
-        new("pwa", "Mobile & PWA", "Service workers, Web Push, offline, installable apps.", "Browser & devices")
-        {
-            SearchTitle = "Build a PWA in C#: offline, install and push",
-            Description = "Turn a C# WebAssembly app into an installable Progressive Web App: web app manifest, offline service worker, background sync, push notifications, device APIs.",
-        },
 
-        // ---- Browser API reference ----
-        new("indexeddb", "IIndexedDb", "Typed browser API: IIndexedDb.", "Browser API reference", "apis/indexeddb.md")
-        {
-            SearchTitle = "IndexedDB in C# and .NET (IIndexedDb)",
-            Description = "Store strings and byte arrays in IndexedDB from C# through an async key/value store. Works on Server and WebAssembly; bytes are kept as a real Uint8Array.",
-        },
-        new("webauthn", "IWebAuthn", "Typed browser API: IWebAuthn.", "Browser API reference", "apis/webauthn.md")
-        {
-            SearchTitle = "WebAuthn Passkeys in C# and .NET (IWebAuthn)",
-            Description = "Register and sign in users with passkeys from C# through IWebAuthn, a typed Web Authentication API (WebAuthn) wrapper for Server and WebAssembly hosts.",
-        },
 
         // ---- Advanced ----
-        new("testing", "Testing", "Domain tests on SQLite in memory, components without a browser, E2E.", "Advanced")
-        {
-            SearchTitle = "Testing C# domain models and UI components",
-            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Refuses and Test.FormShows; render C# components to HTML and drive handlers.",
-        },
-        new("devtools", "DevTools", "A panel in the page: wire, component tree, renders, perf and errors, Debug-only.", "Advanced")
-        {
-            SearchTitle = "In-page devtools for C# web apps: renders and errors",
-            Description = "Inspect a running C# web app from inside the page: wire traffic, the component tree with props, what rendered and why, interaction timings and errors.",
-        },
-        new("building-form-controls", "Building form controls", "Author your own IFormControl<T>.", "Advanced")
-        {
-            SearchTitle = "Custom form controls in C# with two-way binding",
-            Description = "Build your own C# form control by implementing IFormControl<T>. Get two-way binding, per-field validation and a controlled mode, shown with a full example.",
-        },
-        new("aot", "AOT compilation", "Ahead-of-time compile for WASM, and trim-safety.", "Advanced")
-        {
-            SearchTitle = "WebAssembly AOT compilation for .NET apps",
-            Description = "Publish a .NET WebAssembly app AOT-compiled with one MSBuild property. Covers mixed mode, custom IParsable registration, JSON source generation and limits.",
-        },
-        new("prerendering", "Prerendering", "Render a standalone WASM app's pages to HTML at publish.", "Advanced")
-        {
-            SearchTitle = "Prerender a .NET WebAssembly app to static HTML",
-            Description = "Render each route of a .NET WebAssembly app to HTML at publish time, so crawlers see content, not a spinner. Also writes sitemap.xml and robots.txt.",
-        },
-        new("code-analysis", "Strict mode", "RaskStrict: nullable, the .NET analyzers and warnings as errors, with one property.", "Advanced")
-        {
-            SearchTitle = ".NET analyzers and warnings-as-errors setup",
-            Description = "Hold a Rask app to nullable, the .NET analyzers and warnings as errors with one property, RaskStrict: what each level turns on and how to start with it.",
-        },
-        new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
-        {
-            SearchTitle = "Source generator and analyzer diagnostics reference",
-            Description = "Every RASK compile-time diagnostic from the source generators and analyzers: what triggers it, its severity, how to fix it, and which ship an IDE quick-fix.",
-        },
 
         // ---- Contributing & internals ----
         new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
@@ -322,8 +135,8 @@ public static class GuideCatalog
     ]);
 
     public static readonly string[] GroupOrder =
-        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
-         "Deploy & operate", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
+        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced", "Contributing & internals"];
 
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>
@@ -345,8 +158,19 @@ public static class GuideCatalog
         ["background-sync"] = "pwa",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
-        ["browser-capabilities"] = "browser-apis-reference",
+        ["browser-capabilities"] = "browser-apis",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
+        ["aot"] = "wasm",
+        ["authentication-cookie"] = "authentication",
+        ["js-interop-runtime"] = "element-refs",
+        ["browser-apis-reference"] = "browser-apis",
+        ["webrtc"] = "browser-apis",
+        ["composition"] = "building-components",
+        ["forms-validation"] = "form-rules",
+        ["forms-advanced"] = "form-binding",
+        ["building-form-controls"] = "form-controls",
+        ["composition-callbacks-context"] = "callbacks",
+        ["composition-lists"] = "long-lists",
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
@@ -371,7 +195,7 @@ public static class GuideCatalog
         ("contributing/live-rendering.md", "live-rendering"),
         ("contributing/live-rendering-codec.md", "live-rendering-codec"),
         ("contributing/live-rendering-runtime.md", "live-rendering-runtime"),
-        ("browser-apis-reference",
+        ("browser-apis",
             "badge battery bluetooth broadcast-channel clipboard cookies crypto device-motion device-orientation eye-dropper "
             + "file-system-access fullscreen gamepad geolocation hid idle-detector install-prompt intersection-observer "
             + "media-devices media-query media-session media-streams mutation-observer navigator-info network-info "

@@ -33,6 +33,31 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's property naming the backing field, for the code fix; absent for a public list.</summary>
     public const string FieldProperty = "Field";
 
+    /// <summary>RASK193: A child list exposed by hand.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     private readonly List<OrderLine> _lines = [];
+    ///
+    ///     public IReadOnlyList<OrderLine> Lines => _lines;   // RASK193
+    ///
+    ///     public void Take(OrderLine line) => _lines.Add(line);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    ///
+    ///     public void Take(OrderLine line) => Lines.Add(line);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask192 = new(
         "RASK193",
         "A child list exposed by hand",

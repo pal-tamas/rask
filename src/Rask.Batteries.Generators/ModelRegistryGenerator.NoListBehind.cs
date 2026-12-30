@@ -11,6 +11,27 @@ namespace Rask.Batteries.Generators;
 // the model says.
 public sealed partial class ModelRegistryGenerator
 {
+    /// <summary>RASK111: A collection of value objects with no list behind it is a NULL column.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record Label(string Code, int Copies);
+    ///
+    /// public sealed partial class Parcel : Aggregate<ParcelId>
+    /// {
+    ///     public IReadOnlyList<Label> Labels { get; private set; } = new List<Label>();   // RASK111
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record Label(string Code, int Copies);
+    ///
+    /// public sealed partial class Parcel : Aggregate<ParcelId>
+    /// {
+    ///     private readonly List<Label> _labels = [];
+    ///
+    ///     public IReadOnlyList<Label> Labels => _labels;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask111 = new(
         "RASK111",
         "A collection of value objects with no list behind it is a NULL column",

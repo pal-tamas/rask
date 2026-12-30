@@ -26,6 +26,25 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class BelongsToGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK194: A BelongsTo cannot be mapped.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; init; }   // RASK194
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask194 = new(
         "RASK194",
         "A BelongsTo cannot be mapped",
@@ -41,6 +60,35 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 
+    /// <summary>RASK295: A computed reference cannot be computed by the database.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Warehouse>? Chosen { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Default { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Source => Pick(Chosen, Default);   // RASK295
+    ///
+    ///     private static BelongsTo<Warehouse> Pick(BelongsTo<Warehouse>? chosen, BelongsTo<Warehouse> fallback) => chosen ?? fallback;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Warehouse>? Chosen { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Default { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Source => Chosen ?? Default;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask295 = new(
         "RASK295",
         "A computed reference cannot be computed by the database",

@@ -15,23 +15,12 @@ public sealed class RaskLiveHealthCheck(LiveSessionStore store) : IHealthCheck
     internal const double DegradedRatio = 0.8;
 
     /// <summary>
-    ///     Memory load at which the host reports <c>Degraded</c> regardless of the session count, as a
-    ///     fraction of what the runtime believes is available to it.
+    ///     The memory load at which the host reports <c>Degraded</c> whatever the session count, as a fraction of what the runtime may
+    ///     use.
     /// </summary>
     /// <remarks>
-    ///     <para>
-    ///         A session cap alone cannot keep a host healthy, because a session's cost is a property of
-    ///         the page rather than of the user: the same host holds ~66,000 sessions of a trivial page or
-    ///         ~735 of a 200-row grid, a ~90× spread across two pages of the same app. A cap sized for the
-    ///         small page is no protection on the big one, and a cap sized for the big one wastes the host
-    ///         the rest of the time. So the memory itself is also watched, and it is the signal that
-    ///         actually degrades before an orchestrator has to notice an OOM.
-    ///     </para>
-    ///     <para>
-    ///         Read from <see cref="GCMemoryInfo" />, which honours a container memory limit — so this
-    ///         reflects the cgroup ceiling a deployed app is really running under, not the size of the
-    ///         machine underneath it.
-    ///     </para>
+    ///     A cap on sessions cannot keep a host healthy, because what a session costs depends on the page and not on the visitor. The
+    ///     load is read from <see cref="GCMemoryInfo" />, which honours a container's memory limit.
     /// </remarks>
     internal const double DegradedMemoryLoad = 0.80;
 

@@ -19,6 +19,33 @@ public sealed class PositionalManyAggregatesAnalyzer : DiagnosticAnalyzer
     private const string Builder = "Rask.Data.OperationBuilderExtensions";
     private const string ManyAggregates = "manyAggregates";
 
+    /// <summary>RASK227: An operation's manyAggregates argument is given in place.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, "Admin");   // RASK227
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, manyAggregates: "A restock also notes its supplier");
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask227 = new(
         "RASK227",
         "An operation's manyAggregates argument is given in place",

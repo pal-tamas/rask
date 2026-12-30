@@ -23,43 +23,14 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 
 | Guide | What it covers |
 |-------|----------------|
-| [Installing Rask](installation.md) | The one-line installer — what it puts where, every option, upgrading, uninstalling, and the manual path if you would rather not run a script from the internet. |
 | [Getting started](getting-started.md) | Prerequisites, scaffold an app, a tour of the generated files, your first component, interactivity, routing, and troubleshooting. |
-| [The `rask` CLI](cli.md) | The `Rask.Cli` .NET tool — the whole lifecycle: `rask new` (scaffold), `rask db` (migrations), `rask dev` (hot-reload run), `rask deploy` (bare box → live HTTPS site), `rask info`, `rask doctor`, `rask completion`. |
 | [Best practices](best-practices.md) | Production patterns and common pitfalls across component design, state, forms, data access, security, accessibility, performance and testing — each linking to the deep dive. |
 | [Building components](building-components.md) | How markup is written: naming a component and chaining onto it, the properties a component demands before it exists, bound versus controlled form controls, and what the IDE offers at each step. |
-| [Building form controls](building-form-controls.md) | Author your own `IFormControl<T>`: two-way binding, per-field validation and a controlled mode, with a full example. |
-| [Elements & the DSL](elements.md) | The primitives every component is built from: tag entries, universal attributes, the children indexer, `Text`/`Raw`, SVG, and the element catalog. |
 | [Routing](routing.md) | `[Route]`, route/query params, nested routes, type-safe `Routes.*` URLs, `Go`, `RouteState`. |
 | [Keeping a page current](query.md#a-query) | A query is read again when anyone saves what it reads — no event, no record, nothing in `Render`. For what is genuinely an event, `.On<E>()` on the query reads it again whenever an `E` is published. `Dispatcher.Publish(…)` publishes with nothing injected. |
-| [Composition](composition.md) | Children & fragments, callbacks (child→parent), context (provide/consume), built-in toasts (`Toast.Success("Saved")`), `VirtualizeModel`, drag-and-drop. |
-| [Composition — callbacks & context](composition-callbacks-context.md) | `Callback` properties that re-render the owner, and values passed down with context instead of prop drilling. |
-| [Composition — lists & more](composition-lists.md) | `Virtualize`, keyed lists, toasts, drag-and-drop and error boundaries. |
-| [JS interop](js-interop.md) | Scoped CSS & TypeScript conventions (a `.js` sibling is RASK055), calling JS via `IJSRuntime`, element refs (`ElementRef<T>`), typed browser APIs, asset delivery. |
-| [JS interop — runtime](js-interop-runtime.md) | Calling JavaScript through `IJSRuntime`, typed element refs, and wrapping a third-party library with TypeScript types. |
-| [Web APIs from MDN](web-apis.md) | Every web API the browser ships, generated from MDN into C# (`Rask.Web`): `await Navigator.Clipboard.WriteText("hi")`, one round trip per await, kept objects as handles. |
-| [Browser APIs](browser-apis.md) | The map of the typed Web-API wrappers and where `Rask.Web` takes over — shared vs WASM-only, declarative Web Share and gesture triggers on the server, the inject-from-ctor and push/`[JSInvokable]` subscription patterns. |
-| [Browser APIs — reference & demos](browser-apis-reference.md) | Where each typed wrapper works (Server / WASM), then a runnable demo per API with the C# beside the result: storage, environment, location, sensors, observers, media, crypto and files. |
-| [`IIndexedDb`](apis/indexeddb.md) | A large async key/value store for strings and bytes, on both hosts. |
-| [`IWebAuthn`](apis/webauthn.md) | Register and sign in with passkeys. |
-| [`IWebRtc`](apis/webrtc.md) | Peer-to-peer data channels between two browsers, with batched delivery. |
-| [📱 Mobile & PWA](pwa.md) | Build installable, offline mobile apps in C# (WASM): web app manifest, service worker, Web Push (MDN's `PushManager`), `rask new MyApp --template wasm`. |
-| [AOT compilation](aot.md) | Opt-in full WASM AOT (`-p:RaskWasmAot=true`): the reflection-free binding registry, registering custom `IParsable` types, `InvokeAsync<T>` under AOT, and the continuous analyzer gate. |
-| [Prerendering](prerendering.md) | Render a standalone WASM app's pages to real HTML at publish (`<RaskPrerender>true</RaskPrerender>`), so a crawler gets the page instead of the boot spinner: what is written, which routes are skipped and why, and why a route that throws is deliberately left out. |
-| [Forms & validation](forms.md) | Two-way binding, `Form.Model(m)`/`EditContext`, inline `.Validate(…)` rules, radio & checkbox groups. |
-| [Forms — validation](forms-validation.md) | Inline `.Validate(…)` on a field or the form, sync or async, with the rules kept in a value object and a model's own `Rules()`; the validating indicator and first-error-wins. |
-| [Forms — advanced](forms-advanced.md) | Nested models and collections, radio and checkbox groups, form state kept across a redeploy. |
-| [Validation](validation.md) | The type side: which rule to write — a value object, an aggregate's `Saving()`, a model's `IRules.Rules()` — and how it runs in a form, on every job payload and at an HTTP endpoint, with nothing declared (the form side is [Forms — validation](forms-validation.md)). What a rejected request looks like on the wire. |
-| [Live pages](render-modes.md) | How a Server page reaches the browser: every page live with a session of its own, waiting for async data before the first byte, cache headers, and setting a status or redirecting on load. |
+| [Validation](validation.md) | The type side: which rule to write — a value object, an aggregate's `Saving()`, a model's `IRules.Rules()` — and how it runs in a form, on every job payload and at an HTTP endpoint, with nothing declared (the form side is [Forms — validation](form-rules.md)). What a rejected request looks like on the wire. |
 | [Lifecycle](lifecycle.md) | `OnMount` / `OnUpdated` / `OnFirstRender` / `OnRendered` / `OnUnmount` — one hook per moment, cancellation, common gotchas. |
 | [Authentication](authentication.md) | Accounts on your own `User`: sessions you can list and end, PBKDF2 or bcrypt, `Authorize`, route guards, OIDC (Keycloak / Auth0 / Cognito / Duende). |
-| [Authentication — cookie](authentication-cookie.md) | Cookie login and sessions wired by hand, for the Server host and for a WebAssembly app backed by your own API. |
-| [Authentication — providers](authentication-providers.md) | Sign in through Keycloak, Auth0, AWS Cognito or Duende IdentityServer over OpenID Connect, with Rask still owning the session cookie. |
-| [Authentication — hardening](authentication-hardening.md) | The session trust model, CSRF, forwarded headers behind a proxy, Content-Security-Policy and a production checklist. |
-| [Accessibility](accessibility.md) | Setting ARIA attributes, `Role`/`TabIndex`, and focus on any element; the `Img` alt-text analyzer (RASK023). |
-| [Localization](localization.md) | Ship in more than one language: the visitor's culture negotiated per request, dates and numbers in their format, text from typed JSON catalogs (a missing key is a compile error), plural grammar per language, `<html lang>`/`dir`, and the WASM ICU opt-in. |
-| [Testing](testing.md) | Unit-testing components with `Rask.Testing`, driving event handlers, when to reach for E2E. |
-| [DevTools](devtools.md) | The in-page panel of a Debug build: every frame the page and the app exchange, and the component tree nested as on the page with each component's props (sensitive ones redacted at build time). On only in Development on this machine; nothing of it ships. |
 | [Building with AI assistants](ai-agents.md) | `llms.txt` and the published guide set that let AI tools scaffold and extend Rask apps. |
 
 ## The full-stack batteries (the back half)
@@ -75,12 +46,10 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 | [Rask.Data — storage](data.md) | How the aggregates are read and stored: the generated read face (`Product.Where(…)`) with navigations inferred from the ids, the signed-in user with nothing injected (`User.Current`), mapping rules and `IRaskModel`, unique and covering indexes, text in the app's language (a bare `OrderBy`), `Db.Lock`, code that runs the same on SQLite, SQL Server and PostgreSQL (RASK177), migrations and choosing the database. |
 | [Writing many rows](data-writes.md) | The writes over many rows of one aggregate — `UpdateWhere`/`DeleteWhere` (one statement), `Where(…).ForEach(…)`, `FindOrCreate`, `Import` (through the aggregate) — `BulkInsert`, a running number (`Numbered`), and moving stored rows when the schema or a rule changes (`b.Data`). |
 | [Multi-tenancy](multi-tenancy.md) | One trait, `IBelongsTo<Tenant>`, partitions a table by tenant — a `TenantId` on the root, a query filter no read composes away, children read through their root — with the tenant taken from the signed-in user; `Tenant.Use`/`Tenant.Across` for explicit work, and what jobs, mail, the outbox, the cache, file storage and accounts do with it. |
-| [SQLite production pragmas](sqlite.md) | Production SQLite via `UseRaskSqlite` / `AddRaskSqlite` (standalone `Rask.SQLite`): WAL, `foreign_keys`, `busy_timeout` & friends applied on every connection open, STRICT tables, FTS5 full-text search and JSON path indexes through EF Core, plus Litestream backup. |
 | [Full-text search](full-text-search.md) | `HasFullTextSearch` + `Search(text)`: ranked, word-aware, diacritic-insensitive search from LINQ, with highlighted matches — on SQLite FTS5, in the browser and on PostgreSQL (`tsvector` + GIN). |
 | [HTTP endpoints](http-endpoints.md) | Plain ASP.NET minimal APIs and controllers — Rask has no HTTP layer of its own — and what Rask gives inside them: the signed-in user's tenant, data reads and writes, refusals answered as problem documents (the app's own writers first), validation. For when someone other than your own browser code has to call you; [CQRS](outbox.md) is the answer when nobody does. |
 | [HTTP & files](http-and-files.md) | Fetching JSON with an injected `HttpClient`, uploads through a typed file picker, and downloads sent to the browser, on both hosts. |
 | [A WebAssembly app on its host](spa.md) | A Rask WebAssembly app in `Client/`, built and published with the ASP.NET host that answers its API, and served by `MapRaskSpa()` (standalone `Rask.Spa.Hosting`) with cache headers that follow what the publish guarantees, precompressed files and a fallback that still 404s a missing asset. |
-| [Tailwind CSS](tailwind.md) | Every project, no flag and no package: Tailwind v4 ships inside the host package and is compiled by `dotnet build` with no npm, no config file and no `node_modules` — it scans your C# string literals for class names, with Tailwind's standalone binary, fetched and verified by the build. |
 | [Queries and commands](query.md) | A component's reads and writes as members: `Query(() => …)` keyed by what it reads, cached, read again after any save of what it reads, `.On<E>()` and `.Reload()`; `Command(…)` with its pending state per row, its error and its answer. |
 | [Background jobs](jobs.md) | Durable enqueued / delayed / recurring work on the app's own database via `AddRaskJobs<Ctx>()` + `IJobs` (standalone `Rask.Jobs`) — at-least-once, with backoff. |
 | [Transactional email](mail.md) | Durable email queued on the app's own database via `AddRaskMail<Ctx>()` + `IMail` (standalone `Rask.Mail`) — delivered off the request thread over SMTP with backoff; bodies are Rask components. |
@@ -92,21 +61,14 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 | [Excel export](xlsx.md) | An `.xlsx` workbook from headings and rows via `Xlsx.Write(...)`, and read back via `Xlsx.Read(file)` with a cell by heading (standalone `Rask.Xlsx`, zero dependencies, server and browser) — bold frozen headings with a filter, fitted columns, amounts, days, folded rows, a `SUBTOTAL` total row; merged multi-row headings with `.HeadingsOn(3, 4)`. |
 | [PDF](pdf.md) | A page or component to PDF via `await Pdf.From(Routes.X(...))` (standalone `Rask.Pdf`) — rendered on the server as its first GET, for the calling user after `[Authorize]`, drawn by a pinned headless Chrome the build fetches and the image carries; the kit's report tables repeat their heading on every page, footer and page numbers, A4 portrait or landscape. |
 | [Secrets](secrets.md) | Where an app's passwords and API keys live, how they reach the server, and what Rask deliberately doesn't do with them. |
-| [Dashboard](dashboard.md) | A built-in operator dashboard at `/_rask` via `AddRaskDashboard<Ctx>()` (standalone `Rask.Dashboard`) — queue depth and dead letters for the outbox/jobs/mail, cache contents, a live log tail (plus searchable history with `Rask.Logging`), SQLite pragmas; fail-closed behind an authorization policy. |
 | [UI kit](ui-kit.md) | Typed components (standalone `Rask.Ui`) — buttons, dialogs, menus, forms, calendars and the chrome the framework's own surfaces are drawn with. Its styles ship inside the package, so a consuming app needs no npm install and no Tailwind configuration. Every component live, with a reference of its steps: [the UI tab on rask.sh](https://rask.sh/ui/). |
 | [Logging](logging.md) | A durable log store via `AddRaskLogging()` (standalone `Rask.Logging`) — the `ILogger` pipeline kept in a SQLite file of its own, or in a PostgreSQL or SQL Server app's own database, buffered off the request thread, with retention by age and row count and a searchable view in the dashboard. |
-| [Observability](observability.md) | Structured logging, the `Rask.Server` meter and activity source, health checks — what to export and what the numbers mean. |
 | [Configuration](configuration.md) | Every setting lives in `appsettings.json` under `Rask`: precedence, environment variables, value formats, every section and its options type, what stays in code, and migrating from the old keys. |
-| [Database backups](database-backups.md) | One way to back up every Rask database: SQLite's file copy and Litestream, and SQL Server's full + log backups on the app's own schedule, sent off the box with a create-only SAS, restored to a moment beside the database and swapped in, verified, and taken and rehearsed before every deploy that migrates. |
-| [Deployment](deployment.md) | Ship to a single box with `rask deploy`: Docker over SSH, a shared Caddy proxy for automatic HTTPS, zero-downtime blue-green swaps gated on `/health`, and bare-VPS setup. |
-| [Scaling](scaling.md) | How far one box goes — measured, in sessions and in events per second — what survives a restart or a deploy, where the wall actually is, and what it takes to get past it. |
 
 ## Reference
 
 | Reference | What it covers |
 |-----------|----------------|
-| [Strict mode](code-analysis.md) | `<RaskStrict>`: an app's opt-in gate of nullable, analyzers and warnings as errors. |
-| [Diagnostics](diagnostics.md) | Every analyzer/generator diagnostic and build error, what triggers it, and how to fix it. |
 
 Working on Rask itself starts at [`contributing/`](../contributing/README.md); AI assistants start at [AGENTS.md](../AGENTS.md). Every feature demo runs live at
 [rask.sh/docs](https://rask.sh/docs), out of [`src/Rask.Site`](../src/Rask.Site) — one app, published

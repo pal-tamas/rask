@@ -5,9 +5,53 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Hosting.Shared;
 
 /// <summary>
-/// Whether a request came from a page this host served — the check that keeps another site from driving
-/// a cookie-authenticated endpoint, or opening a WebSocket, as the visitor.
+///     What keeps another site from acting as your visitor, and what is left for you to set: the proxy in front, the content security
+///     policy, a limit on open pages.
 /// </summary>
+/// <remarks>
+///     <para>
+///         The session is a cookie no script can read. A live connection and a sign-in are taken only from a page of the app's own address,
+///         and a page answers only to whom it was drawn for. A way back after signing in stays within the app.
+///     </para>
+///     <para><b>Behind a proxy</b></para>
+///     <para>
+///         The app compares its address with the one the browser names. When a proxy stands in front, tell it which that is, or every
+///         connection is refused with 403. <c>rask deploy</c> does it for you.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Setting</term><description>When</description></listheader>
+///         <item><term><c>Rask:BehindProxy</c></term><description>the proxy is yours and says the address it was asked for, in <c>X-Forwarded-Host</c> and <c>X-Forwarded-Proto</c></description></item>
+///         <item><term><c>Rask:PublicOrigin</c></term><description>it does not: name the address, <c>https://shop.example.com</c>; several with commas</description></item>
+///     </list>
+///     <para><b>A content security policy</b></para>
+///     <para>
+///         Rask runs under a strict one. Its scripts are files of the app; only an inline <c>Style(…)</c> needs <c>'unsafe-inline'</c>, for
+///         styles alone. An app in the browser also needs <c>'wasm-unsafe-eval'</c> for its scripts.
+///     </para>
+///     <para><b>Before you go live</b></para>
+///     <list type="bullet">
+///         <item><description>The app is reached over HTTPS alone: the session's cookie is sent no other way.</description></item>
+///         <item><description><c>Rask:Live:MaxSessions</c> is set, and the proxy limits how fast one address may ask.</description></item>
+///         <item><description><c>Rask:Auth:Registration</c> says who may make an account.</description></item>
+///         <item><description>What is secret is in the environment: see <see href="https://rask.sh/docs/guides/secrets/">secrets</see>.</description></item>
+///     </list>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Turning <c>Rask:BehindProxy</c> on where the app can be reached past the proxy. A visitor may then claim any address as theirs.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// var app = WebApplication.Create();
+/// app.Use(async (context, next) =>
+/// {
+///     context.Response.Headers.ContentSecurityPolicy =
+///         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'";
+///     await next();
+/// });
+///     ]]></code>
+/// </example>
+/// <page address="authentication-hardening" title="Security of a live app" group="Auth" order="5" steps="none" search="Security settings of a C# web app in production" />
 internal static class SameOrigin
 {
     /// <summary>The app's public origin(s), comma-separated: <c>https://app.example.com</c>.</summary>

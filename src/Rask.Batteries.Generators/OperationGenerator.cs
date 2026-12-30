@@ -92,6 +92,25 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    /// <summary>RASK171: Operation parameter takes a name its generated entry needs.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Sku { get; private set; } = "";
+    ///
+    ///     public void Relabel(string id) => Sku = id;   // RASK171
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Sku { get; private set; } = "";
+    ///
+    ///     public void Relabel(string sku) => Sku = sku;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask171 = new(
         "RASK171",
         "Operation parameter takes a name its generated entry needs",
@@ -105,6 +124,25 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                      + "operation whose own parameter has one of those names would make the entry ambiguous.",
         helpLinkUri: DiagnosticHelp.Link("RASK171"));
 
+    /// <summary>RASK173: A static method hands back an aggregate it has not saved.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Product Create(string name) => new() { Name = name };   // RASK173
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask173 = new(
         "RASK173",
         "A static method hands back an aggregate it has not saved",

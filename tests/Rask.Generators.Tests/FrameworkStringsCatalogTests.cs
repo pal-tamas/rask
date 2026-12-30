@@ -118,7 +118,7 @@ public class FrameworkStringsCatalogTests
     [Fact]
     public void The_generator_knows_how_many_values_each_documented_text_carries()
     {
-        // docs/localization.md lists every key with its English, which is the literal at the call site
+        // the comment on its key lists every key with its English, which is the literal at the call site
         // (the kit's own test holds those two together). The count here has to agree with it, or a
         // correct translation would be refused — or a broken one let through.
         var documented = DocumentedEnglish();
@@ -178,14 +178,12 @@ public class FrameworkStringsCatalogTests
         return places.Count == 0 ? 0 : places.Max(place => int.Parse(place.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)) + 1;
     }
 
-    // The rows of the docs' table: | `Key` | Component | `English` |
-    private static Dictionary<string, string> DocumentedEnglish()
-    {
-        var docs = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "localization.md"));
-        return System.Text.RegularExpressions.Regex
-            .Matches(docs, @"^\| `(\w+)` \| [^|]+ \| `(.+)` \|$", System.Text.RegularExpressions.RegexOptions.Multiline)
-            .ToDictionary(row => row.Groups[1].Value, row => row.Groups[2].Value, StringComparer.Ordinal);
-    }
+    // Every key's comment ends with its English, which is the table of the page on the framework's own text.
+    private static Dictionary<string, string> DocumentedEnglish() =>
+        System.Text.RegularExpressions.Regex
+            .Matches(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Rask.Core", "Globalization", "RaskString.cs")),
+                @"English: <c>(.*?)</c>\s*(?:///\s*)?</summary>\s*(\w+)(?: = \d+)?,")
+            .ToDictionary(key => key.Groups[2].Value, key => System.Net.WebUtility.HtmlDecode(key.Groups[1].Value), StringComparer.Ordinal);
 
     private static string RepoRoot()
     {

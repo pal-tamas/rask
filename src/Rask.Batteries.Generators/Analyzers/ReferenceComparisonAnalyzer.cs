@@ -22,6 +22,40 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK135: A query compares a BelongsTo with another reference.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static IQueryable<Order> SameCustomer(IQueryable<Order> q, Order other) =>
+    ///         q.Where(o => o.Customer == other.Customer);   // RASK135
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static IQueryable<Order> SameCustomer(IQueryable<Order> q, Order other)
+    ///     {
+    ///         var customer = other.Customer?.Id;
+    ///         return q.Where(o => o.Customer == customer);
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask135 = new(
         "RASK135",
         "A query compares a BelongsTo with another reference",

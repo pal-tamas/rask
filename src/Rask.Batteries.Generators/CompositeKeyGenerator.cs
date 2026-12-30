@@ -22,6 +22,29 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class CompositeKeyGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK106: A key of several columns cannot be built.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public IReadOnlyList<DeliveryPayment> Payments { get; private set; } = [];
+    /// }
+    ///
+    /// public sealed partial class Payment : Aggregate<PaymentId> { }
+    ///
+    /// public sealed class DeliveryPayment : Entity<(Delivery, Payment)> { }   // RASK106: not partial
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public IReadOnlyList<DeliveryPayment> Payments { get; private set; } = [];
+    /// }
+    ///
+    /// public sealed partial class Payment : Aggregate<PaymentId> { }
+    ///
+    /// public sealed partial class DeliveryPayment : Entity<(Delivery, Payment)> { }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask106 = new(
         "RASK106",
         "A key of several columns cannot be built",

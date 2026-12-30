@@ -1,6 +1,6 @@
 // The behaviour hooks load on demand.
 //
-// What an element asks of the runtime by carrying an attribute (docs/js-interop-runtime.md, "Behaviour hooks")
+// What an element asks of the runtime by carrying an attribute (https://rask.sh/docs/guides/element-refs/, "Behaviour hooks")
 // is a third of the runtime, and a page that carries none of those attributes used to download all of it. The
 // hooks are a bundle of their own now (rask-hooks.ts -> rask-hooks.js), and what every page loads is this
 // file: the list of attributes that ask for a hook, one look at the page, and one observer that stops looking

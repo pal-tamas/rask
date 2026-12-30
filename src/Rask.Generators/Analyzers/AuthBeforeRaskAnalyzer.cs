@@ -23,6 +23,30 @@ public sealed class AuthBeforeRaskAnalyzer : DiagnosticAnalyzer
     private const string UseAuthenticationMethod = "UseAuthentication";
     private const string AspNetBuilderNamespace = "Microsoft.AspNetCore.Builder";
 
+    /// <summary>RASK024: UseAuthentication must precede MapRask.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class App : Component
+    /// {
+    ///     protected override Component? Render() => Router;
+    /// }
+    ///
+    /// var app = WebApplication.CreateBuilder().Build();
+    /// app.MapRask<App>();   // RASK024
+    /// app.UseAuthentication();
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class App : Component
+    /// {
+    ///     protected override Component? Render() => Router;
+    /// }
+    ///
+    /// var app = WebApplication.CreateBuilder().Build();
+    /// app.UseAuthentication();
+    /// app.UseAuthorization();
+    /// app.MapRask<App>();
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask024 = new(
         "RASK024",
         "UseAuthentication must precede MapRask",

@@ -35,6 +35,23 @@ public sealed class AspNetRouteAttributeAnalyzer : DiagnosticAnalyzer
     private const string MvcRouteAttribute = "Microsoft.AspNetCore.Mvc.RouteAttribute";
     private const string BlazorRouteAttribute = "Microsoft.AspNetCore.Components.RouteAttribute";
 
+    /// <summary>RASK071: ASP.NET route attribute on a Rask component.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Microsoft.AspNetCore.Mvc.Route("/orders")]   // RASK071
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/orders")]
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask071 = new(
         "RASK071",
         "ASP.NET route attribute on a Rask component",

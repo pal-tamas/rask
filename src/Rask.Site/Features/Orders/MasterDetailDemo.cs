@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Rask.Site.Features;
 
-// Master-detail datagrid, embedded in docs/composition.md's "Keyed lists" section (its standalone
+// Master-detail datagrid, embedded in https://rask.sh/docs/guides/building-components/'s "Keyed lists" section (its standalone
 // /master-detail page folded in). Expand/collapse and both grids' sort live in plain component fields.
 //
 // Expanding a row inserts a second, keyed <tr> ("detail-{id}") right after the keyed main row ("{id}").

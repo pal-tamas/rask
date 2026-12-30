@@ -7,10 +7,72 @@ using Rask.Core.Routing;
 namespace Rask.Testing;
 
 /// <summary>
-///     A rendered component under test. <see cref="Html" /> is the current markup; invoke a handler
-///     (<see cref="Invoke(string, string?)" />, <c>page.On(selector).Click()</c>) to simulate an event, which dispatches it
-///     and re-renders, or call <see cref="Render()" /> to re-render after mutating external state.
+///     A page under test, used as a person uses it: type into the field that says "Name", press the button that says "Save", see
+///     "Saved".
 /// </summary>
+/// <remarks>
+///     <para>
+///         <c>Visit</c> starts your app inside the test, with its own services and settings and a new database, and goes to the address
+///         through the real router. What the test itself reads, such as <c>Product.Count()</c>, is that database. A field is found by its
+///         label, so the test fails when a reader would be lost, and not when the markup moves.
+///     </para>
+///     <para>
+///         Nobody is signed in until <c>.As(user)</c> says who. A page that needs somebody then sends the visit to <c>/login</c>, as in the
+///         app.
+///     </para>
+///     <para><b>What leaves the page</b></para>
+///     <para>
+///         Mails, jobs and events are recorded in place of being sent, once the test asks for it. <c>Run()</c> does what was recorded, one
+///         stage at a time.
+///     </para>
+///     <code lang="cs">
+/// using var outbox = Outbox.Fake();
+/// using var mail = Mail.Fake();
+///
+/// await page.Click("Place order");
+/// await outbox.Run();
+///
+/// mail.Sent().To("ann@example.com").Once();
+///     </code>
+///     <para>
+///         Likewise <c>Jobs.Fake()</c>, <c>Cache.Fake()</c>, <c>Files.Fake()</c> and <c>Push.Fake()</c>. <c>Clock.Fake(at: …)</c> stops the
+///         clock, and <c>Advance</c> moves it. <c>await page.Publish(new OrderPlaced(id))</c> lets the page hear an event.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Reading the form's object right after typing. What was typed reaches it with the next press, as in a browser: press Save, then
+///         look.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="cs">
+/// public sealed partial class ProductPageTests : ComponentTest
+/// {
+///     [Fact]
+///     public async Task An_administrator_adds_a_product()
+///     {
+///         await Accounts.Create&lt;User&gt;("ann@example.com", "a long passphrase", u => u.GrantRole(Role.Admin));
+///         var ann = await User.Where(u => u.Email == "ann@example.com").First();
+///         var page = Visit("/products/create").As(ann);
+///
+///         await page.Type("Tea").Into("Name");
+///         await page.Click("Add");
+///
+///         page.Shows("Tea saved.");
+///         Assert.Equal(1, await Product.Count());
+///     }
+///
+///     [Fact]
+///     public void A_visitor_is_sent_to_sign_in()
+///     {
+///         var page = Visit("/products/create");
+///
+///         page.IsAt("/login");
+///     }
+/// }
+///     </code>
+/// </example>
+/// <page address="testing-pages" title="Testing a page like a person" group="Testing" order="2" steps="none" members="Rendered" search="Test a C# web page by what a reader sees" />
 public partial class Rendered : IRenderHandle
 {
     private readonly Component _root;

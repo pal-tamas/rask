@@ -23,6 +23,19 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectCreationAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK127: A value object declared from a base record is made past its rules.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record StockRange(int Start, int End) : Range(Start, End, Strict: true);
+    ///
+    /// var range = new StockRange(10, 20);   // RASK127
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record StockRange(int Start, int End) : Range(Start, End, Strict: true);
+    ///
+    /// var range = StockRange.Create(10, 20);
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask127 = new(
         "RASK127",
         "A value object declared from a base record is made past its rules",

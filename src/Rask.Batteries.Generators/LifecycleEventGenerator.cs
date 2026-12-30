@@ -28,6 +28,19 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class LifecycleEventGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK202: A type takes the name of an aggregate's lifecycle event.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed record OrderDeleted(Guid Id, string Why);   // RASK202
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed record OrderRemovalNoted(Guid Id, string Why);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask202 = new(
         "RASK202",
         "A type takes the name of an aggregate's lifecycle event",

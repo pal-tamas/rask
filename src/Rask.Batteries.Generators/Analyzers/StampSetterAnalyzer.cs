@@ -17,6 +17,21 @@ public sealed class StampSetterAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK365";
 
+    /// <summary>RASK365: A stamp is declared with a setter.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public Moment CreatedAt { get; private set; }   // RASK365
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public Moment CreatedAt { get; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask365 = new(
         Id,
         "A stamp is declared with a setter",

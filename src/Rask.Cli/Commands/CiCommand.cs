@@ -3,11 +3,32 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask ci</c> — the housekeeping an app's workflows run on its box's own runners, one CLI call a step: <c>sweep</c>
-/// (what a killed run left on the box and in GitHub's storage), <c>disk</c> (the box's disk, checked daily and guarded
-/// before a job writes to it) and <c>coverage</c> (the tests' coverage held to a floor that only rises). Configured by
-/// <c>.rask/deploy.json</c>; GitHub is reached with the workflow's token.
+///     Steps for a workflow that runs on the app's own server: they free its disk, stop a job before the disk is full, and hold the
+///     tests' coverage to a floor.
 /// </summary>
+/// <remarks>
+///     <para>
+///         Each is one step of a workflow. The server and the app's name come from <c>.rask/deploy.json</c>, and GitHub is reached with the
+///         job's token, <c>GH_TOKEN</c> or <c>GITHUB_TOKEN</c>.
+///     </para>
+///     <para><b>The disk</b></para>
+///     <para>
+///         Run <c>rask ci sweep</c> once a week and <c>rask ci disk check</c> once a day. Over 80% the check opens an issue, for which the job
+///         needs <c>issues: write</c>. <c>rask ci disk guard</c> is the first step of a job that writes much: over 70% it clears what
+///         earlier runs left, and over 85% the job fails before the app's own server is full.
+///     </para>
+///     <para><b>Coverage</b></para>
+///     <para>
+///         The baseline is a file of two lines, <c>line=80.0</c> and <c>branch=70.0</c>. <c>coverage check</c> fails under it, and
+///         <c>coverage raise</c> lifts it to what a run reached. It never goes down.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Cleaning the server with <c>docker image prune -a</c> in a step of your own. It deletes the image <c>rask deploy rollback</c>
+///         goes back to; <c>rask ci sweep</c> and <c>rask host clean</c> leave it.
+///     </para>
+/// </remarks>
+/// <page address="rask-ci" title="rask ci" group="Command line" order="7" search="CI steps for an app on its own server" />
 internal sealed partial class CiCommand(IConsole console, IFileSystem fileSystem, IProcessRunner process, string workingDirectory)
     : CliCommand(console)
 {

@@ -23,6 +23,26 @@ public sealed class CachedInteractiveAnalyzer : DiagnosticAnalyzer
     private const string CachedFullName = "Rask.Core.Components.Cached";
     private const string ComponentFullName = "Rask.Core.Component";
 
+    /// <summary>RASK117: A cached fragment cannot hold anything interactive.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class CartPage : Component
+    /// {
+    ///     protected override Component? Render() => Cached.Name("cart")[Button.OnClick(AddToCart)["Add"]];   // RASK117
+    ///
+    ///     private void AddToCart() { }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class CartPage : Component
+    /// {
+    ///     protected override Component? Render() =>
+    ///         Div[Cached.Name("cart-summary")[P["3 items"]], Button.OnClick(AddToCart)["Add"]];
+    ///
+    ///     private void AddToCart() { }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask117 = new(
         "RASK117",
         "A cached fragment cannot hold anything interactive",

@@ -16,12 +16,40 @@ namespace Rask.Core.Components;
 // `Body` parameter (named so to avoid colliding with Component.Render(), same as VirtualizeModel).
 
 /// <summary>
-///     Native HTML5 drag-and-drop for a region: renders your own markup and wires the drop target, so a
-///     file dragged onto it arrives in <c>OnDrop</c> without any JS of your own. Set <c>Draggable</c> on an
-///     element to make it a drag source. <see
-///     href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API">MDN: Drag and Drop
-///     API</see>
+///     Moves something on the page with the mouse: a row to another place, a card to another column. You draw the items and move them in your
+///     own list; this knows what is dragged and over what.
 /// </summary>
+/// <remarks>
+///     <para>
+///         A zone is a name of yours: one for a list, one for each column of a board. Give each item the four handlers of <c>ctx</c> with its
+///         zone and its index. <c>ctx.IsDropTarget</c> and <c>ctx.IsSource</c> say how to draw it meanwhile. <c>OnDrop</c> gets the move, and
+///         <c>move.ApplyTo(list)</c> makes it; <c>move.ApplyTo(from, to)</c> between two lists.
+///     </para>
+///     <code source="DragDropSortableDemo.cs">https://rask.sh/docs/guides/drag-and-drop/</code>
+///     <code source="DragDropKanbanDemo.cs">https://rask.sh/docs/guides/drag-and-drop/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Leaving it the only way. A keyboard cannot drag, and on a phone it is hard: give the row a button that moves it, too.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Fruits : Component
+/// {
+///     private readonly List<string> _fruits = ["Apple", "Banana", "Cherry"];
+///
+///     protected override Component? Render() =>
+///         DragDrop
+///             .Body(ctx => Ul[_fruits.Select((fruit, i) => Li.Key(fruit).Draggable()
+///                 .OnDragStart(ctx.DragStart("fruits", i))
+///                 .OnDragOver(ctx.DragOver("fruits", i))
+///                 .OnDrop(ctx.Drop("fruits", i))
+///                 .OnDragEnd(ctx.DragEnd)[fruit])])
+///             .OnDrop(move => move.ApplyTo(_fruits));
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="drag-and-drop" description="Reorder a list or move cards between the columns of a board by drag and drop, in C# alone: zones, drop targets, and one call that makes the move." title="Drag and drop" steps="none" group="Frontend" order="9" search="Drag and drop in C# without JavaScript" />
 public sealed class DragDrop : Component
 {
     // The render fragment. Called with a fresh DragDropContext every render; returns the user's

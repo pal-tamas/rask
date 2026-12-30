@@ -32,6 +32,39 @@ public sealed class ManyAggregatesTransactionAnalyzer : DiagnosticAnalyzer
 {
     private const string Reason = "manyAggregates";
 
+    /// <summary>RASK178: A transaction writes two aggregates without saying why.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Shipping
+    /// {
+    ///     public static Task Ship(Product product, Order order) =>
+    ///         Db.Transaction(async () =>   // RASK178
+    ///         {
+    ///             await product.Save();
+    ///             await order.Save();
+    ///         });
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Shipping
+    /// {
+    ///     public static Task Ship(Product product, Order order) =>
+    ///         Db.Transaction(async () =>
+    ///         {
+    ///             await product.Save();
+    ///             await order.Save();
+    ///         }, manyAggregates: "The order and the stock it takes are only valid together");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask178 = new(
         "RASK178",
         "A transaction writes two aggregates without saying why",

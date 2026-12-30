@@ -18,6 +18,15 @@ public sealed class UnitCountAnalyzer : DiagnosticAnalyzer
 
     private const string UnitsFullName = "Rask.Units";
 
+    /// <summary>RASK092: Unit reads wrong for its count.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// await Task.Delay(2.Second);   // RASK092
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// await Task.Delay(2.Seconds);
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask092 = new(
         "RASK092",
         "Unit reads wrong for its count",

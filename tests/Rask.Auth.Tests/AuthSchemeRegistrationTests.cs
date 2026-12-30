@@ -103,7 +103,7 @@ public sealed class AuthSchemeRegistrationTests
         // A second cookie scheme under another name stands in for AddOpenIdConnect, so this suite does
         // not take a dependency on the OIDC package to assert a shape that is about scheme wiring: an
         // external provider performs the CHALLENGE and signs in through the cookie the battery owns.
-        // This is the arrangement docs/authentication-providers.md shows, in the order it shows it.
+        // This is the arrangement https://rask.sh/docs/guides/authentication-providers/ shows, in the order it shows it.
         using var provider = Build(configureAfter: services =>
         {
             services.AddAuthentication().AddCookie("idp", c => c.LoginPath = "/idp");

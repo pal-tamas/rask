@@ -208,8 +208,7 @@ jobs:
           path: ./artifacts
 
       # FIRST: GitHub Packages serves a package the moment it is pushed — no validation — so this is the
-      # feed the peer apps restore a nightly from minutes after the push (docs/installation.md, "Nightly
-      # builds"). Same one wave as nuget.org below; --skip-duplicate makes a re-run finish what is missing.
+      # feed the peer apps restore a nightly from minutes after the push (contributing/releases.md). Same one wave as nuget.org below; --skip-duplicate makes a re-run finish what is missing.
       - name: Push prerelease to GitHub Packages
         env:
           GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -41,6 +41,37 @@ public sealed class ContextWriteAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when the save's cancellation token is the last additional location.</summary>
     public const string TokenProperty = "Token";
 
+    /// <summary>RASK133: An aggregate is written on a DbContext around its own operations.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public new void Delete() => base.Delete();
+    /// }
+    ///
+    /// public static class Shelves
+    /// {
+    ///     public static async Task Retire(DbContext db, Product product)
+    ///     {
+    ///         db.Remove(product);   // RASK133
+    ///         await db.SaveChangesAsync();
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public new void Delete() => base.Delete();
+    /// }
+    ///
+    /// public static class Shelves
+    /// {
+    ///     public static Task Retire(Product product) => Product.Delete(product.Id, product.Version);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask133 = new(
         "RASK133",
         "An aggregate is written on a DbContext around its own operations",

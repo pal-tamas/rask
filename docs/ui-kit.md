@@ -89,7 +89,7 @@ C# component framework that ships no script of its own:
   results", a select's "No results found", a date picker's "Select a date", the name of a close button — are
   `RaskString` keys. The kit speaks English and Hungarian out of the box, in the languages your app lists in
   `SupportedCultures`; a `Resources/RaskStrings.{culture}.json` in your app adds a language or changes a word
-  ([every key and its English](localization.md#translating-the-frameworks-own-text)).
+  ([every key and its English](framework-strings.md)).
 - **Simple first, composable after.** `Ui.Input.Bind(() => m.Email).Label("Email").Description(…)` is one line; `Ui.Navlist` with
   `Ui.NavlistGroup`s and `Ui.NavlistItem`s, or a `Ui.Menu` with `Ui.MenuSubmenu`s, is there when one line is not enough.
 
@@ -118,7 +118,7 @@ as a list and the import reads it.
 There is nothing to set in the `.csproj`. The build sees the import, writes the kit's Tailwind sources
 into `Styles/vendor/` before Tailwind runs — `rask-ui.css`, `rask-ui.kit.css` and `rask-ui.classes.txt`;
 generated, not committed, no npm — and records in the assembly that the kit is
-already in the app's sheet. [The Tailwind guide](tailwind.md#what-a-new-project-starts-with) walks
+already in the app's sheet. [The Tailwind guide](tailwind.md) walks
 through the four lines of `rask-ui.css`, and how to write them out yourself when you want Tailwind
 without its preflight or a layer of your own.
 
@@ -505,7 +505,7 @@ reference: **[rask.sh/ui/tabs](https://rask.sh/ui/tabs/)**.
 `Ui.FormTabs` is the kit's own (owner-approved, not Flux's): a long form split into Flux's tabs, each tab saying in a
 red `Ui.Badge` how many of the fields it holds are invalid, and every refused save opening the first tab that holds
 one — and, once that tab is shown, focusing its first invalid field (the runtime's, on every form; see
-[accessibility](accessibility.md#a-refused-submit-takes-the-reader-to-the-first-mistake)). It stands inside the `Form` and reads that form's messages itself, so the page hands it nothing — no
+[accessibility](accessibility.md)). It stands inside the `Form` and reads that form's messages itself, so the page hands it nothing — no
 `EditContext`, no refusal counter, no `OnInvalidSubmit`. A tab names what it holds with the member expressions a control
 binds; a member that is an object or a collection holds every field it reaches, so an editor's rows are held by their
 list. A field no tab holds is counted by none, and a tab that holds nothing (a document, a history) never shows a
@@ -548,7 +548,7 @@ page keeps the sorted column, its direction and the page number (`Sortable()`, `
 sheet, so a cell writes only what differs and a list of thousands of rows stays small; your class on a cell wins as it
 is (`ps-10`, `text-xs`). The heading the rows are sorted by says so to a screen reader (`aria-sort`), and a sticky
 column casts its shadow once columns scroll under it, from marks the runtime writes on the scroll area
-([accessibility.md](accessibility.md#tables-and-charts)). Every example, the dimming marks, the steady-columns recipe,
+([accessibility.md](accessibility.md)). Every example, the dimming marks, the steady-columns recipe,
 sticky parts, bleed, whose class wins, and the reference of its steps:
 **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
@@ -685,7 +685,7 @@ row shows when it has no rows.
 
 A table is not windowed as a [long select](#select) is: `PageIn` already bounds what is on the page to one page of rows
 (15 unless said), read from the database a page at a time, and a page's rows are the page's own markup, of any height.
-For one long scroll of fixed-height rows, draw them with [`Virtualize.Items`](composition-lists.md#virtualize--windowed-lists).
+For one long scroll of fixed-height rows, draw them with [`Virtualize.Items`](long-lists.md).
 
 ### Column widths, row actions and a form's buttons
 
@@ -902,9 +902,9 @@ members they name, rows included. See [an entry's request and `Ui.Form.Model`](r
 `Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
 skeleton rows while it loads, and — once somebody else saved something the form holds — the reader's input kept under
 "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
-2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#a-form-over-a-query)); the kit
+2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#other-forms)); the kit
 gives it the skeleton rows, a callout for the change made meanwhile and one for a failed read. See [an entry's form in a
-flyout](forms.md#an-entrys-form-in-a-flyout).
+flyout](forms.md).
 
 ### A page over its list: `[Over<T>]`
 
@@ -1453,10 +1453,10 @@ focus handed back, and the runtime adds a click outside and the page held still 
 own would otherwise ask in, placed once in a layout and drawn as Flux's confirmation — `min-w-[22rem]`, a ghost
 button that says no and a danger button that says yes.
 
-`Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#asking-before-an-action) asks, in place of `confirm`
+`Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#other-forms) asks, in place of `confirm`
 and `prompt`: a short heading, the call site's question beneath it, and with `expect:` a field that holds Yes back
 until the answer is typed exactly. No, the close button, Escape and a press outside call the action off; Yes lets
-the very press or submit go, over [what it was asked about](forms.md#asking-before-an-action). Opening, typing and
+the very press or submit go, over [what it was asked about](forms.md#other-forms). Opening, typing and
 closing send nothing while the page stays as it was. Every example, live, with its steps:
 **[rask.sh/ui/confirm](https://rask.sh/ui/confirm/)**.
 
@@ -1503,7 +1503,7 @@ A menu item's link asks before it is followed, and a yes follows it — an in-ap
 browser follows any link: a GET and a page load. Signing out is never a link and never asks: the menu item runs
 `User.SignOut()`, one press ([an app's layout](#an-apps-layout)).
 
-`Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#ask-before-leaving-unsaved-changes) asks, in
+`Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#other-forms) asks, in
 place of `confirm` — the form's message as the heading. Every example, live, with its steps:
 **[rask.sh/ui/confirm-leave](https://rask.sh/ui/confirm-leave/)**.
 
@@ -1669,13 +1669,13 @@ holds) says so beside its label with Flux's badge — *Required*, from the strin
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
 
 The lengths are the member's too: `Ui.Input` and `Ui.Textarea` bound to a field whose value object declares them
-(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](forms-validation.md)) write
+(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) write
 `maxlength` and `minlength` on the control, so the browser stops at the most and refuses the fewest on submit.
 `.MaxLength(n)` (input) and `.MinLength(n)` (input and textarea) — the HTML attributes Flux forwards — win over them.
 
 **The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, approved by the
 owner (2026-11-23), made of Flux's parts: the label, help text and placeholder are its `[Display(Name, Description,
-Prompt)]`, the badge the automatic *Required*, and the control what the member's [field shape](forms-validation.md)
+Prompt)]`, the badge the automatic *Required*, and the control what the member's [field shape](form-rules.md)
 (else its type) says it holds. Text is a `Ui.Input` (`email`, `tel`, `url`, `password` from the member's attributes;
 `.Multiline()` a `Ui.Textarea`); a number or whole number an input with its `min`, `max` and a step of 10^-scale; a day
 a `Ui.DatePicker` with Flux's button (ending today for `NotAfterToday`; a `DateTime` held as a day keeps its time of
@@ -1890,7 +1890,7 @@ Ui.Filter.Label("Vehicles").Shown(vehicles, filter.VehicleIds)
 
 **A long list draws only the rows in view** (not Flux's, which draws every option). Up to a hundred options a drawn
 list — listbox, combobox, pillbox, `.Choices(…)`, the rows a `Search` answers — is drawn whole, as Flux draws it; past
-a hundred it is windowed on [Core's virtualization](composition-lists.md#virtualize--windowed-lists): the rows its
+a hundred it is windowed on [Core's virtualization](long-lists.md): the rows its
 scroll shows and ten either side, between two spacers that keep the box as tall as the whole list, so the reader
 scrolls through all 1098 vehicles without typing. Every row of a windowed list is one height (the taller one for all
 of them once any option has a description) and one line: a name or a description too long for it is cut short with an
@@ -1954,7 +1954,7 @@ Form.Model(_order)[
 ```
 
 **Toasts are raised, not placed** — this is [Flux's toast](https://fluxui.dev/components/toast), with its
-group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](composition-lists.md#toast-messages));
+group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](toasts.md));
 `Ui.Toast` in the layout is where they appear — one at a time, as Flux's; `Ui.ToastGroup[Ui.Toast]` stacks every one
 raised, three showing at rest — and an app that places none gets the host's. A navigation takes the toasts showing
 away, as `wire:navigate` does, but for the ones the event that navigates has raised itself; `Ui.Toast.Persist()` keeps them, as `@persist('toast')`. Each goes after five seconds
@@ -1984,7 +1984,7 @@ reference: **[rask.sh/ui/popover](https://rask.sh/ui/popover/)**.
 per part (`.Field((Visit v) => v.Visitors)`), the scales, ticks and paths computed in the render for the box the
 browser measured, and the cursor, tooltip, summary and a pie's slice following the pointer in the browser. A screen
 reader hears the drawing as an image named by its kind, series and reach, described by its rows in a hidden table
-([accessibility.md](accessibility.md#tables-and-charts)). Every example, the axes, formats, sizing and pointer rules,
+([accessibility.md](accessibility.md)). Every example, the axes, formats, sizing and pointer rules,
 and the reference of its steps:
 **[rask.sh/ui/chart](https://rask.sh/ui/chart/)**.
 
@@ -2033,7 +2033,7 @@ sources of truth for one field, and the compiler enforces it — both live on th
 taking one leaves the other unreachable. `Label`, `Placeholder` and the rest follow in any order, since none
 of them says anything about `T`. Bound mode drives the surrounding `Form`'s validation — per-field
 `Validate`, `AfterBind`, and the `aria-invalid`/`aria-describedby` display — and controlled mode leaves
-the value with the parent. See [building form controls](building-form-controls.md).
+the value with the parent. See [building form controls](form-controls.md).
 
 **Generic where the value type varies, concrete where it does not.** `UiInput<T>`, `UiTextarea<T>`,
 `UiSlider<T>` and `UiSelect<T>` are generic — the model decides what they hold, and `Ui.Input` even
@@ -2116,7 +2116,7 @@ Ui.DatePicker.Bind(() => _form.FueledAt)
 ```
 
 A date typed outside `Min`/`Max`/`Unavailable`, or a range outside `MinRange`/`MaxRange`, is not taken, and the field
-says why ("Choose a date on or after Mar 1, 2026.") — see [forms](forms.md#a-choice-takes-only-what-it-offered).
+says why ("Choose a date on or after Mar 1, 2026.") — see [forms](form-binding.md#what-a-choice-takes).
 Every example and the reference: **[rask.sh/ui/date-picker](https://rask.sh/ui/date-picker/)**.
 
 ### Datetime picker

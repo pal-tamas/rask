@@ -15,6 +15,45 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SortColumnsAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK245: A sortable column is given nothing to order by.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public enum ProductSort { Name, Price }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public decimal Price { get; private set; }
+    /// }
+    ///
+    /// public static class Listing
+    /// {
+    ///     public static IOrderedQueryable<Product> Of(DbContext db, ProductSort sort, SortDirection dir) =>
+    ///         db.Set<Product>().SortBy(sort, dir, (ProductSort.Name, p => p.Name));   // RASK245
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public enum ProductSort { Name, Price }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public decimal Price { get; private set; }
+    /// }
+    ///
+    /// public static class Listing
+    /// {
+    ///     public static IOrderedQueryable<Product> Of(DbContext db, ProductSort sort, SortDirection dir) =>
+    ///         db.Set<Product>().SortBy(sort, dir, (ProductSort.Name, p => p.Name), (ProductSort.Price, p => p.Price));
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask245 = new(
         "RASK245",
         "A sortable column is given nothing to order by",

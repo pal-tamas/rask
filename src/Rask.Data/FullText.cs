@@ -17,6 +17,20 @@ namespace Rask.Data;
 ///     <para>
 ///         <c>FullText.Highlight</c> and <c>FullText.Snippet</c> put <c>MatchStart</c> and <c>MatchEnd</c> around what matched.
 ///     </para>
+///     <para>Draw the marked text piece by piece, so that what a row holds is never taken for markup:</para>
+///     <code><![CDATA[
+/// public static class Hits
+/// {
+///     public static IEnumerable<Component> Marked(string text) =>
+///         text.Split(FullText.MatchEnd).SelectMany(part => part.Split(FullText.MatchStart) is [var before, var match]
+///             ? new Component[] { before, Mark[match] }
+///             : [part]);
+/// }
+///     ]]></code>
+///     <para>
+///         A context you configure yourself with <c>UseSqlite</c> says <c>UseRaskFullTextSearch()</c> after it. A database made with
+///         <c>EnsureCreated</c> has no index.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         An <c>OrderBy</c> after <c>Search</c>: it replaces the order by match. Leave it out, or search with

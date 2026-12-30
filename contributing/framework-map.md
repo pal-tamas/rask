@@ -89,7 +89,7 @@ justified suppression.
 
 ## Diagnostic ids
 
-The descriptors are the source of truth; `docs/diagnostics.md` explains each id to its reader (`add-diagnostic`,
+The descriptors are the source of truth; `https://rask.sh/docs/guides/diagnostics/` explains each id to its reader (`add-diagnostic`,
 `add-codefix`). Four assemblies allocate ids (`Rask.Generators`, `Rask.Batteries.Generators`, the source-linked
 `Rask.Generators.Shared`, the MSBuild targets), and RS1019 checks one compilation only. So **grep `src/` for the id before
 you claim it, and again before you land**: a merge from `main` invalidates every id you hold. RASK366 is reserved.

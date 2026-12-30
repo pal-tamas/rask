@@ -27,6 +27,21 @@ namespace Rask.Generators;
 [Generator]
 public sealed class CodeGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK317: A code is not declared as Rask writes one.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record Colour : Code<string>   // RASK317
+    /// {
+    ///     public static readonly Colour Red = new("R");
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record Colour : Code<string>
+    /// {
+    ///     public static readonly Colour Red = new("R");
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask317 = new(
         "RASK317",
         "A code is not declared as Rask writes one",
@@ -40,6 +55,25 @@ public sealed class CodeGenerator : IIncrementalGenerator
                      + "long, a short or a byte.",
         helpLinkUri: DiagnosticHelp.Link("RASK317"));
 
+    /// <summary>RASK318: Two values of a code are stored as the same value.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record Colour : Code
+    /// {
+    ///     public static readonly Colour Red = new(1, "R");
+    ///
+    ///     public static readonly Colour Green = new(1, "G");   // RASK318
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record Colour : Code
+    /// {
+    ///     public static readonly Colour Red = new(1, "R");
+    ///
+    ///     public static readonly Colour Green = new(2, "G");
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask318 = new(
         "RASK318",
         "Two values of a code are stored as the same value",

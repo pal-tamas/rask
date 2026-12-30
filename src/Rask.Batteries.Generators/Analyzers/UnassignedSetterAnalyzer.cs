@@ -36,6 +36,37 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's id.</summary>
     public const string Id = "RASK166";
 
+    /// <summary>RASK166: A property only its constructors set can be { get; }.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed class Destination : Entity<Guid>
+    /// {
+    ///     public DestinationName Name { get; private set; }   // RASK166
+    ///
+    ///     private Destination(DestinationName name) => Name = name;
+    ///
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Close() => Closed = true;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed class Destination : Entity<Guid>
+    /// {
+    ///     public DestinationName Name { get; }
+    ///
+    ///     private Destination(DestinationName name) => Name = name;
+    ///
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Close() => Closed = true;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A property only its constructors set can be { get; }",

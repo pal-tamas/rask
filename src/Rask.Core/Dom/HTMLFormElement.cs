@@ -28,23 +28,79 @@ namespace Rask.Core;
 ///     <list type="table">
 ///         <listheader><term>Step</term><description>Writes the object and runs the rules</description></listheader>
 ///         <item><term>none</term><description>with the next action</description></item>
-///         <item><term><c>.Live()</c></term><description>while the reader types, 150 ms after the last key; at once for a box or a select</description></item>
-///         <item><term><c>.Debounce(300.Milliseconds)</c></term><description>while the reader types, after that pause</description></item>
+///         <item><term><c>.Live()</c></term>
+///             <description>while the reader types, 150 ms after the last key; at once for a box or a select</description></item>
+///         <item><term><c>.Debounce(300.Milliseconds)</c></term>
+///             <description>while the reader types, after that pause</description></item>
 ///         <item><term><c>.Blur()</c></term><description>as the field is left</description></item>
 ///     </list>
 ///     <para>Say <c>.Live()</c> on what the page draws while the reader is still in the form: a count, a total, a filter.</para>
+///     <para>
+///         What <c>Bind</c> reads from the property, and what the field says when it cannot read what was typed, is on
+///         <see href="https://rask.sh/docs/guides/form-binding/">Binding</see>.
+///     </para>
 ///     <para><b>Rules</b></para>
 ///     <para>
 ///         A rule of one field is <c>.Validate(…)</c> on its control: the value in, the messages that refuse it out. A rule
 ///         over several fields is <c>.Validate(…)</c> on the form. Either may be <c>async</c>. A submit runs them all: valid
-///         goes to <see cref="OnSubmit" />, invalid to <see cref="OnInvalidSubmit" />.
+///         goes to <see cref="OnSubmit" />, invalid to <see cref="OnInvalidSubmit" />. A model that is <c>IRules</c> is asked
+///         too, as <see href="https://rask.sh/docs/guides/validation/">validation</see> says. When each rule runs, and what
+///         a second <c>.Validate(…)</c> does, is on <see href="https://rask.sh/docs/guides/form-rules/">form rules</see>.
+///     </para>
+///     <para><b>Where the messages are drawn</b></para>
+///     <para>
+///         <c>Validation.Message</c> draws what one field is refused with; <c>Validation.Summary</c> draws every message of the
+///         form, a rule of the form's own among them, with an empty <c>Field</c>. Both take the markup you write as their
+///         <c>Template</c>, and draw nothing while there is nothing to say. A message that nothing in the form draws is
+///         said by the form itself, at its end, with the field's name, so a submit is never refused without a word.
 ///     </para>
 ///     <para><b>While it is being saved</b></para>
 ///     <para>
 ///         A form takes one submit at a time. Until the handler has returned its submit buttons are disabled and its text
-///         fields read-only, so a double click saves once. A plain button's <c>OnClick</c> is not held: a write that must
-///         not run twice belongs in a form.
+///         fields read-only, so a double click saves once. The fields stay in what is sent. A plain button's <c>OnClick</c>
+///         is not held: a write that must not run twice belongs in a form.
 ///     </para>
+///     <para>
+///         Give the form a function for its children and it is called with the state of the submit: <c>f.Submitting</c>
+///         while the handler runs, <c>f.Error</c> for what the last one threw. Only an <c>async</c> handler can be seen in
+///         that state.
+///     </para>
+///     <para><b>When the handler throws</b></para>
+///     <para>
+///         The form tells the reader by itself: an error toast, "The save failed. Please try again.", in the reader's
+///         language. What they typed stays in the fields and the next press submits again. A form that draws a
+///         <c>Validation.Summary</c> says the sentence there and raises no toast. The exception's own text is never shown,
+///         except in Development, which adds its type and message. It is logged as an error. A cancelled save says nothing.
+///     </para>
+///     <para>
+///         To say something else, catch it in the handler: what the handler catches never reaches the form. An exception that
+///         names the fields it is about, the store refusing a duplicate, is no failure: its messages are shown under those
+///         fields (<see href="https://rask.sh/docs/guides/refusals/">refusals</see>).
+///     </para>
+///     <para><b>Other forms</b></para>
+///     <para>
+///         <c>Form.Model(query)</c> edits a working copy of what a query reads, and says when the record changed meanwhile;
+///         a form over an aggregate's method is on <see href="https://rask.sh/docs/guides/requests/">forms over an aggregate</see>.
+///         <c>ConfirmLeave</c> asks before the reader walks away from what they typed.
+///         <c>.Context(…)</c> hands the form an <see cref="Rask.Core.Forms.EditContext" /> of your own.
+///     </para>
+///     <para><b>To try</b></para>
+///     <code source="FormSubmitStateDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingTypedDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingMultiDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingTextareaDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingNullableDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingClearDefaultDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingAfterBindDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingAfterBindAsyncDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="BindingManualDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormControlsInputDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormControlsTextareaDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormControlsSelectDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FloatingLabelsDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="ValidationSummaryDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormConfirmDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormConfirmLeaveDemo.cs">https://rask.sh/docs/guides/forms/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading the object while the reader types and finding it empty: the control waits. Say <c>.Live()</c> on it.
@@ -75,10 +131,37 @@ namespace Rask.Core;
 ///     ]]></code>
 /// </example>
 /// <example>
-///     <para>The children may be a function of the submit, to draw it while it runs:</para>
-///     <code source="FormSubmitStateDemo.cs">// FormSubmitStateDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
+///     <para>
+///         A rule over two fields is on the form, and its message is the form's own, so a summary draws it. The children
+///         are a function of the submit, to draw it while it runs:
+///     </para>
+///     <code><![CDATA[
+/// public sealed partial class Checkout : Component
+/// {
+///     private readonly Order _order = new();
+///
+///     protected override Component? Render() =>
+///         Form.Model(_order)
+///             .OnSubmit(Place)
+///             .Validate(o => o.Express && o.Note.Length == 0 ? ["Say why it is express."] : [])[f => [
+///                 Input.Bind(() => _order.Express),
+///                 Input.Bind(() => _order.Note),
+///                 Validation.Summary.Template(entries => Ul[entries.Select(e => Li[e.Message])]),
+///                 Button.Type(ButtonType.Submit).Disabled(f.Submitting)[f.Submitting ? "Placing…" : "Place order"]
+///             ]];
+///
+///     private static async Task Place(Order order) => await Task.Delay(500);
+///
+///     private sealed class Order
+///     {
+///         public bool Express { get; set; }
+///         public string Note { get; set; } = "";
+///     }
+/// }
+///     ]]></code>
 /// </example>
-/// <page address="forms" title="Forms" group="Frontend" order="10" search="Forms in C#: binding, validation and submit" />
+/// <page address="forms" title="Forms" group="Forms" order="1" search="Forms in C#: binding, validation and submit"
+///       description="Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit." />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
     : HTMLFormElement, IGuardedForm
 {
@@ -116,9 +199,10 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <summary>
-    ///     Called on every submit with the raw posted fields, whether validation passed or not. The
-    ///     low-level hook: prefer <see cref="OnSubmit" />, which hands you the typed model and only
-    ///     runs once the form is actually valid.
+    ///     Called with the raw posted fields when the form has no handler for the outcome of its submit: no <c>OnSubmit</c> for a
+    ///     valid one, no <c>OnInvalidSubmit</c> for an invalid one. It runs whatever the rules said, and the browser's own refusal
+    ///     of the submit does not stand before it. Prefer <see cref="OnSubmit" />, which hands you the typed model and runs only
+    ///     once the form is valid.
     /// </summary>
     // Calling it back is `OnAnySubmit?.Invoke(data)`, which hands back null when there is nothing to await.
     public Callback<FormData> OnAnySubmit { get; set; }
@@ -164,21 +248,36 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     /// <summary>
     ///     Asks before the reader leaves the page with this form changed and not yet saved:
-    ///     <c>Form.Model(m).OnSubmit(Save).ConfirmLeave("Leave without saving?")[ … ]</c>.
+    ///     <c>Form.Model(m).OnSubmit(Save).ConfirmLeave("Leave without saving?")[ … ]</c>. <c>.ConfirmLeave()</c> with no words asks
+    ///     "Leave without saving?" in the reader's language.
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         The form counts as unsaved from the first thing typed or changed in it — decided in the
-    ///         browser, so it asks even for a value that has not reached the server — until a submit passes
-    ///         validation and its handler returns. A link inside the app, a navigation from front-end code
-    ///         and the Back / Forward buttons ask with this message in the browser's own confirm dialog.
-    ///         Closing the tab, reloading and a link out of the app show the browser's own leave prompt,
-    ///         whose text no page can set.
+    ///         The form counts as unsaved from the first thing typed or changed in it, and it is not a comparison with the
+    ///         original values: typing a value and typing it back still counts. That is decided in the browser, so it holds for a
+    ///         value that has not reached the server. It is clean again after a submit that passed validation and whose handler
+    ///         returned, and unsaved again at the next edit. A submit the rules refuse, or a handler that throws, leaves it unsaved.
     ///     </para>
+    ///     <list type="table">
+    ///         <listheader><term>The reader…</term><description>What asks</description></listheader>
+    ///         <item><term>follows a link inside the app, or the page navigates from script</term>
+    ///             <description>this message, in the browser's own <c>confirm</c> dialog</description></item>
+    ///         <item><term>presses Back or Forward</term>
+    ///             <description>the same; staying puts the address and the history back</description></item>
+    ///         <item><term>closes the tab, reloads, or follows a link out of the app</term>
+    ///             <description>the browser's own prompt, whose text no page can set</description></item>
+    ///         <item><term>closes the dialog the form is in</term>
+    ///             <description>this message; staying keeps the dialog open with what was typed</description></item>
+    ///     </list>
     ///     <para>
-    ///         A navigation the app itself makes from a handler (<c>Go.To(…)</c> after a save) never asks.
+    ///         A navigation your own handler makes, <c>Go.To(…)</c> after a save, never asks. A value the reader chose in a control
+    ///         the page draws itself, a list or a calendar, counts once the page has heard it, which is a round trip after the press.
+    ///         A form that is no longer on the page guards nothing; with several guarded forms, the first unsaved one asks.
     ///     </para>
     /// </remarks>
+    /// <example>
+    ///     <code source="FormConfirmLeaveDemo.cs">// FormConfirmLeaveDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
+    /// </example>
     public string? ConfirmLeave { get; set; }
 
 

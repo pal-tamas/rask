@@ -33,6 +33,29 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     /// <summary>The property bag key naming the tenant type the quick-fix adds, when the index is over the tenant too.</summary>
     public const string TenantKey = "UniqueTenant";
 
+    /// <summary>RASK325: A unique index is declared through the builder.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.HasIndex(p => p.Name).IsUnique();   // RASK325
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100), Unique;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A unique index is declared through the builder",

@@ -27,6 +27,15 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RequiredBuilderPropertyAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK038: Chain does not set a required property.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Counter.Step(6)
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Counter.Label("Apples").Step(6)
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask038 = new(
         "RASK038",
         "Chain does not set a required property",
@@ -40,6 +49,16 @@ public sealed class RequiredBuilderPropertyAnalyzer : DiagnosticAnalyzer
                      + "declared in this compilation, plus any property marked with the 'required' modifier.",
         helpLinkUri: DiagnosticHelp.Link("RASK038"));
 
+    /// <summary>RASK039: Chain is split across statements, so its required properties cannot be checked.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// var counter = Counter;
+    /// counter = counter.Step(6);
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Counter.Label("Apples").Step(6)
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask039 = new(
         "RASK039",
         "Chain is split across statements, so its required properties cannot be checked",

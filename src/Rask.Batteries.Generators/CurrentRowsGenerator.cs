@@ -35,6 +35,19 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
     private const string UserMarker = "IUser";
     private const string GuidType = "global::System.Guid";
 
+    /// <summary>RASK113: More than one aggregate says ITenant or IUser.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Partner : Aggregate<int>, ITenant { }   // RASK113
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Partner : Aggregate<int> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask113 = new(
         "RASK113",
         "More than one aggregate says ITenant or IUser",
@@ -47,6 +60,25 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
                      + "needs there to be one. With two, either answer would be a guess at which row the work is for.",
         helpLinkUri: DiagnosticHelp.Link("RASK113"));
 
+    /// <summary>RASK114: The tenant's or the user's key cannot be the current one.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }   // RASK114
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Tenant>
+    /// {
+    ///     public int? TenantId { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Tenant>
+    /// {
+    ///     public int? TenantId { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask114 = new(
         "RASK114",
         "The tenant's or the user's key cannot be the current one",
@@ -60,6 +92,19 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
                      + "(IBelongsTo<Tenant>), or a filter and the row would name different tenants.",
         helpLinkUri: DiagnosticHelp.Link("RASK114"));
 
+    /// <summary>RASK115: Tenant-scoped tables and no tenant aggregate.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int> { }
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }   // RASK115
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask115 = new(
         "RASK115",
         "Tenant-scoped tables and no tenant aggregate",

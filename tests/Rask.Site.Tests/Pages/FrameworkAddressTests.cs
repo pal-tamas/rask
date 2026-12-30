@@ -24,8 +24,8 @@ public sealed partial class FrameworkAddressTests
 
         // One of each way to write it: a pattern that stopped matching would find nothing wrong.
         Assert.Contains(addresses, static a => a is { File: "src/Rask.Server/App/RaskApiValidation.cs", Address: "guides/validation/#a-rejected-request" });
-        Assert.Contains(addresses, static a => a is { File: "src/Rask.Core/Forms/OfferedOptions.cs", Address: "guides/forms/#a-choice-takes-only-what-it-offered" });
-        Assert.Contains(addresses, static a => a is { File: "src/Rask.Wasm/build/Rask.Wasm.targets", Address: "guides/localization/#the-app-home-region" });
+        Assert.Contains(addresses, static a => a is { File: "src/Rask.Core/Forms/OfferedOptions.cs", Address: "guides/form-binding/#what-a-choice-takes" });
+        Assert.Contains(addresses, static a => a is { File: "src/Rask.Wasm/build/Rask.Wasm.targets", Address: "guides/localization/" });
 
         var wrong = addresses.Where(static a => !IsThere(a.Address)).Select(static a => $"{a.File}: {Docs}{a.Address}").Distinct(StringComparer.Ordinal).ToList();
 

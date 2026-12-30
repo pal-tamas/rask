@@ -39,7 +39,7 @@ host.UsePwa(new WebAppManifest
     Categories = ["developer", "productivity"],
     Shortcuts =
     [
-        new ManifestShortcut("Browser APIs", "docs/guides/browser-apis-reference/", ShortName: "APIs",
+        new ManifestShortcut("Browser APIs", "docs/guides/browser-apis/", ShortName: "APIs",
             Description: "Jump straight to the Browser APIs showcase")
     ]
 });

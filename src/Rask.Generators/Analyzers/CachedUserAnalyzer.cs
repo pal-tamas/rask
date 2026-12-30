@@ -22,6 +22,25 @@ public sealed class CachedUserAnalyzer : DiagnosticAnalyzer
 {
     private const string UserProviderFullName = "Rask.Core.Authentication.IUserProvider";
 
+    /// <summary>RASK122: The signed-in user is kept without following IUserProvider.Changed.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting(IUserProvider users) : Component
+    /// {
+    ///     private string? _name;
+    ///
+    ///     protected override Task OnMount() => Task.FromResult(_name = users.Current.Identity?.Name);   // RASK122
+    ///
+    ///     protected override Component? Render() => P["Hello, ", _name];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting(IUserProvider users) : Component
+    /// {
+    ///     protected override Component? Render() => P["Hello, ", users.Current.Identity?.Name];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask122 = new(
         "RASK122",
         "The signed-in user is kept without following IUserProvider.Changed",

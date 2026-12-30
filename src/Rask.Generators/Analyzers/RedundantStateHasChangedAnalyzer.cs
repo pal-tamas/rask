@@ -20,6 +20,26 @@ public sealed class RedundantStateHasChangedAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK026: Redundant StateHasChanged in a Rask callback.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Counter : Component
+    /// {
+    ///     private int _count;
+    ///
+    ///     protected override Component? Render() =>
+    ///         Button.OnClick(() => { _count++; StateHasChanged(); })[$"Count: {_count}"];   // RASK026
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Counter : Component
+    /// {
+    ///     private int _count;
+    ///
+    ///     protected override Component? Render() => Button.OnClick(() => _count++)[$"Count: {_count}"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask026 = new(
         "RASK026",
         "Redundant StateHasChanged in a Rask callback",

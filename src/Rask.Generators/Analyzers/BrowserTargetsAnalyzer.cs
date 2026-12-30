@@ -24,6 +24,22 @@ public sealed class BrowserTargetsAnalyzer : DiagnosticAnalyzer
     private const string SupportAttribute = "Rask.Core." + SupportAttributeName;
     private const string Guard = "IsSupported";
 
+    /// <summary>RASK098: Web API member is missing from a browser target.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>   (in the project file)
+    ///
+    /// var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });   // RASK098
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>   (in the project file)
+    ///
+    /// if (await Navigator.Usb.IsSupported)
+    /// {
+    ///     var device = await Navigator.Usb.RequestDevice(new() { Filters = [] });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask098 = new(
         "RASK098",
         "Web API member is missing from a browser target",
@@ -36,6 +52,15 @@ public sealed class BrowserTargetsAnalyzer : DiagnosticAnalyzer
         + "the target if the app no longer supports that version.",
         DiagnosticHelp.Link("RASK098"));
 
+    /// <summary>RASK099: Browser target not understood.</summary>
+    /// <example>
+    ///     <code lang="xml"><![CDATA[
+    /// <RaskBrowserTargets>safari >= 16; opera 90</RaskBrowserTargets>
+    ///     ]]></code>
+    ///     <code lang="xml"><![CDATA[
+    /// <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask099 = new(
         "RASK099",
         "Browser target not understood",

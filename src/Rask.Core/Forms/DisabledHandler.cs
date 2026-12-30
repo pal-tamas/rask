@@ -40,7 +40,7 @@ internal sealed class DisabledHandler(Delegate inner, IFormControlElement contro
     internal static void Say(string control, string? name) =>
         RaskDiagnostics.Report(
             RaskLogLevel.Warning, "Rask.Forms",
-            $"Rask forms: the {control} '{name ?? "(unnamed)"}' is drawn disabled, so the browser sends it no event, but one arrived; it was refused, nothing ran and the field keeps its value. See {DocsSite.Guides}forms/#a-choice-takes-only-what-it-offered");
+            $"Rask forms: the {control} '{name ?? "(unnamed)"}' is drawn disabled, so the browser sends it no event, but one arrived; it was refused, nothing ran and the field keeps its value. See {DocsSite.Guides}form-binding/#what-a-choice-takes");
 
     private Task RefuseOne<T>(T sent)
     {

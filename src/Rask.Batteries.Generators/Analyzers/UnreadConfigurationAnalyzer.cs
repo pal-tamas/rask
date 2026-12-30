@@ -26,6 +26,38 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     private const string Configure = "Configure";
     private const string OperationExtensions = "Rask.Data.OperationBuilderExtensions";
 
+    /// <summary>RASK165: A configuration call the generators read is written where they cannot see it.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13);
+    ///
+    /// public static class Columns
+    /// {
+    ///     public static void Keep(EntityTypeBuilder<Company> b) => b.KeepEmpty(c => c.Vat);   // RASK165
+    /// }
+    ///
+    /// public sealed partial class Company : Aggregate<CompanyId>
+    /// {
+    ///     public VatNumber? Vat { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Company> b) => Columns.Keep(b);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13);
+    ///
+    /// public sealed partial class Company : Aggregate<CompanyId>
+    /// {
+    ///     public VatNumber? Vat { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Company> b) => b.KeepEmpty(c => c.Vat);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask165 = new(
         "RASK165",
         "A configuration call the generators read is written where they cannot see it",
@@ -39,6 +71,35 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "the call were never made.",
         helpLinkUri: DiagnosticHelp.Link("RASK165"));
 
+    /// <summary>RASK172: How an operation runs is written where its generated entry cannot read it.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => Lock(b);
+    ///
+    ///     private static void Lock(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, forUpdate: true);   // RASK172
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, forUpdate: true);
+    /// }
+    ///     ]]></code>
+    /// </example>
     // How an operation runs that its entry's generator cannot read — a lock, a second aggregate — would be left undone: an
     // error, not RASK165's warning.
     private static readonly DiagnosticDescriptor Rask172 = new(

@@ -78,7 +78,7 @@ public sealed partial class OperationGenerator
         _ => type.AllInterfaces.FirstOrDefault(static i => i.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)?.TypeArguments[0],
     };
 
-    // `Fueling.MoveTo(ids, tank)`: the step run on each, all of them saved in one transaction or none (GeneratedOperations.RunMany).
+    // `Parcel.MoveTo(ids, shelf)`: the step run on each, all of them saved in one transaction or none (GeneratedOperations.RunMany).
     private static void AppendManySteps(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         // The aggregate's own static method over a list of its ids is what a list of them means there.
@@ -113,7 +113,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // `Supply.Delete(ids)`, `Lorry.Archive(ids)`, `Lorry.Restore(ids)`: the aggregate's own method on each, all of them saved in
+    // `Parcel.Delete(ids)`, `Parcel.Archive(ids)`, `Parcel.Restore(ids)`: the aggregate's own method on each, all of them saved in
     // one transaction or none.
     private static void AppendManyVerb(StringBuilder s, OperatedAggregate aggregate, string name, string does, string run, WriteRule? rule)
     {

@@ -188,6 +188,25 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             name + "(value, cancellationToken)");
     }
 
+    /// <summary>RASK089: Id looks like a reference but no navigation was inferred.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<Guid> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int BillingCustomerId { get; private set; }   // RASK089: names Customer, whose key is a Guid
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<Guid> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public Guid BillingCustomerId { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask089 = new(
         "RASK089",
         "Id looks like a reference but no navigation was inferred",
@@ -202,6 +221,31 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                      + "the only symptom is a join the author expected and never got.",
         helpLinkUri: DiagnosticHelp.Link("RASK089"));
 
+    /// <summary>RASK108: A collection of the rows that point at a read face has a name already taken.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<string>
+    /// {
+    ///     public int OrdersFrom { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<string>
+    /// {
+    ///     public string FromWarehouseId { get; private set; } = "";   // RASK108: WarehouseRead.OrdersFrom is taken
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<string>
+    /// {
+    ///     public int OrdersFrom { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<string>
+    /// {
+    ///     public string SourceWarehouseId { get; private set; } = "";
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask108 = new(
         "RASK108",
         "A collection of the rows that point at a read face has a name already taken",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Retakes the screenshots in docs/devtools.md from the real devtools, by hand.
+# Retakes the screenshots of the devtools page from the real devtools, by hand.
 #
 #   scripts/capture-devtools-screenshots.sh
 #

@@ -54,7 +54,7 @@ mistake, the rule notes the ID.
   reorder. A keyless list item is **RASK022**; duplicate sibling keys make the diff fall back to a
   positional walk (and report a one-time `data-rask-key` error via the diagnostics seam — treat it as
   a bug). Use
-  entity IDs, not loop indices. See [composition](composition.md#children--fragments).
+  entity IDs, not loop indices. See [composition](building-components.md#writing-markup).
 - **Trust `Text` for anything user-supplied; reserve `Raw` for markup you control.** A plain string
   becomes a `Text` node and is **HTML-encoded**; `Raw(...)` emits verbatim. User input through `Raw`
   is an XSS hole. See [getting started → your first component](getting-started.md#4-your-first-component).
@@ -85,7 +85,7 @@ mistake, the rule notes the ID.
   ```
   A lambda over only a local (`var rows = Rows; … rows.Add(row)`) re-renders the component whose `Render`
   set it; a static method, or one set outside any render, isn't wrapped and won't trigger a re-render. See
-  [composition → callbacks](composition-callbacks-context.md#callbacks-child--parent).
+  [composition → callbacks](callbacks.md).
 - **Don't expect a handler-only re-render to refire `OnUpdated`.** Auto-wrapped handlers are
   excluded from the `propsChanged` diff — changing only the lambda's identity doesn't refire it.
   `Updated*` fires when a *bound* value (a prop, a route/query param) actually changes. See
@@ -101,7 +101,7 @@ mistake, the rule notes the ID.
   ```csharp
   Button.OnClick(async () => _rows = await _api.Load(CancellationToken))["Load"]
   ```
-  See [composition → cancelling async work](composition-callbacks-context.md#callbacks-child--parent) and
+  See [composition → cancelling async work](callbacks.md) and
   [lifecycle → cancellation](lifecycle.md#how-long-it-lives).
 
 ## Context & dependency injection
@@ -110,7 +110,7 @@ mistake, the rule notes the ID.
   near the top, then `Context.Get<T>()` / `Required<T>()` / `Has<T>()` *inside `Render()`* below.
   Reading a context value keeps the consumer out of the render cache while it reads, so it stays reactive even
   through a render-cached intermediate — that's the point. Provide a concrete type and consume by an
-  interface if you like. See [composition → context](composition-callbacks-context.md#context-provide--consume).
+  interface if you like. See [composition → context](context.md).
 - **Always pair a manual subscription with its teardown.** If a component *above* the `Router` (a
   sidebar, breadcrumb) needs to react to navigation or a store, subscribe in `OnMount` and
   unsubscribe in `OnUnmount` — otherwise the publisher keeps a strong reference to the unmounted
@@ -138,16 +138,16 @@ mistake, the rule notes the ID.
 - **Bind two-way with a `Bind` expression.** `Input.Bind(() => _model.Name)` replaces `Value` +
   `OnInput`/`OnChange` + parsing, and infers the input type from the property's CLR type. A bound
   control writes the model with the next action; say `.Live()` on one you read back while the reader is
-  still typing ([bind timing](forms.md#bind-timing)). It also *replaces* them: a bound control
+  still typing ([bind timing](forms.md#when-a-value-is-written)). It also *replaces* them: a bound control
   installs its own write-back, so `Value`/`Checked`/`OnInput`/`OnChange` are not offered on a bound
   chain (and `AfterBind` is not offered on a controlled one) — reach for `AfterBind` when you want a
-  side effect on each bound write. See [forms §1](forms.md#1-two-way-binding).
+  side effect on each bound write. See [forms §1](form-binding.md#what-bind-reads).
 - **Write the rule beside the field.** `Input.Bind(() => _model.Email).Validate(v => …)` returns the
   messages that reject the value; a rule across fields goes on `Form.Model(m).Validate(m => …)`, and
   either takes an `async` rule. The form owns the `EditContext` (touched/modified state + the validator
   pipeline). A model's single values are value objects, which refuse a bad value as the field is committed, and a
   model that implements `IRules` has its `Rules()` asked too, with nothing declared. Validation attributes are
-  not asked (RASK369). See [forms — validation](forms-validation.md).
+  not asked (RASK369). See [forms — validation](form-rules.md).
 - **Bind collections with `foreach` + per-item capture** — the canonical pattern. Each iteration
   closes over a distinct instance, so each row owns its validation state and `foreach` has no closure
   trap:
@@ -157,7 +157,7 @@ mistake, the rule notes the ID.
   ```
   Only reach for the indexer style (`() => _model.Items[i].Name`) when you need the row number or
   replace records rather than mutate them — and then copy the loop index into a per-iteration local.
-  See [forms §7](forms-advanced.md#nested--complex-models).
+  See [forms §7](form-binding.md#a-model-with-parts-and-rows).
 - **Keep a field's simple rules in a value object.** Required, length and format belong to the value:
   declare it from a base record — `public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);`
   — and its constructor checks them, the aggregate makes it with `ProductName.Create(…)`, and a form over its entry's request
@@ -212,7 +212,7 @@ mistake, the rule notes the ID.
 
 - **Type an element ref to its MDN interface, in a field.** `new ElementRef<HTMLDialogElement>()` keeps its id
   stable across renders (a local resets each render) and carries the element's MDN members:
-  `await _dialog.ShowModal()`, `await _name.Focus()`. See [JS interop → element refs](js-interop-runtime.md#element-refs).
+  `await _dialog.ShowModal()`, `await _name.Focus()`. See [JS interop → element refs](element-refs.md).
 - **Inject `IJSRuntime` through the constructor and call from a hook or handler** — interop is only
   live once the session is up (after `OnMount`, or inside handlers). One scoped `{Component}.css` /
   `{Component}.ts` sits next to `{Component}.cs` and is auto-included and isolated; orphan or
@@ -221,7 +221,7 @@ mistake, the rule notes the ID.
 - **Put global styles in `wwwroot`, not a scoped CSS file.** Scoped CSS has no opt-out selector, so a
   brand palette, `:root` variables or shell tags belong in a plain stylesheet linked from
   your App's `Head` (use `LiveOptions.PathBase` for the URL). See [JS interop → scoped
-  CSS](js-interop.md#scoped-css).
+  CSS](js-interop.md#styles-that-belong-to-one-component).
 
 ## Security
 
@@ -242,13 +242,13 @@ mistake, the rule notes the ID.
   strict **Content-Security-Policy** as middleware before `MapRask` — Rask needs no
   `script-src 'unsafe-inline'` (only `style-src 'unsafe-inline'` for `Style(…)` attributes, plus
   `'wasm-unsafe-eval'` on WASM). Full flows and the [security
-  checklist](authentication-hardening.md#security-checklist) live in [authentication](authentication.md).
+  checklist](authentication-hardening.md#before-you-go-live) live in [authentication](authentication.md).
 
 ## Accessibility
 
 - **Always give `Img` an `Alt`.** A meaningful string for informative images, `.Alt("")` for
   decorative ones (so screen readers skip them). A missing alt is **RASK023**. See
-  [accessibility](accessibility.md#images-and-alt-text-rask023).
+  [accessibility](accessibility.md).
 - **Reach the full ARIA vocabulary through the typed `Aria*` steps** (the `Aria` bag for anything they
   cannot say), with `Role` and `TabIndex` for the two attributes that aren't `aria-*`. Build higher-level affordances from these primitives
   plus semantic HTML (`Nav`, `Main`, `Label.For(…)`, `Th.Scope(…)`):

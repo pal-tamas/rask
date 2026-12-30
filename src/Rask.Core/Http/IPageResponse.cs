@@ -1,34 +1,52 @@
 namespace Rask.Core.Http;
 
 /// <summary>
-///     The HTTP response the current page is being rendered into, for the cases where the page —
-///     not the route table — knows what the answer should be.
+///     Says what the answer to a page's first request is, when only the page can know: that the product is not there, or that the
+///     visitor belongs elsewhere.
 /// </summary>
 /// <remarks>
+///     <list type="table">
+///         <listheader><term>The page</term><description>Answer</description></listheader>
+///         <item><term>no page has that address</term><description>the not-found page, with 404</description></item>
+///         <item><term>throws <c>NotFound</c>, as <c>Product.Single(id)</c> does</term><description>the not-found page, with 404</description></item>
+///         <item><term>calls <c>Go.To("/login")</c> in <c>OnMount</c></term><description>302, and nothing is drawn</description></item>
+///         <item><term>calls <c>SetStatus(410)</c></term><description>that status, with the page as drawn</description></item>
+///         <item><term>throws anything else</term><description>the error page, with 500</description></item>
+///     </list>
+///     <para>In an app that runs in the browser there is no answer to shape, and the call does nothing.</para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         The framework already answers <c>404</c> for a path that falls through to the not-found
-///         page and <c>500</c> for a render that faulted. Neither can help the common case:
-///         <c>/products/9999</c> matches a real route, renders a perfectly ordinary "no such
-///         product" page, and tells every cache and crawler it is fine. Only the page knows.
-///     </para>
-///     <para>
-///         Server-only in effect. On WASM there is no response to shape, so every member is a
-///         no-op and a page that calls one compiles and runs unchanged on both hosts — the same
-///         arrangement <c>RouteState</c> and <c>Navigator</c> use.
-///     </para>
-///     <para>
-///         Legal only while the initial server render is running: <c>Render()</c> and
-///         <c>OnMount</c>. Calling it from an event handler throws, because by then the
-///         response is long gone and a silently dropped status is worse than a crash the developer
-///         sees immediately.
-///     </para>
-///     <para>
-///         Redirects are NOT here. <c>Go.To</c> already expresses "the user belongs
-///         somewhere else", and during the initial render the host turns it into a real
-///         <c>302</c> — so navigation stays one concept rather than two that differ by where they
-///         are called from.
+///         Calling it in a handler. The answer went out long ago, so it throws. A handler says what happened on the page, or goes to
+///         another one.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Rask.Core.Http;
+///
+/// [Route("/offers/{code}")]
+/// public sealed partial class OfferPage(IPageResponse response) : Component
+/// {
+///     public required string Code { get; init; }
+///
+///     private bool _over;
+///
+///     protected override Task OnMount()
+///     {
+///         _over = Code == "summer";
+///         if (_over)
+///         {
+///             response.SetStatus(StatusCodes.Status410Gone);
+///         }
+///
+///         return Task.CompletedTask;
+///     }
+///
+///     protected override Component? Render() => _over ? P["This offer is over."] : H1[Code];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="page-response" title="What a page answers" group="Frontend" order="7" search="Status codes and redirects of a C# web page" />
 public interface IPageResponse
 {
     /// <summary>

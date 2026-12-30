@@ -4,18 +4,35 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask db</c> — the EF Core migration lifecycle behind friendly verbs. Each subcommand wraps a
-/// <c>dotnet ef</c> command (<c>add</c>/<c>remove</c>/<c>list</c> → <c>migrations …</c>,
-/// <c>update</c>/<c>drop</c> → <c>database …</c>), auto-resolving the target project from the current
-/// directory and installing the <c>dotnet-ef</c> tool on first use if it's missing. Anything after
-/// <c>--</c> is forwarded to <c>dotnet ef</c> verbatim (an escape hatch for <c>--verbose</c> etc.).
+///     Makes the migrations of the app's database, and copies a database out or back in, here or on the server the app is deployed to.
 /// </summary>
-/// <param name="buildEnvironment">
-///     Overlaid onto the environment of the <c>dotnet-ef</c> child process, which is how MSBuild
-///     properties reach a build this command does not own the command line of. <c>rask new</c> passes
-///     <c>RaskSpaBuild=false</c> so scaffolding's first migration does not publish a WebAssembly client.
-///     Null — no overlay — everywhere else.
-/// </param>
+/// <remarks>
+///     <para><b>Migrations</b></para>
+///     <para>
+///         After a change to an aggregate, <c>rask db add</c> with a name for the change. The app applies what is new when it starts, so
+///         <c>rask db update</c> is for going back: <c>rask db update InitialCreate</c> leaves the database as that migration made it.
+///         <see href="https://rask.sh/docs/guides/migrations/">Databases and migrations</see> has the rules. What stands after <c>--</c> goes
+///         to <c>dotnet ef</c>, which does the work.
+///     </para>
+///     <para><b>A copy</b></para>
+///     <para>
+///         <c>rask db backup</c> writes a whole copy of a running SQLite database. With <c>--remote</c> it is the deployed one, brought to
+///         this machine. Files the app keeps on disk come as an archive beside the copy, and <c>restore</c> puts both back.
+///     </para>
+///     <para>
+///         <c>rask db restore</c> replaces the database. It asks first; with <c>--remote</c> it stops the app, and starts it again after.
+///     </para>
+///     <para>
+///         An app on SQL Server or PostgreSQL keeps its backups at a place of its own, and <c>--at</c> goes back to a moment:
+///         <see href="https://rask.sh/docs/guides/database-backups/">database backups</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Copying <c>app.db</c> by hand while the app runs. What was saved last is still in <c>app.db-wal</c> beside it, and the copy is
+///         without it, or broken.
+///     </para>
+/// </remarks>
+/// <page address="rask-db" title="rask db" group="Command line" order="4" search="Migrations and database copies with rask db" />
 internal sealed partial class DbCommand(
     IConsole console,
     IFileSystem fileSystem,
@@ -80,7 +97,7 @@ internal sealed partial class DbCommand(
             .Verb("restore", "Replace the database, and its files when their archive is beside it, from a backup (on a database server: from its backups, to a moment with --at).")
             .Verb("backups", "List a deployed app's backups at its destination (SQL Server, PostgreSQL; --remote).")
             .Verb("verify-backup", "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server, PostgreSQL; --remote).")
-            .Verb("rehearse", "Rehearse the release's migrations on a fresh copy of production on its box, before it deploys (SQL Server).")
+            .Verb("rehearse", "Rehearse the release's migrations on a fresh copy of production on its server, before it deploys (SQL Server, PostgreSQL).")
             .Option("project", 'p', "path", "Project containing the DbContext (default: found from the current directory).")
             .Option("startup-project", 's', "path", "Startup project (default: same as --project).")
             .Option("context", 'c', "Name", "DbContext to use when the project defines more than one.")

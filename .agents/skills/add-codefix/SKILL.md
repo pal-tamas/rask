@@ -1,6 +1,6 @@
 ---
 name: add-codefix
-description: Add a Roslyn CodeFixProvider (IDE lightbulb quick-fix) for an existing RASK0xx diagnostic. Use when a diagnostic has a single obvious mechanical fix. Implements the provider in src/Rask.Generators.CodeFixes, adds an apply-and-compare test in tests/Rask.Generators.Tests, notes the quick-fix in docs/diagnostics.md.
+description: Add a Roslyn CodeFixProvider (IDE lightbulb quick-fix) for an existing RASK0xx diagnostic. Use when a diagnostic has a single obvious mechanical fix. Implements the provider in src/Rask.Generators.CodeFixes, adds an apply-and-compare test in tests/Rask.Generators.Tests, notes the quick-fix in https://rask.sh/docs/guides/diagnostics/.
 ---
 
 # add-codefix
@@ -45,9 +45,8 @@ Use `CodeFixHarness`: `ApplyAnalyzerFixAsync(analyzer, provider, "RASK0xx", sour
 diagnostics, `ApplyGeneratorFixAsync(generator, provider, "RASK0xx", source)` for generator ones. Assert
 the rewritten text `Contains` the fixed form, covering each argument/declaration shape.
 
-## 3. Document it — `docs/diagnostics.md`
-Add the ID to the "IDE quick-fix" sentence in the intro, and append "(**quick-fix available** …)" to that
-diagnostic's **Fix:** line.
+## 3. Document it
+Nothing to write: the diagnostics page says that an editor offers the fix as soon as `FixableDiagnosticIds` holds the id.
 
 ## 4. Finish
 Run the **`rask-ship`** gate. Packaging is proved in CI: the `CLI build` gate packs every package and

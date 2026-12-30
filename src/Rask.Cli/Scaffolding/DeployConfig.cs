@@ -4,23 +4,24 @@ using System.Text.Json.Serialization;
 namespace Rask.Cli.Scaffolding;
 
 /// <summary>
-/// The remembered settings for <c>rask deploy</c>, persisted at <c>.rask/deploy.json</c> so a repeat
-/// deploy is a bare <c>rask deploy</c>. Convenience only — the server's live container labels remain the
-/// multi-app source of truth. <strong>Secrets are never stored</strong>: only the <c>--env-file</c> path
-/// is remembered, not the values inside it.
+///     The remembered settings of <c>rask deploy</c>, kept in <c>.rask/deploy.json</c> so a repeat deploy is a bare
+///     <c>rask deploy</c>. Commit it: it holds no secret.
 /// </summary>
+/// <remarks>
+///     A file that is not valid JSON is ignored with a warning naming the fault, and <c>rask doctor</c> reports it. Durations are
+///     written <c>30m</c>, <c>90s</c> or <c>1h30m</c>; sizes are a number and a unit, <c>20GB</c>. A value that is not one stops
+///     the deploy before it connects, naming the key.
+/// </remarks>
+/// <settings section="deploy.json" page="deployment" file=".rask/deploy.json" />
 internal sealed class DeployConfig
 {
+    /// <summary>The login of the box, such as <c>deploy@box.example.com</c>; rewritten when the deploy makes the deploy login.</summary>
     public string? Host { get; set; }
 
     /// <summary>The one domain the app is served on — what a single <c>--domain</c> is remembered as.</summary>
     public string? Domain { get; set; }
 
-    /// <summary>
-    /// The domains the app is served on when there are several (<c>--domain fleet.example --domain www.fleet.example</c>),
-    /// the first being the primary. Written instead of <see cref="Domain"/> only then, so a one-domain file
-    /// stays exactly what an older Rask wrote and reads.
-    /// </summary>
+    /// <summary>The domains the app is served on when there are several, the first being the primary. One name is <c>domain</c>.</summary>
     public string[]? Domains { get; set; }
 
     /// <summary>The remembered domains as one site string (<see cref="SiteDomains"/>), whichever field holds them.</summary>
@@ -35,10 +36,7 @@ internal sealed class DeployConfig
         Domains = hosts.Count > 1 ? [.. hosts] : null;
     }
 
-    /// <summary>
-    /// The hosts the proxy redirects to the primary domain (<c>--redirect '*.example.com'</c>), or <c>null</c> when
-    /// there are none — absent from the file then, so a deploy.json without redirects is what an older Rask wrote.
-    /// </summary>
+    /// <summary>The hosts the proxy redirects to the primary domain with <c>308</c>, such as <c>*.example.com</c>.</summary>
     public string[]? Redirects { get; set; }
 
     /// <summary>The remembered redirects as one site string (<see cref="SiteDomains"/>), or <c>null</c>.</summary>
@@ -49,96 +47,66 @@ internal sealed class DeployConfig
     public void SetRedirects(string? site) =>
         Redirects = site is null || SiteDomains.Hosts(site).Count == 0 ? null : [.. SiteDomains.Hosts(site)];
 
+    /// <summary>The port the app is published on when there is no domain (default <c>8080</c>).</summary>
     public int? Port { get; set; }
 
+    /// <summary>The app's name on the box (default: derived from the project).</summary>
     public string? Name { get; set; }
 
+    /// <summary>The project to build (default: found from the current directory).</summary>
     public string? Project { get; set; }
 
+    /// <summary>The path of the env file passed to the container. Its values are never stored.</summary>
     public string? EnvFile { get; set; }
 
-    /// <summary>The HTTP path <c>rask deploy</c> probes to confirm readiness before switching traffic (default <c>/health</c>).</summary>
+    /// <summary>The HTTP path probed before traffic moves to the new version (default <c>/health</c>).</summary>
     public string? HealthPath { get; set; }
 
     /// <summary>When <c>true</c>, skip the HTTP health probe and gate only on the container running.</summary>
     public bool? HealthCheckDisabled { get; set; }
 
-    /// <summary>
-    /// A deeper readiness path probed after <see cref="HealthPath"/> before traffic moves — one that opens the database,
-    /// such as <c>/health/ready</c>. A new version that fails it is rolled back like one that fails the health check.
-    /// Absent unless the app sets one (<c>--ready-path</c>).
-    /// </summary>
+    /// <summary>A deeper path probed after <see cref="HealthPath"/>, one that opens the database, such as <c>/health/ready</c>.</summary>
     public string? ReadyPath { get; set; }
 
     /// <summary>
-    /// The <b>names</b> of the environment variables this app was last deployed with — never their values.
-    ///
-    /// <para>Values deliberately aren't remembered: this file is committed. But forgetting that the
-    /// variables <em>exist</em> is how a redeploy silently starts the app without its database password.
-    /// Recording the keys lets the next deploy notice one is missing and refuse, instead of shipping a
-    /// half-configured app that starts, answers its health check, and is quietly broken.</para>
+    ///     The names of the variables the last deploy was given, never their values. A deploy that does not supply one is refused.
+    ///     <c>Rask:Version</c> is never recorded: every deploy names its own.
     /// </summary>
     public string[]? EnvKeys { get; set; }
 
-    /// <summary>
-    /// The port the app listens on <em>inside</em> its container — what the proxy is pointed at and what the
-    /// health probe hits (default <c>8080</c>, which every Dockerfile <c>rask new --docker</c> emits uses).
-    /// Only needed for a hand-written Dockerfile that listens elsewhere.
-    /// </summary>
+    /// <summary>The port the app listens on inside its container (default <c>8080</c>, which every scaffolded Dockerfile uses).</summary>
     public int? ContainerPort { get; set; }
 
-    /// <summary>
-    /// How long a deploy lets the container it replaces finish the jobs it is running — <c>"30m"</c>, <c>"90s"</c>,
-    /// <c>"1h30m"</c> (default <c>30m</c>). The old container claims no new job from the moment traffic has moved;
-    /// past this it is killed. A longer <see cref="WaitForWork"/> raises it. The app's own shutdown budget is cut from
-    /// the same number (see <c>ShutdownBudget</c>).
-    /// </summary>
+    /// <summary>How long the old version may finish its jobs before it is killed (default <c>30m</c>).</summary>
     public string? StopTimeout { get; set; }
 
-    /// <summary>
-    /// How long the image build may run in all (default <c>45m</c>) before the deploy stops it and the previous version
-    /// keeps serving. Absent unless an app needs more.
-    /// </summary>
+    /// <summary>How long the image build may run in all (default <c>45m</c>).</summary>
     public string? BuildTimeout { get; set; }
 
-    /// <summary>
-    /// How long the migration step — the new image's <c>rask db migrate</c>, run before the app starts — may take (default
-    /// <c>1h</c>) before the deploy stops it. Absent unless an app needs more.
-    /// </summary>
+    /// <summary>How long the migration step may take (default <c>1h</c>).</summary>
     public string? MigrateTimeout { get; set; }
 
     /// <summary>
-    /// How long a deploy waits for the running version's uninterruptible jobs (<c>Jobs.Enqueue(job).Uninterruptible()</c>)
-    /// to end before it stops or replaces it — <c>"30m"</c> by default, written like <c>"1h"</c>, or <c>"0s"</c> not to wait.
-    /// Past it the deploy changes nothing and fails, unless <c>--force</c>. Absent unless an app needs another.
+    ///     How long a deploy waits for the running version's uninterruptible jobs to end before it changes anything (default
+    ///     <c>30m</c>; <c>0s</c> not to wait). Past it the deploy fails, unless <c>--force</c>.
     /// </summary>
     public string? WaitForWork { get; set; }
 
-    /// <summary>
-    /// How long the build may print nothing (default <c>15m</c>) — a download stalled inside it, or a dead connection.
-    /// Raise it only for a step that is silent that long by design.
-    /// </summary>
+    /// <summary>How long the build may print nothing (default <c>15m</c>).</summary>
     public string? BuildIdleTimeout { get; set; }
 
-    /// <summary>
-    /// The build cache the clean-up after a deploy (and <c>rask host clean</c>) leaves on the box — <c>"20GB"</c> by
-    /// default, written like <c>"40GB"</c> or <c>"512MB"</c>. Absent unless an app needs more or less.
-    /// </summary>
+    /// <summary>The build cache the clean-up after a deploy leaves on the box (default <c>20GB</c>).</summary>
     public string? BuildCacheKeep { get; set; }
 
-    /// <summary>The free space below which a deploy is refused before it builds — <c>"3GiB"</c> by default.</summary>
+    /// <summary>The free space below which a deploy is refused before it builds (default <c>3GiB</c>).</summary>
     public string? MinFreeDisk { get; set; }
 
-    /// <summary>
-    /// The free space below which a deploy warns and goes on — by default 10 GiB, or a fifth of a smaller disk.
-    /// At least <see cref="MinFreeDisk"/>.
-    /// </summary>
+    /// <summary>The free space below which a deploy warns and goes on (default 10 GiB, or a fifth of a smaller disk).</summary>
     public string? WarnFreeDisk { get; set; }
 
     /// <summary>
-    /// Host directories mounted into the app's containers, each <c>host-path:container-path[:ro]</c> — the directory a
-    /// database server writes its backups into, mounted where the app picks them up
-    /// (<c>"/srv/mssql/shop/backup:/var/opt/mssql/backup"</c>, docs/database-backups.md). Absent unless the app needs one.
+    ///     Host directories mounted into the app's containers, each <c>host-path:container-path[:ro]</c>, such as the directory a
+    ///     database server writes its backups into (<see href="https://rask.sh/docs/guides/database-backups/">Database backups</see>).
     /// </summary>
     public string[]? Volumes { get; set; }
 

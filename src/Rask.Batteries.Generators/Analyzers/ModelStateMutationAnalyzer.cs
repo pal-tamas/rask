@@ -39,6 +39,29 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ModelStateMutationAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK084: Model state can be changed from outside the type.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; set; }   // RASK084
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask084 = new(
         "RASK084",
         "Model state can be changed from outside the type",

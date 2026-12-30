@@ -6,19 +6,27 @@ using Spectre.Console;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-///     <c>rask doctor</c> — check the environment before a command hits it.
+///     Looks for what the other commands need, on this machine and in this project, and says how to get what is missing. It changes nothing.
 /// </summary>
 /// <remarks>
-///     Every probe here already existed, each reachable from exactly the one command that needed it:
-///     <c>EfToolProbe</c> only from <c>rask db</c>, <c>DockerProbe</c> only from <c>rask deploy</c>,
-///     <c>ProjectLocator</c>/<c>DevTarget</c> from whichever command was about to use them. So the way to
-///     find out whether your machine could run a thing was to run it and watch where it stopped — halfway
-///     through, having already done some of the work (#599).
 ///     <para>
-///         Read-only by design: it reports, it never installs or fixes. A doctor that quietly installed
-///         the tooling it found missing would be doing the thing you ran it to avoid.
+///         It looks at the .NET SDK, <c>dotnet-ef</c>, the WebAssembly workload, Docker with buildx, git, ssh, the versions of the Rask
+///         packages and <c>.rask/deploy.json</c>. A <c>warn</c> is something only some commands need; a <c>fail</c> stops you today, and
+///         makes the exit code <c>1</c>.
+///     </para>
+///     <para><b>Is the app ready for the browser?</b></para>
+///     <para>
+///         <c>rask doctor --render auto</c> builds the project once as if it had that
+///         <see href="https://rask.sh/docs/guides/render-modes/">render mode</see> and lists each line that keeps a page from running in the
+///         browser. The project file stays as it is. The modes are <c>server</c>, <c>wasm</c> and <c>auto</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Running it only when something is broken. It is quickest before the first deploy: a missing buildx or an unreadable
+///         <c>.rask/deploy.json</c> shows here in a second.
 ///     </para>
 /// </remarks>
+/// <page address="rask-doctor" title="rask doctor" group="Command line" order="6" search="Check a machine and a project with rask doctor" />
 internal sealed class DoctorCommand(
     IConsole console,
     IFileSystem fileSystem,

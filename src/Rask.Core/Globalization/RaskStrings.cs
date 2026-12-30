@@ -5,25 +5,34 @@ using System.Text;
 namespace Rask.Core.Globalization;
 
 /// <summary>
-///     Reads the framework's own user-visible text, translated when an app supplies a translation.
+///     What Rask itself writes on a page: "Next", "No results found", "This field is required." It is there in English and
+///     Hungarian, and in any other language with a file of yours.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         An app translates these by adding a reserved catalog, <c>Resources/RaskStrings.{culture}.json</c>,
-///         whose keys are <see cref="RaskString" /> names. There is no neutral file to write: the English
-///         defaults are the literals at each call site, which is what guarantees the framework can never
-///         have a missing string.
+///         Put <c>RaskStrings.de.json</c> into <c>Resources</c> with the names of the table below. Write the ones you want; the rest stays as
+///         it is, and a name that does not exist does not compile. The same file changes a word in a language that is there.
 ///     </para>
-///     <code>
-///     // Resources/RaskStrings.hu.json
-///     { "PickerClear": "Törlés", "PaginationSummary": "{2} találatból {0}–{1}." }
-///     </code>
 ///     <para>
-///         A text that carries values numbers them — <c>{0}</c>, <c>{1}</c> — so a translation can put them
-///         in its own order, and may give one a .NET format (<c>{2:N0}</c>). The values are written in the
-///         visitor's culture.
+///         <c>{0}</c> and <c>{1}</c> are the values, in any order. A value object's <c>Message:</c> and the text you give a component go
+///         before all of this.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Adding a text of your own to that file. These names are Rask's; yours go into
+///         <see href="https://rask.sh/docs/guides/translations/">a file of the app</see>.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="json">
+/// {
+///   "PaginationSummary": "{0}–{1} von {2} Ergebnissen",
+///   "PaginationNext": "Weiter",
+///   "ValidationRequired": "Bitte ausfüllen."
+/// }
+///     </code>
+/// </example>
+/// <page address="framework-strings" description="Translate or reword what Rask itself writes on a page, from pagers to validation messages, with one JSON file for each language and a checked list of names." title="The framework's own text" group="Languages" order="3" members="RaskString" search="Translate the built-in texts of a C# web app" />
 public static class RaskStrings
 {
     // The English of each text that carries values, parsed once. Indexed by key — up to the highest, since a key may

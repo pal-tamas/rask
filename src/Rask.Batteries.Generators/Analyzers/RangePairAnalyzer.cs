@@ -18,6 +18,23 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RangePairAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK244: Two properties are the ends of one range.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public DateOnly ValidFrom { get; private set; }   // RASK244
+    ///
+    ///     public DateOnly ValidTo { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public DateRange Valid { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask244 = new(
         "RASK244",
         "Two properties are the ends of one range",

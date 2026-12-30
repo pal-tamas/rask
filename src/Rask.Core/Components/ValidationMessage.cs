@@ -20,7 +20,8 @@ public sealed partial class ValidationMessage : Component
     // for the bound field; the empty case renders nothing.
 
     /// <summary>
-    ///     Your own markup for the errors, given the messages. Without it, a default is rendered.
+    ///     Your own markup for the messages, given them. Required, and written first: <c>Validation.Message.Template(errors =&gt;
+    ///     Div[errors[0]]).For(() =&gt; _model.Email)</c>. It is called only while the field has a message.
     /// </summary>
     public required Func<IReadOnlyList<string>, Component> Template { get; set; }
 

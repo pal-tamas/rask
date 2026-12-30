@@ -20,6 +20,21 @@ public sealed partial class ModelRegistryGenerator
     private const int ClockOffset = 1;
     private const int ClockUtc = 2;
 
+    /// <summary>RASK304: An initializer the database cannot default to.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Sku { get; private set; } = Guid.NewGuid().ToString("N");   // RASK304
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Sku { get; private set; } = "NEW";
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask304 = new(
         "RASK304",
         "An initializer the database cannot default to",

@@ -42,6 +42,27 @@ public sealed class RootShellAnalyzer : DiagnosticAnalyzer
     // Html(...), Head(), Body()).
     private static readonly string[] _shellFactories = { "Doctype", "Html", "Head", "Body" };
 
+    /// <summary>RASK021: Root component must not render the page shell.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class App : Component
+    /// {
+    ///     protected override Component? Render() => Html[Body[Router]];
+    /// }
+    ///
+    /// var app = WebApplication.CreateBuilder().Build();
+    /// app.MapRask<App>();   // RASK021
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class App : Component
+    /// {
+    ///     protected override Component? Render() => Router;
+    /// }
+    ///
+    /// var app = WebApplication.CreateBuilder().Build();
+    /// app.MapRask<App>();
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask021 = new(
         "RASK021",
         "Root component must not render the page shell",

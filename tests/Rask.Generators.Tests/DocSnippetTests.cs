@@ -184,7 +184,7 @@ public sealed class DocSnippetTests
         }
         """);
 
-    // docs/forms-validation.md — the inline rules every other page now points at: a field's rule, the
+    // docs/form-rules , the inline rules: a field's rule, the
     // form's, the value object's method named as a group, and the async shape of each. The kit spelling
     // (`Ui.Input…MaxLength(…)`) is compiled by the site's ValueObjectValidateDemo; this is the core one.
     [Fact]

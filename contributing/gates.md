@@ -118,7 +118,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server
   and PostgreSQL in one process each.
 - **Linux dev host — `scripts/run-devhost-linux-local.sh`** (on request, `RASK_DEVHOST_E2E=1`, in no
-  CI job). Verifies the Linux half of [`https://<name>.test`](../docs/cli.md#httpsnametest) in a throwaway
+  CI job). Verifies the Linux half of [`https://<name>.test`](https://rask.sh/docs/guides/rask-dev/#httpsshoptest) in a throwaway
   container where the CA anchors, NSS databases, `/etc/hosts` and the port sysctl are really
   modified, ending with a `curl` TLS handshake with no `--cacert`. **Not covered:** macOS and Windows.
 - **Benchmarks — `scripts/run-benchmarks-local.sh`** (push set). Checks both wire-byte baselines —

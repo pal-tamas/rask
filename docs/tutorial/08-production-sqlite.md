@@ -22,7 +22,7 @@ You already have this. `RaskApp` opens the database with `UseRaskSqlite` rather 
 processor (jobs, mail, outbox), every page, and every `Product.Where(…)` and every command handler shares a
 connection that won't spuriously fail under load. `StrictTables` makes SQLite enforce each column's declared
 type rather than quietly storing the text `"lots"` in an `INTEGER` column — see
-[STRICT tables](../sqlite.md#strict-tables--making-the-store-enforce-your-types). An app that writes its own
+[STRICT tables](../sqlite.md#tables-that-refuse-the-wrong-type). An app that writes its own
 context gets the same by registering it with `UseRaskDatabase(sp)` ([Rask.Data](../migrations.md#which-database)).
 
 See [production SQLite](../sqlite.md) for the full pragma table, the load-test numbers, and the

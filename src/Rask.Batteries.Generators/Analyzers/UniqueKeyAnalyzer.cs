@@ -34,6 +34,31 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     /// <summary>The id of the diagnostic of a condition held by another entity.</summary>
     public const string HolderId = "RASK327";
 
+    /// <summary>RASK323: A unique or exclusive value's type arguments do not say its key.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique<Warehouse>;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductCode Code { get; private set; }   // RASK323
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique<Warehouse>;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public BelongsTo<Warehouse> Warehouse { get; private set; }
+    ///
+    ///     public ProductCode Code { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor KeyRule = new(
         KeyId,
         "A unique or exclusive value's type arguments do not say its key",
@@ -48,6 +73,43 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
                      + "arguments alike, and a value type among them names the one property of the row that holds it.",
         helpLinkUri: DiagnosticHelp.Link(KeyId));
 
+    /// <summary>RASK324: A unique or exclusive value's condition is no filter.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.Linq.Expressions;
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique, UniqueWhen<Product>
+    /// {
+    ///     public static Expression<Func<Product, bool>> When => p => p.Archived || p.Stock == 0;   // RASK324
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductCode Code { get; private set; }
+    ///
+    ///     public bool Archived { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using System.Linq.Expressions;
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique, UniqueWhen<Product>
+    /// {
+    ///     public static Expression<Func<Product, bool>> When => p => !p.Archived;
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductCode Code { get; private set; }
+    ///
+    ///     public bool Archived { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor ConditionRule = new(
         ConditionId,
         "A unique or exclusive value's condition is no filter",
@@ -62,6 +124,51 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
                      + "read from outside the row is not one.",
         helpLinkUri: DiagnosticHelp.Link(ConditionId));
 
+    /// <summary>RASK327: A unique or exclusive value's condition or refusal reads another entity.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.Linq.Expressions;
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique, UniqueWhen<Product>
+    /// {
+    ///     public static Expression<Func<Product, bool>> When => p => !p.Archived;
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductCode Code { get; private set; }
+    ///
+    ///     public bool Archived { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public ProductCode Code { get; private set; }   // RASK327
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using System.Linq.Expressions;
+    ///
+    /// public sealed partial record ProductCode(string Value) : Text(Value), Unique, UniqueWhen<Product>
+    /// {
+    ///     public static Expression<Func<Product, bool>> When => p => !p.Archived;
+    /// }
+    ///
+    /// public sealed partial record OrderReference(string Value) : Text(Value), Unique;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductCode Code { get; private set; }
+    ///
+    ///     public bool Archived { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public OrderReference Reference { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor HolderRule = new(
         HolderId,
         "A unique or exclusive value's condition or refusal reads another entity",

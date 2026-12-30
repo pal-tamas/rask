@@ -54,7 +54,6 @@
     <RaskTestReads Include="..\..\**\*.props" />
     <RaskTestReads Include="..\..\rask.sh" />
     <RaskTestReads Include="..\..\rask.ps1" />
-    <RaskTestReads Include="..\..\docs\installation.md" />
     <RaskTestReads Include="..\..\src\Rask.Tailwind\**" />
     <RaskTestReads Include="..\..\src\Rask.Tailwind.Tasks\**" />
   </ItemGroup>

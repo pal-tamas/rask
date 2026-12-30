@@ -25,6 +25,10 @@ namespace Rask.Core.Components;
 ///         A kept copy is markup alone. A button with a handler or a bound input inside is refused, as nothing would answer it. A cache for
 ///         values is <see href="https://rask.sh/docs/guides/cache/">Cache</see>.
 ///     </para>
+///     <para>
+///         When it is unknown who is looking, the part is drawn and not kept. With <c>AddHybridCache()</c> several servers share one
+///         store.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Writing the data and leaving the copy. Forget it in the same step, by its name or its tag.

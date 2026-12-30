@@ -41,6 +41,31 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
     // EF Core's own precision for a decimal column, which Rask keeps when a value object declares only its scale.
     private const int DefaultPrecision = 18;
 
+    /// <summary>RASK169: A column's size belongs in its value object.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Property(p => p.Name).HasMaxLength(100);   // RASK169
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask169 = new(
         "RASK169",
         "A column's size belongs in its value object",
@@ -55,6 +80,43 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK169"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>RASK151: One value object is stored at different sizes.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ContactName(string Value) : Text(Value);
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId>
+    /// {
+    ///     public ContactName Contact { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Customer> b) => b.Property(c => c.Contact).HasMaxLength(100);   // RASK151
+    /// }
+    ///
+    /// public sealed partial class Supplier : Aggregate<SupplierId>
+    /// {
+    ///     public ContactName Contact { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Supplier> b) => b.Property(s => s.Contact).HasMaxLength(200);   // RASK151
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record CustomerContact(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial record SupplierContact(string Value) : Text(Value, MaxLength: 200);
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId>
+    /// {
+    ///     public CustomerContact Contact { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Supplier : Aggregate<SupplierId>
+    /// {
+    ///     public SupplierContact Contact { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask151 = new(
         "RASK151",
         "One value object is stored at different sizes",

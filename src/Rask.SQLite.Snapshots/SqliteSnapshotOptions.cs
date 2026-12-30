@@ -11,9 +11,13 @@ public sealed class SqliteSnapshotOptions
     public string? DatabasePath { get; set; }
 
     /// <summary>
-    /// The directory the default store writes snapshots to. Required unless you register your own
-    /// <see cref="ISqliteSnapshotStore"/> (e.g. an object-storage implementation). Created if missing.
+    ///     The directory the default store writes snapshots to, created when it is missing. Required unless you register your own
+    ///     <see cref="ISqliteSnapshotStore"/>, for example one for object storage.
     /// </summary>
+    /// <remarks>
+    ///     A relative path is relative to the process. In a deployed container that is inside the container, and the next deploy
+    ///     replaces it with every snapshot: use a path on the volume, such as <c>/data/snapshots</c>.
+    /// </remarks>
     public string? DestinationDirectory { get; set; }
 
     /// <summary>How often to take a snapshot. Defaults to 6 hours. Must be positive.</summary>

@@ -25,6 +25,30 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 {
     private const string Namespace = "Rask";
 
+    /// <summary>RASK028: Ambiguous job handler.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record SendReceipt(int Order) : IJob;
+    ///
+    /// public sealed class MailReceipt : IJobHandler<SendReceipt>   // RASK028
+    /// {
+    ///     public Task Handle(SendReceipt job) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed class PrintReceipt : IJobHandler<SendReceipt>   // RASK028
+    /// {
+    ///     public Task Handle(SendReceipt job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record SendReceipt(int Order) : IJob;
+    ///
+    /// public sealed class MailReceipt : IJobHandler<SendReceipt>
+    /// {
+    ///     public Task Handle(SendReceipt job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask028 = new(
         "RASK028",
         "Ambiguous job handler",
@@ -37,6 +61,27 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                      + "Events are exempt: an IEvent may have any number of handlers.",
         helpLinkUri: DiagnosticHelp.Link("RASK028"));
 
+    /// <summary>RASK029: Action cannot be registered.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record SendReceipt(int Order) : IJob;
+    ///
+    /// public sealed class MailReceipt : IJobHandler<SendReceipt>   // RASK029
+    /// {
+    ///     private MailReceipt() { }
+    ///
+    ///     public Task Handle(SendReceipt job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record SendReceipt(int Order) : IJob;
+    ///
+    /// public sealed class MailReceipt : IJobHandler<SendReceipt>
+    /// {
+    ///     public Task Handle(SendReceipt job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask029 = new(
         "RASK029",
         "Action cannot be registered",

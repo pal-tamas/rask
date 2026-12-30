@@ -19,7 +19,7 @@ namespace Rask.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Documented in <c>docs/diagnostics.md</c> since the chain landed and never implemented, so it
+///         Documented in <c>https://rask.sh/docs/guides/diagnostics/</c> since the chain landed and never implemented, so it
 ///         never fired — the docs promised a rule the compiler did not have, which is worse than an
 ///         undocumented gap: a reader cannot tell it from a codebase with no violations. That is exactly
 ///         how RASK034 spent its whole life.
@@ -38,6 +38,40 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ChainAssignedAfterwardsAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK045: Component built by a chain is assigned to afterwards.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Hint ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render()
+    ///     {
+    ///         var tile = ProductTile.Hint("Dark roast");
+    ///         tile.Hint = "Light roast";   // RASK045
+    ///         return tile;
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Hint ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Hint("Light roast");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask045 = new(
         "RASK045",
         "Component built by a chain is assigned to afterwards",
