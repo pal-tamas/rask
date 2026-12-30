@@ -116,11 +116,11 @@ public sealed class HandedPageAnalyzer : DiagnosticAnalyzer
     // The page's own methods are read through (QuerySiteGenerator), and Rask's page rows by Paginate alone.
     private static bool IsKnown(IMethodSymbol method, INamedTypeSymbol component) =>
         SymbolEqualityComparer.Default.Equals(method.ContainingType, component)
-        || method.ContainingNamespace?.ToDisplayString() is { } ns && (ns == "Rask" || ns.StartsWith("Rask.", System.StringComparison.Ordinal) || ns.StartsWith("System", System.StringComparison.Ordinal));
+        || method.ContainingNamespace?.ToDisplayString() is { } ns && (string.Equals(ns, "Rask", System.StringComparison.Ordinal) || ns.StartsWith("Rask.", System.StringComparison.Ordinal) || ns.StartsWith("System", System.StringComparison.Ordinal));
 
     private static bool IsQueryParam(IPropertySymbol property) =>
         property.GetAttributes().Any(static a => a.AttributeClass is { Name: "QueryParamAttribute" } attribute
-                                                 && attribute.ContainingNamespace.ToDisplayString() == "Rask.Core.Routing");
+                                                 && string.Equals(attribute.ContainingNamespace.ToDisplayString(), "Rask.Core.Routing", System.StringComparison.Ordinal));
 
     private static bool SaysAPage(IPropertySymbol property, OperationAnalysisContext context) =>
         property.Type.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64
