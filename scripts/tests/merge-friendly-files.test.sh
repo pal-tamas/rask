@@ -5,8 +5,6 @@
 #
 #   CHANGELOG.md            merge=rask-append (.githooks/merge-append): both bullets kept, whole
 #   client-bundle-size.csv  merge=union: both blocks kept; the gate reads the newest-dated block
-#   llms.txt                one sentence per line, so edits to different sentences of a guide are
-#                           different lines (git still calls two ADJACENT changed lines a conflict)
 #
 # Driven on copies of the real files in a throwaway repository, two branches merged as `git merge
 # origin/main` would merge them. Touches nothing here.
@@ -44,7 +42,7 @@ csv=tests/Rask.Benchmarks/Baselines/client-bundle-size.csv
 new_repo() {
   repo="$work/$1"
   mkdir -p "$repo/.githooks" "$repo/$(dirname "$csv")"
-  cp "$root/.gitattributes" "$root/CHANGELOG.md" "$root/llms.txt" "$repo/"
+  cp "$root/.gitattributes" "$root/CHANGELOG.md" "$repo/"
   cp "$root/.githooks/merge-append" "$repo/.githooks/"
   cp "$root/$csv" "$repo/$csv"
   g init -q -b main
@@ -77,24 +75,19 @@ block() { # name rask.js rask-hooks.js
     "rask-hooks.js,$3" >> "$repo/$csv"
 }
 
-# The Forms guide's entry in llms.txt and its continuation lines: edit its 2nd and 4th lines.
-forms="$(grep -n '^- \[Forms\]([^)]*)' "$root/llms.txt" | cut -d: -f1)"
-
 echo "==> two branches that only add: no conflict, nothing lost"
 new_repo additive
 bullet Alpha && bullet Beta
 g checkout -qb a
 insert_after CHANGELOG.md "### Fixed" "$work/bullet-Alpha"
 block Alpha 112500 120136
-edit_line llms.txt $((forms + 1)) " (edited on a)"
 g commit -qam a
 g checkout -q main && g checkout -qb b
 insert_after CHANGELOG.md "### Fixed" "$work/bullet-Beta"
 block Beta 111971 121000
-edit_line llms.txt $((forms + 3)) " (edited on b)"
 g commit -qam b
 check "the merge is clean" 0 "$(g merge -q a -m merge >/dev/null 2>&1; echo $?)"
-check "no conflict markers" 0 "$(grep -c '^<<<<<<<\|^>>>>>>>' "$repo/CHANGELOG.md" "$repo/llms.txt" "$repo/$csv" \
+check "no conflict markers" 0 "$(grep -c '^<<<<<<<\|^>>>>>>>' "$repo/CHANGELOG.md" "$repo/$csv" \
   | awk -F: '{ s += $2 } END { print s }')"
 for name in Alpha Beta; do
   # Whole: every line of the bullet, consecutive, in its own order — not spliced into the other one.
@@ -104,23 +97,18 @@ for name in Alpha Beta; do
       if (ok) { print "yes"; exit } } print "no" }' "$repo/CHANGELOG.md")"
 done
 check "both bundle blocks kept" 2 "$(grep -c "^# 2026-10-29, \(Alpha\|Beta\)'s change\.$" "$repo/$csv")"
-check "both llms.txt edits kept" 2 "$(grep -c '(edited on [ab])$' "$repo/llms.txt")"
-check "llms.txt differs from the base by those two lines only" "2 2" \
-  "$(g diff main HEAD --numstat -- llms.txt | awk '{ print $1, $2 }')"
 
 echo "==> two branches that change the same thing: still a conflict"
 new_repo conflicting
 first="$(awk '/^- / { print NR; exit }' "$repo/CHANGELOG.md")"
 g checkout -qb a
 edit_line CHANGELOG.md "$first" " Said one way."
-edit_line llms.txt $((forms + 1)) " (one way)"
 g commit -qam a
 g checkout -q main && g checkout -qb b
 edit_line CHANGELOG.md "$first" " Said another."
-edit_line llms.txt $((forms + 1)) " (another)"
 g commit -qam b
 g merge -q a -m merge >/dev/null 2>&1 || true
-check "both files are left conflicted" "CHANGELOG.md llms.txt" \
+check "the file is left conflicted" "CHANGELOG.md" \
   "$(g diff --name-only --diff-filter=U | sort | tr '\n' ' ' | sed 's/ $//')"
 check "the CHANGELOG shows both sides and the base" 3 \
   "$(grep -c '^<<<<<<< \|^||||||| \|^>>>>>>> ' "$repo/CHANGELOG.md")"

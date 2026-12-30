@@ -7,24 +7,25 @@ namespace Rask.Data;
 
 /// <summary>
 ///     A running number Rask keeps for every row, counted within a group in a declared order, with no SQL in the app:
-///     <c>b.Numbered(f =&gt; f.Sequence, within: f =&gt; f.CountedAt, by: f =&gt; new { f.Moment, f.Number, f.Id })</c>.
+///     <c>b.Numbered(n =&gt; n.Sequence, within: n =&gt; n.Folder, by: n =&gt; new { n.Moment, n.Number, n.Id })</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Every save that adds, deletes or moves a row — changes its group, its place in the order, or whether it is
 ///         counted — numbers the rows of each group it touched anew, from the earliest place it touched on, before the
-///         save's transaction commits: 1, 2, 3 … in the order <c>by</c> says, a row <c>skip</c> leaves out getting none.
+///         save's transaction commits: 1, 2, 3 … in the order <c>by</c> says, a row <c>skip</c> leaving out getting none.
 ///         A group is numbered by one save at a time on every database (a transaction-scoped lock per group on SQL
 ///         Server and PostgreSQL; SQLite has one writer), and the rows it holds in memory are told their new numbers.
 ///     </para>
 ///     <para>
-///         <c>by</c> is a member of the row, or several as an anonymous type: plain values or one-value value objects, compared by
-///         their value. The number is a whole number, nullable when a row can have none, or a one-value value object over
-///         one. A row whose group is null is not numbered.
+///         <c>by</c> is a member of the row, or several as an anonymous type: plain values or one-value value objects,
+///         compared by their value. The number is a whole number, nullable when a row can have none, or a one-value value
+///         object over one. A row whose group is null is not numbered.
 ///     </para>
 ///     <para>
 ///         A numbering declared on a table that has rows, or whose rules change, is numbered whole once by the migration
-///         <c>rask db add</c> writes next — with no call in the app.
+///         <c>rask db add</c> writes next — with no call in the app. A raw <c>ExecuteUpdate</c> or <c>ExecuteDelete</c> of
+///         the rows passes no save and numbers nothing: write them through the aggregate's own entries.
 ///     </para>
 /// </remarks>
 public static class NumberedBuilderExtensions

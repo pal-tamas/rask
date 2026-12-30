@@ -19,14 +19,15 @@ public static class JsonBuilderExtensions
     /// <typeparam name="TEntity">The entity that holds it.</typeparam>
     /// <typeparam name="TValue">The value object, or the list of them.</typeparam>
     /// <param name="entity">The entity's builder, in its <c>Configure</c>.</param>
-    /// <param name="member">What to store: <c>t =&gt; t.LocalWells</c>.</param>
+    /// <param name="member">What to store: <c>t =&gt; t.Contacts</c>.</param>
     /// <param name="column">The column's name — one an adopted table already has; the property's name when omitted.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
     ///     <para>
-    ///         It is EF Core's JSON mapping, so the column is <c>TEXT</c> on SQLite, <c>nvarchar(max)</c> (or <c>json</c>)
-    ///         on SQL Server and <c>jsonb</c> on PostgreSQL, and a query can still filter on what is inside:
-    ///         <c>Tenant.Where(t =&gt; t.LocalWells!.Provider == provider)</c>. A nullable member is a <c>NULL</c> column
+    ///         It is EF Core's JSON mapping, so the column is <c>TEXT</c> on SQLite, <c>jsonb</c> on PostgreSQL and
+    ///         <c>nvarchar(max)</c> on SQL Server at every compatibility level — never its native <c>json</c> type, which only
+    ///         a column type you state yourself brings. A query can still filter on what is inside:
+    ///         <c>Tenant.Where(t =&gt; t.Contacts!.Provider == provider)</c>. A nullable member is a <c>NULL</c> column
     ///         when it holds nothing.
     ///     </para>
     ///     <para>

@@ -4,146 +4,21 @@ namespace Rask.Site.Features;
 
 public static class GuideCatalog
 {
-    /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
+    /// <summary>The groups, as the sidebar lists them.</summary>
+    public static readonly string[] GroupOrder =
+        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced"];
+
+    /// <summary>Every guide, in reading order: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
-        // ---- Start here ----
-        new("getting-started", "Getting started", "Scaffold a project and build your first component.", "Start here")
-        {
-            SearchTitle = "Getting started: a full-stack C# web app in .NET",
-            Description = "Scaffold and run your first app, then write a C# component, handle events and add a route. Components render on the server over WebSocket or in WebAssembly.",
-        },
-        new("cheatsheet", "Cheat sheet", "Every CLI command, flag, and wiring one-liner on one page.", "Start here")
-        {
-            SearchTitle = "Cheat sheet: CLI commands and .NET wiring lines",
-            Description = "One dense page of every rask CLI command and flag, a CRUD slice in one place, and the idioms for data, CQRS, jobs, mail, cache, outbox, auth and routing.",
-        },
-        new("recipes", "Recipes", "Task-first: how do I add a feature, gate a page, run a job, deploy?", "Start here")
-        {
-            SearchTitle = "Recipes: common tasks in a .NET web app",
-            Description = "Task-first answers for an existing app: add a CRUD feature, relate entities, require login, run background work, send email, cache queries, deploy and test.",
-        },
-        new("best-practices", "Best practices", "Production patterns for state, forms, security, and perf.", "Start here")
-        {
-            SearchTitle = "C# web component best practices: security and perf",
-            Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
-        },
-        new("one-person-framework", "Philosophy: the One Person Framework",
-            "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
-        {
-            SearchTitle = "The .NET One Person Framework: one codebase, one app",
-            Description = "The philosophy behind Rask: one C# codebase on one server, SQLite-first data, built-in batteries and a one-command deploy, for one developer or a team.",
-        },
-        new("roadmap", "Roadmap", "The full-stack pillars — shipped and planned.", "Start here")
-        {
-            SearchTitle = "Roadmap: shipped and planned framework pillars",
-            Description = "What is shipped and what is next for the full-stack .NET web framework: UI hosts, CLI, CQRS, data, jobs, mail, cache, outbox and SQLite, plus known gaps.",
-        },
-
-        // ---- Tutorial ----
-        new("00-overview", "Ch 0 · Overview", "What you'll build: a whole product, one pillar per chapter.", "Tutorial", "tutorial/00-overview.md")
-        {
-            SearchTitle = "Tutorial: build and deploy a full .NET web app",
-            Description = "Build Shop, a .NET app, chapter by chapter: value objects, aggregates and forms over their operations, tests on SQLite, auth, jobs, email, events and deploy.",
-        },
-        new("01-scaffold", "Ch 1 · Scaffold", "Scaffold the app with rask new.", "Tutorial", "tutorial/01-scaffold.md")
-        {
-            SearchTitle = "Tutorial 1: scaffold an ASP.NET Core app",
-            Description = "Create the Shop project with rask new, run it, and tour what the server template generates: an ASP.NET Core app with SQLite, auth and batteries wired.",
-        },
-        new("03-orders-and-auth", "Ch 3 · Orders & auth", "A second feature, and locking it down.", "Tutorial", "tutorial/03-orders-and-auth.md")
-        {
-            SearchTitle = "Tutorial 3: a second feature and login authorization",
-            Description = "Add an Orders feature on the same DbContext and SQLite database, then lock down catalog edits with [Authorize] pages and the Authorize component in C#.",
-        },
-        new("04-background-jobs", "Ch 4 · Background jobs", "Run work off the request thread.", "Tutorial", "tutorial/04-background-jobs.md")
-        {
-            SearchTitle = "Tutorial 4: durable background jobs in .NET",
-            Description = "Move order processing off the request thread with a durable background job stored in SQLite: write a job and handler, enqueue it, and let it retry on failure.",
-        },
-        new("05-email", "Ch 5 · Email", "Transactional email off the request thread.", "Tutorial", "tutorial/05-email.md")
-        {
-            SearchTitle = "Tutorial 5: transactional email in a .NET app",
-            Description = "Email customers an order receipt whose body is a C# component. Mail is queued in SQLite and sent over SMTP by a background worker, triggered from a job.",
-        },
-        new("06-cache", "Ch 6 · Cache", "Cache the catalog on your own database.", "Tutorial", "tutorial/06-cache.md")
-        {
-            SearchTitle = "Tutorial 6: cache database queries in .NET",
-            Description = "Cache the product list in a typed, SQLite-backed cache: write an accessor around Cache.Remember, read through it, and forget it when the catalog changes.",
-        },
-        new("07-outbox-events", "Ch 7 · Outbox & events", "Domain events with the transactional outbox.", "Tutorial", "tutorial/07-outbox-events.md")
-        {
-            SearchTitle = "Tutorial 7: domain events and a transactional outbox",
-            Description = "Raise a domain event when an order is placed; each handler runs in memory, or durably through a transactional outbox that survives a crash. C# and EF Core.",
-        },
-        new("08-production-sqlite", "Ch 8 · Production SQLite", "WAL, pragmas, and continuous backup.", "Tutorial", "tutorial/08-production-sqlite.md")
-        {
-            SearchTitle = "Tutorial 8: production SQLite, WAL and Litestream",
-            Description = "Make one SQLite file production-safe for a .NET app: WAL, busy-timeout and foreign-key pragmas, scheduled snapshots and off-box backup with Litestream.",
-        },
-        new("09-web-push", "Ch 9 · Push", "Send Web Push from your own server, on your own keys.", "Tutorial", "tutorial/09-web-push.md")
-        {
-            SearchTitle = "Tutorial 9: Web Push notifications from .NET",
-            Description = "Send Web Push from your own ASP.NET Core server with VAPID keys: the scaffolded wiring, subscribing a browser, and pushing from an outbox handler.",
-        },
-        new("10-ops", "Ch 10 · Watching it run", "An ops page over every pillar's own table.", "Tutorial", "tutorial/10-ops.md")
-        {
-            SearchTitle = "Tutorial 10: monitor background workers in .NET",
-            Description = "Build an /ops page that reads each pillar's SQLite table to show outbox, job, mail and cache state, make it live, check pragmas, and meet the dashboard.",
-        },
-        new("11-deploy", "Ch 11 · Deploy", "Ship to one box with rask deploy.", "Tutorial", "tutorial/11-deploy.md")
-        {
-            SearchTitle = "Tutorial 11: deploy a .NET app to a VPS with HTTPS",
-            Description = "Ship the app to one Linux server with rask deploy: an image built off the box, automatic Let's Encrypt HTTPS via Caddy, health-checked swaps, CI deploys.",
-        },
-
-        // ---- Data ----
-        new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
-        {
-            SearchTitle = "TanStack Query-style data caching for C#",
-            Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
-        },
-
-        // ---- Auth ----
-
-        // ---- Backend services ----
-
-        // ---- Realtime ----
-
-        // ---- Frontend ----
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
             SearchTitle = "Flux UI components as typed C# components",
             Description = "Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.",
         },
-
-        // ---- Deploy & operate ----
-        // No "generate": that command was removed, and a card naming a verb the CLI does not have
-        // is the first thing a reader types. The list is the commands `rask --help` prints.
-
-        // ---- Browser & devices ----
-
-
-        // ---- Advanced ----
-
-        // ---- Contributing & internals ----
-        new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
-        {
-            SearchTitle = "Building .NET apps with AI coding assistants",
-            Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
-        },
     ]);
 
-    public static readonly string[] GroupOrder =
-        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
-         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced", "Contributing & internals"];
-
-    /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
-    /// <remarks>
-    ///     A guide's head is built from the whole entry — its search title, its description, its group — so
-    ///     the page asks for the entry once rather than for each field by slug. An unknown slug is not in the
-    ///     sitemap and is not prerendered, so it only ever reaches a visitor who typed it.
-    /// </remarks>
     /// <summary>
     ///     Slugs a guide used to answer at, and the slug it answers at now. A crawler and every link elsewhere still
     ///     hold the old URL, so it keeps rendering the guide — with its canonical naming the new one, which is also
@@ -159,18 +34,23 @@ public static class GuideCatalog
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis",
-        // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["aot"] = "wasm",
         ["authentication-cookie"] = "authentication",
         ["js-interop-runtime"] = "element-refs",
         ["browser-apis-reference"] = "browser-apis",
         ["webrtc"] = "browser-apis",
+        ["roadmap"] = "getting-started",
+        ["one-person-framework"] = "getting-started",
+        ["cheatsheet"] = "cli",
+        ["recipes"] = "00-overview",
+        ["best-practices"] = "building-components",
         ["composition"] = "building-components",
         ["forms-validation"] = "form-rules",
         ["forms-advanced"] = "form-binding",
         ["building-form-controls"] = "form-controls",
         ["composition-callbacks-context"] = "callbacks",
         ["composition-lists"] = "long-lists",
+        // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
@@ -224,6 +104,12 @@ public static class GuideCatalog
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
     public static string Resolve(string slug) => Moved.TryGetValue(slug, out var moved) ? moved : slug;
 
+    /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
+    /// <remarks>
+    ///     A guide's head is built from the whole entry — its search title, its description, its group — so
+    ///     the page asks for the entry once rather than for each field by slug. An unknown slug is not in the
+    ///     sitemap and is not prerendered, so it only ever reaches a visitor who typed it.
+    /// </remarks>
     public static GuideEntry? Find(string slug) =>
         All.FirstOrDefault(g => string.Equals(g.Slug, slug, StringComparison.Ordinal));
 
@@ -239,18 +125,13 @@ public static class GuideCatalog
     /// <summary>The file a guide is written in, from the repository's root: a type's, or a doc's.</summary>
     public static string RepositoryPath(string slug) => Find(slug)?.CodeFile ?? "docs/" + SourcePath(slug);
 
-    // Each page of the code at the place in its group it asks for (1 is the first).
-    private static ImmutableArray<GuideEntry> WithPagesOfCode(List<GuideEntry> guides)
-    {
-        foreach (var (order, page) in CodePages.All.OrderBy(static page => page.Order))
-        {
-            var group = guides.Index().Where(guide => string.Equals(guide.Item.Group, page.Group, StringComparison.Ordinal))
-                .Select(static guide => guide.Index).ToList();
-            guides.Insert(order <= group.Count ? group[order - 1] : group.LastOrDefault(guides.Count - 1) + 1, page);
-        }
-
-        return [.. guides];
-    }
+    // Group by group, each page of the code at the place it asks for, then the ones of docs/.
+    private static ImmutableArray<GuideEntry> WithPagesOfCode(GuideEntry[] guides) =>
+    [
+        .. CodePages.All.OrderBy(static page => page.Order).Select(static page => page.Guide)
+            .Concat(guides)
+            .OrderBy(static guide => Array.IndexOf(GroupOrder, guide.Group)),
+    ];
 
     // Reads the verbatim markdown for a guide. Every docs/**/*.md is embedded as raskdoc/{leaf}.md (see
     // the EmbeddedResource glob in Rask.Site.csproj) and every page of the code as raskdoc/{address}.md

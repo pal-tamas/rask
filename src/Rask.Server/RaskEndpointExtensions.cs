@@ -112,7 +112,7 @@ namespace Rask.Server;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="beside-an-app" title="Beside an app you have" group="Frontend" order="20" steps="none" search="Add C# pages to an existing ASP.NET Core app" />
+/// <page address="beside-an-app" title="Beside an app you have" group="Frontend" order="21" steps="none" search="Add C# pages to an existing ASP.NET Core app" />
 public static partial class RaskEndpointExtensions
 {
     private const string RuntimePath = "/rask/rask.js";

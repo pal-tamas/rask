@@ -29,12 +29,22 @@
     </PackageReference>
   </ItemGroup>
 
-  <!-- What `rask new` puts in GlobalUsings.cs, and what the packages add by themselves. -->
+  <!-- What the web SDK adds to an app, what `rask new` puts in GlobalUsings.cs, and what the packages add by themselves. -->
   <ItemGroup>
+    <Using Include="System.Net.Http.Json"/>
+    <Using Include="Microsoft.AspNetCore.Builder"/>
+    <Using Include="Microsoft.AspNetCore.Hosting"/>
+    <Using Include="Microsoft.AspNetCore.Http"/>
+    <Using Include="Microsoft.AspNetCore.Routing"/>
+    <Using Include="Microsoft.Extensions.Configuration"/>
+    <Using Include="Microsoft.Extensions.DependencyInjection"/>
+    <Using Include="Microsoft.Extensions.Hosting"/>
+    <Using Include="Microsoft.Extensions.Logging"/>
     <Using Include="Rask"/>
     <Using Include="Rask.Markup" Static="true"/>
     <Using Include="Rask.Core"/>
     <Using Include="Rask.Core.Authentication"/>
+    <Using Include="Rask.Core.Browser"/>
     <Using Include="Rask.Core.Forms"/>
     <Using Include="Rask.Core.Live"/>
     <Using Include="Rask.Core.Routing"/>
@@ -42,12 +52,24 @@
     <Using Include="Rask.Jobs"/>
     <Using Include="Rask.Mailing"/>
     <Using Include="Rask.Caching"/>
+    <Using Include="Rask.Outbox"/>
     <Using Include="Rask.Storage"/>
     <Using Include="Rask.Values"/>
     <Using Include="Rask.Values.Range" Alias="Range"/>
+    <Using Include="Rask.Web"/>
     <Using Include="Rask.Wire"/>
     <Using Include="Rask.Testing"/>
     <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <!-- The account `rask new` writes, from its own template. -->
+  <Target Name="ShopUser" BeforeTargets="CoreCompile" Inputs="..\..\src\Rask.Templates\server\Features\Shared\User.cs"
+          Outputs="$(MSBuildProjectDirectory)/obj/User.cs">
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/obj/User.cs" Overwrite="true"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../src/Rask.Templates/server/Features/Shared/User.cs').Replace('Company.RaskServer', 'Shop').Replace(';', '%3B'))"/>
+  </Target>
+  <ItemGroup>
+    <Compile Include="$(MSBuildProjectDirectory)/obj/User.cs"/>
   </ItemGroup>
 
   <!-- A package reference imports this itself; a project reference does not. -->

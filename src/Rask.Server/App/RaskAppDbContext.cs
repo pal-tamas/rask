@@ -44,6 +44,10 @@ namespace Rask;
 ///         A password belongs in a <see href="https://rask.sh/docs/guides/secrets/">secret</see>, not in this file. The code is the same
 ///         on all three.
 ///     </para>
+///     <para>
+///         A required column you take out of the class stays in the table until the next migration, so that the old version goes on working while the new
+///         one starts. That next one needs a deploy of its own. With no migration at all the app starts and logs a warning: <c>rask db add Init</c>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Editing a migration that has run somewhere. The database has it already and will not run it again: add another one.
@@ -63,7 +67,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="migrations" title="Databases and migrations" group="Data" order="14" steps="none" search="EF Core migrations applied as the app starts" />
+/// <page address="migrations" title="Databases and migrations" group="Data" order="16" steps="none" search="EF Core migrations applied as the app starts" />
 public class RaskAppDbContext : RaskDbContext
 {
     private readonly string? _migrationsAssembly;

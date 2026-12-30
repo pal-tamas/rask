@@ -21,7 +21,7 @@ Look at `git status` / `git diff --stat` and bucket the change:
 - **New HTML tag** → also run the `add-html-tag` skill.
 - **New diagnostic (RASK0xx)** → also run the `add-diagnostic` skill.
 - **User-facing change** (new/changed component, API, prop, behavior visible to app authors) →
-  triggers step 3b (the site + docs/README).
+  triggers step 3b (the site + README).
 - **Docs only** — `docs/`, `*.md` → step 4 (benchmarks) is skipped; still review and a `ci/<topic>` run.
 
 The bucket decides whether steps 3/3b/4 apply.
@@ -59,9 +59,9 @@ CI runs them on the `ci/<topic>` push; a red one is re-run alone with
 If the change is visible to app authors (new/changed component, API, prop, default, behavior):
 - **Add or update a demo** in `src/Rask.Site` (and extend the E2E journey in
   `tests/Rask.Site.E2E.Tests` — every `src/Rask.Site` change needs E2E).
-- **Update the docs**: the relevant `docs/*.md` guide, the matching section of `README.md`, and
+- **Update the docs**: the `///` comment of the type (`contributing/documentation.md`), the matching section of `README.md`, and
   `https://rask.sh/docs/guides/diagnostics/` if a RASK0xx changed. Keep the AI guides current too
-  (`docs/ai-agents.md`, root `llms.txt`, and the `AGENTS.md` in the repo root).
+  (`https://rask.sh/docs/guides/ai-agents/`, root `llms.txt`, and the `AGENTS.md` in the repo root).
 - Nothing user-facing ships without a runnable demo on the site + updated docs.
 - **Discoverability**: a change to `src/Rask.Site`, `docs/`, `README.md`/`NUGET.md` or a package's
   `Description`/`PackageTags` → run the **`rask-seo`** skill. A new guide needs its `SearchTitle` and

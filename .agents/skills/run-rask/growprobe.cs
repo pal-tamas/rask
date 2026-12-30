@@ -8,7 +8,7 @@
 // that exist on only one side. A prerendered page that hydrates cleanly prints nothing.
 //
 // Usage (from this directory):
-//   dotnet run growprobe.cs -- http://127.0.0.1:5090 /docs/guides/one-person-framework/ [chromium|webkit] [width]
+//   dotnet run growprobe.cs -- http://127.0.0.1:5090 /docs/guides/getting-started/ [chromium|webkit] [width]
 
 using System.Text.Json;
 using Microsoft.Playwright;

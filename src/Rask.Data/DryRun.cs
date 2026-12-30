@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///         The copy is loaded afresh, so the aggregate a caller holds is never touched. The method runs on it — a
 ///         <c>Refuse</c> stops it as it would stop the operation — and the copy is then staged on a context that is
 ///         never saved, where the save's domain step (<see cref="DomainValidation" />) asks the attributes of what
-///         changed, <c>Validate()</c> and the rest. The context is let go unsaved, so no row is written, no version
+///         changed, <c>Saving()</c> and the rest. The context is let go unsaved, so no row is written, no version
 ///         bumped and no domain event published.
 ///     </para>
 ///     <para>
@@ -30,7 +30,7 @@ namespace Rask.Data;
 ///         Whoever may not run the operation is told so, with a <see cref="Forbidden" />, and nothing of what it would answer.
 ///     </para>
 ///     <para>
-///         Reads made by the rules run as they would — <c>Validate()</c> may ask the read face — but a
+///         Reads made by the rules run as they would — <c>Saving()</c> may ask the read face — but a
 ///         <c>Db.Lock</c> taken inside is not taken: a check that waited on another writer's lock would hold the form up
 ///         for an answer the save asks again anyway.
 ///     </para>

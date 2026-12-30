@@ -45,7 +45,7 @@ namespace Rask.Core.Browser;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="webauthn" description="The browser's half of passkeys in C#: ask for a fingerprint, face or key and get what the authenticator signed back." title="Passkeys in the browser" group="Browser &amp; devices" order="7" steps="none" search="WebAuthn passkeys in C# and .NET (IWebAuthn)" />
+/// <page address="webauthn" description="The browser's half of passkeys in C#: ask for a fingerprint, face or key and get what the authenticator signed back." title="Passkeys in the browser" group="Browser &amp; devices" order="6" steps="none" search="WebAuthn passkeys in C# and .NET (IWebAuthn)" />
 public interface IWebAuthn
 {
     /// <summary>Whether the browser supports WebAuthn (<c>window.PublicKeyCredential</c> present).</summary>

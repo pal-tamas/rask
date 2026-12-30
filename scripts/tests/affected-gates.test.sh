@@ -85,7 +85,7 @@ expect_lacks "an ordinary core change does not pack the CLI feed"  packaging src
 expect_has   "the feed's own fixture reaches the CLI gates"        packaging tests/Rask.Cli.Tests/CliBuildE2E.cs
 expect_has   "the CLI reaches the CLI gates"                       packaging src/Rask.Cli/Program.cs
 expect_has   "a template reaches the CLI gates"                    packaging src/Rask.Templates/server/Program.cs
-expect_has   "the tutorial reaches the CLI gates"                  packaging docs/tutorial/03-orders-and-auth.md
+expect_has   "the tutorial reaches the CLI gates"                  packaging tests/Rask.Tutorial.Tests/03-orders-and-auth/Order.cs
 expect_has   "a package's public surface reaches the CLI gates"    packaging src/Rask.Core/PublicAPI/net11.0/PublicAPI.Unshipped.txt
 # Narrowed on 2026-12-01 (owner): what a scaffold or a chapter does NOT compile against runs them daily
 # (full.yml) and before a release, not on every push.

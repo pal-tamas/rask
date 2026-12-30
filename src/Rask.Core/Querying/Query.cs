@@ -5,23 +5,76 @@ using Rask.Core.Querying;
 namespace Rask.Core;
 
 /// <summary>
-///     What a component reads, kept fresh by itself: <c>Query&lt;RowPage&lt;DriverRow&gt;&gt; Rows =&gt; Query(() =&gt; …);</c>.
+///     What a component reads, declared as a member. It is read once and kept, and read again by itself as soon as anybody saves what it
+///     shows.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Read <see cref="Data" /> in <c>Render</c>. The first read fetches; reading it again costs nothing. A value the
-///         lambda reads — a <c>[QueryParam]</c>, a filter field — that changes reads again under the new value, and the
-///         rows before stay on screen (<see cref="Loaded{T}.IsPlaceholder" />) until the new ones land.
+///         Write it once, as a member with <c>=></c>, and read it in <c>Render</c> as often as you like. Nothing is loaded in a hook, and
+///         nothing is told that the data is old.
+///     </para>
+///     <list type="table">
+///         <listheader><term>It is read again when</term><description></description></listheader>
+///         <item><term>a value it uses changes</term><description><c>Page</c> above: the notes before stay on screen until the new ones are here</description></item>
+///         <item><term>a <c>Note</c> is saved</term><description>on this page, by another user or in a job</description></item>
+///         <item><term>an event is published</term><description><c>.On&lt;PricesImported&gt;()</c>, for a query over a service of yours</description></item>
+///         <item><term>you ask</term><description><c>Notes.Reload()</c></description></item>
+///     </list>
+///     <para><b>What it says</b></para>
+///     <list type="table">
+///         <listheader><term>Read</term><description>You get</description></listheader>
+///         <item><term><c>Notes.Data</c></term><description>the notes, or <c>null</c> before the first are here</description></item>
+///         <item><term><c>Notes.State</c></term><description><c>Pending</c>, <c>Failed</c> or <c>Loaded</c>, one at a time</description></item>
+///         <item><term><c>Notes.IsFetching</c></term><description>whether a read is on its way, the first or a later one</description></item>
+///         <item><term><c>await Notes</c></term><description>the notes, in a handler</description></item>
+///     </list>
+///     <para>
+///         Where an empty list will do while it loads, write <c>Notes.Data ?? []</c>. A first request waits for its queries, so the page
+///         arrives with its rows and "Loading…" is seen only after a move inside the app. <c>Loaded</c> also says
+///         <c>IsPlaceholder</c>, when these are still the rows of the value before, and <c>Error</c>, when reading them again failed.
 ///     </para>
 ///     <para>
-///         <see cref="State" /> tells a query still loading from one that failed: <c>Rows.State is Pending ? P["Loading…"] : …</c>.
+///         A query takes what the read answers: an aggregate's <c>Where(…)</c>, a task, or a value. A call that is not Rask's gets the
+///         token: <c>Query(ct => rates.Load(ct))</c>.
 ///     </para>
+///     <code source="QueryParcelsDemo.cs">https://rask.sh/docs/guides/query/</code>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         A save of an aggregate the lambda reads — by this session or any other — reads it again. A query over a
-///         service names the events that change it: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>.
+///         Changing the rows it answered. Several open pages may hold the same ones. Save through the aggregate, and every page reads them
+///         again.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record NoteText(string Value) : Text(Value, MaxLength: 500);
+///
+/// public sealed partial class Note : Aggregate<NoteId>
+/// {
+///     public Moment CreatedAt { get; }
+///     public NoteText Text { get; private set; }
+///
+///     public static Task<Note> Create(CreateRequest r) => Create<Note>(r);
+/// }
+///
+/// [Route("/notes")]
+/// public sealed partial class NotesPage : Component
+/// {
+///     [QueryParam] public int Page { get; set; } = 1;
+///
+///     private Query<List<NoteRead>> Notes => Query(() =>
+///         Note.OrderByDescending(n => n.CreatedAt).Skip((Page - 1) * 20).Take(20));
+///
+///     protected override Component? Render() => Notes.State switch
+///     {
+///         Pending => P["Loading…"],
+///         Failed => P["The notes could not be read."],
+///         Loaded<List<NoteRead>> notes => Ul[notes.Data.Select(n => Li.Key(n.Id)[n.Text])],
+///     };
+/// }
+///     ]]></code>
+/// </example>
 /// <typeparam name="T">What the query reads.</typeparam>
+/// <page address="query" title="Queries" group="Data" order="6" steps="none" description="Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows." search="Queries in C# components: data that stays current" />
 public sealed class Query<T> : IQueryLoad, ILiveQuery
 {
     private const int Attempts = 3;

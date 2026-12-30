@@ -1,6 +1,6 @@
 # Working on Rask
 
-For whoever changes Rask itself. An app built on Rask needs [`docs/`](../docs/README.md) instead. The rules are in
+For whoever changes Rask itself. An app built on Rask needs [the documentation](https://rask.sh/docs/) instead. The rules are in
 [`AGENTS.md`](../AGENTS.md), the playbooks in [`.agents/skills/`](../.agents/skills/README.md).
 
 | Page | Answers |
@@ -33,7 +33,7 @@ formatted on the owner's machine: the commands below are what CI runs.
      tests before it.
 4. **Benchmarks** for a render or live-runtime hot path (`run-benchmarks`): move a budget on purpose, in the same commit,
    and quote the delta in its message.
-5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `docs/ai-agents.md`; one or two lines
+5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `https://rask.sh/docs/guides/ai-agents/`; one or two lines
    in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 6. **Review**: security, performance, memory (`rask-review`).
 7. **Land**: a Conventional Commit, `origin/main` merged in, pushed to `ci/<topic>`, green.
@@ -46,9 +46,9 @@ formatted on the owner's machine: the commands below are what CI runs.
 - The inner loop is `rask dev` ([what hot-reloads](https://rask.sh/docs/guides/rask-dev/#what-an-edit-does)). Its gate is
   `scripts/run-watch-e2e.sh`: run it when you touch the hot-reload coordinator, the scoped-asset registry, the generated
   registries or `rask dev`. Hot reload of a WASM runtime is covered by no test.
-- `CHANGELOG.md`, `llms.txt` and `client-bundle-size.csv` merge by themselves when two branches only add
+- `CHANGELOG.md` and `client-bundle-size.csv` merge by themselves when two branches only add
   (`.gitattributes`, `.githooks/merge-append`, configured by the first build). Open each bundle-size block's comment with
-  its date: the newest is read. Keep `llms.txt` one sentence a line, continuations indented two spaces.
+  its date: the newest is read. `llms.txt` is written from the pages: `RASK_UPDATE_GOLDEN=1 dotnet test tests/Rask.Site.Tests`.
 - The hooks are `core.hooksPath .githooks`, set by the first build. A relative path: a branch without `.githooks/` runs none
   and says nothing.
 - No `Co-authored-by`, `Claude-Session` or "Generated with" line in a commit: `commit-msg` and `pre-push` refuse it

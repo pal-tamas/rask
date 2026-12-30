@@ -60,7 +60,7 @@ namespace Rask.Core.Components;
 ///     <para>Drawn again only when its time is over:</para>
 ///     <code source="CachedReportDemo.cs">// CachedReportDemo.cs, running at https://rask.sh/docs/guides/cached-fragments/</code>
 /// </example>
-/// <page address="cached-fragments" title="Cached parts of a page" group="Frontend" order="13" steps="none" search="Fragment caching in C#: draw once, serve to many" />
+/// <page address="cached-fragments" title="Cached parts of a page" group="Frontend" order="15" steps="none" search="Fragment caching in C#: draw once, serve to many" />
 public sealed class Cached : Component
 {
     private CachedDraw _draw;

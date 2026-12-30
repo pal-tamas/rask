@@ -2,11 +2,11 @@
 
 The one instruction file for every AI assistant in this repository (there is no `CLAUDE.md`). It covers
 work **on Rask itself**: the full-stack .NET web framework — UI, data, auth, background work, realtime and
-deploy, all in C# (`docs/one-person-framework.md`). An assistant writing an app ON Rask reads
-`docs/ai-agents.md` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
+deploy, all in C#. An assistant writing an app ON Rask reads
+`https://rask.sh/docs/guides/ai-agents/` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
 
-The files decide: this file, `contributing/`, `docs/` and the code. Keep this file short — rules and pointers; the detail
-lives in `contributing/` (for whoever changes Rask) and `docs/` (for whoever uses it: today's Rask, in the present tense,
+The files decide: this file, `contributing/` and the code. Keep this file short — rules and pointers; the detail
+lives in `contributing/` (for whoever changes Rask) and the `///` comments (for whoever uses it: today's Rask, in the present tense,
 no history, no other framework, no app by name). A new coding rule goes into the repo, not into an assistant's memory.
 
 ## Skills (`.agents/skills/`)
@@ -69,10 +69,10 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM
   switch, socket reconnect, layout and visual parity, file upload — plus ONE critical journey per feature
   area. **Anything that touches SQL keeps its provider tests** (SQLite, SQL Server, PostgreSQL;
-  `run-providers-local.sh`). Owner, 2026-12-10; `https://rask.sh/docs/guides/testing/` §7. Every `src/Rask.Site` change still
+  `run-providers-local.sh`). Owner, 2026-12-10; `https://rask.sh/docs/guides/testing/`. Every `src/Rask.Site` change still
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
-- **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
-  `docs/ai-agents.md`, plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
+- **User-facing change → update** the type's `///` comment, `src/Rask.Site`, `README.md`, `NUGET.md` and
+  `llms.txt` (written by its test), plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 - **The code is the documentation.** A public type's `///` comment is its guide and its IDE help: an example that compiles, the
   rule, the common mistake, as it is today (`contributing/documentation.md`).
 - **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several

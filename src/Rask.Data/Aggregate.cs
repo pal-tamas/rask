@@ -43,6 +43,10 @@ namespace Rask.Data;
 ///         the other aggregate hears it after the save, in its own transaction.
 ///         <see href="https://rask.sh/docs/guides/outbox/">Events</see> has the rest.
 ///     </para>
+///     <para>
+///         A step also runs as a check, while a form is filled in and when somebody else saved first. So it changes its own aggregate and calls nothing
+///         outside: no mail, no HTTP, no other aggregate's save.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         <c>product.Reprice(price)</c> on an aggregate you have found changes the one in your hand and stores nothing. Call
@@ -245,11 +249,20 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     ///     merged — a row with an id written onto that child, one without added, a child no row names removed.
     /// </summary>
     /// <remarks>
-    ///     An aggregate opens its update with a public one-liner — <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c>
-    ///     — and gets <c>X.Update(id, version, …)</c>.
+    ///     <para>
+    ///         An aggregate opens its update with a public one-liner —
+    ///         <c>public void Update(UpdateRequest r) =&gt; base.Update(r);</c> — and gets <c>X.Update(id, version, …)</c>.
+    ///     </para>
+    ///     <para>
+    ///         A draft never writes the key, the tenant, the version or the stamps (<c>CreatedAt</c>, <c>UpdatedAt</c>,
+    ///         <c>ArchivedAt</c>); naming one is an error at the build. A member it leaves out keeps the stored value on an
+    ///         update, and the aggregate's own initializer on a create.
+    ///     </para>
     /// </remarks>
     /// <param name="draft">The draft: the generated <c>UpdateRequest</c>, or a type of the app's own.</param>
-    /// <exception cref="InvalidOperationException">No mapping was generated for the aggregate, or its assembly is given read faces only.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     No mapping was generated for the aggregate, or its assembly is given read faces only.
+    /// </exception>
     protected void Update(object draft)
     {
         ArgumentNullException.ThrowIfNull(draft);

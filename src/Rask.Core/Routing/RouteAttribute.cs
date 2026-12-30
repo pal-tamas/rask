@@ -101,7 +101,7 @@ namespace Rask.Core.Routing;
 ///     ]]></code>
 /// </example>
 /// <param name="template">The address, such as <c>/users/{Id}</c>; <c>{Id?}</c> may be left out.</param>
-/// <page address="routing" title="Routing" group="Frontend" order="3" search="Routing in C#: pages, typed links and parameters" />
+/// <page address="routing" title="Routing" group="Frontend" order="5" search="Routing in C#: pages, typed links and parameters" />
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = true)]
 public sealed class RouteAttribute(string template) : Attribute
 {

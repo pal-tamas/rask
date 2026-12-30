@@ -35,6 +35,10 @@ namespace Rask.Core.Components;
 ///         The rule of a write is asked first, also by its dry run and by a form over it: whoever may not run it sees the form disabled and
 ///         learns nothing of the values, such as a name that is taken. A test of such a form signs in somebody who may run the write.
 ///     </para>
+///     <para>
+///         Several <c>[Authorize]</c> on one write must all be met. Work with nobody signed in, such as a schedule, is refused a write that asks for a
+///         role: run it with <c>Current.UsePrincipal(…)</c>, or open that write with <c>[AllowAnonymous]</c>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Only hiding the button. What is not shown can still be called. Put the attribute on the write and take the button's rule from

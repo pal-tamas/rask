@@ -12,7 +12,7 @@ namespace Rask;
 ///     var maybe = await Order.FindOrDefault(id); // null instead, where no row is an expected outcome
 ///     </code>
 ///     <para>
-///         Rask's own says the aggregate's display name ("Nincs ilyen rendelés."). A page that throws it as it loads
+///         Rask's own says the aggregate's display name ("No such order."). A page that throws it as it loads
 ///         draws the app's not-found page and answers <c>404</c>; a handler says nothing (what it was about is gone);
 ///         an endpoint answers a <c>404</c> problem. Derive one for a business case of your own and say what is missing.
 ///     </para>

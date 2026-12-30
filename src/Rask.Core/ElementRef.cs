@@ -139,7 +139,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="js-libraries" description="Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds." title="Wrap a JavaScript library" group="Frontend" order="16" search="Wrap a JavaScript chart or editor in a C# component" />
+/// <page address="js-libraries" description="Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds." title="Wrap a JavaScript library" group="Frontend" order="18" search="Wrap a JavaScript chart or editor in a C# component" />
 // A reference type (not a struct): the only allocation is on ElementRef.New() — once per ref'd
 // element, typically a field initializer — so element refs cost nothing on the render hot path.
 // (A struct here would force every element factory to carry a struct optional parameter, which
@@ -284,7 +284,7 @@ public class ElementRef : IElementRef<Element>
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="element-refs" description="Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them." title="Element refs" group="Frontend" order="15" search="Call DOM members from C#: focus, dialog, measure" />
+/// <page address="element-refs" description="Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them." title="Element refs" group="Frontend" order="17" search="Call DOM members from C#: focus, dialog, measure" />
 [JsonConverter(typeof(ElementRefJsonConverter))]
 public sealed class ElementRef<T> : ElementRef, IElementRef<T>
     where T : Element

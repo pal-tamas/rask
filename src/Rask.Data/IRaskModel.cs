@@ -68,7 +68,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="tables" title="Tables, indexes and names" group="Data" order="13" steps="none" search="Mapping C# classes to tables with EF Core, in C# only" />
+/// <page address="tables" title="Tables, indexes and names" group="Data" order="15" steps="none" search="Mapping C# classes to tables with EF Core, in C# only" />
 public interface IRaskModel
 {
     /// <summary>
@@ -76,6 +76,11 @@ public interface IRaskModel
     ///     <c>ConfigureConventions</c>, for the whole app.
     /// </summary>
     /// <param name="configurationBuilder">The conventions being configured.</param>
+    /// <remarks>
+    ///     An app has one <c>IRaskModel</c>: a second class in the project is RASK110, and a second one from another assembly
+    ///     stops the start, naming both. Its rules reach every model Rask builds — the app's context, the batteries' tables and
+    ///     the read faces' — so a length set here for every string never cuts a battery's own text columns, which state theirs.
+    /// </remarks>
     static virtual void Conventions(ModelConfigurationBuilder configurationBuilder)
     {
     }

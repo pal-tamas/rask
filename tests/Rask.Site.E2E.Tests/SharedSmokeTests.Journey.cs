@@ -321,7 +321,7 @@ public abstract partial class SharedSmokeTests
     {
         var text = new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 };
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 15_000 };
-        await SideAsync("Queries and commands", "Queries and commands", "main .markdown-body h1");
+        await SideAsync("Queries", "Queries", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "query");
 
         var demo = Page.Locator("#query-demo");
@@ -408,13 +408,10 @@ public abstract partial class SharedSmokeTests
 
     protected async Task WalkUserComponentsGuideAsync()
     {
-        // User components (generated factories, DI-via-ctor, [SkipFactory]) — the standalone /components
-        // page was folded into the Getting started guide's factory-generation section as live demos.
-        // (The DSL primitives / tag factories / universal props / SVG and the HTML-element catalog were
-        // folded into the Elements guide — see WalkElementsGuideAsync.)
-        await SideAsync("Getting started", "Getting started", "main .markdown-body h1");
+        // What a caller gives a component, and [SkipFactory].
+        await SideAsync("Writing components", "Writing components", "main .markdown-body h1");
         var greeting = Page.Locator(".guide-demo .sample-result-body p")
-            .Filter(new LocatorFilterOptions { HasText = "Hello," }).First;
+            .Filter(new LocatorFilterOptions { HasText = "Dr." }).First;
         await Expect(greeting).ToContainTextAsync("Dr.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         await Expect(greeting.Locator("strong")).ToHaveTextAsync("Ada");
         var skip = Page.Locator("#skipfactory-counter");
@@ -455,7 +452,7 @@ public abstract partial class SharedSmokeTests
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 10_000 };
 
         await SideAsync("Writing components", "Writing components", "main .markdown-body h1");
-        await AssertGuideDemosAsync(1, "building-components");
+        await AssertGuideDemosAsync(3, "building-components");
 
         // Component tiers: the three ways to author a unit (static method · stateless · stateful) side
         // by side. Tier 0's inlined badge and Tier 1's stateless greeting render statically; only the
