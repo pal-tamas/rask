@@ -53,7 +53,7 @@ namespace Rask.Wasm;
 /// await host.Run&lt;App&gt;();
 ///     </code>
 /// </example>
-/// <page address="wasm" description="Write a web app in C# that runs in the browser alone, on WebAssembly: setup, data over HTTP, publishing to a static host, ahead-of-time compilation." title="An app in the browser" group="Browser &amp; devices" order="1" steps="none" search="A web app in C# on WebAssembly, no server" />
+/// <page address="wasm" description="Write a web app in C# that runs in the browser alone, on WebAssembly: setup, data over HTTP, publishing to a static host, ahead-of-time compilation." title="An app in the browser" group="Browser &amp; devices" order="2" steps="none" search="A web app in C# on WebAssembly, no server" />
 public sealed class WasmHostBuilder
 {
     private WasmHostBuilder()

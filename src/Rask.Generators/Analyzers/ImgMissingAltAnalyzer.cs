@@ -63,7 +63,7 @@ namespace Rask.Generators.Analyzers;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="accessibility" title="Accessibility" group="Frontend" order="19" steps="none" search="Accessible C# web pages: ARIA, focus, alt text" />
+/// <page address="accessibility" title="Accessibility" group="Frontend" order="20" steps="none" search="Accessible C# web pages: ARIA, focus, alt text" />
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImgMissingAltAnalyzer : DiagnosticAnalyzer
 {

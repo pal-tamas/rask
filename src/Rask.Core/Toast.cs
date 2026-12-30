@@ -54,7 +54,7 @@ namespace Rask.Core;
 /// Toast.Error("No connection").UntilDismissed();
 ///     ]]></code>
 /// </example>
-/// <page address="toasts" title="Toasts" group="Frontend" order="8" search="Toast messages in a C# web app" members="Toast ShowingToast" />
+/// <page address="toasts" title="Toasts" group="Frontend" order="10" search="Toast messages in a C# web app" members="Toast ShowingToast" />
 public static class Toast
 {
     /// <summary>Something went right: <c>Toast.Success("Saved")</c>.</summary>

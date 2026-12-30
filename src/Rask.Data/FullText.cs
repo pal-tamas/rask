@@ -61,7 +61,7 @@ namespace Rask.Data;
 ///     .Select(p => new { p.Id, p.Title, Excerpt = FullText.Snippet(p.Body, 12) });
 ///     ]]></code>
 /// </example>
-/// <page address="full-text-search" title="Full-text search" group="Data" order="22" description="Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL." steps="none" members="FullText" search="Full-text search in EF Core: SQLite and PostgreSQL" />
+/// <page address="full-text-search" title="Full-text search" group="Data" order="24" description="Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL." steps="none" members="FullText" search="Full-text search in EF Core: SQLite and PostgreSQL" />
 public static class FullText
 {
     /// <summary>Marks the start of a matched term in <see cref="Highlight"/> and <see cref="Snippet"/> output (U+E000, private use).</summary>

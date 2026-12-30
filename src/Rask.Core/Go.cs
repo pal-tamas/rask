@@ -78,7 +78,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="navigation" title="Moving the reader" group="Frontend" order="4" steps="none" members="Go" description="Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move." search="Navigate and redirect in C#: routes, query, Back" />
+/// <page address="navigation" title="Moving the reader" group="Frontend" order="6" steps="none" members="Go" description="Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move." search="Navigate and redirect in C#: routes, query, Back" />
 public static class Go
 {
     /// <summary>Goes to <paramref name="path" />, dropping the current query.</summary>

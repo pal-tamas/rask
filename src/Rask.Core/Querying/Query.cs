@@ -74,7 +74,7 @@ namespace Rask.Core;
 ///     ]]></code>
 /// </example>
 /// <typeparam name="T">What the query reads.</typeparam>
-/// <page address="query" title="Queries" group="Data" order="2" steps="none" description="Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows." search="Queries in C# components: data that stays current" />
+/// <page address="query" title="Queries" group="Data" order="6" steps="none" description="Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows." search="Queries in C# components: data that stays current" />
 public sealed class Query<T> : IQueryLoad, ILiveQuery
 {
     private const int Attempts = 3;

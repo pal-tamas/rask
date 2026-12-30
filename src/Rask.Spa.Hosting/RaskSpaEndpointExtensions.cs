@@ -60,7 +60,7 @@ namespace Rask.Spa.Hosting;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="spa" title="WebAssembly app on its host" group="Frontend" order="21" steps="none" search="Serve a C# WebAssembly app from ASP.NET Core" />
+/// <page address="spa" title="WebAssembly app on its host" group="Frontend" order="22" steps="none" search="Serve a C# WebAssembly app from ASP.NET Core" />
 public static class RaskSpaEndpointExtensions
 {
     private static readonly FileExtensionContentTypeProvider _contentTypes = BuildContentTypes();
