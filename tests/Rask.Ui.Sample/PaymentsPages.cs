@@ -22,8 +22,8 @@ public sealed partial class FewPaymentsPage : Component
 
     protected override Component? Render() =>
         Main.Class("p-8")[
-            Ui.DataTable.Of(Payments.Where(p => p.Email.Contains(Typed, StringComparison.OrdinalIgnoreCase)))
-                .Toolbar(Ui.Input.Bind(() => Typed).Live(true).Placeholder("Filter emails...").Class("max-w-sm"), Ui.DataTableViewOptions)[t => [
+            DataTable.Of(Payments.Where(p => p.Email.Contains(Typed, StringComparison.OrdinalIgnoreCase)))
+                .Toolbar([Ui.Input.Bind(() => Typed).Live(true).Placeholder("Filter emails...").Class("max-w-sm"), DataTableViewOptions])[t => [
                 t.Select(_chosen, p => p.Id),
                 t.Column(p => p.Status).Class("capitalize"),
                 t.Column(p => p.Email).Class("lowercase").Sortable(),
@@ -49,7 +49,7 @@ public sealed partial class PaymentsPage : Component
 
     protected override Component? Render() =>
         Main.Class("p-4 md:p-8")[
-            Ui.DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size).Empty("No payment yet.", "No payment matches.")[t => [
+            DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size).Empty("No payment yet.").NoMatch("No payment matches.").Unfold(p => $"{p.Email} paid {p.Amount} on the first try.")[t => [
                 t.Column(p => p.Email).Sortable(PaymentSort.Email),
                 t.Column(p => p.Status).Class("max-sm:hidden"),
                 t.Column(p => p.Amount).Sortable(PaymentSort.Amount),

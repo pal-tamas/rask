@@ -29,7 +29,7 @@ Use `.Outline` for an outline style.
 <!-- example:toggle-group-outline -->
 
 ```csharp
-Ui.ToggleGroup.Value("all").Outline[
+Ui.ToggleGroup.Outline.Value("all")[
     Ui.ToggleGroupItem.Value("all").Aria(("label", "Toggle all"))["All"],
     Ui.ToggleGroupItem.Value("missed").Aria(("label", "Toggle missed"))["Missed"]
 ]
@@ -43,13 +43,13 @@ Use `.Size` to change the size of the toggle group.
 
 ```csharp
 Div.Class("flex flex-col gap-4")[
-    Ui.ToggleGroup.Value("top").Sm.Outline[
+    Ui.ToggleGroup.Sm.Outline.Value("top")[
         Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
         Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
         Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
         Ui.ToggleGroupItem.Value("right").Aria(("label", "Toggle right"))["Right"]
     ],
-    Ui.ToggleGroup.Value("top").Outline[
+    Ui.ToggleGroup.Outline.Value("top")[
         Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
         Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
         Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
@@ -65,7 +65,7 @@ Use `spacing` to add spacing between toggle group items.
 <!-- example:toggle-group-spacing -->
 
 ```csharp
-Ui.ToggleGroup.Value("top").Sm.Outline.Spacing(2)[
+Ui.ToggleGroup.Sm.Outline.Value("top").Spacing(2)[
     Ui.ToggleGroupItem.Value("top").Aria(("label", "Toggle top"))["Top"],
     Ui.ToggleGroupItem.Value("bottom").Aria(("label", "Toggle bottom"))["Bottom"],
     Ui.ToggleGroupItem.Value("left").Aria(("label", "Toggle left"))["Left"],
@@ -111,15 +111,28 @@ private string FontWeight { get; set; } = "normal";
 protected override Component? Render() =>
     Ui.Field[
         Ui.FieldLabel["Font Weight"],
-        Ui.ToggleGroup.Bind(() => FontWeight).Outline.Spacing(2).Lg[
-            new[] { "light", "normal", "medium", "bold" }.Select(weight =>
-                Ui.ToggleGroupItem.Key(weight).Value(weight).Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", weight))[
-                    Span.Class("text-2xl leading-none").Style("font-weight:" + (weight switch { "light" => 300, "medium" => 500, "bold" => 700, _ => 400 }))["Aa"],
-                    Span.Class("text-xs text-muted-foreground capitalize")[weight]
-                ])
+        Ui.ToggleGroup.Bind(() => FontWeight).Outline.Lg.Spacing(2)[
+            Ui.ToggleGroupItem.Value("light").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Light"))[
+                Span.Class("text-2xl leading-none font-light")["Aa"],
+                Span.Class("text-xs text-muted-foreground")["Light"]
+            ],
+            Ui.ToggleGroupItem.Value("normal").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Normal"))[
+                Span.Class("text-2xl leading-none font-normal")["Aa"],
+                Span.Class("text-xs text-muted-foreground")["Normal"]
+            ],
+            Ui.ToggleGroupItem.Value("medium").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Medium"))[
+                Span.Class("text-2xl leading-none font-medium")["Aa"],
+                Span.Class("text-xs text-muted-foreground")["Medium"]
+            ],
+            Ui.ToggleGroupItem.Value("bold").Class("flex size-16 flex-col items-center justify-center rounded-xl").Aria(("label", "Bold"))[
+                Span.Class("text-2xl leading-none font-bold")["Aa"],
+                Span.Class("text-xs text-muted-foreground")["Bold"]
+            ]
         ],
         Ui.FieldDescription[
-            "Use ", Code.Class("rounded-md bg-muted px-1 py-0.5 font-mono")["font-" + FontWeight], " to set the font weight."
+            "Use ",
+            Code.Class("rounded-md bg-muted px-1 py-0.5 font-mono")[$"font-{FontWeight}"],
+            " to set the font weight."
         ]
     ];
 ```

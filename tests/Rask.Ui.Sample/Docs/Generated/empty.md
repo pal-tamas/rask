@@ -15,7 +15,7 @@ Ui.Empty[
         Ui.Button["Create Project"],
         Ui.Button.Outline["Import Project"]
     ],
-    Ui.Button.Link.Class("text-muted-foreground").Sm.Href("#")["Learn More ", Lucide.ArrowUpRight]
+    Ui.Button.Link.Sm.Class("text-muted-foreground").Href("#")["Learn More ", Lucide.ArrowUpRight]
 ]
 ```
 

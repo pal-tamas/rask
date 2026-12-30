@@ -392,16 +392,6 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("PaginationPreviousLabel", 0),
         ("PaginationNextLabel", 0),
         ("SidebarName", 0),
-        ("DataTableSelectAll", 0),
-        ("DataTableSelectRow", 0),
-        ("DataTableOpenMenu", 0),
-        ("DataTableView", 0),
-        ("DataTableToggleColumns", 0),
-        ("DataTablePageSize", 0),
-        ("DataTablePage", 2),
-        ("DataTableFirstPage", 0),
-        ("DataTableLastPage", 0),
-        ("DataTableSelected", 2),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

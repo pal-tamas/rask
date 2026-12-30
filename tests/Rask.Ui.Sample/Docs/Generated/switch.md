@@ -96,7 +96,7 @@ Use `.Size` to change the size of the switch.
 ```csharp
 Ui.FieldGroup.Class("w-full max-w-[10rem]")[
     Ui.Field.Horizontal[
-        Ui.Switch.Id("switch-size-sm").Sm,
+        Ui.Switch.Sm.Id("switch-size-sm"),
         Ui.FieldLabel.For("switch-size-sm")["Small"]
     ],
     Ui.Field.Horizontal[

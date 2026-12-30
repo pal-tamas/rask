@@ -223,8 +223,7 @@ return Div.Class("flex w-full max-w-md flex-col gap-6")[
             Ui.ItemContent[
                 Ui.ItemTitle.Class("line-clamp-1")[
                     song.Title,
-                    " -",
-                    " ",
+                    " - ",
                     Span.Class("text-muted-foreground")[song.Album]
                 ],
                 Ui.ItemDescription[song.Artist]

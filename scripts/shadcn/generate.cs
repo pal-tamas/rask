@@ -103,7 +103,7 @@ string[] nothing =
 string[] later = [];
 
 // Props that mean something else in Rask, and ones a part does not take.
-var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["url"] = "Url", ["number"] = "Number", ["search"] = "Search" };
+var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["url"] = "Url", ["number"] = "Number", ["search"] = "Search", ["time"] = "Time" };
 
 // States Core or the browser says in another way than Base UI does.
 var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ordinal)

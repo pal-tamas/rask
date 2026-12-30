@@ -50,6 +50,7 @@ export const HOOKS: {[script: string]: string} = {
     pressed: "pressed",
     slider: "slider",
     sidebar: "sidebar",
+    indeterminate: "indeterminate",
 };
 
 /**

@@ -5,19 +5,27 @@ A window overlaid on either the primary window or another dialog window, renderi
 <!-- example:dialog-demo -->
 
 ```csharp
-private readonly Profile _profile = new() { Name = "Pedro Duarte", Username = "@peduarte" };
+private readonly Answers _answers = new();
 
 protected override Component? Render() =>
     Ui.Dialog[
-        Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
-        Ui.DialogContent.Class("sm:max-w-sm")[
-            Ui.DialogHeader[
-                Ui.DialogTitle["Edit profile"],
-                Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]
-            ],
-            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[
-                Ui.Field.Bind(() => _profile.Name),
-                Ui.Field.Bind(() => _profile.Username),
+        Form.Model(_answers).OnSubmit(_ => { })[
+            Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
+            Ui.DialogContent.Class("sm:max-w-sm")[
+                Ui.DialogHeader[
+                    Ui.DialogTitle["Edit profile"],
+                    Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]
+                ],
+                Ui.FieldGroup[
+                    Ui.Field[
+                        Ui.Label.For("name-1")["Name"],
+                        Ui.Input.Bind(() => _answers.Name).Id("name-1")
+                    ],
+                    Ui.Field[
+                        Ui.Label.For("username-1")["Username"],
+                        Ui.Input.Bind(() => _answers.Username).Id("username-1")
+                    ]
+                ],
                 Ui.DialogFooter[
                     Ui.DialogClose[Ui.Button.Outline["Cancel"]],
                     Ui.Button.Submit["Save changes"]
@@ -26,11 +34,11 @@ protected override Component? Render() =>
         ]
     ];
 
-private sealed class Profile
+private sealed class Answers
 {
-    public string Name { get; set; } = "";
+    public string Name { get; set; } = "Pedro Duarte";
 
-    public string Username { get; set; } = "";
+    public string Username { get; set; } = "@peduarte";
 }
 ```
 

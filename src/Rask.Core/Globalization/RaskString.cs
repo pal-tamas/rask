@@ -1385,34 +1385,4 @@ public enum RaskString
 
     /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
     SidebarName = 410,
-
-    /// <summary>The box over a table's rows that chooses the page's. English: <c>Select all</c></summary>
-    DataTableSelectAll = 411,
-
-    /// <summary>The box in front of a table's row. English: <c>Select row</c></summary>
-    DataTableSelectRow = 412,
-
-    /// <summary>The button that opens a table row's menu. English: <c>Open menu</c></summary>
-    DataTableOpenMenu = 413,
-
-    /// <summary>The button that opens the menu of a table's columns. English: <c>View</c></summary>
-    DataTableView = 414,
-
-    /// <summary>What the menu of a table's columns is headed with. English: <c>Toggle columns</c></summary>
-    DataTableToggleColumns = 415,
-
-    /// <summary>What the choice of a table's page size is called. English: <c>Rows per page</c></summary>
-    DataTablePageSize = 416,
-
-    /// <summary>Which page of a table is shown, of how many. English: <c>Page {0} of {1}</c></summary>
-    DataTablePage = 417,
-
-    /// <summary>The step to a table's first page. English: <c>Go to first page</c></summary>
-    DataTableFirstPage = 418,
-
-    /// <summary>The step to a table's last page. English: <c>Go to last page</c></summary>
-    DataTableLastPage = 419,
-
-    /// <summary>How many of a table's rows are chosen. English: <c>{0} of {1} row(s) selected.</c></summary>
-    DataTableSelected = 420,
 }

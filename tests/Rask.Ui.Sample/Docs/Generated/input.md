@@ -59,7 +59,7 @@ Ui.FieldGroup[
         Ui.FieldDescription["We'll send updates to this address."]
     ],
     Ui.Field.Horizontal[
-        Ui.Button.Reset.Outline["Reset"],
+        Ui.Button.Outline.Reset["Reset"],
         Ui.Button.Submit["Submit"]
     ]
 ]
@@ -163,8 +163,7 @@ Use `Badge` in the label to highlight a recommended field.
 ```csharp
 Ui.Field[
     Ui.FieldLabel.For("input-badge")[
-        "Webhook URL",
-        " ",
+        "Webhook URL ",
         Ui.Badge.Secondary.Class("ml-auto")["Beta"]
     ],
     Ui.Input.Id("input-badge").Type(InputType.Url).Placeholder("https://api.example.com/webhook")
@@ -213,48 +212,64 @@ A full form example with multiple inputs, a select, and a button.
 <!-- example:input-form -->
 
 ```csharp
-private Contact Person { get; } = new();
+private readonly Answers _answers = new();
 
-protected override Component? Render() =>
-    Form.Model(Person).Class("w-full max-w-sm").OnSubmit(_ => { })[
+protected override Component? Render()
+{
+    var countries = new[]
+    {
+        new { Label = "United States", Value = "us" },
+        new { Label = "United Kingdom", Value = "uk" },
+        new { Label = "Canada", Value = "ca" },
+    };
+
+    return Form.Model(_answers).OnSubmit(_ => { }).Class("w-full max-w-sm")[
         Ui.FieldGroup[
-            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => Person.Name).Placeholder("Evil Rabbit")],
             Ui.Field[
-                Ui.FieldLabel["Email"],
-                Ui.Input.Bind(() => Person.Email).Type(InputType.Email).Placeholder("john@example.com"),
+                Ui.FieldLabel.For("form-name")["Name"],
+                Ui.Input.Bind(() => _answers.Name).Id("form-name").Type(InputType.Text).Placeholder("Evil Rabbit")
+            ],
+            Ui.Field[
+                Ui.FieldLabel.For("form-email")["Email"],
+                Ui.Input.Bind(() => _answers.Email).Id("form-email").Type(InputType.Email).Placeholder("john@example.com"),
                 Ui.FieldDescription["We'll never share your email with anyone."]
             ],
             Div.Class("grid grid-cols-2 gap-4")[
-                Ui.Field[Ui.FieldLabel["Phone"], Ui.Input.Bind(() => Person.Phone).Type(InputType.Tel).Placeholder("+1 (555) 123-4567")],
                 Ui.Field[
-                    Ui.FieldLabel["Country"],
-                    Ui.Select.Bind(() => Person.Country)[
-                        Ui.SelectTrigger[Ui.SelectValue],
+                    Ui.FieldLabel.For("form-phone")["Phone"],
+                    Ui.Input.Bind(() => _answers.Phone).Id("form-phone").Type(InputType.Tel).Placeholder("+1 (555) 123-4567")
+                ],
+                Ui.Field[
+                    Ui.FieldLabel.For("form-country")["Country"],
+                    Ui.Select.Value("us")[
+                        Ui.SelectTrigger.Id("form-country")[Ui.SelectValue],
                         Ui.SelectContent[
                             Ui.SelectGroup[
-                                Ui.SelectItem.Value("us")["United States"],
-                                Ui.SelectItem.Value("uk")["United Kingdom"],
-                                Ui.SelectItem.Value("ca")["Canada"]
+                                countries.Select(country => Ui.SelectItem.Key(country.Value).Value(country.Value)[country.Label])
                             ]
                         ]
                     ]
                 ]
             ],
-            Ui.Field[Ui.FieldLabel["Address"], Ui.Input.Bind(() => Person.Address).Placeholder("123 Main St")],
-            Ui.Field.Horizontal[Ui.Button.Outline["Cancel"], Ui.Button.Submit["Submit"]]
+            Ui.Field[
+                Ui.FieldLabel.For("form-address")["Address"],
+                Ui.Input.Bind(() => _answers.Address).Id("form-address").Type(InputType.Text).Placeholder("123 Main St")
+            ],
+            Ui.Field.Horizontal[
+                Ui.Button.Outline["Cancel"],
+                Ui.Button.Submit["Submit"]
+            ]
         ]
     ];
+}
 
-private sealed class Contact
+private sealed class Answers
 {
-    [Required]
     public string Name { get; set; } = "";
 
     public string? Email { get; set; }
 
     public string? Phone { get; set; }
-
-    public string Country { get; set; } = "us";
 
     public string? Address { get; set; }
 }

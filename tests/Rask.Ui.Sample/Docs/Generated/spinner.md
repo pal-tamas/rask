@@ -31,10 +31,7 @@ You can replace the default spinner icon with any other icon by editing the `Spi
 <!-- example:spinner-custom -->
 
 ```csharp
-protected override Component? Render() =>
-    Div.Class("flex items-center gap-4")[
-        Lucide.Loader.Class("size-4 animate-spin").Role("status").Aria(("label", "Loading"), ("hidden", "false"))
-    ];
+Div.Class("flex items-center gap-4")[Ui.Spinner]
 ```
 
 ## Size
@@ -60,9 +57,9 @@ Add a spinner to a button to indicate a loading state.
 
 ```csharp
 Div.Class("flex flex-col items-center gap-4")[
-    Ui.Button.Disabled().Sm[Ui.Spinner, "Loading..."],
-    Ui.Button.Outline.Disabled().Sm[Ui.Spinner, "Please wait"],
-    Ui.Button.Secondary.Disabled().Sm[Ui.Spinner, "Processing"]
+    Ui.Button.Sm.Disabled()[Ui.Spinner, "Loading..."],
+    Ui.Button.Outline.Sm.Disabled()[Ui.Spinner, "Please wait"],
+    Ui.Button.Secondary.Sm.Disabled()[Ui.Spinner, "Processing"]
 ]
 ```
 
@@ -95,7 +92,7 @@ Div.Class("flex w-full max-w-md flex-col gap-4")[
         Ui.InputGroupAddon.BlockEnd[
             Ui.Spinner,
             " Validating...",
-            Ui.InputGroupButton.Class("ml-auto").Default[
+            Ui.InputGroupButton.Default.Class("ml-auto")[
                 Lucide.ArrowUp,
                 Span.Class("sr-only")["Send"]
             ]

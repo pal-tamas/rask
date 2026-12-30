@@ -65,25 +65,28 @@ Use `.Side` on `SheetContent` to set the edge of the screen where the sheet appe
 <!-- example:sheet-side -->
 
 ```csharp
-protected override Component? Render() =>
-    Div.Class("flex flex-wrap gap-2")[
-        Side("Top", Ui.SheetContent.Top), Side("Right", Ui.SheetContent), Side("Bottom", Ui.SheetContent.Bottom), Side("Left", Ui.SheetContent.Left)
-    ];
+string[] SHEET_SIDES = ["top", "right", "bottom", "left"];
 
-private static Component Side(string name, UiSheetContent content) =>
-    Ui.Sheet.Key(name)[
-        Ui.SheetTrigger[Ui.Button.Outline[name]],
-        content.Class("data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]")[
+return Div.Class("flex flex-wrap gap-2")[
+    SHEET_SIDES.Select(side => Ui.Sheet.Key(side)[
+        Ui.SheetTrigger[Ui.Button.Outline.Class("capitalize")[side]],
+        Ui.SheetContent.Side(side switch { "top" => Ui.SheetContentSide.Top, "bottom" => Ui.SheetContentSide.Bottom, "left" => Ui.SheetContentSide.Left, _ => null }).Class("data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]")[
             Ui.SheetHeader[
                 Ui.SheetTitle["Edit profile"],
                 Ui.SheetDescription["Make changes to your profile here. Click save when you're done."]
             ],
             Div.Class("no-scrollbar overflow-y-auto px-4")[
-                Enumerable.Range(0, 10).Select(i => P.Key(i).Class("mb-2 leading-relaxed")["Lorem ipsum dolor sit amet, consectetur adipiscing elit."])
+                Enumerable.Range(0, 10).Select(i => P.Key(i).Class("mb-2 leading-relaxed")[
+                    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+                ])
             ],
-            Ui.SheetFooter[Ui.Button["Save changes"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]
+            Ui.SheetFooter[
+                Ui.Button.Submit["Save changes"],
+                Ui.SheetClose[Ui.Button.Outline["Cancel"]]
+            ]
         ]
-    ];
+    ])
+];
 ```
 
 ## No Close Button

@@ -5,15 +5,16 @@ Displays an indicator showing the completion progress of a task, typically displ
 <!-- example:progress-demo -->
 
 ```csharp
-private double _done = 13;
+private int ChosenProgress { get; set; } = 13;
+
+protected override Component? Render() =>
+    Ui.Progress.Value(ChosenProgress).Class("w-[60%]");
 
 protected override async Task OnMount()
 {
     await Task.Delay(500);
-    _done = 66;
+    ChosenProgress = 66;
 }
-
-protected override Component? Render() => Ui.Progress.Value(_done).Class("w-[60%]").Aria(("label", "Progress"));
 ```
 
 ## Usage
@@ -63,12 +64,12 @@ A progress bar that can be controlled by a slider.
 <!-- example:progress-controlled -->
 
 ```csharp
-private int Progress { get; set; } = 50;
+private int Value { get; set; } = 50;
 
 protected override Component? Render() =>
     Div.Class("flex w-full max-w-sm flex-col gap-4")[
-        Ui.Progress.Value(Progress).Class("w-full"),
-        Ui.Slider.Bind(() => Progress).Live()
+        Ui.Progress.Value(Value).Class("w-full"),
+        Ui.Slider.Bind(() => Value).Live().Min(0).Max(100).Step(1)
     ];
 ```
 
