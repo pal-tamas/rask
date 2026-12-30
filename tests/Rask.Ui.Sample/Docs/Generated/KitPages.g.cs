@@ -55,6 +55,7 @@ internal static class KitPages
         ("command", "Command", "Command menu for search and quick actions."),
         ("sidebar", "Sidebar", "A composable, themeable and customizable sidebar component."),
         ("toast", "Toast", "A succinct message that is displayed temporarily."),
+        ("drawer", "Drawer", "A drawer component."),
         ("date-picker", "Date Picker", "A date picker component with range and presets."),
     ];
 }

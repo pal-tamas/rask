@@ -23,7 +23,7 @@
     }
   }
 }
-@custom-variant data-ending-style (&:is([data-ending-style], dialog:not([open]) *));
+@custom-variant data-ending-style (&:is([data-ending-style], dialog:not([open]) *, .ui-modal[popover]:not(:popover-open) *));
 
 /*
   Open and shut as the browser has it: a popup it shows, a dialog that is open. What was open and is not any more is on its way out, and
@@ -78,6 +78,11 @@
     }
     .ui-modal::backdrop {
       background: transparent;
+    }
+    /* A window over a window dims nothing more: Base UI draws no second one. A press on it still closes the window. */
+    .ui-modal .ui-modal > button[data-open] {
+      background: transparent;
+      backdrop-filter: none;
     }
     .ui-modal > button[data-open] {
       z-index: 49;

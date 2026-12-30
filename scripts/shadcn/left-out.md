@@ -16,6 +16,126 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
 
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:44:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        │                                             ^
+        ╵                                             DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="w-96">
+
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:48:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        │                                                 ^
+        ╵                                                 DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="h-[50vh]">
+
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:97:
+      3 │ ...me="data-[swipe-axis=y]:max-h-[50vh] data-[swipe-axis=x]:w-96"></>)
+        │                                                                     ^
+        ╵                                                                     DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="data-[swipe-axis=y]:max-h-[50vh...
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="data-[swipe-axis=y]:max-h-[50vh...
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="data-[swipe-axis=y]:max-h-[50vh] data-[swipe-axis=x]:w-96">
+
 ## A block of code that holds MemberExpression
 
 - field: <FieldError errors={errors.username} />
@@ -162,6 +282,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - input-group: All other props are passed through to the underlying `<Textarea />` component.
 - avatar: It accepts all Base UI Avatar Image props.
 - avatar: It accepts all Base UI Avatar Fallback props.
+- drawer: `DrawerContent` composes the portal, overlay, viewport, and popup from Base UI. For lower-level control, `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` are also exported.
 
 ## State kept in a pair of props: in Rask a member is bound
 
@@ -182,6 +303,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - aspect-ratio: For more information, see the [Base UI documentation](https://base-ui.com/react/components/aspect-ratio#api-reference).
 - input-otp: Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-otp) by [@guilherme_rodz](https://twitter.com/guilherme_rodz).
 - command: The `<Command />` component uses the [`cmdk`](https://github.com/dip/cmdk) component by [Dip](https://www.dip.org/).
+- drawer: The drawer component now uses [Base UI](https://base-ui.com/react/components/drawer) instead of Vaul.
 - date-picker: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - date-picker: This component uses the `chrono-node` library to parse natural language dates.
 

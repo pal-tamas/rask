@@ -13,6 +13,10 @@ public abstract partial class UiModal : Component
     /// <summary>Runs when it has closed: Escape, the cross, a press outside, a <c>Close</c> part.</summary>
     public Callback OnClose { get; set; }
 
+    /// <summary>Runs as the reader opens and shuts it. With a trigger inside and <see cref="Open" />, this is how the page knows it is open.</summary>
+    /// <example><code>Ui.Dialog.Open(Shown).OnOpenChange(open =&gt; Shown = open)[…]</code></example>
+    public Callback<bool> OnOpenChange { get; set; }
+
     /// <summary>Its id; one of its own when unset.</summary>
     public string? Id { get; set; }
 
@@ -20,6 +24,15 @@ public abstract partial class UiModal : Component
     private protected virtual string Dismissed => "any";
 
     private protected virtual string? ModalRole => null;
+
+    /// <summary>Whether the page behind it waits until it is closed.</summary>
+    private protected virtual bool IsModal => true;
+
+    /// <summary>What the runtime is told of it, beside what is the same for all.</summary>
+    private protected virtual (string, string?)[] Marks => [];
+
+    /// <summary>What stands in it unseen.</summary>
+    private protected virtual Component? Beside => null;
 
     private protected abstract bool IsContent(Component? child);
 
@@ -32,29 +45,45 @@ public abstract partial class UiModal : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var scope = new ModalScope(Id ?? (_own ??= "ui-modal-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)));
+        var scope = new ModalScope(Id ?? (_own ??= "ui-modal-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))) { IsNested = ModalScope.Here is not null, IsModal = IsModal };
         Component?[] children = [.. Children ?? []];
         var trigger = children.OfType<UiOverlayTrigger>().FirstOrDefault();
         Component?[] rest = [.. children.Where(child => !ReferenceEquals(child, trigger))];
-        trigger?.Opens(("command", "show-modal"), ("commandfor", scope.Id), ("aria-haspopup", "dialog"));
+        trigger?.Opens(scope.Opens);
 
         // Closed and never opened by the page, it says nothing of it: the browser may open it, as it does the question before leaving.
         var open = Open ?? trigger is null;
         var told = Open == true || (trigger is null && open) || _opened;
         _opened |= open;
 
-        var dialog = Dialog.Id(scope.Id).Class("ui-modal").Role(ModalRole)
-            .Aria(Pairs.Of(
-                Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle), "labelledby", scope.TitleId),
-                Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription), "describedby", scope.DescriptionId)))
-            .Data(Pairs.Of(("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true")));
-
-        if (OnClose.HasValue)
-        {
-            dialog = dialog.OnClose(OnClose);
-        }
-
+        Dictionary<string, string?> names = Pairs.Of(
+            Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle or UiDrawerTitle), "labelledby", scope.TitleId),
+            Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription or UiDrawerDescription), "describedby", scope.DescriptionId));
         // What is written is what is drawn: the content part, or, where none is, one around what is there.
-        return [trigger, dialog[Context.Provide(scope)[rest.Any(IsContent) ? rest : [Content(rest)]]]];
+        Component within = Context.Provide(scope)[rest.Any(IsContent) ? rest : [Content(rest)]];
+        return [trigger, IsModal ? Window(scope.Id, names, told)[Beside, within] : Panel(scope.Id, names)[Beside, within]];
+    }
+
+    private HTMLDialogElement Window(string id, Dictionary<string, string?> names, bool told)
+    {
+        var dialog = Dialog.Id(id).Class("ui-modal").Role(ModalRole).Aria(names)
+            .Data(Pairs.Of([("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true"), .. Marks]));
+        dialog = OnOpenChange.HasValue ? dialog.OnToggle(e => OnOpenChange.Invoke(e.NewState is "open").AsTask()) : dialog;
+        return OnClose.HasValue ? dialog.OnClose(OnClose) : dialog;
+    }
+
+    // The page behind stays in use: the browser's popover, over everything and in nobody's way.
+    private HTMLDivElement Panel(string id, Dictionary<string, string?> names)
+    {
+        var panel = Markup.Div.Id(id).Class("ui-modal").Role("dialog").Popover(Marks.Any(static m => m.Item1 is "rask-drawer-stays") ? Popover.Manual : Popover.Auto).Aria(names)
+            .Data(Pairs.Of([Pairs.When(Open is not null, "rask-popover-open", Open == true ? "true" : "false"), .. Marks]));
+        return OnClose.HasValue || OnOpenChange.HasValue ? panel.OnToggle(async e =>
+        {
+            await OnOpenChange.Invoke(e.NewState is "open");
+            if (e.NewState is "closed")
+            {
+                await OnClose.Invoke();
+            }
+        }) : panel;
     }
 }

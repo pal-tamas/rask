@@ -188,6 +188,7 @@ shadcn's `AlertDialog`: a question that has to be answered. A press outside does
 |---|---|---|
 | `.Open` | `bool` | Whether it is open, where the page decides it. |
 | `.OnClose` | `Callback` | Runs when it has closed: Escape, the cross, a press outside, a `Close` part. |
+| `.OnOpenChange` | `Callback<bool>` | Runs as the reader opens and shuts it. With a trigger inside and `Open`, this is how the page knows it is open. |
 
 ### AlertDialogTrigger
 

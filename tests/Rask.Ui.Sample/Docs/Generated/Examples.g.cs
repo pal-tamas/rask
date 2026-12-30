@@ -1967,7 +1967,7 @@ public sealed partial class CommandBasicExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2033,7 +2033,7 @@ public sealed partial class CommandGroupsExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2083,7 +2083,7 @@ public sealed partial class CommandScrollableExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2222,7 +2222,7 @@ public sealed partial class CommandShortcutsExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2837,6 +2837,202 @@ public sealed partial class DialogStickyFooterExample : Component
                 ],
                 Ui.DialogFooter[
                     Ui.DialogClose[Ui.Button.Outline["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerDemoExample : Component
+{
+    private static DeliveryTimeRow[] DeliveryTimes =>
+    [
+        new("asap", "delivery-asap", "Standard delivery", "25–35 min · Driver assigned now", Badge: "Fastest"),
+        new("5-00", "delivery-5-00", "5:00 PM – 5:15 PM", "Prep starts at 4:45 PM"),
+        new("5-30", "delivery-5-30", "5:30 PM – 5:45 PM", "Good if you're heading home"),
+        new("6-00", "delivery-6-00", "6:00 PM – 6:15 PM", "Most popular · High demand"),
+        new("6-30", "delivery-6-30", "6:30 PM – 6:45 PM", "Last slot before kitchen closes"),
+    ];
+    private bool Open { get; set; }
+    private string DeliveryTime { get; set; } = "asap";
+
+    protected override Component? Render() =>
+        Ui.Drawer.Open(Open).OnOpenChange(open => { Open = open; }).SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Pick a delivery time"],
+                    Ui.DrawerDescription["We'll prepare your order as soon as possible."]
+                ],
+                Div.Class("flex-1 scroll-fade overflow-y-auto p-4")[
+                    Ui.RadioGroup.Bind(() => DeliveryTime).Class("gap-2")[
+                        DeliveryTimes.Select(time => Ui.FieldLabel.Key(time.Value).For(time.Id)[
+                            Ui.Field.Horizontal[
+                                Ui.FieldContent[
+                                    Ui.FieldTitle.Class("flex items-center gap-2")[
+                                        time.Label,
+                                        time.Badge is not null ? (Component)Ui.Badge.Secondary[time.Badge] : null
+                                    ],
+                                    Ui.FieldDescription[time.Description]
+                                ],
+                                Ui.RadioGroupItem.Value(time.Value).Id(time.Id)
+                            ]
+                        ])
+                    ]
+                ],
+                Ui.DrawerFooter[
+                    Ui.Button.OnClick(HandleConfirm).Class("h-[34px]")["Confirm Delivery Time"],
+                    Ui.DrawerClose[Ui.Button.Outline["Cancel"]]
+                ]
+            ]
+        ];
+
+    private void HandleConfirm()
+    {
+        var selected = DeliveryTimes.First(time => time.Value == DeliveryTime);
+        Open = false;
+        Toast.Show(selected.Label).Heading("Delivery time confirmed");
+    }
+
+    private sealed record DeliveryTimeRow(string Value, string Id, string Label, string Description, string? Badge = null);
+}
+
+public sealed partial class DrawerNestedExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Drawer"],
+                    Ui.DrawerDescription["Open another drawer from the same direction."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                        Ui.DrawerTrigger[Ui.Button.Outline["Open Nested Drawer"]],
+                        Ui.DrawerContent[
+                            Ui.DrawerHeader[
+                                Ui.DrawerTitle["Nested Drawer"],
+                                Ui.DrawerDescription["The parent drawer stays mounted behind this one."]
+                            ],
+                            Div.Class("flex-1 p-4")[
+                                Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                            ],
+                            Ui.DrawerFooter[
+                                Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                                    Ui.DrawerTrigger[Ui.Button.Outline["Open Third Drawer"]],
+                                    Ui.DrawerContent[
+                                        Ui.DrawerHeader[
+                                            Ui.DrawerTitle["Third Drawer"],
+                                            Ui.DrawerDescription["Two drawers are stacked behind this one."]
+                                        ],
+                                        Div.Class("flex-1 p-4")[
+                                            Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                                        ],
+                                        Ui.DrawerFooter[
+                                            Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                                                Ui.DrawerTrigger[Ui.Button.Outline["Open Fourth Drawer"]],
+                                                Ui.DrawerContent[
+                                                    Ui.DrawerHeader[
+                                                        Ui.DrawerTitle["Fourth Drawer"],
+                                                        Ui.DrawerDescription["This is the frontmost drawer in the stack."]
+                                                    ],
+                                                    Div.Class("flex-1 p-4")[
+                                                        Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                                                    ],
+                                                    Ui.DrawerFooter[
+                                                        Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                                                    ]
+                                                ]
+                                            ],
+                                            Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                                        ]
+                                    ]
+                                ],
+                                Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                            ]
+                        ]
+                    ],
+                    Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerNonModalExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.Modal(false).DisablePointerDismissal().SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Outline["Non Modal"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Non Modal Drawer"]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSidesExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Left)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Left Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Move Goal"],
+                    Ui.DrawerDescription["Set your daily activity goal."]
+                ],
+                Div.Class("flex-1 p-4")[Div.Class("size-full rounded-2xl bg-muted")],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSnapPointsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SnapPoints(["31rem", 1]).ShowSwipeHandle()[
+            Ui.DrawerTrigger[Ui.Button.Outline["Open Snap Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Snap points"],
+                    Ui.DrawerDescription["Drag the drawer to snap between a compact peek and a near full-height view."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSwipeHandleExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.ShowSwipeHandle()[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Drawer"],
+                    Ui.DrawerDescription["Drawer with a swipe handle."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
                 ]
             ]
         ];
@@ -7131,6 +7327,13 @@ public sealed partial class DocExampleOf : Component
         "dialog-no-close-button" => DialogNoCloseButtonExample,
         "dialog-scrollable-content" => DialogScrollableContentExample,
         "dialog-sticky-footer" => DialogStickyFooterExample,
+        "drawer-demo" => DrawerDemoExample,
+        "drawer-dialog" => DrawerDialogExample,
+        "drawer-nested" => DrawerNestedExample,
+        "drawer-non-modal" => DrawerNonModalExample,
+        "drawer-sides" => DrawerSidesExample,
+        "drawer-snap-points" => DrawerSnapPointsExample,
+        "drawer-swipe-handle" => DrawerSwipeHandleExample,
         "dropdown-menu-avatar" => DropdownMenuAvatarExample,
         "dropdown-menu-basic" => DropdownMenuBasicExample,
         "dropdown-menu-checkboxes" => DropdownMenuCheckboxesExample,

@@ -8,7 +8,7 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
 {
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
-    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar"];
+    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar"];
 
     private readonly HashSet<string> _steps = [.. parts.SelectMany(p => code.Steps(p)).Select(static s => s.Name)];
     private readonly List<(string Heading, string Text)> _own = [.. parts.SelectMany(p => code.Sections(p))];

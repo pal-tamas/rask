@@ -99,7 +99,7 @@ private bool Open { get; set; }
 protected override Component? Render() =>
     Div.Class("flex flex-col gap-4")[
         Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-        Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+        Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
             Ui.Command[
                 Ui.CommandInput.Placeholder("Type a command or search..."),
                 Ui.CommandList[
@@ -125,7 +125,7 @@ private bool Open { get; set; }
 protected override Component? Render() =>
     Div.Class("flex flex-col gap-4")[
         Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-        Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+        Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
             Ui.Command[
                 Ui.CommandInput.Placeholder("Type a command or search..."),
                 Ui.CommandList[
@@ -165,7 +165,7 @@ private bool Open { get; set; }
 protected override Component? Render() =>
     Div.Class("flex flex-col gap-4")[
         Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-        Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+        Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
             Ui.Command[
                 Ui.CommandInput.Placeholder("Type a command or search..."),
                 Ui.CommandList[
@@ -220,7 +220,7 @@ private bool Open { get; set; }
 protected override Component? Render() =>
     Div.Class("flex flex-col gap-4")[
         Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-        Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+        Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
             Ui.Command[
                 Ui.CommandInput.Placeholder("Type a command or search..."),
                 Ui.CommandList[
@@ -368,6 +368,7 @@ shadcn's `CommandDialog`: a `Command` in a dialog, open for as long as the page 
 |---|---|---|
 | `.Open` | `bool` | Whether it is open, where the page decides it. |
 | `.OnClose` | `Callback` | Runs when it has closed: Escape, the cross, a press outside, a `Close` part. |
+| `.OnOpenChange` | `Callback<bool>` | Runs as the reader opens and shuts it. With a trigger inside and `Open`, this is how the page knows it is open. |
 | `.Title` | `string` | Its name for a screen reader; nothing is drawn. `Command Palette` when unset. |
 | `.Description` | `string` | What it is for, for a screen reader. `Search for a command to run...` when unset. |
 | `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `false` when unset. |

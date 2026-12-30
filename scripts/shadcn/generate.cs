@@ -36,13 +36,13 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
-    "sidebar", "toast",
+    "sidebar", "toast", "drawer",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "trace",
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "trace",
 ];
 
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
@@ -66,6 +66,7 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
     ["ContextMenuPrimitive.Group"] = ("div", "group"), ["ContextMenuPrimitive.GroupLabel"] = ("div", null), ["ContextMenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
+    ["DrawerPrimitive.Title"] = ("h2", null), ["DrawerPrimitive.Description"] = ("p", null),
     ["ToastPrimitive.Root"] = ("div", "dialog"), ["ToastPrimitive.Content"] = ("div", null), ["ToastPrimitive.Title"] = ("h2", null), ["ToastPrimitive.Description"] = ("p", null),
 };
 
@@ -97,6 +98,7 @@ string[] hand =
     "SidebarMenuSkeleton", "SidebarMenuSubButton",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
 ];
 
 // Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
@@ -121,6 +123,7 @@ string[] drawn =
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -149,6 +152,8 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
     ["ToastPrimitive.Viewport"] = new("div", "region"),
+    ["DrawerPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DrawerPrimitive.Close"] = new("render", null, "UiModalClose"), ["DrawerPrimitive.Backdrop"] = new("div", "presentation"),
+    ["DrawerPrimitive.Viewport"] = new("div"), ["DrawerPrimitive.Popup"] = new("div", null, "UiModalContent"), ["DrawerPrimitive.Content"] = new("div"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -232,7 +237,7 @@ string[] nothing =
     "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
     "ComboboxCollection", // the rows of a group are written in it
     "ToastProvider", "createToastManager", "useToastManager", // toasts are said with Toast.Show, from anywhere
-    "ToastPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
+    "ToastPortal", "DrawerPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
@@ -259,6 +264,9 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // Of drawers in one another the outer one is an ancestor of the inner one's parts here, where Base UI moves each to the end of the page: they are told of their own.
+    ["DrawerSwipeHandle"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:")],
+    ["DrawerContent"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:"), ("group-data-swiping/drawer-popup:", "data-swiping:")],
     // Core lights the command, and says so by its own name.
     ["CommandItem"] = [("data-selected:", "data-highlighted:")], ["CommandShortcut"] = [("group-data-selected/", "group-data-active/")],
     // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.

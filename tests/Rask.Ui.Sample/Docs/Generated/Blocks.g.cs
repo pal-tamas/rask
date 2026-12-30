@@ -1197,6 +1197,35 @@ public sealed partial class SidebarBlock14 : Component
         ];
 }
 
+public sealed partial class DrawerBlock1 : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer[
+            Ui.DrawerTrigger[Ui.Button.Outline["Open"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Are you absolutely sure?"],
+                    Ui.DrawerDescription["This action cannot be undone."]
+                ],
+                Div.Class("p-4"),
+                Ui.DrawerFooter[
+                    Ui.Button["Submit"],
+                    Ui.DrawerClose[Ui.Button.Outline["Cancel"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerBlock2 : Component
+{
+    protected override Component? Render() =>
+        Ui.DrawerContent[
+            Ui.DrawerHeader["..."],
+            Div.Class("flex-1 overflow-y-auto p-4"),
+            Ui.DrawerFooter["..."]
+        ];
+}
+
 public sealed partial class DatePickerBlock1 : Component
 {
     private DateOnly? ChosenDate { get; set; }

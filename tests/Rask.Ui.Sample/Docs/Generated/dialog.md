@@ -178,6 +178,7 @@ shadcn's `Dialog`: a window over the page.
 |---|---|---|
 | `.Open` | `bool` | Whether it is open, where the page decides it. |
 | `.OnClose` | `Callback` | Runs when it has closed: Escape, the cross, a press outside, a `Close` part. |
+| `.OnOpenChange` | `Callback<bool>` | Runs as the reader opens and shuts it. With a trigger inside and `Open`, this is how the page knows it is open. |
 
 ### DialogTrigger
 

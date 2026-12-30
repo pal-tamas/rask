@@ -263,4 +263,8 @@ internal static class UiLook
     internal const string ToastIconIconPlaceholder2 = "ui-toast-icon-icon-placeholder-2";
     internal const string ToastIcon = "ui-toast-icon";
     internal const string ToastListDiv = "ui-toast-list-div";
+    internal const string DrawerOverlay = "ui-drawer-overlay";
+    internal const string DrawerViewport = "ui-drawer-viewport";
+    internal const string DrawerPopup = "ui-drawer-popup group/drawer-popup";
+    internal const string DrawerContentBase = "ui-drawer-content-base";
 }
