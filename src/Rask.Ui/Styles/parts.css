@@ -101,6 +101,14 @@
       inset: 0;
     }
 
+    /* The words of a row of a list, on one line. */
+    .ui-row {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;
