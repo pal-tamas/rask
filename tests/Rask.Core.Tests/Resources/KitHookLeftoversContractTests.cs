@@ -14,9 +14,9 @@ public class KitHookLeftoversContractTests
     [Fact]
     public void The_phone_hook_lends_its_engine_the_runtimes_unasked()
     {
-        var phone = Read("rask-phone.ts");
+        var phone = Read("rask-hooks/phone.ts");
 
-        Assert.Contains("import {listen, own, page, unasked} from \"./rask-owned.js\";", phone, StringComparison.Ordinal);
+        Assert.Contains("import {listen, own, page, unasked} from \"../rask-owned.js\";", phone, StringComparison.Ordinal);
         Assert.Contains("const kit: Kit = {announce, own, unasked};", phone, StringComparison.Ordinal);
         Assert.Contains("unasked: typeof unasked;", phone, StringComparison.Ordinal);
     }

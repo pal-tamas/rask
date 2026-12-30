@@ -10,7 +10,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A <c>NavLink</c> to a section of its own page (<c>/#contact</c>) on a live Server page: the server cannot see
-///     the fragment, so the runtime lights the link while its section is the one being read (rask-nav-spy.ts) —
+///     the fragment, so the runtime lights the link while its section is the one being read (rask-hooks/nav-spy.ts) —
 ///     its active class and <c>aria-current</c> — and none above the first section. One journey down the page: the
 ///     top, a section scrolled to, the bottom, then a link clicked.
 /// </summary>

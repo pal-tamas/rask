@@ -36,10 +36,13 @@ import "../../Rask.Core/Resources/rask-hooks/confirm-dialog.js";
 import "../../Rask.Core/Resources/rask-hooks/carousel.js";
 import "../../Rask.Core/Resources/rask-hooks/command.js";
 import "../../Rask.Core/Resources/rask-hooks/time-list.js";
+import "../../Rask.Core/Resources/rask-hooks/phone.js";
 import "../../Rask.Core/Resources/rask-hooks/list.js";
 import "../../Rask.Core/Resources/rask-hooks/color.js";
 import "../../Rask.Core/Resources/rask-hooks/calendar.js";
 import "../../Rask.Core/Resources/rask-hooks/skeleton.js";
+import "../../Rask.Core/Resources/rask-hooks/scroll-edges.js";
+import "../../Rask.Core/Resources/rask-hooks/nav-spy.js";
 import "../../Rask.Core/Resources/rask-hooks/virtual.js";
 
 const decoder = new TextDecoder();

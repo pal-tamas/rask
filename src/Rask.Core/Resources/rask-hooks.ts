@@ -31,15 +31,12 @@ import "./rask-toast.js";    // data-rask-dismiss-scope, data-rask-stack, data-r
 import "./rask-persist.js";  // data-rask-persist, data-rask-uncheck-on-navigate
 import "./rask-close-on-navigate.js"; // an open popover or modal dialog closes when the app navigates
 import "./rask-scroll.js";   // data-rask-scroll-to
-import "./rask-scroll-edges.js"; // data-rask-scroll-edges: a table's sticky column casts its shadow once scrolled under
 import "./rask-switch.js";   // data-rask-switch
 import "./rask-submit.js";   // data-rask-submit-keys
 import "./rask-grow.js";     // data-rask-grow
 import "./rask-lazy.js";     // data-rask-lazy
 import "./rask-tabs.js";     // role="tablist": the arrow keys, data-rask-tabs
 import "./rask-menu-keys.js"; // role="menu": the keys, the pick, focus following the cursor
-import "./rask-phone.js";    // data-rask-phone
-import "./rask-nav-spy.js";  // data-rask-nav-spy: a NavLink to a section of its page lights while it is read
 
 // What the scripts of rask-hooks/ import from this folder: these copies, for each keeps state of its own (the listeners,
 // the bound fields and their echoes), and a second one would keep it apart.

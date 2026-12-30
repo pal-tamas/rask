@@ -26,13 +26,10 @@ export const HOOKS: {[script: string]: string} = {
         + " dismiss-scope stack escape"                            // rask-toast
         + " persist uncheck-on-navigate"                           // rask-persist
         + " scroll-to"                                             // rask-scroll
-        + " scroll-edges"                                          // rask-scroll-edges
         + " switch"                                                // rask-switch
-        + " phone"                                                 // rask-phone
         + " submit-keys"                                           // rask-submit
         + " grow"                                                  // rask-grow
-        + " lazy"                                                  // rask-lazy
-        + " nav-spy",                                              // rask-nav-spy
+        + " lazy",                                                 // rask-lazy
     disclosure: "disclosure",
     plot: "plot measure",
     otp: "otp",
@@ -42,10 +39,13 @@ export const HOOKS: {[script: string]: string} = {
     carousel: "carousel carousel-controls",
     command: "command",
     "time-list": "time-list",
+    phone: "phone",
     list: "list",
     color: "color drag",
     calendar: "calendar",
     skeleton: "skeleton",
+    "scroll-edges": "scroll-edges",
+    "nav-spy": "nav-spy",
     virtual: "virtual",
 };
 

@@ -28,7 +28,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - **BREAKING** A form's content is handed its model: `Form.Model(m)[r => [ … ]]`. The state of the submit is the second argument: `[(r, submit) => [ … ]]`, over a query too.
 - A panel with `data-rask-place` that says `data-side` is told the side it took, and one that grows into view is placed by its own size.
-- A page loads the browser script of a calendar, a list with a search, a chart, a colour picker and the like only where one is drawn: `rask-hooks.js` is 58 KB, was 143 KB.
+- A page loads the browser script of a calendar, a list with a search, a chart, a colour picker and the like only where one is drawn: `rask-hooks.js` is 56 KB, was 143 KB.
 - **BREAKING** The UI kit stands in `Rask.Old`, namespace and package, while its successor is built under the name `Rask.Ui`. Write one `global using Rask.Old;`, and `Rask.Old` for a `PackageReference` to `Rask.Ui`; your stylesheet, its `--color-accent` and the `RaskUi…` settings stay.
 - **BREAKING** Only in Development does an app on SQLite make an `app.db` beside itself: in Production, Staging or any other environment one with no `Rask:ConnectionStrings:App` does not start. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does. `rask new` writes no `App` line into `appsettings.json` any more.
 - `TestDatabase.Start()` always has the fakes of the cache, jobs, mail, push and files, whatever the model maps. For the real one, register it: `services: s => s.AddRaskCache<RaskAppDbContext>()`.
