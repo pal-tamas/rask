@@ -110,6 +110,13 @@ public sealed partial class UiCombobox : Component, IFieldControl
     Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Ui.Combobox.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Offer(_items);
 }
 
+/// <summary>The one step of a combobox no property can hold: rows of any id's type.</summary>
+public readonly partial struct RaskSeed_UiCombobox
+{
+    /// <inheritdoc cref="UiCombobox.Items{TKey}(IChoiceSource{TKey})" />
+    public UiCombobox Items<TKey>(IChoiceSource<TKey> source) => ((UiCombobox)this).Items(source);
+}
+
 /// <summary>shadcn's <c>Combobox</c> over a member that holds a row's id.</summary>
 /// <typeparam name="T">The member's type: the id, or the id or nothing.</typeparam>
 [RaskChainEntry("UiCombobox")]

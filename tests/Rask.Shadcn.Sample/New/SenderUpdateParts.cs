@@ -8,10 +8,12 @@ public sealed partial class SenderUpdateParts : Component
 
     public int Id { get; set; }
 
-    protected override Component? Render() =>
-        Ui.Sheet.OnClose(Close)[
+    protected override Component? Render()
+    {
+        var r = _model ??= Senders.Edit(Id);
+        return Ui.Sheet.OnClose(Close)[
             Ui.SheetHeader[Ui.SheetTitle[Words.Change]],
-            Form.Model(_model ??= Senders.Edit(Id)).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save)[r => [
+            Form.Model(r).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save)[
                 Ui.Field[Ui.FieldLabel[Words.Name], Ui.Input.Bind(() => r.Name)],
                 Ui.Field[Ui.FieldLabel[Words.Email], Ui.Input.Bind(() => r.Email)],
                 Ui.Field[Ui.FieldLabel[Words.Town], Ui.Combobox.Bind(() => r.Town).Items(Town.Choices())],
@@ -25,8 +27,9 @@ public sealed partial class SenderUpdateParts : Component
                 Ui.SheetFooter[
                     Ui.Button.Submit[Words.Save],
                     Ui.SheetClose[Words.Cancel]]
-            ]]
+            ]
         ];
+    }
 
     private async Task Save(Sender sender)
     {

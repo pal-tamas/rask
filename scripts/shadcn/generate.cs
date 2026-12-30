@@ -73,6 +73,9 @@ string[] lit = ["SelectItem", "DropdownMenuItem"];
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
 var stands = new Dictionary<string, string>(StringComparer.Ordinal) { ["field-group"] = "form:has(> [data-slot=field])" };
 
+// Parts that are components of several elements: their data-* and aria-* are pairs, not an element's steps.
+string[] plain = ["Field", "Input", "Textarea", "Checkbox", "Switch"];
+
 // Icon names lucide-react keeps under another name than lucide-static's file.
 var iconAliases = new Dictionary<string, string>(StringComparer.Ordinal) { ["MoreHorizontal"] = "ellipsis" };
 
@@ -759,7 +762,7 @@ void WriteIcons()
         }
     }
 
-    var source = new StringBuilder(Notice("//", "") + "using Rask.Shadcn;\n\nnamespace Parcels.Docs;\n");
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Shadcn;\n\nnamespace Parcels.Docs;\n");
     foreach (var (name, markup) in written)
     {
         source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n    protected override Component? Render() =>\n        {markup};\n}}\n");
@@ -788,7 +791,7 @@ string Markup(JsxElement element, int indent)
     }
     else if (char.IsLower(name[0]))
     {
-        chain.Append(name switch { "a" => "A", "form" => "Form", _ => Pascal(name) });
+        chain.Append(name == "form" ? throw new NotSupportedException("a form of Rask has a model") : Pascal(name));
     }
     else if (byName.ContainsKey(name) && !later.Contains(name))
     {
@@ -811,7 +814,7 @@ string Markup(JsxElement element, int indent)
     }
 
     var flat = string.Join(", ", children);
-    var oneLine = children.TrueForAll(static c => !c!.Contains('\n', StringComparison.Ordinal)) && flat.Length + chain.Length + indent < 100 && children.Count <= 3 && !children.Exists(static c => c!.Contains('[', StringComparison.Ordinal));
+    var oneLine = children.TrueForAll(static c => !c!.Contains('\n', StringComparison.Ordinal)) && flat.Length + chain.Length + indent < 130 && children.Count <= 3 && !children.Exists(static c => c!.Contains('[', StringComparison.Ordinal));
     var pad = new string(' ', indent + 4);
     return oneLine ? $"{chain}[{flat}]" : $"{chain}[\n{pad}{string.Join(",\n" + pad, children)}\n{new string(' ', indent)}]";
 }
@@ -830,18 +833,22 @@ string Step(string element, JsxAttribute attribute)
     return name switch
     {
         "className" => $".Class({quoted})",
-        "variant" or "size" or "orientation" => text == "default" ? "" : "." + Pascal(text),
+        "variant" or "size" or "orientation" when text == "default" => "",
+        // `Ui.Button.Link` is the <link> tag every component inherits an entry for, so the step can't be said by its value alone.
+        "variant" when text is "link" or "label" => $".Variant(Ui.{element}Variant.{Pascal(text)})",
+        "variant" or "size" or "orientation" => "." + Pascal(text),
         "htmlFor" => $".For({quoted})",
         "id" or "placeholder" or "href" => $".{Pascal(name)}({quoted})",
         "defaultValue" => $".Value({quoted})",
         "type" when element is "Button" => text == "button" ? "" : "." + Pascal(text),
         "type" when element is "Input" && inputTypes.TryGetValue(text, out var type) => $".Type(InputType.{type})",
+        "defaultChecked" when element is not ("Checkbox" or "Switch") => "", // shadcn's slip: a label has none
         "disabled" or "required" or "defaultChecked" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : "",
         "rows" => $".Rows({text})",
         "autoComplete" => $".Autocomplete({quoted})",
-        _ when name.StartsWith("aria-", StringComparison.Ordinal) => $".Aria(\"{name[5..]}\", {quoted})",
+        _ when name.StartsWith("aria-", StringComparison.Ordinal) => plain.Contains(element) ? $".Aria((\"{name[5..]}\", {quoted}))" : $".Aria(\"{name[5..]}\", {quoted})",
         "data-icon" => "", // the button marks its icons by where they stand
-        _ when name.StartsWith("data-", StringComparison.Ordinal) => $".Data(\"{name[5..]}\", {quoted})",
+        _ when name.StartsWith("data-", StringComparison.Ordinal) => plain.Contains(element) ? $".Data((\"{name[5..]}\", {quoted}))" : $".Data(\"{name[5..]}\", {quoted})",
         _ => throw new NotSupportedException($"{element} takes {name}"),
     };
 }
@@ -875,7 +882,7 @@ void WritePages()
         var front = Regex.Match(text, @"\A---\n(.*?)\n---\n", RegexOptions.Singleline);
         var title = Regex.Match(front.Value, @"^title: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var description = Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value;
-        var page = new StringBuilder(Notice("//", "") + $"using Rask.Shadcn;\n\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
+        var page = new StringBuilder(Notice("//", "") + $"#nullable enable\nusing Rask.Shadcn;\n\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
         string[] left = ["Installation", "RTL", "Cursor"];
         foreach (var section in Regex.Split(text[front.Length..], @"^(?=##+ )", RegexOptions.Multiline))
         {

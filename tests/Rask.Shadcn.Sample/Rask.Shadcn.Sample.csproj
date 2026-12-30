@@ -15,6 +15,7 @@
     <Look Condition="'$(Look)' == ''">nova</Look>
     <RaskTailwindInput>Styles/$(Look).css</RaskTailwindInput>
     <DefineConstants Condition="'$(Look)' == 'today'">$(DefineConstants);TODAY</DefineConstants>
+    <RaskCldrLanguages>en;hu</RaskCldrLanguages>
     <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>

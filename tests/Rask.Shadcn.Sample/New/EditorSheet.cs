@@ -22,12 +22,12 @@ public sealed partial class EditorSheet<T> : Component where T : class
     protected override Component? Render() =>
         Ui.Sheet.OnClose(() => Go.To(Back))[
             Ui.SheetHeader[Ui.SheetTitle[Heading]],
-            Form.Model(Model).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save)[r => [
-                _fields(r),
+            Form.Model(Model).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save)[
+                _fields(Model),
                 Ui.SheetFooter[
                     Ui.Button.Submit[Words.Save],
                     Ui.SheetClose[Words.Cancel]]
-            ]]
+            ]
         ];
 
     private async Task Save(T model)
