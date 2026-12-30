@@ -99,8 +99,9 @@ public sealed class TemplateImageStartsE2ETests
         var version = Regex.Match(pins, "Include=\"Microsoft\\.EntityFrameworkCore\" Version=\"([^\"]+)\"").Groups[1].Value;
         var tools = Path.Combine(temp, "tools");
         await Dotnet("tool", "install", "dotnet-ef", "--version", version, "--tool-path", tools);
+        await Dotnet("restore", Path.Combine(project, $"{Name}.csproj"));
         var (exit, output) = await DeployE2E.RunAsync(
-            Path.Combine(tools, "dotnet-ef"), ["migrations", "add", "Initial", "--project", project, "--startup-project", project]);
+            Path.Combine(tools, "dotnet-ef"), ["migrations", "add", "Initial", "--project", Path.Combine(project, $"{Name}.csproj")]);
         Assert.True(exit == 0, $"dotnet-ef failed.\n{Tail(output)}");
         Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(project, "Migrations"), "*_Initial.cs"));
     }
