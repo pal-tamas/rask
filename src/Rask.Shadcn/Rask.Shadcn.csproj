@@ -5,7 +5,7 @@
     scripts/shadcn/generate.cs (Generated/, Styles/generated/); what a part does is written here. Not packed, not published.
   -->
   <PropertyGroup>
-    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
