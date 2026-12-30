@@ -36,6 +36,10 @@ public abstract partial class UiModal : Component
 
     private protected abstract Component Content(IEnumerable<Component?> children);
 
+    // A title or a description written anywhere in what the page wrote: a name nothing carries is no name.
+    private static bool Holds(IEnumerable<Component?> parts, Func<Component, bool> wanted) =>
+        parts.Any(part => part is not null && (wanted(part) || (part is UiPart or UiModalContent && Holds(part.Children ?? [], wanted))));
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -46,12 +50,10 @@ public abstract partial class UiModal : Component
         trigger?.Opens(("command", "show-modal"), ("commandfor", scope.Id), ("aria-haspopup", "dialog"));
 
         var dialog = Dialog.Id(scope.Id).Class("ui-modal").Role(ModalRole)
-            .Aria("labelledby", scope.TitleId).Aria("describedby", scope.DescriptionId)
-            .Data(("rask-modal", Dismissed), ("rask-lock", "scroll"));
-        if (Open is not null || trigger is null)
-        {
-            dialog = dialog.Data("rask-modal-open", Open == false ? "false" : "true");
-        }
+            .Aria(Pairs.Of(
+                Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle), "labelledby", scope.TitleId),
+                Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription), "describedby", scope.DescriptionId)))
+            .Data(Pairs.Of(("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(Open is not null || trigger is null, "rask-modal-open", Open == false ? "false" : "true")));
 
         if (OnClose.HasValue)
         {
@@ -99,10 +101,11 @@ public abstract partial class UiModalContent : Component
 
     private protected Component Panel(string slot, string look, string overlay, string overlayLook, Component? cross, params (string, string?)[] marks) =>
         Markup.Fragment[
-            // The dimmed page: a press on it asks the dialog to close, as Escape does. Neither the keyboard nor a screen reader meets it.
+            Div.Class(look, Class).Data(Pairs.Of([("slot", slot), ("open", ""), .. marks]))[Children ?? [], cross],
+            // The dimmed page: a press on it asks the dialog to close, as Escape does. Neither the keyboard nor a screen reader meets it, and
+            // it stands last, so that the dialog's first field is what takes the focus.
             Button.Type(Rask.Core.ButtonType.Button).TabIndex(-1).Aria("hidden", "true").Class(overlayLook).Data(("slot", overlay), ("open", ""))
-                .Attributes(slot == "alert-dialog-content" ? [] : ModalScope.Here?.Closes ?? []),
-            Div.Class(look, Class).Data(Pairs.Of([("slot", slot), ("open", ""), .. marks]))[Children ?? [], cross]
+                .Attributes(slot == "alert-dialog-content" ? [] : ModalScope.Here?.Closes ?? [])
         ];
 
     private protected static Component Cross(string slot, string look) =>

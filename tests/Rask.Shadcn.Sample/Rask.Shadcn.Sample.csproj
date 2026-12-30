@@ -32,6 +32,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(Look)' != 'today'">
     <Compile Remove="Today/**"/>
+    <!-- The host links the old kit's own sheet beside the app's unless the app says it has one: this one draws nothing of the old kit. -->
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="app"/>
     <Using Include="Rask.Shadcn"/>
     <Using Include="Rask.Shadcn.Ui" Alias="Ui"/>
     <ProjectReference Include="..\..\src\Rask.Shadcn\Rask.Shadcn.csproj"/>

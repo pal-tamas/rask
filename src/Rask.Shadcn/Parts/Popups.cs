@@ -62,11 +62,8 @@ public sealed partial class UiPopoverContent : Component
         var align = Align switch { Ui.Align.Start => "start", Ui.Align.End => "end", _ => "center" };
         var panel = Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("dialog").Aria("label", AriaLabel).TabIndex(-1)
             .Class("ui-popup", Look.PopoverContent, Class).Style(PopupScope.Here?.Hangs(align))
-            .Data(("slot", "popover-content"), ("open", ""), ("side", "bottom"), ("rask-place", $"bottom {align} 4 0"));
-        if (Shown is { } shown)
-        {
-            panel = panel.Data("rask-popover-open", shown ? "true" : "false");
-        }
+            .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", "bottom"), ("rask-place", $"bottom {align} 4 0"),
+                Pairs.When(Shown is not null, "rask-popover-open", Shown == true ? "true" : "false")));
 
         return (Toggled is { } toggled ? panel.OnToggle(e => toggled(e.NewState == "open")) : panel)[Children ?? []];
     }

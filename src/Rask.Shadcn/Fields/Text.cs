@@ -1,20 +1,5 @@
 namespace Rask.Shadcn;
 
-/// <summary>What the text controls take, bound or not.</summary>
-internal interface ITextSteps
-{
-    string? Placeholder { get; set; }
-    bool? Disabled { get; set; }
-    bool? ReadOnly { get; set; }
-    bool? Autofocus { get; set; }
-    int? MaxLength { get; set; }
-    int? Rows { get; set; }
-    string? Autocomplete { get; set; }
-    InputType? Type { get; set; }
-    bool? Live { get; set; }
-    bool? Blur { get; set; }
-}
-
 /// <summary>What a control of its own, bound to nothing, takes of an element.</summary>
 public abstract partial class UiPlain : Component, IFieldControl
 {
@@ -49,7 +34,7 @@ public abstract partial class UiPlain : Component, IFieldControl
 }
 
 /// <summary>shadcn's <c>Input</c>. <c>Ui.Input.Bind(() =&gt; order.Name)</c> two-way binds it; inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
-public sealed partial class UiInput : UiPlain, ITextSteps
+public sealed partial class UiInput : UiPlain
 {
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
@@ -78,9 +63,8 @@ public sealed partial class UiInput : UiPlain, ITextSteps
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
 
-    int? ITextSteps.Rows { get; set; }
-
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Input.Bind(bind).Taking(this, Id, Class);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Input.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly)
+        .Autofocus(Autofocus).MaxLength(MaxLength).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -89,7 +73,7 @@ public sealed partial class UiInput : UiPlain, ITextSteps
 }
 
 /// <summary>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</summary>
-public sealed partial class UiTextarea : UiPlain, ITextSteps
+public sealed partial class UiTextarea : UiPlain
 {
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
@@ -112,11 +96,8 @@ public sealed partial class UiTextarea : UiPlain, ITextSteps
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
 
-    string? ITextSteps.Autocomplete { get; set; }
-
-    InputType? ITextSteps.Type { get; set; }
-
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Textarea.Bind(bind).Taking(this, Id, Class);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Textarea.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Rows(Rows).Disabled(Disabled)
+        .ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Live(Live).Blur(Blur);
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -196,7 +177,7 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
 /// <summary>shadcn's <c>Input</c> over a member.</summary>
 /// <typeparam name="T">The member's type: the text is read as one, and shown as one.</typeparam>
 [RaskChainEntry("UiInput")]
-public sealed partial class UiBoundInput<T> : UiBound<T>, ITextSteps
+public sealed partial class UiBoundInput<T> : UiBound<T>
 {
     /// <inheritdoc cref="UiInput.Placeholder" />
     public string? Placeholder { get; set; }
@@ -222,16 +203,6 @@ public sealed partial class UiBoundInput<T> : UiBound<T>, ITextSteps
     /// <inheritdoc cref="UiInput.Blur" />
     public bool? Blur { get; set; }
 
-    int? ITextSteps.Rows { get; set; }
-
-    internal UiBoundInput<T> Taking(ITextSteps from, string? id, string? classes)
-    {
-        TextSteps.Copy(from, this);
-        (Id, Class) = (id, classes);
-        BuilderRuntime.MarkChanged(this);
-        return this;
-    }
-
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -244,7 +215,7 @@ public sealed partial class UiBoundInput<T> : UiBound<T>, ITextSteps
 /// <summary>shadcn's <c>Textarea</c> over a member.</summary>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiTextarea")]
-public sealed partial class UiBoundTextarea<T> : UiBound<T>, ITextSteps
+public sealed partial class UiBoundTextarea<T> : UiBound<T>
 {
     /// <inheritdoc cref="UiInput.Placeholder" />
     public string? Placeholder { get; set; }
@@ -267,18 +238,6 @@ public sealed partial class UiBoundTextarea<T> : UiBound<T>, ITextSteps
     /// <inheritdoc cref="UiInput.Blur" />
     public bool? Blur { get; set; }
 
-    string? ITextSteps.Autocomplete { get; set; }
-
-    InputType? ITextSteps.Type { get; set; }
-
-    internal UiBoundTextarea<T> Taking(ITextSteps from, string? id, string? classes)
-    {
-        TextSteps.Copy(from, this);
-        (Id, Class) = (id, classes);
-        BuilderRuntime.MarkChanged(this);
-        return this;
-    }
-
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -286,11 +245,4 @@ public sealed partial class UiBoundTextarea<T> : UiBound<T>, ITextSteps
         return area.Id(ControlId).Class(Look.Textarea, Class).Data("slot", "textarea").Placeholder(Placeholder).Rows(Rows)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
-}
-
-internal static class TextSteps
-{
-    internal static void Copy(ITextSteps from, ITextSteps to) =>
-        (to.Placeholder, to.Disabled, to.ReadOnly, to.Autofocus, to.MaxLength, to.Rows, to.Autocomplete, to.Type, to.Live, to.Blur) =
-        (from.Placeholder, from.Disabled, from.ReadOnly, from.Autofocus, from.MaxLength, from.Rows, from.Autocomplete, from.Type, from.Live, from.Blur);
 }
