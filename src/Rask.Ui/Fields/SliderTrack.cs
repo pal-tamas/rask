@@ -34,9 +34,10 @@ internal sealed record SliderTrack(double Min, double Max, double Step, bool Ver
     }
 
     // Two thumbs are told apart by which end each is.
-    private static Dictionary<string, string?> Said(IReadOnlyDictionary<string, string?> names, double[] values, int at) => values.Length != 2
-        ? Pairs.With(names)
-        : Pairs.With(names, ("valuetext", at == 0
-            ? RaskStrings.Get(RaskString.SliderRangeStart, "{0} start range", Text(values[at]))
-            : RaskStrings.Get(RaskString.SliderRangeEnd, "{0} end range", Text(values[at]))));
+    private static Dictionary<string, string?> Said(IReadOnlyDictionary<string, string?> names, double[] values, int at) => (values.Length, at) switch
+    {
+        (2, 0) => Pairs.With(names, ("valuetext", RaskStrings.Get(RaskString.SliderRangeStart, "{0} start range", Text(values[at])))),
+        (2, _) => Pairs.With(names, ("valuetext", RaskStrings.Get(RaskString.SliderRangeEnd, "{0} end range", Text(values[at])))),
+        _ => Pairs.With(names),
+    };
 }

@@ -6,8 +6,12 @@ internal sealed record ToggleGroupScope(Ui.ToggleVariant? Variant, Ui.ToggleSize
     internal static ToggleGroupScope? Here => Context.Get<ToggleGroupScope>();
 
     /// <summary>What is pressed once <paramref name="value" /> was: of one it is let go or takes the other's place, of several it is added or taken out.</summary>
-    internal static object?[] After(IReadOnlyList<object?> pressed, object? value, bool several) =>
-        pressed.Contains(value) ? [.. pressed.Where(held => !Equals(held, value))] : several ? [.. pressed, value] : [value];
+    internal static object?[] After(IReadOnlyList<object?> pressed, object? value, bool several) => (pressed.Contains(value), several) switch
+    {
+        (true, _) => [.. pressed.Where(held => !Equals(held, value))],
+        (_, true) => [.. pressed, value],
+        _ => [value],
+    };
 
     /// <summary>The group's box, the same whether it is bound or not.</summary>
     internal static HTMLDivElement Box(ToggleGroupScope scope, bool vertical, bool several) =>

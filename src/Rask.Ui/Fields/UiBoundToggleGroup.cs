@@ -41,11 +41,18 @@ public sealed partial class UiBoundToggleGroup<T> : UiBound<T>
 
     private Task Press(object? value)
     {
-        var held = Answers.In(_kept ? _own : Current(), Several);
-        var pressed = ToggleGroupScope.After(held, value, Several);
-        return IsLocked || (pressed.Length == 0 && !Several && !Answers.MayBeNone(typeof(T), Bind))
-            ? Task.CompletedTask
-            : Take(Several ? (T)Answers.Of(typeof(T), pressed) : pressed is [{ } only, ..] ? (T)only : default!);
+        var pressed = ToggleGroupScope.After(Answers.In(_kept ? _own : Current(), Several), value, Several);
+        if (IsLocked || (pressed.Length == 0 && !Several && !Answers.MayBeNone(typeof(T), Bind)))
+        {
+            return Task.CompletedTask;
+        }
+
+        return Take((Several, pressed) switch
+        {
+            (true, _) => (T)Answers.Of(typeof(T), pressed),
+            (_, [{ } only, ..]) => (T)only,
+            _ => default!,
+        });
     }
 
     // Nobody else keeps it: neither a member nor the page.
