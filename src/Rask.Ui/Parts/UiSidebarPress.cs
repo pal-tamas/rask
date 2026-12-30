@@ -18,7 +18,7 @@ public abstract partial class UiSidebarPress : UiLinkPart
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
     {
         data["sidebar"] = Part;
-        if (Disabled == true && Link is not null)
+        if (Disabled == true && Goal is not null)
         {
             aria["disabled"] = "true"; // a link has no disabled of its own
         }
@@ -28,7 +28,7 @@ public abstract partial class UiSidebarPress : UiLinkPart
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
-        if (Link is not null || PlainTag is not "button")
+        if (Goal is not null || PlainTag is not "button")
         {
             return;
         }

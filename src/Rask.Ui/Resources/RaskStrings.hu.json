@@ -1,10 +1,17 @@
 {
+  "BreadcrumbMore": "Továbbiak",
+  "BreadcrumbNavigation": "morzsamenü",
   "ComboboxChipRemove": "{0} törlése",
   "DatePickerMonth": "Hónap",
   "DatePickerPlaceholder": "Válasszon dátumot",
   "DatePickerYear": "Év",
   "DatetimePickerTime": "Időpont",
   "ModalClose": "Ablak bezárása",
+  "PaginationNavigation": "lapozás",
+  "PaginationNextLabel": "Ugrás a következő oldalra",
+  "PaginationNextText": "Következő",
+  "PaginationPreviousLabel": "Ugrás az előző oldalra",
+  "PaginationPreviousText": "Előző",
   "PickerNextMonth": "Következő hónap",
   "PickerPreviousMonth": "Előző hónap",
   "SelectChoose": "Válasszon…",
@@ -13,5 +20,7 @@
   "SelectLoading": "Betöltés…",
   "SelectSearchPlaceholder": "Keresés…",
   "SidebarName": "Oldalsáv",
-  "SidebarToggle": "Oldalsáv nyitása és zárása"
+  "SidebarToggle": "Oldalsáv nyitása és zárása",
+  "SliderRangeEnd": "{0}, a tartomány vége",
+  "SliderRangeStart": "{0}, a tartomány eleje"
 }

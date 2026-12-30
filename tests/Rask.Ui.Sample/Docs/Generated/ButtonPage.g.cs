@@ -60,7 +60,7 @@ Ui.Button.Destructive["Destructive"]
 """")[ButtonDestructiveExample],
         H2["Link"],
         DocExample.Name("button-link").Code(""""
-Ui.Button.Variant(Ui.ButtonVariant.Link)["Link"]
+Ui.Button.Link["Link"]
 """")[ButtonLinkExample],
         H2["Icon"],
         DocExample.Name("button-icon").Code(""""

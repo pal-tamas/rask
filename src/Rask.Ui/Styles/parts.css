@@ -101,6 +101,7 @@
       inset: 0;
     }
 
+    /* The words of a row of a list, on one line. */
     /* A list: the browser hides the rows a search leaves out, and shows the words for no match once none is left. */
     :is([data-slot="combobox-item"], [data-slot="combobox-empty"], [data-slot="combobox-group"], [data-slot="select-item"])[data-hidden],
     [data-slot="combobox-group"]:not(:has([role="option"]:not([data-hidden]))),

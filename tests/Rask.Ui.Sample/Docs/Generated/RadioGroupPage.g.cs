@@ -106,7 +106,7 @@ Ui.RadioGroup.Value("plus").Class("max-w-sm")[
         DocText.Text("Use `FieldSet` and `FieldLegend` to group radio items with a label and description."),
         DocExample.Name("radio-group-fieldset").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
-    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+    Ui.FieldLegend.Label["Subscription Plan"],
     Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
     Ui.RadioGroup.Value("monthly")[
         Ui.Field.Horizontal[
@@ -146,7 +146,7 @@ Ui.RadioGroup.Value("option2").Class("w-fit")[
         DocText.Text("Use `aria-invalid` on `RadioGroupItem` and `data-invalid` on `Field` to show validation errors."),
         DocExample.Name("radio-group-invalid").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
-    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"],
+    Ui.FieldLegend.Label["Notification Preferences"],
     Ui.FieldDescription["Choose how you want to receive notifications."],
     Ui.RadioGroup.Value("email")[
         Ui.Field.Horizontal.Data(("invalid", "true"))[

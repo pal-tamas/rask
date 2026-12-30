@@ -696,7 +696,7 @@ public sealed partial class OperationGenerator
             {
                 DisplayType = enumerable + element + ">?",
                 EntryDefault = "default",
-                Ids = new IdList(element, "[.. " + select + "aggregate." + property.Name + ", static __r => (" + element + ")__r.Key!)]"),
+                Ids = new IdList(element, ReferencedIds(property.Name, element)),
             };
             var write = "if (" + parameter + " is not null) { " + Fresh + "." + property.Name + ".Set(" + select + parameter +
                         ", static __id => global::Rask.Data.BelongsTo.Of<" + Fqn(references.Target) + ", " + element + ">(__id))); }";

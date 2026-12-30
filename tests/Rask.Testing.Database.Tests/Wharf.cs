@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -32,6 +33,19 @@ public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
     }
 
     public static Task<Wharf> Build(string name) => Create<Wharf>(() => new Wharf { Name = name });
+}
+
+/// <summary>The operators who take turns at a wharf, each a company of the tenant's.</summary>
+public sealed partial class WharfRota : Aggregate<Guid>, IBelongsTo<Ledger>
+{
+    public const string NoSuchTurn = "No such company in turn.";
+
+    [Display(Name = "Company in turn")]
+    public BelongsToMany<WharfOperator> Turns { get; } = [];
+
+    public static Task<WharfRota> Create(CreateRequest r) => Create<WharfRota>(r);
+
+    public void Update(UpdateRequest r) => base.Update(r);
 }
 
 /// <summary>A tenant's company that runs wharves.</summary>

@@ -384,6 +384,13 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("DeletedAlready", 0),
         ("DeletedMeanwhile", 0),
         ("ComboboxChipRemove", 1),
+        ("BreadcrumbNavigation", 0),
+        ("BreadcrumbMore", 0),
+        ("PaginationNavigation", 0),
+        ("PaginationPreviousText", 0),
+        ("PaginationNextText", 0),
+        ("PaginationPreviousLabel", 0),
+        ("PaginationNextLabel", 0),
         ("SidebarName", 0),
     ];
 

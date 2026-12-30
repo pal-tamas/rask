@@ -20,7 +20,7 @@ import {
 import { raskTargetState } from "./rask-dom-payload.js";
 import { virtualReport } from "./rask-virtual-report.js";
 import { isHandlerEvent } from "./rask-batch.js";
-import { busyWhile } from "./rask-busy.js";
+import { busy, busyWhile } from "./rask-busy.js";
 import { nextTask } from "./rask-press.js";
 import { draws, isUnasked, seam, unasked } from "./rask-owned.js";
 
@@ -497,17 +497,23 @@ document.addEventListener("invalid", (e) => {
     else paused.set(field, 0);
     if (refusing.has(form)) return;
     refusing.add(form);
+    // Pressed and not sent yet: a test that presses and waits (rask-busy.ts) waits for this submit too.
+    const raised = busy();
     const pressed = document.activeElement as HTMLButtonElement | null;
     // A task, not a microtask: the browser tells every invalid field of the form before this runs once. The task a page that
     // waits for the press counts too, so what was pressed is submitted before it is drawn (rask-press.ts).
     nextTask(function () {
-        refusing.delete(form);
-        if (Array.from(form.elements).some(browserSpeaksFor)) {
-            flushInputsNow();
-            return;
+        try {
+            refusing.delete(form);
+            if (Array.from(form.elements).some(browserSpeaksFor)) {
+                flushInputsNow();
+                return;
+            }
+            const submitter = pressed && pressed.form === form && pressed.type === "submit" ? pressed : null;
+            form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter }));
+        } finally {
+            raised();
         }
-        const submitter = pressed && pressed.form === form && pressed.type === "submit" ? pressed : null;
-        form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter }));
     });
 }, true);
 

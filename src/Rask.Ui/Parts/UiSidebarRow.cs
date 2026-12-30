@@ -13,7 +13,7 @@ public abstract partial class UiSidebarRow : UiSidebarPress
 
     private protected abstract string SizeName { get; }
 
-    private bool IsLit => IsActive ?? (Link is { PageType: not null } page && NavLink.Shows(page, NavLinkMatch.Exact));
+    private bool IsLit => IsActive ?? (Goal is { PageType: not null } page && NavLink.Shows(page, NavLinkMatch.Exact));
 
     /// <inheritdoc />
     protected override Task OnMount()
@@ -45,7 +45,7 @@ public abstract partial class UiSidebarRow : UiSidebarPress
         if (IsLit)
         {
             data["active"] = "";
-            if (Link is not null)
+            if (Goal is not null)
             {
                 aria["current"] = "page";
             }

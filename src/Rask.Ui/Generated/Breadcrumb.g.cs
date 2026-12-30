@@ -10,7 +10,7 @@ public sealed partial class UiBreadcrumb : UiPart
 
     private protected override string Slot => "breadcrumb";
 
-    private protected override (string Name, string Value)[] Names => [("label", "breadcrumb")];
+    private protected override (string Name, string Value)[] Names => [("label", Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.BreadcrumbNavigation, "breadcrumb"))];
 
     private protected override string? Look => "ui-breadcrumb";
 }
@@ -97,7 +97,7 @@ public sealed partial class UiBreadcrumbEllipsis : UiPart
     internal override Component?[]? ChildrenArray => null;
 
     /// <inheritdoc />
-    protected override IEnumerable<Component?> RenderChildren() => [Lucide.Ellipsis, Markup.Span.Class("ui-breadcrumb-ellipsis-span")["More"]];
+    protected override IEnumerable<Component?> RenderChildren() => [Lucide.Ellipsis, Markup.Span.Class("ui-breadcrumb-ellipsis-span")[Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.BreadcrumbMore, "More")]];
 
     private protected override string? Look => "ui-breadcrumb-ellipsis";
 }

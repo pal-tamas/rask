@@ -10,7 +10,7 @@ public sealed partial class CardDemoExample : Component
             Ui.CardHeader[
                 Ui.CardTitle["Login to your account"],
                 Ui.CardDescription["Enter your email below to login to your account"],
-                Ui.CardAction[Ui.Button.Variant(Ui.ButtonVariant.Link)["Sign Up"]]
+                Ui.CardAction[Ui.Button.Link["Sign Up"]]
             ],
             Ui.CardContent[
                 Form.Model(_login).Id("login").OnSubmit(_ => Task.CompletedTask)[

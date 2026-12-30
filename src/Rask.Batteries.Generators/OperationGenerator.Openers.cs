@@ -62,9 +62,15 @@ public sealed partial class OperationGenerator
         var unheld = method.Parameters.FirstOrDefault(p =>
             !string.Equals(p.Type.Name, method.Name + RequestSuffix, StringComparison.Ordinal) &&
             Parameter(EntryValue.Of(p), aggregate).Field is null);
-        return unheld is null
-            ? null
-            : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds";
+        if (unheld is null)
+        {
+            return null;
+        }
+
+        return "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") " +
+               (UnreadListOf(EntryValue.Of(unheld), aggregate) is { } kept
+                   ? "cannot be read off '" + aggregate.Name + "." + kept.Name + "': its form would open empty, and a save clear it"
+                   : "is no value a request holds");
     }
 
     /// <summary>Why no write named <paramref name="operation" /> the aggregate declares gets a generated request, or null when one does.</summary>

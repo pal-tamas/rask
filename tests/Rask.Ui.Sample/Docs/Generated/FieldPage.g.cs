@@ -171,7 +171,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
         DocExample.Name("field-checkbox").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
+        Ui.FieldLegend.Label["Show these items on the desktop"],
         Ui.FieldDescription["Select the items you want to show on the desktop."],
         Ui.FieldGroup.Class("gap-3")[
             Ui.Field.Horizontal[
@@ -207,7 +207,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
         H2["Radio"],
         DocExample.Name("field-radio").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
-    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+    Ui.FieldLegend.Label["Subscription Plan"],
     Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
     Ui.RadioGroup.Value("monthly")[
         Ui.Field.Horizontal[
@@ -237,7 +237,7 @@ Ui.Field.Horizontal.Class("w-fit")[
         DocExample.Name("field-choice-card").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Compute Environment"],
+        Ui.FieldLegend.Label["Compute Environment"],
         Ui.FieldDescription["Select the compute environment for your cluster."],
         Ui.RadioGroup.Value("kubernetes")[
             Ui.FieldLabel.For("kubernetes-r2h")[
@@ -369,7 +369,7 @@ Ui.FieldSet[
         DocText.Text("Legend element for a `FieldSet`. Switch to the `label` variant to align with label sizing."),
         DocTable.Rows([("Variant", ".Label", "legend"), ("Class", ".Class(\"…\")", "")]),
         DocCode.Code(""""
-Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"]
+Ui.FieldLegend.Label["Notification Preferences"]
 """"),
         DocText.Text("The `FieldLegend` has two variants: `legend` and `label`. The `label` variant applies label sizing and alignment. Handy if you have nested `FieldSet`."),
         H2["FieldGroup"],

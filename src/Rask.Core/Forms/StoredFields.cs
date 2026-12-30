@@ -79,8 +79,10 @@ internal sealed class StoredFields
                 else if (!UnloadedNavigation.Is(node, property))
                 {
                     // What it leads to is walked on its own; that it leads nowhere is said here, or a value moved from one
-                    // member to another of its type would read the same.
-                    fields._shown.Add(ValueOf(property, node) is null);
+                    // member to another of its type would read the same. A number held as an object — the id of a reference —
+                    // leads nowhere either: it is the value.
+                    var held = ValueOf(property, node);
+                    fields._shown.Add(held is not null && ModelGraphWalker.IsLeaf(held.GetType()) ? held : held is null);
                 }
             }
         }

@@ -1362,6 +1362,27 @@ public enum RaskString
     /// </summary>
     ComboboxChipRemove = 394,
 
+    /// <summary>What a breadcrumb's landmark is called to assistive tech. English: <c>breadcrumb</c></summary>
+    BreadcrumbNavigation = 400,
+
+    /// <summary>What the dots of a shortened breadcrumb say to assistive tech. English: <c>More</c></summary>
+    BreadcrumbMore = 401,
+
+    /// <summary>What a row of pages' landmark is called to assistive tech. English: <c>pagination</c></summary>
+    PaginationNavigation = 402,
+
+    /// <summary>The words on a row of pages' step back. English: <c>Previous</c></summary>
+    PaginationPreviousText = 403,
+
+    /// <summary>The words on a row of pages' step forward. English: <c>Next</c></summary>
+    PaginationNextText = 404,
+
+    /// <summary>The step back's accessible name in a row of pages. English: <c>Go to previous page</c></summary>
+    PaginationPreviousLabel = 405,
+
+    /// <summary>The step forward's accessible name in a row of pages. English: <c>Go to next page</c></summary>
+    PaginationNextLabel = 406,
+
     /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
     SidebarName = 410,
 }

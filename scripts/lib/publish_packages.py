@@ -410,6 +410,13 @@ def summary(text: str) -> None:
             out.write(text + "\n\n")
 
 
+def output(name: str, value: str) -> None:
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a", encoding="utf-8") as out:
+            out.write(f"{name}={value}\n")
+
+
 def describe(packages: list[Package]) -> str:
     return f"**{packages[0].version}**, packed from commit `{packages[0].commit or 'unknown'}` ({len(packages)} packages)"
 
@@ -490,10 +497,19 @@ def cmd_verify(args: argparse.Namespace) -> int:
     packages = load_set(args.directory)
     missing = wait_until_served(packages, args.index, args.wait, args.poll, "verify", commit_of(packages))
     if missing:
-        summary(f"**Incomplete**: {describe(packages)} -- after {args.wait:g} s `{args.index}` still does not serve "
+        late = (f"{describe(packages)} -- after {args.wait:g} s `{args.index}` still does not serve "
                 + ", ".join(f"`{p.id}`" for p in missing) + ".")
-        return 1
+        if not args.late_ok:
+            summary(f"**Incomplete**: {late}")
+            return 1
+        # Pushed and accepted: the feed validates it in its own time, which is no failure of this version.
+        summary(f"**Not served yet**: {late}")
+        print(f"::warning::{packages[0].version} is pushed; {args.index} does not serve {len(missing)} of its "
+              f"{len(packages)} packages yet.", flush=True)
+        output("served", "false")
+        return 0
     summary(f"Complete: `{args.index}` serves {describe(packages)}, every package from that commit.")
+    output("served", "true")
     return 0
 
 
@@ -564,6 +580,8 @@ def main() -> int:
 
     verify = commands.add_parser("verify", help="wait until the feed serves every package of the set")
     verify.add_argument("--index", default="nuget.org", help="nuget.org, or a URL with {id}")
+    verify.add_argument("--late-ok", action="store_true",
+                        help="a feed that does not serve all of it in time is a warning and served=false, not a failure")
     verify.set_defaults(run=cmd_verify)
 
     fetch_ = commands.add_parser("fetch", help="download the set when the feed already serves all of it from this commit")

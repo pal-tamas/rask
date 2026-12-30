@@ -12,6 +12,8 @@
     <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Resources/RaskStrings.hu.json: the kit says its own words in Hungarian too, under what an app says. -->
+    <RaskStringsLibrary>true</RaskStringsLibrary>
     <IsAotCompatible Condition="'$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser'">true</IsAotCompatible>
     <!-- The compiler's root namespace is Rask: `Rask.Ui` is the class every part is reached from. -->
     <RootNamespace>Rask</RootNamespace>
