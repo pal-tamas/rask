@@ -61,12 +61,11 @@
     <Using Include="Rask.TestFiles"/>
   </ItemGroup>
 
-  <!-- Appearance/AppearanceScriptFixture.ts runs Ui.AppearanceScript's inline script in-process on Jint against a stub
-       document; UiAppearanceScriptTests asserts the JSON it prints. Components/*MatrixFixture.ts run the browser's copies
+  <!-- Components/*MatrixFixture.ts run the browser's copies
        of the kit's C# (the calendar's and datetime picker's writing, the colour arithmetic) over the case tables
        CalendarScriptMatrixTests and ColorScriptMatrixTests hold them to. Bundled by the shared target. -->
   <ItemGroup>
-    <_RaskScriptFixture Include="Appearance\*Fixture.ts;Components\*Fixture.ts"/>
+    <_RaskScriptFixture Include="Components\*Fixture.ts"/>
     <!-- The matrix fixtures import these sources and what they import; an edit to one has to re-bundle them. -->
     <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts" Exclude="..\..\src\Rask.Core\Resources\*.d.ts"/>
   </ItemGroup>

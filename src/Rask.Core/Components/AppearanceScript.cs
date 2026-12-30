@@ -1,39 +1,36 @@
-namespace Rask.Old;
+namespace Rask.Core.Components;
 
 /// <summary>
-/// Dark mode, the way Flux UI does it: puts a <c>dark</c> class on <c>&lt;html&gt;</c> before the first
-/// paint, from the reader's stored appearance — <c>light</c>, <c>dark</c> or <c>system</c>.
+///     Light, dark or the system's: puts a <c>dark</c> class on <c>&lt;html&gt;</c> before the first paint, from what the reader chose. An app's host
+///     writes it at the top of every page, so nothing is left to write but the control.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Put it in the root component's head assets, BEFORE the stylesheets — it is the only code that runs
-/// ahead of the first paint, so it is the only place a dark page can start dark:
-/// </para>
-/// <code>
-/// protected override Component? HeadAssets => [Title["…"], Ui.AppearanceScript, /* stylesheets */];
-/// </code>
-/// <para>
-/// A control needs two properties, the ones Flux documents as <c>Flux.appearance</c> and
-/// <c>Flux.dark</c>: <c>Rask.appearance</c> gets or sets <c>'light' | 'dark' | 'system'</c>, and
-/// <c>Rask.dark</c> gets or sets whether the page is dark right now. A toggle is
-/// <c>Rask.dark = !Rask.dark</c> — no C# handler, so it costs no handler id and no round trip.
-/// </para>
-/// <para>
-/// <c>system</c> is the default and is stored as NO key at all; it follows
-/// <c>prefers-color-scheme</c> while the page is open. Only the exact strings <c>light</c> and
-/// <c>dark</c> are a choice: <c>localStorage</c> is reader-writable, so anything else means system.
-/// The class is put back after every morph (<c>raskAfterMorph</c>), because a full-document morph
-/// rewrites <c>&lt;html&gt;</c>'s attributes, and another tab's change is followed through the
-/// <c>storage</c> event.
-/// </para>
+///     <para>
+///     Two properties in the browser. <c>Rask.appearance</c> gets or sets <c>'light' | 'dark' | 'system'</c>. <c>Rask.dark</c> gets or sets whether
+///     the page is dark now. A control sets one with no C# handler, so it answers before the page is live:
+///     </para>
+///     <code>
+///     Button.Aria("label", "Toggle dark mode").Attributes(("onclick", "Rask.dark = !Rask.dark"))["Dark"]
+///     </code>
+///     <para>
+///     System is where it starts, and is stored as no key: it follows <c>prefers-color-scheme</c> while the page is open. A choice is kept in
+///     <c>localStorage</c> for the app's pages, and its other open tabs take it over. Only the words <c>light</c> and <c>dark</c> are a choice.
+///     </para>
+///     <para>
+///     Write it in the root component's head assets only to give it a key of its own, or in a document no Rask host writes. It goes before the
+///     stylesheets, or a dark page flashes light:
+///     </para>
+///     <code>
+///     protected override Component? HeadAssets => [Title["Shop"], AppearanceScript.StorageKey("shop.appearance")];
+///     </code>
 /// </remarks>
-public sealed partial class UiAppearanceScript : Component
+public sealed partial class AppearanceScript : Component
 {
     /// <summary>
     /// The <c>localStorage</c> key the appearance is kept under. Defaults to <c>rask.appearance</c>.
     /// </summary>
     /// <remarks>
-    /// Worth setting only when two Rask apps share an origin and should not share an appearance.
+    /// Set it only when two apps share an origin and should not share an appearance.
     /// Restricted to letters, digits and <c>- _ . :</c>, because it is written into a script.
     /// </remarks>
     public string StorageKey { get; set; } = "rask.appearance";

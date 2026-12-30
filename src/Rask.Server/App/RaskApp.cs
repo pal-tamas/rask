@@ -208,7 +208,7 @@ public sealed partial class RaskApp
         // has to have run before AddRask reads the list — an App in a library Program.cs has not touched yet included.
         RuntimeHelpers.RunModuleConstructor(typeof(TApp).Module.ModuleHandle);
 
-        // The head every page starts with — the kit's dark-mode script and stylesheets — so App.cs is a title and a router.
+        // The head every page starts with — the dark-mode script and the stylesheets — so App.cs is a title and a router.
         // Only here, not in AddRask: a hand-wired host writes its own document and keeps it.
         // The app sheet's link carries its content hash (?v=), so a browser keeps it until a rebuild changes it.
         var app = BuildHost(services =>

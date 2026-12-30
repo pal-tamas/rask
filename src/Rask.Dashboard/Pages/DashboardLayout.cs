@@ -52,7 +52,7 @@ public sealed partial class DashboardLayout(
         Meta.Name("robots").Content("noindex, nofollow"),
         // Flux's dark mode: the `dark` class on <html>, from the operator's stored appearance or the system's, put
         // there before the first paint — so it goes ahead of the sheet.
-        Ui.AppearanceScript,
+        AppearanceScript,
         // Raw, because CSS is not HTML: encoding it would break every selector containing > or &.
         // ONE sheet: the console's own, with the kit compiled into it (Styles/dashboard.css) — so a
         // utility a page here writes and a class a kit component writes are ranked by Tailwind, in one
