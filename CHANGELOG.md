@@ -14,6 +14,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
+- **BREAKING** `db.X`, and the list a referenced row's read gets, are named by the plural the table has: `db.People`, `db.Shelves`, not `db.Persons`, `db.Shelfs`. No table changes its name.
 - **BREAKING** `Query.State` is `Pending | Loaded<T> | Failed` and `Command.State` is `Idle | Running | Done | Refused | Faulted`. Write `Rows.State is Pending` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
@@ -36,6 +37,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. The process's default culture is the first started host's.
 - `.SortBy(…)` on an `IQueryable` orders rows of one value by their key, as a model query's does: no row is on two pages.
 - A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
+- A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
 - `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.

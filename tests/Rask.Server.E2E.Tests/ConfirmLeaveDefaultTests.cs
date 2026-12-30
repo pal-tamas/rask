@@ -85,6 +85,26 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
             Assert.Empty(browserDialogs);
         });
 
+        await session.StepAsync("a save of what a list holds, then a link, asks nothing, whatever letters it is written with", async () =>
+        {
+            foreach (var room in DefaultGuardPage.Rooms)
+            {
+                await page.ClickAsync("#to-rooms");
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/rooms");
+                await page.ClickAsync("#rooms [data-ui-select-button]");
+                await page.Locator("#rooms [role=option]:visible").Filter(new() { HasText = room }).ClickAsync();
+                await page.ClickAsync("#save");
+                await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=" + room);
+
+                await page.ClickAsync("#to-list");
+
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+                await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+            }
+
+            Assert.Empty(browserDialogs);
+        });
+
         await session.StepAsync("a plain form told to ask with no words asks in the framework's own", async () =>
         {
             await page.ClickAsync("#to-plain");
@@ -117,6 +137,9 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
 /// <summary>A <c>Ui.Form</c> with nothing said about leaving, a second with <c>.ConfirmLeave(false)</c>, and the kit's dialog beside them.</summary>
 public sealed partial class DefaultGuardPage(RouteState route) : Component
 {
+    // Letters an encoder may escape and the browser does not: accents, quotes, markup, an emoji, a backslash.
+    internal static readonly string[] Rooms = ["Vízöblítő", "The \"small\" one", "R&D <1>", "Rakodó 🚚", "C:\\cellar"];
+
     private readonly Minutes _minutes = new();
     private string _saved = "";
 
@@ -131,6 +154,7 @@ public sealed partial class DefaultGuardPage(RouteState route) : Component
         NavLink.Href("/").Id("to-form")["form"],
         NavLink.Href("/list").Id("to-list")["list"],
         NavLink.Href("/off").Id("to-off")["off"],
+        NavLink.Href("/rooms").Id("to-rooms")["rooms"],
         NavLink.Href("/plain").Id("to-plain")["plain"],
         route.Path switch
         {
@@ -140,6 +164,10 @@ public sealed partial class DefaultGuardPage(RouteState route) : Component
                 m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
             "/plain" => Form.Model(_minutes).OnSubmit(Save).ConfirmLeave()[
                 Input.Bind(() => _minutes.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]],
+            "/rooms" => Ui.Form.Model(_minutes).OnSubmit(Save)[
+                m => Div[
+                    Div.Id("rooms")[Ui.Select.Bind(() => m.Title).Choices(Rooms.Select(r => new Ui.Choice<string>(r, r)).ToArray()).Key("room").Listbox],
+                    Button.Type(ButtonType.Submit).Id("save")["save"]]],
             _ => null,
         },
         Ui.ConfirmLeave

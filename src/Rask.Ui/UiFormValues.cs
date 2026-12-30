@@ -1,4 +1,4 @@
-using System.Buffers;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
@@ -11,24 +11,47 @@ namespace Rask;
 /// <remarks>Written and read by hand, with no serializer to trim: <c>src/Rask.Site</c> publishes with no IL warnings.</remarks>
 internal static class UiFormValues
 {
-    /// <summary>The field's value for <paramref name="values" />.</summary>
+    /// <summary>
+    ///     The field's value for <paramref name="values" />, letter for letter what the browser's <c>JSON.stringify</c> writes
+    ///     for them: the browser compares the text it wrote with the one a render brings back, to say whether a form has
+    ///     something unsaved (rask-leave.ts). No encoder of .NET's writes it: each escapes an emoji.
+    /// </summary>
     /// <param name="values">The answers' form values, in order.</param>
     internal static string Write(IEnumerable<string> values)
     {
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
+        var field = new StringBuilder("[");
+        foreach (var value in values)
         {
-            writer.WriteStartArray();
-            foreach (var value in values)
+            field.Append(field.Length > 1 ? ",\"" : "\"");
+            for (var i = 0; i < value.Length; i++)
             {
-                writer.WriteStringValue(value);
+                if (char.IsSurrogatePair(value, i))
+                {
+                    field.Append(value, i++, 2);
+                }
+                else
+                {
+                    Append(field, value[i]);
+                }
             }
 
-            writer.WriteEndArray();
+            field.Append('"');
         }
 
-        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+        return field.Append(']').ToString();
     }
+
+    private static void Append(StringBuilder field, char c) => _ = c switch
+    {
+        '"' or '\\' => field.Append('\\').Append(c),
+        '\b' => field.Append("\\b"),
+        '\f' => field.Append("\\f"),
+        '\n' => field.Append("\\n"),
+        '\r' => field.Append("\\r"),
+        '\t' => field.Append("\\t"),
+        < ' ' or (>= '\uD800' and <= '\uDFFF') => field.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}"),
+        _ => field.Append(c),
+    };
 
     /// <summary>The form values the field says, or none when it says something that is not such an array.</summary>
     /// <param name="field">What the browser sent.</param>
