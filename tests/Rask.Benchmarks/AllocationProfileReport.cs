@@ -25,6 +25,17 @@ internal static class AllocationProfileReport
     {
         if (args.Contains("--check", StringComparer.Ordinal))
         {
+            // A started app each, in a process of its own (StartedHostUpdates).
+            if (args.Contains("host", StringComparer.Ordinal))
+            {
+                return StartedHostUpdates.CheckWithNoLanguage();
+            }
+
+            if (args.Contains("languages", StringComparer.Ordinal))
+            {
+                return StartedHostUpdates.CheckWithLanguages();
+            }
+
             // All run, so one going red never hides another.
             return CheckLiveUpdate() | CheckTypedIdRead() | TenantReadGuardBenchmarks.Check() | RowCallbacksBenchmarks.Check()
                 | FieldLeftBenchmarks.Check();
@@ -59,27 +70,43 @@ internal static class AllocationProfileReport
     // count wanders, by a few dozen bytes with PGO and by one on a busy machine without it.
     private static int CheckLiveUpdate()
     {
+        var services = SessionHarness.NewHost();
+        var red = CheckUpdate("LiveUpdate20Rows", services);
+        services.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        return red;
+    }
+
+    /// <summary>Holds a live update of the 20-row page in <paramref name="services" />' app to the budget <paramref name="row" /> names.</summary>
+    internal static int CheckUpdate(string row, IServiceProvider services, Action<LiveSession>? open = null)
+    {
         const int rows = 20;
         const int updates = 20_000;
         var budget = long.Parse(
             File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Baselines", "allocation-budget.csv"))
-                .First(line => line.StartsWith("LiveUpdate20Rows,", StringComparison.Ordinal))
+                .First(line => line.StartsWith(row + ",", StringComparison.Ordinal))
                 .Split(',')[1],
             CultureInfo.InvariantCulture);
 
-        var services = SessionHarness.NewHost();
         var store = services.GetRequiredService<LiveSessionStore>();
         var handle = SessionHarness.Create(store, rows, connected: true);
-        SessionHarness.Drive(handle.Session, handle.App, 2_000);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        SessionHarness.Drive(handle.Session, handle.App, updates);
-        var each = (GC.GetAllocatedBytesForCurrentThread() - before) / updates;
+        open?.Invoke(handle.Session);
+        var each = 0L;
+
+        // On a flow of its own, as a socket's is: nothing the page's first request wrote into its flow (a culture) is in it.
+        var socket = new Thread(() =>
+        {
+            SessionHarness.Drive(handle.Session, handle.App, 2_000);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            SessionHarness.Drive(handle.Session, handle.App, updates);
+            each = (GC.GetAllocatedBytesForCurrentThread() - before) / updates;
+        });
+        socket.UnsafeStart();
+        socket.Join();
         SessionHarness.Remove(store, handle);
-        services.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
         var ok = each <= budget;
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"  LiveUpdate20Rows       {each,6} B per update (budget {budget} B, exact)  [{(ok ? "ok" : "REGRESSION")}]"));
+            $"  {row,-26}{each,6} B per update (budget {budget} B, exact)  [{(ok ? "ok" : "REGRESSION")}]"));
         if (each < budget)
         {
             Console.WriteLine("  An improvement: lower the budget in Baselines/allocation-budget.csv to keep it.");
