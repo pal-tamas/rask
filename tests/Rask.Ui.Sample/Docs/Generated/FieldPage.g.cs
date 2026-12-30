@@ -332,7 +332,7 @@ public sealed partial class FieldResponsiveExample : Component
 
     private sealed class Profile
     {
-        [Required] public string Name { get; set; } = "";
+        public string Name { get; set; } = "";
     }
 }
 """")[FieldResponsiveExample],

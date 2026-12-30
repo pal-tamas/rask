@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -107,6 +107,53 @@ async Task SidebarOnAPhone()
     await sheet.WaitForAsync();
     await page.Mouse.ClickAsync(370, 500);
     await sheet.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+}
+
+async Task DataTables()
+{
+    foreach (var dark in new[] { true, false })
+    {
+        var name = dark ? "-dark" : "";
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/payments/few");
+        await Live(page);
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select row" }).Nth(1).ClickAsync();
+        await page.GetByText("1 of 5 row(s) selected.").WaitForAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Email" }).ClickAsync();
+        await Until(page, "sorted as people do", "() => document.querySelector('tbody tr').innerText.toLowerCase().includes('abe45')");
+        await Shot(page, "table" + name);
+        await page.GetByRole(AriaRole.Button, new() { Name = "View" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Status" }).WaitForAsync();
+        await Shot(page, "table-columns" + name);
+        await page.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Status" }).ClickAsync();
+        await page.GetByRole(AriaRole.Columnheader, new() { Name = "Status" }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+        await page.Keyboard.PressAsync("Escape");
+        await page.GetByPlaceholder("Filter emails...").FillAsync("silas");
+        await Until(page, "one row is left", "() => document.querySelectorAll('tbody tr').length === 1");
+    }
+
+    var list = await Open(1280, false);
+    await list.GotoAsync(url + "/payments");
+    await Live(list);
+    await list.GetByRole(AriaRole.Link, new() { Name = "Go to next page" }).ClickAsync();
+    await list.GetByText("Page 2 of 100").WaitForAsync();
+    await Shot(list, "table-pages");
+    await list.GetByRole(AriaRole.Button, new() { Name = "Amount" }).FocusAsync();
+    await list.Keyboard.PressAsync("Enter");
+    await list.GetByText("Page 1 of 100").WaitForAsync();
+    await list.Keyboard.PressAsync("Enter");
+    await Until(list, "the keys turned it round", "() => document.querySelector('th[aria-sort=descending]')?.innerText.includes('Amount')");
+    Holds("the address says it", new Uri(list.Url).Query == "?sort=amount&dir=descending");
+    await list.GetByLabel("Rows per page").SelectOptionAsync("50");
+    await Until(list, "fifty rows", "() => document.querySelectorAll('tbody tr').length === 50");
+    await list.GoBackAsync();
+    await Until(list, "back is ten rows", "() => document.querySelectorAll('tbody tr').length === 10");
+
+    var phone = await Open(390, false);
+    await phone.GotoAsync(url + "/payments");
+    await Live(phone);
+    Holds("the page does not scroll sideways", await phone.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
+    await Shot(phone, "table-phone");
 }
 
 // Out of the layout and back, twice, with no page load: one press is still one turn, and a row is lit where it leads.
