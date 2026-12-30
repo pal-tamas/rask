@@ -38,10 +38,11 @@ public sealed class OrdersWaiting : IHealthCheck
 }
 
 /*
-In `Program.cs`:
+In `Program.cs`, beside the schedule of chapter 4:
 
 ```csharp
-var app = RaskApp.Create(args);
+var app = RaskApp.Create(args)
+    .Configure(c => c.Jobs.Run<CancelForgottenOrders>().Daily.At(3, 0));
 app.Services.AddHealthChecks().AddCheck<OrdersWaiting>("orders");
 app.Run<App>();
 ```

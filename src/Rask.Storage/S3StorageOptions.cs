@@ -4,7 +4,7 @@ namespace Rask.Storage;
 /// Settings for <see cref="StorageProvider.S3"/> — Amazon S3 and every store that speaks its API. Requests are
 /// signed in-process (Signature Version 4); no cloud SDK is involved.
 /// </summary>
-/// <settings section="Rask:Storage:S3" page="file-providers" />
+/// <settings section="Rask:Storage:S3" page="file-providers" says="a bucket of S3, or of a store that speaks its language" />
 public sealed class S3StorageOptions
 {
     /// <summary>One PUT creates at most 5 GiB.</summary>

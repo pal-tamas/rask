@@ -48,18 +48,8 @@ namespace Rask.Testing;
 public static partial class Test
 {
     /// <summary>
-    ///     A zero-markup component that hands <paramref name="capture" /> the <see cref="EditContext" /> the
-    ///     surrounding form is using, so a test can assert validation state (<c>GetValidationMessages</c>,
-    ///     <c>IsValidating</c>, <c>IsModified</c>) that never reaches the markup. Place it <b>inside</b> the
-    ///     form's children — the context is ambient only within that subtree:
-    ///     <code>
-    ///     EditContext? ctx = null;
-    ///     var page = Rendered.Render(() => Form.Model(model)[
-    ///         Input.Bind(() => model.Name),
-    ///         Test.EditContextProbe(c => ctx = c)
-    ///     ]);
-    ///     </code>
-    ///     The callback runs on every render, so <paramref name="capture" /> sees the current context.
+    ///     Hands <paramref name="capture" /> the <see cref="EditContext" /> of the form it stands in, at every drawing, for a check of what the
+    ///     markup does not show: <c>Form.Model(model)[Input.Bind(() => model.Name), Test.EditContextProbe(c => form = c)]</c>.
     /// </summary>
     /// <param name="capture">Receives the ambient context during each render.</param>
     public static Component EditContextProbe(Action<EditContext> capture)

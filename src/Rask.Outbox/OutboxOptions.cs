@@ -1,7 +1,7 @@
 namespace Rask.Outbox;
 
 /// <summary>Options for the <see cref="OutboxProcessor{TContext}"/>.</summary>
-/// <settings section="Rask:Outbox" page="outbox" />
+/// <settings section="Rask:Outbox" page="outbox" says="the delivery of stored events" />
 public sealed class OutboxOptions
 {
     /// <summary>How often the processor polls the outbox table as a safety net; a save that wrote rows wakes it at once. Default 5s.</summary>

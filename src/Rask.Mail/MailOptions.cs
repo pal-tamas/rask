@@ -1,7 +1,7 @@
 namespace Rask.Mailing;
 
 /// <summary>Options for <see cref="MailProcessor{TContext}"/> and the sender it uses.</summary>
-/// <settings section="Rask:Mail" page="mail" />
+/// <settings section="Rask:Mail" page="mail" says="who mails are from, and how they are tried again" />
 public sealed class MailOptions
 {
     /// <summary>The default sender address, used when an <see cref="Mail.Message"/> doesn't set its own. Required.</summary>

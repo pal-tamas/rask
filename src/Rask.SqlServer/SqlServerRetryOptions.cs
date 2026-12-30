@@ -9,7 +9,7 @@ namespace Rask.SqlServer;
 /// already knows the transient error numbers, the Azure SQL failover set included, and that list is the part
 /// worth not reimplementing.
 /// </remarks>
-/// <settings section="Rask:SqlServer:Retry" page="migrations" />
+/// <settings section="Rask:SqlServer:Retry" page="migrations" says="trying again after SQL Server was out of reach" />
 public sealed class SqlServerRetryOptions
 {
     /// <summary>Whether transient failures are retried. On by default.</summary>

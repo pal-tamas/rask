@@ -44,7 +44,7 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
         return base.VisitMember(node);
     }
 
-    // Include(p => p.Yard).ThenInclude(t => t.Owner): one include of the path "YardShelves.Yard.Owner".
+    // Include(p => p.Yard).ThenInclude(t => t.Owner): one include of the path "YardPlaces.Yard.Owner".
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Include(string) closed over the query's own row type.")]
     [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Include(string) carries no trimming annotation on its row.")]
     protected override Expression VisitMethodCall(MethodCallExpression node)

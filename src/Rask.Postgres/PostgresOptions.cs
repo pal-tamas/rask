@@ -10,7 +10,7 @@ namespace Rask.Postgres;
 /// failure modes do — SQLite's are about a single writer contending for one file, PostgreSQL's are about a
 /// query or an idle transaction pinning a server-side connection.
 /// </remarks>
-/// <settings section="Rask:Postgres" page="migrations" />
+/// <settings section="Rask:Postgres" page="migrations" says="time limits of a PostgreSQL connection" />
 public sealed class PostgresOptions
 {
     /// <summary>
@@ -21,18 +21,14 @@ public sealed class PostgresOptions
     public TimeSpan StatementTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// How long a statement waits for a lock before failing (PostgreSQL <c>lock_timeout</c>). Defaults to 10
-    /// seconds. This is the closest analogue to SQLite's <c>busy_timeout</c>: without it, a statement blocked
-    /// behind a lock waits for <see cref="StatementTimeout"/> and reports the timeout as if the query itself
-    /// were slow, which sends you looking in the wrong place.
+    ///     How long a statement waits for a lock before failing (PostgreSQL <c>lock_timeout</c>). Keep it below <see cref="StatementTimeout" />,
+    ///     or a statement behind a lock is reported as a slow one.
     /// </summary>
     public TimeSpan LockTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// Ends a session that holds a transaction open without doing work for this long (PostgreSQL
-    /// <c>idle_in_transaction_session_timeout</c>). Defaults to 1 minute. An idle-in-transaction session keeps
-    /// its locks and blocks <c>VACUUM</c> from reclaiming dead rows, so leaking one is how a healthy database
-    /// quietly bloats.
+    ///     Ends a session that holds a transaction open without doing work for this long (PostgreSQL
+    ///     <c>idle_in_transaction_session_timeout</c>): it keeps its locks, and dead rows cannot be cleaned up behind it.
     /// </summary>
     public TimeSpan IdleInTransactionSessionTimeout { get; set; } = TimeSpan.FromMinutes(1);
 

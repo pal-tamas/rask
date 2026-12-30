@@ -4,7 +4,7 @@ namespace Rask.SQLite.Litestream;
 /// Configures the managed <a href="https://litestream.io">Litestream</a> supervisor: which database to
 /// back up, where its replica lives, and how the local <c>litestream</c> binary is invoked.
 /// </summary>
-/// <settings section="Rask:Litestream" page="sqlite" />
+/// <settings section="Rask:Litestream" page="sqlite" says="the running copy of a SQLite database elsewhere" />
 public sealed class LitestreamOptions
 {
     /// <summary>
@@ -40,10 +40,7 @@ public sealed class LitestreamOptions
     public bool RestoreOnStartup { get; set; } = true;
 
     /// <summary>
-    /// How long to let <c>litestream</c> flush its final WAL frames after an interrupt (SIGINT) before
-    /// it is force-killed on shutdown. Defaults to 10 seconds. This matters on platforms that recycle
-    /// the process with a SIGTERM (e.g. Azure App Service, Kubernetes) — a clean stop replicates the
-    /// last writes instead of losing up to one sync interval.
+    ///     How long <c>litestream</c> may take to copy the last writes as the app stops, before it is killed.
     /// </summary>
     public TimeSpan ShutdownGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
 

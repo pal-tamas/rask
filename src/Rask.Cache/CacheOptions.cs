@@ -4,7 +4,7 @@ namespace Rask.Caching;
 /// Options for the cache. Its expired entries are pruned every 5 minutes by <c>CacheEntry</c>'s own <c>b.Prune(…)</c>,
 /// configured with the other prunes: <c>Rask:Jobs:Prune:CacheEntry:Every</c>.
 /// </summary>
-/// <settings section="Rask:Cache" page="cache" />
+/// <settings section="Rask:Cache" page="cache" says="for how long the cache keeps a value" />
 public sealed class CacheOptions
 {
     /// <summary>

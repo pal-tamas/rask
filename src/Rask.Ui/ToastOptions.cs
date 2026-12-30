@@ -4,14 +4,14 @@ namespace Rask;
 ///     Where the app's toasts appear and how long they stay, unless the app places a <c>Ui.Toast</c> of its
 ///     own: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>, or <c>Rask:Toasts</c> in appsettings.
 /// </summary>
-/// <settings section="Rask:Toasts" page="configuration" />
+/// <settings section="Rask:Toasts" page="configuration" says="where toasts appear, and for how long" />
 public sealed class ToastOptions
 {
     /// <summary>The corner they appear in. The bottom end when unset.</summary>
     public Ui.ToastPosition Position { get; set; } = Ui.ToastPosition.BottomEnd;
 
     /// <summary>How long a toast shows before it goes by itself. Five seconds when unset; zero keeps every toast.</summary>
-    public TimeSpan Duration { get; set; } = UiToast.DefaultDuration;
+    public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Shows toasts in <paramref name="position" />: <c>.At(Ui.ToastPosition.TopEnd)</c>.</summary>
     /// <param name="position">The corner.</param>

@@ -10,7 +10,7 @@ namespace Rask.Server.Files;
 ///     reported name and content type come from the client and can say anything. Check the contents, and
 ///     never serve an upload back from a path built out of its supplied name.
 /// </remarks>
-/// <settings section="Rask:Uploads" page="file-storage" />
+/// <settings section="Rask:Uploads" page="file-storage" says="the largest file, and how many at once" />
 public sealed class RaskUploadOptions
 {
     /// <summary>

@@ -26,8 +26,8 @@ namespace Rask.Data;
 ///     <para><b>Other tables</b></para>
 ///     <para>
 ///         A reference is a property of the row, and so is the other end of it: <c>OrderRead.Product</c> and <c>ProductRead.Orders</c>.
-///         Inside a query both are joins, written by themselves. <c>Search(typed)</c> is
-///         <see href="https://rask.sh/docs/guides/full-text-search/">full-text search</see>.
+///         Inside a query both are joins, written by themselves. The other end has the name of the row that holds the reference, in
+///         the plural: <c>Order.Warehouse</c> gives <c>WarehouseRead.Orders</c>, and <c>Order.FromWarehouse</c> gives <c>OrdersFrom</c>.
 ///     </para>
 ///     <para><b>A list with filters</b></para>
 ///     <list type="table">
@@ -41,11 +41,8 @@ namespace Rask.Data;
 ///     </list>
 ///     <para>
 ///         A query is a value: keep one in a static property, <c>Product.InStock</c>, and go on from it. A getter of the aggregate
-///         may stand in a query, as <c>IsLow</c> does: the database runs its body.
-///     </para>
-///     <para>
-///         The other end of a reference has the name of the row that holds it, in the plural: <c>Order.Warehouse</c> gives <c>WarehouseRead.Orders</c>,
-///         and <c>Order.FromWarehouse</c> gives <c>OrdersFrom</c>.
+///         may stand in a query, as <c>IsLow</c> does: the database runs its body. <c>Search(typed)</c> is
+///         <see href="https://rask.sh/docs/guides/full-text-search/">full-text search</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

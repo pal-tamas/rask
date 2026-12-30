@@ -111,7 +111,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private static readonly (string Summary, string Signature, string Call)[] Forwarders =
     [
         ("Filters the rows.", "{Q} Where(" + Predicate + ")", "Where(predicate)"),
-        ("The rows whose indexed text contains every word of <paramref name=\"text\" />, best match first.",
+        ("The rows whose indexed text contains every word of <paramref name=\"text\" />, best match first; no word filters nothing. The aggregate declares <c>HasFullTextSearch</c>.",
             "{Q} Search(string? text)", "Search(text)"),
         ("Orders the rows by <paramref name=\"keySelector\" />.",
             "{Q} OrderBy<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> keySelector)",
@@ -138,8 +138,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Select(selector)"),
         ("The rows as an <see cref=\"global::System.Linq.IQueryable{T}\" />, for a grid or LINQ of your own.",
             "global::System.Linq.IQueryable<{R}> AsQueryable()", "AsQueryable()"),
-        ("The first row; throws when there is none.", "global::System.Threading.Tasks.Task<{R}> First(" + Token + ")", "First(cancellationToken)"),
-        ("The first matching row; throws when none matches.",
+        ("The first row; throws <see cref=\"global::Rask.NotFound\" /> when there is none.", "global::System.Threading.Tasks.Task<{R}> First(" + Token + ")", "First(cancellationToken)"),
+        ("The first matching row; throws <see cref=\"global::Rask.NotFound\" /> when none matches.",
             "global::System.Threading.Tasks.Task<{R}> First(" + Predicate + ", " + Token + ")",
             "First(predicate, cancellationToken)"),
         ("The first row, or <c>null</c>.", "global::System.Threading.Tasks.Task<{R}?> FirstOrDefault(" + Token + ")",
@@ -147,9 +147,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("The first matching row, or <c>null</c>.",
             "global::System.Threading.Tasks.Task<{R}?> FirstOrDefault(" + Predicate + ", " + Token + ")",
             "FirstOrDefault(predicate, cancellationToken)"),
-        ("The only row; throws when there is none or more than one.",
+        ("The only row; throws <see cref=\"global::Rask.NotFound\" /> when there is none, and <see cref=\"global::System.InvalidOperationException\" /> when there is more than one.",
             "global::System.Threading.Tasks.Task<{R}> Single(" + Token + ")", "Single(cancellationToken)"),
-        ("The only matching row; throws when none or more than one matches.",
+        ("The only matching row; throws <see cref=\"global::Rask.NotFound\" /> when none matches, and <see cref=\"global::System.InvalidOperationException\" /> when more than one does.",
             "global::System.Threading.Tasks.Task<{R}> Single(" + Predicate + ", " + Token + ")",
             "Single(predicate, cancellationToken)"),
         ("The only row, or <c>null</c>; throws when there is more than one.",
@@ -872,7 +872,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         var query = Query + "<" + read + ">";
         var open = "global::Rask.Data.GeneratedReadQuery.Of<" + read + ">()";
 
-        s.AppendLine("        /// <summary>Every row, as a query that has not run yet: <c>await Product.All</c>.</summary>");
+        s.AppendLine("        /// <summary>Every row but the archived ones, as a query that has not run yet: <c>await Product.All</c>.</summary>");
         s.Append("        public static ").Append(query).Append(" All => ").Append(open).AppendLine(";");
         s.AppendLine();
 
@@ -959,11 +959,11 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         var id = shape.IdTypeName;
         var task = "global::System.Threading.Tasks.Task<" + read;
-        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names; throws <see cref=\"global::Rask.NotFound\" /> when there is none, or it is another tenant's.</summary>");
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names; throws <see cref=\"global::Rask.NotFound\" /> when there is none, when it is archived or when it is another tenant's.</summary>");
         s.Append("        public static ").Append(task).Append("> Single(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
         s.Append("            global::Rask.Data.GeneratedReadQuery.Single<").Append(read).AppendLine(">(row => row.Id == id, id, cancellationToken);");
         s.AppendLine();
-        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, or <c>null</c> when there is none, or it is another tenant's.</summary>");
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, or <c>null</c> when there is none, when it is archived or when it is another tenant's.</summary>");
         s.Append("        public static ").Append(task).Append("?> SingleOrDefault(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
         s.Append("            ").Append(open).AppendLine(".SingleOrDefault(row => row.Id == id, cancellationToken);");
         s.AppendLine();
@@ -989,11 +989,11 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         var row = "global::Rask.ChoiceRow<" + id + ">";
         var source = open + ".Choices(static row => row.Id, text";
 
-        s.AppendLine("        /// <summary>The rows as a picker's choices, each shown as <paramref name=\"text\" />: a page at a time for what was typed, and one by its id.</summary>");
+        s.AppendLine("        /// <summary>The rows as a picker's choices, each shown as <paramref name=\"text\" />: a page at a time for what was typed, and one by its id. An archived row is not offered, and still shown where it is picked.</summary>");
         s.Append("        public static global::Rask.IChoiceSource<").Append(id).Append("> Choices(").Append(text).Append(", ").Append(detail).AppendLine(") =>");
         s.Append("            ").Append(source).AppendLine(", detail);");
         s.AppendLine();
-        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, shown as <paramref name=\"text\" />; null for none, or for another tenant's.</summary>");
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, shown as <paramref name=\"text\" />, an archived one too; null for none, or for another tenant's.</summary>");
         s.Append("        public static global::System.Threading.Tasks.Task<").Append(row).Append("?> Choice(").Append(id).Append("? id, ").Append(text)
             .Append(", ").Append(detail).AppendLine(", global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("            id is { } chosen ? ").Append(source).Append(", detail).Find(chosen, cancellationToken) : global::System.Threading.Tasks.Task.FromResult<")

@@ -240,33 +240,24 @@ public partial class Rendered : IRenderHandle
     }
 
     /// <summary>
-    ///     The value of the first <c>{name}="..."</c> attribute in the current <see cref="Html" />, or
-    ///     <c>null</c> if absent. Action ids live in <c>data-rask-on-{event}</c> attributes.
+    ///     The value of the first attribute <paramref name="name" /> in <see cref="Html" />, or <c>null</c>.
     /// </summary>
     public string? Attr(string name) => AttributeScan.Attr(Html, name);
 
     /// <summary>
-    ///     The value of every <c>{name}="..."</c> attribute in the current <see cref="Html" />, in document
-    ///     order. Empty if none match.
+    ///     The value of every attribute <paramref name="name" /> in <see cref="Html" />, in document order.
     /// </summary>
     public IReadOnlyList<string> Attrs(string name) => AttributeScan.Attrs(Html, name);
 
     /// <summary>
-    ///     The handler id for the <b>first</b> element wired to <paramref name="domEvent" /> (e.g.
-    ///     <c>"click"</c>, <c>"input"</c>, <c>"change"</c>, <c>"submit"</c>), or <c>null</c> if none is
-    ///     present. An id belongs to the component that rendered it and survives a re-render, but not
-    ///     that element leaving the tree or its component rendering a different set of handlers — so
-    ///     treat an id as valid only for the <see cref="Html" /> it was read from and re-query after a
-    ///     re-render. When several elements are wired to the same event, use <see cref="HandlerIds" />;
-    ///     the event helpers below always target the first match.
+    ///     The handler id of the first element that hears <paramref name="domEvent" />, such as <c>"click"</c>, or <c>null</c>. Ask
+    ///     again after every drawing. <see cref="On" /> is the plainer way to send an event.
     /// </summary>
     public string? HandlerId(string domEvent) => Attr("data-rask-on-" + domEvent);
 
     /// <summary>
-    ///     The handler ids for <b>every</b> element wired to <paramref name="domEvent" />, in document order
-    ///     — index the one under test when a component wires several (a grid's sort headers, a list's row
-    ///     buttons): <c>await page.Invoke(page.HandlerIds("click")[2])</c>. Like <see cref="HandlerId" />,
-    ///     treat these as valid only for the render they were read from, so re-read after every re-render.
+    ///     The handler ids of every element that hears <paramref name="domEvent" />, in document order:
+    ///     <c>await page.Invoke(page.HandlerIds("click")[2])</c>.
     /// </summary>
     public IReadOnlyList<string> HandlerIds(string domEvent) => Attrs("data-rask-on-" + domEvent);
 
@@ -311,8 +302,7 @@ public partial class Rendered : IRenderHandle
     public bool Exists(string selector) => FindAll(selector).Count > 0;
 
     /// <summary>
-    ///     The element carrying <c>data-testid="<paramref name="id" />"</c> — the stable hook to reach for
-    ///     when an element has no id of its own and you don't want the test coupled to its classes.
+    ///     The one element whose <c>data-testid</c> is <paramref name="id" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">There is not exactly one such element.</exception>
     public HtmlNode TestId(string id) => Find($"[data-testid=\"{id}\"]");
@@ -497,9 +487,8 @@ public partial class Rendered : IRenderHandle
     }
 
     /// <summary>
-    ///     Dispatches the handler registered under <paramref name="handlerId" /> with an optional JSON event
-    ///     payload (e.g. <c>"{\"value\":\"hi\"}"</c> for an input event), then re-renders and returns the new
-    ///     <see cref="Html" />. The id must come from the <b>current</b> render (see <see cref="HandlerId" />).
+    ///     Runs the handler <paramref name="handlerId" />, with the event as JSON when it has a value, and returns the new
+    ///     <see cref="Html" />. It throws when the page no longer has that handler.
     /// </summary>
     /// <exception cref="ArgumentException">The payload is not valid JSON.</exception>
     /// <exception cref="InvalidOperationException">The id is not a live handler in the current render.</exception>
@@ -521,10 +510,7 @@ public partial class Rendered : IRenderHandle
     }
 
     /// <summary>
-    ///     Dispatches <paramref name="handlerId" /> if it is live in the current render, re-rendering and
-    ///     returning <c>true</c>; returns <c>false</c> — without re-rendering — if no such handler is
-    ///     registered. Use this to assert that a handler is <b>gone</b> (a removed element, a disposed
-    ///     subtree); <see cref="Invoke" /> is the ergonomic default when you expect it to be there.
+    ///     The same, and <c>false</c> when the page no longer has that handler: for a test that it is gone.
     /// </summary>
     /// <exception cref="ArgumentException">The payload is not valid JSON.</exception>
     public async Task<bool> TryInvoke(string handlerId, string? jsonPayload = null)
@@ -581,10 +567,7 @@ public sealed class Rendered<T> : Rendered
         : base(root, services) => Instance = instance;
 
     /// <summary>
-    ///     The component under test — the very object passed to
-    ///     <see cref="Rendered.Render{T}(T, IServiceProvider)" />, for the lifetime of this handle. The
-    ///     forwarding test root renders it directly rather than reconciling it, so this never becomes a
-    ///     different instance behind your back.
+    ///     The component under test, the very object that was handed in.
     /// </summary>
     public T Instance { get; }
 }

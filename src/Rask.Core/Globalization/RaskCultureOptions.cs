@@ -33,7 +33,7 @@ namespace Rask.Core.Globalization;
 /// }
 ///     ]]></code>
 /// </example>
-/// <settings section="Rask:Cultures" page="localization" />
+/// <settings section="Rask:Cultures" page="localization" says="the languages of the app, the first being its own" />
 /// <page address="url-per-language" title="An address per language" group="Languages" order="5" steps="none" search="One URL per language with hreflang in C#" />
 public sealed class RaskCultureOptions : IAppLanguageSource
 {

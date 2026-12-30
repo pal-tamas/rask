@@ -9,7 +9,7 @@ namespace Rask.SqlServer;
 /// <c>idle_in_transaction_session_timeout</c>, so neither is invented here. What it does have, and PostgreSQL
 /// does not need, is <c>XACT_ABORT</c>. The two packages match in shape, not in knobs.
 /// </remarks>
-/// <settings section="Rask:SqlServer" page="migrations" />
+/// <settings section="Rask:SqlServer" page="migrations" says="time limits of a SQL Server connection" />
 public sealed class SqlServerOptions
 {
     /// <summary>

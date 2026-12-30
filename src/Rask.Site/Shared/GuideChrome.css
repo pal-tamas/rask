@@ -22,6 +22,8 @@
 }
 
 .guide-banner-src {
+    display: inline-flex;
+    align-items: center;
     margin-left: auto;
     font-weight: 600;
     text-decoration: none;
@@ -32,9 +34,9 @@
     color: var(--color-accent-content);
 }
 
-/* Chapters table of contents */
+/* Chapters table of contents: where the on-this-page rail has no room */
 .guide-chapters {
-    padding: 1.1rem 1.35rem;
+    padding: .8rem 1.1rem;
     margin-bottom: 2rem;
     background: light-dark(var(--color-white), var(--color-zinc-800));
     border: 1px solid light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
@@ -48,11 +50,17 @@
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--color-accent-content);
-    margin-bottom: .5rem;
+    cursor: pointer;
+}
+
+@media (min-width: 992px) {
+    .guide-chapters {
+        display: none;
+    }
 }
 
 .guide-chapters-list {
-    margin: 0;
+    margin: .5rem 0 0;
     padding-left: 1.25rem;
 }
 

@@ -63,7 +63,7 @@ namespace Rask.Core.Live;
 /// }
 ///     ]]></code>
 /// </example>
-/// <settings section="Rask:Live" page="configuration" />
+/// <settings section="Rask:Live" page="configuration" says="how a change of a page is sent, and how many pages may be open" />
 /// <page address="render-modes" title="Live pages" group="Frontend" order="6" steps="none" search="Live C# web pages: how a page stays connected" />
 public sealed class RaskLiveOptions
 {

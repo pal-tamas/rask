@@ -12,7 +12,7 @@ public static class ShippedNotice
 {
     private static async Task On(OrderShipped e)
     {
-        var order = await Order.Where(o => o.Id == e.Order).First();
+        var order = await Order.Single(e.Order);
 
         if (order.AccountId is { } account)
         {

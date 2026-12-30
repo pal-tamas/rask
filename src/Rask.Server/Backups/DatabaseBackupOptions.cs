@@ -76,7 +76,7 @@ namespace Rask.Backups;
 ///   rask db backup --remote --setup --yes
 ///     ]]></code>
 /// </example>
-/// <settings section="Rask:Backups" page="database-backups" />
+/// <settings section="Rask:Backups" page="database-backups" says="backups of the database off the server" />
 /// <page address="database-backups" title="Database backups" group="Deploy &amp; operate" order="17" steps="none" search="SQL Server and PostgreSQL backups for a .NET app" description="Back up the database of a deployed app off the box, restore it to a moment, prove the backup restores, and rehearse migrations on a copy before a deploy." />
 internal sealed class DatabaseBackupOptions
 {

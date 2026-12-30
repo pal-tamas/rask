@@ -12,7 +12,7 @@ namespace Rask.SQLite;
 /// rest are <b>per connection</b> and so must be re-applied on every open, which is exactly what the
 /// interceptor and factory do (pooled connections are reused, and a reused connection is a fresh open).
 /// </remarks>
-/// <settings section="Rask:Sqlite" page="sqlite" />
+/// <settings section="Rask:Sqlite" page="sqlite" says="how SQLite is opened" />
 public sealed class SqliteOptions
 {
     /// <summary>

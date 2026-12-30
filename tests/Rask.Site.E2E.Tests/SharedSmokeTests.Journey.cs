@@ -390,10 +390,11 @@ public abstract partial class SharedSmokeTests
             await Page.Locator($".markdown-body a[data-rask-nav][href^='{Docs}/guides/']").CountAsync() > 0,
             "expected the rendered guide to carry SPA-routed cross-links");
 
-        // The guide chrome: a Chapters TOC of NavLinks to the guide's own sections (its address, then the #section, so
-        // the section spy lights them), and prev/next book-nav.
-        await Expect(Page.Locator($".guide-chapters .guide-chapters-list a[data-rask-nav-spy][href*='{Docs}/guides/routing/#']").First)
+        // The guide chrome: a rail of NavLinks to the guide's own sections (its address, then the #section, so the
+        // section spy lights them), and prev/next book-nav. The folded Chapters stand in for the rail on a phone alone.
+        await Expect(Page.Locator($".guide-onthispage a[data-rask-nav-spy][href*='{Docs}/guides/routing/#']").First)
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 15_000 });
+        await Expect(Page.Locator(".guide-chapters")).ToBeHiddenAsync();
         Assert.True(await Page.Locator(".guide-prevnext .guide-prevnext-link").CountAsync() > 0,
             "expected prev/next navigation on the guide");
 

@@ -19,9 +19,12 @@ Open the address it prints. Leave `rask dev` running for the rest of the tutoria
 | Open | What it is |
 |---|---|
 | `/` | the first page, `Features/Home/HomePage.cs` |
-| `/register`, `/login` | accounts; the first one registered is the administrator, so register now |
+| `/register`, `/login` | accounts |
 | `/devices` | where you are signed in; it sends a visitor to `/login` |
 | `/_rask` | the operator's page, for the administrator |
+
+Register now: the first account is the administrator. The form asks for a token that nobody else can know: `rask dev` printed it in the
+terminal, in the line "This Rask app has no accounts yet".
 
 The pages under `Features/Auth` are yours to change. The database is the file `app.db`; its tables came with the first migration, in
 `Migrations/`.

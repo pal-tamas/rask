@@ -127,7 +127,8 @@ IEnumerable<Settings> SettingsIn(string file, string text) =>
     let comment = Comment(type, file)
     let settings = comment?.Element("settings")
     where settings is not null && Says(file, settings, "section", "page")
-    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, settings.Attribute("file")?.Value, file, type, comment);
+    where settings.Attribute("file") is not null || Says(file, settings, "says")
+    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, settings.Attribute("says")?.Value ?? "", settings.Attribute("file")?.Value, file, type, comment);
 
 bool Says(string file, XElement page, params string[] names)
 {
@@ -259,7 +260,7 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
                 md.Append("| Section | |\n|---|---|\n");
                 foreach (var section in settings.Where(static s => s.InFile is null))
                 {
-                    md.Append($"| [`{section.Section}`]({section.Page}.md{(pages.Any(p => p.Address == section.Page) ? "#settings" : "")}) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
+                    md.Append($"| [`{section.Section}`]({section.Page}.md{(pages.Any(p => p.Address == section.Page) ? "#settings" : "")}) | {InCell(section.About)} |\n");
                 }
 
                 md.Append('\n');
@@ -423,7 +424,7 @@ static string Default(PropertyDeclarationSyntax property)
     }
 
     text = Regex.Replace(text, @"^(TimeSpan\.Zero)$", "00:00:00");
-    text = Regex.Replace(text, @"^[A-Z]\w+\.(\w+)$", "$1").Replace("_", "", StringComparison.Ordinal);
+    text = Regex.Replace(text, @"^(?:[A-Z]\w+\.)+(\w+)$", "$1").Replace("_", "", StringComparison.Ordinal);
     return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
 }
 
@@ -820,7 +821,7 @@ static void Save(string file, string text)
 internal sealed record PageOfCode(string Address, string File, string Name, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
 
 // The options class of one section of appsettings.json, or of the file it names, and the page its table stands on.
-internal sealed record Settings(string Section, string Page, string? InFile, string File, TypeDeclarationSyntax Type, XElement Comment);
+internal sealed record Settings(string Section, string Page, string About, string? InFile, string File, TypeDeclarationSyntax Type, XElement Comment);
 
 // A command of the tool and the page about it, if it has one.
 internal sealed record Command(string Name, string Summary, TypeDeclarationSyntax Type, string? Page);

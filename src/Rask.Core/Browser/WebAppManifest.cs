@@ -200,11 +200,8 @@ public sealed record WebAppManifest
     public string ToJson() => JsonSerializer.Serialize(this, RaskManifestJsonContext.Default.WebAppManifest);
 
     /// <summary>
-    ///     Serializes this manifest to JSON with all relative URLs rewritten to <paramref name="basePath" />-rooted
-    ///     absolute paths. A web app manifest's URL members resolve relative to the <em>manifest's</em> URL, so a
-    ///     manifest served from a dedicated endpoint (rather than injected into the page) must carry absolute paths
-    ///     or <c>start_url</c>/<c>scope</c>/icons would resolve against the endpoint path and break. This is the
-    ///     server-side analogue of the WASM host's boot-time <c>abs()</c> step.
+    ///     This manifest as JSON, its relative addresses made absolute under <paramref name="basePath" />: for a manifest served from an
+    ///     endpoint of its own, where a relative address would lead elsewhere.
     /// </summary>
     /// <param name="basePath">
     ///     The app's base path (e.g. the Server host's <c>PathBase</c>): <c>""</c> for a root deploy or

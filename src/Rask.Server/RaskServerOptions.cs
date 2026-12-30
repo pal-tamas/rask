@@ -24,7 +24,7 @@ namespace Rask.Server;
 ///         so two hosts in one process (or parallel tests) do not share this state.
 ///     </para>
 /// </summary>
-/// <settings section="Rask:Server" page="configuration" />
+/// <settings section="Rask:Server" page="configuration" says="limits of the live connection, and how long a page is kept" />
 public sealed class RaskServerOptions
 {
     /// <summary>The largest message a browser may send over the live connection. Files take another way. Must be positive.</summary>

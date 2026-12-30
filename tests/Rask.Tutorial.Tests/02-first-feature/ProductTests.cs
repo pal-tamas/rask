@@ -18,7 +18,7 @@ public sealed class ProductTests
 
         var made = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
-        var stored = await Product.Where(p => p.Id == made.Id).First();
+        var stored = await Product.Single(made.Id);
         Assert.Equal("Anvil", stored.Name.Value);
         Assert.Equal(9.90m, stored.Price.Value);
     }
@@ -28,10 +28,10 @@ public sealed class ProductTests
     {
         await using var database = await TestDatabase.Start();
         var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
+        await Product.Discontinue(product.Id);
 
         var refusal = await Assert.ThrowsAnyAsync<Conflict>(
-            () => Product.Update(product.Id, product.Version with { Value = product.Version.Value + 1 }, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Name, UnitPrice.Create(5m), product.Stock));
 
         Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
     }

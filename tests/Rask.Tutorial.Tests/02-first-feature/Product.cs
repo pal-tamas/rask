@@ -27,7 +27,7 @@ product, runs the method and saves it in one transaction. `Conflict.When` refuse
 
 public sealed partial class Product : Aggregate<ProductId>
 {
-    // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
+    // What the refusal says to the reader.
     public const string KeepsItsPrice = "A discontinued product keeps its last price.";
 
     public new void Delete() => base.Delete();

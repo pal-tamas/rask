@@ -60,6 +60,7 @@
   Code blocks keep the site's dark ink, because the syntax colours in wwwroot/global.css are tuned for it.
 */
 .markdown-body.prose {
+    overflow-wrap: break-word;
   --tw-prose-body: light-dark(var(--color-zinc-800), var(--color-white));
   --tw-prose-headings: light-dark(var(--color-zinc-800), var(--color-white));
   --tw-prose-lead: light-dark(var(--color-zinc-500), rgb(255 255 255 / 70%));

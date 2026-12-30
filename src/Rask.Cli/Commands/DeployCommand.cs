@@ -14,11 +14,8 @@ namespace Rask.Cli.Commands;
 ///     <para>
 ///         Point the domain's DNS record at the server first, so the certificate can be issued. Docker with the buildx plugin must
 ///         be on your machine (<c>rask doctor</c> checks). Then give the command a login that reaches the box by key, and the
-///         domain:
+///         domain, as in the first line above.
 ///     </para>
-///     <code lang="bash"><![CDATA[
-/// rask deploy --host root@box --domain app.example.com
-///     ]]></code>
 ///     <para>
 ///         On a new box it shows what it will change and asks once: install Docker, make a <c>deploy</c> login, open the
 ///         firewall for SSH, 80 and 443, and turn off SSH passwords and root login. A box that already deploys is left alone;

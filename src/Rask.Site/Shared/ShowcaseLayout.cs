@@ -115,11 +115,11 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
             Links.Concat(extraNav.Select(e => (e.Path, e.Label, e.Icon, e.Group, e.MatchPrefix))));
     }
 
-    // The Guides section mirrors the GuideCatalog (docs/*.md rendered on-site), led by the index.
+    // The Guides section mirrors the GuideCatalog in the order the guides are read, led by the index.
     private static IEnumerable<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> GuidesNav()
     {
         yield return (Routes.GuidesIndexPage(), "All guides", Ui.IconName.BookOpen, "Overview", null);
-        foreach (var g in Features.GuideCatalog.All)
+        foreach (var g in Rask.Site.GuideChrome.ReadingOrder())
         {
             yield return (Routes.GuidePage(g.Slug), g.Title, g.Icon, g.Group, null);
         }

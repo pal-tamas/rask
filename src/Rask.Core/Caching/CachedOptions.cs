@@ -9,7 +9,7 @@ namespace Rask;
 ///     With a <c>HybridCache</c> registered the app's own cache decides what it holds, and only
 ///     <see cref="MaxEntrySize" /> and <see cref="DefaultLifetime" /> apply.
 /// </remarks>
-/// <settings section="Rask:Cached" page="cached-fragments" />
+/// <settings section="Rask:Cached" page="cached-fragments" says="how much of the pages' kept parts stays in memory" />
 public sealed class CachedOptions
 {
     /// <summary>The most markup, in bytes, held at once. Past it the least recently read goes first. 64 MB by default.</summary>

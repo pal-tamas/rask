@@ -134,21 +134,21 @@ public class AggregateBoundaryAnalyzerTests
     public async Task A_client_cascade_to_another_aggregate_s_part_is_RASK321_too()
     {
         var diagnostics = await Run(Stands + """
-            public sealed class YardShelf : Entity<Guid>
+            public sealed class YardPlace : Entity<Guid>
             {
                 public Guid ShelfId { get; private set; }
-                public static void Configure(EntityTypeBuilder<YardShelf> b) =>
+                public static void Configure(EntityTypeBuilder<YardPlace> b) =>
                     b.HasOne<Shelf>().WithMany().HasForeignKey(t => t.ShelfId).OnDelete(DeleteBehavior.ClientCascade);
             }
             public sealed class Yard : Aggregate<Guid>
             {
-                public HasMany<YardShelf> Shelves { get; } = [];
+                public HasMany<YardPlace> Shelves { get; } = [];
             }
             """);
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(AggregateBoundaryAnalyzer.CascadeAcrossId, diagnostic.Id);
-        Assert.Contains("between 'YardShelf' (aggregate Yard) and 'Shelf' (aggregate Stand)", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("between 'YardPlace' (aggregate Yard) and 'Shelf' (aggregate Stand)", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
