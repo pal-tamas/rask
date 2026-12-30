@@ -37,6 +37,7 @@ import "./rask-submit.js";   // data-rask-submit-keys
 import "./rask-grow.js";     // data-rask-grow
 import "./rask-lazy.js";     // data-rask-lazy
 import "./rask-tabs.js";     // role="tablist": the arrow keys, data-rask-tabs
+import "./rask-disclosure.js"; // data-rask-disclosure
 import "./rask-command.js";  // data-rask-command
 import "./rask-menu-keys.js"; // role="menu": the keys, the pick, focus following the cursor
 import "./rask-time-list.js"; // data-rask-time-list

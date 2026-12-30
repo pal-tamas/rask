@@ -1,10 +1,17 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>Collapsible</c>: a button that shows and hides a part of the page. The two may stand anywhere inside it.</summary>
+/// <remarks>
+///     Opening is the browser's, with no round trip. <see cref="Bind" /> or <see cref="OnOpenChange" /> hears whether it is open; with
+///     neither, the page isn't told.
+/// </remarks>
 public sealed partial class UiCollapsible : UiBlock
 {
     private string? _own;
     private bool? _open;
+    private bool? _told;
+    private bool? _drawn;
+    private int _turn;
 
     /// <summary>Whether it is open at first, or, where <see cref="OnOpenChange" /> is heard, now.</summary>
     public bool? Open { get; set; }
@@ -23,9 +30,11 @@ public sealed partial class UiCollapsible : UiBlock
 
     private bool IsOpen => Bind is { } bind ? (bool)ExpressionAccessor.Parse(bind).Getter()! : _open ?? Open == true;
 
-    private async Task Turn()
+    // Written by the runtime as the reader opens or closes it: which of the two, and not that it was pressed.
+    private async Task Told(string state)
     {
-        var open = !IsOpen;
+        var open = string.Equals(state, "open", StringComparison.Ordinal);
+        _told = open;
         if (Bind is { } bind)
         {
             ExpressionAccessor.Parse(bind).Setter(open);
@@ -38,13 +47,27 @@ public sealed partial class UiCollapsible : UiBlock
         await OnOpenChange.Invoke(open);
     }
 
+    // The turn moves only when the page itself opened or closed it: what answers the reader's own press is an echo, which may come late.
+    private string Says(bool open)
+    {
+        if ((_told ?? _drawn) is { } browser && browser != open)
+        {
+            _turn++;
+        }
+
+        (_told, _drawn) = (null, open);
+        return string.Create(CultureInfo.InvariantCulture, $"{_turn} {(open ? "open" : "closed")}");
+    }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
         var open = IsOpen;
+        var heard = Bind is not null || OnOpenChange.HasValue;
         _own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        return Box("collapsible", null, (open ? "open" : "closed", ""), Pairs.When(Disabled == true, "disabled", ""))[
-            Context.Provide(new CollapsibleScope(_own, open, Disabled == true, Turn))[Children ?? []]
+        return Box("collapsible", null, (open ? "open" : "closed", ""), ("rask-disclosure", Says(open)), Pairs.When(Disabled == true, "disabled", ""))[
+            heard ? Input.Value(open ? "open" : "closed").Type(InputType.Hidden).Data("rask-unguarded", "").Disabled(Disabled == true).OnChange(new Callback<string>(Told)) : null,
+            Context.Provide(new CollapsibleScope(_own, open, Disabled == true))[Children ?? []]
         ];
     }
 }

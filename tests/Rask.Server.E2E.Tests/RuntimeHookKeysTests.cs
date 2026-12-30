@@ -150,6 +150,23 @@ public sealed class RuntimeHookKeysTests(PlaywrightFixture playwright) : IClassF
             Assert.Equal("prev", await session.FocusAsync());
         });
 
+        await session.StepAsync("a disclosure opens in the press, keeps the reader's side against a late answer and follows the page's own word", async () =>
+        {
+            const string State = "() => [document.querySelector('#part').hidden, document.querySelector('#discloses').ariaExpanded, document.querySelector('#box').hasAttribute('data-open')].join(' ')";
+            Task<string> SaidAsync(string word) => page.EvaluateAsync<string>("async word => { document.querySelector('#box').setAttribute('data-rask-disclosure', word); await new Promise(done => setTimeout(done)); return (" + State + ")(); }", word);
+
+            var opened = await page.EvaluateAsync<string>("() => { document.querySelector('#discloses').click(); return (" + State + ")(); }");
+            var closed = await page.EvaluateAsync<string>("() => { document.querySelector('#discloses').click(); return (" + State + ")(); }");
+            var late = await SaidAsync("0 open");
+            var own = await SaidAsync("1 open");
+
+            Assert.Equal("false true true", opened);
+            Assert.Equal("true false false", closed);
+            Assert.Equal(closed, late);
+            Assert.Equal(opened, own);
+            Assert.Equal("closed", await page.InputValueAsync("#box > input"));
+        });
+
         await session.StepAsync("focus on the tab stop follows it when a render moves the mark or replaces the element", async () =>
         {
             await page.FocusAsync("#d1");
@@ -220,6 +237,7 @@ public sealed partial class KeysHookPage : Component
         <div id="cal2" data-rask-focus-follows><button id="e1" tabindex="0" data-rask-focus-target>1</button></div>
         <div id="area" data-rask-press-keeps-focus tabindex="-1" style="width:100px;height:100px;background:#ccc"></div>
         <div><input type="hidden"><input id="amount" aria-label="amount"><div data-rask-focus><span id="unit">EUR</span><button id="unit-button" type="button">Change</button></div></div>
+        <div id="box" data-rask-disclosure="0 closed" data-closed><input type="hidden" value="closed"><button id="discloses" type="button" aria-expanded="false" aria-controls="part" data-rask-discloses>More</button><p id="part" hidden>The rest</p></div>
         <div style="height:3000px"></div>
         """;
 

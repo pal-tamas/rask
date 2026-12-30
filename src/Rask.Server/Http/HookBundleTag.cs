@@ -40,6 +40,7 @@ internal static class HookBundleTag
         "data-rask-contain-keys", "data-rask-listbox-button", "data-rask-roving",
         "data-rask-focus-follows", "data-rask-press-keeps-focus", "data-rask-reveal-focus", "aria-activedescendant",
         "data-rask-toggle", "data-rask-command", "data-rask-virtual",
+        "data-rask-disclosure",
         "data-rask-drag",
         "data-rask-requires",
         "data-rask-plot", "data-rask-measure",

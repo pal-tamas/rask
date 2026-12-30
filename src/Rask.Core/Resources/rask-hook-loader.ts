@@ -40,6 +40,7 @@ export const HOOK_ATTRIBUTES: string[] = (
     + " contain-keys listbox-button roving"                       // rask-keys
     + " focus-follows press-keeps-focus reveal-focus"             // rask-focus
     + " toggle"                                                   // rask-toggle
+    + " disclosure"                                               // rask-disclosure
     + " drag"                                                     // rask-drag
     + " requires"                                                 // rask-requires
     + " plot measure"                                             // rask-plot

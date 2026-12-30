@@ -17,7 +17,6 @@ public sealed partial class UiCollapsibleTrigger : Component
             own.Disabled = true;
         }
 
-        button.OnClick = new Callback<PointerEvent>(_ => scope.Turn());
         // The data-* is Base UI's mark for an open one, which a class at the call site may read.
         var marks = Pairs.With(button.Data);
         marks.Remove("panel-open");
@@ -28,6 +27,6 @@ public sealed partial class UiCollapsibleTrigger : Component
 
         button.Data = marks;
 
-        return TriggerButton.Asked(button, "collapsible-trigger", [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId)]);
+        return TriggerButton.Asked(button, "collapsible-trigger", [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId), ("data-rask-discloses", null)]);
     }
 }

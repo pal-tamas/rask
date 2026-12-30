@@ -140,9 +140,20 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Collapsible.Bind(() => _wishes.Panel)[Ui.CollapsibleTrigger["More"], Ui.CollapsibleContent["Rest"]]);
 
-        await page.On("button").Click();
+        await page.On("input[type=\"hidden\"]").Change("open");
 
         Assert.True(_wishes.Panel);
+        Assert.Equal("true", page.Find("button").Attribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void A_collapsible_nobody_listens_to_tells_the_page_nothing()
+    {
+        var page = Render(Ui.Collapsible.Open()[Ui.CollapsibleTrigger["More"], Ui.CollapsibleContent["Rest"]]);
+
+        Assert.Equal("0 open", page.Find("[data-slot=\"collapsible\"]").Attribute("data-rask-disclosure"));
+        Assert.Equal(page.Find("[data-slot=\"collapsible-content\"]").Id, page.Find("button").Attribute("aria-controls"));
+        Assert.DoesNotContain("data-rask-on-", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
