@@ -40,6 +40,7 @@
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>
     <!-- What the runtime's culture data answers, asked on the server too (CultureProbeTests in Rask.Core.Tests). -->
     <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
   </ItemGroup>

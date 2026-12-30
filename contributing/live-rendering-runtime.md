@@ -155,6 +155,20 @@ framing a flood as batches does not multiply how many handlers a client may run 
 `MaxPendingHandlers` and `MaxPendingHandlerBytes`, which bound what is queued, a batch is one dispatch of its
 frame's size. A longer batch ends the connection the way any tripped breaker does.
 
+### A page that arrives during a press
+
+A click is a button that goes down and comes up on one element. A page drawn in between moves that element from under the
+pointer — a message that goes as its field is corrected, a row pushed in above — and the browser makes no click. So a frame
+whose turn it is in either host's `_renderQueue` asks `rask-press.ts` first, and waits while something a click acts on is
+down, by the pointer or the space bar. What waited is drawn in order, in one task: after the click and the submit it makes,
+before their answer, and painted once however many frames it was. The page of the press is so the page that was pressed; a
+button the waiting page takes away is still clicked, and the host decides what comes of it.
+
+It is a press and no hold: over after a second, once the pointer has moved more than 15 px (a drag, a selection, a
+scroll), on `pointercancel`, a context menu, a page out of sight or a button that has left it. A field, a slider, and
+an element under a `pointerdown`, `pointermove`, `mousedown` or `touchstart` handler of the page's keep nothing waiting.
+See `PressedClientTests`, `PressedTests` and `PressedJourneyTests` (E2E).
+
 ## Slow-connection affordances
 
 Both transports give honest feedback on a slow link without changing the fast-path

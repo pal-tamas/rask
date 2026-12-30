@@ -41,6 +41,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A button pressed as its page is drawn anew is clicked: a page that arrives while the button is down waits for the click, a second at most, where it moved the button from under the pointer and the press was lost.
 - The image `rask new` writes runs as it is: both databases are in `/data`, which the app may write to. In an app you have, copy the two `ENV Rask__ConnectionStrings__…` lines of a new Dockerfile.
 - `Rask:Snapshots:DestinationDirectory`, when relative, lies beside the database file: a deployed app's snapshots are on its data volume, not in the container that a deploy replaces.
 - The dashboard's Backup and Snapshots cards show a SQLite app Litestream's status and its snapshots, with nothing to register.

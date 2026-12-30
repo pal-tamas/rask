@@ -74,6 +74,7 @@ import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/
 import { addressShown, onlyFragmentMoved, writeEntry } from "../../Rask.Core/Resources/rask-fragment.js";
 import { namesItsQuestion, pagesCaughtUpBy, submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
 import { connectionIs } from "../../Rask.Core/Resources/rask-offline.js";
+import { pressed, watchPresses } from "../../Rask.Core/Resources/rask-press.js";
 import { busy, busyUntil, busyWhile } from "../../Rask.Core/Resources/rask-busy.js";
 import {
     createJSObjectReference,
@@ -129,6 +130,9 @@ import {
     function enqueueRender(apply: () => unknown): void {
         const release = busy();
         const run = function (): unknown {
+            // Not while the reader presses a button: it would move from under the pointer (rask-press.ts).
+            const press = pressed();
+            if (press) return press.then(run);
             let applied: unknown;
             try {
                 applied = apply();
@@ -1996,6 +2000,7 @@ import {
     }
 
     watchGestures(document);
+    watchPresses(document);
     document.addEventListener("submit", (e) => {
         const t = closestFrom(e.target, "[data-rask-on-submit]");
         if (!t || !inRoot(t)) return;
