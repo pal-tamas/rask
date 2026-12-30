@@ -118,6 +118,22 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal((2, true), ((await Ids(db)).Count, (await Ids(db)).Contains(Assert.Single(stored))));
     }
 
+    // Rows the app wrote itself, their ids as its own text: found by it, whatever the database compares.
+    [Fact]
+    public async Task A_row_whose_id_the_app_kept_as_text_is_removed_and_its_neighbour_stays()
+    {
+        await using var db = await Start();
+        var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
+        var mast = await QuayMast.Create([red.Id, green.Id]);
+        await db.Context.Database.ExecuteSqlRawAsync(
+            "UPDATE \"MastLamp\" SET \"id\" = lower(\"id\")", TestContext.Current.CancellationToken);
+        var stored = await Ids(db);
+
+        await QuayMast.Hang(mast.Id, [green.Id]);
+
+        Assert.Contains(Assert.Single(await Ids(db)), stored);
+    }
+
     private Task<TestDatabase> Start() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 

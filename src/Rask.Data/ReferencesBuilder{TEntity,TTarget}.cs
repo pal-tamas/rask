@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Rask.Data;
 
@@ -42,11 +43,17 @@ public sealed class ReferencesBuilder<TEntity, TTarget>
     ///     and nothing is migrated.
     /// </summary>
     /// <param name="column">The column of the row's own id.</param>
+    /// <param name="asText">Whether the column holds the id as text, in lower case with dashes: <c>1b4e28ba-2fa1-11d2-883f-0016d3cca427</c>.</param>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column)
+    public ReferencesBuilder<TEntity, TTarget> KeepsRowId(string column, bool asText = false)
     {
         const string rowId = "RowId";
-        _row.IndexerProperty(typeof(Guid), rowId).HasColumnName(column).ValueGeneratedOnAdd();
+        var id = _row.IndexerProperty(typeof(Guid), rowId).HasColumnName(column).ValueGeneratedOnAdd();
+        if (asText)
+        {
+            id.HasConversion(new ValueConverter<Guid, string>(static value => value.ToString("D"), static text => Guid.Parse(text)));
+        }
+
         _row.HasKey(rowId);
         if (Row.FindKey([Row.FindProperty(BelongsToLinks.Owner)!, Row.FindProperty(BelongsToLinks.Target)!]) is { } pair)
         {

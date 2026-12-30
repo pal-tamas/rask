@@ -54,7 +54,7 @@ public sealed partial class QuayMast : Aggregate<QuayMastId>
     public static void Configure(EntityTypeBuilder<QuayMast> b) =>
         b.Reference(m => m.Lamps)
             .ToTable("MastLamp", "mastId", "lampId")
-            .KeepsRowId("id")
+            .KeepsRowId("id", asText: true)
             .Unique(LampTaken, "MastLamp_lampId_key");
 }
 
