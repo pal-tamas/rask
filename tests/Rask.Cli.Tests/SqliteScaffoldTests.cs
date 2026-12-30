@@ -33,6 +33,14 @@ public sealed class SqliteScaffoldTests
     }
 
     [Fact]
+    public void The_dockerfile_says_where_the_database_is()
+    {
+        var files = Generate("data", "docker");
+
+        Assert.Contains("ENV Rask__ConnectionStrings__App=\"Data Source=/data/app.db\"", files["Dockerfile"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_dockerfile_keeps_the_data_volume_for_an_app_without_data_yet()
     {
         // `rask deploy` mounts the volume for every app, so adding --data later must not require
