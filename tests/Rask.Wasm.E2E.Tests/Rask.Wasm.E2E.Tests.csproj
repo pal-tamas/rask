@@ -44,6 +44,7 @@
     <Using Include="Rask.Tests.Playwright"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\Repository.cs" Link="Infrastructure\Repository.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\AddressListJourneys.cs" Link="Infrastructure\AddressListJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOnceJourneys.cs" Link="Infrastructure\SubmitOnceJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PressedJourneys.cs" Link="Infrastructure\PressedJourneys.cs"/>
   </ItemGroup>
@@ -53,6 +54,7 @@
     <RaskTestReads Include="..\Rask.Wasm.Fixture.Wasm\**\*"/>
     <!-- Compiled into the fixture: its measured virtual lists. -->
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\AddressListPage.cs"/>
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs"/>
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\PressedPage.cs"/>
   </ItemGroup>

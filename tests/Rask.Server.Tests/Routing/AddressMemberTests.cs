@@ -148,6 +148,16 @@ public sealed class AddressMemberTests
         Assert.Equal(["/shelves?page=3&wood=elm&dry=true"], submitted.Select(LiveFrames.HistoryUrl).OfType<string>());
     }
 
+    // The form's model is the page: what the page draws is no part of the model, and reading it there would build it twice.
+    [Fact]
+    public async Task A_form_over_the_page_itself_leaves_what_the_page_draws_beside_it_alone()
+    {
+        await using var page = await Shown.At("/sacks?size=large");
+
+        Assert.Contains(" selected", page.Tag("large"), StringComparison.Ordinal);
+        Assert.DoesNotContain(" selected", page.Tag("small"), StringComparison.Ordinal);
+    }
+
     // Another action between the typing and the submit: what was typed stands, and neither goes nor is lost.
     [Fact]
     public async Task What_a_form_wrote_stays_in_it_until_the_submit_whatever_else_moves()
@@ -361,5 +371,20 @@ public sealed partial class ShelvesPage : Component
         Button.Id("turn").OnClick(() => Page++)["turn"],
         Button.Id("clear").OnClick(() => Wood = null)["clear"],
         Form.Model(this)[Input.Bind(() => Name).Id("in-look")]
+    ];
+}
+
+/// <summary>A select whose options are made as it is drawn, beside a form over the page.</summary>
+[Route("/sacks")]
+public sealed partial class SacksPage : Component
+{
+    [QueryParam] public BoxSize Size { get; set; }
+
+    [QueryParam] public bool Dry { get; set; }
+
+    protected override Component? Render() =>
+    [
+        Select.Bind(() => Size)[Enum.GetValues<BoxSize>().Select(static size => Option.Key(size).Value(size.ToString()).Id(size.ToString().ToLowerInvariant())[size.ToString()])],
+        Form.Model(this).OnSubmit(static () => { })[Input.Bind(() => Dry)]
     ];
 }
