@@ -51,7 +51,41 @@ Select
 """"),
         H2["Align Item With Trigger"],
         DocText.Text("Use `alignItemWithTrigger` on `SelectContent` to control whether the selected item aligns with the trigger. When `true` (default), the popup positions so the selected item appears over the trigger. When `false`, the popup aligns to the trigger edge."),
-        DocMissing.Name("select-align-item"),
+        DocExample.Name("select-align-item").Code(""""
+private bool AlignItemWithTrigger { get; set; } = true;
+
+protected override Component? Render()
+{
+    var items = new[]
+    {
+        new { Label = "Apple", Value = "apple" },
+        new { Label = "Banana", Value = "banana" },
+        new { Label = "Blueberry", Value = "blueberry" },
+        new { Label = "Grapes", Value = "grapes" },
+        new { Label = "Pineapple", Value = "pineapple" },
+    };
+
+    return Ui.FieldGroup.Class("w-full max-w-xs")[
+        Ui.Field.Horizontal[
+            Ui.FieldContent[
+                Ui.FieldLabel.For("align-item")["Align Item"],
+                Ui.FieldDescription["Toggle to align the item with the trigger."]
+            ],
+            Ui.Switch.Bind(() => AlignItemWithTrigger).Id("align-item")
+        ],
+        Ui.Field[
+            Ui.Select.Value("banana")[
+                Ui.SelectTrigger[Ui.SelectValue.Placeholder("Select a fruit")],
+                Ui.SelectContent.AlignItemWithTrigger(AlignItemWithTrigger)[
+                    Ui.SelectGroup[
+                        items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                    ]
+                ]
+            ]
+        ]
+    ];
+}
+"""")[SelectAlignItemExample],
         H2["Groups"],
         DocText.Text("Use `SelectGroup`, `SelectLabel`, and `SelectSeparator` to organize items."),
         DocExample.Name("select-groups").Code(""""
@@ -156,7 +190,25 @@ return Ui.Select[
 ];
 """")[SelectScrollableExample],
         H2["Disabled"],
-        DocMissing.Name("select-disabled"),
+        DocExample.Name("select-disabled").Code(""""
+var items = new[]
+{
+    new { Label = "Apple", Value = "apple", Disabled = false },
+    new { Label = "Banana", Value = "banana", Disabled = false },
+    new { Label = "Blueberry", Value = "blueberry", Disabled = false },
+    new { Label = "Grapes", Value = "grapes", Disabled = true },
+    new { Label = "Pineapple", Value = "pineapple", Disabled = false },
+};
+
+return Ui.Select.Disabled()[
+    Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+    Ui.SelectContent[
+        Ui.SelectGroup[
+            items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value).Disabled(item.Disabled)[item.Label])
+        ]
+    ]
+];
+"""")[SelectDisabledExample],
         H2["Invalid"],
         DocText.Text("Add the `data-invalid` attribute to the `Field` component and the `aria-invalid` attribute to the `SelectTrigger` component to show an error state."),
         DocCode.Code(""""

@@ -427,7 +427,7 @@ Ui.FieldDescription["We never share your email with anyone."]
 Ui.FieldSeparator["Or continue with"]
 """"),
         H2["FieldError"],
-        DocText.Text("Accessible error container that accepts children or an `errors` array (e.g., from `react-hook-form`)."),
+        DocText.Text("The message of a refused field, read out as it appears: the rule's own words, or the ones written in it."),
         DocTable.Rows([("Class", ".Class(\"…\")", "")]),
         DocCode.Code(""""
 Ui.Field.Bind(() => account.Username)

@@ -3498,6 +3498,43 @@ public sealed partial class ScrollAreaHorizontalDemoExample : Component
     }
 }
 
+public sealed partial class SelectAlignItemExample : Component
+{
+    private bool AlignItemWithTrigger { get; set; } = true;
+
+    protected override Component? Render()
+    {
+        var items = new[]
+        {
+            new { Label = "Apple", Value = "apple" },
+            new { Label = "Banana", Value = "banana" },
+            new { Label = "Blueberry", Value = "blueberry" },
+            new { Label = "Grapes", Value = "grapes" },
+            new { Label = "Pineapple", Value = "pineapple" },
+        };
+
+        return Ui.FieldGroup.Class("w-full max-w-xs")[
+            Ui.Field.Horizontal[
+                Ui.FieldContent[
+                    Ui.FieldLabel.For("align-item")["Align Item"],
+                    Ui.FieldDescription["Toggle to align the item with the trigger."]
+                ],
+                Ui.Switch.Bind(() => AlignItemWithTrigger).Id("align-item")
+            ],
+            Ui.Field[
+                Ui.Select.Value("banana")[
+                    Ui.SelectTrigger[Ui.SelectValue.Placeholder("Select a fruit")],
+                    Ui.SelectContent.AlignItemWithTrigger(AlignItemWithTrigger)[
+                        Ui.SelectGroup[
+                            items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                        ]
+                    ]
+                ]
+            ]
+        ];
+    }
+}
+
 public sealed partial class SelectDemoExample : Component
 {
     protected override Component? Render()
@@ -3517,6 +3554,30 @@ public sealed partial class SelectDemoExample : Component
                 Ui.SelectGroup[
                     Ui.SelectLabel["Fruits"],
                     items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class SelectDisabledExample : Component
+{
+    protected override Component? Render()
+    {
+        var items = new[]
+        {
+            new { Label = "Apple", Value = "apple", Disabled = false },
+            new { Label = "Banana", Value = "banana", Disabled = false },
+            new { Label = "Blueberry", Value = "blueberry", Disabled = false },
+            new { Label = "Grapes", Value = "grapes", Disabled = true },
+            new { Label = "Pineapple", Value = "pineapple", Disabled = false },
+        };
+
+        return Ui.Select.Disabled()[
+            Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+            Ui.SelectContent[
+                Ui.SelectGroup[
+                    items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value).Disabled(item.Disabled)[item.Label])
                 ]
             ]
         ];

@@ -206,7 +206,7 @@ Ui.Table[
 ]
 """")[TableActionsExample],
         H2["Data Table"],
-        DocText.Text("You can use the `Table` component to build more complex data tables. Combine it with [@tanstack/react-table](https://tanstack.com/table/latest) to create tables with sorting, filtering and pagination."),
+        DocText.Text("`Table` is the look of a table. Sorting, filtering and paging are read from the page's address and asked of the database: an app makes its own data table of them."),
         DocText.Text("See the Data Table documentation for more information."),
         DocText.Text("You can also see an example of a data table in the [Tasks](/examples/tasks) demo.")
     ];

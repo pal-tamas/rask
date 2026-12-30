@@ -34,6 +34,11 @@
 // one nothing names sits at the pointer (--rask-context-x / -y, which the context-menu opener sets) — flipped,
 // slid and held to a height as any other (Flux 2.22 holds its context menu too).
 //
+// OVER ITS TRIGGER. A list that says `over` as its fifth word opens with its chosen row, or its first, where the trigger
+// is, and the row's words where the trigger's stand, as a select of the system's does (Base UI's
+// alignItemWithTrigger). Where the row is, is read as it opens and kept while it is open. With no room for the whole
+// list there, and under a finger, it opens at its side as any other.
+//
 // WHAT IT WRITES is one rule per open panel in a stylesheet of its own, keyed on data-rask-placed, which it
 // holds against the morph: the panel's style attribute stays the render's, a strict Content-Security-Policy
 // has nothing to object to, and a closed panel is the stylesheet's and the anchor rules' again. The panel is
@@ -193,6 +198,8 @@ interface Placing {
     cap: number | null;
     /** What its padding and border add to a `max-height` under `box-sizing: content-box`; 0 under `border-box`. */
     frame: number;
+    /** Where its corner is when it opens over its trigger; null for one that opens at a side. */
+    over: {x: number; y: number} | null;
     /** The inset its last landing wrote, in page coordinates. */
     inset?: string;
 }
@@ -234,7 +241,7 @@ if (page) {
     const doc = page;
     const view = window;
     /** The open panels: the number each one's rule is keyed on, and what it is placed against. */
-    const open = new Map<HTMLElement, {n: number; anchor: Element | null}>();
+    const open = new Map<HTMLElement, {n: number; anchor: Element | null; row?: {x: number; y: number}}>();
     /** Where each panel last landed, kept when it closes: it is measured there when it opens again. */
     const landed = new WeakMap<HTMLElement, string>();
     const HELD = "position:absolute!important;margin:0!important;translate:none!important;justify-self:auto!important;"
@@ -302,6 +309,29 @@ if (page) {
                 sizes.unobserve(held.anchor);
             }
         }
+    }
+
+    // Where the corner of a list that opens over its trigger is, `box` being the list where nothing squeezes it.
+    function over(panel: HTMLElement, held: {anchor: Element | null; row?: {x: number; y: number}}, box: DOMRect, vw: number, vh: number): {x: number; y: number} | null {
+        const anchor = held.anchor;
+        if (!anchor || anchor === panel || (panel.getAttribute(PLACE) || "").split(" ")[4] !== "over" || view.matchMedia("(pointer: coarse)").matches) {
+            return null;
+        }
+        const says = (anchor.firstElementChild || anchor).getBoundingClientRect();
+        const rtl = getComputedStyle(panel).direction === "rtl";
+        if (!held.row) {
+            const row = panel.querySelector("[role=option][aria-selected=true]") || panel.querySelector("[role=option]");
+            if (!row) {
+                return null;
+            }
+            const at = row.getBoundingClientRect();
+            const words = (row.firstElementChild || row).getBoundingClientRect();
+            held.row = {x: (rtl ? words.right : words.left) - box.left, y: at.top + at.height / 2 - box.top};
+        }
+        const at = anchor.getBoundingClientRect();
+        const x = Math.max(EDGE, Math.min((rtl ? says.right : says.left) - held.row.x, vw - EDGE - box.width));
+        const y = at.top + at.height / 2 - held.row.y;
+        return y >= EDGE && y + box.height <= vh - EDGE ? {x, y} : null;
     }
 
     // What a pass reads of the page — the viewport, the page's scroll, and each panel's anchor, box and content
@@ -381,14 +411,14 @@ if (page) {
                 a: !a || held.anchor === panel || (at && !at.width && !at.height) ? null : a,
                 rtl: getComputedStyle(panel).direction === "rtl",
                 natural: {w: box.width, h: box.height}, size: {w: box.width, h: box.height}, cap: null,
-                frame: frameOf(panel),
+                frame: frameOf(panel), over: over(panel, held, box, vw, vh),
             };
         });
         const lands = function (p: Placing, free: boolean): string {
             if (!p.a) {
                 return "";
             }
-            const to = landing(p.place, p.a, p.size.w, p.size.h, vw, vh, p.rtl, free);
+            const to = p.over ? {x: p.over.x, y: p.over.y, cap: null} : landing(p.place, p.a, p.size.w, p.size.h, vw, vh, p.rtl, free);
             p.cap = to.cap;
             p.inset = (to.y + view.scrollY) + "px auto auto " + (to.x + view.scrollX) + "px";
             return rule(p.n, p.inset, to.cap === null ? null : to.cap - p.frame);

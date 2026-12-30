@@ -26,8 +26,8 @@ public sealed partial class UiComboboxChip : Component
     internal static HTMLDivElement Blank(Picker picker) => Drawn(null, null, Cross(picker));
 
     private static HTMLDivElement Drawn(string? own, IEnumerable<Component?>? words, Component? cross) =>
-        Markup.Div.Class(UiLook.ComboboxChip, own).Data("slot", "combobox-chip")[Markup.Fragment[words ?? []], cross];
+        (HTMLDivElement)Markup.Div.Class(UiLook.ComboboxChip, own).Data("slot", "combobox-chip")[Markup.Fragment[words ?? []], cross];
 
     private static UiButton Cross(Picker picker) =>
-        Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "")[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
+        (UiButton)Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "")[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
 }

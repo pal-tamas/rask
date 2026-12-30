@@ -51,6 +51,6 @@ internal sealed partial class Picker
     }
 
     private HTMLSpanElement Tick() =>
-        Span.Class(Ask.Select ? UiLook.SelectItemIndicator : UiLook.ComboboxItemIndicator).Aria("hidden", "true")[
+        (HTMLSpanElement)Span.Class(Ask.Select ? UiLook.SelectItemIndicator : UiLook.ComboboxItemIndicator).Aria("hidden", "true")[
             Lucide.Check.Class(Ask.Select ? UiLook.SelectItemIndicatorIcon : UiLook.ComboboxItemIndicatorIcon)];
 }

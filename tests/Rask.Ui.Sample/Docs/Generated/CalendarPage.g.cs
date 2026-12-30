@@ -26,13 +26,6 @@ Ui.Calendar.Bind(() => Day).Class("rounded-lg border")
         DocText.Text("The browser turns the months and walks the days: the arrows by a day and a week, Home and End to the ends of the week, PageUp and PageDown by a month, with Shift by a year."),
         H2["Date Picker"],
         DocText.Text("You can use the `Calendar` component to build a date picker. See the Date Picker page for more information."),
-        H2["Persian / Hijri / Jalali Calendar"],
-        DocText.Text("To use the Persian calendar, edit `components/ui/calendar.tsx` and replace `react-day-picker` with `react-day-picker/persian`."),
-        DocCode.Code(""""
-- import { DayPicker } from "react-day-picker"
-+ import { DayPicker } from "react-day-picker/persian"
-""""),
-        DocMissing.Name("calendar-hijri"),
         H2["Selected Date (With TimeZone)"],
         DocText.Text("A day is a `DateOnly`: it has no time zone, and is the one the reader pressed."),
         DocCode.Code(""""
@@ -41,7 +34,6 @@ private DateOnly Day { get; set; } = Clock.Today;
 Ui.Calendar.Bind(() => Day)
 """"),
         DocText.Text("Today is the app's own, by its clock (`Clock.Today`)."),
-        DocText.Text("**Why client-side?** The timezone is detected using `Intl.DateTimeFormat().resolvedOptions().timeZone` inside a `useEffect` to ensure compatibility with server-side rendering. Detecting the timezone during render would cause hydration mismatches, as the server and client may be in different timezones."),
         H2["Basic"],
         DocText.Text("A basic calendar component. `Class(\"rounded-lg border\")` gives it a frame."),
         DocExample.Name("calendar-basic").Code(""""

@@ -60,7 +60,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -161,6 +161,8 @@ async Task Lists(IPage page)
     await Assert("a letter goes to the row that starts with it", async () => await words.InnerTextAsync(), "Banana");
     await page.Keyboard.PressAsync("ArrowDown");
     await Shot(page, look + "-select-open");
+    var (over, says) = (await Example(page, "select-demo").Locator("[role=option][aria-selected=true] > :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
+    await Said($"the chosen row stands over the trigger's words: {over!.X - says!.X:0.#}, {over.Y + over.Height / 2 - says.Y - says.Height / 2:0.#} off", Math.Abs(over.X - says.X) < 1.5 && Math.Abs(over.Y + over.Height / 2 - says.Y - says.Height / 2) < 1.5);
     await page.Keyboard.PressAsync("Escape");
     await Assert("Escape shuts it", () => select.GetAttributeAsync("aria-expanded"), "false");
 
@@ -242,6 +244,34 @@ async Task Picks(IPage page)
     await Assert("so does the combobox", async () => await field.InputValueAsync(), "Banana");
     await Assert("and the chip is gone", Chips, "Banana");
     await gate.CloseAsync();
+}
+
+// Amounts grouped as they are typed, in the marks of the reader's language, and a year as it is.
+async Task Amounts(IPage page)
+{
+    foreach (var (language, decimals, group) in new[] { ("en", ".", ","), ("hu", ",", "\u00a0") })
+    {
+        var own = await Open(language, 390, false);
+        await own.GotoAsync(url + "/amounts");
+        var (weight, price, year) = (own.Locator("input").Nth(0), own.Locator("[data-slot=input-group] input"), own.Locator("input[type=number]"));
+        await weight.ClickAsync();
+        await own.Keyboard.TypeAsync("1234567" + decimals + "25");
+        await Assert($"{language}: a decimal is grouped as it is typed", async () => Plain(await weight.InputValueAsync()), Plain($"1{group}234{group}567{decimals}25"));
+        await price.ClickAsync();
+        await own.Keyboard.TypeAsync("9876");
+        await year.FillAsync("2027");
+        await own.Keyboard.PressAsync("Tab");
+        await Assert($"{language}: what was typed is what is held", async () => Regex.Replace(await own.Locator("output").InnerTextAsync(), " ...", ""), "1234567.25|9876|2027");
+        await Assert($"{language}: money is grouped as well", async () => Plain(await price.InputValueAsync()), Plain($"9{group}876"));
+        await own.Locator("[data-slot=input-group] select").SelectOptionAsync("USD");
+        await Assert($"{language}: another currency keeps the amount", async () => await own.Locator("output").InnerTextAsync(), "1234567.25|9876 USD|2027");
+        await Said($"{language}: a year has no groups", await year.InputValueAsync() == "2027");
+        await Shot(own, $"{look}-amounts-{language}");
+        await own.CloseAsync();
+    }
+
+    // Whichever space the language groups with.
+    static string Plain(string text) => Regex.Replace(text, @"\s", " ");
 }
 
 ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");

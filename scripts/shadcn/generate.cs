@@ -1238,6 +1238,7 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "autoHighlight" when element == "Combobox" => "", // the first row always is
         "anchor" or "ref" when given.Length == 0 => "",
         "showClear" or "showTrigger" or "showRemove" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
+        "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",
         "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
@@ -1262,7 +1263,7 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "type" when element is "Button" or "InputGroupButton" => text == "button" ? "" : "." + Pascal(text!),
         "type" when element is "Input" or "InputGroupInput" && inputTypes.TryGetValue(text!, out var type) => $".Type(InputType.{type})",
         "defaultChecked" when element is not ("Checkbox" or "Switch") => "", // shadcn's slip: a label has none
-        "disabled" or "required" or "defaultChecked" or "readOnly" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : text == "false" ? "" : throw new NotSupportedException($"{name} is an expression"),
+        "disabled" or "required" or "defaultChecked" or "readOnly" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : text == "false" ? "" : text is null && name != "defaultChecked" ? $".{Pascal(name)}({given})" : throw new NotSupportedException($"{name} is an expression"),
         "rows" => $".Rows({text})",
         "autoComplete" => $".Autocomplete({quoted})",
         "role" => $".Role({quoted})",
@@ -1350,7 +1351,8 @@ void WritePages()
         var title = Regex.Match(front.Value, @"^title: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var description = Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var page = new StringBuilder(Notice("//", "") + $"#nullable enable\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
-        string[] left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide"];
+        // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
+        string[] left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar"];
         var under = int.MaxValue;
         foreach (var section in Regex.Split(text[front.Length..], @"^(?=##+ )", RegexOptions.Multiline))
         {
@@ -1408,9 +1410,9 @@ void WritePages()
                 {
                     page.Append(CultureInfo.InvariantCulture, $"        DocTable.Rows([{string.Join(", ", Steps(block))}]),\n");
                 }
-                else
+                else if (Say(block) is { Length: > 0 } words) // a sentence with no words of ours is about React alone
                 {
-                    page.Append(CultureInfo.InvariantCulture, $"        DocText.Text({Quote(Say(block))}),\n");
+                    page.Append(CultureInfo.InvariantCulture, $"        DocText.Text({Quote(words)}),\n");
                 }
             }
         }
@@ -1450,7 +1452,7 @@ void WritePages()
         plain = Regex.Replace(plain, @"[Tt]he `(disabled|open|multiple|size|variant|align|side|orientation|checked|value)` prop", static m => $"`{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: /)?>`", static m => $"`{m.Groups[1].Value}`");
         plain = Regex.Replace(plain, @"\n[ \t]+(?=\w)", "\n");
-        if (Regex.IsMatch(plain, @"<[A-Z]|`[^`]*[=<{][^`]*`|\bprops?\b|React|className|npx|/docs/(?!(?:" + string.Join('|', documented) + @")\))"))
+        if (Regex.IsMatch(plain, @"<[A-Z]|`[^`]*[=<{][^`]*`|\bprops?\b|React|react-|\buse[A-Z]\w+|\.tsx|[Hh]ydrat|className|npx|/docs/(?!(?:" + string.Join('|', documented) + @")\))"))
         {
             stops.Add("a sentence about React with no line in wordings.json: " + Line(sentence));
         }
