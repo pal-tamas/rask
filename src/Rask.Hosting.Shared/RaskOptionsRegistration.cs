@@ -115,19 +115,25 @@ internal static class RaskOptionsRegistration
     /// </summary>
     /// <remarks>
     /// There is deliberately no fallback. A database-backed battery that quietly opened <c>app.db</c> in the working
-    /// directory is how a container writes its data somewhere the next deploy deletes; a scaffolded app carries the
-    /// key in its appsettings.json and <c>rask deploy</c> sets it, so its absence means something is misconfigured.
+    /// directory is how a container writes its data somewhere the next deploy deletes; a RaskApp has a default in
+    /// Development alone, and the scaffold's Dockerfile and <c>rask deploy</c> set the key elsewhere.
     /// </remarks>
     internal static string ConnectionString(IServiceProvider services, string name)
     {
         ArgumentNullException.ThrowIfNull(services);
+        return ConnectionString(services.GetService<IConfiguration>(), name);
+    }
+
+    /// <inheritdoc cref="ConnectionString(IServiceProvider, string)" />
+    internal static string ConnectionString(IConfiguration? configuration, string name)
+    {
         ArgumentException.ThrowIfNullOrEmpty(name);
 
-        var value = services.GetService<IConfiguration>()?[$"Rask:ConnectionStrings:{name}"];
+        var value = configuration?[$"Rask:ConnectionStrings:{name}"];
         return string.IsNullOrWhiteSpace(value)
             ? throw new InvalidOperationException(
                 $"No connection string named '{name}'. Set Rask:ConnectionStrings:{name} in appsettings.json, or "
-                + $"Rask__ConnectionStrings__{name} in the environment.")
+                + $"Rask__ConnectionStrings__{name} in the environment (for a SQLite file: \"Data Source=/data/{name.ToLowerInvariant()}.db\").")
             : value;
     }
 

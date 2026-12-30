@@ -12,12 +12,12 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     The dispatcher and every generated handler (<c>AddRaskEvents</c>), Rask.Data's interceptors (<c>AddRaskData</c>), and
-///     what a battery the model maps adds to them — the outbox, once the model has its table. Its contexts are the test
+///     what the batteries add to them — their fakes, and the outbox once the model has its table. Its contexts are the test
 ///     database's own, through <see cref="IDbContextFactory{TContext}" />, so a handler that opens one writes beside the test.
 /// </remarks>
 internal static class TestDatabaseServices
 {
-    /// <summary>The services, with the batteries <paramref name="model" /> maps — none while it is not known yet.</summary>
+    /// <summary>The services, with what the batteries add over <paramref name="model" /> — nothing while it is not known yet.</summary>
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
     public static ServiceProvider For<[DynamicallyAccessedMembers(DataTrimming.Context)] TContext>(
         TimeProvider clock,
@@ -45,7 +45,13 @@ internal static class TestDatabaseServices
         // As the host registers them: the dispatcher first, then Data, then the batteries that follow it.
         services.AddRaskEvents();
         // A test finds the transaction that writes a second aggregate without saying why; the app may only warn.
-        services.AddRaskData(static o => o.OneAggregatePerTransaction = AggregatePolicy.Throw);
+        // It also hears what fails after a commit — a listener that ran at once, as each does with no outbox to keep it
+        // for later — where an app logs it.
+        services.AddRaskData(static o =>
+        {
+            o.OneAggregatePerTransaction = AggregatePolicy.Throw;
+            o.AfterCommitFailures = AfterCommitFailure.Throw;
+        });
         services.AddRaskData<TContext>();
         if (model is not null)
         {
@@ -55,7 +61,7 @@ internal static class TestDatabaseServices
             }
         }
 
-        // The test's own last, so it can stand in for any of the above.
+        // The test's own last, so it can stand in for any of the above; a fake only where it registered no battery itself.
         addServices?.Invoke(services);
         fakes.Settle(services);
 

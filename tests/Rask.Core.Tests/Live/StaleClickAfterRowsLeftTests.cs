@@ -69,6 +69,34 @@ public partial class StaleClickAfterRowsLeftTests
         Assert.Equal(["Bern in walk 3"], picked);
     }
 
+    // However long the list: a press on its last row is looked for in every slot, not in the first few thousand.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_click_on_the_last_of_many_rows_reaches_it_when_the_first_has_left(bool workedOut)
+    {
+        var rows = Enumerable.Range(1, 5000).ToList();
+        var walks = 0;
+        var picked = new List<int>();
+        var page = new StubComponent(() =>
+        {
+            var walk = new Walk(++walks);
+            return
+            [
+                Div[rows.Select(row => Button.Key(row).OnClick(workedOut ? () => picked.Add(walk.Number > 0 ? row : 0) : () => picked.Add(row))[row])],
+            ];
+        });
+        using var cache = new SessionRenderCache();
+        Render(cache, page);
+        rows.RemoveAt(0);
+        Render(cache, page);
+
+        var ran = await page.TryInvokeHandlerAsync("h4999", JsonDocument.Parse("""{"id":"h4999","type":"click","v":0}""").RootElement);
+
+        Assert.True(ran);
+        Assert.Equal([5000], picked);
+    }
+
     // Renders, and says the browser was sent the result.
     private static void Render(SessionRenderCache cache, Component page)
     {

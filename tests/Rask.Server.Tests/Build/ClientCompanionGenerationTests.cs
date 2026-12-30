@@ -194,7 +194,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // and MapRaskSpa serves that half's files in a build and in a publish alike.
         WriteProject(clientSwitch: null, WebSdk);
 
-        var result = await Run("-t:RaskUiWriteEditor", "-v:minimal");
+        var result = await Run("-t:RaskOldWriteEditor", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -210,7 +210,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // Server app, and that one gets the file — so the skip above is the client's doing, not the fixture's.
         WriteProject(clientSwitch: false, WebSdk);
 
-        var result = await Run("-t:RaskUiWriteEditor", "-v:minimal");
+        var result = await Run("-t:RaskOldWriteEditor", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -229,7 +229,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         WriteProject(clientSwitch: null, WebSdk);
 
         var content = Slashes(await Evaluate("-getItem:Content"));
-        var result = await Run("-t:RaskUiLeaveEditorToClient", "-v:minimal");
+        var result = await Run("-t:RaskOldLeaveEditorToClient", "-v:minimal");
 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.DoesNotContain("rask-ui-editor", content, StringComparison.Ordinal);
@@ -258,7 +258,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // As with the editor's engine: both halves writing wwwroot/flags is 255 relative paths twice in the publish.
         WriteProject(clientSwitch: null, WebSdk, flags: true);
 
-        var result = await Run("-t:RaskUiWriteFlags;RaskUiLeaveFlagsToClient", "-v:minimal");
+        var result = await Run("-t:RaskOldWriteFlags;RaskOldLeaveFlagsToClient", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -271,12 +271,12 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     {
         // The phone's list draws a flag a country, so an app that gets the phone engine gets the drawings with it.
         WriteProject(clientSwitch: false, WebSdk, flags: false);
-        var refused = await Run("-t:RaskUiWriteFlags", "-v:minimal");
+        var refused = await Run("-t:RaskOldWriteFlags", "-v:minimal");
         var before = Directory.Exists(Path.Combine(_dir, Flags));
 
         WriteProject(clientSwitch: false, WebSdk);
         var content = Slashes(await Evaluate("-getItem:Content"));
-        var asked = await Run("-t:RaskUiWriteFlags", "-v:minimal");
+        var asked = await Run("-t:RaskOldWriteFlags", "-v:minimal");
 
         Assert.True(refused.ExitCode == 0, refused.Output);
         Assert.False(before, "flags were written for an app that said it wants none");
@@ -295,7 +295,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         WriteProject(clientSwitch: null, WebSdk, flags: true);
 
         var content = Slashes(await Evaluate("-getItem:Content"));
-        var result = await Run("-t:RaskUiLeaveFlagsToClient", "-v:minimal");
+        var result = await Run("-t:RaskOldLeaveFlagsToClient", "-v:minimal");
 
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.DoesNotContain(Flags + "/US.svg", content, StringComparison.Ordinal);
@@ -328,7 +328,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // As with the editor's engine: both halves writing wwwroot/js/rask-ui-phone.js is NETSDK1152.
         WriteProject(clientSwitch: null, WebSdk);
 
-        var result = await Run("-t:RaskUiWritePhone;RaskUiLeavePhoneToClient", "-v:minimal");
+        var result = await Run("-t:RaskOldWritePhone;RaskOldLeavePhoneToClient", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -341,7 +341,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     {
         WriteProject(clientSwitch: false, WebSdk);
 
-        var result = await Run("-t:RaskUiWritePhone", "-v:minimal");
+        var result = await Run("-t:RaskOldWritePhone", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -371,7 +371,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // As with the editor's engine: both halves writing wwwroot/fonts/inter-latin.woff2 is NETSDK1152.
         WriteProject(clientSwitch: null, WebSdk);
 
-        var result = await Run("-t:RaskUiWriteFonts;RaskUiLeaveFontsToClient", "-v:minimal");
+        var result = await Run("-t:RaskOldWriteFonts;RaskOldLeaveFontsToClient", "-v:minimal");
         var content = Slashes(await Evaluate("-getItem:Content"));
 
         Assert.True(result.ExitCode == 0, result.Output);
@@ -385,12 +385,12 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
         // The folder is shared: a font the app keeps there itself must survive the kit's copy.
         Write("wwwroot/fonts/mine.woff2", "mine");
         WriteProject(clientSwitch: false, WebSdk, fonts: false);
-        var refused = await Run("-t:RaskUiWriteFonts", "-v:minimal");
+        var refused = await Run("-t:RaskOldWriteFonts", "-v:minimal");
         var before = File.Exists(Path.Combine(_dir, InterLatin));
 
         WriteProject(clientSwitch: false, WebSdk);
         var content = Slashes(await Evaluate("-getItem:Content"));
-        var asked = await Run("-t:RaskUiWriteFonts", "-v:minimal");
+        var asked = await Run("-t:RaskOldWriteFonts", "-v:minimal");
 
         Assert.True(refused.ExitCode == 0, refused.Output);
         Assert.False(before, "the typeface was written for an app that said it serves its own");
@@ -419,7 +419,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     [Fact]
     public async Task The_browser_app_of_an_app_that_compiles_the_kit_in_is_told_so()
     {
-        // Rask.Ui's targets mark the APP's assembly when the kit is compiled into Styles/app.css, and the host reads
+        // Rask.Old's targets mark the APP's assembly when the kit is compiled into Styles/app.css, and the host reads
         // that mark to link the one sheet. The companion, inside obj/, has no Styles/app.css, so its assembly said
         // nothing and the booted client linked /css/rask-ui.css, which such an app does not ship (#1203).
         WriteProject(clientSwitch: null, kitCompiledIn: true);
@@ -428,7 +428,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
 
         Assert.Single(
             AssemblyMetadataLine().Matches(project),
-            m => m.Value == "<AssemblyMetadata Include=\"Rask.Ui.Stylesheet\" Value=\"compiled-in\" />");
+            m => m.Value == "<AssemblyMetadata Include=\"Rask.Old.Stylesheet\" Value=\"compiled-in\" />");
     }
 
     [Fact]
@@ -467,7 +467,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     // only: nothing here compiles, so the reference is never resolved.
     private void WriteProject(bool? clientSwitch, string sdk = "Microsoft.NET.Sdk", bool? editorEngine = null, bool? flags = null, bool? phoneEngine = null, bool? fonts = null, bool kitCompiledIn = false)
     {
-        // An app whose own Tailwind sheet imports the kit: what makes Rask.Ui mark the assembly "compiled-in".
+        // An app whose own Tailwind sheet imports the kit: what makes Rask.Old mark the assembly "compiled-in".
         if (kitCompiledIn)
         {
             Write("Styles/app.css", "@import \"tailwindcss\";\n@import \"./rask-ui.css\";");
@@ -493,10 +493,10 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
                 <RaskClientUsing Include="Fixture.Statics" Static="true"/>
                 <!-- Stands in for what a referenced package's build/*.props injects. It must NOT cross. -->
                 <Using Include="Fixture.InjectedByAPackage"/>
-                <ProjectReference Include="{Path.Combine(SrcDir, "Rask.Ui", "Rask.Ui.csproj")}"/>
+                <ProjectReference Include="{Path.Combine(SrcDir, "Rask.Old", "Rask.Old.csproj")}"/>
               </ItemGroup>
               <Import Project="{Path.Combine(SrcDir, "Rask.Server", "build", "Rask.Server.Client.targets")}"/>
-              <Import Project="{Path.Combine(SrcDir, "Rask.Ui", "build", "Rask.Ui.targets")}"/>
+              <Import Project="{Path.Combine(SrcDir, "Rask.Old", "build", "Rask.Old.targets")}"/>
             </Project>
             """);
     }

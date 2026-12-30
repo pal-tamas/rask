@@ -64,7 +64,7 @@ internal sealed partial class ResetElementBuilderHost : Component
 // statements, and the reset used to conflate them: it skipped the write whenever the value already
 // equalled the default, which on a never-assigned prop is always. `App.Render() => Router` — the shape
 // at the root of every Rask app — rendered an empty <body>, with nothing to report it, because a
-// nullable prop is not a required one and RASK038 has no claim on it.
+// nullable prop is not a required one.
 internal sealed partial class DerivedSetterLeaf : Component
 {
     private string? _resolved;
@@ -187,8 +187,7 @@ public class BuilderResetTests
     }
 
     // `A_required_prop_the_second_render_omits_goes_back_to_its_constructed_state` was here. It covered
-    // the half of the required-prop problem no call-site analyzer reaches: RASK038 said the value was
-    // ABSENT, and this said last render's must not survive in its place.
+    // the half of a required prop that the call site cannot answer: that last render's must not survive in its place.
     //
     // A chain cannot omit a required property any more — it is a STEP, so the component does not exist
     // until it is supplied, and `Full ? leaf.Word("w").Count(3) : leaf` no longer compiles. The reset is
@@ -240,9 +239,6 @@ internal sealed partial class KeyedResetHost : Component
 // A RASK001-required prop: non-nullable, no member initializer. A chain makes it a STEP rather than a
 // stored argument, so a chain that stops naming it has nothing to re-apply and the entry hands back the
 // same instance — the reset is what stands in for the argument.
-//
-// RASK038 reports the omission at the call site, but only for a chain it can read end to end. This is
-// the shape it explicitly cannot (RASK039) — and the whole reason the two halves are separate.
 #pragma warning disable CS8618 // the point of the test is a non-nullable prop with no initializer
 internal sealed partial class RequiredResetLeaf : Component
 {
@@ -261,9 +257,7 @@ internal sealed partial class RequiredResetHost : Component
 
     protected override Component? Render()
     {
-#pragma warning disable RASK039 // deliberately the split chain the analyzer cannot answer
         var leaf = RequiredResetLeaf;
-#pragma warning restore RASK039
         // Both branches complete the chain: a required property is a step, so a branch that skipped one
         // would not produce a component at all.
         return Div[Leaf = Full ? leaf.Word("w").Count(3) : leaf.Word("-").Count(0)];

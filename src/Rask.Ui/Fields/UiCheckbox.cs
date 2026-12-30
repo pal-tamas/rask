@@ -1,0 +1,16 @@
+namespace Rask;
+
+/// <summary>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
+public sealed partial class UiCheckbox : UiPlain
+{
+    /// <summary>Ticked at first.</summary>
+    public bool? Checked { get; set; }
+
+    private protected override bool Beside => true;
+
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Checkbox.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Name(Name).Class(UiLook.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
+}

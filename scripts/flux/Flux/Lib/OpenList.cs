@@ -46,7 +46,7 @@ public static class OpenList
         var raskPage = Path.Combine(output, "rask", $"{kind.RaskPage ?? kind.Slug}.html");
         if (!File.Exists(raskPage) && !arg.Flag("record") && arg.Option("live") is null)
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 
@@ -616,7 +616,7 @@ public static class OpenList
             diffs.Add($"{where}: offset from the trigger {Js.Num(a.Box[0])},{Js.Num(a.Box[1])} vs {Js.Num(b.Box[0])},{Js.Num(b.Box[1])}");
         }
 
-        // Flux's script lays the open popup out with an inline `position: absolute` and pixel insets; Rask.Ui
+        // Flux's script lays the open popup out with an inline `position: absolute` and pixel insets; Rask.Old
         // anchors it in CSS, where a popover in the top layer is `fixed`. Where it ends up is the offset above.
         // The owner-approved departures (Departed) are let go here as in parity: native feel on chrome, and the
         // accent ring on a field that HAS focus, or holds it — an open list's search or combobox input is focused at rest.
@@ -638,7 +638,7 @@ public static class OpenList
             }
         }
 
-        // A <template> holds what Flux's script clones from; it draws nothing and Rask.Ui has no use for one.
+        // A <template> holds what Flux's script clones from; it draws nothing and Rask.Old has no use for one.
         var ca = theirs.ChildrenOf(a).Where(c => c.Tag != "template").ToList();
         var cb = mine.ChildrenOf(b).Where(c => c.Tag != "template").ToList();
         if (ca.Count != cb.Count)
@@ -681,7 +681,7 @@ public static class OpenList
 /// <param name="Trigger">Selector of what a click opens it from, inside the root.</param>
 /// <param name="Popup">Selector of the popover, inside the root.</param>
 /// <param name="Rows">Selector of an option row.</param>
-/// <param name="Native">Flux's custom elements and the native element Rask.Ui writes in their place.</param>
+/// <param name="Native">Flux's custom elements and the native element Rask.Old writes in their place.</param>
 /// <param name="Says">Runs in the page: <c>(control, trigger, words) =&gt; …</c>, what the control shows as its answer.</param>
 /// <param name="LiveRoot">Runs in the page: the element a walk's <c>rask</c> selector found =&gt; the example around its control.</param>
 /// <param name="Walks">The <c>--live</c> walks.</param>

@@ -65,7 +65,7 @@ internal static class TenantColumnFollowers
     internal static Type AppColumnType(IReadOnlyModel model)
     {
         var types = model.GetEntityTypes()
-            .Where(static e => TenantParents.IsPartitioned(e.ClrType) && OwnsColumn(e))
+            .Where(static e => TenantParents.IsPartitioned(e) && OwnsColumn(e))
             .Select(TenantColumn.TypeFor)
             .Select(TenantColumn.ValueColumnOf)
             .Distinct()

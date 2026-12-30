@@ -41,7 +41,7 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
     /// </remarks>
     public const string Docs = "/docs";
 
-    /// <summary>Where the UI tab's pages live: Rask.Ui's own docs, one page per component.</summary>
+    /// <summary>Where the UI tab's pages live: Rask.Old's own docs, one page per component.</summary>
     public const string UiTab = "/ui";
 
     protected abstract string FixtureName { get; }

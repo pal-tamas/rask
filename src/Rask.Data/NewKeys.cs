@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 
 namespace Rask.Data;
@@ -21,6 +22,8 @@ namespace Rask.Data;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NewKeys
 {
+    private static readonly ConcurrentDictionary<Type, Func<object>> Makers = new();
+
     /// <summary>Makes <paramref name="create" /> what gives every new entity keyed by <typeparamref name="TId" /> its key.</summary>
     /// <param name="create">The maker: <c>static () =&gt; new OrderId(Uuid.Create())</c>.</param>
     /// <typeparam name="TId">A typed id over a <see cref="Guid" />.</typeparam>
@@ -29,7 +32,14 @@ public static class NewKeys
     {
         ArgumentNullException.ThrowIfNull(create);
         Maker<TId>.Create = create;
+        Makers[typeof(TId)] = () => create()!;
     }
+
+    /// <summary>Whether Rask makes the keys of <paramref name="type" />, rather than the store or the caller.</summary>
+    internal static bool Makes(Type type) => type == typeof(Guid) || Makers.ContainsKey(type);
+
+    /// <summary>A new key of <paramref name="type" />, one of those Rask <see cref="Makes" />.</summary>
+    internal static object Make(Type type) => type == typeof(Guid) ? Uuid.Create() : Makers[type]();
 
     /// <summary>A new key of <typeparamref name="TId" />, or its default when Rask makes none of that type.</summary>
     /// <typeparam name="TId">The entity's key type.</typeparam>

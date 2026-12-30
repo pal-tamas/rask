@@ -242,6 +242,7 @@ public static class ModelRegistry
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
+        BelongsToLinks.Share(modelBuilder);
         foreach (var contribution in Contributions.Values)
         {
             contribution.MapEntities(modelBuilder);

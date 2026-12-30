@@ -94,8 +94,7 @@ public abstract partial class Component
     ///     <para>
     ///         Requiredness is a compile-time check with no runtime enforcement, so
     ///         <see cref="Activator.CreateInstance{T}" /> is allowed to build what <c>new T()</c> may not.
-    ///         What enforces the value afterwards is RASK038 on the chain — the same trade the builder
-    ///         surface already makes for a RASK001-required property, and the reason the two land together.
+    ///         What enforces the value is the chain: a required property is a step it cannot leave out.
     ///     </para>
     /// </remarks>
     // The annotation the trimmer needs to keep the parameterless constructor of every type that flows

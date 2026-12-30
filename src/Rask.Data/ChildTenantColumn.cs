@@ -31,7 +31,7 @@ internal static class ChildTenantColumn
     /// <summary>Maps <paramref name="child" />'s tenant column, once its root has one to follow.</summary>
     internal static void Map(ModelBuilder modelBuilder, IMutableEntityType child)
     {
-        var builder = modelBuilder.Entity(child.ClrType);
+        var builder = ISharedRow.BuilderOf(modelBuilder, child);
 
         // A member the class declares — of any visibility — is the app's own column, mapped as it is declared.
         if (Declared(child.ClrType) is { } member)
@@ -51,7 +51,10 @@ internal static class ChildTenantColumn
             child.RemoveProperty(earlier);
         }
 
-        var tenant = builder.Property(root.ClrType, Columns.TenantId);
+        // The row of a list of references keeps every column through its indexer.
+        var tenant = child.HasSharedClrType
+            ? builder.IndexerProperty(root.ClrType, Columns.TenantId)
+            : builder.Property(root.ClrType, Columns.TenantId);
         Mirror(tenant, root);
     }
 

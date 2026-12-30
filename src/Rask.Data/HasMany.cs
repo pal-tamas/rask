@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Rask.Data;
 
@@ -12,6 +13,11 @@ namespace Rask.Data;
 ///     <para>
 ///         A part is an <see cref="Entity{TId}" />. Declare the list <c>{ get; } = [];</c> and that is the whole mapping: the build makes
 ///         its table, its key to the aggregate and <c>OrderLineRow</c>, what a form posts for one line.
+///     </para>
+///     <para><b>One at least</b></para>
+///     <para>
+///         <c>HasOneOrMany&lt;OrderLine></c> is the same list where none is refused: "This field is required." under it, whatever emptied it,
+///         and a form marks it and says so at its first submit.
 ///     </para>
 ///     <para><b>Writing the whole list</b></para>
 ///     <para>
@@ -84,12 +90,17 @@ namespace Rask.Data;
 /// <page address="children" title="Parts of an aggregate" group="Data" order="7" steps="none" members="HasMany" search="One-to-many child rows in EF Core, saved as a whole" />
 /// <typeparam name="TChild">The part: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Shelf> Shelves), decided in the relationships plan; "ChildCollection" says the mechanism
-public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
+[CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.HasMany))]
+public class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
 #pragma warning restore CA1710
     : IReadOnlyList<TChild>, ICollection<TChild>
     where TChild : class, IEntity
 {
     private readonly List<TChild> _held = [];
+
+    internal HasMany()
+    {
+    }
 
     // Where each child EF Core loaded was stored, while it loads them in: what Add orders them by (InOrder only).
     private Dictionary<TChild, int>? _loaded;

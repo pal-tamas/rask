@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators;
 ///     Reads what a <c>HasOne&lt;X&gt;</c>'s path is found from, off the entity's source: the <c>HasOne</c> and
 ///     <c>BelongsToThrough</c> it declares, and the foreign keys a unique index covers alone —
 ///     <c>HasIndex(x =&gt; x.FileId).IsUnique()</c>, <c>[Index(nameof(FileId), IsUnique = true)]</c> or the dependent end of
-///     a one-to-one.
+///     a one-to-one — or a list of references whose rows one alone may name, <c>Reference(m =&gt; m.Lamps).Unique()</c>.
 /// </summary>
 /// <remarks>It sees what is written in <c>Configure</c> and on the class — not a helper it calls, nor <c>OnModelCreating</c>.</remarks>
 internal static class ConfiguredHasOne
@@ -41,7 +41,10 @@ internal static class ConfiguredHasOne
         return new EquatableArray<ReadHasOne>(found);
     }
 
-    /// <summary>The foreign keys of <paramref name="entity" /> a unique index covers alone, by the name the read face knows them by.</summary>
+    /// <summary>
+    ///     The foreign keys of <paramref name="entity" /> a unique index covers alone, by the name the read face knows them by, and the
+    ///     lists of references that say <c>Unique()</c>, by theirs.
+    /// </summary>
     public static EquatableArray<string> UniqueKeysOf(INamedTypeSymbol entity, Compilation compilation, CancellationToken cancellationToken)
     {
         var keys = new SortedSet<string>(StringComparer.Ordinal);
@@ -64,6 +67,7 @@ internal static class ConfiguredHasOne
             }
 
             if ((string.Equals(name, "HasIndex", StringComparison.Ordinal) && ChainSays(call, "IsUnique")) ||
+                (string.Equals(name, "Reference", StringComparison.Ordinal) && ChainSays(call, "Unique")) ||
                 (string.Equals(name, "HasForeignKey", StringComparison.Ordinal) && IsOneToOneDependent(call, entity, model, cancellationToken)))
             {
                 keys.Add(KeyOf(entity, member));

@@ -143,6 +143,29 @@ public sealed class ClearsOnDeleteTests : IDisposable
         Assert.Equal(berth.Id, events.Raised<CdBerthDeleted>().Only().Id);
     }
 
+    // What a delete's button asks before it is pressed: nothing refuses it, and trying it clears nothing.
+    [Fact]
+    public async Task A_dry_run_of_a_delete_that_clears_refuses_nothing_unless_another_tenants_row_would()
+    {
+        await using var database = await Start();
+        var berth = await Seed(database, CdBerth.Named("north"));
+        var barge = await Seed(database, CdBarge.At("ada", berth));
+        var harbour = await Seed(database, CdHarbour.Named("bay"));
+        using (TenantInFlight.Use(Globex))
+        {
+            await CdSkiff.At(harbour).Save(cancellationToken: Token);
+        }
+
+        using var tenant = TenantInFlight.Use(Acme);
+        var clears = await GeneratedOperations.TryRemove<CdBerth>("Delete", null, berth.Id, version: null, static x => x.Delete(), Token);
+        var refuses = await GeneratedOperations.TryRemove<CdHarbour>("Delete", null, harbour.Id, version: null, static x => x.Delete(), Token);
+
+        database.Context.ChangeTracker.Clear();
+        Assert.Empty(clears);
+        Assert.Single(refuses);
+        Assert.Equal(berth.Id, (await database.Context.Set<CdBarge>().SingleAsync(b => b.Id == barge.Id, Token)).MooredAt?.Key);
+    }
+
     [Fact]
     public async Task ClearsOnDelete_on_a_target_nobody_names_deletes_it_and_raises_no_update()
     {

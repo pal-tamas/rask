@@ -46,7 +46,7 @@
 
   <!--
     After GetAssemblyAttributes, because the app's assembly metadata is carried below and the targets that
-    write it (Rask.Tailwind's, Rask.Ui's) hook that one. A publish has already run it; this is for the
+    write it (Rask.Tailwind's, Rask.Old's) hook that one. A publish has already run it; this is for the
     target asked for by name.
   -->
   <!--
@@ -262,7 +262,7 @@
 
         It fails as CS0103 on a name that is plainly right there — the referenced assembly IS on the
         companion's list, so the error points at the source rather than at the missing using, and reads
-        like the app is broken. The showcase hit exactly this on Rask.Ui: sixty errors on Ui.IconName in
+        like the app is broken. The showcase hit exactly this on Rask.Old: sixty errors on Ui.IconName in
         files that compile perfectly for the browser.
 
         Static and Alias are carried too. An app that writes `using static` or an alias in its csproj is
@@ -292,7 +292,7 @@
       <!--
         THE APP'S OWN ASSEMBLY METADATA — what the host reads off the App's assembly to write the document:
         where the app's stylesheet is served (Rask.Stylesheet) and that the UI kit is compiled into it
-        (Rask.Ui.Stylesheet). Both are written by targets that look at the APP's Styles/app.css, which the
+        (Rask.Old.Stylesheet). Both are written by targets that look at the APP's Styles/app.css, which the
         companion, inside obj\, does not have. So the baked page was the one path that still linked the
         kit's precompiled sheet: every prerendered page of an app that compiles the kit in asked for
         /css/rask-ui.css, which such an app does not ship, and the browser got a 404 on first paint while

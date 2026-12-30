@@ -14,7 +14,7 @@ namespace Rask.Core.Forms;
 // there: the walk notes every component it meets while a guarded form's children are being written
 // (HtmlSerializer.AttachToLiveTree). Weakly, so a control that has gone costs nothing.
 //
-// WHO SAYS IT. The kit's commit — the one place a control hands over what the reader chose (UiFormCommit) —
+// WHO SAYS IT. The kit's commit — the one place a control hands over what the reader chose (FormCommit) —
 // written to the model yet or not. A value the page gives a control goes through no commit, and marks nothing.
 internal static class ReaderEdits
 {

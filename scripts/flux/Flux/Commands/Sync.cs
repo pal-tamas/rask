@@ -7,7 +7,7 @@ using Microsoft.Playwright;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Has Flux UI changed since Rask.Ui last matched it? Answers without anyone asking.
+///     Has Flux UI changed since Rask.Old last matched it? Answers without anyone asking.
 /// </summary>
 /// <remarks>
 ///     Three things can move upstream, and each is checked against what is committed: the CATALOGUE — a component, prop
@@ -15,7 +15,7 @@ namespace Rask.Flux.Commands;
 ///     differently (flux.lock.json); the RELEASE — the version Flux publishes (flux.lock.json).
 ///     <para>
 ///         It rewrites both files and prints what moved, so <c>git diff</c> is the report and the next steps are the usual
-///         ones: FluxConformanceTests names the props Rask.Ui now lacks, and <c>flux parity &lt;slug&gt;</c> names the
+///         ones: FluxConformanceTests names the props Rask.Old now lacks, and <c>flux parity &lt;slug&gt;</c> names the
 ///         pixels. The fresh measurements stay in artifacts/flux-parity/flux/, where parity reads them.
 ///     </para>
 ///     <para>
@@ -53,7 +53,7 @@ public sealed partial class Sync : IFluxCommand
     /// <inheritdoc />
     public async Task<int> Run(string[] args)
     {
-        var flux = Repo.Path("tests", "Rask.Ui.Tests", "Flux");
+        var flux = Repo.Path("tests", "Rask.Old.Tests", "Flux");
         var snapshotFile = Path.Combine(flux, "flux.snapshot.json");
         var lockFile = Path.Combine(flux, "flux.lock.json");
         var measuredWith = MeasuredWith();
@@ -171,7 +171,7 @@ public sealed partial class Sync : IFluxCommand
 
         Console.WriteLine(moved.Count > 0
             ? $"\nflux sync: Flux moved in {moved.Count} place(s):\n  {string.Join("\n  ", moved)}"
-            : $"\nflux sync: {(compare ? "Flux is where Rask.Ui last matched it" : "the catalogue and the release are where Rask.Ui last matched them")}.");
+            : $"\nflux sync: {(compare ? "Flux is where Rask.Old last matched it" : "the catalogue and the release are where Rask.Old last matched them")}.");
         return moved.Count > 0 ? 2 : 0;
     }
 

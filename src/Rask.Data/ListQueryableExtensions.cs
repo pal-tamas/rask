@@ -89,7 +89,9 @@ public static class ListQueryableExtensions
 
     /// <summary>
     ///     The rows by the column <paramref name="sort" /> names, the way <paramref name="direction" /> says, as a model
-    ///     query's <c>SortBy</c>: <c>.SortBy(Sort, Dir, (DriverSort.Name, d =&gt; d.Name))</c>.
+    ///     query's <c>SortBy</c>: <c>.SortBy(Sort, Dir, (DriverSort.Name, d =&gt; d.Name))</c>. Rows of one value come in the
+    ///     order of their key, so no row is on two pages. Sort the rows themselves, before a <c>Select</c>: a selected row
+    ///     has no key to follow.
     /// </summary>
     /// <remarks>
     ///     Unlike the model query's, it adds no tie-break by the row's key: rows that tie on the column have no fixed place,

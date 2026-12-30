@@ -18,7 +18,7 @@ application's own database** — the tables are already there, so there is nothi
   `ILogger` pipeline (the failures that leave no row anywhere — Litestream exiting, an unregistered job
   type, handler faults); SQLite pragmas read live, database size, and the recurring-job schedule joined to
   when each job last actually fired.
-- **Nothing to serve.** Drawn entirely with components from `Rask.Ui`, light or dark as the operator's
+- **Nothing to serve.** Drawn entirely with components from `Rask.Old`, light or dark as the operator's
   system is, with its stylesheet inlined — no static asset and no endpoint for your host to map.
 - **Fail-closed by default.** See below — this matters more than any of the above.
 
@@ -81,9 +81,7 @@ processors for SQLite's single write lock.
 
 ## Backups
 
-The backup card is opt-in, because reading Litestream and snapshot state would otherwise force a native
-SQLite provider bundle onto every consumer and tie a provider-agnostic dashboard to SQLite. Implement
-`IDashboardBackupProbe` (about ten lines over `LitestreamStatus.Current` and
-`ISqliteSnapshotStore.List`) and register it to light the card up.
+A SQLite app built on the `Rask` package sees whether Litestream replicates, when a restore was last proven, and its newest
+snapshots, with nothing to register. For backups Rask does not take, register an `IDashboardBackupProbe` of your own.
 
 Full documentation: <https://rask.sh/docs/guides/dashboard/>

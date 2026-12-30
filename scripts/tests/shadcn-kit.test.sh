@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# gate-inputs: scripts/shadcn/|src/Rask\.Ui/|tests/Rask\.Ui\.Sample/Docs/Generated/
+# scripts/shadcn/generate.cs over the committed snapshot: the parts, the stylesheets, the icons and the examples in the tree
+# are what it writes, byte for byte, and a snapshot somebody edited by hand stops it before it writes anything.
+#
+# Nothing of shadcn's is fetched: the snapshot is in the repository, with the commit and a SHA-256 for every file.
+#
+# Usage:  scripts/tests/shadcn-kit.test.sh   (run by scripts/run-unit-local.sh)
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$root"
+. "$root/scripts/lib/dotnet-env.sh"
+tmp="$(mktemp -d -t rask-shadcn.XXXXXX)"
+trap 'rm -rf "$tmp"' EXIT
+
+# A copy of what the generator reads and writes: other tests read the tree meanwhile. It works on the folder it is run in.
+mkdir -p "$tmp/tree/scripts/shadcn" "$tmp/tree/src/Rask.Ui" "$tmp/tree/tests/Rask.Ui.Sample"
+cp -R scripts/shadcn/. "$tmp/tree/scripts/shadcn/"
+cp -R src/Rask.Ui/Generated src/Rask.Ui/Styles "$tmp/tree/src/Rask.Ui/"
+cp -R tests/Rask.Ui.Sample/Docs "$tmp/tree/tests/Rask.Ui.Sample/"
+probe="scripts/shadcn/snapshot/shadcn/ui/label.tsx"
+
+# The generator takes shadcn's TypeScript apart with the esbuild the framework's own build fetches and verifies.
+[ -n "$(find "$HOME/.rask/typescript/esbuild" -name esbuild -type f 2>/dev/null | head -1)" ] \
+  || dotnet build src/Rask.Core/Rask.Core.csproj -c Release --nologo -v q -p:RunAnalyzers=false
+
+failures=0
+check() {
+  if [ "$2" = "$3" ]; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s (expected %s, got %s)\n' "$1" "$2" "$3" >&2; failures=$((failures + 1)); fi
+}
+status() { if (cd "$tmp/tree" && dotnet run "$root/scripts/shadcn/generate.cs" -- --check) >"$tmp/log" 2>&1; then echo 0; else echo $?; fi; }
+
+echo "==> shadcn kit"
+got="$(status)"
+[ "$got" = 0 ] || cat "$tmp/log" >&2
+check "the committed kit is what the snapshot gives (else: dotnet run scripts/shadcn/generate.cs)" 0 "$got"
+
+printf '\n// changed\n' >> "$tmp/tree/$probe"
+check "a snapshot file changed by hand is refused" 1 "$(status)"
+check "  by name" 1 "$(grep -c "STOP $probe is not the file the snapshot was taken with" "$tmp/log" || true)"
+
+if [ "$failures" -gt 0 ]; then
+  echo "shadcn-kit: $failures check(s) FAILED." >&2
+  exit 1
+fi
+echo "shadcn-kit: all checks passed."

@@ -40,6 +40,7 @@
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>
     <!-- What the runtime's culture data answers, asked on the server too (CultureProbeTests in Rask.Core.Tests). -->
     <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
   </ItemGroup>
@@ -55,7 +56,7 @@
     <!-- PrivateAssets="all" from the above, so an in-repo app names them itself. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Auth.Client\Rask.Auth.Client.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
@@ -70,6 +71,10 @@
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

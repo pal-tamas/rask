@@ -5,7 +5,7 @@
 // answer that comes quickly never flashes it. On the WASM host the page renders in the tab, so it is rarely seen
 // there at all; that is the point.
 //
-// Its colour is the app's accent (`--color-accent`, which Rask UI's theme sets on the root), with Rask's purple
+// Its colour is the app's accent (`--color-old-accent` or `--primary`, whichever its kit sets on the root), with Rask's purple
 // where an app has none. A reader who asked for less motion sees a still bar instead of a sliding one.
 //
 // The bar and its stylesheet are siblings of the rendered tree marked `data-rask-managed`, so the morph and the
@@ -16,7 +16,7 @@ export const PROGRESS_DELAY_MS = 150;
 
 const BAR = "rask-pending";
 const SHOW = "data-show";
-const ACCENT = "var(--color-accent,#7C3AED)";
+const ACCENT = "var(--color-old-accent,var(--primary,#7C3AED))";
 
 let bar: HTMLElement | null = null;
 

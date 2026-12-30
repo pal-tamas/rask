@@ -201,6 +201,24 @@ public sealed class ModelQueryListTests : IDisposable
     }
 
     [Fact]
+    public async Task A_queryables_sort_is_total_by_the_key_as_the_model_querys_is()
+    {
+        await using var database = await StartWithRigsAsync();
+        await using var context = database.OpenRead();
+        var rows = Rig.All.AsQueryable();
+
+        var byModel = rows.SortBy(RigSort.Axles, SortDirection.Descending, Columns).Where(r => r.Yard.Value > 0);
+        var bySet = context.Set<RigRead>().SortBy(RigSort.Axles, SortDirection.Descending, Columns);
+        var selected = rows.Select(r => new { r.Id, Axles = r.Axles.Value }).SortBy(RigSort.Axles, SortDirection.Ascending,
+            (RigSort.Driver, r => r.Id), (RigSort.Yard, r => r.Id), (RigSort.Axles, r => r.Axles));
+
+        Assert.Equal([4, 5, 1, 2, 3], await byModel.Select(r => r.Id).ToListAsync(Token));
+        Assert.Contains(@"DESC, ""r"".""id""", bySet.ToQueryString(), StringComparison.Ordinal);
+        Assert.Equal(5, await selected.CountAsync(Token));
+        Assert.Equal([2, 3], await rows.SortBy(RigSort.Axles, SortDirection.Ascending, Columns).Skip(1).Take(2).Select(r => r.Id).ToListAsync(Token));
+    }
+
+    [Fact]
     public async Task A_sort_given_no_column_says_so()
     {
         await using var database = await StartWithRigsAsync();

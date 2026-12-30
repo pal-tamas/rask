@@ -107,6 +107,16 @@ public sealed class JobsTestDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task A_model_without_the_job_table_has_the_fake_as_well()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
+
+        await Jobs.Enqueue(new PrintLabel(Guid.NewGuid()), Ct);
+
+        database.Jobs.Enqueued<PrintLabel>().Once();
+    }
+
+    [Fact]
     public async Task A_fake_the_test_made_first_is_the_one_the_database_records_in()
     {
         using var jobs = Jobs.Fake();

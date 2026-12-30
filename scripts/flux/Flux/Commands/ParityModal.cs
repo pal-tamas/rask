@@ -42,7 +42,7 @@ namespace Rask.Flux.Commands;
 ///         so both Rask pages get the runtime's hooks (<see cref="Runtime" />). Flux's page has Flux's script.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-modal [--refresh] [--all]
 ///     </code>
 ///     Flux's side is cached in artifacts/flux-parity/flux/modal/open.json and confirm.json; --refresh measures it again.
@@ -163,7 +163,7 @@ public sealed partial class ParityModal : IFluxCommand
         {
             if (!File.Exists(page))
             {
-                Console.Error.WriteLine($"flux parity: {page} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+                Console.Error.WriteLine($"flux parity: {page} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
                 return 1;
             }
         }
@@ -365,7 +365,7 @@ public sealed partial class ParityModal : IFluxCommand
         }
     }
 
-    // The focus placeholder: Flux's script takes it away once the dialog has focus; Rask.Ui ships no script, and its
+    // The focus placeholder: Flux's script takes it away once the dialog has focus; Rask.Old ships no script, and its
     // stylesheet does it with an animation (ui-modal-placeholder). Each ends with the placeholder gone, which IS compared.
     private List<string> Looked(Example mine, List<string> diffs)
     {

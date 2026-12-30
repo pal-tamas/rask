@@ -56,13 +56,13 @@ internal sealed class DevToolsServerEndpoints : IRaskServerDevTools
     /// <summary>The panel page's script, under the app's path base; null until mapped, and outside Development.</summary>
     internal string? PanelScriptUrl { get; private set; }
 
-    /// <summary>The endpoints the container builds: the panel is on when the app carries Rask.Ui.</summary>
+    /// <summary>The endpoints the container builds: the panel is on when the app carries Rask.Old.</summary>
     public DevToolsServerEndpoints()
         : this(DevToolsUiKit.IsAvailable)
     {
     }
 
-    /// <summary>With the kit check supplied, so a test can stand in for an app without Rask.Ui.</summary>
+    /// <summary>With the kit check supplied, so a test can stand in for an app without Rask.Old.</summary>
     internal DevToolsServerEndpoints(Func<bool> uiKitAvailable) => _uiKitAvailable = uiKitAvailable;
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints, string pathBase)
@@ -76,7 +76,7 @@ internal sealed class DevToolsServerEndpoints : IRaskServerDevTools
             return;
         }
 
-        // The panel is drawn with the app's own Rask.Ui; the package brings none, because as a dependency it rode into
+        // The panel is drawn with the app's own Rask.Old; the package brings none, because as a dependency it rode into
         // every Release publish of an app that never asked for it. Without the kit there is no panel to open, so the
         // devtools stay off — and say so once, instead of a pill that opens a broken frame.
         if (!_uiKitAvailable())

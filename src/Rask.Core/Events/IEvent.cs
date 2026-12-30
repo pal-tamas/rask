@@ -72,5 +72,5 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="outbox" title="Events" group="Data" order="13" steps="none" search="Domain events in .NET with a transactional outbox" />
+/// <page address="outbox" title="Events" group="Data" order="14" steps="none" search="Domain events in .NET with a transactional outbox" />
 public interface IEvent;

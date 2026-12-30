@@ -81,10 +81,21 @@ internal static partial class GeneratedModelShape
         var children = new List<ModelChild>();
         var collections = new List<ModelValueCollection>();
         var composite = new List<ModelCompositeChild>();
+        var references = new List<ModelReferences>();
 
         foreach (var property in Properties(entity))
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (BelongsToShape.ManyTargetOf(property.Type) is { } target)
+            {
+                if (property is { IsStatic: false, DeclaredAccessibility: Accessibility.Public } && AggregateShape.TryGetIdType(target, out var id) && id is not null)
+                {
+                    references.Add(new ModelReferences(property, target, id));
+                }
+
+                continue;
+            }
 
             if (DescribeChild(entity, property) is { } child)
             {
@@ -107,7 +118,7 @@ internal static partial class GeneratedModelShape
             }
         }
 
-        return new ModelShape(entity, idType, key, members, valueObjects.Shapes, children, collections, composite);
+        return new ModelShape(entity, idType, key, members, valueObjects.Shapes, children, collections, composite, references);
     }
 
     // A row keyed by several columns is carried as a list of ids or of rows, matched by its key — or, when it cannot be,

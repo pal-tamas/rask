@@ -26,7 +26,7 @@ namespace Rask.Flux.Commands;
 ///         width, and the sheet is not at that one.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages        # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages        # writes the Rask page
 ///     flux parity-color-picker [--refresh] [--all]                     # --refresh re-measures Flux
 ///     flux parity-color-picker --section dropper
 ///     flux parity-color-picker --sheet

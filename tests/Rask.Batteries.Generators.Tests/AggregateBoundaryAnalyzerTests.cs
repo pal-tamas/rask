@@ -47,9 +47,25 @@ public class AggregateBoundaryAnalyzerTests
         Assert.Equal(AggregateBoundaryAnalyzer.AggregateHeldId, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
+            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo on the side that belongs, or refer to several of them with BelongsToMany<Transaction>",
             diagnostic.GetMessage());
         Assert.Equal("Transactions", diagnostic.Flagged());
+    }
+
+    [Fact]
+    public async Task A_HasOneOrMany_of_another_aggregate_is_too_and_a_list_of_references_to_it_is_not()
+    {
+        var diagnostics = await Run("""
+            public sealed class Transaction : Aggregate<Guid> { }
+            public sealed class TransactionFile : Aggregate<Guid>
+            {
+                public HasOneOrMany<Transaction> Transactions { get; } = [];
+                public BelongsToMany<Transaction> Seen { get; } = [];
+                public BelongsToOneOrMany<Transaction> Kept { get; } = [];
+            }
+            """);
+
+        Assert.Equal("Transactions", Assert.Single(diagnostics).Flagged());
     }
 
     [Fact]

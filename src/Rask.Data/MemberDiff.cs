@@ -33,7 +33,7 @@ internal static class MemberDiff
         root.State == EntityState.Modified ? root.ComplexProperties.Where(Changed) : [];
 
     /// <summary>The root's navigation a row of <paramref name="row" />'s type sits under, however deep: <c>Lines</c> for a line, and for its part.</summary>
-    internal static string? NavigationTo(IEntityType from, Type row, int depth = 0)
+    internal static string? NavigationTo(IEntityType from, IEntityType row, int depth = 0)
     {
         if (depth > 4)
         {
@@ -43,7 +43,7 @@ internal static class MemberDiff
         foreach (var navigation in from.GetNavigations().Where(static n => !n.IsOnDependent))
         {
             var target = navigation.TargetEntityType;
-            if (target.ClrType.IsAssignableFrom(row) || NavigationTo(target, row, depth + 1) is not null)
+            if (target.IsAssignableFrom(row) || NavigationTo(target, row, depth + 1) is not null)
             {
                 return navigation.Name;
             }

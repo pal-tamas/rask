@@ -41,8 +41,6 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     /// <summary>RASK321's id: a cascade across aggregates.</summary>
     public const string CascadeAcrossId = "RASK321";
 
-    private const string DataNamespace = "Rask.Data";
-
     /// <summary>RASK319: An aggregate holds another aggregate as its part.</summary>
     /// <example>
     ///     <code><![CDATA[
@@ -65,13 +63,14 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor AggregateHeld = new(
         AggregateHeldId,
         "An aggregate holds another aggregate as its part",
-        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row)",
+        "'{0}.{1}' is a {2}<{3}>, and {3} is its own aggregate: reference it with BelongsTo on the side that belongs, or refer to several of them with BelongsToMany<{3}>",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "HasMany<X> lists the aggregate's own parts: loaded, saved and deleted with it. An "
                      + "aggregate has its own version, rules and writes, so another one is never a part — the side that "
-                     + "belongs holds the key (BelongsTo<X>), and the other reads it back through a query.",
+                     + "belongs holds the key (BelongsTo<X>), or the keys of several (BelongsToMany<X>), and the other reads it back "
+                     + "through a query.",
         helpLinkUri: DiagnosticHelp.Link(AggregateHeldId));
 
     /// <summary>RASK320: An entity is the part of more than one parent.</summary>
@@ -223,9 +222,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 
     // HasMany<X> of Rask.Data, and its X — an entity. A HasOne<X> only reads the row that names this one: no part.
     private static (string Kind, INamedTypeSymbol Held)? PartOf(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "HasMany", TypeArguments.Length: 1 } part &&
-        string.Equals(part.ContainingNamespace?.ToDisplayString(), DataNamespace, StringComparison.Ordinal) &&
-        part.TypeArguments[0] is INamedTypeSymbol held && AggregateShape.IsEntity(held)
+        HasManyShape.Is(type) && type is INamedTypeSymbol part && part.TypeArguments[0] is INamedTypeSymbol held && AggregateShape.IsEntity(held)
             ? (part.Name, held)
             : null;
 

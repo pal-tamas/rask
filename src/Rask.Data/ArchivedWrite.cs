@@ -53,7 +53,7 @@ internal static class ArchivedWrite
                 throw Refusal();
             }
 
-            if (ConventionRegistry.IsPerTenant(entry.Metadata.ClrType) && (tenantArchived ??= InArchivedTenant()))
+            if (TenantParents.IsPartitioned(entry.Metadata) && (tenantArchived ??= InArchivedTenant()))
             {
                 throw Refusal();
             }

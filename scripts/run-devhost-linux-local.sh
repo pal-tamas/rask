@@ -11,12 +11,35 @@
 # completing a TLS handshake to https://appname.test with no --cacert and nothing told about the
 # authority. Only a correctly installed system trust makes that last step succeed.
 #
+# In CI the runner is the throwaway machine, an ordinary user with passwordless sudo too, so nothing is put in a
+# container there. It runs behind the CLI build gate, in the same job (gates.yml, "CLI image starts + dev host"), whose
+# build and whose packages it uses: with those `DevHostRunsE2ETests` runs the real `rask dev` on a scaffolded app, on
+# https://<name>.test and on the address --urls gives.
+#
 # Usage: scripts/run-devhost-linux-local.sh
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/dotnet-env.sh
 . "$repo_root/scripts/lib/dotnet-env.sh"
+
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  # shellcheck source=lib/opted_in_ran.sh
+  . "$repo_root/scripts/lib/opted_in_ran.sh"
+  command -v certutil >/dev/null 2>&1 || sudo apt-get install -y --no-install-recommends libnss3-tools
+  log="$(mktemp -t rask-devhost.XXXXXX)"
+  export RASK_CLI_BUILD_E2E=1
+  export RASK_DEVHOST_E2E=1
+  echo "==> Running the Linux dev-host gate on this runner"
+  NUGET_PACKAGES="$repo_root/artifacts/cli-gate-packages" \
+  dotnet test "$repo_root/tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj" -c Release --no-build \
+    --filter "FullyQualifiedName~.DevHostLinuxE2ETests.|FullyQualifiedName~.DevHostRunsE2ETests." \
+    --logger "console;verbosity=normal" 2>&1 | tee "$log"
+  rask_opted_in_ran "run-devhost-linux" RASK_DEVHOST_E2E "$log" DevHostLinuxE2ETests DevHostRunsE2ETests
+  echo "==> Linux dev-host gate passed."
+  exit 0
+fi
+
 image="rask-devhost-linux"
 
 docker_cli="${DOCKER:-docker}"

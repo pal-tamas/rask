@@ -47,7 +47,7 @@ public sealed class InitializedHasManyAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A HasMany not declared with = []",
-        "'{0}.{1}' declares its children another way — declare 'HasMany<{2}> {1} {{ get; }} = [];'",
+        "'{0}.{1}' declares its children another way — declare '{2} {1} {{ get; }} = [];'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
@@ -80,15 +80,15 @@ public sealed class InitializedHasManyAnalyzer : DiagnosticAnalyzer
         if (!IsDeclaredAnotherWay(declaration) ||
             declaration.Parent is not (ClassDeclarationSyntax or RecordDeclarationSyntax or StructDeclarationSyntax) ||
             context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not { IsStatic: false, PartialImplementationPart: null } property ||
-            !IsHasMany(property.Type) ||
+            !HasManyShape.IsHeld(property.Type) ||
             property.Type.NullableAnnotation == NullableAnnotation.Annotated)
         {
             return;
         }
 
-        var child = ((INamedTypeSymbol)property.Type).TypeArguments[0].ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+        var list = property.Type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
         context.ReportDiagnostic(Diagnostic.Create(
-            Rule, declaration.Identifier.GetLocation(), property.ContainingType.Name, property.Name, child));
+            Rule, declaration.Identifier.GetLocation(), property.ContainingType.Name, property.Name, list));
     }
 
     // A bare `{ get; }` that is `partial` with no initializer, or starts with an empty `new()` / `new HasMany<X>()`: the
@@ -110,7 +110,4 @@ public sealed class InitializedHasManyAnalyzer : DiagnosticAnalyzer
         _ => false,
     };
 
-    private static bool IsHasMany(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { Name: "HasMany", Arity: 1 } named &&
-        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 }

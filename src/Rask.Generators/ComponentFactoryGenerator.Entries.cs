@@ -292,10 +292,8 @@ public sealed partial class ComponentFactoryGenerator
     // is. It cost two things, and each now has its own answer rather than one shared veto:
     //
     //  * nothing enforced it at the call site — a factory makes it a required PARAMETER and the language
-    //    reports an omitted one, while a chain just doesn't call that setter. RASK038 walks the chain
-    //    and reports it now, including for a REFERENCED library's component, whose requiredness the
-    //    owning assembly publishes as [assembly: RaskRequiredProperties] because metadata destroys it
-    //    (CrossAssemblyRequiredPropertyTests),
+    //    reports an omitted one, while a chain just doesn't call that setter. It is a step on the seed now, so a
+    //    chain that leaves it out is no component and does not compile (RequiredStepsTests),
     //  * and nothing put it back — a factory re-assigns every parameter each render, an entry hands back
     //    the same instance, so `Widget.Title("x")` then a bare `Widget` still had the title. The reset
     //    covers required props now, writing `default!` (IsResettableProp / ResetLiteralFor). That is the
@@ -305,8 +303,8 @@ public sealed partial class ComponentFactoryGenerator
     // `where T : Component, new()`, and a type with a required member does not satisfy `new()` (CS9040).
     // That is a CONSTRUCTION problem and it has a construction answer: requiredness is a compile-time
     // check, so ActivatorUtilities is allowed to build what `new T()` may not, and EntryDi / EntryBoundDi
-    // (neither constrained `new()`) are the paths that do it. What enforces the value afterwards is
-    // RASK038 at the chain — the same trade already made for a RASK001-required property.
+    // (neither constrained `new()`) are the paths that do it. What enforces the value is the seed's step, as for a
+    // RASK001-required property.
     //
     // A `required` RAW DELEGATE used to block as well, and that one was not about construction either:
     // the prop was invocable, so a same-named setter could never be reached and the component would have
@@ -369,8 +367,7 @@ public sealed partial class ComponentFactoryGenerator
     ///         migration; the sites move in this pass, so it is lifted.
     ///     </para>
     ///     <para>
-    ///         What enforces the required value afterwards is RASK038 at the chain — the same trade every
-    ///         other <c>EntryRequired</c> component already makes.
+    ///         What enforces the required value is the seed's step, as for every other required property.
     ///     </para>
     /// </remarks>
     private static bool HasGenericEntryShape(Candidate c) =>

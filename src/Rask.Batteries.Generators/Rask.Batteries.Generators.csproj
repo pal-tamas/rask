@@ -49,6 +49,7 @@
   <ItemGroup>
     <Compile Include="..\Rask.Generators.Shared\RegistryGeneratorBase.cs" Link="Shared\RegistryGeneratorBase.cs"/>
     <Compile Include="..\Rask.Generators.Shared\StoreNames.cs" Link="Shared\StoreNames.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\LinkClass.cs" Link="Shared\LinkClass.cs"/>
     <Compile Include="..\Rask.Generators.Shared\SymbolRegistration.cs" Link="Shared\SymbolRegistration.cs"/>
     <Compile Include="..\Rask.Generators.Shared\SymbolLocation.cs" Link="Shared\SymbolLocation.cs"/>
     <Compile Include="..\Rask.Generators.Shared\TypeConstraints.cs" Link="Shared\TypeConstraints.cs"/>
@@ -103,6 +104,9 @@
     <Compile Include="..\Rask.Generators.Shared\CompositeChildKind.cs" Link="Shared\CompositeChildKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\FormListName.cs" Link="Shared\FormListName.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelCompositeChild.cs" Link="Shared\ModelCompositeChild.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelReferences.cs" Link="Shared\ModelReferences.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadLink.cs" Link="Shared\ReadLink.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\HasManyShape.cs" Link="Shared\HasManyShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
     <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadModelShape.cs" Link="Shared\ReadModelShape.cs"/>

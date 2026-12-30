@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What a badge renders — a long one's whole words in its title, a filter of many names counted with every name in
-///     its tooltip and no title — is <c>Rask.Ui.Tests</c>' <c>UiFiltersTests</c>.
+///     its tooltip and no title — is <c>Rask.Old.Tests</c>' <c>UiFiltersTests</c>.
 /// </remarks>
 public sealed class UiKitFiltersTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

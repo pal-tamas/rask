@@ -7,8 +7,8 @@ internal static class Repository
     internal static string Root { get; } = Find(Environment.CurrentDirectory) ?? Find(AppContext.BaseDirectory)
         ?? throw new KitBundleException("run this inside a Rask checkout (no Rask.slnx above here)");
 
-    /// <summary>Rask.Ui, whose engines this tool builds.</summary>
-    internal static string Kit => Path.Combine(Root, "src", "Rask.Ui");
+    /// <summary>Rask.Old, whose engines this tool builds.</summary>
+    internal static string Kit => Path.Combine(Root, "src", "Rask.Old");
 
     /// <summary>Where the committed engines and their notices live.</summary>
     internal static string Resources => Path.Combine(Kit, "Resources");

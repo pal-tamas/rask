@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace KitBundle;
 
 /// <summary>
-///     One of Rask.Ui's script engines: a TypeScript entry in <c>src/Rask.Ui/Resources/{name}/</c>, the packages
+///     One of Rask.Old's script engines: a TypeScript entry in <c>src/Rask.Old/Resources/{name}/</c>, the packages
 ///     its <c>bundle.json</c> pins and <c>bundle-lock.json</c> locks, and the committed files built from them.
 /// </summary>
 internal abstract class Engine

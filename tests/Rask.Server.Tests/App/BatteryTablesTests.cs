@@ -51,7 +51,7 @@ public sealed class BatteryTablesTests
     // internal services with the apps the rest of the suite builds: EF refuses a process that builds more than twenty.
     private static readonly IServiceProvider SqliteApp = new ServiceCollection()
         .AddSingleton<IConfiguration>(new ConfigurationBuilder()
-            .AddInMemoryCollection(RaskBatteryWiring.DefaultsFor(RaskDatabaseProvider.Sqlite))
+            .AddInMemoryCollection(RaskBatteryWiring.DefaultsFor(RaskDatabaseProvider.Sqlite, development: true))
             .AddInMemoryCollection([new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", "Data Source=:memory:")])
             .Build())
         .BuildServiceProvider();

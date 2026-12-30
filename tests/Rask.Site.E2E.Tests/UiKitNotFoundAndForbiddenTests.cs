@@ -13,7 +13,7 @@ namespace Rask.Site.E2E.Tests;
 /// <remarks>
 ///     What only a browser shows: that the kit's sheet paints the callout's border, that its way home is the UI tab's,
 ///     and that a page deciding for itself swaps the forbidden callout for its content once the reader may see it. The
-///     sentences and the alert role are <c>Rask.Ui.Tests</c>' <c>UiNotFoundTests</c> and <c>UiForbiddenTests</c>.
+///     sentences and the alert role are <c>Rask.Old.Tests</c>' <c>UiNotFoundTests</c> and <c>UiForbiddenTests</c>.
 /// </remarks>
 public sealed class UiKitNotFoundAndForbiddenTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

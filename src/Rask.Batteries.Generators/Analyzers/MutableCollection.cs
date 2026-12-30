@@ -1,5 +1,6 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Analyzers;
 
@@ -32,8 +33,8 @@ internal static class MutableCollection
     {
         var ns = type.ContainingNamespace?.ToDisplayString();
 
-        // Rask.Data's HasMany<TChild> is changed only by the aggregate that declares it, which RASK180 holds it to.
-        return (ns is "Rask.Data" && type.Name is "HasMany" && type.Arity == 1)
+        // Rask.Data's lists are changed only by the aggregate that declares them, which RASK180 holds it to.
+        return HasManyShape.IsHeld(type)
                || ns is "System.Collections.Immutable" or "System.Collections.Frozen"
                || (ns is "System.Collections.ObjectModel"
                    && type.Name is "ReadOnlyCollection" or "ReadOnlyObservableCollection" or "ReadOnlySet");

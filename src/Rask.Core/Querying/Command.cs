@@ -72,7 +72,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="commands" title="Commands" group="Data" order="11" steps="none" description="Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done." search="Commands in C# components: a write and its state" />
+/// <page address="commands" title="Commands" group="Data" order="12" steps="none" description="Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done." search="Commands in C# components: a write and its state" />
 public sealed class Command
 {
     private readonly CommandRuns _runs = new();

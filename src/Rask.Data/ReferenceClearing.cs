@@ -21,6 +21,10 @@ namespace Rask.Data;
 ///         delete, with the reference's sentence.
 ///     </para>
 ///     <para>
+///         A list of references (<see cref="BelongsToMany{TTarget}" />) lets the one that names the row go instead, and one that holds
+///         one at least (<see cref="BelongsToOneOrMany{TTarget}" />) refuses the delete of its last.
+///     </para>
+///     <para>
 ///         Run first in the save, before its rules. An archived referencing row is cleared too: it still holds the key.
 ///     </para>
 ///     <para>
@@ -38,7 +42,7 @@ internal static class ReferenceClearing
 
     // Captured from a real expression, then opened to its definition, so the trimmer can follow it.
     private static readonly MethodInfo RowsMethod =
-        ((MethodCallExpression)((Expression<Func<DbContext, Task<List<object>>>>)(c => RowsOfAsync<object>(c, null!, default))).Body)
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<List<object>>>>)(c => RowsOfAsync<object>(c, null!, null!, default))).Body)
         .Method.GetGenericMethodDefinition();
 
     private static readonly MethodInfo ContainsMethod =
@@ -47,6 +51,9 @@ internal static class ReferenceClearing
 
     // Each context's rows its last save cleared, and their aggregates' roots.
     private static readonly ConditionalWeakTable<DbContext, HashSet<object>> ClearedBy = [];
+
+    // What a delete staged on a context let go before its save (LetGoTracked), for that save to count as cleared.
+    private static readonly ConditionalWeakTable<DbContext, HashSet<object>> LetGoAhead = [];
 
     /// <summary>Whether <paramref name="key" /> is a reference declared <c>ClearsOnDelete()</c>.</summary>
     internal static bool Clears(IReadOnlyForeignKey key) => key.FindAnnotation(Annotation)?.Value is true;
@@ -61,6 +68,13 @@ internal static class ReferenceClearing
     internal static async Task ClearAsync(DbContext context, CancellationToken cancellationToken)
     {
         ClearedBy.Remove(context);
+        var cleared = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        if (LetGoAhead.TryGetValue(context, out var ahead))
+        {
+            LetGoAhead.Remove(context);
+            cleared.UnionWith(ahead);
+            ClearedBy.AddOrUpdate(context, cleared);
+        }
 
         List<(IForeignKey Key, List<object> Values)>? work = null;
         foreach (var group in context.ChangeTracker.Entries()
@@ -83,26 +97,12 @@ internal static class ReferenceClearing
             return;
         }
 
-        var cleared = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var (key, values) in work)
         {
             var column = key.Properties[0];
             foreach (var row in await RowsAsync(context, key.DeclaringEntityType, column, values, cancellationToken).ConfigureAwait(false))
             {
-                var entry = context.Entry(row);
-                if (entry.State == EntityState.Deleted)
-                {
-                    continue;
-                }
-
-                if (await RootAsync(context, entry, 0, cancellationToken).ConfigureAwait(false) is { } root)
-                {
-                    await AggregateChildren.LoadChildrenAsync(context, root.Entity, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    cleared.Add(root.Entity);
-                }
-
-                entry.Property(column.Name).CurrentValue = null;
-                cleared.Add(row);
+                await ClearRowAsync(context, context.Entry(row), key, cleared, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -110,6 +110,91 @@ internal static class ReferenceClearing
         {
             ClearedBy.AddOrUpdate(context, cleared);
         }
+    }
+
+    // One row's reference cleared — a link taken out of its list — in its aggregate, loaded whole.
+    private static async Task ClearRowAsync(
+        DbContext context, EntityEntry row, IForeignKey key, HashSet<object> cleared, CancellationToken cancellationToken)
+    {
+        if (row.State == EntityState.Deleted)
+        {
+            return;
+        }
+
+        var root = await RootAsync(context, row, 0, cancellationToken).ConfigureAwait(false);
+        if (root is not null)
+        {
+            await AggregateChildren.LoadChildrenAsync(context, root.Entity, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (row.Entity is not ISharedRow)
+        {
+            row.Property(key.Properties[0].Name).CurrentValue = null;
+        }
+        else
+        {
+            LetGo(row, root!, key);
+        }
+
+        cleared.Add(row.Entity);
+        if (root is not null)
+        {
+            cleared.Add(root.Entity);
+        }
+    }
+
+    /// <summary>
+    ///     Takes every link the context tracks to <paramref name="deleted" /> out of its list, where the list clears: EF Core, which
+    ///     knows only that the reference is required, refuses the delete of a row a tracked one names before the save can clear it.
+    /// </summary>
+    /// <param name="context">The context the delete is staged on.</param>
+    /// <param name="deleted">The rows to be deleted.</param>
+    /// <exception cref="InUse">It is the last of a list that holds one at least.</exception>
+    internal static void LetGoTracked(DbContext context, IEnumerable<EntityEntry> deleted)
+    {
+        foreach (var (row, key) in deleted.SelectMany(static row => row.Metadata.GetReferencingForeignKeys()
+                     .Where(static key => Clears(key) && typeof(ISharedRow).IsAssignableFrom(key.DeclaringEntityType.ClrType))
+                     .Select(key => (row, key))).ToList())
+        {
+            var id = row.Property(key.PrincipalKey.Properties[0].Name).CurrentValue;
+            foreach (var link in context.ChangeTracker.Entries()
+                         .Where(e => e.Metadata == key.DeclaringEntityType && e.State != EntityState.Deleted && Equals(e.Property(BelongsToLinks.Target).CurrentValue, id))
+                         .ToList())
+            {
+                var held = link.Metadata.GetForeignKeys().Single(static k => k.PrincipalToDependent is not null);
+                if (TrackedPrincipals.Find(context, held, [link.Property(BelongsToLinks.Owner).CurrentValue]) is not { } holder)
+                {
+                    continue;
+                }
+
+                // Whether it is the last is said by the whole list, not by what of it the context happens to hold.
+                var list = holder.Collection(held.PrincipalToDependent!.Name);
+                if (!list.IsLoaded)
+                {
+                    list.Load();
+                }
+
+                LetGo(link, holder, key);
+                var ahead = LetGoAhead.GetValue(context, static _ => new HashSet<object>(ReferenceEqualityComparer.Instance));
+                ahead.Add(link.Entity);
+                ahead.Add(holder.Entity);
+            }
+        }
+    }
+
+    // Takes a link (BelongsToMany) out of the list that holds it, so the save deletes its row. The last one of a list that holds one at
+    // least refuses the delete, as a reference that does not clear.
+    private static void LetGo(EntityEntry link, EntityEntry holder, IForeignKey key)
+    {
+        var list = link.Metadata.GetForeignKeys().Select(static k => k.PrincipalToDependent).OfType<INavigation>().Single();
+        var held = (IEnumerable<object>)list.GetGetter().GetClrValue(holder.Entity)!;
+        if (held is IOneOrMany && held.Take(2).Count() < 2)
+        {
+            throw new InUse([ReferencedDelete.About(ReferencedDelete.SentenceFor(key), key.GetConstraintName())]);
+        }
+
+        list.GetCollectionAccessor()!.Remove(holder.Entity, link.Entity);
+        link.State = EntityState.Deleted;
     }
 
     // The aggregate the row is part of — itself, or up its parents' keys — tracked, so its rules and its event see the change.
@@ -153,14 +238,14 @@ internal static class ReferenceClearing
             StoredProperty.Of(row, property));
 
         return (Task<List<object>>)RowsMethod.MakeGenericMethod(type.ClrType)
-            .Invoke(null, [context, Expression.Lambda(among, row), cancellationToken])!;
+            .Invoke(null, [context, type, Expression.Lambda(among, row), cancellationToken])!;
     }
 
     private static async Task<List<object>> RowsOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, LambdaExpression among, CancellationToken cancellationToken)
+        DbContext context, IEntityType type, LambdaExpression among, CancellationToken cancellationToken)
         where TEntity : class
     {
-        var rows = await context.Set<TEntity>()
+        var rows = await ISharedRow.SetOf<TEntity>(context, type)
             .Where((Expression<Func<TEntity, bool>>)among)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

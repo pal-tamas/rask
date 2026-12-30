@@ -16,15 +16,15 @@ public static class FilesTestDatabase
     extension(TestDatabase database)
     {
         /// <summary>
-        ///     The file-storage fake this database stands in for the battery with, once its model maps the stored-file table
-        ///     (a RaskApp's context does): an in-memory store that really keeps what is saved, to ask about.
+        ///     The file-storage fake this database stands in for the battery with: an in-memory store that really keeps what
+        ///     is saved, to ask about.
         /// </summary>
-        /// <exception cref="InvalidOperationException">The model maps no stored-file table, or the test registered its own.</exception>
+        /// <exception cref="InvalidOperationException">The test registered its own.</exception>
         public FilesFake Files =>
-            database.Fakes.Required<FilesFake>("file storage", "modelBuilder.AddRaskStorage()", "Files.Fake()");
+            database.Fakes.Required<FilesFake>("file storage", "Files.Fake()");
     }
 
-    /// <summary>Runs when this assembly is first used — by a model that maps the stored-file table, before its test database wires.</summary>
+    /// <summary>Runs as the first test database of the process starts (<c>TestDatabaseBatteries.Load</c>).</summary>
     // CA2255 warns that a module initializer in a library surprises its consumer. Here it is the mechanism, as for the
     // outbox's (OutboxTestDatabase): Rask.Data cannot reference this assembly to ask for its fake.
 #pragma warning disable CA2255
@@ -38,10 +38,7 @@ public static class FilesTestDatabase
             IServiceCollection services, IModel model, TestDatabaseFakes fakes)
             where TContext : DbContext
         {
-            if (model.FindEntityType(typeof(StoredFile)) is not null)
-            {
-                fakes.Use<IFiles, FilesFake>(services, global::Rask.Storage.Files.Faked.Value as FilesFake, static () => new FilesFake());
-            }
+            fakes.Use<IFiles, FilesFake>(global::Rask.Storage.Files.Faked.Value as FilesFake, static () => new FilesFake());
         }
     }
 }

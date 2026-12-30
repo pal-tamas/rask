@@ -1,6 +1,6 @@
+using Rask.OldTests;
 using Rask.Site.Features;
 using Rask.Site.Tests.Infrastructure;
-using Rask.UiTests;
 using Rask.Values;
 
 namespace Rask.Site.Tests.Demos;

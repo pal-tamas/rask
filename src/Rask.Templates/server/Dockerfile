@@ -21,11 +21,15 @@ COPY . .
 # /chrome cache mount once per pin, after checking its SHA-256, and copies this pin's shell to /chrome-shell —
 # inside this RUN, because a cache mount is not part of the image. For any other app the folder stays empty
 # and costs nothing.
+# Compiled ahead of time (ReadyToRun) for the processor this image is built for, so the app starts, and answers its first
+# pages, without compiling them first. The compiler is a package of its own (microsoft.netcore.app.crossgen2), fetched
+# from nuget.org once; delete the line that asks for it to publish faster and start slower.
 RUN --mount=type=cache,id=rask-nuget,target=/root/.nuget/packages \
     --mount=type=cache,id=rask-tailwind,target=/root/.rask/tailwind \
     --mount=type=cache,id=rask-typescript,target=/root/.rask/typescript \
     --mount=type=cache,id=rask-chrome,target=/chrome,sharing=locked \
     dotnet publish "Company.RaskServer.csproj" -c Release -o /app \
+      -p:PublishReadyToRun=true --use-current-runtime --self-contained false \
       -p:RaskPdfChromiumCache=/chrome -p:RaskPdfChromiumCopyTo=/chrome-shell \
  && mkdir -p /chrome-shell
 
@@ -39,12 +43,16 @@ COPY --from=litestream/litestream:0.5.21 /usr/local/bin/litestream /usr/local/bi
 
 
 # rask:end
-# A writable data directory for the SQLite database, owned by the image's non-root runtime user
-# ($APP_UID). `rask deploy` mounts a named volume here and points the app at /data/app.db (via
-# Rask:ConnectionStrings:App), so the database survives container replacement across redeploys. A fresh
-# named volume inherits this directory's ownership, so the non-root app can create app.db in it.
+# Where the app keeps its files: a directory its non-root user ($APP_UID) may write to, which /app is not. Give it a volume
+# (`docker run -v myapp-data:/data`, as `rask deploy` does): what is written into the container itself is gone with it.
 USER root
 RUN mkdir -p /data && chown $APP_UID:$APP_UID /data
+# rask:if data
+ENV Rask__ConnectionStrings__App="Data Source=/data/app.db"
+# The mails of an app with no mail server set (Rask:Mail:Smtp), each a file.
+ENV Rask__Mail__PickupDirectory=/data/mail-pickup
+# rask:end
+ENV Rask__ConnectionStrings__Logs="Data Source=/data/logs.db"
 # Rask.Pdf's browser, only when the app has one: the libraries the headless shell links against and fonts with
 # every Latin, Greek and Cyrillic letter (the app's own web fonts come with its stylesheet). About 220 MB more,
 # most of it the GPU stack libgbm1 drags in; an app without Rask.Pdf skips the step.

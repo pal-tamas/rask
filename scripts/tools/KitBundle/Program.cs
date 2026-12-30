@@ -1,7 +1,7 @@
-// Builds Rask.Ui's script engines from npm's registry, with no npm and no Node, and follows their pins.
+// Builds Rask.Old's script engines from npm's registry, with no npm and no Node, and follows their pins.
 //
-//   editor   src/Rask.Ui/Resources/editor   Tiptap behind Ui.Editor -> Resources/ui-editor.js
-//   phone    src/Rask.Ui/Resources/phone    intl-tel-input behind Ui.Phone -> Resources/ui-phone.js, ui-phone-utils.js
+//   editor   src/Rask.Old/Resources/editor   Tiptap behind Ui.Editor -> Resources/ui-editor.js
+//   phone    src/Rask.Old/Resources/phone    intl-tel-input behind Ui.Phone -> Resources/ui-phone.js, ui-phone-utils.js
 //
 // Each engine's bundle.json pins what it bundles; bundle-lock.json locks the whole tree (every package, its
 // node_modules path, tarball and SHA-512). A build installs exactly the lock — each tarball checked against its

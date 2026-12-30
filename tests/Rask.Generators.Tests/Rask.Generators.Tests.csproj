@@ -28,7 +28,7 @@
     <!-- TemplatesCompileTests materialises what `rask new` writes and compiles it against the hosts. -->
     <ProjectReference Include="..\..\src\Rask.Cli\Rask.Cli.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators.CodeFixes\Rask.Generators.CodeFixes.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <!-- Rask.Server (and, transitively, the ASP.NET Core shared framework) so AuthBeforeRaskAnalyzer
@@ -86,6 +86,10 @@
     <RaskTestReads Include="..\..\src\**\*.csproj" />
     <RaskTestReads Include="..\..\.github\workflows\**" />
     <RaskTestReads Include="..\..\NUGET.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

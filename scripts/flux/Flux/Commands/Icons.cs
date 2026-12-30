@@ -5,14 +5,14 @@ using System.Text.RegularExpressions;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Generates Rask.Ui's icon set from Heroicons — the collection Flux UI's <c>flux:icon.*</c> is.
+///     Generates Rask.Old's icon set from Heroicons — the collection Flux UI's <c>flux:icon.*</c> is.
 /// </summary>
 /// <remarks>
 ///     Heroicons (https://github.com/tailwindlabs/heroicons) is MIT-licensed, Copyright (c) Tailwind Labs, Inc. The data
 ///     is npm's latest release, checked against the registry's integrity, read in memory, and never unpacked to disk. Out
-///     of its four folders come src/Rask.Ui/Ui.IconName.cs (every icon, in PascalCase of Heroicons' name:
-///     arrow-down-tray -> ArrowDownTray) and src/Rask.Ui/UiIconPaths.g.cs (the path data of all four variants). A release
-///     that adds or drops an icon moves Ui.IconName, and the run records that in src/Rask.Ui/PublicAPI
+///     of its four folders come src/Rask.Old/Ui.IconName.cs (every icon, in PascalCase of Heroicons' name:
+///     arrow-down-tray -> ArrowDownTray) and src/Rask.Old/UiIconPaths.g.cs (the path data of all four variants). A release
+///     that adds or drops an icon moves Ui.IconName, and the run records that in src/Rask.Old/PublicAPI
 ///     (scripts/public-api/record.py, which builds the kit).
 ///     <code>
 ///     flux icons            # regenerate from the latest release
@@ -20,7 +20,7 @@ namespace Rask.Flux.Commands;
 ///     </code>
 ///     The upstream follower runs it every day.
 /// </remarks>
-[FluxCommand("icons", "Rask.Ui's icons from npm's latest heroicons")]
+[FluxCommand("icons", "Rask.Old's icons from npm's latest heroicons")]
 public sealed partial class Icons : IFluxCommand
 {
     private const string Label = "flux icons";
@@ -65,8 +65,8 @@ public sealed partial class Icons : IFluxCommand
 
         var outputs = new[]
         {
-            (path: Repo.Path("src", "Rask.Ui", "Ui.IconName.cs"), text: EnumSource(release, names)),
-            (path: Repo.Path("src", "Rask.Ui", "UiIconPaths.g.cs"), text: PathsSource(release, names, sets)),
+            (path: Repo.Path("src", "Rask.Old", "Ui.IconName.cs"), text: EnumSource(release, names)),
+            (path: Repo.Path("src", "Rask.Old", "UiIconPaths.g.cs"), text: PathsSource(release, names, sets)),
         };
 
         var check = args.Contains("--check");
@@ -97,12 +97,12 @@ public sealed partial class Icons : IFluxCommand
         {
             var record = new ProcessStartInfo("python3") { WorkingDirectory = Repo.Root, UseShellExecute = false };
             record.ArgumentList.Add(Repo.Path("scripts", "public-api", "record.py"));
-            record.ArgumentList.Add("src/Rask.Ui");
+            record.ArgumentList.Add("src/Rask.Old");
             using var recorded = Process.Start(record)!;
             await recorded.WaitForExitAsync();
             if (recorded.ExitCode != 0)
             {
-                throw Npm.Fail(Label, "the icons that moved could not be recorded in src/Rask.Ui/PublicAPI");
+                throw Npm.Fail(Label, "the icons that moved could not be recorded in src/Rask.Old/PublicAPI");
             }
         }
 

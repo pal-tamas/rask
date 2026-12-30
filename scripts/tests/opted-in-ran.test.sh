@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/lib/opted_in_ran\.sh|scripts/run-(cli-build-e2e|template-e2e|watch-e2e|deploy-e2e-local|storage-providers-local)\.sh|scripts/run-providers-local\.sh
+# gate-inputs: scripts/lib/opted_in_ran\.sh|scripts/run-(cli-build-e2e|template-e2e|watch-e2e|deploy-e2e-local|storage-providers-local|devhost-linux-local)\.sh|scripts/run-providers-local\.sh
 # The gates that own an opt-in variable go red when the tests they opt into did not run (owner, 2026-12-21: never a
 # silent skip in CI), and the provider gate refuses a server it does not know.
 #
@@ -63,7 +63,8 @@ echo "Total tests: $n"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/docker"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/curl"
-chmod +x "$tmp/bin/dotnet" "$tmp/bin/docker" "$tmp/bin/curl"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/certutil"
+chmod +x "$tmp/bin/dotnet" "$tmp/bin/docker" "$tmp/bin/curl" "$tmp/bin/certutil"
 
 # A copy of the scripts beside a link to the real lib, so a gate can be run without its variable and the tree stays
 # untouched.
@@ -89,13 +90,16 @@ gate() {
 echo "==> each gate that owns a variable"
 cli_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
 cli_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests"
-gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_one $cli_two"
+cli_three="TemplateImageStartsE2ETests"
+gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_one $cli_two $cli_three"
 gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_one" RASK_CLI_SHARD=1
 gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_two" RASK_CLI_SHARD=2
+gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_three" RASK_CLI_SHARD=3
 gate run-template-e2e.sh RASK_TEMPLATE_E2E "TemplateBuildE2ETests"
 gate run-watch-e2e.sh RASK_WATCH_E2E "WatchHotReloadE2ETests"
 gate run-deploy-e2e-local.sh RASK_DEPLOY_E2E "DeployHostE2ETests"
 gate run-storage-providers-local.sh RASK_STORAGE_PROVIDERS "ProviderSmokeTests"
+gate run-devhost-linux-local.sh RASK_DEVHOST_E2E "DevHostLinuxE2ETests DevHostRunsE2ETests" GITHUB_ACTIONS=true
 
 echo "==> a CLI shard whose class went missing is red"
 cp "$root/scripts/run-cli-build-e2e.sh" "$tmp/copy/scripts/run-cli-build-e2e.sh"

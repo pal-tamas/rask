@@ -14,7 +14,7 @@ namespace Rask.Server.E2E.Tests;
 ///     One journey: the refused delete, then another row's delete that goes through.
 /// </summary>
 /// <remarks>
-///     That the toast is a danger one is the kit's own test's (<c>Rask.UiTests.Live.HandlerThatRefusesTests</c>).
+///     That the toast is a danger one is the kit's own test's (<c>Rask.OldTests.Live.HandlerThatRefusesTests</c>).
 /// </remarks>
 public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {

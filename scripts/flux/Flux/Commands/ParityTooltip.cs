@@ -28,7 +28,7 @@ namespace Rask.Flux.Commands;
 ///         landings, which hold them at a phone's edges.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask page
 ///     flux parity-tooltip [--all] [--view 390x844]
 ///     </code>
 ///     Exit code 1 on any difference. Screenshots land in artifacts/flux-parity/shown/.
@@ -76,14 +76,14 @@ public sealed partial class ParityTooltip : IFluxCommand
         }.Select(edge => new Case(edge.Item1, Rask: edge.Item2, Edge: edge.Item3, Build: $"position=\"{edge.Item2[5..]} center\"", Trigger: Small, Text: Wide)),
     ];
 
-    // How it is placed rather than what it is: Flux's script writes `position:absolute` and page coordinates, Rask.Ui has
+    // How it is placed rather than what it is: Flux's script writes `position:absolute` and page coordinates, Rask.Old has
     // the browser anchor a fixed box. Where the box ENDS UP is compared, as `at`.
     private static readonly HashSet<string> Mechanism = new(StringComparer.Ordinal) { "position", "width", "height" };
 
-    // The one attribute of Flux's that Rask.Ui does not write, by case and name, with why.
+    // The one attribute of Flux's that Rask.Old does not write, by case and name, with why.
     private static readonly Dictionary<string, string> Unwritten = new(StringComparer.Ordinal)
     {
-        ["info/trigger/aria-expanded"] = "Flux's script keeps it on a toggleable trigger. Rask.Ui's is a `popovertarget` button, whose "
+        ["info/trigger/aria-expanded"] = "Flux's script keeps it on a toggleable trigger. Rask.Old's is a `popovertarget` button, whose "
             + "expanded state is the browser's own; a written one would never change, and no runtime hook mirrors it.",
     };
 
@@ -194,7 +194,7 @@ public sealed partial class ParityTooltip : IFluxCommand
         var raskPage = Repo.Parity("rask", "tooltip-shown.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

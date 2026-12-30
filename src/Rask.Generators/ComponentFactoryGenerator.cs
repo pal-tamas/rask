@@ -64,15 +64,6 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
 
         RegisterConsumerEntries(context, grouped, builderEnabled, componentHost, extraHosts);
 
-        // Which of each component's properties a builder chain MUST set. Published as assembly attributes
-        // because it is the one thing about a component that metadata destroys: a member initializer
-        // compiles into the constructor, so from a referencing compilation `string Title` and
-        // `string Title = ""` are the same symbol and RASK038 cannot tell an optional property from a
-        // required one. This compilation can — it is the same rule RASK001 applies right here — so
-        // it publishes the answer rather than leaving a consumer to re-derive one it cannot reach.
-        context.RegisterSourceOutput(grouped,
-            static (spc, c) => EmitPublishedRequiredProperties(spc, c));
-
         // Setters. Emitted into the GLOBAL namespace: an extension method is only found when its
         // containing namespace is in scope, and the global namespace encloses every namespace — so
         // this is what lets `Div.Class("panel")` bind with no `using` anywhere. The class name carries
@@ -87,7 +78,7 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         RegisterAppServices(context);
     }
 
-    // Components in REFERENCED assemblies (Rask.Ui's Ui*, any third-party component library)
+    // Components in REFERENCED assemblies (Rask.Old's Ui*, any third-party component library)
     // are in neither of the two paths above: they are not Rask.Core's, so they cannot ride on
     // Component, and they are not in this compilation's syntax, so they are not consumer candidates.
     // Each assembly publishes its own entries as a public `RaskEntries{Assembly}` class, which is what

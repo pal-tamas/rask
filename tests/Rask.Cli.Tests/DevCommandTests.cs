@@ -139,6 +139,19 @@ public sealed class DevCommandTests
         Assert.DoesNotContain("ASPNETCORE_URLS", Env().Keys);
     }
 
+    // The https://<name>.test address comes the same way, from the overlay of the dev host.
+    [Fact]
+    public void An_address_is_told_to_dotnet_run_itself_as_the_launch_profile_beats_an_inherited_one()
+    {
+        var args = DotnetWatchInvocation.AnsweringAt(
+            Args(project: "run/App.csproj", passthrough: ["--flag"]),
+            new Dictionary<string, string> { ["ASPNETCORE_URLS"] = "https://127.0.0.1:443" });
+
+        Assert.Equal(
+            ["watch", "--project", "run/App.csproj", "run", "-e", "ASPNETCORE_URLS=https://127.0.0.1:443", Session, "--", "--flag"], args);
+        Assert.Equal(Args(), DotnetWatchInvocation.AnsweringAt(Args(), Env()));
+    }
+
     [Fact]
     public void The_environment_is_an_overlay_not_a_replacement()
     {
@@ -193,6 +206,7 @@ public sealed class DevCommandTests
         Assert.Equal("watch", arguments[0]);
         Assert.Contains("run", arguments);
         Assert.Contains(Session, arguments);
+        Assert.Equal(["run", "-e", "ASPNETCORE_URLS=http://localhost:5000"], arguments.SkipWhile(static a => a != "run").Take(3));
         Assert.Equal("/app", root.GetProperty("workingDirectory").GetString());
         Assert.Equal("http://localhost:5000", root.GetProperty("environment").GetProperty("ASPNETCORE_URLS").GetString());
         Assert.Empty(runner.Invocations);

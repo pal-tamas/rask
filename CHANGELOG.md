@@ -6,18 +6,27 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.
+- `b.Reference(m => m.Lamps)` says what Rask cannot know of that table: `.ToTable(…)` and `.KeepsRowId()` for one you have, with no migration, `.Unique()` for one owner a row, `.ClearsOnDelete()`, `.OnDelete("…")`. `HasOne<Mast> Mast { get; }` on a lamp then reads its one mast.
+- RASK386 (info): a class that only links two entities. Write `BelongsToMany<Lamp>`; the quick-fix does it and keeps the table.
 - `X.Delete(ids)`, `X.Archive(ids)` and `X.Restore(ids)`: many in one transaction, every one or none, each refused row named.
 - `await Parcel.MoveTo(ids, shelf)`: every step takes the ids of many, in one transaction, every one or none, each refused row named. Write it instead of a loop in `Db.Transaction(…, manyAggregates: "…")`.
 - RASK385 (error): `Ui.Form.Model(m)[a, b]` draws nothing. Write `[r => [a, b]]`; the quick-fix does it.
 - RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
+- The Dockerfile `rask new` writes compiles the app ahead of time, so a deployed app starts sooner; the image takes longer to build. In an app you have, add `-p:PublishReadyToRun=true --use-current-runtime --self-contained false` to its `dotnet publish`.
 
 ### Changed
+- **BREAKING** The UI kit stands in `Rask.Old`, namespace and package, while its successor is built under the name `Rask.Ui`. Write one `global using Rask.Old;`, and `Rask.Old` for a `PackageReference` to `Rask.Ui`; your stylesheet, its `--color-accent` and the `RaskUi…` settings stay.
+- **BREAKING** Only in Development does an app on SQLite make an `app.db` beside itself: in Production, Staging or any other environment one with no `Rask:ConnectionStrings:App` does not start. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does. `rask new` writes no `App` line into `appsettings.json` any more.
+- `TestDatabase.Start()` always has the fakes of the cache, jobs, mail, push and files, whatever the model maps. For the real one, register it: `services: s => s.AddRaskCache<RaskAppDbContext>()`.
+- **BREAKING** `db.X`, and the list a referenced row's read gets, are named by the plural the table has: `db.People`, `db.Shelves`, not `db.Persons`, `db.Shelfs`. No table changes its name.
 - **BREAKING** `Query.State` is `Pending | Loaded<T> | Failed` and `Command.State` is `Idle | Running | Done | Refused | Faulted`. Write `Rows.State is Pending` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
 - **BREAKING** `RefusedRow<TRow>.Refusal` is an `IRefusal`: a `Conflict`, a `NotFound` or a `Forbidden` names its row in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
+- RASK038 and RASK039 are gone, with `[RaskRequiredProperties]`: a chain that leaves out a required property has not compiled for long.
 - **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Tags = [id] }`, not `[new() { Value = id.Value }]`.
@@ -33,6 +42,20 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A button pressed as its page is drawn anew is clicked: a page that arrives while the button is down waits for the click, a second at most, where it moved the button from under the pointer and the press was lost.
+- The image `rask new` writes runs as it is: both databases are in `/data`, which the app may write to. In an app you have, copy the two `ENV Rask__ConnectionStrings__…` lines of a new Dockerfile.
+- `Rask:Snapshots:DestinationDirectory`, when relative, lies beside the database file: a deployed app's snapshots are on its data volume, not in the container that a deploy replaces.
+- The dashboard's Backup and Snapshots cards show a SQLite app Litestream's status and its snapshots, with nothing to register.
+- A press on one of more than 4,096 handlers of one component reaches it after the page changed, as in a shorter list.
+- RASK166 is said of a partial aggregate too: the request the generator nests in it no longer hides it.
+- `.SortBy(…)` on an `IQueryable` orders rows of one value by their key, as a model query's does: no row is on two pages.
+- A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
+- A battery registered on `TestDatabase` (`services: s => s.AddRaskMail<RaskAppDbContext>()`) is the one the test gets, not the fake.
+- `X.DryRunDelete(id)` refuses no delete whose references are cleared by it (`ClearsOnDelete()`).
+- `rask dev --urls …` answers there, also in an app whose launch profile names another address.
+- The console's cache keys and files keep one order over their pages when many share a moment.
+- On SQL Server the reads warn of no decimal without a precision: where the entity is mapped it is still said.
+- A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. A page of an app that names no language in `Rask:Cultures` is written in English (en-US) whatever culture the app sets on the thread or the request.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.

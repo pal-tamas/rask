@@ -967,6 +967,7 @@ internal sealed partial class AccountService<TUser, TKey>(
     internal static Task<List<TUser>> Named(DbContext db, string normalized, CancellationToken cancellationToken) =>
         db.Set<TUser>()
             .Where(AccountName<TUser, TKey>.Is(db, normalized))
+            .OrderBy(u => u.Id)
             .Take(2)
             .ToListAsync(cancellationToken);
 

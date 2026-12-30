@@ -77,6 +77,8 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
   **SKIPPED** rather than passing silently, and the gate fails unless every class it opts into passed a test
   (`scripts/lib/opted_in_ran.sh`) — as do the template, watch, deploy and storage gates for their own variables.
+  Its shard 3 (`CLI image starts + dev host`) builds the scaffold's own Dockerfile and starts the image; in CI it runs on a whole run
+  only (`full.yml`, a release), as a publish inside an image takes minutes.
 - **Templates — `scripts/run-template-e2e.sh`** (push set). Scaffolds `server` and
   `wasm` through the dispatch `rask new` uses and builds what it wrote. Exports
   `RASK_TEMPLATE_E2E=1`, with the same SKIPPED rule.
@@ -117,10 +119,11 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
   `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server
   and PostgreSQL in one process each.
-- **Linux dev host — `scripts/run-devhost-linux-local.sh`** (on request, `RASK_DEVHOST_E2E=1`, in no
-  CI job). Verifies the Linux half of [`https://<name>.test`](https://rask.sh/docs/guides/rask-dev/#httpsshoptest) in a throwaway
-  container where the CA anchors, NSS databases, `/etc/hosts` and the port sysctl are really
-  modified, ending with a `curl` TLS handshake with no `--cacert`. **Not covered:** macOS and Windows.
+- **Linux dev host — `scripts/run-devhost-linux-local.sh`** (push set, on a whole run only, behind `CLI image starts`).
+  Verifies the Linux half of [`https://<name>.test`](https://rask.sh/docs/guides/rask-dev/#httpsshoptest) where the CA anchors,
+  NSS databases, `/etc/hosts` and the port sysctl are really modified, ending with a `curl` TLS handshake with no `--cacert`;
+  and runs the real `rask dev` on a scaffolded app, in a terminal on its `.test` name and without one on the address of
+  `--urls`. By hand it runs in a throwaway container, the first half alone. **Not covered:** macOS and Windows.
 - **Benchmarks — `scripts/run-benchmarks-local.sh`** (push set). Checks both wire-byte baselines —
   the standalone codec and the head-to-head against Blazor — byte-for-byte, holds a live update to its
   allocation budget (`Baselines/allocation-budget.csv`, exact; measured with

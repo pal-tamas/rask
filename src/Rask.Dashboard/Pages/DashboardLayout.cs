@@ -16,7 +16,7 @@ namespace Rask.Dashboard.Pages;
 /// <para>
 /// The layout inlines the console's stylesheet via <see cref="HeadAssets" />, and that is the only stylesheet it
 /// has: the kit compiled with the console's own layout utilities, as an app's one sheet is. Every page is drawn
-/// with Flux's pieces from <c>Rask.Ui</c>. Head-asset contributions are collected from every component in the tree
+/// with Flux's pieces from <c>Rask.Old</c>. Head-asset contributions are collected from every component in the tree
 /// and deduplicated by rendered HTML, so the console is styled correctly inside a host that links no
 /// stylesheet of its own, without being emitted twice.
 /// </para>

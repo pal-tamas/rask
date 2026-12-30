@@ -73,7 +73,7 @@ public static class PageScripts
           };
 
           // What moves, and how: each CSS animation's timing and keyframes, on the element or pseudo it runs on.
-          // Clock-driven ones only. A scroll-driven animation is a state, not a motion — Rask.Ui uses one where
+          // Clock-driven ones only. A scroll-driven animation is a state, not a motion — Rask.Old uses one where
           // Flux runs script (a sticky column's shadow) — and what it does is in the computed styles already.
           const animations = new Map();
           for (const animation of document.getAnimations()) {

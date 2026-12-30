@@ -78,82 +78,6 @@ public class GeneratedBuilderSurfaceAnalyzerTests
         Assert.Contains("Demo.Page", d.GetMessage(), StringComparison.Ordinal);
     }
 
-    // RASK038's chain walk over the generator's own entry and its own setters — no hand-written
-    // `protected static Card Card => null!` and no hand-written extension class anywhere in the source.
-    // `Title` is added by a second partial declaration AFTER generation, which is exactly the shape
-    // CanHaveEntry withholds an entry for today (see the pin below): this is what the analyzer would be
-    // asked to enforce the moment that restriction is lifted.
-    [Fact]
-    public async Task Required_property_missing_from_a_chain_over_a_generated_entry_is_RASK038()
-    {
-        var d = Assert.Single(
-            (await AnalyzeGeneratedAsync(Chain, Chain + RequiredTitle)).Where(x => x.Id.StartsWith("RASK", StringComparison.Ordinal)));
-
-        Assert.Equal("RASK038", d.Id);
-        Assert.Contains("'Title'", d.GetMessage(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_setter_named_in_the_chain_satisfies_RASK038()
-    {
-        // The chain walk assumes the emitted setter is an extension that hands its receiver back, which
-        // is what lets `.Note(…)` be followed by another setter — assert that shape here rather than
-        // trusting the mirror in RequiredBuilderPropertyAnalyzerTests to still describe it.
-        Assert.Contains(
-            "public static global::Demo.Card Note(this global::Demo.Card",
-            BuilderGeneratorHarness.Run(Chain).Source("RaskBuilderSetters.g.cs"),
-            StringComparison.Ordinal);
-
-        var chain = Chain.Replace("Card.Note(\"n\")", "Card.Note(\"n\").Title(\"t\")", StringComparison.Ordinal);
-
-        Assert.Empty((await AnalyzeGeneratedAsync(chain, chain + RequiredTitle))
-            .Where(x => x.Id.StartsWith("RASK", StringComparison.Ordinal)));
-    }
-
-    /// <summary>
-    ///     The seam between the two halves of the builder surface, pinned so it cannot move silently.
-    ///     <para>
-    ///         A RASK001-required property used to withhold the entry outright, which left RASK038 with
-    ///         nothing to fire on in generated code at all. It no longer does: the value is enforced at
-    ///         the chain (here) and put back by the generated reset (the test below), which is the half
-    ///         no call-site analyzer can reach. This asserts the two halves meet rather than assuming
-    ///         either side of the seam.
-    ///     </para>
-    /// </summary>
-    [Fact]
-    public async Task A_component_with_a_required_property_hands_back_a_seed__and_the_chain_must_supply_it()
-    {
-        const string source = """
-            namespace Demo
-            {
-                public sealed partial class Card : Rask.Core.Component
-                {
-                    public string Title { get; set; }
-                    public string? Note { get; set; }
-                }
-
-                public sealed partial class Page : Rask.Core.Component
-                {
-                    protected override Rask.Core.Component? Render() => Card.Title("t").Note("n");
-                }
-            }
-            """;
-
-        var run = BuilderGeneratorHarness.Run(source);
-
-        // The entry hands back a SEED, and `Title` is the step that turns it into a Card. `Note` is an
-        // ordinary setter, reachable only afterwards — so `Card.Note("n")`, which is what this test used
-        // to assert RASK038 about, does not compile at all any more.
-        Assert.Contains(" Card =>", run.Source("RaskBuilderConsumerEntries.g.cs"), StringComparison.Ordinal);
-        Assert.Contains("RaskSeed_Card", run.Source("RaskBuilderEntryHost.g.cs"), StringComparison.Ordinal);
-
-        // …and nothing is reported for a complete chain. RASK038 has not gone: it still answers for a
-        // REFERENCED library's component, whose RASK001-requiredness metadata destroys and the owning
-        // assembly republishes (CrossAssemblyRequiredPropertyTests). Within one compilation the type now
-        // says it, which is the stronger statement.
-        Assert.Empty((await AnalyzeGeneratedAsync(source)).Where(x => x.Id is "RASK038" or "RASK039"));
-    }
-
     // The other half: the reset that stands in for the factory's required ARGUMENT. `default!` rather
     // than `default` because the property is non-nullable by definition — that is what the rule is.
     [Fact]
@@ -172,34 +96,6 @@ public class GeneratedBuilderSurfaceAnalyzerTests
         Assert.Contains("__c.Title = default!;", setters, StringComparison.Ordinal);
     }
 
-    // A chain over the generated `Card` entry, stored nowhere — one expression, so RASK038's walk is
-    // complete and it is RASK038 rather than RASK039 that has to answer.
-    private const string Chain = """
-        namespace Demo
-        {
-            public sealed partial class Card : Rask.Core.Component
-            {
-                public string? Note { get; set; }
-            }
-
-            public sealed partial class Page : Rask.Core.Component
-            {
-                protected override Rask.Core.Component? Render() => Card.Note("n");
-            }
-        }
-        """;
-
-    private const string RequiredTitle = """
-
-        namespace Demo
-        {
-            public sealed partial class Card
-            {
-                public string Title { get; set; }
-            }
-        }
-        """;
-
     private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(params string[] sources)
     {
         var compilation = CSharpCompilation.Create(
@@ -211,7 +107,7 @@ public class GeneratedBuilderSurfaceAnalyzerTests
 
         return await compilation
             .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(
-                new BuilderEntryAliasAnalyzer(), new RequiredBuilderPropertyAnalyzer()))
+                new BuilderEntryAliasAnalyzer()))
             .GetAnalyzerDiagnosticsAsync();
     }
 

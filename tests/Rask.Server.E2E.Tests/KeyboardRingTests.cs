@@ -105,7 +105,7 @@ public sealed class KeyboardRingTests(PlaywrightFixture playwright) : IClassFixt
     }
 
     private static Task<string> AccentAsync(IPage page) => page.EvaluateAsync<string>(
-        "() => { const i = document.body.appendChild(document.createElement('i')); i.style.color = 'var(--color-accent)'; const c = getComputedStyle(i).color; i.remove(); return c; }");
+        "() => { const i = document.body.appendChild(document.createElement('i')); i.style.color = 'var(--color-old-accent)'; const c = getComputedStyle(i).color; i.remove(); return c; }");
 
     private static BrowserNewContextOptions Viewport(int width) => new() { ViewportSize = new() { Width = width, Height = 844 } };
 

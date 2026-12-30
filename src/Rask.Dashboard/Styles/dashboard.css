@@ -10,7 +10,7 @@
   utilities are imported, because the reset this document gets is the kit's own, keyed to the
   `data-rask-ui-document` attribute RaskDashboardShell writes on <html> — light, and dark under Flux's `.dark`.
 
-  Styles/vendor/ is written by the build (src/Rask.Ui/build/Rask.Ui.targets) and is not committed.
+  Styles/vendor/ is written by the build (src/Rask.Old/build/Rask.Old.targets) and is not committed.
 */
 @layer properties, theme, base, components, rask, utilities;
 

@@ -70,8 +70,9 @@ namespace Rask.Dashboard;
 ///         competes with the processors for SQLite's write lock, so do not leave one on a wall display.
 ///     </para>
 ///     <para>
-///         The backup card is hidden until the app says what its backup is. Register an <c>IDashboardBackupProbe</c> and take
-///         <c>LitestreamStatus</c> and <c>ISqliteSnapshotStore</c> as optional parameters, as below.
+///         The system page shows a SQLite app its backups with nothing to register: whether Litestream is replicating, when a
+///         restore was last proven, and the newest snapshots. On PostgreSQL and SQL Server there is no file to copy, and the
+///         cards are hidden. An app that backs up in its own way registers an <c>IDashboardBackupProbe</c>, as below, and it wins.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
@@ -83,31 +84,25 @@ namespace Rask.Dashboard;
 ///     <code><![CDATA[
 /// using Rask.Dashboard;
 /// using Rask.Dashboard.Panels;
-/// using Rask.SQLite.Litestream;
-/// using Rask.SQLite.Snapshots;
 ///
-/// // What the System panel shows as the backup card.
-/// public sealed class BackupProbe(
-///     LitestreamStatus? litestream = null, ISqliteSnapshotStore? snapshots = null) : IDashboardBackupProbe
+/// // Backups the app takes by itself, one file a night.
+/// public sealed class NightlyDumps : IDashboardBackupProbe
 /// {
-///     public Task<BackupReplicationInfo?> Replication(CancellationToken ct)
-///     {
-///         var s = litestream?.Current;
-///         return Task.FromResult(
-///             s is null ? null : new BackupReplicationInfo(s.IsReplicating, s.LastStartedAt, s.RestartCount, s.LastError));
-///     }
+///     public Task<BackupReplicationInfo?> Replication(CancellationToken ct) => Task.FromResult<BackupReplicationInfo?>(null);
 ///
-///     public async Task<IReadOnlyList<BackupSnapshotInfo>> Snapshots(CancellationToken ct) =>
-///         snapshots is null
-///             ? []
-///             : [.. (await snapshots.List(ct)).Select(s => new BackupSnapshotInfo(s.Name, s.SizeBytes, s.CreatedAt))];
+///     public Task<IReadOnlyList<BackupSnapshotInfo>> Snapshots(CancellationToken ct) =>
+///         Task.FromResult<IReadOnlyList<BackupSnapshotInfo>>(
+///         [
+///             .. new DirectoryInfo("/backups").EnumerateFiles().OrderByDescending(f => f.CreationTimeUtc)
+///                 .Select(f => new BackupSnapshotInfo(f.Name, f.Length, f.CreationTimeUtc)),
+///         ]);
 /// }
 ///
 /// public static class DashboardWiring
 /// {
 ///     public static void Add(IServiceCollection services)
 ///     {
-///         services.AddSingleton<IDashboardBackupProbe, BackupProbe>();
+///         services.AddSingleton<IDashboardBackupProbe, NightlyDumps>();
 ///         services.AddAuthorization(o => o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("operations")));
 ///     }
 /// }

@@ -14,7 +14,7 @@ root `AGENTS.md`.
 | [`add-diagnostic`](add-diagnostic/SKILL.md) | Adding a RASK diagnostic (descriptor + `https://rask.sh/docs/guides/diagnostics/` + test). |
 | [`add-codefix`](add-codefix/SKILL.md) | Adding an IDE quick-fix (CodeFixProvider) for a RASK diagnostic in `Rask.Generators.CodeFixes` + test. |
 | [`rename-public-member`](rename-public-member/SKILL.md) | Renaming a public Rask member across the whole repository in one Roslyn pass. |
-| [`flux-component`](flux-component/SKILL.md) | A `Rask.Ui` component exactly as Flux UI draws and behaves it — measure, write, prove with `flux parity`. |
+| [`flux-component`](flux-component/SKILL.md) | A `Rask.Old` component exactly as Flux UI draws and behaves it — measure, write, prove with `flux parity`. |
 | [`run-benchmarks`](run-benchmarks/SKILL.md) | Changing render/live-runtime hotpath — the benchmark evidence. |
 | [`run-rask`](run-rask/SKILL.md) | Building, launching and driving `src/Rask.Site` (and the `/_rask` console) headlessly. |
 | [`run-rask-cli`](run-rask-cli/SKILL.md) | Building and smoke-testing the `rask` CLI, including a real `rask new` on disk. |

@@ -1,0 +1,58 @@
+/*
+  The kit's own PRECOMPILED sheet: ui.css, compiled by Rask.Tailwind at THIS project's build over this
+  project's sources, embedded as UiStylesheet.Css and packed as build/ui.css.
+
+  IT IS FOR A SURFACE WITH NO TAILWIND BUILD OF ITS OWN — Rask.DevTools, which draws its panel inside
+  somebody else's page; an app that links the kit and writes no utilities. An app that runs Tailwind takes
+  the kit in through rask-ui.css instead and links ONE sheet, as a Flux app does. Linking this one beside
+  an app's own Tailwind output is the bug that arrangement ends: both sheets put utilities in
+  `@layer utilities`, the app's is linked last, so an app's `bg-white` beat the kit's `dark:bg-zinc-800`
+  and its `m-0` beat the kit's `mt-auto` — a modal white in dark mode, on a green build. The build refuses
+  that pairing (RaskUiWriteStylesheet together with the import; see build/Rask.Old.targets).
+
+  NO PREFLIGHT, and no html/body rule an application could match — only Tailwind's theme and utilities are
+  imported below. This sheet lands in documents it does not own, and a reset arriving from a library
+  restyles pages that never asked for it: the console learned that the hard way, when a reset landed on
+  the host application's own pages for as long as an operator had it open. The one exception is keyed to
+  a document drawn with this kit alone: the reset in ui.css applies only under `[data-rask-ui-document]`,
+  the attribute such a document writes on its <html> (UiStylesheet.DocumentAttribute).
+
+  LAYERED, and this is not cosmetic. Unlayered CSS beats layered CSS in every browser, whatever the source
+  order, so the two imports say layer() — without it this sheet's `.hidden` outranks every utility of a
+  page it is linked into.
+
+  THE LAYER ORDER, declared before anything can imply a different one. CSS orders layers by FIRST
+  APPEARANCE and nothing later can reorder them. Left to accident the blocks land in the order this file
+  first names them, which can put `base` ABOVE `utilities` for the whole page. `rask` — the kit's own rules —
+  below `utilities`, so an app's utility on a kit element still wins. rask-ui.css makes the same statement for an app's sheet, and
+  UiStylesheetEntryTests holds the two to one order; UiLayerOrderTests reads it back out of the compiled
+  bytes.
+*/
+@layer properties, theme, base, components, rask, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./ui.css";
+
+/*
+  NO SOURCE IS NAMED HERE, and none is left out: Tailwind does not run over this project. It runs in
+  obj/<tfm>/tailwind-scan, a copy of the project's C# with the comments taken out (RaskTailwindSourceRoot
+  and WriteRaskOldScanSources in Rask.Old.csproj), and detects its sources there. Prose is words, and a word
+  that is a class name was a rule in this sheet — and in the class list an app compiles from — with no
+  component writing it: `.glass`, from "a magnifying glass" in a doc comment (#1214). The icon
+  tables, whose path data reads as `h-4.5` and `m-3.75`, are left out of that copy.
+*/
+
+/*
+  What the kit tells a CALL SITE to write, for a surface that has no Tailwind build to compile it: the
+  devtools panel widens a badge around a long token with `whitespace-normal!` (and a table cell with
+  `whitespace-normal`) and breaks a long token anywhere with `break-all` (once drawn by the kit's own code
+  block, now gone), and a vertical separator is shortened with `my-2`. They used to reach this sheet
+  because a doc comment named them, which is the scan #1214 ended — so they are named here, on purpose.
+  `aspect-3/1` is the chart's: Ui.Chart draws at the size its caller gives it and its remarks say to give it
+  one, so a surface with no Tailwind build (the kit frames the browser suites draw) sizes it with that class —
+  without it the plot has no height and nothing in it can be hovered. The `group-focus:` outline is the devtools
+  tree's keyboard cursor, ringed only while the tree has focus.
+*/
+@source inline("my-2 whitespace-normal whitespace-normal! break-all aspect-3/1");
+@source inline("group-focus:outline-2 group-focus:-outline-offset-2 group-focus:outline-zinc-800 dark:group-focus:outline-white");

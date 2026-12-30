@@ -117,6 +117,43 @@ public class HasOneNavigationTests
         Assert.Contains("FirstOrDefault(TransactionFileContents);", file, StringComparison.Ordinal);
     }
 
+    private const string Quay = """
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Metadata.Builders;
+        using Rask.Data;
+        namespace Quay;
+        public sealed class Lamp : Aggregate<int>
+        {
+            private Lamp() { }
+            public HasOne<Mast> Mast { get; }
+        }
+        public sealed class Mast : Aggregate<int>
+        {
+            private Mast() { }
+            public BelongsToMany<Lamp> Lamps { get; } = [];
+            public static void Configure(EntityTypeBuilder<Mast> b) => b.Reference(m => m.Lamps).ToTable("MastLamp").Unique("On another mast.");
+        }
+        """;
+
+    [Fact]
+    public void A_has_one_reads_the_one_row_whose_unique_list_names_it()
+    {
+        var run = Run(Quay);
+
+        var lamp = run.GeneratedSource("Quay_LampRead");
+
+        Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK302");
+        Assert.Contains("public global::Quay.MastRead? Mast => global::System.Linq.Enumerable.FirstOrDefault(Masts);", lamp, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_that_is_not_unique_is_no_path_of_a_has_one_and_says_the_line_to_write()
+    {
+        var run = Run(Quay.Replace(".Unique(\"On another mast.\")", "", StringComparison.Ordinal));
+
+        Assert.Contains("say b.Reference(x => x.Lamps).Unique() in Mast.Configure", MessageOf(run), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_has_one_is_no_column_of_the_face()
     {

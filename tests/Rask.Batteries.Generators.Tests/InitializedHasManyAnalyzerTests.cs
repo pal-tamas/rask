@@ -9,6 +9,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class InitializedHasManyAnalyzerTests
 {
+    // The lists' constructors are Rask's own, so `= new()` is the compiler's error, too: RASK201 says what to write and fixes it.
     private static Task<IReadOnlyList<Diagnostic>> Run(string members) =>
         ModelStateAnalyzerHarness.RunAsync(new InitializedHasManyAnalyzer(), $$"""
             using System;
@@ -23,7 +24,7 @@ public class InitializedHasManyAnalyzerTests
             {
                 {{members}}
             }
-            """);
+            """, unbound: ["CS0122", "CS1729"]);
 
     [Theory]
     [InlineData("public HasMany<Chip> Chips { get; } = new();")]
@@ -42,6 +43,19 @@ public class InitializedHasManyAnalyzerTests
     }
 
     [Theory]
+    [InlineData("HasOneOrMany<Chip>")]
+    [InlineData("BelongsToMany<Table>")]
+    [InlineData("BelongsToOneOrMany<Table>")]
+    public async Task Every_list_an_aggregate_holds_is_declared_the_one_way(string list)
+    {
+        var diagnostic = Assert.Single(await Run("public " + list + " Chips { get; } = new();"));
+
+        Assert.Equal(
+            "'Table.Chips' declares its children another way — declare '" + list + " Chips { get; } = [];'",
+            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
     [InlineData("public HasMany<Chip> Chips { get; } = [];")]
     [InlineData("public HasMany<Chip> Chips { get; } = [Chip.Blank(), Chip.Blank()];")]
     [InlineData("public HasMany<Chip> Chips { get; } = new() { Chip.Blank() };")]
@@ -54,6 +68,23 @@ public class InitializedHasManyAnalyzerTests
         var diagnostics = await Run(members);
 
         Assert.Empty(diagnostics);
+    }
+
+    [Theory]
+    [InlineData("HasMany<Chip>")]
+    [InlineData("BelongsToMany<Table>")]
+    public async Task No_app_derives_a_list_of_its_own(string list)
+    {
+        var compiled = await Record.ExceptionAsync(() => Task.FromResult(ModelStateAnalyzerHarness.Compile($$"""
+            using System;
+            using Rask.Data;
+            namespace Casino;
+            public sealed class Chip : Entity<Guid> { }
+            public sealed class Table : Aggregate<Guid> { }
+            public sealed class Own : {{list}} { }
+            """)));
+
+        Assert.Matches("CS0122|CS1729", compiled?.Message ?? "it compiled");
     }
 
     [Fact]

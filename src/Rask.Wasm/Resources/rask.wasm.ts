@@ -43,6 +43,7 @@ import "../../Rask.Core/Resources/rask-events.js";
 // Says `data-rask-offline` on <html> while the browser is offline (rask-offline.ts).
 import "../../Rask.Core/Resources/rask-offline.js";
 import { loadHooksOnDemand } from "../../Rask.Core/Resources/rask-hook-loader.js";
+import { pressed, watchPresses } from "../../Rask.Core/Resources/rask-press.js";
 import { busy, busyUntil } from "../../Rask.Core/Resources/rask-busy.js";
 import { mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
 import { awaiting, tell } from "../../Rask.Core/Resources/rask-owned.js";
@@ -85,6 +86,9 @@ let booting: (() => void) | null = busy();
 function enqueueRender(apply: () => unknown): void {
     const release = busy();
     const run = function (): unknown {
+        // Not while the reader presses a button: it would move from under the pointer (rask-press.ts).
+        const press = pressed();
+        if (press) return press.then(run);
         let applied: unknown;
         try {
             applied = apply();
@@ -759,6 +763,7 @@ document.addEventListener("change", (e) => {
 });
 
 watchGestures(document);
+watchPresses(document);
 document.addEventListener("submit", (e) => {
     const t = closestFrom(e.target, "[data-rask-on-submit]");
     if (!t || !inRoot(t)) return;

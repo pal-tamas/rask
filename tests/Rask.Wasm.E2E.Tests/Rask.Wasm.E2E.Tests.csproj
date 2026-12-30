@@ -45,6 +45,7 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\Repository.cs" Link="Infrastructure\Repository.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOnceJourneys.cs" Link="Infrastructure\SubmitOnceJourneys.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PressedJourneys.cs" Link="Infrastructure\PressedJourneys.cs"/>
   </ItemGroup>
 
   <!-- The fixture's publish, which the host serves. -->
@@ -53,6 +54,7 @@
     <!-- Compiled into the fixture: its measured virtual lists. -->
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs"/>
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\PressedPage.cs"/>
   </ItemGroup>
 
 </Project>

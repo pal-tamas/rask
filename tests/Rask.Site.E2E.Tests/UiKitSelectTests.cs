@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// <remarks>
 ///     Every example keeps its own value, so the steps walk the examples in turn; a list left open would lock the page
 ///     behind it, so a step whose list stays open (several answers, a search that found nothing) shuts it before the next.
-///     What the select renders — a list of several saying so, the words of an empty answer — is <c>Rask.Ui.Tests</c>'
+///     What the select renders — a list of several saying so, the words of an empty answer — is <c>Rask.Old.Tests</c>'
 ///     <c>UiSelectSearchTests</c> and <c>UiSelectAskedSearchTests</c>.
 /// </remarks>
 public sealed class UiKitSelectTests(WasmExampleAppFixture app, PlaywrightFixture pw)

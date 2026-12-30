@@ -1,4 +1,4 @@
-#:package Microsoft.Playwright
+#:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
 // The kit's look in a layer under Tailwind's utilities, held against shadcn's own way (its classes in the markup, tailwind-merge) in a browser.
 //   dotnet run scripts/shadcn/generate.cs -- --yardstick <file>
@@ -85,7 +85,7 @@ foreach (var look in new[] { "nova", "vega" })
 {
     var ours = Fill(page.ToString(), name => (string)rules[name]!["ours"]!, "");
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
-    var kit = Path.Combine(root, "src/Rask.Shadcn/Styles/generated");
+    var kit = Path.Combine(root, "src/Rask.Ui/Styles/generated");
     var words = string.Join(' ', calls.Select(static c => c.Class));
     var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
@@ -143,7 +143,7 @@ foreach (var look in new[] { "nova", "vega" })
 if (args.Length > 2)
 {
     var known = rules.Where(static r => r.Value is not null).ToDictionary(static r => ((string)r.Value!["ours"]!).Split(' ')[0], static r => r.Value!, StringComparer.Ordinal);
-    var kit = Path.Combine(root, "src/Rask.Shadcn/Styles");
+    var kit = Path.Combine(root, "src/Rask.Ui/Styles");
     foreach (var look in new[] { "nova", "vega" })
     {
         var drawn = Directory.EnumerateFiles(args[2], "nova-docs-*.txt").Order(StringComparer.Ordinal).SelectMany(File.ReadAllLines).Select(static l => l.Split('\t')).DistinctBy(static l => l[0]).ToList();

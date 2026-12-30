@@ -1,4 +1,4 @@
-#:package Microsoft.Playwright
+#:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
 // shadcn's own examples, as recorded from its React components (nova), beside ours, by pixels, in one browser and one font.
 //   dotnet run scripts/shadcn/compare.cs -- <folder of recordings> <folder with nova-docs-*.txt> <out dir>
@@ -11,7 +11,7 @@ using Microsoft.Playwright;
 var (recorded, ours, folder) = (args[0], args[1], Directory.CreateDirectory(args[2]).FullName);
 var tailwind = Directory.EnumerateFiles(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rask/tailwind"), "tailwindcss-*", SearchOption.AllDirectories)
     .Where(static f => !Path.GetFileName(f).StartsWith('.')).Order(StringComparer.Ordinal).Last();
-var kit = Path.Combine(Directory.GetCurrentDirectory(), "src/Rask.Shadcn/Styles");
+var kit = Path.Combine(Directory.GetCurrentDirectory(), "src/Rask.Ui/Styles");
 var pairs = new List<(string Name, string Theirs, string Ours)>();
 foreach (var line in Directory.EnumerateFiles(ours, "nova-docs-*.txt").Order(StringComparer.Ordinal).SelectMany(File.ReadAllLines))
 {

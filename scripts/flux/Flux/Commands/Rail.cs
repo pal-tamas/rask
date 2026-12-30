@@ -18,7 +18,7 @@ namespace Rask.Flux.Commands;
 ///     scrolls inside itself and the page does not; what the rail does to it. Printed, and failed only where the kit
 ///     would be wrong whatever Flux does (a menu or a tooltip outside the viewport).
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux rail
 ///     </code>
 ///     Exit code 1 on any difference.

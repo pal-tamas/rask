@@ -21,13 +21,16 @@ namespace Rask.Data;
 ///         that holds a row answers, as the database answers with the first constraint it trips.
 ///     </para>
 ///     <para>
+///         A reference that clears (<c>ClearsOnDelete()</c>) refuses only by a row the save does not clear: another tenant's.
+///     </para>
+///     <para>
 ///         A relationship whose own rows the delete removes too — which of them stay is the save's to say — asks nothing.
 ///     </para>
 /// </remarks>
 internal static class ReferencedDeleteCheck
 {
     private static readonly MethodInfo AnyMethod =
-        ((MethodCallExpression)((Expression<Func<Task<bool>>>)(() => AnyAsync<object>(null!, null!, default))).Body)
+        ((MethodCallExpression)((Expression<Func<Task<bool>>>)(() => AnyBesidesAsync<object>(null!, null!, null!, 0, default))).Body)
         .Method.GetGenericMethodDefinition();
 
     private static readonly FieldInfo BoxedValue = typeof(StrongBox<object?>).GetField(nameof(StrongBox<object?>.Value))!;
@@ -62,7 +65,7 @@ internal static class ReferencedDeleteCheck
         return [];
     }
 
-    // Whether a row of the key's table points at any of the deleted rows: one EXISTS, the rows OR'd.
+    // Whether a row of the key's table points at any of the deleted rows, those the save has cleared aside: one EXISTS, the rows OR'd.
     [UnconditionalSuppressMessage("Trimming", "IL2060",
         Justification = "The type argument is an entity type of the context's model, which EF Core already roots.")]
     [UnconditionalSuppressMessage("AOT", "IL3050",
@@ -89,12 +92,21 @@ internal static class ReferencedDeleteCheck
             any = any is null ? same : Expression.OrElse(any, same!);
         }
 
+        var cleared = ReferenceClearing.Clears(key)
+            ? context.ChangeTracker.Entries().Count(e => key.DeclaringEntityType.IsAssignableFrom(e.Metadata) && ReferenceClearing.Cleared(context, e.Entity))
+            : 0;
+
         return (Task<bool>)AnyMethod.MakeGenericMethod(key.DeclaringEntityType.ClrType)
-            .Invoke(null, [context, Expression.Lambda(any!, dependent), cancellationToken])!;
+            .Invoke(null, [context, key.DeclaringEntityType, Expression.Lambda(any!, dependent), cleared, cancellationToken])!;
     }
 
-    private static Task<bool> AnyAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, LambdaExpression held, CancellationToken cancellationToken)
-        where TEntity : class =>
-        context.Set<TEntity>().AsNoTracking().IgnoreQueryFilters().AnyAsync((Expression<Func<TEntity, bool>>)held, cancellationToken);
+    private static async Task<bool> AnyBesidesAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        DbContext context, IEntityType type, LambdaExpression held, int cleared, CancellationToken cancellationToken)
+        where TEntity : class
+    {
+        var rows = ISharedRow.SetOf<TEntity>(context, type).AsNoTracking().IgnoreQueryFilters().Where((Expression<Func<TEntity, bool>>)held);
+        return cleared == 0
+            ? await rows.AnyAsync(cancellationToken).ConfigureAwait(false)
+            : await rows.CountAsync(cancellationToken).ConfigureAwait(false) > cleared;
+    }
 }

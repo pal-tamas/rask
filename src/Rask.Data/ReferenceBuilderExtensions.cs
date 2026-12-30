@@ -58,6 +58,24 @@ public static class ReferenceBuilderExtensions
         return Relationship<TEntity, TTarget>(builder, NameOf(reference.Body));
     }
 
+    /// <summary>The table of the references a <see cref="BelongsToMany{TTarget}" /> holds: <c>b.Reference(m =&gt; m.Lamps).Unique("…")</c>.</summary>
+    /// <typeparam name="TEntity">The aggregate that refers.</typeparam>
+    /// <typeparam name="TTarget">What it refers to.</typeparam>
+    /// <param name="builder">The aggregate's builder.</param>
+    /// <param name="references">The property: <c>m =&gt; m.Lamps</c>.</param>
+    /// <returns>What is configured of the table.</returns>
+    public static ReferencesBuilder<TEntity, TTarget> Reference<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>(
+        this EntityTypeBuilder<TEntity> builder, Expression<Func<TEntity, BelongsToMany<TTarget>>> references)
+        where TEntity : class
+        where TTarget : class, IEntity
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(references);
+        return BelongsToLinks.Of<TEntity, TTarget>(builder, NameOf(references.Body is UnaryExpression { NodeType: ExpressionType.Convert } cast ? cast.Operand : references.Body));
+    }
+
     /// <summary>
     ///     Clears the reference when the row it names is deleted, rather than refusing the delete:
     ///     <c>b.Reference(o =&gt; o.Courier).ClearsOnDelete()</c>. Deleting the courier sets <c>Courier</c> to null on every

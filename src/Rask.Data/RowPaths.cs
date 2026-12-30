@@ -59,6 +59,13 @@ internal sealed class RowPaths
                     var index = 0;
                     foreach (var child in children)
                     {
+                        // A list of references is one field: its rows have none of their own.
+                        if (child is ISharedRow)
+                        {
+                            _paths[child] = path + navigation.Name;
+                            continue;
+                        }
+
                         Walk(target, child, path + navigation.Name + "[" + index.ToString(CultureInfo.InvariantCulture) + "].", depth + 1);
                         index++;
                     }

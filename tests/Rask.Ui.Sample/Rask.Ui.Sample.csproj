@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The new kit's app: a list of parcels, the form of a sender, and shadcn's own examples in C#.
+      dotnet run -p:Look=nova (or vega), in this folder
+    An app picks its look with one line, the import in its stylesheet: Styles/nova.css and Styles/vega.css differ in nothing else.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <!-- Outside Rask, as an app is. -->
+    <RootNamespace>Parcels</RootNamespace>
+    <Look Condition="'$(Look)' == ''">nova</Look>
+    <RaskTailwindInput>Styles/$(Look).css</RaskTailwindInput>
+    <RaskCldrLanguages>en;hu</RaskCldrLanguages>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Components"/>
+    <Using Include="Rask.Core.Routing"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
+    <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

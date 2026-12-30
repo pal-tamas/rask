@@ -10,7 +10,7 @@ namespace Rask.Server.Tests;
 /// </summary>
 /// <remarks>
 ///     The registry is one per process, and a library fills it from a module initializer — which runs when a test
-///     first touches that library (<c>Rask.Ui</c>'s editor, say), at whatever moment that is. Every live page's
+///     first touches that library (<c>Rask.Old</c>'s editor, say), at whatever moment that is. Every live page's
 ///     <c>&lt;head&gt;</c> names the bundles, so a page that rendered before that moment and renders again after it
 ///     sends a frame its own state never asked for: a test counting the frames before an ack saw one too many.
 /// </remarks>

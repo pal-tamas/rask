@@ -74,8 +74,8 @@
       "kind": "regenerate",
       "run": "scripts/upstream/cldr.py",
       "outputs": [
-        "src/Rask.Ui/UiDatetimePickerJoins.g.cs",
-        "src/Rask.Ui/Resources/cldr.LICENSE.txt"
+        "src/Rask.Old/UiDatetimePickerJoins.g.cs",
+        "src/Rask.Old/Resources/cldr.LICENSE.txt"
       ]
     },
     {
@@ -134,8 +134,8 @@
       "run": "dotnet run --project scripts/flux/Flux -c Release -- sync",
       "setup": "dotnet",
       "outputs": [
-        "tests/Rask.Ui.Tests/Flux/flux.snapshot.json",
-        "tests/Rask.Ui.Tests/Flux/flux.lock.json"
+        "tests/Rask.Old.Tests/Flux/flux.snapshot.json",
+        "tests/Rask.Old.Tests/Flux/flux.lock.json"
       ]
     },
     {
@@ -150,9 +150,9 @@
       "run": "dotnet run --project scripts/flux/Flux -c Release -- icons",
       "setup": "dotnet",
       "outputs": [
-        "src/Rask.Ui/UiIconPaths.g.cs",
-        "src/Rask.Ui/Ui.IconName.cs",
-        "src/Rask.Ui/PublicAPI/*/PublicAPI.*.txt"
+        "src/Rask.Old/UiIconPaths.g.cs",
+        "src/Rask.Old/Ui.IconName.cs",
+        "src/Rask.Old/PublicAPI/*/PublicAPI.*.txt"
       ]
     },
     {
@@ -161,9 +161,9 @@
       "run": "dotnet run --project scripts/flux/Flux -c Release -- flags",
       "setup": "dotnet",
       "outputs": [
-        "src/Rask.Ui/UiFlagRegistry.g.cs",
-        "src/Rask.Ui/Flags/LICENSE.txt",
-        "src/Rask.Ui/Flags/*.svg"
+        "src/Rask.Old/UiFlagRegistry.g.cs",
+        "src/Rask.Old/Flags/LICENSE.txt",
+        "src/Rask.Old/Flags/*.svg"
       ]
     },
     {
@@ -173,11 +173,11 @@
       "setup": "dotnet",
       "maxGrowthBytes": 2048,
       "outputs": [
-        "src/Rask.Ui/Resources/editor/bundle.json",
-        "src/Rask.Ui/Resources/editor/bundle-lock.json",
-        "src/Rask.Ui/Resources/ui-editor.js",
-        "src/Rask.Ui/Resources/ui-editor.LICENSES.txt",
-        "src/Rask.Ui/UiEditorEngine.cs"
+        "src/Rask.Old/Resources/editor/bundle.json",
+        "src/Rask.Old/Resources/editor/bundle-lock.json",
+        "src/Rask.Old/Resources/ui-editor.js",
+        "src/Rask.Old/Resources/ui-editor.LICENSES.txt",
+        "src/Rask.Old/UiEditorEngine.cs"
       ]
     },
     {
@@ -187,13 +187,13 @@
       "setup": "dotnet",
       "maxGrowthBytes": 2048,
       "outputs": [
-        "src/Rask.Ui/Resources/phone/bundle.json",
-        "src/Rask.Ui/Resources/phone/bundle-lock.json",
-        "src/Rask.Ui/Resources/ui-phone.js",
-        "src/Rask.Ui/Resources/ui-phone-utils.js",
-        "src/Rask.Ui/Resources/ui-phone.LICENSES.txt",
-        "src/Rask.Ui/UiPhoneEngine.cs",
-        "src/Rask.Ui/UiPhoneCountries.g.cs"
+        "src/Rask.Old/Resources/phone/bundle.json",
+        "src/Rask.Old/Resources/phone/bundle-lock.json",
+        "src/Rask.Old/Resources/ui-phone.js",
+        "src/Rask.Old/Resources/ui-phone-utils.js",
+        "src/Rask.Old/Resources/ui-phone.LICENSES.txt",
+        "src/Rask.Old/UiPhoneEngine.cs",
+        "src/Rask.Old/UiPhoneCountries.g.cs"
       ]
     }
   ],
@@ -202,7 +202,7 @@
       "name": "inter",
       "generator": "dotnet run --project scripts/flux/Flux -c Release -- inter-metrics",
       "outputs": [
-        "src/Rask.Ui/UiChartInter.Metrics.cs"
+        "src/Rask.Old/UiChartInter.Metrics.cs"
       ],
       "why": "Measured in Chromium on fluxui.dev's chart page (the widths the browser answers with Flux's Inter loaded), so it needs a browser and Flux's served face, not an npm release: run it by hand when Flux's Inter changes."
     },
@@ -210,9 +210,19 @@
       "name": "lucide",
       "generator": "",
       "outputs": [
-        "src/Rask.Ui/UiEditorIcons.cs"
+        "src/Rask.Old/UiEditorIcons.cs"
       ],
       "why": "Held at 0.300.0 on purpose: the release whose boxes match Flux's measured icons. Moves only with Flux."
+    },
+    {
+      "name": "shadcn",
+      "generator": "dotnet run scripts/shadcn/fetch.cs && dotnet run scripts/shadcn/generate.cs",
+      "outputs": [
+        "scripts/shadcn/snapshot/snapshot.json",
+        "src/Rask.Ui/Generated/*.g.cs",
+        "src/Rask.Ui/Styles/generated/*.css"
+      ],
+      "why": "The kit is not finished: a new part or a new class of shadcn's asks for a person until every component is here. Then it follows by itself."
     }
   ]
 }

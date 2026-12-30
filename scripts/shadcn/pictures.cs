@@ -1,4 +1,4 @@
-#:package Microsoft.Playwright
+#:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
 // The pilot's pictures and its one journey, over the running sample.
 //   dotnet run scripts/shadcn/pictures.cs -- <url> <nova | vega | today> <out dir>
@@ -47,7 +47,7 @@ if (look != "today")
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });
-    foreach (var file in Directory.EnumerateFiles("tests/Rask.Shadcn.Sample/Docs/Generated", "*Page.g.cs").Order(StringComparer.Ordinal))
+    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*Page.g.cs").Order(StringComparer.Ordinal))
     {
         var doc = Regex.Match(File.ReadAllText(file), @"\[Route\(""/docs/([\w-]+)""\)\]").Groups[1].Value;
         await Try($"{look}-docs-{doc}", page, async () =>

@@ -109,8 +109,8 @@
   </ItemGroup>
 
   <!--
-    After GetAssemblyAttributes, because the kit's Rask.Ui.Stylesheet metadata is carried below and the target that
-    writes it (Rask.Ui's) hooks that one. A build has already run it; this is for the target asked for by name.
+    After GetAssemblyAttributes, because the kit's Rask.Old.Stylesheet metadata is carried below and the target that
+    writes it (Rask.Old's) hooks that one. A build has already run it; this is for the target asked for by name.
   -->
   <Target Name="RaskGenerateClientCompanion" Condition=" '$(RaskClient)' == 'true' "
           DependsOnTargets="GetAssemblyAttributes">
@@ -132,13 +132,13 @@
 
       <!--
         The ONE piece of the app's assembly metadata the browser half needs: that the kit is compiled into the
-        app's own stylesheet (Rask.Ui.Stylesheet, from Rask.Ui's targets, which look at the app's Styles/app.css).
+        app's own stylesheet (Rask.Old.Stylesheet, from Rask.Old's targets, which look at the app's Styles/app.css).
         The companion, inside obj\, has no such file, so without this its assembly says nothing and the booted
         client links /css/rask-ui.css, which such an app does not ship. Nothing else crosses: the server's other
         metadata holds build-machine paths (Rask.SpaDistDir and its kind) that must not reach a public bundle.
         The value is escaped for XML (& < > ") and for MSBuild (% ; $ @), as the prerender companion's are.
       -->
-      <_RaskClientMetadata Include="@(AssemblyMetadata)" Condition=" '%(Identity)' == 'Rask.Ui.Stylesheet' ">
+      <_RaskClientMetadata Include="@(AssemblyMetadata)" Condition=" '%(Identity)' == 'Rask.Old.Stylesheet' ">
         <EscapedValue>$([System.String]::Copy('%(Value)').Replace('%25','%2525').Replace('%3B','%253B').Replace('%24','%2524').Replace('%40','%2540').Replace('&amp;','&amp;amp;').Replace('&lt;','&amp;lt;').Replace('&gt;','&amp;gt;').Replace('&quot;','&amp;quot;'))</EscapedValue>
       </_RaskClientMetadata>
     </ItemGroup>
@@ -205,7 +205,7 @@
       <_RaskClientLine Include="    &lt;RaskAppSettings&gt;$(_RaskClientApp)\appsettings.json&lt;/RaskAppSettings&gt;"/>
       <!--
         The kit's editor engine (wwwroot/js/rask-ui-editor.js) is written by THIS half and by no other: the
-        server's build leaves it alone (Rask.Ui.targets), or the publish would find it twice. So the app's one
+        server's build leaves it alone (Rask.Old.targets), or the publish would find it twice. So the app's one
         switch for an editor it never draws has to cross, or it would turn nothing off. Only a Web SDK
         server's `false` is something the app SAID — anywhere else it is the kit's own default.
       -->

@@ -90,8 +90,8 @@ expect_has   "a package's public surface reaches the CLI gates"    packaging src
 # Narrowed on 2026-12-01 (owner): what a scaffold or a chapter does NOT compile against runs them daily
 # (full.yml) and before a release, not on every push.
 expect_lacks "a shipped project file does not pack the CLI feed"   packaging src/Rask.Mail/Rask.Mail.csproj
-expect_lacks "a kit component does not pack the CLI feed"          packaging src/Rask.Ui/UiSelectSearch.cs
-expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src/Rask.Ui/Styles/ui.css
+expect_lacks "a kit component does not pack the CLI feed"          packaging src/Rask.Old/UiSelectSearch.cs
+expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src/Rask.Old/Styles/ui.css
 
 expect_has   "the data layer reaches the provider servers"          providers src/Rask.Data/Db.cs
 expect_has   "a provider package reaches them"                      providers src/Rask.Postgres/PostgresOptions.cs
@@ -319,6 +319,9 @@ plans() {
 named='[.[].name]'
 plans "the gate script tests are a job of their own, building nothing" 'any(.[]; .name == "gate scripts" and .part == "checks" and .when == "scripts")' push 'gate scripts' ""
 plans "...started beside analyzer shard 1, which never runs them (RASK_NO_CHECKS)" 'any(.[]; .part == "checks") and any(.[]; .part == "analyzers-1")' push "" ""
+plans "a whole run compiles everything in the analyzer shards: no job for the reached projects" 'all(.[]; (.part // "") != "reached")' push "" ""
+wired "a car compiles what it reaches and nothing else of it builds" gates.yml '"name": "reached projects compile", "wasm": true, "run": "scripts/run-unit-local\.sh --lane-slots \$\(nproc\)", "part": "reached"'
+wired "...only where no analyzer shard runs"          gates.yml '\[ "\$analyze" = changed \] \|\| gates='
 plans "only= names one job"                                "$named == [\"templates\"]" push 'templates$' ""
 plans "a NuGet bump takes the deps set"                    "($named | index(\"templates\") != null) and any(.[]; .part == \"analyzers-1\")" deps "" "$nuget_bump~1" "$nuget_bump"
 plans "...and no release-only gate"                        "$named | index(\"deploy\") == null" deps "" "$nuget_bump~1" "$nuget_bump"

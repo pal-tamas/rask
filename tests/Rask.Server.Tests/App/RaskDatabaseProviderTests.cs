@@ -5,6 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Rask.Logging;
+using Rask.Server.Tests.Infrastructure;
+using Rask.SQLite.Litestream;
+using Rask.SQLite.Snapshots;
 
 namespace Rask.Server.Tests.App;
 
@@ -138,6 +141,31 @@ public sealed class RaskDatabaseProviderTests
         Assert.Contains(messages, m => m.Contains("litestream", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("Production", false)]
+    [InlineData("Staging", false)]
+    [InlineData("Test", false)]
+    [InlineData("Development", true)]
+    public void An_app_told_no_place_for_its_database_starts_in_development_alone(string environment, bool starts)
+    {
+        var told = Environment.GetEnvironmentVariable(TestHostSettings.Database);
+        Environment.SetEnvironmentVariable(TestHostSettings.Database, null);
+        try
+        {
+            var app = RaskApp.Create(["--environment", environment], static b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+
+            var refused = Record.Exception(() => app.Build<MinimalApp>());
+
+            Assert.Equal(starts ? null : typeof(InvalidOperationException), refused?.GetType());
+            Assert.Equal(starts, refused is null || !refused.Message.Contains("Set Rask:ConnectionStrings:App", StringComparison.Ordinal));
+            Assert.Equal(starts, refused is null || !refused.Message.Contains("Rask__ConnectionStrings__App", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(TestHostSettings.Database, told);
+        }
+    }
+
     /// <summary>
     ///     The SQLite default, "Data Source=app.db", is not added off SQLite: handed to a server driver it would fail
     ///     somewhere far less helpful than a message naming the key.
@@ -145,7 +173,7 @@ public sealed class RaskDatabaseProviderTests
     [Fact]
     public void A_RaskApp_on_a_server_database_has_no_app_db_to_fall_back_to()
     {
-        var built = Build(new() { ["Rask:Database:Provider"] = "postgres" });
+        var built = Build(new() { ["Rask:Database:Provider"] = "postgres", ["Rask:ConnectionStrings:App"] = "" });
 
         var error = Assert.ThrowsAny<Exception>(
             () => built.Services.GetRequiredService<IDbContextFactory<RaskAppDbContext>>().CreateDbContext());
@@ -191,6 +219,52 @@ public sealed class RaskDatabaseProviderTests
         var status = Assert.Single(built.Services.GetServices<Rask.Dashboard.Panels.BatteryStatus>(), s => s.Battery == "Snapshots");
 
         Assert.True(status.Configured);
+    }
+
+    [Fact]
+    public async Task The_dashboard_lists_the_snapshots_a_sqlite_app_has_beside_its_database()
+    {
+        var home = Directory.CreateTempSubdirectory("rask-snapshots-");
+        try
+        {
+            var kept = Directory.CreateDirectory(Path.Combine(home.FullName, "snapshots"));
+            await File.WriteAllTextAsync(
+                Path.Combine(kept.FullName, "app-20260102-030000000.db"), "copy", TestContext.Current.CancellationToken);
+            var built = Build(new Dictionary<string, string?> { ["Rask:ConnectionStrings:App"] = $"Data Source={home.FullName}/app.db" });
+
+            var probe = built.Services.GetRequiredService<Rask.Dashboard.Panels.IDashboardBackupProbe>();
+            var snapshots = await probe.Snapshots(TestContext.Current.CancellationToken);
+
+            Assert.Equal(["app-20260102-030000000.db"], snapshots.Select(static s => s.Name));
+            Assert.Null(await probe.Replication(TestContext.Current.CancellationToken));
+            Assert.Null(await probe.Verification(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            home.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_dashboard_says_whether_a_replicated_app_replicates()
+    {
+        await using var services = new ServiceCollection()
+            .AddSingleton<ISqliteSnapshotStore>(new DirectorySnapshotStore("snapshots"))
+            .AddSingleton<LitestreamStatus>()
+            .AddSingleton<Rask.Dashboard.Panels.IDashboardBackupProbe, SqliteBackupProbe>()
+            .BuildServiceProvider();
+
+        var probe = services.GetRequiredService<Rask.Dashboard.Panels.IDashboardBackupProbe>();
+
+        Assert.Equal(false, (await probe.Replication(TestContext.Current.CancellationToken))?.IsReplicating);
+    }
+
+    [Fact]
+    public void A_server_database_has_no_backup_card()
+    {
+        var built = Build(ServerSettings());
+
+        Assert.Null(built.Services.GetService<Rask.Dashboard.Panels.IDashboardBackupProbe>());
     }
 
     [Fact]

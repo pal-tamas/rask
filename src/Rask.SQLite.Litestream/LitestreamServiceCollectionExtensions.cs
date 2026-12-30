@@ -40,7 +40,7 @@ namespace Rask.SQLite.Litestream;
 ///     <para><b>Snapshots</b></para>
 ///     <para>
 ///         In a <c>RaskApp</c> with SQLite a consistent copy is taken every <c>Interval</c> and the newest <c>Retain</c> are kept,
-///         named <c>{database}-{yyyyMMdd-HHmmssfff}.db</c>. Each is a whole database you can open, move or hand to a colleague. Take
+///         named <c>{database}-{yyyyMMdd-HHmmssfff}.db</c>, in a folder beside the database file. Each is a whole database you can open, move or hand to a colleague. Take
 ///         one before a migration you doubt with <c>await snapshotter.Snapshot()</c> on an <c>ISqliteSnapshotter</c>. To send them
 ///         to object storage, register your own <c>ISqliteSnapshotStore</c> and override <c>List</c>. A host wired by hand calls
 ///         <c>AddRaskSqliteSnapshots()</c>. On PostgreSQL and SQL Server there is no file to copy: see
@@ -54,10 +54,8 @@ namespace Rask.SQLite.Litestream;
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Trusting a backup nobody restored, and leaving the snapshots where they start. <c>DestinationDirectory</c> is
-///         <c>snapshots</c> beside the process, which in a deployed container is inside it, and the next deploy replaces it with
-///         every copy. Set <c>--env Rask:Snapshots:DestinationDirectory=/data/snapshots</c>, turn <c>Verification</c> on, and
-///         watch <c>LastVerifiedAt</c>.
+///         Trusting a backup nobody restored: turn <c>Verification</c> on, and watch <c>LastVerifiedAt</c>. And counting
+///         snapshots as a backup of the machine: they lie beside the database file, on the same disk, and are lost with it.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -81,7 +79,7 @@ namespace Rask.SQLite.Litestream;
 ///       "ReplicaUrl": "s3://my-bucket/app",
 ///       "Verification": { "Enabled": true, "Interval": "1.00:00:00" }
 ///     },
-///     "Snapshots": { "DestinationDirectory": "/data/snapshots", "Retain": 14 }
+///     "Snapshots": { "Interval": "06:00:00", "Retain": 14 }
 ///   }
 /// }
 ///     ]]></code>

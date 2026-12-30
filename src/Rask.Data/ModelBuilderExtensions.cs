@@ -76,7 +76,8 @@ public static class ModelBuilderExtensions
         // Materialised first: the calls below add properties, and mutating the model while enumerating
         // its entity types is what makes a complex type get promoted to one. The entity types, not their CLR types:
         // EF annotates ClrType with what Entity(Type) needs kept by the trimmer, and a List<Type> would drop it.
-        var entityTypes = modelBuilder.Model.GetEntityTypes().ToList();
+        // The rows of references (BelongsToMany), there when a context applies the conventions a second time, are mapped by BelongsToLinks alone.
+        var entityTypes = modelBuilder.Model.GetEntityTypes().Where(static t => !typeof(ISharedRow).IsAssignableFrom(t.ClrType)).ToList();
 
 #pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
         foreach (var entityType in entityTypes)
@@ -93,6 +94,8 @@ public static class ModelBuilderExtensions
         TenantColumnFollowers.Settle(modelBuilder);
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);
+        BelongsToLinks.Apply(modelBuilder, entityTypes);
+        ApplyTenancy(modelBuilder, [.. modelBuilder.Model.GetEntityTypes().Where(static t => typeof(ISharedRow).IsAssignableFrom(t.ClrType))], context);
 
         return modelBuilder;
     }
@@ -281,7 +284,7 @@ public static class ModelBuilderExtensions
                 continue;
             }
 
-            if (!TenantParents.IsPartitioned(entityType.ClrType))
+            if (!TenantParents.IsPartitioned(entityType))
             {
                 continue;
             }
@@ -368,7 +371,7 @@ public static class ModelBuilderExtensions
         ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
     {
         var clrType = entityType.ClrType;
-        var builder = modelBuilder.Entity(clrType);
+        var builder = ISharedRow.BuilderOf(modelBuilder, entityType);
 
         if (!typeof(IAggregate).IsAssignableFrom(clrType))
         {

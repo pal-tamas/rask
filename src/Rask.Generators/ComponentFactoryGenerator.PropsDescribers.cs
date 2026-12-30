@@ -11,20 +11,6 @@ namespace Rask.Generators;
 
 public sealed partial class ComponentFactoryGenerator
 {
-    // The one fact about a component that an assembly boundary destroys: which of its properties a
-    // builder chain has to set.
-    //
-    // A member initializer compiles into the constructor. It leaves NO symbol-level trace, and a metadata
-    // symbol has no DeclaringSyntaxReferences to fall back on, so from a referencing compilation
-    // `string Title` and `string Title = ""` are indistinguishable — RASK038 has no way to police a
-    // referenced library's RASK001 props, permanently (CrossAssemblyRequiredPropertyTests). The language's
-    // `required` modifier is the only kind metadata preserves, and it is not this kind.
-    //
-    // So the answer is published from here, where it is already known: the same rule RASK001 applies, over
-    // the same property set, in the compilation that reported it.
-    // Re-deriving it on the consumer's side is not "harder" — it is impossible; re-deriving it from a
-    // richer source would be a second copy free to drift. `required` props are skipped: metadata keeps
-    // those, and the consumer reads them straight off the symbol.
     // What a component tells the devtools about its own properties: one override per component, and only in a build
     // that carries the tools. A Release build emits nothing here, which is why a shipped app neither describes its own
     // state nor pays for the call — the base method is empty and the JIT drops it.
@@ -167,53 +153,4 @@ public sealed partial class ComponentFactoryGenerator
         typeFqn.StartsWith("global::", StringComparison.Ordinal)
             ? typeFqn.Substring("global::".Length)
             : typeFqn;
-
-    private static void EmitPublishedRequiredProperties(
-        SourceProductionContext spc, ImmutableArray<Candidate> candidates)
-    {
-        if (candidates.IsDefaultOrEmpty)
-        {
-            return;
-        }
-
-        var lines = new List<string>();
-        foreach (var c in DistinctByType(candidates))
-        {
-            var required = c.Properties
-                .Where(static p => !p.IsInitOnly && !p.UserMarkedRequired && IsRequiredFactoryParam(p))
-                .Select(static p => p.Name)
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(static n => n, StringComparer.Ordinal)
-                .ToList();
-            if (required.Count == 0)
-            {
-                continue;
-            }
-
-            var sb = new StringBuilder("[assembly: global::Rask.Core.RaskRequiredProperties(\"");
-            sb.Append(Analyzers.BuilderEntry.TypeKey(c.FullyQualifiedName)).Append('"');
-            foreach (var name in required)
-            {
-                sb.Append(", \"").Append(name).Append('"');
-            }
-
-            lines.Add(sb.Append(")]").ToString());
-        }
-
-        if (lines.Count == 0)
-        {
-            return;
-        }
-
-        var file = new StringBuilder();
-        EmitGeneratedFileHeader(file);
-        file.AppendLine();
-        lines.Sort(StringComparer.Ordinal);
-        foreach (var line in lines)
-        {
-            file.AppendLine(line);
-        }
-
-        spc.AddSource("RaskRequiredProperties.g.cs", SourceText.From(file.ToString(), Encoding.UTF8));
-    }
 }

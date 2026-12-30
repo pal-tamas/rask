@@ -47,7 +47,7 @@ namespace Rask.Values;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="codes" title="Fixed lists" group="Data" description="A fixed list that changes with a release and not with a user: written in code, with a name for people, a value for the column, and offered by every select." order="21" steps="none" search="Reference data in C#: typed lists with names" />
+/// <page address="codes" title="Fixed lists" group="Data" description="A fixed list that changes with a release and not with a user: written in code, with a name for people, a value for the column, and offered by every select." order="22" steps="none" search="Reference data in C#: typed lists with names" />
 /// <typeparam name="TValue">What the column holds: an <see cref="int" /> or a <see cref="string" />.</typeparam>
 public abstract record Code<TValue> : ICode
     where TValue : notnull

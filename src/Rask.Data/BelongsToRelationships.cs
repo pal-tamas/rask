@@ -79,6 +79,11 @@ internal static class BelongsToRelationships
     /// <returns>The model's name for it.</returns>
     public static string FieldOf(IReadOnlyPropertyBase property)
     {
+        if (typeof(ISharedRow).IsAssignableFrom(property.DeclaringType.ClrType))
+        {
+            return "";
+        }
+
         if (BelongsToKeys.Any && property.DeclaringType is IReadOnlyEntityType)
         {
             for (var type = property.DeclaringType.ClrType; type is not null; type = type.BaseType)

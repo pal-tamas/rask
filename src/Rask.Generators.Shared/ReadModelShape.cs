@@ -78,7 +78,7 @@ internal static class ReadModelShape
 
         var partNames = new HashSet<string>(keyParts?.Select(static p => p.Name) ?? [], StringComparer.Ordinal);
 
-        foreach (var property in StoredProperties(entity).Where(p => !partNames.Contains(p.Name)))
+        foreach (var property in StoredProperties(entity).Where(p => !partNames.Contains(p.Name) && BelongsToShape.ManyTargetOf(p.Type) is null))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -347,7 +347,15 @@ internal static class ReadModelShape
                        !AggregateShape.IsInfrastructure(entity) && AggregateShape.Opens(entity, "Archive") && AggregateShape.Opens(entity, "Restore"),
             Versioned = AggregateShape.HasVersion(entity),
             Archivable = AggregateShape.IsArchivable(entity),
+            Links = new EquatableArray<ReadLink>([.. LinksOf(entity)]),
         };
+
+    private static IEnumerable<ReadLink> LinksOf(INamedTypeSymbol entity) =>
+        GeneratedModelShape.Properties(entity)
+            .Where(static p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public })
+            .Select(static p => (p.Name, Target: BelongsToShape.ManyTargetOf(p.Type)))
+            .Where(static p => p.Target is not null)
+            .Select(static p => new ReadLink(p.Name, p.Target!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
 
     /// <summary>What an entity offers the resolver: its read face and the key a reference must match.</summary>
     internal readonly struct ReadTarget(string name, string readTypeName, string keyTypeName, string ownerTypeName)

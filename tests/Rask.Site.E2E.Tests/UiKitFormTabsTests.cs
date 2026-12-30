@@ -11,7 +11,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What the tabs render — no count before a save, the count's red badge and its sentence for a screen reader — is
-///     <c>Rask.Ui.Tests</c>' <c>UiFormTabsTests</c>.
+///     <c>Rask.Old.Tests</c>' <c>UiFormTabsTests</c>.
 /// </remarks>
 public sealed class UiKitFormTabsTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

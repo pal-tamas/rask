@@ -22,4 +22,8 @@
                       ReferenceOutputAssembly="false"/>
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
 </Project>

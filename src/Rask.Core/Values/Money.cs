@@ -44,7 +44,7 @@ namespace Rask.Values;
 /// var text = $"{bill.Price.Net} and {bill.Price.Vat} tax";
 ///     ]]></code>
 /// </example>
-/// <page address="money" title="Money" group="Data" order="20" steps="none" members="Money" search="Money, currency and VAT as value objects in C#" />
+/// <page address="money" title="Money" group="Data" order="21" steps="none" members="Money" search="Money, currency and VAT as value objects in C#" />
 /// <param name="Amount">The amount, exact.</param>
 /// <param name="Currency">Its currency.</param>
 public sealed record Money(decimal Amount, Currency Currency) : IComparable<Money>, IFormattable

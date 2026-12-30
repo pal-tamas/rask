@@ -118,6 +118,25 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
     }
 
     [Fact]
+    public async Task Pages_of_rows_that_all_tie_hold_each_row_once_in_the_order_of_the_key()
+    {
+        RequireServer();
+        await Seed([.. Enumerable.Range(1, 60).Select(i => new Pour { Code = "tied-" + i, Litres = 5m })]);
+        await using var db = Open();
+        var sorted = db.Pours.SortBy(PourSort.Litres, SortDirection.Descending, Columns);
+
+        var ids = new List<int>();
+        for (var skip = 0; skip < 60; skip += 7)
+        {
+            ids.AddRange(await sorted.Skip(skip).Take(7).Select(p => p.Id).ToListAsync(Ct));
+        }
+
+        Assert.Equal(ids.Order(), ids);
+        Assert.Equal(60, ids.Distinct().Count());
+        Assert.Matches(@"DESC, \S*\bId\b", sorted.ToQueryString());
+    }
+
+    [Fact]
     public async Task The_count_and_the_sum_of_sorted_rows_are_one_read()
     {
         RequireServer();
@@ -179,3 +198,12 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         Litres,
     }
 }
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteListFilterParityTests() : ListFilterParityTests(ProviderLeg.Sqlite("list-filter"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerListFilterParityTests() : ListFilterParityTests(ProviderLeg.SqlServer("rask_e2e_list_filter"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresListFilterParityTests() : ListFilterParityTests(ProviderLeg.Postgres(PourDbContext.Schema));

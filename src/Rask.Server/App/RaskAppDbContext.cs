@@ -36,7 +36,7 @@ namespace Rask;
 ///     <para><b>Which database</b></para>
 ///     <list type="table">
 ///         <listheader><term><c>Rask:Database:Provider</c></term><description>Needs</description></listheader>
-///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing: the file is <c>app.db</c></description></item>
+///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing in development: the file is <c>app.db</c>. Anywhere else, <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>postgres</c>, 18 or newer</term><description><c>dotnet add package Rask.Postgres</c> and <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>sqlserver</c></term><description><c>Rask:ConnectionStrings:App</c></description></item>
 ///     </list>
@@ -67,7 +67,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="migrations" title="Databases and migrations" group="Data" order="16" steps="none" search="EF Core migrations applied as the app starts" />
+/// <page address="migrations" title="Databases and migrations" group="Data" order="17" steps="none" search="EF Core migrations applied as the app starts" />
 public class RaskAppDbContext : RaskDbContext
 {
     private readonly string? _migrationsAssembly;

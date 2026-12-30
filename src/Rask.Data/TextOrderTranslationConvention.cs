@@ -86,11 +86,12 @@ internal sealed class TextOrderTranslationConvention : IModelInitializedConventi
     }
 
     // Identifiers compare binary, text in the app's language — decided by the column's TYPE, never its name. A column the
-    // model gave a collation of its own keeps it; a JSON document's members are no columns at all.
+    // model gave a collation of its own keeps it, and the id a link's row keeps is an app's column as it was, a uuid whose text
+    // is all Rask holds; a JSON document's members are no columns at all.
     private void Collate(
         IEnumerable<IConventionProperty> properties, IEnumerable<IConventionComplexProperty> complexProperties, IReadOnlySet<Type> identifiers)
     {
-        foreach (var property in properties.Where(static p => IsText(p) && p.GetCollation() is null))
+        foreach (var property in properties.Where(static p => IsText(p) && p.GetCollation() is null && !BelongsToLinks.IsRowId(p)))
         {
             property.Builder.UseCollation(_keys is not null && IsIdentifier(property, identifiers) ? _keys : _columns);
         }

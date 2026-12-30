@@ -13,7 +13,7 @@ forward, first.
 | `ci.yml`: a push to `main` or `ci/**`, a pull request | the **push** set, only the gates the change can reach (`scripts/lib/affected_gates.py`), fail fast |
 | `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache, no formatter |
 | `release.yml` on a `v*` tag, `ci.yml` on `ci/release/**` | the push set plus the **release** set: watch hot reload, deploy, storage providers, installer |
-| only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh`, `run-devhost-linux-local.sh` |
+| only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh` |
 
 The gates are listed once, in `.github/workflows/gates.yml`, which the three workflows call. In the push set: `unit K/N`
 (by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors, and the formatter;
@@ -40,7 +40,8 @@ gh run watch --interval 120
 ```
 
 - **A car** is a `ci/**` branch that is neither `ci/train-*` nor `ci/release/**`. Its run is the fast lane: the build and
-  analyzers over the projects it touched, the unit shards it reaches, the gate script tests. A heavy gate runs only when
+  analyzers over the projects it touched, the unit shards it reaches, the gate script tests, and `reached projects compile`:
+  the fixtures, E2E suites and benchmarks it reaches, compiled and not run. A heavy gate runs only when
   the car touched that gate's own inputs (`FAST_OWN_INPUTS` in `affected_gates.py`), so a green push run may have left the
   browser suites, the byte budgets or coverage out.
 - A car that changes `ci.yml`, `gates.yml` or the setup action runs the whole set; one that changes the rules

@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Holds a Rask.Ui component to Flux UI's live documentation, example by example.
+///     Holds a Rask.Old component to Flux UI's live documentation, example by example.
 /// </summary>
 /// <remarks>
 ///     Two measurements of the same examples, taken the same way (<see cref="Measure" />): Flux's docs page, and the page
@@ -19,7 +19,7 @@ namespace Rask.Flux.Commands;
 ///         a Flux custom element pairs with the native element that behaves that way (<see cref="ParityComparer.Native" />).
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages               # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages               # writes the Rask pages
 ///     flux parity button                           # components/button
 ///     flux parity layouts/sidebar --refresh        # re-measure Flux
 ///     flux parity button --section variants --all  # one section, every difference
@@ -96,7 +96,7 @@ public sealed class Parity : IFluxCommand
             : File.Exists(Path.Combine(output, "rask", $"{slug}{sized}.html")) ? $"{slug}{sized}.html" : $"{slug}.html");
         if (!File.Exists(raskPage) && !Directory.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

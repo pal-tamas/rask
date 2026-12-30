@@ -1,14 +1,10 @@
 namespace Rask.Dashboard.Panels;
 
 /// <summary>
-///     What the System panel's backup card shows. Without an implementation the card is hidden: reporting "no backups" when the app
-///     simply never said would be a claim the dashboard cannot support.
+///     What the System panel's backup cards show. A SQLite app has one already: Litestream's state and the stored snapshots.
+///     Register your own for backups Rask does not take, and it wins. Without one the cards are hidden: "no backups" would be a
+///     claim the dashboard cannot support.
 /// </summary>
-/// <remarks>
-///     Take <c>LitestreamStatus</c> and <c>ISqliteSnapshotStore</c> as optional constructor parameters. Litestream is registered
-///     only when <c>Rask:Litestream:ReplicaUrl</c> is set, so a probe that requires it starts cleanly and then throws when
-///     somebody opens the System panel, in an environment that skipped the configuration.
-/// </remarks>
 public interface IDashboardBackupProbe
 {
     /// <summary>Continuous-replication state, or <c>null</c> if the app doesn't run any.</summary>

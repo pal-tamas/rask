@@ -87,7 +87,7 @@ internal sealed class Follower(Engine engine)
         if (grown.Count > 0)
         {
             Changelog.Note(
-                $"- **Rask.Ui's {engine.Name} engine follows upstream: {summary}.** "
+                $"- **Rask.Old's {engine.Name} engine follows upstream: {summary}.** "
                 + string.Join(", ", grown.Select(b => $"`{b}` grows by {built[b] - budget[b]} bytes ({budget[b]} -> {built[b]})"))
                 + $", within the {allowed} bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).");
         }

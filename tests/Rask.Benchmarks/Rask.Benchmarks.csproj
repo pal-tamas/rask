@@ -38,7 +38,7 @@
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <!-- UiTableCellRenderBenchmarks and BigTableReport draw the kit's table (BigTableReport against bare tr/td). -->
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.SQLite\Rask.SQLite.csproj"/>
     <!-- The bulk-insert arms compare Rask.Data's write paths against raw ADO.NET, so they need the EF Core
          side of the SQLite story (UseRaskSqlite + the production pragmas) as well as the raw one. -->
@@ -50,6 +50,10 @@
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

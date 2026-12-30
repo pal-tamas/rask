@@ -90,6 +90,8 @@ internal sealed class StoreNameConvention(ProviderConventionSetBuilderDependenci
     public override void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
         base.ProcessModelFinalizing(modelBuilder, context);
+        BelongsToLinks.DropOrphans(modelBuilder.Metadata);
+        BelongsToLinks.StoreRowIds(modelBuilder.Metadata, (IRelationalTypeMappingSource)Dependencies.TypeMappingSource);
 
         var entityTypes = modelBuilder.Metadata.GetEntityTypes().ToList();
 
@@ -117,11 +119,14 @@ internal sealed class StoreNameConvention(ProviderConventionSetBuilderDependenci
 
     private static void NameTable(IConventionEntityType entityType, Func<TableName, string> name)
     {
-        if (name(new TableName(entityType.ShortName(), entityType.GetTableName()!)) is { Length: > 0 } named)
+        if (name(new TableName(ClassOf(entityType), entityType.GetTableName()!)) is { Length: > 0 } named)
         {
             entityType.Builder.ToTable(named, entityType.GetSchema());
         }
     }
+
+    private static string ClassOf(IConventionEntityType entityType) =>
+        typeof(ISharedRow).IsAssignableFrom(entityType.ClrType) ? BelongsToLinks.ClassOf(entityType) : entityType.ShortName();
 
     private static void NameColumns(IConventionEntityType entityType, Func<ColumnName, string> name)
     {

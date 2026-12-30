@@ -16,9 +16,12 @@ namespace Rask.Data;
 ///     <list type="table">
 ///         <listheader><term>Declare</term><description>The other row is</description></listheader>
 ///         <item><term><c>BelongsTo&lt;Customer> Customer { get; private set; }</c></term><description>another aggregate, or a part of one; this row holds its id</description></item>
-///         <item><term><c>HasMany&lt;OrderLine> Lines { get; } = [];</c></term><description>a <see cref="HasMany{TChild}">part of this one</see></description></item>
-///         <item><term><c>HasOne&lt;Invoice> Invoice { get; }</c></term><description>the one row that holds this one's id, under a unique index; for reading only</description></item>
-///         <item><term><c>BelongsToThrough&lt;Shelf, Placement> Shelf { get; }</c></term><description>reached through a row that names both; for reading only</description></item>
+///         <item><term><c>BelongsToMany&lt;Tag> Tags { get; } = [];</c></term><description><see cref="BelongsToMany{TTarget}">any number of them</see>, in a table with no class</description></item>
+///         <item><term><c>BelongsToOneOrMany&lt;Tag> Tags { get; } = [];</c></term><description>the same, one at least</description></item>
+///         <item><term><c>HasMany&lt;OrderLine> Lines { get; } = [];</c></term><description>a <see cref="HasMany{TChild}">part of this one</see>, any number of them</description></item>
+///         <item><term><c>HasOneOrMany&lt;OrderLine> Lines { get; } = [];</c></term><description>the same, one at least</description></item>
+///         <item><term><c>HasOne&lt;Invoice> Invoice { get; }</c></term><description>the one row that refers to this one, by a reference or a list that is unique; for reading only</description></item>
+///         <item><term><c>BelongsToThrough&lt;Shelf, Placement> Shelf { get; }</c></term><description>reached through a row that names both and says more; for reading only</description></item>
 ///     </list>
 ///     <para><b>When the other is deleted</b></para>
 ///     <para>

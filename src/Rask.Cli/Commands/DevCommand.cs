@@ -150,7 +150,7 @@ internal sealed partial class DevCommand(
         // run that showed only the command line would hide the half people actually come asking about.
         if (parsed.HasFlag("dry-run"))
         {
-            WriteDryRunPlan(target, dotnetArgs, environment, asJson);
+            WriteDryRunPlan(target, AnsweringAt(dotnetArgs, environment), environment, asJson);
             return 0;
         }
 
@@ -171,7 +171,7 @@ internal sealed partial class DevCommand(
         var opening = open is null ? Task.CompletedTask : OpenWhenListeningAsync(open, cancellationToken);
 
         string?[] appUrls = [devHost?.Url, parsed.Option("urls"), target.LaunchUrl];
-        return await RunSessionAsync(target, dotnetArgs, environment, once, opening, appUrls, cancellationToken).ConfigureAwait(false);
+        return await RunSessionAsync(target, AnsweringAt(dotnetArgs, environment), environment, once, opening, appUrls, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The project to run, or null (with the reason reported) when there is none.</summary>

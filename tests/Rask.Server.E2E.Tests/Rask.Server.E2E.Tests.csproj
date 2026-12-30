@@ -83,19 +83,23 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\KeyboardRing.cs" Link="Infrastructure\KeyboardRing.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\TooltipWalk.cs" Link="Infrastructure\TooltipWalk.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
-    <Compile Include="..\Rask.Ui.Tests\Live\ReportColumnsDraft.cs" Link="ReportColumnsDraft.cs"/>
+    <Compile Include="..\Rask.Old.Tests\Live\ReportColumnsDraft.cs" Link="ReportColumnsDraft.cs"/>
   </ItemGroup>
 
   <!-- What a test reads from disk outside this project (the scoped gates run these tests when it changes):
        KitFrameBudgetTests holds the frame budget to Flux's catalogue. -->
   <ItemGroup Condition="false">
-    <RaskTestReads Include="..\Rask.Ui.Tests\Flux\flux.snapshot.json" />
+    <RaskTestReads Include="..\Rask.Old.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The one shared polling wait, by source: its hang ceiling is the suite's, not this project's own number. -->
     <Compile Include="..\Rask.TestSupport\WaitFor.cs" Link="WaitFor.cs"/>
     <Using Include="Rask.TestSupport"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

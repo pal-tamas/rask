@@ -27,7 +27,7 @@ public sealed partial class KitChainSnippetTests
 
         Assert.True(
             lines.Count == 0,
-            "These snippets call the Rask.Ui kit in a way it no longer has — a reader typing one in gets a "
+            "These snippets call the Rask.Old kit in a way it no longer has — a reader typing one in gets a "
             + $"compiler error:{Environment.NewLine}  "
             + string.Join($"{Environment.NewLine}  ", lines));
     }

@@ -29,6 +29,7 @@ internal static class TrackedReferenceRefusal
         // it, so a row that names one of them is asked about as one that names the root is.
         var deleted = context.Entry(entity);
         var parts = WithParts(context, deleted, 0).ToList();
+        ReferenceClearing.LetGoTracked(context, parts);
         var tracked = TrackedReferences(context, parts, Severs);
 
         // An optional reference EF Core would clear on its own, writing a row of another aggregate behind its back: the

@@ -88,7 +88,7 @@ public sealed class ProgressTests
 
         var css = root.GetProperty("css").GetString()!;
 
-        Assert.Contains("var(--color-accent,#7C3AED)", css, StringComparison.Ordinal);
+        Assert.Contains("var(--color-old-accent,var(--primary,#7C3AED))", css, StringComparison.Ordinal);
         Assert.DoesNotContain("rgba(124,58,237", css, StringComparison.Ordinal);
     }
 

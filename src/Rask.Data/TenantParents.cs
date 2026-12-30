@@ -76,6 +76,13 @@ internal static class TenantParents
         typeof(IEntity).IsAssignableFrom(entity) && ConventionRegistry.IsPerTenant(entity);
 
     /// <summary>
+    ///     Whether the rows of <paramref name="type" /> are a tenant's: its class says so, or — for the references of a
+    ///     <see cref="BelongsToMany{TTarget}" />, whose class several tables share — that of the one that holds them does.
+    /// </summary>
+    internal static bool IsPartitioned(IReadOnlyEntityType type) =>
+        typeof(ISharedRow).IsAssignableFrom(type.ClrType) ? HeldKeys(type, IsPartitioned).Count > 0 : IsPartitioned(type.ClrType);
+
+    /// <summary>
     ///     <c>row =&gt; unrestricted || Set&lt;P1&gt;().Any(p =&gt; p.Id == row.P1Id) || …</c> over
     ///     <paramref name="keys" />, the parents' own filters deciding which of them the tenant in flight sees.
     /// </summary>

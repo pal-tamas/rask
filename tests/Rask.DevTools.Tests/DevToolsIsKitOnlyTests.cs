@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Rask.DevTools.Tests;
 
 /// <summary>
-///     The panel is drawn with Flux UI's pieces from <c>Rask.Ui</c>, and with nothing else of the kit's.
+///     The panel is drawn with Flux UI's pieces from <c>Rask.Old</c>, and with nothing else of the kit's.
 /// </summary>
 /// <remarks>
 ///     What Flux has no piece for — the component tree, a tab's figures — is the panel's own, built from Flux's pieces and
@@ -43,5 +43,5 @@ public sealed class DevToolsIsKitOnlyTests
 
     // Flux's catalogue as the kit's conformance gate reads it (declared in the csproj's RaskTestReads).
     private static string SnapshotPath([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "Rask.Ui.Tests", "Flux", "flux.snapshot.json"));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "Rask.Old.Tests", "Flux", "flux.snapshot.json"));
 }

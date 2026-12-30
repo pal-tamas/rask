@@ -309,18 +309,20 @@ public static class ReadModelRegistry
             return;
         }
 
-        var property = builder.Property(column.Member);
+        // No write model to read a value object's converter from — the entity is not in the context the faces are
+        // mirrored from — so one with no converter of its own by convention (a typed id has one) is left out. Asked at a
+        // convention's strength: a property mapped explicitly and then ignored is one EF Core warns of.
+        if (source is null &&
+            ((IConventionEntityType)builder.Metadata).Builder.Property(builder.Metadata.ClrType.GetProperty(column.Member)!) is { } asked &&
+            ReadColumnMirror.NeedsWrittenConverter((IMutableProperty)asked.Metadata))
+        {
+            builder.Ignore(column.Member);
+            return;
+        }
 
+        var property = builder.Property(column.Member);
         if (source is null)
         {
-            // No write model to read a value object's converter from — the entity is not in the context the faces are
-            // mirrored from — so one with no converter of its own by convention (a typed id has one) is left out.
-            if (ReadColumnMirror.NeedsWrittenConverter(property.Metadata))
-            {
-                builder.Ignore(column.Member);
-                return;
-            }
-
             property.HasColumnName(column.ColumnName);
             return;
         }
@@ -458,6 +460,11 @@ public static class ReadModelRegistry
                 .WithMany(reference.Inverse)
                 .HasForeignKey(reference.ForeignKey)
                 .OnDelete(DeleteBehavior.NoAction);
+        }
+
+        foreach (var link in mapping.Links)
+        {
+            BelongsToLinks.Read(modelBuilder, mapping, link, writeModel);
         }
 
         foreach (var child in mapping.Children)

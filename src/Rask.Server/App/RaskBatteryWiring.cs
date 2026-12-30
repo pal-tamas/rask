@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Rask.Auth;
 using Rask.Backups;
 using Rask.Caching;
@@ -17,6 +18,7 @@ using Rask.Core.Browser;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Dashboard;
+using Rask.Dashboard.Panels;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Logging;
@@ -53,13 +55,15 @@ namespace Rask;
 /// </remarks>
 internal static class RaskBatteryWiring
 {
+    private const string DatabaseKey = "Rask:ConnectionStrings:App";
+
     /// <summary>
     /// The development defaults, as configuration keys. Each one is what a fresh app needs to start before anybody has
     /// configured anything, and each is overridden by the same key set anywhere else.
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string?> Defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Rask:ConnectionStrings:App"] = "Data Source=app.db",
+        [DatabaseKey] = "Data Source=app.db",
         ["Rask:ConnectionStrings:Logs"] = "Data Source=logs.db",
         ["Rask:Sqlite:StrictTables"] = "true",
 
@@ -69,7 +73,8 @@ internal static class RaskBatteryWiring
         ["Rask:Mail:From"] = "no-reply@example.com",
         ["Rask:Mail:PickupDirectory"] = "mail-pickup",
 
-        // A DESTINATION IS REQUIRED — AddRaskSqliteSnapshots validates and refuses to start without one.
+        // A DESTINATION IS REQUIRED — AddRaskSqliteSnapshots validates and refuses to start without one. Relative, so beside
+        // the database file, wherever that is.
         ["Rask:Snapshots:DestinationDirectory"] = "snapshots",
     };
 
@@ -79,13 +84,19 @@ internal static class RaskBatteryWiring
     /// "Data Source=app.db" handed to a server driver — and any Rask:Snapshots value there is one the app set.
     /// </summary>
     private static readonly HashSet<string> SqliteOnlyDefaults =
-        new(["Rask:ConnectionStrings:App", "Rask:Snapshots:DestinationDirectory"], StringComparer.Ordinal);
+        new([DatabaseKey, "Rask:Snapshots:DestinationDirectory"], StringComparer.Ordinal);
 
-    /// <summary>The development defaults for an app on <paramref name="provider"/>.</summary>
-    internal static IReadOnlyDictionary<string, string?> DefaultsFor(RaskDatabaseProvider provider) =>
-        provider == RaskDatabaseProvider.Sqlite
-            ? Defaults
-            : Defaults.Where(d => !SqliteOnlyDefaults.Contains(d.Key)).ToDictionary(d => d.Key, d => d.Value, StringComparer.Ordinal);
+    /// <summary>The defaults for an app on <paramref name="provider"/>.</summary>
+    /// <param name="provider">The database the app runs on.</param>
+    /// <param name="development">
+    /// Whether the app runs in Development, the one environment whose database has a default: anywhere else a file made
+    /// beside the app is one the next deploy deletes, so an app told no place for its data refuses to start, naming the key.
+    /// </param>
+    internal static IReadOnlyDictionary<string, string?> DefaultsFor(RaskDatabaseProvider provider, bool development) =>
+        Defaults
+            .Where(d => provider == RaskDatabaseProvider.Sqlite || !SqliteOnlyDefaults.Contains(d.Key))
+            .Where(d => development || !string.Equals(d.Key, DatabaseKey, StringComparison.Ordinal))
+            .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.OrdinalIgnoreCase);
 
     internal static void Apply(WebApplicationBuilder builder, RaskAppOptions options)
     {
@@ -159,7 +170,7 @@ internal static class RaskBatteryWiring
 
         // Underneath every source the builder already has — appsettings.json, the environment, user secrets, the
         // command line — so each of them overrides these.
-        builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource { InitialData = DefaultsFor(provider) });
+        builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource { InitialData = DefaultsFor(provider, builder.Environment.IsDevelopment()) });
 
         // A connection string set in code beats every configuration source, the same way a Configure callback does.
         // Written into configuration rather than passed along, so everything that derives from the database — the
@@ -167,7 +178,13 @@ internal static class RaskBatteryWiring
         if (options.ConnectionString is { } connectionString)
         {
             builder.Configuration.AddInMemoryCollection(
-                [new KeyValuePair<string, string?>("Rask:ConnectionStrings:App", connectionString)]);
+                [new KeyValuePair<string, string?>(DatabaseKey, connectionString)]);
+        }
+
+        // Now, not where the first battery misses it: the snapshots would say they have no database to copy.
+        if (options.Data.Enabled && provider == RaskDatabaseProvider.Sqlite)
+        {
+            _ = Hosting.Shared.RaskOptionsRegistration.ConnectionString(builder.Configuration, "App");
         }
 
         return provider;
@@ -232,6 +249,9 @@ internal static class RaskBatteryWiring
 
         if (provider == RaskDatabaseProvider.Sqlite)
         {
+            // The dashboard's Backup card: it takes no SQLite package itself, and this one has both. An app's own probe wins.
+            services.TryAddSingleton<IDashboardBackupProbe, SqliteBackupProbe>();
+
             // Continuous backup, inert until a replica is configured. It is what makes one box a safe place to
             // keep your only copy: if the machine dies, a fresh one restores from the replica and carries on. The
             // database it replicates defaults to the file behind Rask:ConnectionStrings:App.

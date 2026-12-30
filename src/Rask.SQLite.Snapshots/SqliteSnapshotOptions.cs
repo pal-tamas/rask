@@ -15,8 +15,8 @@ public sealed class SqliteSnapshotOptions
     ///     <see cref="ISqliteSnapshotStore"/>, for example one for object storage.
     /// </summary>
     /// <remarks>
-    ///     A relative path is relative to the process. In a deployed container that is inside the container, and the next deploy
-    ///     replaces it with every snapshot: use a path on the volume, such as <c>/data/snapshots</c>.
+    ///     A relative path lies beside the database file: <c>snapshots</c> is <c>/data/snapshots</c> for <c>/data/app.db</c>, on
+    ///     the same volume, so a deploy keeps every snapshot.
     /// </remarks>
     public string? DestinationDirectory { get; set; }
 

@@ -1,0 +1,92 @@
+using Rask.Core;
+
+namespace Rask.OldTests.Flux.Parity;
+
+using static Rask.Markup;
+
+/// <summary><c>fluxui.dev/components/otp-input</c>, example by example.</summary>
+/// <remarks>
+///     <para>
+///     The values are the rendered page's: the licence key there holds <c>L49R4</c> and the PIN <c>1234</c>.
+///     </para>
+/// </remarks>
+public sealed partial class OtpParity : FluxParity
+{
+    // What an app's own Tailwind build emits for the classes these examples hand to Class: the kit's sheet
+    // holds only what the kit writes. Layered, as an app's are: the field's own margin under a label is a
+    // utility too, and it is the later one.
+    private const string AppUtilities =
+        "<style>@layer base{.mx-auto{margin-inline:auto}.text-center{text-align:center}.w-full{width:100%}"
+        + ".parity-space-y-4>:not(:last-child){margin-bottom:16px}"
+        + ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}"
+        + "}</style>";
+
+    private const string Intro = "max-width:256px;margin:0 auto 32px";
+
+    public override string Page => "otp-input";
+
+    public override IEnumerable<(string Section, Component Example)> Examples()
+    {
+        yield return ("", Centered(Ui.Otp.Value("").Length(6).Class("mx-auto")));
+
+        yield return ("example-usage", Div.Style("max-width:384px;margin:0 auto")[
+            Raw.Value(AppUtilities),
+            Ui.Card[
+                Form.Model(new object())[
+                    Div.Style(Intro)[Heading(), Words()],
+                    Div.Style("margin-bottom:32px")[
+                        Ui.Otp.Value("").Length(6).Label("OTP Code").LabelSrOnly().ErrorIcon(false).ErrorClass("text-center").Class("mx-auto")
+                    ],
+                    Div.Class("parity-space-y-4")[
+                        Ui.Button.Primary.Type(Ui.ButtonType.Submit).Class("w-full")["Verify"],
+                        // wire:click="resend" there: an action, which a press runs here.
+                        Ui.Button.OnClick(static () => { }).Class("w-full")["Resend code"]
+                    ]
+                ]
+            ]
+        ]);
+
+        yield return ("autosubmit", Div.Style("max-width:384px;margin:0 auto")[
+            Raw.Value(AppUtilities),
+            Form.Model(new object())[
+                Div.Style(Intro)[Heading(), Words()],
+                Div[Ui.Otp.Value("").Length(6).Submit(Ui.OtpSubmit.Auto).Class("mx-auto")]
+            ]
+        ]);
+
+        yield return ("alphanumeric", Centered(
+            Ui.Otp.Value("L49R4").Length(10).Alphanumeric.Autocomplete("off").Label("License key")
+                .DescriptionTrailing("Enter the license key printed on the installation disc")));
+
+        yield return ("private", Centered(Ui.Otp.Value("1234").Length(4).Private().Label("PIN Code")));
+
+        yield return ("separator", Centered(
+            Ui.Otp.Value("")[
+                Ui.OtpInput, Ui.OtpInput, Ui.OtpInput,
+                Ui.OtpSeparator,
+                Ui.OtpInput, Ui.OtpInput, Ui.OtpInput
+            ]));
+
+        yield return ("group", Centered(
+            Ui.Otp.Value("")[
+                Ui.OtpGroup[Ui.OtpInput, Ui.OtpInput, Ui.OtpInput, Ui.OtpInput, Ui.OtpInput, Ui.OtpInput]
+            ]));
+
+        yield return ("group-separator", Centered(
+            Ui.Otp.Value("")[
+                Ui.OtpGroup[Ui.OtpInput, Ui.OtpInput, Ui.OtpInput],
+                Ui.OtpSeparator,
+                Ui.OtpGroup[Ui.OtpInput, Ui.OtpInput, Ui.OtpInput]
+            ]));
+    }
+
+    private static Component Heading() =>
+        Ui.Heading.Lg.Style("text-align:center;margin-bottom:8px")["Verify your account"];
+
+    private static Component Words() =>
+        Ui.Text.Style("text-align:center")["Please enter a one-time password from the authenticator app."];
+
+    // The docs page centres each example in a flex row, so the row of cells is as wide as its cells.
+    private static Component Centered(Component example) =>
+        Div.Style("display:flex;justify-content:center")[Raw.Value(AppUtilities), Div[example]];
+}

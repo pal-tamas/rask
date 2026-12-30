@@ -56,6 +56,33 @@ public class UnassignedSetterTests
         Assert.All(found, static d => Assert.Equal(DiagnosticSeverity.Info, d.Severity));
     }
 
+    // Every partial aggregate has a nested type: the request the generator writes for its Create.
+    [Fact]
+    public async Task A_nested_type_keeps_the_setters_it_uses_and_no_others()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            namespace Stock;
+            public sealed partial class Shelf : Aggregate<Guid>
+            {
+                public string Name { get; private set; } = "";
+                public string Aisle { get; private set; } = "";
+                public string Label { get; private set; } = "";
+                public sealed class Mover { public void Move(Shelf shelf, string aisle) => shelf.Aisle = aisle; }
+            }
+            partial class Shelf
+            {
+                [System.CodeDom.Compiler.GeneratedCode("Rask.Operations", "1")]
+                public sealed class CreateRequest { public string? Name { get; set; } internal void Write(Shelf shelf) => shelf.Label = Name!; }
+            }
+            """;
+
+        var found = await CodeFixHarness.AnalyzerDiagnosticsAsync(new UnassignedSetterAnalyzer(), source, "Rask.Data");
+
+        Assert.Equal(["'Shelf.Name'"], found.Where(static d => d.Id == "RASK166").Select(static d => d.GetMessage().Split(' ')[0]));
+    }
+
     [Fact]
     public async Task The_RASK166_fix_all_declares_every_one_get_only_and_leaves_the_rest()
     {

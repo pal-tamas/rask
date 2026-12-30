@@ -15,7 +15,7 @@ namespace Rask.Flux.Commands;
 ///     Flux's public pages draw one clear button, the input's. It is measured on fluxui.dev and the kit's input is held
 ///     to it: its size and where it stands in the box. An input a row stretches is left as Flux's is (Stretched).
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the page
 ///     flux clear-placement                        # every case
 ///     flux clear-placement --offline              # without Flux's page
 ///     flux clear-placement --shots &lt;dir&gt;          # and a PNG per width and scheme
@@ -69,7 +69,7 @@ public sealed class ClearPlacement : IFluxCommand
         var file = Repo.Parity("rask", "clear-placement.html");
         if (!File.Exists(file))
         {
-            Console.Error.WriteLine($"clear placement: {file} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"clear placement: {file} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

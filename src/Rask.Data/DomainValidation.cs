@@ -17,7 +17,8 @@ namespace Rask.Data;
 ///         but of an existing row only the columns this save changes, so an old row that a rule tightened since can
 ///         still be opened and saved for another field; then its <c>Saving()</c>, then — a row the save inserts — its <c>Creating()</c>, or — a stored one it changes — its
 ///         <c>Updating(changed)</c>, told what changes. The root of an aggregate is asked whenever anything in it changes,
-///         a child removed included, because a rule over the rows is the root's.
+///         a child removed included, because a rule over the rows is the root's — and its lists that hold one at least
+///         (<see cref="OneOrManyCheck" />) are asked then, too.
 ///         An aggregate the save deletes is asked its <c>Deleting()</c> instead, and so is a child the save lets go
 ///         of — refused under the collection it went from. Last, each declared lock (<see cref="LockedByBuilderExtensions" />) of a row
 ///         the save writes, or of an aggregate whose child it writes, asks the store for the row's old and new parent.
@@ -52,6 +53,7 @@ internal static class DomainValidation
         }
 
         await save.Roots().ConfigureAwait(false);
+        await save.EmptyLists().ConfigureAwait(false);
         await save.Locks(changed).ConfigureAwait(false);
 
         // What a delete's Deleting() says is why the row may not go — in use, a Conflict; anything else the save
@@ -160,6 +162,10 @@ internal static class DomainValidation
             }
         }
 
+        // The lists that may not be left empty (HasOneOrMany, BelongsToOneOrMany) of every aggregate the save keeps.
+        internal async Task EmptyLists() =>
+            Failures.AddRange(await OneOrManyCheck.FailuresAsync(context, _roots, cancellationToken).ConfigureAwait(false));
+
         // The hook of the path the save takes with a row it keeps: Creating() for one it inserts, Updating(changed) for a
         // stored one — a root is among the roots only when something in it changes, a child among the rows only when it does.
         private async Task Hook(EntityEntry entry, DomainRules rules, IReadOnlyCollection<EntityEntry> rows, string path)
@@ -184,7 +190,7 @@ internal static class DomainValidation
             var children = new HashSet<string>(StringComparer.Ordinal);
             foreach (var row in rows)
             {
-                if (MemberDiff.NavigationTo(entry.Metadata, row.Metadata.ClrType) is { } navigation)
+                if (MemberDiff.NavigationTo(entry.Metadata, row.Metadata) is { } navigation)
                 {
                     children.Add(navigation);
                 }
@@ -210,7 +216,7 @@ internal static class DomainValidation
                 return;
             }
 
-            string[] under = MemberDiff.NavigationTo(root.Metadata, child.Metadata.ClrType) is { } held ? [held] : [];
+            string[] under = MemberDiff.NavigationTo(root.Metadata, child.Metadata) is { } held ? [held] : [];
             Failures.AddRange(told.Select(failure => failure with { Fields = under }));
         }
 

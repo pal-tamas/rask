@@ -1,0 +1,74 @@
+namespace Rask;
+
+/// <summary>
+///     A field of one member, whole: <c>Ui.Field.Bind(() =&gt; order.Name)</c>. The label is the member's <c>[Display]</c> name, the control follows its type.
+/// </summary>
+/// <remarks>
+///     What you write inside takes the place of what it would draw, part by part: <c>Ui.Field.Bind(() =&gt; order.Name)[Ui.Input.Autofocus()]</c> keeps the
+///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
+///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
+/// </remarks>
+/// <typeparam name="T">The member's type.</typeparam>
+[RaskChainEntry("UiField")]
+public sealed partial class UiBoundField<T> : Component
+{
+    /// <summary>The member.</summary>
+    public required Expression<Func<T>> Bind { get; set; }
+
+    /// <summary>Classes for the field.</summary>
+    public string? Class { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render()
+    {
+        var bound = ExpressionAccessor.Parse(Bind);
+        if (RaskValidation.IsHidden(bound))
+        {
+            return null;
+        }
+
+        Component?[] written = [.. Children ?? []];
+        var own = written.OfType<IFieldControl>().FirstOrDefault();
+        var control = own switch
+        {
+            null => Drawn(bound),
+            { Bound: null } => own.Over(Bind),
+            _ => (Component)own,
+        };
+        Component label = written.OfType<UiFieldLabel>().FirstOrDefault() ?? Ui.FieldLabel[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)];
+        Component? description = written.OfType<UiFieldDescription>().FirstOrDefault()
+            ?? (DisplayNames.DescriptionOf(Bind) is { } text ? Ui.FieldDescription[text] : null);
+        Component? error = written.OfType<UiFieldError>().FirstOrDefault();
+        var rest = written.Where(c => c is not (UiFieldLabel or UiFieldDescription or UiFieldError) && !ReferenceEquals(c, own));
+
+        if (control is not IFieldControl { Beside: true })
+        {
+            return Ui.Field.Class(Class)[(Component?[])[label, control, .. rest, description, error]];
+        }
+
+        return description is null
+            ? Ui.Field.Horizontal.Class(Class)[(Component?[])[control, label, .. rest, error]]
+            : Ui.Field.Horizontal.Class(Class)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
+    }
+
+    private Component Drawn(ExpressionAccessor.Accessor bound)
+    {
+        var shape = RaskValidation.ShapeOf(bound);
+        var type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+        return shape?.Kind switch
+        {
+            FieldKind.Id => throw NoRows(),
+            _ when shape?.Kind == FieldKind.Choice || type.IsEnum => Ui.Select.Bind(Bind),
+            _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
+            _ when type == typeof(DateOnly) || type == typeof(DateTime) => Ui.DatePicker.Bind(Bind),
+            _ when string.Equals(shape?.Hint, FieldHints.MultilineText, StringComparison.Ordinal) => Ui.Textarea.Bind(Bind),
+            _ when type.IsPrimitive || type == typeof(string) || type == typeof(decimal) || shape?.Kind is FieldKind.Text or FieldKind.Number or FieldKind.Integer => Ui.Input.Bind(Bind),
+            _ => throw NoRows(),
+        };
+    }
+
+    // At once, by name: an empty box would be found by the reader.
+    private InvalidOperationException NoRows() =>
+        new($"Ui.Field.Bind(() => ….{ExpressionAccessor.Parse(Bind).Field.FieldName}) holds a {typeof(T).Name}, which is picked from rows: write them inside, "
+            + "[Ui.Combobox.Items(Company.Choices(c => c.Name))].");
+}

@@ -101,7 +101,7 @@ public sealed class FeedCoverageTests
         // The guards above ask what a TEMPLATE references. NuGet asks for more than that: restoring a
         // package also restores its dependencies, and a scaffolded project never names those. So a feed
         // that covers every direct reference can still fail to restore — which is exactly what happened
-        // when Rask.Dashboard grew a dependency on Rask.Ui. Every template still referenced only
+        // when Rask.Dashboard grew a dependency on Rask.Old. Every template still referenced only
         // packages the feed packed, every assertion above stayed green, and the gate died on NU1101 for
         // a package no template mentions.
         //

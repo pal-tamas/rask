@@ -75,7 +75,7 @@ internal static class BulkFindOrCreate
         await using (context.ConfigureAwait(false))
         {
             var key = BulkKeys.Of<T>(context, write);
-            keys = await BulkKeys.Read(context.Set<T>().Where(match), key).Take(2).ToListAsync(cancellationToken)
+            keys = await BulkKeys.Read(RowPaging.Stable(context.Set<T>().Where(match)), key).Take(2).ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 

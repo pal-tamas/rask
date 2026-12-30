@@ -21,6 +21,7 @@ import { raskTargetState } from "./rask-dom-payload.js";
 import { virtualReport } from "./rask-virtual-report.js";
 import { isHandlerEvent } from "./rask-batch.js";
 import { busyWhile } from "./rask-busy.js";
+import { nextTask } from "./rask-press.js";
 import { draws, isUnasked, seam, unasked } from "./rask-owned.js";
 
 /** Any element this module reads a `value` off. */
@@ -497,8 +498,9 @@ document.addEventListener("invalid", (e) => {
     if (refusing.has(form)) return;
     refusing.add(form);
     const pressed = document.activeElement as HTMLButtonElement | null;
-    // A task, not a microtask: the browser tells every invalid field of the form before this runs once.
-    setTimeout(function () {
+    // A task, not a microtask: the browser tells every invalid field of the form before this runs once. The task a page that
+    // waits for the press counts too, so what was pressed is submitted before it is drawn (rask-press.ts).
+    nextTask(function () {
         refusing.delete(form);
         if (Array.from(form.elements).some(browserSpeaksFor)) {
             flushInputsNow();
@@ -506,7 +508,7 @@ document.addEventListener("invalid", (e) => {
         }
         const submitter = pressed && pressed.form === form && pressed.type === "submit" ? pressed : null;
         form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter }));
-    }, 0);
+    });
 }, true);
 
 // scroll events don't bubble — listen in capture phase at the document level so we

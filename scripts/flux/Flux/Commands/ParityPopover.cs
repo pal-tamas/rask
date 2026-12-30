@@ -32,7 +32,7 @@ namespace Rask.Flux.Commands;
 ///         (<see cref="Runtime" />).
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-popover [--refresh] [--all]                      # --refresh re-measures Flux
 ///     flux parity-popover --record                                 # Flux's walk alone, every step
 ///     flux parity-popover --view 390x844                           # the same on a phone (Phone, below)
@@ -167,7 +167,7 @@ public sealed class ParityPopover : IFluxCommand
 
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

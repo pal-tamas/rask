@@ -11,7 +11,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What they render — a progress bar's role and the share it writes, a tooltip naming its trigger by reference as
-///     a tooltip — is <c>Rask.Ui.Tests</c>' <c>UiProgressTests</c> and <c>UiTooltipTests</c>.
+///     a tooltip — is <c>Rask.Old.Tests</c>' <c>UiProgressTests</c> and <c>UiTooltipTests</c>.
 /// </remarks>
 public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

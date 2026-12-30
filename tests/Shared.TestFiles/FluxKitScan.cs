@@ -81,7 +81,7 @@ internal static class FluxKitScan
                 continue;
             }
 
-            var component = kit.GetType($"Rask.Ui{name}") ?? kit.GetType($"Rask.Ui{name}`1") ?? kit.GetType($"Rask.Ui{name}`2");
+            var component = kit.GetType($"Rask.Old.Ui{name}") ?? kit.GetType($"Rask.Old.Ui{name}`1") ?? kit.GetType($"Rask.Old.Ui{name}`2");
             var drawn = component is not null && typeof(global::Rask.Core.Component).IsAssignableFrom(component);
             if (drawn && !flux.Contains(FluxNameOf.GetValueOrDefault(name, name)) && !FluxBesidesTheSnapshot.Contains(name, StringComparer.Ordinal))
             {

@@ -74,8 +74,7 @@ public sealed partial class ModelInputGenerator
             }
 
             // A HasMany of another aggregate is RASK319's (AggregateBoundaryAnalyzer).
-            if (property.Type is INamedTypeSymbol { Name: "HasMany", TypeArguments.Length: 1 } part &&
-                string.Equals(part.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
+            if (HasManyShape.Is(property.Type))
             {
                 continue;
             }

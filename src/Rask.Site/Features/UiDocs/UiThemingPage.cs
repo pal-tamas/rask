@@ -73,7 +73,8 @@ public sealed partial class UiThemingPage : Component
                     + "it; an app sets them once, for the page:"],
             UiDocsExample.Heading("Accents").File("ThemingAccentExample.cs").Demo(ThemingAccentExample).Nested()
                 .Testid("ui-theming")
-                .Blurb("An arbitrary-property class sets the tokens for one subtree. The default is the kit's own: "
+                .Blurb("For one subtree an arbitrary-property class sets the kit's own names for them, --color-old-accent and "
+                       + "its two companions. The default is the kit's own: "
                        + "zinc-800, and white in dark mode."),
             CodeBlock.Source(AccentSnippet).Language("css"),
             Ui.Text.Sm.Subtle["The names are Flux's: --color-accent, --color-accent-content and "

@@ -355,17 +355,18 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Data_flag_keeps_the_database_on_and_names_its_file_in_appsettings()
+    public void Data_flag_keeps_the_database_on_and_appsettings_names_no_file()
     {
         var (on, _) = Generate(data: true);
 
         var program = on["Program.cs"];
 
         // RaskApp maps the app's entities and every battery's tables in a context of its own, so the scaffold
-        // writes no AppDbContext; the file the database lives in is a setting `rask deploy` redirects.
+        // writes no AppDbContext. The file the database lives in is app.db in development, with no word of it, and the image's
+        // own: a file named in appsettings.json would be made inside a container that was told nothing.
         Assert.DoesNotContain("c.Data.Off()", program, StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/AppDbContext.cs", on.Keys);
-        Assert.Contains("\"App\": \"Data Source=app.db\"", on["appsettings.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("\"App\":", on["appsettings.json"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -375,7 +376,7 @@ public sealed class ProjectGeneratorTests
 
         Assert.Contains("app.Configure(c => c.Data.Off());", off["Program.cs"], StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/User.cs", off.Keys);
-        Assert.DoesNotContain("\"App\": \"Data Source=app.db\"", off["appsettings.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("app.db", off["appsettings.json"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -589,7 +590,7 @@ public sealed class ProjectGeneratorTests
 
         Assert.Equal(WithHygiene(WasmAlwaysPresent).Order(), files.Keys.Order());
 
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         Assert.Contains("Microsoft.NET.Sdk.WebAssembly", files["App.csproj"], StringComparison.Ordinal);
         // A standalone SPA never carries the auth/pwa/docker opt-ins by default.
         Assert.DoesNotContain("Features/Auth/Auth.cs", files.Keys);
@@ -607,7 +608,7 @@ public sealed class ProjectGeneratorTests
             Root, "App", pwa: false, docker: false, Version, new ServerBatteries());
         var files = Index(result);
 
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         // Tailwind and the kit in one import, compiled into the app's one sheet (StylingTests).
         Assert.Contains("@import \"./vendor/rask-ui.css\";", files["Styles/app.css"], StringComparison.Ordinal);
 
@@ -654,7 +655,7 @@ public sealed class ProjectGeneratorTests
 
         // Plain is what you get by not choosing, here as everywhere else — so the base package set is
         // Rask.Wasm alone. Bootstrap and Tailwind are covered by their own case below.
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         Assert.Equal(pwa, files.ContainsKey("wwwroot/icon.svg"));
         Assert.Equal(docker, files.ContainsKey("Dockerfile"));
 

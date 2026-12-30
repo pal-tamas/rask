@@ -63,7 +63,8 @@ internal static class AggregateChildren
     public static async Task LoadChildrenAsync(
         DbContext context, object entity, int depth = 0, CancellationToken cancellationToken = default)
     {
-        if (depth >= MaxDepth)
+        // A link holds nothing below it.
+        if (depth >= MaxDepth || entity is ISharedRow)
         {
             return;
         }

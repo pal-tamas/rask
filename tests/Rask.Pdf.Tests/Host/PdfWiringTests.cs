@@ -47,7 +47,7 @@ public sealed class PdfWiringTests
     [Fact]
     public async Task A_rask_app_that_references_rask_pdf_has_the_printer_without_asking()
     {
-        var app = RaskApp.Create([], builder =>
+        var app = RaskApp.Create(["--Rask:ConnectionStrings:App=Data Source=:memory:"], builder =>
         {
             builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
             builder.Configuration["Rask:Pdf:ChromiumPath"] = "/opt/chromium/chrome";
