@@ -12,7 +12,7 @@ internal static class Seed
         }
 
         var first = (await Todo.OrderBy(t => t.Id))[0];
-        await Todo.Tick(first.Id, true);
+        await Todo.Complete(first.Id);
     }
 }
 

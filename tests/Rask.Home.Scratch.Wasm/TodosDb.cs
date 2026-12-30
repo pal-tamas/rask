@@ -24,7 +24,7 @@ internal sealed class Planted : IHostedService
         }
 
         var first = (await Todo.OrderBy(t => t.Id))[0];
-        await Todo.Tick(first.Id, true);
+        await Todo.Complete(first.Id);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

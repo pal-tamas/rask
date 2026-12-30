@@ -15,8 +15,9 @@ public partial class Todo
         Title title) => Create<Todo>(() =>
             new Todo { Title = title });
 
-    public void Tick(bool done) =>
-        Done = done;
+    public void Complete() => Done = true;
+
+    public void Reopen() => Done = false;
 
     public new void Delete() =>
         base.Delete();

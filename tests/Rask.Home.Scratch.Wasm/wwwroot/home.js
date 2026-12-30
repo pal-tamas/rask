@@ -1,133 +1,201 @@
-// The lines that did it light up, in order: what is watched is the running app's own page (a field refused, a row that came).
+// The lines that did it light up, in order. What is watched is the running app's own page: a field refused, a row that came.
 (() => {
   let begun = null;
-  const look = () => { const now = document.querySelector("[data-show]"); if (now && now !== begun && now.querySelector("[data-app]")) { begun = now; begin(now); } };
+  const look = () => { const now = document.querySelector("[data-show]"); if (now && now !== begun && now.querySelector("[data-app] form")) { begun = now; begin(now); } };
   new MutationObserver(look).observe(document.documentElement, {childList: true, subtree: true});
   look();
 })();
 
 function begin(show) {
+  const TIME = 200, EASE = "cubic-bezier(.22,.8,.24,1)", STEP = 640;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const kind = show.dataset.show, stage = show.querySelector("[data-app]"), caption = show.querySelector(".caption"), strip = show.querySelector(".strip");
-  const make = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
-  const lines = k => show.querySelectorAll(`.ln[data-k="${k}"]`);
-  const STEP = 430, REST = 2600;
-  let run = 0, idle;
+  const wide = matchMedia("(min-width: 768px)"), both = matchMedia("(min-width: 1280px)");
+  const one = s => show.querySelector(s);
+  const stage = one(".stage"), app = one(".app"), twin = one(".twin"), saying = one(".saying"), count = one(".count"), way = one(".way");
+  const line = k => one(`.ln[data-k="${k}"]`);
+  let run = 0;
 
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const dark = () => show.querySelectorAll("[data-lit],[data-warm]").forEach(l => { l.removeAttribute("data-lit"); l.removeAttribute("data-warm"); });
-  // Lines already passed stay a little lit until the way is told.
-  const pass = () => show.querySelectorAll("[data-lit]").forEach(l => { l.removeAttribute("data-lit"); l.setAttribute("data-warm", ""); });
-  const seen = k => [...lines(k)].every(l => { const r = l.getBoundingClientRect(); return r.top > 96 && r.bottom < innerHeight - 8; });
+  // Where a line is told in the app, too. A row that is gone has no place any more.
+  const last = () => [...app.querySelectorAll("[data-slot=item]")].at(-1);
+  let row = null;
+  const its = s => { if (row === false) return null; const at = row?.isConnected ? row : last(); return s ? at?.querySelector(s) : at; };
+  const PART = {
+    field: () => app.querySelector("[data-slot=field]"), rule: () => app.querySelector("[data-slot=field]"), title: () => app.querySelector("[data-slot=field]"), model: () => app.querySelector("[data-slot=field]"),
+    form: () => app.querySelector("form"), submit: () => app.querySelector("form>[data-slot=button]"), save: () => app.querySelector("form>[data-slot=button]"),
+    list: () => app.querySelector("ul"), left: () => app.lastElementChild, row: () => its(), create: () => its(),
+    tick: () => its(), done: () => its(), complete: () => its(), reopen: () => its(), remove: () => its("[data-slot=button]"), gone: () => its("[data-slot=button]"),
+  };
 
-  function light(k, told) {
-    pass();
-    const at = lines(k);
-    if (!at.length) return;
-    at.forEach(l => l.setAttribute("data-lit", ""));
-    const file_ = at[0].closest("[data-pane=todo],.other") ? "Todo.cs" : "TodosPage.cs";
-    const words = [...at].map(l => l.textContent.trim()).join(" ").replace(/\( /g, "(");
-    if (strip) {
-      if (!told) return;
-      const row = make("div", "");
-      row.append(make("span", at[0].dataset.says), make("small", file_));
-      strip.replaceChildren(make("code", words.replace(/^((public|static|sealed|partial|new|record) )+/, "")), row);
-      strip.toggleAttribute("data-on", true);
-    } else if (caption) {
-      caption.replaceChildren(make("b", file_), "  " + at[0].dataset.says);
-    }
-    const pane = at[0].closest("[data-pane]");
-    if (pane && getComputedStyle(show.querySelector(".tabs")).display !== "none") {
-      file(pane.dataset.pane);
-      const mid = at[0].offsetTop - pane.offsetTop - pane.clientHeight / 2 + at.length * 11;
-      pane.scrollTo({top: Math.max(0, mid), behavior: still.matches ? "instant" : "smooth"});
+  // A light that is on glides to its next place; one that was off comes up where it is needed.
+  function put(light, x, y, w, h) {
+    if (!light.hasAttribute("data-on")) { light.setAttribute("data-set", ""); }
+    light.style.transform = `translate(${x}px,${y}px)`;
+    light.style.width = w + "px";
+    light.style.height = h + "px";
+    void light.offsetWidth;
+    light.removeAttribute("data-set");
+    light.setAttribute("data-on", "");
+  }
+
+  function over(part) {
+    if (!part) { twin.removeAttribute("data-on"); return; }
+    const box = app.getBoundingClientRect(), at = part.getBoundingClientRect(), slid = part.closest("li")?.getAnimations?.() ?? [];
+    // To where it will stand, not to where it still slides through.
+    const off = slid.length ? new DOMMatrix(getComputedStyle(part.closest("li")).transform).m42 : 0;
+    const out = part.matches("ul,[data-slot=item]") ? 0 : 6;
+    put(twin, at.left - box.left - out, at.top - box.top - off - out, at.width + 2 * out, at.height + 2 * out);
+  }
+
+  let rolling = 0;
+  function roll(pane, to) {
+    cancelAnimationFrame(rolling);
+    const from = pane.scrollTop, end = Math.max(0, Math.min(to, pane.scrollHeight - pane.clientHeight));
+    if (still.matches || Math.abs(end - from) < 1) { pane.scrollTop = end; return; }
+    const t0 = performance.now();
+    const go = t => { const k = Math.min(1, (t - t0) / TIME), e = 1 - (1 - k) ** 3; pane.scrollTop = from + (end - from) * e; if (k < 1) rolling = requestAnimationFrame(go); };
+    rolling = requestAnimationFrame(go);
+  }
+
+  function say(words, at) {
+    count.textContent = at ?? "";
+    const old = saying.lastElementChild;
+    if (old?.textContent === words) return;
+    const now = Object.assign(document.createElement("span"), {textContent: words});
+    // One that is on its way out goes at once: what is said last is what counts.
+    while (saying.children.length > 1) saying.firstElementChild.remove();
+    saying.append(now);
+    if (still.matches || !old) { old?.remove(); return; }
+    now.animate([{opacity: 0, transform: "translateY(6px)"}, {opacity: 0, offset: .3}, {opacity: 1, transform: "none"}], {duration: TIME, easing: EASE});
+    old.animate([{opacity: 1}, {opacity: 0, transform: "translateY(-6px)"}], {duration: TIME * .4, easing: "ease-out", fill: "forwards"}).finished.then(() => old.remove(), () => old.remove());
+  }
+
+  function light(k, at) {
+    const to = line(k);
+    if (!to) return;
+    show.querySelectorAll("[data-lit]").forEach(l => { l.removeAttribute("data-lit"); l.setAttribute("data-past", ""); });
+    to.setAttribute("data-lit", "");
+    const pane = to.closest(".pane"), beam = pane.querySelector(".beam"), file = pane.closest(".file");
+    show.querySelectorAll(".beam").forEach(b => { if (b !== beam) b.removeAttribute("data-on"); });
+    if (!both.matches && file.hidden) document.getElementById(file.getAttribute("aria-labelledby"))?.click();
+    put(beam, 0, to.offsetTop, to.offsetWidth, to.offsetHeight);
+    // In the middle, and never with half a line at the top.
+    const top = to.offsetTop, room = pane.clientHeight, high = to.firstElementChild.offsetHeight, pad = parseFloat(getComputedStyle(pane).paddingTop);
+    const lines = Math.round((top - (room - to.offsetHeight) / 2) / high);
+    if (!both.matches || top < pane.scrollTop || top + to.offsetHeight > pane.scrollTop + room - 50) { const most = Math.floor((pane.scrollHeight - room - pad) / high); roll(pane, lines > 0 ? Math.min(lines, most) * high + pad : 0); }
+    over(PART[k]?.());
+    say(to.dataset.says, at);
+    tell(k);
+  }
+
+  // On a wide screen the whole way stands there: what is to come faint, and each step to be pressed again.
+  const mark = Object.assign(document.createElement("div"), {className: "mark"});
+  mark.setAttribute("aria-hidden", "true");
+  const name = k => line(k).closest(".file").matches(".file-todo") ? "Todo.cs" : "TodosPage.cs";
+  function lay(keys) {
+    mark.removeAttribute("data-on");
+    way.replaceChildren(mark, ...keys.map(k => {
+      const step = Object.assign(document.createElement("button"), {type: "button"});
+      step.dataset.step = k;
+      step.dataset.ahead = "";
+      step.append(Object.assign(document.createElement("span"), {textContent: line(k).dataset.says}), Object.assign(document.createElement("small"), {textContent: name(k)}));
+      return step;
+    }));
+  }
+
+  function tell(k) {
+    let before = true;
+    for (const step of way.querySelectorAll("button")) {
+      const here = step.dataset.step === k;
+      if (here) { before = false; step.removeAttribute("data-ahead"); step.setAttribute("aria-current", "step"); if (wide.matches) put(mark, 0, step.offsetTop, step.offsetWidth, step.offsetHeight); }
+      else { step.removeAttribute("aria-current"); if (before) step.removeAttribute("data-ahead"); }
     }
   }
 
-  function file(name) {
-    show.querySelectorAll("[data-pane]").forEach(p => p.toggleAttribute("data-on", p.dataset.pane === name));
-    show.querySelectorAll("[data-file]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.file === name)));
-  }
+  const clear = () => show.querySelectorAll("[data-lit],[data-past]").forEach(l => { l.removeAttribute("data-lit"); l.removeAttribute("data-past"); });
 
-  async function play(keys) {
-    if (kind === "b") return; // its lines are lit by the scroll
+  async function play(keys, again) {
     const mine = ++run;
-    clearTimeout(idle);
-    dark();
-    // The strip brings a line to the reader where the line itself is out of sight.
-    const told = keys.some(k => !seen(k));
-    if (!told) strip?.removeAttribute("data-on");
-    for (const k of keys) {
+    clear();
+    if (!again) lay(keys);
+    else way.querySelectorAll("[data-ahead]").forEach(s => s.removeAttribute("data-ahead"));
+    show.toggleAttribute("data-telling", keys.length > 1);
+    for (const [n, k] of keys.entries()) {
       if (mine !== run) return;
-      light(k, told);
-      await wait(STEP);
+      light(k, keys.length > 1 ? `${n + 1}/${keys.length}` : "");
+      await new Promise(r => setTimeout(r, STEP));
     }
-    if (mine === run) idle = setTimeout(() => { if (mine === run) { dark(); strip?.removeAttribute("data-on"); } }, REST);
+    if (mine !== run) return;
+    // It rests on the last line; the app is left alone.
+    show.removeAttribute("data-telling");
+    twin.removeAttribute("data-on");
   }
 
-  // What the app did, read off the app.
-  show.addEventListener("input", e => { if (e.target.closest("[data-app]") && e.target.type === "text") { if (!lines("field")[0]?.hasAttribute("data-lit")) play(["field"]); } });
-  show.addEventListener("change", e => { if (e.target.matches("[data-app] [type=checkbox]")) play(["tick", "ticked", "read", "list", "left"]); });
-  // Rows that were planted, or came from somewhere else, are not the reader's doing.
-  let touched = false, refused = false;
-  for (const at of ["focusin", "pointerdown"]) stage.addEventListener(at, () => { touched = true; });
-  new MutationObserver(changes => {
-    if (!touched) return;
-    const field = stage.querySelector("[data-slot=field]");
-    const now = field?.dataset.invalid === "true";
-    if (now && !refused) play(["rule", "field"]);
-    refused = now;
-    for (const c of changes) {
-      for (const n of c.addedNodes) if (n.nodeType === 1 && n.matches("[data-slot=item]")) { n.setAttribute("data-fresh", ""); play(["save", "create", "read", "list", "left"]); return; }
-      for (const n of c.removedNodes) if (n.nodeType === 1 && n.matches("[data-slot=item]")) { play(["remove", "gone", "read", "list", "left"]); return; }
+  // Everything in the app that has a place, and where it stood: what a change moves slides from there.
+  const parts = () => [...app.querySelectorAll("ul>li"), app.lastElementChild];
+  let stood = new Map();
+  const places = () => { const top = app.getBoundingClientRect().top; return new Map(parts().map(p => [p, p.getBoundingClientRect().top - top])); };
+  function settle(gone) {
+    if (wide.matches) stage.style.height = ""; else stage.style.height = app.offsetHeight + "px";
+    const seen = places();
+    parts().forEach(p => p.getAnimations().forEach(a => a.cancel()));
+    const now = places();
+    if (!still.matches) {
+      for (const [p, top] of now) {
+        const was = stood.has(p) ? seen.get(p) - top + stood.get(p) : null;
+        if (was === null) {
+          if (stood.size) p.animate([{opacity: 0, transform: "translateY(-10px)"}, {opacity: 1, transform: "none"}], {duration: TIME, easing: EASE});
+        } else if (Math.abs(was - top) > .5) {
+          p.animate([{transform: `translateY(${was - top}px)`}, {transform: "none"}], {duration: TIME, easing: EASE});
+        }
+      }
+      for (const [p, top] of gone) {
+        const ghost = p.cloneNode(true);
+        ghost.removeAttribute("id");
+        ghost.inert = true;
+        Object.assign(ghost.style, {position: "absolute", top: top + "px", left: getComputedStyle(app).paddingLeft, right: getComputedStyle(app).paddingRight, width: "auto"});
+        twin.after(ghost);
+        ghost.animate([{opacity: 1}, {opacity: 0}], {duration: TIME * .6, easing: "ease-out", fill: "forwards"}).finished.then(() => ghost.remove());
+      }
     }
-  }).observe(stage, {childList: true, subtree: true, attributes: true, attributeFilter: ["data-invalid"]});
+    stood = now;
+  }
+
+  // What the app did, read off the app. Rows that were planted, or came from somewhere else, are not the reader's doing.
+  let touched = false, refused = false, shut = false;
+  const field = e => { if (e.target.matches("[data-slot=field] input") && !line("field").hasAttribute("data-lit")) play(["field"]); };
+  app.addEventListener("pointerdown", e => { touched = true; shut = false; field(e); });
+  app.addEventListener("keydown", () => { touched = true; });
+  app.addEventListener("input", field);
+  // The field takes the focus back after a save; on a phone the keyboard would stand over the code.
+  app.addEventListener("focusin", e => { if (shut && e.target.matches("input")) e.target.blur(); });
+  app.addEventListener("change", e => { if (e.target.type === "checkbox") { row = e.target.closest("[data-slot=item]"); play(["tick", e.target.checked ? "complete" : "reopen", "read", "list", "left"]); } });
+  new MutationObserver(changes => {
+    const came = [], went = [];
+    for (const c of changes) {
+      for (const n of c.addedNodes) if (n.nodeType === 1 && n.matches("li") && !n.inert) came.push(n);
+      for (const n of c.removedNodes) if (n.nodeType === 1 && n.matches("li") && !n.inert) went.push(n);
+    }
+    const ours = c => c.target === app || c.target === twin;
+    if (changes.some(c => !ours(c) || came.length || went.length)) settle(went.filter(n => !n.isConnected && stood.has(n)).map(n => [n, stood.get(n)]));
+    if (!touched) return;
+    const now = app.querySelector("[data-slot=field]")?.dataset.invalid === "true";
+    if (now && !refused) play(["field", "rule"]);
+    refused = now;
+    if (came.length) {
+      row = came[0].querySelector("[data-slot=item]");
+      play(["save", "create", "read", "list", "left"]);
+      if (matchMedia("(pointer: coarse)").matches) { shut = true; document.activeElement?.blur(); }
+    } else if (went.length) { row = false; play(["remove", "gone", "read", "list", "left"]); }
+  }).observe(app, {childList: true, subtree: true, attributes: true, attributeFilter: ["data-invalid"]});
+  new ResizeObserver(() => { if (!wide.matches) stage.style.height = app.offsetHeight + "px"; }).observe(app);
+  settle([]);
 
   // The other way round: a line, and what it does.
-  const PART = {field: "[data-slot=field]", rule: "[data-slot=field]", title: "[data-slot=field]", submit: "form>[data-slot=button]", list: "[data-slot=item-group]", row: "[data-slot=item]", left: ":scope>:last-child", tick: "[data-slot=item] label", ticked: "[data-slot=item] label", done: "[data-slot=item] label", remove: "[data-slot=item] [data-slot=button]", gone: "[data-slot=item] [data-slot=button]", form: "form"};
   show.addEventListener("click", e => {
-    const line = e.target.closest("button.ln");
-    if (line) {
-      const mine = ++run;
-      clearTimeout(idle);
-      dark();
-      light(line.dataset.k, true);
-      stage.querySelectorAll("[data-glow]").forEach(g => g.removeAttribute("data-glow"));
-      const part = PART[line.dataset.k] && stage.querySelector(PART[line.dataset.k]);
-      part?.setAttribute("data-glow", "");
-      setTimeout(() => part?.removeAttribute("data-glow"), 1100);
-      idle = setTimeout(() => { if (mine === run) { dark(); strip?.removeAttribute("data-on"); } }, 3200);
-    }
-    const tab = e.target.closest("[data-file]");
-    if (tab) file(tab.dataset.file);
-    if (e.target.closest(".theme")) window.Rask.dark = !window.Rask.dark;
+    const to = e.target.closest("button.ln");
+    if (to) { row = null; play([to.dataset.k]); }
+    const step = e.target.closest("[data-step]");
+    if (step) play([step.dataset.step], true);
+    if (e.target.closest("[data-theme]")) window.Rask.dark = !window.Rask.dark;
   });
-  show.querySelector(".fold")?.addEventListener("change", e => show.querySelector("[data-woven]").toggleAttribute("data-folded", !e.target.checked));
-
-  if (kind !== "b") return;
-  // (b) The scroll does it: each step, once, by the app's own field and button.
-  const steps = [...show.querySelectorAll(".step")];
-  let done = -1, busy = Promise.resolve(), hands = false;
-  stage.addEventListener("pointerdown", e => { if (e.isTrusted) hands = true; });
-  stage.addEventListener("keydown", e => { if (e.isTrusted) hands = true; });
-  const input = () => stage.querySelector("input[type=text]");
-  const put = v => { const i = input(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, v); i.dispatchEvent(new Event("input", {bubbles: true})); };
-  const typed = async words => { for (let n = 1; n <= words.length; n++) { if (hands) return; put(words.slice(0, n)); await wait(still.matches ? 0 : 22); } };
-  const ACT = {
-    type: () => typed("Buy bread, butter, milk, tea and a big cake"),
-    leave: async () => { input().dispatchEvent(new Event("change", {bubbles: true})); input().dispatchEvent(new FocusEvent("blur")); await wait(300); },
-    fix: async () => { await typed("Buy bread"); input().dispatchEvent(new Event("change", {bubbles: true})); await wait(200); stage.querySelector("form>[data-slot=button]").click(); await wait(300); },
-  };
-  const eye = new IntersectionObserver(seen => {
-    for (const s of seen) if (s.isIntersecting) {
-      const at = steps.indexOf(s.target);
-      steps.forEach(x => x.toggleAttribute("data-now", x === s.target));
-      ++run; dark();
-      s.target.querySelectorAll(".ln").forEach(l => l.setAttribute("data-lit", ""));
-      for (let n = done + 1; n <= at; n++) { const act = ACT[steps[n].dataset.act]; if (act && !hands) busy = busy.then(act); }
-      done = Math.max(done, at);
-    }
-  }, {rootMargin: innerWidth < 1000 ? "-60% 0px -28% 0px" : "-45% 0px -45% 0px"});
-  // Not before the reader moves: the app stands still until then.
-  addEventListener("scroll", () => steps.forEach(s => eye.observe(s)), {once: true, passive: true});
 }

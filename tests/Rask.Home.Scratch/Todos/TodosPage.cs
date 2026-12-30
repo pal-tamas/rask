@@ -12,26 +12,34 @@ public partial class TodosPage : Component
 
     protected override Component? Render()
     => [
-        Form.Model(New).OnSubmit(Add)[
+        Form.Model(New).OnSubmit(Add)
+            .Class("flex-row gap-2")[
             Ui.Field.Bind(() => New.Title),
-            Ui.Button.Submit["Add"]],
+            Ui.Button.Submit
+                .Class("mt-7")["Add"]],
 
-        Ui.ItemGroup[Rows.Select(Row)],
+        Ul[Rows.Select(t => Li.Key(t.Id)[
+            Ui.Separator, Row(t)])],
 
         Todos.Data is []
             ? Ui.Empty["Nothing to do."]
-            : P[$"{Rows.Count(Open)} left"]
+            : Ui.FieldDescription[
+                $"{Rows.Count(Open)} left"]
     ];
 
-    Component Row(TodoRead t) => Ui.Item.Xs
-        .Key(t.Id)[
-        Ui.Label.Class("flex-1")[
+    Component Row(TodoRead t) => Ui.Item.Xs[
+        Ui.Label.Class("flex-1",
+            "has-checked:opacity-60")[
             Ui.Checkbox.Checked(t.Done)
-                .OnCheckedChange(done =>
-                    Todo.Tick(t.Id, done)),
+                .OnCheckedChange(on => on
+                    ? Todo.Complete(t.Id)
+                    : Todo.Reopen(t.Id)),
             t.Title],
-        Ui.Button.Ghost.OnClick(() =>
-            Todo.Delete(t.Id))["Delete"]];
+        Ui.Button.Ghost.IconSm
+            .Aria("label", "Delete")
+            .OnClick(() =>
+                Todo.Delete(t.Id))[
+            Lucide.Trash2]];
 
     static bool Open(TodoRead t) => !t.Done;
 
