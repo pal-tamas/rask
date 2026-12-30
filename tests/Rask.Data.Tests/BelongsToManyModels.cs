@@ -189,3 +189,13 @@ public sealed partial class DepotMast : Aggregate<DepotMastId>, IBelongsTo<GuidS
 
     public static void Configure(EntityTypeBuilder<DepotMast> b) => b.Reference(m => m.Lamps).Unique();
 }
+
+/// <summary>A round of depot lamps, one at least, that lets a scrapped lamp go.</summary>
+public sealed partial class DepotRound : Aggregate<DepotRoundId>, IBelongsTo<GuidShop>
+{
+    public BelongsToOneOrMany<DepotLamp> Lamps { get; } = [];
+
+    public static Task<DepotRound> Create(CreateRequest r) => Create<DepotRound>(r);
+
+    public static void Configure(EntityTypeBuilder<DepotRound> b) => b.Reference(r => r.Lamps).ClearsOnDelete();
+}

@@ -39,6 +39,7 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [Queries](https://rask.sh/docs/guides/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
 - [Parts of an aggregate](https://rask.sh/docs/guides/children.md): The parts an aggregate holds: an order's lines. They are loaded, saved and deleted with it, everyone reads them, and only the aggregate changes them.
 - [References](https://rask.sh/docs/guides/references.md): A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use.
+- [References to many](https://rask.sh/docs/guides/many-references.md): An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each.
 - [Transactions and locks](https://rask.sh/docs/guides/transactions.md): Several reads and writes that hold together or not at all. A single write needs none of this: each is a transaction of its own.
 - [Many rows at once](https://rask.sh/docs/guides/data-writes.md): Writes over many rows. A rule decides the new value: walk the rows and let each aggregate do it. No rule does: one statement changes them all.
 - [Commands](https://rask.sh/docs/guides/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.

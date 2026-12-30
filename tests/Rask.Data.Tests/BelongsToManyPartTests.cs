@@ -114,6 +114,23 @@ public sealed class BelongsToManyPartTests : IDisposable
         Assert.DoesNotContain("LIMIT 1", Assert.Single(log), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_part_that_goes_is_taken_off_each_list_that_lets_it_go_but_not_as_its_last()
+    {
+        await using var db = await Start();
+        var depot = await LampDepot.Create(["red", "green"]);
+        var (red, green) = (Of(depot, "red"), Of(depot, "green"));
+        var round = await DepotRound.Create(new() { Lamps = [red, green] }, Token);
+
+        await LampDepot.Scrap(depot.Id, green, Token);
+        var last = await Assert.ThrowsAnyAsync<Conflict>(() => LampDepot.Scrap(depot.Id, red, Token));
+        var whole = await Assert.ThrowsAnyAsync<Conflict>(() => LampDepot.Delete(depot.Id, Token));
+
+        Assert.Equal(red, Assert.Single((await db.Load<DepotRound>(round.Id, Token))!.Lamps).Id);
+        Assert.Equal("The depot lamp cannot be deleted: a depot round refers to it. Delete or change that depot round first.", last.Message);
+        Assert.Equal(last.Message, whole.Message);
+    }
+
     private static DepotLampId Of(LampDepot depot, string lamp) => depot.Lamps.Single(l => l.Name == lamp).Id;
 
     private Task<TestDatabase> Start() =>

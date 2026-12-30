@@ -83,7 +83,7 @@ namespace Rask.Data;
 ///     ]]></code>
 ///     <para>Anywhere in the app:</para>
 ///     <code><![CDATA[
-/// var red = await Lamp.Create(new() { Name = LampName.Create("Red") });
+/// var red = await Lamp.Create(new() { Name = "Red" });
 /// var round = await LampRound.Create(new() { Lamps = [red.Id] });
 /// var mast = await Mast.Create(new() { Lamps = [red.Id] });
 ///
