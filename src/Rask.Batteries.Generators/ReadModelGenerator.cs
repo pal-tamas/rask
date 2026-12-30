@@ -352,17 +352,18 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             mappings.Add((shape, Resolve(context, shape, aggregates, children, inverses, configured)));
         }
 
-        var reverses = Reverses(context, mappings, inverses);
+        var links = LinksOf(shapes);
+        var reverses = Reverses(context, mappings, inverses, links);
         var hasOne = HasOneNavigations(context, mappings, inverses, reverses);
 
         foreach (var (shape, navigations) in mappings)
         {
             context.AddSource(
                 HintName(shape),
-                SourceText.From(EmitFace(shape, navigations, inverses, reverses, hasOne, choices), Encoding.UTF8));
+                SourceText.From(EmitFace(shape, navigations, inverses, reverses, hasOne, links[shape.FullyQualifiedName], choices), Encoding.UTF8));
         }
 
-        context.AddSource("__RaskReadModelRegistry.g.cs", SourceText.From(EmitRegistry(mappings), Encoding.UTF8));
+        context.AddSource("__RaskReadModelRegistry.g.cs", SourceText.From(EmitRegistry(mappings, links), Encoding.UTF8));
     }
 
     // An aggregate is the reference target first. A child of another aggregate is one too, on the READ side only —
@@ -441,6 +442,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         taken.UnionWith(shape.Children.Select(static c => c.Name));
         taken.UnionWith(shape.ValueCollections.Select(static c => c.Name));
+        taken.UnionWith(shape.Links.Select(static l => l.Name));
 
         return taken;
     }
@@ -453,10 +455,11 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private static Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> Reverses(
         SourceProductionContext context,
         List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings,
-        Dictionary<string, List<(string RootReadType, string Name)>> inverses)
+        Dictionary<string, List<(string RootReadType, string Name)>> inverses,
+        Dictionary<string, List<Link>> links)
     {
         var faces = mappings.ToDictionary(static m => m.Shape.FullyQualifiedName, StringComparer.Ordinal);
-        var proposed = Proposals(mappings, faces);
+        var proposed = Proposals(mappings, faces, links);
         var reverses = new Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>>(StringComparer.Ordinal);
         var settled = new InverseNames(proposed);
 
@@ -469,9 +472,16 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                 continue;
             }
 
-            var navigations = faces[source.FullyQualifiedName].Navigations;
-            var index = navigations.FindIndex(n => string.Equals(n.ForeignKey, foreignKey, StringComparison.Ordinal));
-            navigations[index] = navigations[index] with { Inverse = name };
+            if (links[source.FullyQualifiedName].Find(l => string.Equals(l.Name, foreignKey, StringComparison.Ordinal)) is { } link)
+            {
+                link.Inverse = name;
+            }
+            else
+            {
+                var navigations = faces[source.FullyQualifiedName].Navigations;
+                var index = navigations.FindIndex(n => string.Equals(n.ForeignKey, foreignKey, StringComparison.Ordinal));
+                navigations[index] = navigations[index] with { Inverse = name };
+            }
 
             if (!reverses.TryGetValue(target.FullyQualifiedName, out var list))
             {
@@ -487,7 +497,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     // Each navigation's claim to a collection on its target: the convention's name, and the one of its own words.
     private static List<InverseNames.Proposal> Proposals(
         List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings,
-        Dictionary<string, (ReadShape Shape, List<ReadNavigation> Navigations)> faces)
+        Dictionary<string, (ReadShape Shape, List<ReadNavigation> Navigations)> faces,
+        Dictionary<string, List<Link>> links)
     {
         var proposed = new List<InverseNames.Proposal>();
 
@@ -505,6 +516,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                     plural + Prefix(navigation.Name, target.SourceName),
                     plural + InverseNames.OwnWords(navigation.Name, navigation.ForeignKey, target.SourceName)));
             }
+
+            proposed.AddRange(links[shape.FullyQualifiedName].Select(link => Claim(shape, link)));
         }
 
         return proposed;
@@ -579,7 +592,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         if (target.Children.Any(c => string.Equals(c.Name, name, StringComparison.Ordinal)) ||
-            target.ValueCollections.Any(c => string.Equals(c.Name, name, StringComparison.Ordinal)))
+            target.ValueCollections.Any(c => string.Equals(c.Name, name, StringComparison.Ordinal)) ||
+            target.Links.Any(l => string.Equals(l.Name, name, StringComparison.Ordinal)))
         {
             return ($"a collection of {target.SourceName}", "collection");
         }
@@ -631,6 +645,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         Dictionary<string, List<(string RootReadType, string Name)>> inverses,
         Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses,
         Dictionary<string, List<HasOneNavigation>> hasOne,
+        List<Link> links,
         bool choices)
     {
         var s = FaceFile(shape);
@@ -653,6 +668,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             .AppendLine(archives ? " : global::Rask.Data.IReadModel, global::Rask.IArchivableRow" : " : global::Rask.Data.IReadModel");
         s.AppendLine("{");
         AppendFaceMembers(s, shape, navigations, inverses);
+        AppendLinks(s, links);
         if (archives)
         {
             AppendArchivableRow(s, shape);
@@ -1010,7 +1026,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private static bool HasId(ReadShape shape) =>
         shape.Members.Any(static member => string.Equals(member.Name, "Id", StringComparison.Ordinal));
 
-    private static string EmitRegistry(List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings)
+    private static string EmitRegistry(List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings, Dictionary<string, List<Link>> links)
     {
         var s = new StringBuilder();
         s.AppendLine("// <auto-generated/>");
@@ -1029,7 +1045,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("    [");
         foreach (var (shape, navigations) in mappings)
         {
-            AppendMapping(s, shape, navigations);
+            AppendMapping(s, shape, navigations, links[shape.FullyQualifiedName]);
         }
 
         s.AppendLine("    ];");
@@ -1038,7 +1054,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         return s.ToString();
     }
 
-    private static void AppendMapping(StringBuilder s, ReadShape shape, List<ReadNavigation> navigations)
+    private static void AppendMapping(StringBuilder s, ReadShape shape, List<ReadNavigation> navigations, List<Link> links)
     {
         s.Append("        new ").Append(Mapping).AppendLine("(");
         s.Append("            typeof(").Append(shape.FullyQualifiedName).AppendLine("),");
@@ -1092,7 +1108,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                 .AppendLine("),");
         }
 
-        s.AppendLine("            ]),");
+        s.AppendLine("            ])");
+        AppendLinkMappings(s, links);
+        s.AppendLine("        ,");
     }
 
     // One file per face, named after the type it reads so a stack trace or a "go to generated" lands

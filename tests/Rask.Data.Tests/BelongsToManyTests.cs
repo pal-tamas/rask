@@ -180,6 +180,60 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Contains(Assert.Single(await Ids(db)), stored);
     }
 
+    [Fact]
+    public async Task What_is_referred_to_is_asked_through_from_both_ends()
+    {
+        await using var db = await Start();
+        var (red, green, blue) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"), await QuayLamp.Create("blue"));
+        var first = await LampRound.Create([red.Id, green.Id]);
+        var second = await LampRound.Create([green.Id]);
+
+        var ofRed = await LampRound.Where(r => r.Lamps.Any(l => l.Id == red.Id)).Select(r => r.Id);
+        var named = await LampRound.Where(r => r.Lamps.Any(l => l.Name == "green")).Count(TestContext.Current.CancellationToken);
+        var unused = await QuayLamp.Where(l => !l.LampRounds.Any()).Select(l => l.Id);
+        var counted = await QuayLamp.Where(l => l.LampRounds.Count > 1).Select(l => l.Id);
+        var loaded = await LampRound.Include(r => r.Lamps).Where(r => r.Id == first.Id).Single(TestContext.Current.CancellationToken);
+        var ids = await LampRound.Where(r => r.Id == second.Id).Select(r => r.Lamps.Select(l => l.Id).ToList());
+
+        Assert.Equal(first.Id, Assert.Single(ofRed));
+        Assert.Equal((2, blue.Id, green.Id), (named, Assert.Single(unused), Assert.Single(counted)));
+        Assert.Equal(["green", "red"], loaded.Lamps.Select(l => l.Name).Order());
+        Assert.Equal([green.Id], Assert.Single(ids));
+    }
+
+    [Fact]
+    public async Task A_table_of_the_apps_own_is_read_by_its_own_names()
+    {
+        await using var db = await Start();
+        var (red, green) = (await QuayLamp.Create("red"), await QuayLamp.Create("green"));
+        var mast = await QuayMast.Create([red.Id]);
+
+        var of = await QuayMast.Where(m => m.Lamps.Any(l => l.Id == red.Id)).Select(m => m.Id);
+        var free = await QuayLamp.Where(l => !l.QuayMasts.Any()).Select(l => l.Id);
+
+        Assert.Equal((mast.Id, green.Id), (Assert.Single(of), Assert.Single(free)));
+    }
+
+    [Fact]
+    public async Task Another_tenants_rows_are_read_from_neither_end()
+    {
+        await using var db = await Start();
+        var (here, there) = (Guid.NewGuid(), Guid.NewGuid());
+        using (TenantInFlight.Use(there))
+        {
+            await LightWatch.Create([(await HarbourLight.Create("theirs")).Id]);
+        }
+
+        using var _ = TenantInFlight.Use(here);
+        await LightWatch.Create([(await HarbourLight.Create("ours")).Id]);
+
+        var lights = await HarbourLight.Where(l => l.LightWatches.Any()).Select(l => l.Name);
+        var watches = await LightWatch.Include(w => w.Lights);
+
+        Assert.Equal("ours", Assert.Single(lights));
+        Assert.Equal("ours", Assert.Single(Assert.Single(watches).Lights).Name);
+    }
+
     private Task<TestDatabase> Start() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 

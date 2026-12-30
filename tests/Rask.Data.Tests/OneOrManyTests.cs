@@ -119,7 +119,8 @@ public sealed class OneOrManyTests : IDisposable
                 _log.Clear();
                 await context.SaveChangesAsync(Token);
             },
-            manyAggregates: "both are renamed at once");
+            manyAggregates: "both are renamed at once",
+            cancellationToken: Token);
 
         Assert.Equal(2, _log.Texts.Count(sql => sql.Contains("COUNT(", StringComparison.Ordinal)));
         Assert.Equal(2, await db.Context.Set<SignalTower>().CountAsync(tower => tower.Name == "Renamed", Token));

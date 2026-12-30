@@ -107,6 +107,39 @@ internal static class BelongsToLinks
         return new ReferencesBuilder<TEntity, TTarget>(model, row.Metadata);
     }
 
+    /// <summary>
+    ///     Maps <paramref name="link" /> on the read faces: the rows referred to and those that refer, joined over the table the write
+    ///     model keeps the ids in — its name, its columns and how they are stored.
+    /// </summary>
+    public static void Read(ModelBuilder modelBuilder, ReadEntityMapping owner, ReadLinkMapping link, IModel? writeModel)
+    {
+        var name = owner.WriteType.Name + link.Collection;
+        var written = writeModel?.FindEntityType(name);
+        modelBuilder.Entity(owner.ReadType)
+            .HasMany(link.TargetReadType, link.Collection)
+            .WithMany(link.Inverse)
+            .UsingEntity(
+                name,
+                typeof(Dictionary<string, object>),
+                row => row.HasOne(link.TargetReadType).WithMany().HasForeignKey(Target).OnDelete(DeleteBehavior.NoAction),
+                row => row.HasOne(owner.ReadType).WithMany().HasForeignKey(Owner).OnDelete(DeleteBehavior.NoAction),
+                row =>
+                {
+                    row.HasKey(Owner, Target);
+                    row.ToTable(written?.GetTableName() ?? name, written?.GetSchema());
+                    if (written is null)
+                    {
+                        return;
+                    }
+
+                    var store = StoreObjectIdentifier.Create(written, StoreObjectType.Table);
+                    foreach (var column in (string[])[Owner, Target])
+                    {
+                        ReadColumnMirror.Copy(row.Metadata.FindProperty(column)!, written.FindProperty(column)!, store, column, holdsNull: false);
+                    }
+                });
+    }
+
     // The builder of the model an entity's builder is part of, for the table of another entity type.
 #pragma warning disable EF1001 // no public way from an entity's builder to its model's
     private static ModelBuilder ModelOf(EntityTypeBuilder owner) => new(owner.Metadata.Model);

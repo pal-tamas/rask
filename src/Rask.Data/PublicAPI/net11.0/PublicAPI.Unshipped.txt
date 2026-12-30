@@ -827,3 +827,10 @@ static Rask.Data.ConventionRegistry.DeclareBelongsToMany<TEntity, TTarget, TKey>
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsToMany<TTarget!>!>!>! references) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 static Rask.Data.ReferenceTo<TTarget>.implicit operator Rask.Data.BelongsTo<TTarget!>(Rask.Data.ReferenceTo<TTarget!>! reference) -> Rask.Data.BelongsTo<TTarget!>
 static Rask.Data.GeneratedOperations.Filled<TList>(TList? list, string! field, System.Collections.Generic.ICollection<Rask.Wire.FieldFailure!>! failures) -> TList?
+Rask.Data.ReadEntityMapping.Links.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadLinkMapping!>!
+Rask.Data.ReadEntityMapping.Links.init -> void
+Rask.Data.ReadLinkMapping
+Rask.Data.ReadLinkMapping.Collection.get -> string!
+Rask.Data.ReadLinkMapping.Inverse.get -> string?
+Rask.Data.ReadLinkMapping.ReadLinkMapping(string! collection, System.Type! targetReadType, string? inverse) -> void
+Rask.Data.ReadLinkMapping.TargetReadType.get -> System.Type!

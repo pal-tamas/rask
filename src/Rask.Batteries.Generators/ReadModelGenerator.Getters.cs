@@ -60,6 +60,7 @@ public sealed partial class ReadModelGenerator
         taken.UnionWith(navigations.Select(static n => n.Name));
         taken.UnionWith(shape.Children.Select(static c => c.Name));
         taken.UnionWith(shape.ValueCollections.Select(static c => c.Name));
+        taken.UnionWith(shape.Links.Select(static l => l.Name));
         taken.UnionWith(reverses?.Select(static r => r.Name) ?? []);
         if (inverses.TryGetValue(shape.FullyQualifiedName, out var roots))
         {

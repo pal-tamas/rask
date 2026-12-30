@@ -46,4 +46,7 @@ public sealed class ReadEntityMapping(
 
     /// <summary>Its collections of values.</summary>
     public IReadOnlyList<ReadValueCollectionMapping> ValueCollections { get; } = valueCollections;
+
+    /// <summary>Its lists of references to other aggregates.</summary>
+    public IReadOnlyList<ReadLinkMapping> Links { get; init; } = [];
 }

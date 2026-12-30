@@ -460,6 +460,11 @@ public static class ReadModelRegistry
                 .OnDelete(DeleteBehavior.NoAction);
         }
 
+        foreach (var link in mapping.Links)
+        {
+            BelongsToLinks.Read(modelBuilder, mapping, link, writeModel);
+        }
+
         foreach (var child in mapping.Children)
         {
             var foreignKey = ChildForeignKey(writeModel, mapping.WriteType, child);
