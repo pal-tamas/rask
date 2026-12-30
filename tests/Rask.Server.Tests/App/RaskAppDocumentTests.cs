@@ -125,6 +125,18 @@ public sealed class RaskAppDocumentTests
         Assert.NotNull(two.KitStylesheet);
     }
 
+    [Fact]
+    public void An_app_drawn_with_the_other_kit_gets_nothing_of_the_old_one()
+    {
+        var app = AppWith((RaskDocument.StylesheetMetadata, "css/app.css"), (RaskDocument.UiStylesheetMetadata, "compiled-in"));
+
+        var document = RaskDocument.For(app, kit: true);
+
+        Assert.Equal((null, null, null), (document.KitStylesheet, document.NotFound, document.Forbidden));
+        Assert.False(document.ToastsTimeThemselves);
+        Assert.Equal("css/app.css", document.AppStylesheet);
+    }
+
     private static AssemblyBuilder AppWith(params (string Key, string Value)[] metadata)
     {
         var constructor = typeof(AssemblyMetadataAttribute).GetConstructor([typeof(string), typeof(string)])!;

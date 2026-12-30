@@ -15,10 +15,14 @@ internal static class RaskDocument
     // by link order — the app's `bg-white` over the kit's `dark:bg-zinc-800`.
     internal const string KitStylesheetMetadata = "Rask.Old.Stylesheet";
 
+    // Written by Rask.Ui's targets when the app's stylesheet imports it: the app is drawn with that kit, and what the host
+    // draws of its own (its toasts, its 404) is Rask's, not the old kit's.
+    internal const string UiStylesheetMetadata = "Rask.Ui.Stylesheet";
+
     // appStylesheetVersion: the server's content hash of the app's sheet, for its ?v= (the WASM host has none — its
     // static files are the web server's).
     public static RaskDocumentDefaults For(Assembly app, bool kit, ToastOptions? toasts = null, Func<string?>? appStylesheetVersion = null) =>
-        Defaults(app, kit, toasts ?? new ToastOptions(), appStylesheetVersion);
+        Defaults(app, kit && Metadata(app, UiStylesheetMetadata) is null, toasts ?? new ToastOptions(), appStylesheetVersion);
 
     /// <summary>Where the app's compiled stylesheet is served, relative to wwwroot; null when it has none.</summary>
     internal static string? StylesheetOf(Assembly app) => Metadata(app, StylesheetMetadata);
