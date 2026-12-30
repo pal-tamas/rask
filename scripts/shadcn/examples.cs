@@ -675,6 +675,13 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
         foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "value" or "defaultValue" ? 1 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 3 : 2 : 2))
         {
+            if (name == "ComboboxItem" && attribute is JsxAttribute { Name: JsxIdentifier { Name: "value" }, Value: JsxExpressionContainer { Expression: Identifier { Name: var row } } }
+                && element.Children.Any(c => c is JsxExpressionContainer { Expression: Identifier { Name: var shown } } && shown == row))
+            {
+                chain.Append(CultureInfo.InvariantCulture, $".Value({scope.GetValueOrDefault(row, row)})"); // written out whole, the row is words: its own value
+                continue;
+            }
+
             chain.Append(attribute is JsxAttribute said ? Step(name, said, scope) : throw new NotSupportedException("spreads props"));
         }
 

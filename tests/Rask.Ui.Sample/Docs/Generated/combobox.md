@@ -12,7 +12,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -28,7 +28,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -134,7 +134,7 @@ protected override Component? Render()
         Ui.ComboboxContent[
             Ui.ComboboxEmpty["No items found."],
             Ui.ComboboxList[
-                frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
             ]
         ]
     ];
@@ -155,7 +155,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -190,7 +190,7 @@ return Ui.Combobox.Value(frameworks[0])[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -273,7 +273,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -293,7 +293,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -311,7 +311,7 @@ return Ui.Combobox[
     Ui.ComboboxContent[
         Ui.ComboboxEmpty["No items found."],
         Ui.ComboboxList[
-            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
         ]
     ]
 ];
@@ -383,7 +383,7 @@ return Ui.Combobox[
         Ui.ComboboxList[
             timezones.Select(group => Ui.ComboboxGroup.Key(group.Value)[
                 Ui.ComboboxLabel[group.Value],
-                group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
             ])
         ]
     ]

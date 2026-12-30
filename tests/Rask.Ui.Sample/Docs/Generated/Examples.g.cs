@@ -1286,7 +1286,7 @@ public sealed partial class ComboboxAutoHighlightExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
@@ -1304,7 +1304,7 @@ public sealed partial class ComboboxBasicExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
@@ -1322,7 +1322,7 @@ public sealed partial class ComboboxClearExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
@@ -1340,7 +1340,7 @@ public sealed partial class ComboboxDemoExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
@@ -1358,7 +1358,7 @@ public sealed partial class ComboboxDisabledExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
@@ -1385,7 +1385,7 @@ public sealed partial class ComboboxInputGroupExample : Component
                 Ui.ComboboxList[
                     timezones.Select(group => Ui.ComboboxGroup.Key(group.Value)[
                         Ui.ComboboxLabel[group.Value],
-                        group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                        group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                     ])
                 ]
             ]
@@ -1404,7 +1404,7 @@ public sealed partial class ComboboxInvalidExample : Component
             Ui.ComboboxContent[
                 Ui.ComboboxEmpty["No items found."],
                 Ui.ComboboxList[
-                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
                 ]
             ]
         ];
