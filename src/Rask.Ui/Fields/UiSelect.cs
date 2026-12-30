@@ -1,7 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Select</c>: one of a few. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Select</c>: one of a few. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</para>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         An enum or a code offers its own values. Other rows are handed to <c>Items</c>, or written: <c>Ui.SelectTrigger</c> with a <c>Ui.SelectValue</c>, and
 ///         <c>Ui.SelectContent</c> with a <c>Ui.SelectItem</c> for each. For rows of a table, found by typing, there is <c>Ui.Combobox</c>.

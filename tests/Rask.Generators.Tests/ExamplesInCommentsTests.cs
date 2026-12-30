@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -7,7 +8,7 @@ namespace Rask.Generators.Tests;
 
 /// <summary>
 ///     The C# examples in the comment of a type that is a page compile as an app: one app a page, so an example may use what
-///     the one before it declared. Statements stand in a method of their own. An example that names a <c>source</c> is a component
+///     the one before it declared. Statements stand in a method of their own, markup alone and the members of a component in a component. An example that names a <c>source</c> is a component
 ///     of the site, which the site's own build compiles; one with a <c>lang</c> is not C#.
 /// </summary>
 public sealed class ExamplesInCommentsTests
@@ -22,13 +23,16 @@ public sealed class ExamplesInCommentsTests
     [MemberData(nameof(Pages))]
     public void The_examples_of_a_page_compile_as_an_app(string file)
     {
-        // What `rask new` gives every file of an app.
-        var usings = (Path: "GlobalUsings.cs", Text: File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs")));
+        // What `rask new` gives every file of an app; one that draws with Rask.Ui has it in place of the older kit.
+        var isKit = file.StartsWith("src/Rask.Ui/", StringComparison.Ordinal) || file.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal);
+        var given = File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs"));
+        var usings = (Path: "GlobalUsings.cs", Text: isKit ? given.Replace("global using Rask.Old;", "", StringComparison.Ordinal) : given);
         var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)))
-            .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAnApp(code)))
+            .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAComponent(code, index + 1) ?? InAnApp(code)))
             .Append(usings);
 
-        var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary);
+        var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary,
+            isKit ? [GeneratorDriverFixture.AssemblyReference("Rask.Ui")] : []);
 
         Assert.True(errors.Count == 0, $"{file} has examples that do not compile:\n" + string.Join('\n', errors.Select(Say)));
     }
@@ -74,6 +78,18 @@ public sealed class ExamplesInCommentsTests
             }
             }
             """;
+    }
+
+    // `Ui.Button["Save"]` is what a Render returns, `return Ui.Select[…];` how one ends, and a Render with what it draws from the body of its class.
+    private static string? InAComponent(string example, int number)
+    {
+        var markup = SyntaxFactory.ParseExpression(example.Trim());
+        var members = !markup.ContainsDiagnostics && markup.FullSpan.Length == example.Trim().Length ? $"protected override Component? Render() =>\n{example.Trim()};"
+            : Regex.IsMatch(example, @"^\s*return [A-Z]", RegexOptions.Multiline) && !example.Contains("Render()", StringComparison.Ordinal) && !example.Contains("class ", StringComparison.Ordinal) ? $"protected override Component? Render()\n{{\n{example}\n}}"
+            : Regex.IsMatch(example, @"^\s*protected override Component\? Render\(\)", RegexOptions.Multiline) && !example.Contains("class ", StringComparison.Ordinal) ? example
+            : null;
+
+        return members is null ? null : $"namespace Shop;\n\npublic sealed partial class Example{number} : Component\n{{\n{members}\n}}\n";
     }
 
     private static string RepoRoot()

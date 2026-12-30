@@ -1,7 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Field</c>: a control with its label, its help and its error.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Field</c>: a control with its label, its help and its error.</para>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         Around a bound control the field does the rest: the label names it and carries the required mark, the form's refusal stands under it, and
 ///         a field that is refused, disabled or not this reader's to change is drawn so. A part you write is the one that is drawn.

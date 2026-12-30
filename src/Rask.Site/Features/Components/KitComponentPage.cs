@@ -13,7 +13,7 @@ public sealed partial class KitComponentPage : Component
     /// <inheritdoc />
     protected override Component? HeadAssets =>
         KitPages.Find(Name) is { } page
-            ? PageMeta.For(KitDocs.SearchTitle(page) + PageMeta.TitleSuffix, KitDocs.SearchDescription(page), Routes.KitComponentPage(Name))
+            ? PageMeta.For(page.SearchTitle + PageMeta.TitleSuffix, page.SearchDescription, Routes.KitComponentPage(Name))
             : [PageMeta.For(Name + PageMeta.TitleSuffix, "The kit has no component by this name. Every component of Rask.Ui is listed with its examples on the page of components.", Routes.KitComponentPage(Name)), Meta.Name("robots").Content("noindex, follow")];
 
     /// <inheritdoc />

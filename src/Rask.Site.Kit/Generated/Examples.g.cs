@@ -2641,6 +2641,53 @@ public sealed partial class DatePickerBasicExample : Component
         ];
 }
 
+/// <summary>A date picker component with range and presets.</summary>
+/// <remarks>
+///     <code source="DatePickerDemoExample.cs">https://rask.sh/ui/components/date-picker/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// private DateOnly? ChosenDate { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Popover[
+///         Ui.PopoverTrigger[
+///             Ui.Button.Outline.Class("justify-start text-left font-normal data-[empty=true]:text-muted-foreground").Data("empty", (ChosenDate is null) ? "true" : "false")[
+///                 Lucide.Calendar,
+///                 ChosenDate is not null ? $"{ChosenDate:MMMM d, yyyy}" : (Component)Span["Pick a date"]
+///             ]
+///         ],
+///         Ui.PopoverContent.Class("w-auto p-0")[Ui.Calendar.Bind(() => ChosenDate)]
+///     ];
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>A date picker is built from <c>Popover</c> and <c>Calendar</c> (there is no <c>DatePicker</c> root component):</para>
+///     <code lang="text"><![CDATA[
+/// Popover
+/// ├── PopoverTrigger
+/// └── PopoverContent
+///     └── Calendar
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic date picker component.</para>
+///     <code source="DatePickerBasicExample.cs">https://rask.sh/ui/components/date-picker/#basic</code>
+///     <para><b>Range Picker</b></para>
+///     <para>A date picker component for selecting a range of dates.</para>
+///     <code source="DatePickerRangeExample.cs">https://rask.sh/ui/components/date-picker/#range-picker</code>
+///     <para><b>Date of Birth</b></para>
+///     <para>A date picker component for selecting a date of birth. This component includes a dropdown caption layout for date and month
+///     selection.</para>
+///     <code source="DatePickerDobExample.cs">https://rask.sh/ui/components/date-picker/#date-of-birth</code>
+///     <para><b>Input</b></para>
+///     <para>A date picker component with an input field for selecting a date.</para>
+///     <code source="DatePickerInputExample.cs">https://rask.sh/ui/components/date-picker/#input</code>
+///     <para><b>Time Picker</b></para>
+///     <para>A date picker component with a time input field for selecting a time.</para>
+///     <code source="DatePickerTimeExample.cs">https://rask.sh/ui/components/date-picker/#time-picker</code>
+///     <para><b>Natural Language Picker</b></para>
+///     <code source="DatePickerNaturalLanguageExample.cs">https://rask.sh/ui/components/date-picker/#natural-language-picker</code>
+/// </remarks>
+/// <page address="/ui/components/date-picker" title="Date Picker" search="Date Picker component in C#, from shadcn/ui"
+///     description="A date picker component with range and presets. shadcn/ui's Date Picker as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class DatePickerDemoExample : Component
 {
     private DateOnly? ChosenDate { get; set; }
@@ -6962,6 +7009,39 @@ public sealed partial class TypographyBlockquoteExample : Component
         ];
 }
 
+/// <summary>Styles for headings, paragraphs, lists, etc.</summary>
+/// <remarks>
+///     <para>We do not ship any typography styles by default. This page is an example of how you can use utility classes to style your text.</para>
+///     <code source="TypographyDemoExample.cs">https://rask.sh/ui/components/typography/</code>
+///     <para><b>h1</b></para>
+///     <code source="TypographyH1Example.cs">https://rask.sh/ui/components/typography/#h1</code>
+///     <para><b>h2</b></para>
+///     <code source="TypographyH2Example.cs">https://rask.sh/ui/components/typography/#h2</code>
+///     <para><b>h3</b></para>
+///     <code source="TypographyH3Example.cs">https://rask.sh/ui/components/typography/#h3</code>
+///     <para><b>h4</b></para>
+///     <code source="TypographyH4Example.cs">https://rask.sh/ui/components/typography/#h4</code>
+///     <para><b>p</b></para>
+///     <code source="TypographyPExample.cs">https://rask.sh/ui/components/typography/#p</code>
+///     <para><b>blockquote</b></para>
+///     <code source="TypographyBlockquoteExample.cs">https://rask.sh/ui/components/typography/#blockquote</code>
+///     <para><b>table</b></para>
+///     <code source="TypographyTableExample.cs">https://rask.sh/ui/components/typography/#table</code>
+///     <para><b>list</b></para>
+///     <code source="TypographyListExample.cs">https://rask.sh/ui/components/typography/#list</code>
+///     <para><b>Inline code</b></para>
+///     <code source="TypographyInlineCodeExample.cs">https://rask.sh/ui/components/typography/#inline-code</code>
+///     <para><b>Lead</b></para>
+///     <code source="TypographyLeadExample.cs">https://rask.sh/ui/components/typography/#lead</code>
+///     <para><b>Large</b></para>
+///     <code source="TypographyLargeExample.cs">https://rask.sh/ui/components/typography/#large</code>
+///     <para><b>Small</b></para>
+///     <code source="TypographySmallExample.cs">https://rask.sh/ui/components/typography/#small</code>
+///     <para><b>Muted</b></para>
+///     <code source="TypographyMutedExample.cs">https://rask.sh/ui/components/typography/#muted</code>
+/// </remarks>
+/// <page address="/ui/components/typography" title="Typography" search="Typography component in C#, from shadcn/ui"
+///     description="Styles for headings, paragraphs, lists, etc. shadcn/ui's Typography as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class TypographyDemoExample : Component
 {
     protected override Component? Render() =>

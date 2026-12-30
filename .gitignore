@@ -202,3 +202,4 @@ __pycache__/
 
 # The catalog entries of the guides written in the comments of src/ (scripts/docs/pages.cs)
 src/Rask.Site/Features/Guides/CodePages.g.cs
+src/Rask.Site.Kit/KitPages.g.cs

@@ -2,6 +2,7 @@ namespace Rask;
 
 /// <summary>shadcn's <c>SidebarMenuButton</c>: a row's button, and a link once it is given an address.</summary>
 /// <remarks>
+///     <para><b>Usage</b></para>
 ///     <para>A link to a page of the app is lit while that page is on screen. Give the words a <c>Span</c>, so a long one is cut and not wrapped.</para>
 ///     <para><b>SidebarMenuButton</b></para>
 ///     <para>With an address it is a link, lit while its page is shown.</para>

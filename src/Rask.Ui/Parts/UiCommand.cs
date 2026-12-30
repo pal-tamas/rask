@@ -1,7 +1,11 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Command</c>: a search box over a list of commands. Typing narrows it, the arrows walk it, Enter runs the one that is lit.</summary>
-/// <remarks>All of that is the browser's; the page hears the command that is run: <c>Ui.CommandItem.OnClick(Open)["Calendar"]</c>.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Command</c>: a search box over a list of commands. Typing narrows it, the arrows walk it, Enter runs the one that is lit.</para>
+///     <para><b>Usage</b></para>
+///     <para>All of that is the browser's; the page hears the command that is run: <c>Ui.CommandItem.OnClick(Open)["Calendar"]</c>.</para>
+/// </remarks>
 public sealed partial class UiCommand : UiBlock
 {
     private string? _own;

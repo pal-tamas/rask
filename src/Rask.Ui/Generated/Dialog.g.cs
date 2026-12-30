@@ -101,3 +101,48 @@ public sealed partial class UiDialogFooter : UiPart
         ShowCloseButton == true ? Kit.Part(DialogPrimitive.Close(Ui.Button.Outline), null, null)[RaskStrings.Get(RaskString.ModalClose, "Close")] : null
     ];
 }
+
+/// <summary>A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.</summary>
+/// <remarks>
+///     <code source="DialogDemoExample.cs">https://rask.sh/ui/components/dialog/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Dialog[
+///     Ui.DialogTrigger["Open"],
+///     Ui.DialogContent[
+///         Ui.DialogHeader[
+///             Ui.DialogTitle["Are you absolutely sure?"],
+///             Ui.DialogDescription[
+///                 "This action cannot be undone. This will permanently delete your account and remove your data from our servers."
+///             ]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Dialog</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Dialog
+/// ├── DialogTrigger
+/// └── DialogContent
+///     ├── DialogHeader
+///     │   ├── DialogTitle
+///     │   └── DialogDescription
+///     └── DialogFooter
+///     ]]></code>
+///     <para><b>Custom Close Button</b></para>
+///     <para>Replace the default close control with your own button.</para>
+///     <code source="DialogCloseButtonExample.cs">https://rask.sh/ui/components/dialog/#custom-close-button</code>
+///     <para><b>No Close Button</b></para>
+///     <para>Use <c>.ShowCloseButton(false)</c> to hide the close button.</para>
+///     <code source="DialogNoCloseButtonExample.cs">https://rask.sh/ui/components/dialog/#no-close-button</code>
+///     <para><b>Sticky Footer</b></para>
+///     <para>Keep actions visible while the content scrolls.</para>
+///     <code source="DialogStickyFooterExample.cs">https://rask.sh/ui/components/dialog/#sticky-footer</code>
+///     <para><b>Scrollable Content</b></para>
+///     <para>Long content can scroll while the header stays in view.</para>
+///     <code source="DialogScrollableContentExample.cs">https://rask.sh/ui/components/dialog/#scrollable-content</code>
+/// </remarks>
+/// <page address="/ui/components/dialog" title="Dialog" parts="Dialog DialogTrigger DialogClose DialogOverlay DialogContent DialogHeader DialogFooter DialogTitle DialogDescription" shares="UiBlock" search="Dialog component in C#, from shadcn/ui"
+///     description="A window overlaid on either the primary window or another dialog window, rendering the content underneath inert. In C#, with live examples." />
+public partial class UiDialog;

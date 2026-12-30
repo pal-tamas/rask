@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/shadcn/|src/Rask\.Ui/|tests/Rask\.Ui\.Sample/Docs/Generated/
-# scripts/shadcn/generate.cs over the committed snapshot: the parts, the stylesheets, the icons and the examples in the tree
+# gate-inputs: scripts/shadcn/|scripts/docs/parts\.cs|src/Rask\.Ui/|src/Rask\.Site\.Kit/
+# scripts/shadcn/generate.cs over the committed snapshot: the parts with their comments, the stylesheets, the icons and the
+# examples in the tree
 # are what it writes, byte for byte, and a snapshot somebody edited by hand stops it before it writes anything.
 #
 # Nothing of shadcn's is fetched: the snapshot is in the repository, with the commit and a SHA-256 for every file.
@@ -15,10 +16,9 @@ tmp="$(mktemp -d -t rask-shadcn.XXXXXX)"
 trap 'rm -rf "$tmp"' EXIT
 
 # A copy of what the generator reads and writes: other tests read the tree meanwhile. It works on the folder it is run in.
-mkdir -p "$tmp/tree/scripts/shadcn" "$tmp/tree/src/Rask.Ui" "$tmp/tree/tests/Rask.Ui.Sample"
-cp -R scripts/shadcn/. "$tmp/tree/scripts/shadcn/"
-cp -R src/Rask.Ui/Generated src/Rask.Ui/Styles "$tmp/tree/src/Rask.Ui/"
-cp -R tests/Rask.Ui.Sample/Docs "$tmp/tree/tests/Rask.Ui.Sample/"
+mkdir "$tmp/tree"
+git ls-files -z --cached --others --exclude-standard scripts/shadcn src/Rask.Ui src/Rask.Site.Kit | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' "$f"; done \
+  | tar -c --null -T - -f - | tar -x -C "$tmp/tree" -f -
 probe="scripts/shadcn/snapshot/shadcn/ui/label.tsx"
 
 # The generator takes shadcn's TypeScript apart with the esbuild the framework's own build fetches and verifies.

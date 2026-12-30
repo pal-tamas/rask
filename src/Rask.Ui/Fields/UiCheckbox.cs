@@ -1,7 +1,8 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</para>
 ///     <para><b>Checked State</b></para>
 ///     <para><c>Ui.Checkbox.Bind(() =&gt; _isOpen)</c> keeps a member with the box. <c>.Checked()</c> ticks one that nothing keeps.</para>
 ///     <para><b>Invalid State</b></para>

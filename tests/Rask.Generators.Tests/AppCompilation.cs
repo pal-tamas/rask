@@ -60,9 +60,9 @@ internal static class AppCompilation
         global using Rask.Server;
         """;
 
-    internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
+    internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output, params MetadataReference[] more)
     {
-        var (compilation, said) = Build(files, usings, output);
+        var (compilation, said) = Build(files, usings, output, more);
 
         return [.. compilation.GetDiagnostics().Concat(said).Where(d => d.Severity == DiagnosticSeverity.Error)];
     }
@@ -79,7 +79,7 @@ internal static class AppCompilation
         return [.. reports.Concat(said)];
     }
 
-    private static (Compilation Compilation, ImmutableArray<Diagnostic> Said) Build(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
+    private static (Compilation Compilation, ImmutableArray<Diagnostic> Said) Build(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output, params MetadataReference[] more)
     {
         // An app's own build lets Rask answer the calls it intercepts (src/Rask.Core/build/Rask.Core.targets).
         var parse = new CSharpParseOptions(LanguageVersion.Latest)
@@ -91,7 +91,7 @@ internal static class AppCompilation
         var compilation = CSharpCompilation.Create(
             "Shop",
             trees,
-            GeneratorDriverFixture.BuildReferences(),
+            GeneratorDriverFixture.BuildReferences().Concat(more),
             new CSharpCompilationOptions(output, nullableContextOptions: NullableContextOptions.Enable));
 
         CSharpGeneratorDriver.Create([.. Generators()])

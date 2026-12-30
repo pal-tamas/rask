@@ -1,6 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Sheet</c>: a panel that comes in from the side of the screen.</summary>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Sheet</c>: a panel that comes in from the side of the screen.</para>
+/// </remarks>
 public sealed partial class UiSheet : UiModal
 {
     private protected override bool IsContent(Component? child) => child is UiSheetContent;

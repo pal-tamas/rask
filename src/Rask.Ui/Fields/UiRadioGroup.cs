@@ -1,7 +1,8 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>RadioGroup</c>: one of a few, all in sight. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>RadioGroup</c>: one of a few, all in sight. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</para>
 ///     <para><b>Invalid</b></para>
 ///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
 /// </remarks>

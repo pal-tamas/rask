@@ -1,6 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>ToggleGroup</c>: toggles of which one is pressed, or with <c>Multiple</c> several. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>ToggleGroup</c>: toggles of which one is pressed, or with <c>Multiple</c> several. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</para>
+/// </remarks>
 public sealed partial class UiToggleGroup : UiPlain
 {
     private IReadOnlyList<object?>? _own;

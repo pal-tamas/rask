@@ -2,6 +2,44 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>An interactive component which expands/collapses a panel.</summary>
+/// <remarks>
+///     <code source="CollapsibleDemoExample.cs">https://rask.sh/ui/components/collapsible/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Collapsible[
+///     Ui.CollapsibleTrigger["Can I use this in my project?"],
+///     Ui.CollapsibleContent["Yes. Free to use for personal and commercial projects. No attribution required."]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Collapsible</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Collapsible
+/// ├── CollapsibleTrigger
+/// └── CollapsibleContent
+///     ]]></code>
+///     <para><b>Controlled State</b></para>
+///     <code><![CDATA[
+/// private bool Open { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Collapsible.Bind(() => Open)[
+///         Ui.CollapsibleTrigger["Toggle"],
+///         Ui.CollapsibleContent["Content"]
+///     ];
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <code source="CollapsibleBasicExample.cs">https://rask.sh/ui/components/collapsible/#basic</code>
+///     <para><b>Settings Panel</b></para>
+///     <para>Use a trigger button to reveal additional settings.</para>
+///     <code source="CollapsibleSettingsExample.cs">https://rask.sh/ui/components/collapsible/#settings-panel</code>
+///     <para><b>File Tree</b></para>
+///     <para>Use nested collapsibles to build a file tree.</para>
+///     <code source="CollapsibleFileTreeExample.cs" room="min-h-[36rem]">https://rask.sh/ui/components/collapsible/#file-tree</code>
+/// </remarks>
+/// <page address="/ui/components/collapsible" title="Collapsible" parts="Collapsible CollapsibleTrigger CollapsibleContent" shares="UiBlock" search="Collapsible component in C#, from shadcn/ui"
+///     description="An interactive component which expands/collapses a panel. shadcn/ui's Collapsible in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiCollapsible
 {
     /// <inheritdoc />

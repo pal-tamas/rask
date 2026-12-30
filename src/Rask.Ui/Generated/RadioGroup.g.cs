@@ -2,6 +2,46 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.</summary>
+/// <remarks>
+///     <code source="RadioGroupDemoExample.cs">https://rask.sh/ui/components/radio-group/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.RadioGroup.Value("option-one")[
+///     Div.Class("flex items-center gap-3")[
+///         Ui.RadioGroupItem.Value("option-one").Id("option-one"),
+///         Ui.Label.For("option-one")["Option One"]
+///     ],
+///     Div.Class("flex items-center gap-3")[
+///         Ui.RadioGroupItem.Value("option-two").Id("option-two"),
+///         Ui.Label.For("option-two")["Option Two"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>RadioGroup</c>:</para>
+///     <code lang="text"><![CDATA[
+/// RadioGroup
+/// ├── RadioGroupItem
+/// └── RadioGroupItem
+///     ]]></code>
+///     <para><b>Description</b></para>
+///     <para>Radio group items with a description using the <c>Field</c> component.</para>
+///     <code source="RadioGroupDescriptionExample.cs">https://rask.sh/ui/components/radio-group/#description</code>
+///     <para><b>Choice Card</b></para>
+///     <para>Use <c>FieldLabel</c> to wrap the entire <c>Field</c> for a clickable card-style selection.</para>
+///     <code source="RadioGroupChoiceCardExample.cs">https://rask.sh/ui/components/radio-group/#choice-card</code>
+///     <para><b>Fieldset</b></para>
+///     <para>Use <c>FieldSet</c> and <c>FieldLegend</c> to group radio items with a label and description.</para>
+///     <code source="RadioGroupFieldsetExample.cs">https://rask.sh/ui/components/radio-group/#fieldset</code>
+///     <para><b>Disabled</b></para>
+///     <para>Use <c>.Disabled</c> on <c>RadioGroup</c> to disable all items.</para>
+///     <code source="RadioGroupDisabledExample.cs">https://rask.sh/ui/components/radio-group/#disabled</code>
+///     <para><b>Invalid</b></para>
+///     <code source="RadioGroupInvalidExample.cs">https://rask.sh/ui/components/radio-group/#invalid</code>
+/// </remarks>
+/// <page address="/ui/components/radio-group" title="Radio Group" parts="RadioGroup RadioGroupItem" shares="UiBlock" search="Radio Group component in C#, from shadcn/ui"
+///     description="A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time. In C#, with live examples." />
 public sealed partial class UiRadioGroup
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

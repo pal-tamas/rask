@@ -1,7 +1,10 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>RadioGroupItem</c>: one of the group. Its words are a label's, by its <c>Id</c>.</summary>
-/// <remarks>The browser's own radio, so the arrows, the label and the form are the platform's.</remarks>
+/// <remarks>
+///     <para><b>Usage</b></para>
+///     <para>The browser's own radio, so the arrows, the label and the form are the platform's.</para>
+/// </remarks>
 public sealed partial class UiRadioGroupItem : UiBlock
 {
     /// <summary>What is chosen with it.</summary>

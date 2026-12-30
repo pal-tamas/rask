@@ -1,7 +1,8 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</para>
 ///     <para><b>Disabled</b></para>
 ///     <para><c>.Disabled()</c> on the control is enough: the field around it is drawn so too, as it is for a member this reader may not change.</para>
 ///     <para><b>Invalid</b></para>

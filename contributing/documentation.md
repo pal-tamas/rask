@@ -26,7 +26,8 @@ The comment of the type a reader starts from, or of a method that is a subject o
 |---|---|
 | `<page>` | `address` under `/docs/guides/`; `group` and `order` in the sidebar (1 is first, and no two pages of a group share a place); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
 | `<para><b>…</b></para>` | a heading |
-| `<code>` | C#, compiled as an app with the page's other examples (`ExamplesInCommentsTests`). Write it in CDATA: `=>` stays readable. Statements may stand alone, beside types |
+| `<para><b><i>…</i></b></para>` | a heading under one |
+| `<code>` | C#, compiled as an app with the page's other examples (`ExamplesInCommentsTests`). Write it in CDATA: `=>` stays readable. Statements may stand alone, beside types; so may markup, and the members of a component |
 | `<code lang="bash">` | another language, not compiled |
 | `<code source="XDemo.cs">` | the site's demo of that name, running. Say its page's address inside, for the IDE |
 | `<list type="table">`, `bullet`, `number` | a table, a list |
@@ -47,6 +48,20 @@ line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address t
 
 How Rask is used today: an example, the rule, the common mistake. No history, dates, measurements or internals, no other
 framework, no app by name. Whoever changes Rask reads `//` comments and this folder; `///` is for whoever uses it.
+
+## A component of the kit
+
+The pages under `/ui/components/` are made the same way, and nobody writes their comments whole: `scripts/shadcn/generate.cs` puts shadcn's
+sentences and sections on the component's class in `src/Rask.Ui/Generated`, with each example named by its class. The summary is one sentence,
+which is all an IDE shows at `Ui.Button`; the page stands on the class behind it, and what shadcn says of a part on that part.
+
+| Attribute | On the page |
+|---|---|
+| `<page parts="Card CardHeader …" shares="UiBlock">` | the reference: each part with what its comment says and its steps, and once what `shares` says of all of them |
+| `<code source="CardDemoExample.cs" room="…" window="true">` | an example of `src/Rask.Site.Kit`: drawn live over its code. `room` is how high its box is; one with `window` fills a frame of its own |
+
+What only Rask has to say stands in the half by hand, under a heading (`Usage`, `Invalid`, the part itself under `API Reference`): what stands
+under a heading of shadcn's follows shadcn's words there. That half has no summary where the class has a page.
 
 ## A lesson
 

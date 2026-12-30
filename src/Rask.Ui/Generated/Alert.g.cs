@@ -12,7 +12,48 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Alert</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <summary>Displays a callout for user attention.</summary>
+/// <remarks>
+///     <code source="AlertDemoExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Alert[
+///     Lucide.Info,
+///     Ui.AlertTitle["Heads up!"],
+///     Ui.AlertDescription["You can add components and dependencies to your app using the cli."],
+///     Ui.AlertAction[
+///         Ui.Button.Outline["Enable"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>Alert</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Alert
+/// ├── Icon
+/// ├── AlertTitle
+/// ├── AlertDescription
+/// └── AlertAction
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic alert with an icon, title and description.</para>
+///     <code source="AlertBasicExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#basic</code>
+///     <para><b>Destructive</b></para>
+///     <para>Use <c>.Destructive</c> to create a destructive alert.</para>
+///     <code source="AlertDestructiveExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#destructive</code>
+///     <para><b>Action</b></para>
+///     <para>Use <c>AlertAction</c> to add a button or other action element to the alert.</para>
+///     <code source="AlertActionExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#action</code>
+///     <para><b>Custom Colors</b></para>
+///     <para>You can customize the alert colors by adding custom classes such as <c>bg-amber-50 dark:bg-amber-950</c> to the <c>Alert</c>
+///     component.</para>
+///     <code source="AlertColorsExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#custom-colors</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Alert</c>: a <c>&lt;div&gt;</c>.</para>
+///     <para>The <c>Alert</c> component displays a callout for user attention.</para>
+/// </remarks>
+/// <page address="/ui/components/alert" title="Alert" parts="Alert AlertTitle AlertDescription AlertAction" shares="UiBlock" search="Alert component in C#, from shadcn/ui"
+///     description="Displays a callout for user attention. shadcn/ui's Alert as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiAlert : UiPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
@@ -29,6 +70,9 @@ public sealed partial class UiAlert : UiPart
 }
 
 /// <summary>shadcn's <c>AlertTitle</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AlertTitle</c> component displays the title of the alert.</para>
+/// </remarks>
 public sealed partial class UiAlertTitle : UiPart
 {
     /// <inheritdoc />
@@ -40,6 +84,9 @@ public sealed partial class UiAlertTitle : UiPart
 }
 
 /// <summary>shadcn's <c>AlertDescription</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AlertDescription</c> component displays the description or content of the alert.</para>
+/// </remarks>
 public sealed partial class UiAlertDescription : UiPart
 {
     /// <inheritdoc />
@@ -51,6 +98,10 @@ public sealed partial class UiAlertDescription : UiPart
 }
 
 /// <summary>shadcn's <c>AlertAction</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AlertAction</c> component displays an action element (like a button) positioned absolutely in the top-right corner of the
+///     alert.</para>
+/// </remarks>
 public sealed partial class UiAlertAction : UiPart
 {
     /// <inheritdoc />

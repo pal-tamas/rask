@@ -859,6 +859,16 @@
       "sha256": "15ad5959bcb215afe5de3fd7d667a3cb9a8869accf7493565f4060b06c820156"
     },
     {
+      "path": "shadcn/docs/dark-mode-vite.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/dark-mode/vite.mdx",
+      "sha256": "e6fe9637973b02eed5b58bbfe13742ee100cac016440a13da070f0c200def0a0"
+    },
+    {
+      "path": "shadcn/docs/dark-mode.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/dark-mode/index.mdx",
+      "sha256": "d8d7f9527bdda1975290caab59129cf474069dcde44debdc56f28765f0f681ab"
+    },
+    {
       "path": "shadcn/docs/data-table.mdx",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/data-table.mdx",
       "sha256": "a502d72b8242cb77f724a723a83c684a7738ba9b784b64db6df79111724bc41e"
@@ -1052,6 +1062,11 @@
       "path": "shadcn/docs/textarea.mdx",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/components/base/textarea.mdx",
       "sha256": "42887e101023fadc9b8d085a1ae3d4fe91c547285c8381bcf51337eca42c7d5c"
+    },
+    {
+      "path": "shadcn/docs/theming.mdx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/content/docs/(root)/theming.mdx",
+      "sha256": "403a71fea629dd9d5eebdf3656baab6b8550972adfb4fc5ed0847d13b3dc73f0"
     },
     {
       "path": "shadcn/docs/toast.mdx",

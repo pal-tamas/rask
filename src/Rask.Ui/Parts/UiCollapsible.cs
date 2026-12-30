@@ -1,7 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Collapsible</c>: a button that shows and hides a part of the page. The two may stand anywhere inside it.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Collapsible</c>: a button that shows and hides a part of the page. The two may stand anywhere inside it.</para>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         Opening is the browser's, with no round trip. <see cref="Bind" /> or <see cref="OnOpenChange" /> hears whether it is open; with
 ///         neither, the page isn't told.

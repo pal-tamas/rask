@@ -1,8 +1,8 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Calendar</c>, holding the day picked in it by itself. <c>Ui.Calendar.Bind(() =&gt; r.Day)</c> writes it to a member.</summary>
 /// <remarks>
-///     <para>Written inside a <c>Ui.DatePicker</c> it is the one that opens: <c>Ui.DatePicker.Bind(() =&gt; r.Born)[Ui.Calendar.Dropdown()]</c>.</para>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Calendar</c>, holding the day picked in it by itself. <c>Ui.Calendar.Bind(() =&gt; r.Day)</c> writes it to a member.</para>
 ///     <para><b>Range Calendar</b></para>
 ///     <para>Bound to a <c>DateRange</c> it picks two ends: the first press begins the range, the second ends it.</para>
 ///     <para><b>About</b></para>

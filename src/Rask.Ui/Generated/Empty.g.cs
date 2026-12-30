@@ -12,7 +12,56 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Empty</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <summary>Use the Empty component to display an empty state.</summary>
+/// <remarks>
+///     <code source="EmptyDemoExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Empty[
+///     Ui.EmptyHeader[
+///         Ui.EmptyMedia.Icon[Lucide.Package],
+///         Ui.EmptyTitle["No data"],
+///         Ui.EmptyDescription["No data found"]
+///     ],
+///     Ui.EmptyContent[
+///         Ui.Button["Add data"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>Empty</c> state:</para>
+///     <code lang="text"><![CDATA[
+/// Empty
+/// ├── EmptyHeader
+/// │   ├── EmptyMedia
+/// │   ├── EmptyTitle
+/// │   └── EmptyDescription
+/// └── EmptyContent
+///     ]]></code>
+///     <para><b>Outline</b></para>
+///     <para>Use the <c>border</c> utility class to create an outline empty state.</para>
+///     <code source="EmptyOutlineExample.cs" room="min-h-96 p-6 md:p-10">https://rask.sh/ui/components/empty/#outline</code>
+///     <para><b>Background</b></para>
+///     <para>Use the <c>bg-*</c> and <c>bg-gradient-*</c> utilities to add a background to the empty state.</para>
+///     <code source="EmptyBackgroundExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#background</code>
+///     <para><b>Avatar</b></para>
+///     <para>Use the <c>EmptyMedia</c> component to display an avatar in the empty state.</para>
+///     <code source="EmptyAvatarExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#avatar</code>
+///     <para><b>Avatar Group</b></para>
+///     <para>Use the <c>EmptyMedia</c> component to display an avatar group in the empty state.</para>
+///     <code source="EmptyAvatarGroupExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#avatar-group</code>
+///     <para><b>InputGroup</b></para>
+///     <para>You can add an <c>InputGroup</c> component to the <c>EmptyContent</c> component.</para>
+///     <code source="EmptyInputGroupExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#inputgroup</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Empty</c>: a <c>&lt;div&gt;</c>.</para>
+///     <para>The main component of the empty state. Wraps the <c>EmptyHeader</c> and <c>EmptyContent</c> components.</para>
+///     <code><![CDATA[
+/// Ui.Empty[Ui.EmptyHeader, Ui.EmptyContent]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/empty" title="Empty" parts="Empty EmptyHeader EmptyMedia EmptyTitle EmptyDescription EmptyContent" shares="UiBlock" search="Empty component in C#, from shadcn/ui"
+///     description="Use the Empty component to display an empty state. shadcn/ui's Empty as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiEmpty : UiPart
 {
     /// <inheritdoc />
@@ -24,6 +73,12 @@ public sealed partial class UiEmpty : UiPart
 }
 
 /// <summary>shadcn's <c>EmptyHeader</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>EmptyHeader</c> component wraps the empty media, title, and description.</para>
+///     <code><![CDATA[
+/// Ui.EmptyHeader[Ui.EmptyMedia, Ui.EmptyTitle, Ui.EmptyDescription]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiEmptyHeader : UiPart
 {
     /// <inheritdoc />
@@ -35,6 +90,21 @@ public sealed partial class UiEmptyHeader : UiPart
 }
 
 /// <summary>shadcn's <c>EmptyMedia</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use the <c>EmptyMedia</c> component to display the media of the empty state such as an icon or an image. You can also use it to display
+///     other components such as an avatar.</para>
+///     <code><![CDATA[
+/// Ui.EmptyMedia.Icon[Lucide.Package]
+///     ]]></code>
+///     <code><![CDATA[
+/// Ui.EmptyMedia[
+///     Ui.Avatar[
+///         Ui.AvatarImage.Src("..."),
+///         Ui.AvatarFallback["CN"]
+///     ]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiEmptyMedia : UiPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
@@ -51,6 +121,12 @@ public sealed partial class UiEmptyMedia : UiPart
 }
 
 /// <summary>shadcn's <c>EmptyTitle</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use the <c>EmptyTitle</c> component to display the title of the empty state.</para>
+///     <code><![CDATA[
+/// Ui.EmptyTitle["No data"]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiEmptyTitle : UiPart
 {
     /// <inheritdoc />
@@ -62,6 +138,12 @@ public sealed partial class UiEmptyTitle : UiPart
 }
 
 /// <summary>shadcn's <c>EmptyDescription</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use the <c>EmptyDescription</c> component to display the description of the empty state.</para>
+///     <code><![CDATA[
+/// Ui.EmptyDescription["You do not have any notifications."]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiEmptyDescription : UiPart
 {
     /// <inheritdoc />
@@ -73,6 +155,14 @@ public sealed partial class UiEmptyDescription : UiPart
 }
 
 /// <summary>shadcn's <c>EmptyContent</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use the <c>EmptyContent</c> component to display the content of the empty state such as a button, input or a link.</para>
+///     <code><![CDATA[
+/// Ui.EmptyContent[
+///     Ui.Button["Add Project"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiEmptyContent : UiPart
 {
     /// <inheritdoc />

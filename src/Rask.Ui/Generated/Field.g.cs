@@ -33,6 +33,14 @@ public sealed partial class UiFieldSet : UiPart
 }
 
 /// <summary>shadcn's <c>FieldLegend</c>: a <c>&lt;legend&gt;</c>.</summary>
+/// <remarks>
+///     <para>Legend element for a <c>FieldSet</c>. Switch to the <c>label</c> variant to align with label sizing.</para>
+///     <code><![CDATA[
+/// Ui.FieldLegend.Label["Notification Preferences"]
+///     ]]></code>
+///     <para>The <c>FieldLegend</c> has two variants: <c>legend</c> and <c>label</c>. The <c>label</c> variant applies label sizing and alignment.
+///     Handy if you have nested <c>FieldSet</c>.</para>
+/// </remarks>
 public sealed partial class UiFieldLegend : UiPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>legend</c> when unset.</summary>
@@ -60,6 +68,19 @@ public sealed partial class UiFieldGroup : UiPart
 }
 
 /// <summary>shadcn's <c>FieldContent</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Flex column that groups control and descriptions when the label sits beside the control. Not required if you have no
+///     description.</para>
+///     <code><![CDATA[
+/// Ui.Field[
+///     Ui.Checkbox.Id("notifications"),
+///     Ui.FieldContent[
+///         Ui.FieldLabel.For("notifications")["Notifications"],
+///         Ui.FieldDescription["Email, SMS, and push options."]
+///     ]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiFieldContent : UiPart
 {
     /// <inheritdoc />
@@ -71,6 +92,12 @@ public sealed partial class UiFieldContent : UiPart
 }
 
 /// <summary>shadcn's <c>FieldLabel</c>: a <c>&lt;label&gt;</c>.</summary>
+/// <remarks>
+///     <para>Label styled for both direct inputs and nested <c>Field</c> children.</para>
+///     <code><![CDATA[
+/// Ui.FieldLabel.For("email")["Email"]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiFieldLabel : UiPart
 {
     /// <inheritdoc />
@@ -82,6 +109,15 @@ public sealed partial class UiFieldLabel : UiPart
 }
 
 /// <summary>shadcn's <c>FieldTitle</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Renders a title with label styling inside <c>FieldContent</c>.</para>
+///     <code><![CDATA[
+/// Ui.FieldContent[
+///     Ui.FieldTitle["Enable Touch ID"],
+///     Ui.FieldDescription["Unlock your device faster."]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiFieldTitle : UiPart
 {
     /// <inheritdoc />
@@ -93,6 +129,12 @@ public sealed partial class UiFieldTitle : UiPart
 }
 
 /// <summary>shadcn's <c>FieldDescription</c>: a <c>&lt;p&gt;</c>.</summary>
+/// <remarks>
+///     <para>Helper text slot that automatically balances long lines in horizontal layouts.</para>
+///     <code><![CDATA[
+/// Ui.FieldDescription["We never share your email with anyone."]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiFieldDescription : UiPart
 {
     /// <inheritdoc />
@@ -103,6 +145,165 @@ public sealed partial class UiFieldDescription : UiPart
     private protected override string? Look => "ui-field-description";
 }
 
+/// <summary>Combine labels, controls, and help text to compose accessible form fields and grouped inputs.</summary>
+/// <remarks>
+///     <code source="FieldDemoExample.cs" room="min-h-[800px] p-6 md:min-h-[850px]">https://rask.sh/ui/components/field/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.FieldSet[
+///     Ui.FieldLegend["Profile"],
+///     Ui.FieldDescription["This appears on invoices and emails."],
+///     Ui.FieldGroup[
+///         Ui.Field[
+///             Ui.FieldLabel.For("name")["Full name"],
+///             Ui.Input.Id("name").Autocomplete("off").Placeholder("Evil Rabbit"),
+///             Ui.FieldDescription["This appears on invoices and emails."]
+///         ],
+///         Ui.Field[
+///             Ui.FieldLabel.For("username")["Username"],
+///             Ui.Input.Id("username").Autocomplete("off").Aria(("invalid", "true")),
+///             Ui.FieldError["Choose another username."]
+///         ],
+///         Ui.Field.Horizontal[
+///             Ui.Switch.Id("newsletter"),
+///             Ui.FieldLabel.For("newsletter")["Subscribe to the newsletter"]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b><i>Field</i></b></para>
+///     <para>A single control with label, helper text, and validation.</para>
+///     <code lang="text"><![CDATA[
+/// Field
+/// ├── FieldLabel
+/// ├── Input / Textarea / Switch / Select
+/// ├── FieldDescription
+/// └── FieldError
+///     ]]></code>
+///     <para><b><i>FieldGroup</i></b></para>
+///     <para>Related fields in one group. Use <c>FieldSeparator</c> between sections when needed.</para>
+///     <code lang="text"><![CDATA[
+/// FieldGroup
+/// ├── Field
+/// │   ├── FieldLabel
+/// │   ├── Input / Textarea / Switch / Select
+/// │   ├── FieldDescription
+/// │   └── FieldError
+/// ├── FieldSeparator
+/// └── Field
+///     ├── FieldLabel
+///     └── Input / Textarea / Switch / Select
+///     ]]></code>
+///     <para><b><i>FieldSet</i></b></para>
+///     <para>Semantic grouping with a legend and description, usually containing a <c>FieldGroup</c>.</para>
+///     <code lang="text"><![CDATA[
+/// FieldSet
+/// ├── FieldLegend
+/// ├── FieldDescription
+/// └── FieldGroup
+///     ├── Field
+///     │   ├── FieldLabel
+///     │   ├── Input / Textarea / Switch / Select
+///     │   ├── FieldDescription
+///     │   └── FieldError
+///     └── Field
+///         ├── FieldLabel
+///         └── Input / Textarea / Switch / Select
+///     ]]></code>
+///     <para><b>Anatomy</b></para>
+///     <para>The <c>Field</c> family is designed for composing accessible forms. A typical field is structured as follows:</para>
+///     <code><![CDATA[
+/// Ui.Field[
+///     Ui.FieldLabel.For("input-id")["Label"],
+///     Ui.FieldDescription["Optional helper text."],
+///     Ui.FieldError["Validation message."]
+/// ]
+///     ]]></code>
+///     <list type="bullet">
+///         <item><description><c>Field</c> is the core wrapper for a single field.</description></item>
+///         <item><description><c>FieldContent</c> is a flex column that groups label and description. Not required if you have no
+///         description.</description></item>
+///         <item><description>Wrap related fields with <c>FieldGroup</c>, and use <c>FieldSet</c> with <c>FieldLegend</c> for semantic
+///         grouping.</description></item>
+///     </list>
+///     <para><b>Input</b></para>
+///     <code source="FieldInputExample.cs">https://rask.sh/ui/components/field/#input</code>
+///     <para><b>Textarea</b></para>
+///     <code source="FieldTextareaExample.cs">https://rask.sh/ui/components/field/#textarea</code>
+///     <para><b>Select</b></para>
+///     <code source="FieldSelectExample.cs">https://rask.sh/ui/components/field/#select</code>
+///     <para><b>Slider</b></para>
+///     <code source="FieldSliderExample.cs">https://rask.sh/ui/components/field/#slider</code>
+///     <para><b>Fieldset</b></para>
+///     <code source="FieldFieldsetExample.cs">https://rask.sh/ui/components/field/#fieldset</code>
+///     <para><b>Checkbox</b></para>
+///     <code source="FieldCheckboxExample.cs" room="min-h-[32rem]">https://rask.sh/ui/components/field/#checkbox</code>
+///     <para><b>Radio</b></para>
+///     <code source="FieldRadioExample.cs">https://rask.sh/ui/components/field/#radio</code>
+///     <para><b>Switch</b></para>
+///     <code source="FieldSwitchExample.cs">https://rask.sh/ui/components/field/#switch</code>
+///     <para><b>Choice Card</b></para>
+///     <para>Wrap <c>Field</c> components inside <c>FieldLabel</c> to create selectable field groups. This works with <c>RadioItem</c>,
+///     <c>Checkbox</c> and <c>Switch</c> components.</para>
+///     <code source="FieldChoiceCardExample.cs">https://rask.sh/ui/components/field/#choice-card</code>
+///     <para><b>Field Group</b></para>
+///     <para>Stack <c>Field</c> components with <c>FieldGroup</c>. Add <c>FieldSeparator</c> to divide them.</para>
+///     <code source="FieldGroupExample.cs" room="min-h-96">https://rask.sh/ui/components/field/#field-group</code>
+///     <para><b>Responsive Layout</b></para>
+///     <list type="bullet">
+///         <item><description><b>Vertical fields:</b> Default orientation stacks label, control, and helper text—ideal for mobile-first
+///         layouts.</description></item>
+///         <item><description><b>Horizontal fields:</b> Set <c>.Horizontal</c> on <c>Field</c> to align the label and control side-by-side. Pair
+///         with <c>FieldContent</c> to keep descriptions aligned.</description></item>
+///         <item><description><b>Responsive fields:</b> Set <c>.Responsive</c> for automatic column layouts inside container-aware parents. Apply
+///         <c>@container/field-group</c> classes on <c>FieldGroup</c> to switch orientations at specific breakpoints.</description></item>
+///     </list>
+///     <code source="FieldResponsiveExample.cs" room="min-h-[650px] p-6 md:min-h-[500px] md:p-10">https://rask.sh/ui/components/field/#responsive-layout</code>
+///     <para><b>Validation and Errors</b></para>
+///     <list type="bullet">
+///         <item><description>Render <c>FieldError</c> immediately after the control or inside <c>FieldContent</c> to keep error messages aligned
+///         with the field.</description></item>
+///     </list>
+///     <code><![CDATA[
+/// Ui.Field.Data(("invalid", "true"))[
+///     Ui.FieldLabel.For("email")["Email"],
+///     Ui.Input.Id("email").Type(InputType.Email).Aria(("invalid", "true")),
+///     Ui.FieldError["Enter a valid email address."]
+/// ]
+///     ]]></code>
+///     <para><b>Accessibility</b></para>
+///     <list type="bullet">
+///         <item><description><c>FieldSet</c> and <c>FieldLegend</c> keep related controls grouped for keyboard and assistive tech
+///         users.</description></item>
+///         <item><description><c>Field</c> outputs <c>role="group"</c> so nested controls inherit labeling from <c>FieldLabel</c> and
+///         <c>FieldLegend</c> when combined.</description></item>
+///         <item><description>Apply <c>FieldSeparator</c> sparingly to ensure screen readers encounter clear section
+///         boundaries.</description></item>
+///     </list>
+///     <para><b><i>FieldSet</i></b></para>
+///     <para>Container that renders a semantic <c>fieldset</c> with spacing presets.</para>
+///     <code><![CDATA[
+/// Ui.FieldSet[
+///     Ui.FieldLegend["Delivery"],
+///     Ui.FieldGroup
+/// ]
+///     ]]></code>
+///     <para><b><i>FieldGroup</i></b></para>
+///     <para>Layout wrapper that stacks <c>Field</c> components and enables container queries for responsive orientations.</para>
+///     <code><![CDATA[
+/// Ui.FieldGroup.Class("@container/field-group flex flex-col gap-6")[Ui.Field, Ui.Field]
+///     ]]></code>
+///     <para><b><i>Field</i></b></para>
+///     <para>The core wrapper for a single field. Provides orientation control, invalid state styling, and spacing.</para>
+///     <code><![CDATA[
+/// Ui.Field.Horizontal[
+///     Ui.FieldLabel.For("remember")["Remember me"],
+///     Ui.Switch.Id("remember")
+/// ]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/field" title="Field" parts="FieldSet FieldLegend FieldGroup Field FieldContent FieldLabel FieldTitle FieldDescription FieldSeparator FieldError" shares="UiBlock" search="Field component in C#, from shadcn/ui"
+///     description="Combine labels, controls, and help text to compose accessible form fields and grouped inputs. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiField
 {
     /// <summary>Label over the control, or, <c>.Horizontal</c>, beside it. <c>vertical</c> when unset.</summary>
@@ -128,6 +329,12 @@ public sealed partial class UiField
 }
 
 /// <summary>shadcn's <c>FieldSeparator</c>.</summary>
+/// <remarks>
+///     <para>Visual divider to separate sections inside a <c>FieldGroup</c>. Accepts optional inline content.</para>
+///     <code><![CDATA[
+/// Ui.FieldSeparator["Or continue with"]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiFieldSeparator : UiPart
 {
     /// <inheritdoc />
@@ -149,6 +356,11 @@ public sealed partial class UiFieldSeparator : UiPart
     ];
 }
 
+/// <remarks>
+///     <para><c>FieldError</c> also accepts issues produced by any validator that implements <see href="https://standardschema.dev/">Standard
+///     Schema</see>, including Zod, Valibot, and ArkType. Pass the <c>issues</c> array from the schema result directly to render a unified error
+///     list across libraries.</para>
+/// </remarks>
 public sealed partial class UiFieldError
 {
     /// <inheritdoc />

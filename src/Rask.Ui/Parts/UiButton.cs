@@ -1,7 +1,8 @@
 namespace Rask;
 
-/// <summary>What a reader presses: it does something, submits a form, or with an address goes somewhere.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>What a reader presses: it does something, submits a form, or with an address goes somewhere.</para>
 ///     <para><b>With Icon</b></para>
 ///     <para>Before the words or after them: the button spaces an icon by where it stands.</para>
 ///     <para><b>Spinner</b></para>

@@ -1,5 +1,10 @@
 What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.
 
+## React's theme provider: in Rask the page's head begins with the script that knows the theme
+
+- theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
+- dark-mode: Add the `ThemeProvider` to your root layout.
+
 ## A block of code that calls toggleSidebar
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
@@ -7,6 +12,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that holds MemberExpression
 
 - field: <FieldError errors={errors.username} />
+
+## A block of code that holds ObjectExpression
+
+- dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
 ## A block of code that holds projects
 
@@ -28,6 +37,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A block of code that shows more than one function
 
+- dark-mode: import { ThemeProvider } from "@/components/theme-provider"  function App() {   return (     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">       {children}     </ThemeProvider>   ) }  export default App
 - spinner: import { cn } from "cn" import { LoaderIcon } from "lucide-react"  function Spinner({ className, ...props }: React.ComponentProps<"svg">) {   return (     <LoaderIcon       role="status"       aria-label="Loading"       className={cn("size-4 animate-spin", className)}       {...props}     />   ) }  export { Spinner }
 
 ## A hook of React's
@@ -37,6 +47,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A page of shadcn's about React's form libraries or its other sites
 
+- theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
 - sidebar: [Browse the Blocks Library](/blocks).
 - table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
@@ -51,7 +62,15 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - button-group: Control the size of buttons using the `size` prop on individual buttons.
 - calendar: Use the `mode="range"` prop to enable range selection.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
-- sidebar: For multiple sidebars in your application, you can use the `--sidebar-width` and `--sidebar-width-mobile` CSS variables in the `style` prop.
+
+## A question whose answer is about React
+
+- calendar: **Why client-side?**
+
+## A sentence about one that is left out
+
+- theming: Want to build your theme visually?
+- theming: This is the default.
 
 ## A slot shadcn's CSS looks for
 
@@ -167,7 +186,12 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## The file shadcn's CLI copies into an app: Rask's parts come in a package
 
+- theming: To use CSS variables for theming, set `tailwind.cssVariables` to `true` in your `components.json` file.
 - sidebar: If you have a single sidebar in your application, you can use the `SIDEBAR_WIDTH` and `SIDEBAR_WIDTH_MOBILE` variables in `sidebar.tsx` to set the width of the sidebar.
+
+## The settings of shadcn's CLI
+
+- theming: {   "style": "base-nova",   "rsc": true,   "tailwind": {     "config": "",     "css": "app/globals.css",     "baseColor": "neutral",     "cssVariables": true   } }
 
 ## The space around an icon or a spinner: in Rask its place among the children says it
 

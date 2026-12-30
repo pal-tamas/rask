@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    What the site draws with the kit of today: the kit's pages and shadcn's examples (Generated/, by scripts/shadcn/generate.cs),
-    and the code pane every sample is shown in. Apart from Rask.Site, whose own pages still draw with Rask.Old: inside the
+    What the site draws with the kit of today: the kit's pages, made from the comments of src/Rask.Ui (scripts/docs/pages.cs, in every
+    build), shadcn's examples in C# (Generated/, by scripts/shadcn/generate.cs), and the code pane every sample is shown in. Apart from Rask.Site, whose own pages still draw with Rask.Old: inside the
     namespace Rask.Site both would be called Ui.
   -->
   <PropertyGroup>
@@ -23,7 +23,6 @@
   <ItemGroup>
     <PackageReference Include="ColorCode.HTML"/>
     <PackageReference Include="Markdig"/>
-    <EmbeddedResource Include="Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -42,5 +41,25 @@
     <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
   </ItemGroup>
+
+  <!-- The pages and their catalog. A design-time build writes them only where there are none, so an edit is not a run of the script. -->
+  <Target Name="RaskKitPages" BeforeTargets="PrepareForBuild" Condition=" '$(DesignTimeBuild)' != 'true' Or !Exists('$(MSBuildThisFileDirectory)KitPages.g.cs') ">
+    <!-- Without the asking project's own properties, or each asker would be another build of it. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../scripts/docs/Pages.proj" Targets="WritePages"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
+  </Target>
+
+  <Target Name="RaskKitPageItems" AfterTargets="RaskKitPages" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_RaskKitPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/components'))</_RaskKitPages>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskKitPage Include="$(_RaskKitPages)/*.md"/>
+      <EmbeddedResource Include="@(_RaskKitPage)" LogicalName="kit/%(Filename)%(Extension)"/>
+      <!-- There already in every build but the first. -->
+      <Compile Remove="KitPages.g.cs"/>
+      <Compile Include="KitPages.g.cs"/>
+    </ItemGroup>
+  </Target>
 
 </Project>

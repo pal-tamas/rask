@@ -5,6 +5,7 @@ namespace Rask;
 
 /// <summary>shadcn's <c>SidebarProvider</c>: what an app's layout is written in, its <c>Ui.Sidebar</c> and its page beside each other.</summary>
 /// <remarks>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         <c>Ui.SidebarTrigger</c>, <c>Ui.SidebarRail</c> and Ctrl+B or Cmd+B open and close the sidebar in the browser, with no wait. The
 ///         browser remembers it for a week, and the next page is drawn as it was left. On a phone the same sidebar is a sheet over the

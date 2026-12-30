@@ -1,14 +1,15 @@
+#!/usr/bin/env -S dotnet run
 #:package Acornima.Extras@1.9.7
 #:package Microsoft.CodeAnalysis.CSharp@5.3.0
 #:property PublishAot=false
 #:include jsx.cs
 #:include examples.cs
-#:include comments.cs
+#:include ../docs/parts.cs
 #:include prose.cs
 #:include docs.cs
 #:include drawing.cs
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
-// the icons, the examples in C# and their docs pages.
+// the icons, the examples in C#, and the comments the documentation is made of (scripts/docs/pages.cs).
 //   dotnet run scripts/shadcn/generate.cs            writes
 //   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives, or a part shadcn changed has a half by hand
 //   dotnet run scripts/shadcn/generate.cs -- --hands prints what is by hand; -- --seen says a person has looked at the changed originals
@@ -40,6 +41,7 @@ string[] components =
 ];
 
 string[] documented = [.. components, "date-picker", "typography"]; // recipes, each with a page of its own
+string[] guides = ["theming", "dark-mode"]; // what holds for all of them, first in the menu; each stands on a class of the site's kit, ThemingGuide
 string[] looks = ["nova", "vega"];
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
@@ -298,6 +300,7 @@ const string Kit = "src/Rask.Ui";
 const string Site = "src/Rask.Site.Kit"; // the kit's pages and examples
 var check = args.Contains("--check");
 var stops = new List<string>();
+var missing = 0;
 var used = new HashSet<string>(StringComparer.Ordinal); // lines of the tables above that something asked for
 var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
 VerifySnapshot();
@@ -325,12 +328,12 @@ WriteCss();
 WriteParts();
 WriteLook();
 WriteIcons();
-var kit = new KitCode(KitFiles().Select(File.ReadAllText)
+var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
 var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon);
-var prose = new Prose([.. documented], stops);
+var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
-var pages = WritePages();
+WriteComments();
 
 // For prove.cs: each rule as our class, and as the classes shadcn's site would have put in the markup.
 if (args is ["--yardstick", var yardstick])
@@ -400,7 +403,7 @@ foreach (var orphan in folders.Where(Directory.Exists).SelectMany(static f => Di
 var generated = parts.Where(p => !known.Contains(p.Name)).ToList();
 Console.WriteLine($"parts: {parts.Count}, generated whole {generated.Count}, by hand over generated classes {parts.Count(p => hand.Contains(p.Name))}, classes only for now {parts.Count(p => later.Contains(p.Name))}");
 Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count}, not translated {examples.Skipped.Count}: {string.Join("; ", examples.Skipped)}");
-Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; texts from the C# {pages.Sum(static p => p.Own)}; examples missing on a page {pages.Sum(static p => p.Missing.Count)}");
+Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; examples missing on a page {missing}");
 return check && changed > 0 ? 1 : 0;
 
 // ---- Reading ----------------------------------------------------------------------------------------------------------------------
@@ -1174,7 +1177,7 @@ body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is, for a p
     }
 
     // A half by hand may say what it is for.
-    var summary = HandFiles(part.Name).Any(static f => Regex.IsMatch(File.ReadAllText(f), @"^/// <summary>", RegexOptions.Multiline)) ? "" : $"/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\n";
+    var summary = drawings.Hand.Speaks("Ui" + part.Name) ? "" : $"/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\n";
     var isOpen = open.Contains(part.Name);
     types.Append(CultureInfo.InvariantCulture, $"\n{(isOpen && summary.Length == 0 ? $"/// <summary>What a <c>{part.Name}</c> and the parts that are one share.</summary>\n" : summary)}public {(isOpen ? "abstract" : "sealed")} partial class Ui{part.Name}{(isOpen ? "Base" : "")} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n")
         .Append(isOpen ? $"\n{(summary.Length == 0 ? "" : "/// <inheritdoc />\n")}public sealed partial class Ui{part.Name} : Ui{part.Name}Base;\n" : "");
@@ -1282,9 +1285,9 @@ void WriteIcons()
 // ---- Examples and pages -------------------------------------------------------------------------------------------------------------
 
 // Every example shadcn's pages show, as a component: translated, or written by hand over the original it was written from (written.json).
-(Dictionary<string, string> Written, List<string> Skipped) WriteExamples()
+(HashSet<string> Written, List<string> Skipped) WriteExamples()
 {
-    var written = new Dictionary<string, string>(StringComparer.Ordinal);
+    var written = new HashSet<string>(StringComparer.Ordinal);
     var skipped = new List<string>();
     var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
@@ -1295,7 +1298,7 @@ void WriteIcons()
         try
         {
             var example = new ExampleTranslator(tables).Translate(File.ReadAllText(file));
-            written[name] = example.Shown;
+            written.Add(name);
             source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n    {Indented(example.Class, 4)}\n}}\n");
             continue;
         }
@@ -1315,14 +1318,14 @@ void WriteIcons()
 
             if (line["missing"] is null)
             {
-                written[name] = Regex.Replace(Regex.Match(File.ReadAllText($"{Site}/Examples/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value, "^    ", "", RegexOptions.Multiline).Trim();
+                written.Add(name);
             }
         }
     }
 
     stops.AddRange(byHand.Keys.Select(static gone => $"written.json has a line for {gone}, which no page shows any more or examples.cs translates."));
     source.Append("\n/// <summary>The examples by the names shadcn gives them.</summary>\npublic sealed partial class KitExampleOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n");
-    foreach (var name in written.Keys.Order(StringComparer.Ordinal))
+    foreach (var name in written.Order(StringComparer.Ordinal))
     {
         source.Append(CultureInfo.InvariantCulture, $"        \"{name}\" => {Pascal(name)}Example,\n");
     }
@@ -1331,34 +1334,53 @@ void WriteIcons()
     return (written, skipped);
 }
 
-// A page of Markdown for each component, the site's list of them, and what was left out of shadcn's text, by the rule that did.
-List<KitPage> WritePages()
+// shadcn's pages, as the comments of the parts they are about; one of a recipe, which is no part, stands on its first example. And what was left out
+// of shadcn's text, by the rule that did.
+void WriteComments()
 {
-    var all = new List<KitPage>();
-    var list = new StringBuilder(Notice("//", "") + "#nullable enable\nnamespace Rask.Site.Kit;\n\npublic static partial class KitPages\n{\n    /// <summary>Every page, by its title.</summary>\n    public static IReadOnlyList<KitPageEntry> All { get; } =\n    [\n");
-    foreach (var component in documented.Order(StringComparer.Ordinal))
+    foreach (var component in guides.Concat(documented.Order(StringComparer.Ordinal)))
     {
-        var page = new KitPage(component, File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx"), [.. parts.Where(p => p.Component == component && !nothing.Contains(p.Name)).Select(static p => p.Name)], kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code), stops);
-        var text = output[$"{Site}/Generated/{component}.md"] = page.Write();
-        all.Add(page);
-        list.Append(CultureInfo.InvariantCulture, $"        new(\"{component}\", {Said(page.Title)}, {Said(page.Description)}, [{string.Join(", ", Headings(text))}]),\n");
+        var isGuide = guides.Contains(component);
+        string[] own = [.. parts.Where(p => p.Component == component && !nothing.Contains(p.Name)).Select(static p => p.Name)];
+        var page = Array.Find(own, p => string.Equals(p, component.Replace("-", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
+        var file = isGuide ? $"{Site}/Generated/Guides.g.cs" : own.Length == 0 ? $"{Site}/Generated/Examples.g.cs" : $"{Kit}/Generated/{Pascal(component)}.g.cs";
+        var text = output.GetValueOrDefault(file) ?? Notice("//", "") + $"#nullable enable\nnamespace {(isGuide ? "Rask.Site.Kit" : "Rask")};\n";
+        var comment = new KitComment(component, Mdx(component), own, kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code));
+        if (page is not null && kit.Summary("Ui" + page) is { } summary && drawings.Hand.Speaks("Ui" + page) && drawings.Hand.About("Ui" + page) is not null)
+        {
+            stops.Add($"Ui{page} has the page of {component}, whose summary is shadcn's sentence: say `{summary.Value}` under <para><b>API Reference</b></para>.");
+        }
+
+        var (whole, about) = comment.Write(page, page is null ? null : Regex.Match(Said(text, "Ui" + page), "<summary>(.*)</summary>") is { Success: true } made ? made.Groups[1].Value : null, isGuide ? "Get Started" : null);
+        Say(isGuide ? Pascal(component) + "Guide" : page is null ? Pascal(component) + "DemoExample" : "Ui" + page, _ => whole);
+        foreach (var (part, remarks) in about)
+        {
+            Say("Ui" + part, before => before + remarks);
+        }
+
+        output[file] = text;
+        missing += comment.Missing.Count;
+
+        void Say(string type, Func<string, string> says)
+        {
+            text = Declared(text, type) is { Success: true } there
+                ? text[..there.Index] + says(there.Groups[1].Value) + text[(there.Index + there.Groups[1].Length)..]
+                : $"{text}\n{says("")}public partial class {type};\n";
+        }
     }
 
-    // What the kit is and how it is written: the comment on its own class.
-    var introduction = $"# Rask.Ui\n\n{kit.Summary("")}\n\n{string.Join("\n\n", kit.Sections("").Select(static x => x.Heading.Length == 0 ? x.Text : $"## {x.Heading}\n\n{x.Text}"))}\n";
-    output[$"{Site}/Generated/introduction.md"] = introduction;
-    list.Append(CultureInfo.InvariantCulture, $"    ];\n\n    /// <summary>What the kit is, before its components.</summary>\n    public static KitPageEntry Introduction {{ get; }} = new(\"introduction\", \"Rask.Ui\", {Said(kit.Summary(""))}, [{string.Join(", ", Headings(introduction))}]);\n}}\n");
-    // What a page shows in its text compiles as well.
-    output[$"{Site}/Generated/Blocks.g.cs"] = Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n"
-        + string.Concat(documented.Order(StringComparer.Ordinal).Zip(all).SelectMany(static p => p.Second.Compiled.Select((block, i) => $"\npublic sealed partial class {Pascal(p.First)}Block{i + 1} : Component\n{{\n    {Indented(block, 4)}\n}}\n")));
-    output[$"{Site}/Generated/KitPages.g.cs"] = list.ToString();
     output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
         + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
-    return all;
 
-    // Outside its code, `## With Icon` is with-icon, as GitHub and Markdig make it.
-    static IEnumerable<string> Headings(string page) => Regex.Matches(Regex.Replace(page, "^```.*?^```", "", RegexOptions.Multiline | RegexOptions.Singleline), "^(###?) (.*)$", RegexOptions.Multiline)
-        .Select(static m => $"new({m.Groups[1].Length}, \"{Regex.Replace(m.Groups[2].Value.ToLowerInvariant(), @"[^\w\- ]", "").Replace(' ', '-')}\", {Said(m.Groups[2].Value)})");
+    // How a page goes dark is a page for each framework: its first page says what it is, and Vite's how, for an app that is only the browser's.
+    static string Mdx(string component) => File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx") is var text && component == "dark-mode"
+        ? text[..(text.IndexOf("\n---\n", StringComparison.Ordinal) + 5)] + Regex.Replace(File.ReadAllText($"{Snapshot}/shadcn/docs/{component}-vite.mdx"), @"\A---\n.*?\n---\n", "", RegexOptions.Singleline)
+        : text;
+
+    // The class of that name with the comment before it.
+    static Match Declared(string text, string type) => Regex.Match(text, $@"^((?:///.*\n)*)public (?:sealed |abstract |static )?partial class {type}(?=[ ;\n])", RegexOptions.Multiline);
+
+    static string Said(string text, string type) => Declared(text, type).Groups[1].Value;
 }
 
 // ---- What is read -----------------------------------------------------------------------------------------------------------------

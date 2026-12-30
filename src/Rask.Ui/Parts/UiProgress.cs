@@ -1,7 +1,11 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Progress</c>: how much of something is done, from 0 to <see cref="Max" />.</summary>
-/// <remarks>With no <see cref="Value" /> it says only that something is going on.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Progress</c>: how much of something is done, from 0 to <see cref="Max" />.</para>
+///     <para><b>Usage</b></para>
+///     <para>With no <see cref="Value" /> it says only that something is going on.</para>
+/// </remarks>
 public sealed partial class UiProgress : UiBlock
 {
     private string? _own;

@@ -315,3 +315,269 @@ public sealed partial class UiSidebarMenuSubButton
 
     private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-sub-button"), ("size", SizeName)];
 }
+
+/// <summary>A composable, themeable and customizable sidebar component.</summary>
+/// <remarks>
+///     <para>import { ExternalLinkIcon } from "lucide-react"</para>
+///     <code source="SidebarDemoExample.cs" window="true">https://rask.sh/ui/components/sidebar/</code>
+///     <para>Sidebars are one of the most complex components to build. They are central to any application and often contain a lot of moving
+///     parts.</para>
+///     <para>We now have a solid foundation to build on top of. Composable. Themeable. Customizable.</para>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Sidebar[
+///     Ui.SidebarHeader,
+///     Ui.SidebarContent[Ui.SidebarGroup, Ui.SidebarGroup],
+///     Ui.SidebarFooter
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Sidebar</c> layout:</para>
+///     <code lang="text"><![CDATA[
+/// SidebarProvider
+/// ├── Sidebar
+/// │   ├── SidebarHeader
+/// │   ├── SidebarContent
+/// │   │   ├── SidebarGroup
+/// │   │   │   ├── SidebarGroupLabel
+/// │   │   │   ├── SidebarGroupAction
+/// │   │   │   ├── SidebarGroupContent
+/// │   │   │   └── SidebarMenu
+/// │   │   │       ├── SidebarMenuItem
+/// │   │   │       │   ├── SidebarMenuButton
+/// │   │   │       │   ├── SidebarMenuAction
+/// │   │   │       │   └── SidebarMenuBadge
+/// │   │   │       └── SidebarMenuItem
+/// │   │   │           ├── SidebarMenuButton
+/// │   │   │           └── SidebarMenuSub
+/// │   │   │               ├── SidebarMenuSubItem
+/// │   │   │               └── SidebarMenuSubItem
+/// │   │   └── SidebarGroup
+/// │   │       └── SidebarMenu
+/// │   │           ├── SidebarMenuItem
+/// │   │           └── SidebarMenuItem
+/// │   ├── SidebarFooter
+/// │   └── SidebarRail
+/// ├── SidebarInset
+/// └── SidebarTrigger
+///     ]]></code>
+///     <para><b>Structure</b></para>
+///     <list type="bullet">
+///         <item><description><b>SidebarProvider</b> — Handles collapsible state and provides sidebar context to child
+///         components.</description></item>
+///         <item><description><b>Sidebar</b> — The main collapsible sidebar panel.</description></item>
+///         <item><description><b>SidebarHeader</b> — Sticky at the top; use for branding, titles, or workspace switchers.</description></item>
+///         <item><description><b>SidebarFooter</b> — Sticky at the bottom; use for user menus, settings, or actions.</description></item>
+///         <item><description><b>SidebarContent</b> — Scrollable region between the header and footer.</description></item>
+///         <item><description><b>SidebarGroup</b> — Groups related navigation with optional label, action, and content areas.</description></item>
+///         <item><description><b>SidebarMenu</b> / <b>SidebarMenuItem</b> — Menu structure for links, badges, actions, and nested
+///         submenus.</description></item>
+///         <item><description><b>SidebarRail</b> — Resize handle for adjusting sidebar width when applicable.</description></item>
+///         <item><description><b>SidebarInset</b> — Wraps main content when using the <c>inset</c> variant.</description></item>
+///         <item><description><b>SidebarTrigger</b> — Control that toggles the sidebar open or collapsed.</description></item>
+///     </list>
+///     <para><b>SidebarProvider</b></para>
+///     <para>The <c>SidebarProvider</c> component is used to provide the sidebar context to the <c>Sidebar</c> component. You should always wrap
+///     your application in a <c>SidebarProvider</c> component.</para>
+///     <para><b><i>Width</i></b></para>
+///     <para>For multiple sidebars in your application, you can use the <c>--sidebar-width</c> and <c>--sidebar-width-mobile</c> CSS variables in
+///     <c>.Style</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarProvider.Style("--sidebar-width:20rem;--sidebar-width-mobile:20rem")[Ui.Sidebar]
+///     ]]></code>
+///     <para><b><i>Keyboard Shortcut</i></b></para>
+///     <para>To trigger the sidebar, you use the <c>cmd+b</c> keyboard shortcut on Mac and <c>ctrl+b</c> on Windows.</para>
+///     <para><b>Sidebar</b></para>
+///     <para>The main <c>Sidebar</c> component used to render a collapsible sidebar.</para>
+///     <para><b><i>Props</i></b></para>
+///     <para><b>Note:</b> If you use the <c>inset</c> variant, remember to wrap your main content in a <c>SidebarInset</c> component.</para>
+///     <code><![CDATA[
+/// Ui.SidebarProvider[
+///     Ui.Sidebar.Inset,
+///     Ui.SidebarInset[
+///         Main[
+///             Children ?? []
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarHeader</b></para>
+///     <para>Use the <c>SidebarHeader</c> component to add a sticky header to the sidebar.</para>
+///     <code><![CDATA[
+/// Ui.Sidebar[
+///     Ui.SidebarHeader[
+///         Ui.SidebarMenu[
+///             Ui.SidebarMenuItem[
+///                 Ui.DropdownMenu[
+///                     Ui.DropdownMenuTrigger[Ui.SidebarMenuButton["Select Workspace", Lucide.ChevronDown.Class("ml-auto")]],
+///                     Ui.DropdownMenuContent[
+///                         Ui.DropdownMenuItem[
+///                             Span["Acme Inc"]
+///                         ]
+///                     ]
+///                 ]
+///             ]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarFooter</b></para>
+///     <para>Use the <c>SidebarFooter</c> component to add a sticky footer to the sidebar.</para>
+///     <code><![CDATA[
+/// Ui.Sidebar[
+///     Ui.SidebarFooter[
+///         Ui.SidebarMenu[
+///             Ui.SidebarMenuItem[
+///                 Ui.SidebarMenuButton[Lucide.User, " Username"]
+///             ]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarContent</b></para>
+///     <para>The <c>SidebarContent</c> component is used to wrap the content of the sidebar. This is where you add your <c>SidebarGroup</c>
+///     components. It is scrollable.</para>
+///     <code><![CDATA[
+/// Ui.Sidebar[
+///     Ui.SidebarContent[Ui.SidebarGroup, Ui.SidebarGroup]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarGroup</b></para>
+///     <para>Use the <c>SidebarGroup</c> component to create a section within the sidebar.</para>
+///     <para>A <c>SidebarGroup</c> has a <c>SidebarGroupLabel</c>, a <c>SidebarGroupContent</c> and an optional <c>SidebarGroupAction</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarGroup[
+///     Ui.SidebarGroupLabel["Application"],
+///     Ui.SidebarGroupAction[
+///         Lucide.Plus,
+///         " ",
+///         Span.Class("sr-only")["Add Project"]
+///     ],
+///     Ui.SidebarGroupContent
+/// ]
+///     ]]></code>
+///     <para>To make a <c>SidebarGroup</c> collapsible, wrap it in a <c>Collapsible</c>.</para>
+///     <code><![CDATA[
+/// Ui.Collapsible.Open().Class("group/collapsible")[
+///     Ui.SidebarGroup[
+///         Ui.CollapsibleTrigger[
+///             Ui.SidebarGroupLabel[
+///                 "Help",
+///                 Lucide.ChevronDown.Class("ml-auto transition-transform group-data-open/collapsible:rotate-180")
+///             ]
+///         ],
+///         Ui.CollapsibleContent[Ui.SidebarGroupContent]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarMenu</b></para>
+///     <para>The <c>SidebarMenu</c> component is used for building a menu within a <c>SidebarGroup</c>.</para>
+///     <para><b>SidebarMenuButton</b></para>
+///     <para>The <c>SidebarMenuButton</c> component is used to render a menu button within a <c>SidebarMenuItem</c>.</para>
+///     <para>Use <c>.IsActive</c> to mark a menu item as active.</para>
+///     <code><![CDATA[
+/// Ui.SidebarMenuButton.IsActive().Href("#")["Home"]
+///     ]]></code>
+///     <para><b>SidebarMenuAction</b></para>
+///     <para>The <c>SidebarMenuAction</c> component is used to render a menu action within a <c>SidebarMenuItem</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarMenuItem[
+///     Ui.SidebarMenuButton.Href("#")[
+///         Lucide.Home,
+///         Span["Home"]
+///     ],
+///     Ui.SidebarMenuAction[
+///         Lucide.Plus,
+///         " ",
+///         Span.Class("sr-only")["Add Project"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarMenuSub</b></para>
+///     <para>The <c>SidebarMenuSub</c> component is used to render a submenu within a <c>SidebarMenu</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarMenuItem[
+///     Ui.SidebarMenuButton,
+///     Ui.SidebarMenuSub[
+///         Ui.SidebarMenuSubItem[Ui.SidebarMenuSubButton]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarMenuBadge</b></para>
+///     <para>The <c>SidebarMenuBadge</c> component is used to render a badge within a <c>SidebarMenuItem</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarMenuItem[
+///     Ui.SidebarMenuButton,
+///     Ui.SidebarMenuBadge["24"]
+/// ]
+///     ]]></code>
+///     <para><b>SidebarMenuSkeleton</b></para>
+///     <para>The <c>SidebarMenuSkeleton</c> component is used to render a skeleton for a <c>SidebarMenu</c>.</para>
+///     <code><![CDATA[
+/// Ui.SidebarMenu[
+///     Enumerable.Range(0, 5).Select(i => Ui.SidebarMenuItem.Key(i)[Ui.SidebarMenuSkeleton])
+/// ]
+///     ]]></code>
+///     <para><b>SidebarTrigger</b></para>
+///     <para>Use the <c>SidebarTrigger</c> component to render a button that toggles the sidebar.</para>
+///     <para><b>SidebarRail</b></para>
+///     <para>The <c>SidebarRail</c> component is used to render a rail within a <c>Sidebar</c>. This rail can be used to toggle the sidebar.</para>
+///     <code><![CDATA[
+/// Ui.Sidebar[
+///     Ui.SidebarHeader,
+///     Ui.SidebarContent[Ui.SidebarGroup],
+///     Ui.SidebarFooter,
+///     Ui.SidebarRail
+/// ]
+///     ]]></code>
+///     <para><b>Controlled Sidebar</b></para>
+///     <code><![CDATA[
+/// private bool Open { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.SidebarProvider.Bind(() => Open)[Ui.Sidebar];
+///     ]]></code>
+///     <para><b>Theming</b></para>
+///     <para>We use the following CSS variables to theme the sidebar.</para>
+///     <code lang="css"><![CDATA[
+/// :root {
+///   --sidebar: oklch(0.985 0 0);
+///   --sidebar-foreground: oklch(0.145 0 0);
+///   --sidebar-primary: oklch(0.205 0 0);
+///   --sidebar-primary-foreground: oklch(0.985 0 0);
+///   --sidebar-accent: oklch(0.97 0 0);
+///   --sidebar-accent-foreground: oklch(0.205 0 0);
+///   --sidebar-border: oklch(0.922 0 0);
+///   --sidebar-ring: oklch(0.708 0 0);
+/// }
+///
+/// .dark {
+///   --sidebar: oklch(0.205 0 0);
+///   --sidebar-foreground: oklch(0.985 0 0);
+///   --sidebar-primary: oklch(0.488 0.243 264.376);
+///   --sidebar-primary-foreground: oklch(0.985 0 0);
+///   --sidebar-accent: oklch(0.269 0 0);
+///   --sidebar-accent-foreground: oklch(0.985 0 0);
+///   --sidebar-border: oklch(1 0 0 / 10%);
+///   --sidebar-ring: oklch(0.439 0 0);
+/// }
+///     ]]></code>
+///     <para><b>Styling</b></para>
+///     <para>Here are some tips for styling the sidebar based on different states.</para>
+///     <code><![CDATA[
+/// Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.Icon)[
+///     Ui.SidebarContent[
+///         Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")
+///     ]
+/// ]
+///     ]]></code>
+///     <code><![CDATA[
+/// Ui.SidebarMenuItem[
+///     Ui.SidebarMenuButton,
+///     Ui.SidebarMenuAction.Class("peer-data-[active=true]/menu-button:opacity-100")
+/// ]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/sidebar" title="Sidebar" parts="SidebarProvider Sidebar SidebarTrigger SidebarRail SidebarInset SidebarInput SidebarHeader SidebarFooter SidebarSeparator SidebarContent SidebarGroup SidebarGroupLabel SidebarGroupAction SidebarGroupContent SidebarMenu SidebarMenuItem SidebarMenuButton SidebarMenuAction SidebarMenuBadge SidebarMenuSkeleton SidebarMenuSub SidebarMenuSubItem SidebarMenuSubButton" shares="UiBlock" search="Sidebar component in C#, from shadcn/ui"
+///     description="A composable, themeable and customizable sidebar component. shadcn/ui's Sidebar in C# for ASP.NET Core and WebAssembly, with live examples." />
+public partial class UiSidebar;

@@ -79,6 +79,67 @@ public sealed partial class UiTableCaption : UiPart
     private protected override string? Look => "ui-table-caption";
 }
 
+/// <summary>A responsive table component.</summary>
+/// <remarks>
+///     <code source="TableDemoExample.cs" room="min-h-[30rem]">https://rask.sh/ui/components/table/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Table[
+///     Ui.TableCaption["A list of your recent invoices."],
+///     Ui.TableHeader[
+///         Ui.TableRow[
+///             Ui.TableHead.Class("w-[100px]")["Invoice"],
+///             Ui.TableHead["Status"],
+///             Ui.TableHead["Method"],
+///             Ui.TableHead.Class("text-right")["Amount"]
+///         ]
+///     ],
+///     Ui.TableBody[
+///         Ui.TableRow[
+///             Ui.TableCell.Class("font-medium")["INV001"],
+///             Ui.TableCell["Paid"],
+///             Ui.TableCell["Credit Card"],
+///             Ui.TableCell.Class("text-right")["$250.00"]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Table</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Table
+/// ├── TableCaption
+/// ├── TableHeader
+/// │   └── TableRow
+/// │       ├── TableHead
+/// │       ├── TableHead
+/// │       ├── TableHead
+/// │       └── TableHead
+/// ├── TableBody
+/// │   ├── TableRow
+/// │   │   ├── TableCell
+/// │   │   ├── TableCell
+/// │   │   ├── TableCell
+/// │   │   └── TableCell
+/// │   └── TableRow
+/// │       ├── TableCell
+/// │       ├── TableCell
+/// │       ├── TableCell
+/// │       └── TableCell
+/// └── TableFooter
+///     ]]></code>
+///     <para><b>Footer</b></para>
+///     <para>Use the <c>TableFooter</c> component to add a footer to the table.</para>
+///     <code source="TableFooterExample.cs">https://rask.sh/ui/components/table/#footer</code>
+///     <para><b>Actions</b></para>
+///     <para>A table showing actions for each row using a <c>DropdownMenu</c> component.</para>
+///     <code source="TableActionsExample.cs">https://rask.sh/ui/components/table/#actions</code>
+///     <para><b>Data Table</b></para>
+///     <para>You can use the <c>Table</c> component to build more complex data tables.</para>
+///     <para>See the Data Table documentation for more information.</para>
+/// </remarks>
+/// <page address="/ui/components/table" title="Table" parts="Table TableHeader TableBody TableFooter TableRow TableHead TableCell TableCaption" shares="UiBlock" search="Table component in C#, from shadcn/ui"
+///     description="A responsive table component. shadcn/ui's Table as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiTable
 {
     /// <inheritdoc />

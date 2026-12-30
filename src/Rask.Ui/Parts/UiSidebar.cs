@@ -1,6 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Sidebar</c>: the panel at the side of the page, a sheet over it on a phone.</summary>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Sidebar</c>: the panel at the side of the page, a sheet over it on a phone.</para>
+/// </remarks>
 public sealed partial class UiSidebar : UiBlock
 {
     /// <summary>The side of the page it stands on; the left when unset.</summary>

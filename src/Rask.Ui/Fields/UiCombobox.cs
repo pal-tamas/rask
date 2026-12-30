@@ -2,8 +2,10 @@ using Rask.Core.Virtualization;
 
 namespace Rask;
 
-/// <summary>shadcn's <c>Combobox</c>: one row of many, found by typing. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 /// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Combobox</c>: one row of many, found by typing. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</para>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         Its rows are handed to <c>Items</c>, and its parts are drawn by itself. Written parts take their place: <c>Ui.ComboboxInput</c>,
 ///         <c>Ui.ComboboxContent</c> with <c>Ui.ComboboxEmpty</c> and <c>Ui.ComboboxList</c>, and in that a <c>Ui.ComboboxItem</c> for each row drawn otherwise than as words.

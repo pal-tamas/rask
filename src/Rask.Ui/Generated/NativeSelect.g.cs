@@ -12,6 +12,66 @@ public static partial class Ui
     }
 }
 
+/// <summary>A styled native HTML select element with consistent design system integration.</summary>
+/// <remarks>
+///     <para>import { InfoIcon } from "lucide-react"</para>
+///     <para>}&gt; For a styled select component, see the <see href="https://rask.sh/ui/components/select/">Select</see> component.</para>
+///     <code source="NativeSelectDemoExample.cs">https://rask.sh/ui/components/native-select/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.NativeSelect[
+///     Ui.NativeSelectOption.Value("")["Select a fruit"],
+///     Ui.NativeSelectOption.Value("apple")["Apple"],
+///     Ui.NativeSelectOption.Value("banana")["Banana"],
+///     Ui.NativeSelectOption.Value("blueberry")["Blueberry"],
+///     Ui.NativeSelectOption.Value("pineapple")["Pineapple"]
+/// ]
+///     ]]></code>
+///     <para><b><i>Simple</i></b></para>
+///     <para>Options placed directly under <c>NativeSelect</c> (no <c>NativeSelectOptGroup</c>).</para>
+///     <code lang="text"><![CDATA[
+/// NativeSelect
+/// ├── NativeSelectOption
+/// ├── NativeSelectOption
+/// ├── NativeSelectOption
+/// └── NativeSelectOption
+///     ]]></code>
+///     <para><b><i>With groups</i></b></para>
+///     <para>Use <c>NativeSelectOptGroup</c> to organize options into categories.</para>
+///     <code lang="text"><![CDATA[
+/// NativeSelect
+/// ├── NativeSelectOptGroup
+/// │   ├── NativeSelectOption
+/// │   └── NativeSelectOption
+/// └── NativeSelectOptGroup
+///     ├── NativeSelectOption
+///     └── NativeSelectOption
+///     ]]></code>
+///     <para><b>Groups</b></para>
+///     <para>Use <c>NativeSelectOptGroup</c> to organize options into categories.</para>
+///     <code source="NativeSelectGroupsExample.cs">https://rask.sh/ui/components/native-select/#groups</code>
+///     <para><b>Disabled</b></para>
+///     <para>Add <c>.Disabled</c> to the <c>NativeSelect</c> component to disable the select.</para>
+///     <code source="NativeSelectDisabledExample.cs">https://rask.sh/ui/components/native-select/#disabled</code>
+///     <para><b>Invalid</b></para>
+///     <code source="NativeSelectInvalidExample.cs">https://rask.sh/ui/components/native-select/#invalid</code>
+///     <para><b>Native Select vs Select</b></para>
+///     <list type="bullet">
+///         <item><description>Use <c>NativeSelect</c> for native browser behavior, better performance, or mobile-optimized
+///         dropdowns.</description></item>
+///         <item><description>Use <c>Select</c> for custom styling, animations, or complex interactions.</description></item>
+///     </list>
+///     <para><b>API Reference</b></para>
+///     <para>The main select component that wraps the native HTML select element.</para>
+///     <code><![CDATA[
+/// Ui.NativeSelect[
+///     Ui.NativeSelectOption.Value("option1")["Option 1"],
+///     Ui.NativeSelectOption.Value("option2")["Option 2"]
+/// ]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/native-select" title="Native Select" parts="NativeSelect NativeSelectOption NativeSelectOptGroup" shares="UiBlock" search="Native Select component in C#, from shadcn/ui"
+///     description="A styled native HTML select element with consistent design system integration. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiNativeSelect
 {
     /// <summary>How large it is. <c>default</c> when unset.</summary>
@@ -26,6 +86,9 @@ public sealed partial class UiNativeSelect
         ];
 }
 
+/// <remarks>
+///     <para>Represents an individual option within the select.</para>
+/// </remarks>
 public sealed partial class UiNativeSelectOption
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
@@ -34,6 +97,15 @@ public sealed partial class UiNativeSelectOption
         Kit.Part(control, "native-select-option", Kit.Joined("ui-native-select-option", Class, " "));
 }
 
+/// <remarks>
+///     <para>Groups related options together for better organization.</para>
+///     <code><![CDATA[
+/// Ui.NativeSelectOptGroup.Label("Fruits")[
+///     Ui.NativeSelectOption.Value("apple")["Apple"],
+///     Ui.NativeSelectOption.Value("banana")["Banana"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiNativeSelectOptGroup
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

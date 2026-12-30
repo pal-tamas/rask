@@ -26,7 +26,8 @@ internal sealed class HandCode
 
     public string? Base(string type) => _types[type].Select(static t => t.BaseList?.Types.Select(static b => Regex.Replace(b.Type.ToString(), "<.*", "")).FirstOrDefault(static b => b.StartsWith("Ui", StringComparison.Ordinal) || b == "Component")).FirstOrDefault(static b => b is not null);
 
-    public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString().Contains("<summary>", StringComparison.Ordinal));
+    // What a component's page stands on says what it is under a heading: its summary is shadcn's sentence.
+    public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString() is var said && (said.Contains("<summary>", StringComparison.Ordinal) || said.Contains("<b>API Reference</b>", StringComparison.Ordinal)));
 
     // The member of that name in the type or in what it stands on.
     public bool Has(string? type, string member, string? until = null)

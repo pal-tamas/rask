@@ -10,9 +10,7 @@ public sealed partial class KitIndexPage : Component
 {
     /// <inheritdoc />
     protected override Component? HeadAssets => PageMeta.For(
-        "Rask.Ui: shadcn/ui components in C#" + PageMeta.TitleSuffix,
-        "shadcn/ui's components as typed C# for ASP.NET Core and WebAssembly: the same parts, names, look and examples, with no npm and no JavaScript to write.",
-        Routes.KitIndexPage());
+        KitPages.Introduction.SearchTitle + PageMeta.TitleSuffix, KitPages.Introduction.SearchDescription, Routes.KitIndexPage());
 
     /// <inheritdoc />
     protected override Component? Render() => KitIndex.Address(KitDocs.Page);

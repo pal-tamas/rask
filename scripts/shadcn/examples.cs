@@ -161,6 +161,8 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useEffect" } }, Arguments: [ArrowFunctionExpression { Body: BlockStatement { Body: [VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "setTimeout" }, Arguments: [ArrowFunctionExpression { Body: Expression late }, NumericLiteral { Raw: var after }] } }] }, ReturnStatement] } }, ArrayExpression { Elements: [] }] } }:
                 methods.Add($"protected override async Task OnMount()\n{{\n    await Task.Delay({after});\n{Statements([new NonSpecialExpressionStatement(late)], scope, 4)}\n}}");
                 return;
+            case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "useTheme" } } }] }:
+                return; // the page knows its theme: Rask.appearance
             case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "useCopyToClipboard" } } }] }:
                 Keep("isCopied", "bool");
                 scope["isCopied"] = states["isCopied"];
@@ -712,6 +714,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "index" } }); // where it stands says it
         }
 
+        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "asChild" } }); // a trigger is always the button written in it
         if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
         {
             attributes.Remove(render);
@@ -905,6 +908,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         if (element == "Calendar" && name is "modifiers" or "modifiersClassNames")
         {
             return name == "modifiers" ? "" : Marked((ObjectExpression)value!);
+        }
+
+        if (value is ArrowFunctionExpression { Body: CallExpression { Callee: Identifier { Name: "setTheme" }, Arguments: [StringLiteral { Value: var theme }] } })
+        {
+            return $".Attributes((\"onclick\", \"Rask.appearance = '{theme}'\"))"; // the browser's own to do, so it answers before the page is live
         }
 
         if (value is ArrowFunctionExpression or Identifier && Regex.IsMatch(name, "^on[A-Z]"))
