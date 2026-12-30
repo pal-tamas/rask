@@ -57,3 +57,26 @@ public sealed partial class QuayMast : Aggregate<QuayMastId>
             .KeepsRowId("id")
             .Unique(LampTaken, "MastLamp_lampId_key");
 }
+
+/// <summary>A light of one harbour, a tenant's.</summary>
+public sealed partial class HarbourLight : Aggregate<HarbourLightId>, IBelongsTo<GuidShop>
+{
+    public string Name { get; private set; } = "";
+
+    public static Task<HarbourLight> Create(string name) => Create<HarbourLight>(() => new HarbourLight { Name = name });
+}
+
+/// <summary>A watch over lights of the same harbour.</summary>
+public sealed partial class LightWatch : Aggregate<LightWatchId>, IBelongsTo<GuidShop>
+{
+    public BelongsToMany<HarbourLight> Lights { get; } = [];
+
+    public static Task<LightWatch> Create(IReadOnlyList<HarbourLightId> lights) => Create<LightWatch>(() =>
+    {
+        var watch = new LightWatch();
+        watch.Lights.Set(lights);
+        return watch;
+    });
+
+    public void Watch(IReadOnlyList<HarbourLightId> lights) => Lights.Set(lights);
+}

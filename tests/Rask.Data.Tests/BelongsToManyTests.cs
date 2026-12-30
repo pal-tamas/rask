@@ -82,6 +82,28 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal([QuayMast.LampTaken], refused.Errors["Lamps"]);
     }
 
+    // The database only says the row is there, in any tenant: an id of another tenant's is refused as one that names nothing.
+    [Fact]
+    public async Task An_id_of_another_tenants_row_is_refused_under_the_list_as_it_is_made_and_as_it_changes()
+    {
+        await using var db = await Start();
+        var (here, there) = (Guid.NewGuid(), Guid.NewGuid());
+        HarbourLight theirs;
+        using (TenantInFlight.Use(there))
+        {
+            theirs = await HarbourLight.Create("theirs");
+        }
+
+        using var _ = TenantInFlight.Use(here);
+        var ours = await HarbourLight.Create("ours");
+        var watch = await LightWatch.Create([ours.Id]);
+
+        var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => LightWatch.Create([ours.Id, theirs.Id]));
+        var changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => LightWatch.Watch(watch.Id, [theirs.Id]));
+
+        Assert.Equal(("Lights", "Lights"), (Assert.Single(made.Errors.Keys), Assert.Single(changed.Errors.Keys)));
+    }
+
     // The rows of an app whose links had a class of their own: each keeps the id it had, and a new one gets one.
     [Fact]
     public async Task A_table_whose_rows_had_ids_of_their_own_is_taken_over_as_it_is()
