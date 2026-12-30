@@ -178,9 +178,15 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
         return _rows.Count < _total && _scroll.Window(RowHeight, 20, _rows.Count, 288).End >= _rows.Count ? Ask(_typed, _rows.Count) : Task.CompletedTask;
     }
 
-    private async Task Pick(object? id, string text)
+    // What the words in the box say while nothing is typed is no search.
+    private Task Typed(string typed) => Ask(_held is { } held && typed == held.Text ? "" : typed, 0);
+
+    // It closes over the id alone, so a press read off an older page still finds its row.
+    private Func<Task> Picking(object? id) => () => Pick(id);
+
+    private async Task Pick(object? id)
     {
-        _held = (id, text);
+        _held = (id, _rows.FirstOrDefault(row => Equals(row.Id, id)).Text ?? "");
         await Commit((T)id!).ConfigureAwait(false);
         await Ask("", 0).ConfigureAwait(false);
     }
@@ -196,7 +202,7 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
             Div.Class(Look.InputGroup, Look.ComboboxInput, Class).Role("group").Data(Pairs.Of(("slot", "input-group"), Pairs.When(locked, "disabled", "true"))).Style("anchor-name:--" + list)[
                 Input.Value(says).Id(ControlId).Type(InputType.Text).Class(Look.Input, Look.InputGroupInput).Data(("slot", "input-group-control"), ("rask-unguarded", "")).Disabled(locked)
                     .Placeholder(Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")).Role("combobox").Autocomplete("off")
-                    .Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false"), ("autocomplete", "list"))).OnInput(typed => Ask(typed == says ? "" : typed, 0)),
+                    .Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false"), ("autocomplete", "list"))).OnInput(Typed),
                 Div.Class(Look.InputGroupAddon, "ui-input-group-addon-align-inline-end").Data(("slot", "input-group-addon"), ("align", "inline-end"))[
                     Ui.Button.Ghost.IconXs.Drawn("input-group-button", Look.InputGroupButton).TabIndex(-1).Disabled(locked).Asking(("popovertarget", list + "-popup"))
                         .Aria("hidden", "true")[Lucide.ChevronDown]
@@ -206,7 +212,7 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
                 .Data(Pairs.Of(("slot", "combobox-content"), ("open", ""), ("side", "bottom"), ("rask-place", "bottom start 4 0"), Pairs.When(_total == 0, "empty", "")))[
                 Div.Class(Look.ComboboxEmpty).Data(("slot", "combobox-empty"), ("rask-list-empty", ""))[RaskStrings.Get(RaskString.SelectEmpty, "No results found")],
                 Div.Id(list).Role("listbox").TabIndex(-1).Aria("labelledby", ControlId + "-label").Class(Look.ComboboxList).Data("slot", "combobox-list").OnScroll(Scrolled)[
-                    _rows.Select((row, i) => Row.Of(list + "-" + i, row.Text, Equals(row.Id, current), Look.ComboboxItem, "combobox-item", () => Pick(row.Id, row.Text))[
+                    _rows.Select((row, i) => Row.Of(list + "-" + i, row.Text, Equals(row.Id, current), Look.ComboboxItem, "combobox-item", Picking(row.Id))[
                         Row.Words(row.Text, row.Detail, Equals(row.Id, current), Look.ComboboxItemIndicator)])
                 ]
             ]

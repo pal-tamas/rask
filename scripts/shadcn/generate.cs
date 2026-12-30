@@ -667,6 +667,11 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         .Select(static a => (Name: ((JsxIdentifier)a.Name).Name, Value: (a.Value as JsxExpressionContainer)?.Expression))
         .Where(static a => a.Name.StartsWith("data-", StringComparison.Ordinal) && a.Value is Identifier)
         .Select(a => (Mark: a.Name[5..], Prop: ((Identifier)a.Value!).Name)).ToList();
+    if (element == "SeparatorPrimitive")
+    {
+        marks.Add(("orientation", "orientation")); // Base UI writes it, and shadcn's classes read it
+    }
+
     foreach (var (mark, prop) in marks)
     {
         if (part.Choices().FirstOrDefault(c => c.Name == prop) is not { } axis)

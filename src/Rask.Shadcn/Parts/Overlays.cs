@@ -17,6 +17,7 @@ internal sealed record ModalScope(string Id)
 public abstract partial class UiModal : Component
 {
     private string? _own;
+    private bool _opened;
 
     /// <summary>Whether it is open, where the page decides it.</summary>
     public bool? Open { get; set; }
@@ -49,11 +50,16 @@ public abstract partial class UiModal : Component
         Component?[] rest = [.. children.Where(child => !ReferenceEquals(child, trigger))];
         trigger?.Opens(("command", "show-modal"), ("commandfor", scope.Id), ("aria-haspopup", "dialog"));
 
+        // Closed and never opened by the page, it says nothing of it: the browser may open it, as it does the question before leaving.
+        var open = Open ?? trigger is null;
+        var told = Open == true || (trigger is null && open) || _opened;
+        _opened |= open;
+
         var dialog = Dialog.Id(scope.Id).Class("ui-modal").Role(ModalRole)
             .Aria(Pairs.Of(
                 Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle), "labelledby", scope.TitleId),
                 Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription), "describedby", scope.DescriptionId)))
-            .Data(Pairs.Of(("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(Open is not null || trigger is null, "rask-modal-open", Open == false ? "false" : "true")));
+            .Data(Pairs.Of(("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true")));
 
         if (OnClose.HasValue)
         {

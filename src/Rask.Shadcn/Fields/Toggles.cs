@@ -23,7 +23,7 @@ public abstract partial class UiToggled<T> : UiBound<T>
 public sealed partial class UiBoundCheckbox<T> : UiToggled<T>
 {
     /// <inheritdoc />
-    protected override Component? Render() => Box("checkbox", Look.Checkbox);
+    protected override Component? Render() => Box("checkbox", Look.Checkbox).Role("checkbox"); // said though it is one: shadcn's classes read it
 }
 
 /// <summary>shadcn's <c>Switch</c> over a member.</summary>
@@ -47,7 +47,7 @@ public sealed partial class UiCheckbox : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Class(Look.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
+        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Class(Look.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
 }
 
 /// <summary>shadcn's <c>Switch</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
