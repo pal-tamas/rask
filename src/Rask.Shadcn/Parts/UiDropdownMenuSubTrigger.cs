@@ -17,5 +17,8 @@ public sealed partial class UiDropdownMenuSubTrigger : UiMenuRow
     }
 
     /// <inheritdoc />
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() => [.. base.RenderChildren(), Lucide.ChevronRight.Class(Shadcn.Look.DropdownMenuSubTriggerIconPlaceholder)];
 }

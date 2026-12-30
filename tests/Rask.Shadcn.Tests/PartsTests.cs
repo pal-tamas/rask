@@ -98,6 +98,24 @@ public sealed partial class PartsTests : ComponentTest
     }
 
     [Fact]
+    public void A_heading_of_an_accordion_draws_its_chevrons_beside_its_words()
+    {
+        var page = Render(Ui.AccordionTrigger["Shipping"]);
+
+        Assert.Equal(2, page.FindAll("svg").Count);
+        Assert.Contains("Shipping<svg", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_trigger_is_the_element_written_inside_it()
+    {
+        var page = Render(Ui.DropdownMenu[Ui.DropdownMenuTrigger[Button.Class("plain")["More"]], Ui.DropdownMenuContent["rows"]]);
+
+        Assert.Single(page.FindAll("button"));
+        Assert.Equal(page.Find("[role=\"menu\"]").Id, page.Find("button").Attribute("popovertarget"));
+    }
+
+    [Fact]
     public async Task A_collapsible_writes_the_member_it_is_bound_to()
     {
         var page = Render(Ui.Collapsible.Bind(() => _wishes.Panel)[Ui.CollapsibleTrigger["More"], Ui.CollapsibleContent["Rest"]]);

@@ -22,6 +22,9 @@ internal sealed record PopupScope(string Id)
 
     internal string Hangs(string align) => Hangs(Ui.Side.Bottom, align switch { "end" => Ui.Align.End, "center" => Ui.Align.Center, _ => Ui.Align.Start });
 
+    /// <summary>The panel where it is written, unseen by the classes of what is around it: a group of buttons rounds its last [data-slot]. shadcn moves it to the end of the page.</summary>
+    internal static Component Aside(Component panel) => Markup.Div.Class("contents")[panel];
+
     /// <summary>The same in the runtime's words.</summary>
     internal static string Told(Ui.Side side, Ui.Align align, int gap = 4, int shift = 0) => string.Create(CultureInfo.InvariantCulture, $"{Name(side)} {Name(align)} {gap} {shift}");
 
@@ -91,7 +94,7 @@ public sealed partial class UiPopoverContent : Component
             .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap)),
                 Pairs.When(Shown is not null, "rask-popover-open", Shown == true ? "true" : "false")));
 
-        return (Toggled is { } toggled ? panel.OnToggle(e => toggled(e.NewState == "open")) : panel)[Children ?? []];
+        return PopupScope.Aside((Toggled is { } toggled ? panel.OnToggle(e => toggled(e.NewState == "open")) : panel)[Children ?? []]);
     }
 
     internal UiPopoverContent Held(bool shown, Func<bool, Task> toggled)
@@ -138,9 +141,9 @@ public sealed partial class UiDropdownMenuContent : Component
     protected override Component? Render()
     {
         var (side, align, gap, shift) = (Side ?? Ui.Side.Bottom, Align ?? Ui.Align.Start, SideOffset ?? 4, AlignOffset ?? 0);
-        return Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1)
+        return PopupScope.Aside(Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1)
             .Class("ui-popup", Look.DropdownMenuContent, Class).Style(PopupScope.Here?.Hangs(side, align, gap, shift))
             .Data(("slot", "dropdown-menu-content"), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap, shift)),
-                ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), ("rask-lock", ""))[Children ?? []];
+                ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), ("rask-lock", ""))[Children ?? []]);
     }
 }

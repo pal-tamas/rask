@@ -24,6 +24,9 @@ public abstract partial class UiMenuChoice : UiMenuRow
     }
 
     /// <inheritdoc />
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() =>
     [
         Span.Class(Shadcn.Look.DropdownMenuItemIndicator).Data("slot", Indicator)[IsChecked ? Lucide.Check : null],

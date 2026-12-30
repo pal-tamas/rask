@@ -14,5 +14,8 @@ public sealed partial class UiProgressValue : UiPart
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria) => aria["hidden"] = "true";
 
     /// <inheritdoc />
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() => Children is null ? [ProgressScope.Here?.Words] : base.RenderChildren();
 }

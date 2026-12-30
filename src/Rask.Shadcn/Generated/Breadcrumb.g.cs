@@ -74,6 +74,8 @@ public sealed partial class UiBreadcrumbSeparator : UiPart
 
     private protected override (string Name, string Value)[] Names => [("hidden", "true")];
 
+    internal override Component?[]? ChildrenArray => null;
+
     /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() => Children is null ? [Lucide.ChevronRight] : base.RenderChildren();
 
@@ -91,6 +93,8 @@ public sealed partial class UiBreadcrumbEllipsis : UiPart
     private protected override string? PartRole => "presentation";
 
     private protected override (string Name, string Value)[] Names => [("hidden", "true")];
+
+    internal override Component?[]? ChildrenArray => null;
 
     /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() => [Lucide.Ellipsis, Markup.Span.Class("ui-breadcrumb-ellipsis-span")["More"]];

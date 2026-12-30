@@ -94,7 +94,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["TabsTrigger"] = [("data-active:", "data-chosen:")],
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
-    ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
 };
@@ -812,7 +812,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
 
     if (Inner(part, root) is { } inner)
     {
-        body.Append(CultureInfo.InvariantCulture, $"\n    /// <inheritdoc />\n    protected override IEnumerable<Component?> RenderChildren() => {inner};\n");
+        body.Append(CultureInfo.InvariantCulture, $"\n    internal override Component?[]? ChildrenArray => null;\n\n    /// <inheritdoc />\n    protected override IEnumerable<Component?> RenderChildren() => {inner};\n");
     }
 
     var classes = string.Join(' ', new[] { under is null ? null : ClassOf(under), part.MainRule?.Class }.Where(static c => c is not null));

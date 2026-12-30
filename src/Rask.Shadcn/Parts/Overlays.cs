@@ -182,12 +182,7 @@ public abstract partial class UiOverlayTrigger : Component
     internal void Anchors(string name) => _style = "anchor-name:--" + name;
 
     /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var button = TriggerButton.Of(Children);
-        button = button.Drawn(TriggerSlot, null).Asking(_asks);
-        return _style is null ? button : button.Style(_style);
-    }
+    protected override Component? Render() => TriggerButton.Asked(TriggerButton.Of(Children), TriggerSlot, _asks, _style);
 }
 
 /// <summary>shadcn's <c>SheetTrigger</c>.</summary>
@@ -211,12 +206,9 @@ public abstract partial class UiModalClose : Component
     private protected abstract string CloseSlot { get; }
 
     /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var button = TriggerButton.Of(Children);
+    protected override Component? Render() =>
         // Pressed in a form it is the reader's answer: what was typed is let go, and nothing asks about it.
-        return button.Drawn(CloseSlot, null).Asking([.. ModalScope.Here?.Closes ?? [], ("data-rask-discard", null)]);
-    }
+        TriggerButton.Asked(TriggerButton.Of(Children), CloseSlot, [.. ModalScope.Here?.Closes ?? [], ("data-rask-discard", null)]);
 }
 
 /// <summary>shadcn's <c>SheetClose</c>.</summary>

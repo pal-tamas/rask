@@ -6,21 +6,9 @@ public sealed partial class UiTooltipTrigger : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        Component?[] children = [.. Children ?? []];
-        var element = children is [Element own] ? own : TriggerButton.Of(children);
-        if (TooltipScope.Here is { Place.Id: var id })
-        {
-            var hangs = "anchor-name:--" + id;
-            element.Style = element.Style is { } said && !said.Contains(hangs, StringComparison.Ordinal) ? said + ";" + hangs : element.Style ?? hangs;
-            element.Aria = Pairs.With(element.Aria, ("describedby", id));
-        }
-
-        if (element is UiButton button)
-        {
-            button.Drawn("tooltip-trigger", null);
-        }
-
-        BuilderRuntime.MarkChanged(element);
-        return element;
+        var element = TriggerButton.Of(Children);
+        return TooltipScope.Here is { Place.Id: var id }
+            ? TriggerButton.Asked(element, "tooltip-trigger", [("aria-describedby", id)], "anchor-name:--" + id)
+            : element;
     }
 }

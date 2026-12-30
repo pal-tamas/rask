@@ -20,6 +20,9 @@ public sealed partial class UiAccordionTrigger : UiPart
     }
 
     /// <inheritdoc />
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
     protected override IEnumerable<Component?> RenderChildren() =>
     [
         .. base.RenderChildren(),
