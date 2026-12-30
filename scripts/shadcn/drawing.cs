@@ -428,7 +428,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         else
         {
             start = made + (looks is null ? classed ? ".Class(Class)" : "" : classed ? $".Class({looks}, Class)" : $".Class({looks})")
-                    + (slot is null && marks.Count == 0 ? "" : marks.Count == 0 ? $".Data(\"slot\", \"{slot}\")" : $".Data(Pairs.Of({string.Join(", ", marks.Prepend($"(\"slot\", \"{slot}\")"))}))");
+                    + (slot is null && marks.Count == 0 ? "" : marks.Count == 0 ? $".Data(\"slot\", \"{slot}\")" : $".Data(Pairs.Of({string.Join(", ", slot is null ? marks : marks.Prepend($"(\"slot\", \"{slot}\")"))}))");
         }
 
         var kids = Kids(element.Children is { Count: > 0 } ? element.Children : Attribute(element, "render") is JsxElement { Children: var its } ? its : element.Children, indent);
@@ -462,7 +462,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
         if (tables.Parts.ContainsKey(name))
         {
-            return made;
+            return made + Styled(element);
         }
 
         if (Text(Attribute(element, "role")) is { } said)
@@ -482,7 +482,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         var name = ((JsxIdentifier)attribute.Name).Name;
         var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
-        if (name is "className" or "data-slot" || name.StartsWith("data-", StringComparison.Ordinal))
+        if (name is "className" or "data-slot" or "style" || name.StartsWith("data-", StringComparison.Ordinal))
         {
             return "";
         }
@@ -548,7 +548,6 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         Identifier { Name: var prop } when IsTruth(value) && part.Truths.GetValueOrDefault(prop) is null => $"Pairs.When({Truth(value)}, \"{name}\", \"true\")",
         _ when IsTruth(value) => $"(\"{name}\", {Truth(value)} ? \"true\" : \"false\")",
         Identifier { Name: var prop } when !part.Defaults.ContainsKey(prop) => throw new NotSupportedException($"says data-{name} by {prop}, which is no prop"),
-        Identifier { Name: var prop } when tables.Hand.Has(_type, "Say") && Place(prop) is null => null,
         Identifier { Name: var prop } when part.Numbers.GetValueOrDefault(prop) is { } number => $"(\"{name}\", ({Pascal(prop)} ?? {number}).ToString(CultureInfo.InvariantCulture))",
         _ => $"(\"{name}\", {Value(value)})",
     };

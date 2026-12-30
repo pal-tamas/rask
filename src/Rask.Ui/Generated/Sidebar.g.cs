@@ -209,10 +209,109 @@ public sealed partial class UiSidebarMenuSubItem : UiPart
     private protected override string? Look => "ui-sidebar-menu-sub-item group/menu-sub-item";
 }
 
+public sealed partial class UiSidebarRail
+{
+    private protected override string Slot => "sidebar-rail";
+
+    private protected override string? Look => "ui-sidebar-rail";
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "rail")];
+
+    private protected override (string Name, string? Value)[] Names => [("label", RaskStrings.Get(RaskString.SidebarToggle, "Toggle Sidebar"))];
+}
+
 public sealed partial class UiSidebarInput
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
     internal static T Drawn<T>(T control, string? Class)
         where T : Element =>
         Kit.Part(control, "sidebar-input", Kit.Joined("ui-input ui-sidebar-input", Class, " "), ("sidebar", "input"));
+}
+
+public sealed partial class UiSidebarGroupLabel
+{
+    private protected override string Slot => "sidebar-group-label";
+
+    private protected override string? Look => "ui-sidebar-group-label";
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group-label")];
+}
+
+public sealed partial class UiSidebarGroupAction
+{
+    private protected override string Slot => "sidebar-group-action";
+
+    private protected override string? Look => "ui-sidebar-group-action";
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group-action")];
+}
+
+public sealed partial class UiSidebarMenuButton
+{
+    /// <summary>How it is drawn. <c>default</c> when unset.</summary>
+    public Ui.SidebarMenuButtonVariant? Variant { get; set; }
+
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.SidebarMenuButtonSize? Size { get; set; }
+
+    private string SizeLook => Size switch
+    {
+        Ui.SidebarMenuButtonSize.Sm => "ui-sidebar-menu-button-size-sm",
+        Ui.SidebarMenuButtonSize.Lg => "ui-sidebar-menu-button-size-lg",
+        _ => "ui-sidebar-menu-button-size-default",
+    };
+
+    private string SizeName => Size switch
+    {
+        Ui.SidebarMenuButtonSize.Sm => "sm",
+        Ui.SidebarMenuButtonSize.Lg => "lg",
+        _ => "default",
+    };
+
+    private string VariantLook => Variant switch { Ui.SidebarMenuButtonVariant.Outline => "ui-sidebar-menu-button-variant-outline", _ => "ui-sidebar-menu-button-variant-default" };
+
+    private protected override string Slot => "sidebar-menu-button";
+
+    private protected override string? Look => "ui-sidebar-menu-button peer/menu-button group/menu-button " + VariantLook + " " + SizeLook;
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-button"), ("size", SizeName)];
+}
+
+public sealed partial class UiSidebarMenuAction
+{
+    /// <summary>Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it. <c>false</c> when unset.</summary>
+    public bool? ShowOnHover { get; set; }
+
+    private protected override string Slot => "sidebar-menu-action";
+
+    private protected override string? Look => "ui-sidebar-menu-action " + (ShowOnHover == true ? "ui-sidebar-menu-action-when" : null);
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-action")];
+}
+
+public sealed partial class UiSidebarMenuSkeleton
+{
+    /// <summary>Whether the row has an icon. <c>false</c> when unset.</summary>
+    public bool? ShowIcon { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Markup.Div, "sidebar-menu-skeleton", "ui-sidebar-menu-skeleton", ("sidebar", "menu-skeleton"))[
+            ShowIcon == true ? Ui.Skeleton.Class("ui-sidebar-menu-skeleton-icon").Data(Pairs.Of(("sidebar", "menu-skeleton-icon"))) : null,
+            Ui.Skeleton.Style("--skeleton-width:" + (Width)).Class("ui-sidebar-menu-skeleton-text").Data(Pairs.Of(("sidebar", "menu-skeleton-text")))
+        ];
+}
+
+public sealed partial class UiSidebarMenuSubButton
+{
+    /// <summary>How large it is. <c>md</c> when unset.</summary>
+    public Ui.SidebarMenuSubButtonSize? Size { get; set; }
+
+    private string SizeName => Size switch { Ui.SidebarMenuSubButtonSize.Sm => "sm", _ => "md" };
+
+    private protected override string Slot => "sidebar-menu-sub-button";
+
+    private protected override string? Look => "ui-sidebar-menu-sub-button";
+
+    private protected override (string Name, string? Value)[] Marks => [("sidebar", "menu-sub-button"), ("size", SizeName)];
 }

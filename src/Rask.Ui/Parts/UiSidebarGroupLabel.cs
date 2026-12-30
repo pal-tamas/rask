@@ -10,12 +10,6 @@ public sealed partial class UiSidebarGroupLabel : UiPart, IPressable
     /// <inheritdoc />
     protected override string? TagName => _pressed ? "button" : "div";
 
-    private protected override string? Slot => "sidebar-group-label";
-
-    private protected override (string Name, string? Value)[] Marks => [("sidebar", "group-label")];
-
-    private protected override string? Look => UiLook.SidebarGroupLabel;
-
     /// <inheritdoc />
     protected override void WriteAttributes(StringBuilder sb)
     {

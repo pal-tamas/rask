@@ -92,6 +92,7 @@ string[] drawn =
 [
     "DialogOverlay", "DialogContent", "DialogFooter", "AlertDialogOverlay", "AlertDialogContent", "SheetOverlay", "SheetContent",
     "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
+    "SidebarRail", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuAction", "SidebarMenuSkeleton", "SidebarMenuSubButton", "SidebarMenuButton",
     "InputGroupButton", "AlertDialogAction", "AlertDialogCancel", "PaginationLink", "PaginationPrevious", "PaginationNext", "PaginationEllipsis",
     "DialogTrigger", "DialogClose", "SheetTrigger", "SheetClose", "AlertDialogTrigger", "PopoverTrigger", "PopoverContent",
     "SelectContent", "SelectItem", "ComboboxContent", "ComboboxItem",
@@ -169,6 +170,7 @@ var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
+    ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
     // The menu beside a row stands on the side where there is room.
@@ -180,6 +182,7 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["SheetContent.side"] = "The side of the screen it comes from.",
     ["size"] = "How large it is.",
+    ["showOnHover"] = "Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it.", ["showIcon"] = "Whether the row has an icon.",
     ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
     ["variant"] = "How it is drawn.", ["variant=destructive"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
     ["TabsList.variant"] = "How it is drawn: <c>.Line</c> underlines the chosen tab in place of a filled one.", ["Tabs.orientation"] = "Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them.",
@@ -241,7 +244,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
 string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
 
 // Words a part says by itself, in the reader's language.
-var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["More pages"] = "PaginationMore",
+var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
     ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
 };
 
@@ -564,6 +567,14 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     // `<Button render={<a {...props} />} />`: the props are the button's.
     main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
     part.Root = function.Body.Body.OfType<ReturnStatement>().LastOrDefault()?.Argument as JsxElement ?? elements.FirstOrDefault();
+    if (main is not null && part.Root is { } returned)
+    {
+        // `const comp = <button {...props} />` put into what is returned: the part is what takes the props.
+        var inside = new List<JsxElement>();
+        Walk(returned, inside);
+        part.Root = inside.Contains(main) ? returned : main;
+    }
+
     part.Main = main;
     foreach (var element in elements)
     {
@@ -656,11 +667,14 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
     foreach (var fork in forked)
     {
         var (yes, no) = fork is ConditionalExpression either ? (either.Consequent, either.Alternate) : (((LogicalExpression)fork).Right, null);
-        part.Add(name + "-when", Words(Text(yes)!), false);
-        if (no is not null)
+        var when = part.Add(name + "-when", Words(Text(yes)!), false).Class;
+        var other = no is null ? null : part.Add(name + "-else", Words(Text(no)!), false).Class;
+        if (!part.Forks.TryGetValue(element, out var asked))
         {
-            part.Add(name + "-else", Words(Text(no)!), false);
+            part.Forks[element] = asked = [];
         }
+
+        asked.Add((fork is ConditionalExpression { Test: var test } ? test : ((LogicalExpression)fork).Left, when, other));
     }
 
     if (cva is not null && main)
