@@ -20,11 +20,17 @@ public class ChildrenMutationAnalyzerTests
             public sealed class Supply : Aggregate<Guid>
             {
                 public HasMany<SupplyPart> Parts { get; } = [];
+                public BelongsToMany<Supply> Earlier { get; } = [];
+                public HasOneOrMany<SupplyPart> Reserves { get; } = [];
                 {{inside}}
                 public sealed class Inner
                 {
                     public void Take(Supply supply, SupplyPart part) => supply.Parts.Add(part);
                 }
+            }
+            public static class SupplyReferences
+            {
+                public static void Set(this BelongsToMany<Supply> references, IEnumerable<Guid> ids) { }
             }
             public static class Elsewhere
             {
@@ -60,6 +66,21 @@ public class ChildrenMutationAnalyzerTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("s.Parts.Add(p)", diagnostic.Flagged());
         Assert.Contains("'Add' changes the children of 'Supply' from outside it", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    // The Set of ids is the build's, an extension of the list.
+    [Theory]
+    [InlineData("s.Earlier.Add(BelongsTo.Of<Supply, Guid>(id))")]
+    [InlineData("s.Earlier.Set(new[] { id })")]
+    [InlineData("s.Earlier.Clear()")]
+    [InlineData("s.Reserves.Clear()")]
+    public async Task A_list_of_references_and_one_that_holds_one_at_least_are_changed_inside_alone(string change)
+    {
+        var outside = await Run("", "public static void Change(Supply s, Guid id) => " + change + ";");
+        var inside = await Run("public static void Change(Supply s, Guid id) => " + change + ";", "");
+
+        Assert.Equal(change, Assert.Single(outside).Flagged());
+        Assert.Empty(inside);
     }
 
     [Fact]

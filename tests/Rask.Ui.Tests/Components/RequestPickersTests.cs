@@ -168,7 +168,7 @@ public sealed class RequestPickersTests : IDisposable
         await north.Save(cancellationToken: Token);
         var page = Rendered.Render(new HydrantRingPage([new(north.Id, "North")]));
 
-        var marked = page.FindAll("[aria-required=true]").Count;
+        var marked = page.FindAll("[aria-required=\"true\"]").Count;
         await page.On("form").Submit();
         var first = Said(page);
         await page.On("#name").Change("Old town");

@@ -130,7 +130,7 @@ public sealed partial class OperationGenerator
             foreach (var opener in drafted.Concat(new[] { openers.AnyCreateRequest, openers.AnyUpdateRequest }.OfType<Opener>()))
             {
                 problems.Add(new OperationProblem(Rask353.Id, opener.Method.Name,
-                    "what " + symbol.Name + " stores — a secret, a child that holds children, a key only the caller has — which no draft sets",
+                    "what " + symbol.Name + " stores — a secret, a child that holds children or refers to many, a key only the caller has — which no draft sets",
                     SymbolLocation.From(opener.Call.GetLocation())));
             }
 
@@ -585,7 +585,7 @@ public sealed partial class OperationGenerator
             var shape = GeneratedModelShape.Describe(type, cancellationToken);
             var (source, factory) = KeySourceOf(shape, type);
             var prefix = "__" + aggregate.Name + "_" + child.Name + "_";
-            if (shape.Children.Count > 0 || shape.CompositeChildren.Count > 0 || source is KeySource.Caller or KeySource.None ||
+            if (shape.Children.Count > 0 || shape.CompositeChildren.Count > 0 || shape.References.Count > 0 || source is KeySource.Caller or KeySource.None ||
                 ValuesOf(shape, "__child", prefix, static name => "__row." + Capitalised(name)) is not { } values ||
                 (source == KeySource.Guid && KeyWrite(shape, prefix + "Key") is null) ||
                 RowTypeOf(type, values, shape) is not { } row)

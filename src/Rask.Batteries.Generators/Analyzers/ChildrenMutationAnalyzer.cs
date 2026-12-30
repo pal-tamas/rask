@@ -93,6 +93,12 @@ public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
         {
             Check(context, call.TargetMethod.Name, call.Instance, call.Syntax);
         }
+        else if (call.TargetMethod is { Name: "Set", IsExtensionMethod: true } && call.Arguments.Length > 0 &&
+                 HasManyShape.IsHeld((call.TargetMethod.ReducedFrom ?? call.TargetMethod).Parameters[0].Type))
+        {
+            // `Lamps.Set(ids)`, the build's own over the list's.
+            Check(context, "Set", call.Arguments[0].Value, call.Syntax);
+        }
     }
 
     // Parts.Add handed over as a delegate — specs.ForEach(Parts.Add) — is the same call.

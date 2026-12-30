@@ -42,6 +42,19 @@ public class InitializedHasManyAnalyzerTests
     }
 
     [Theory]
+    [InlineData("HasOneOrMany<Chip>")]
+    [InlineData("BelongsToMany<Table>")]
+    [InlineData("BelongsToOneOrMany<Table>")]
+    public async Task Every_list_an_aggregate_holds_is_declared_the_one_way(string list)
+    {
+        var diagnostic = Assert.Single(await Run("public " + list + " Chips { get; } = new();"));
+
+        Assert.Equal(
+            "'Table.Chips' declares its children another way — declare '" + list + " Chips { get; } = [];'",
+            diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
     [InlineData("public HasMany<Chip> Chips { get; } = [];")]
     [InlineData("public HasMany<Chip> Chips { get; } = [Chip.Blank(), Chip.Blank()];")]
     [InlineData("public HasMany<Chip> Chips { get; } = new() { Chip.Blank() };")]
