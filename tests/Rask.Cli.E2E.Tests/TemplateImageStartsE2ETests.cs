@@ -39,6 +39,7 @@ public sealed class TemplateImageStartsE2ETests
             await Docker("run", "-d", "--name", container, "-p", "127.0.0.1::8080", tag);
             await WaitUntilHealthy(container);
             await HasItsDatabases(container);
+            await SendsAMailToAFile(container);
 
             // A volume: the next container finds the database of the one before, migrated already.
             await Docker("run", "-d", "--name", container + "-1", "-v", $"{container}:/data", "-p", "127.0.0.1::8080", tag);
@@ -88,6 +89,20 @@ public sealed class TemplateImageStartsE2ETests
         Assert.DoesNotContain("/app/app.db", files, StringComparison.Ordinal);
     }
 
+    // With no mail server set a mail is a file, beside the databases: the app may write nowhere under /app.
+    private static async Task SendsAMailToAFile(string container)
+    {
+        using var http = new HttpClient();
+        using var sent = await http.PostAsync(new Uri($"http://{await AddressOf(container)}/send-a-mail"), null, TestContext.Current.CancellationToken);
+        Assert.True(sent.IsSuccessStatusCode, $"The mail was not taken: {sent.StatusCode}");
+
+        await WaitFor.True(
+            async () => (await Docker("exec", container, "sh", "-c", "ls /data/mail-pickup 2>/dev/null || true")).Contains(".eml", StringComparison.Ordinal),
+            "the mail to be a file in /data/mail-pickup");
+    }
+
+    private static async Task<string> AddressOf(string container) => (await Docker("port", container, "8080/tcp")).Split('\n')[0].Trim();
+
     // When the database file was made: another one in its place is a later one.
     private static async Task<string> MadeAt(string container) => (await Docker("exec", container, "stat", "-c", "%i %W", "/data/app.db")).Trim();
 
@@ -130,6 +145,27 @@ public sealed class TemplateImageStartsE2ETests
             fs.WriteAllText(file.Path, file.Content);
         }
 
+        // One mail to send, by a request.
+        var program = Path.Combine(project, "Program.cs");
+        var written = File.ReadAllText(program);
+        Assert.Contains("RaskApp.Create(args).Run<App>();", written, StringComparison.Ordinal);
+        File.WriteAllText(program, written.Replace(
+            "RaskApp.Create(args).Run<App>();",
+            "RaskApp.Create(args).MapEndpoints(e => e.MapPost(\"/send-a-mail\", async () => await Mail.To(\"ada@example.com\").Send(new Greeting()))).Run<App>();",
+            StringComparison.Ordinal));
+        File.WriteAllText(Path.Combine(project, "Features", "Shared", "Greeting.cs"), $$"""
+            using Rask.Core;
+
+            namespace {{Name}}.Features.Shared;
+
+            public sealed partial class Greeting : Mail
+            {
+                protected override string Subject => "Hello";
+
+                protected override Component Body() => P["Hello."];
+            }
+            """);
+
         CliBuildE2E.WriteNuGetConfig(fs, project, "/feed");
         Directory.CreateDirectory(Path.Combine(project, "feed"));
         foreach (var package in Directory.EnumerateFiles(feed, "*.nupkg"))
@@ -147,7 +183,7 @@ public sealed class TemplateImageStartsE2ETests
 
     private static async Task WaitUntilHealthy(string container)
     {
-        var address = (await Docker("port", container, "8080/tcp")).Split('\n')[0].Trim();
+        var address = await AddressOf(container);
         using var http = new HttpClient();
         await WaitFor.True(
             async () =>
