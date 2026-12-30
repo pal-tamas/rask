@@ -71,7 +71,12 @@ public abstract partial class UiPart : Element
         try
         {
             (Id, Role, Data, Aria) = (id ?? PartId, role ?? PartRole, marks, names.Count == 0 ? null : names);
-            Style = PartStyle is { } laid ? style is null ? laid : laid + ";" + style : style;
+            Style = (PartStyle, style) switch
+            {
+                (null, _) => style,
+                (var laid, null) => laid,
+                var (laid, said) => laid + ";" + said,
+            };
             base.WriteAttributes(sb);
         }
         finally

@@ -36,7 +36,10 @@ public sealed partial class UiTabs : UiBlock
     {
         var bound = Bind is { } bind ? ExpressionAccessor.Parse(bind) : null;
         var held = bound is not null ? bound.Getter() as string : Value;
-        var chosen = string.IsNullOrEmpty(held) || (bound is null && !OnChange.HasValue && _chosen is not null) ? _chosen ?? (string.IsNullOrEmpty(held) ? null : held) : held;
+        // What the reader chose holds where nobody else keeps it; a page that hears of it says itself which tab is shown.
+        var kept = bound is not null || OnChange.HasValue;
+        var said = string.IsNullOrEmpty(held) ? null : held;
+        var chosen = kept ? said ?? _chosen : _chosen ?? said;
         var offered = new OfferedOptions("tabs", bound?.PropertyName);
         var vertical = Orientation == Ui.TabsOrientation.Vertical;
         var scope = new TabsScope(Id ?? (_own ??= "ui-tabs-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), chosen, offered)
@@ -63,12 +66,12 @@ public sealed partial class UiTabs : UiBlock
     {
         if (Bind is { } bind)
         {
-            var bound = Input.Bind(bind).Type(InputType.Hidden).Attributes(UiRuntimeMarks.NotFormData).AfterBind(Told).TakingOnly(offered);
+            var bound = Input.Bind(bind).Type(InputType.Hidden).Data("rask-unguarded", "").AfterBind(Told).TakingOnly(offered);
             return Live == true ? bound.Live() : bound;
         }
 
         return OnChange.HasValue
-            ? Input.Value(chosen ?? "").Type(InputType.Hidden).Attributes(UiRuntimeMarks.NotFormData).OnChange(new Callback<string>(OfferedGuard.One(Told, offered)))
+            ? Input.Value(chosen ?? "").Type(InputType.Hidden).Data("rask-unguarded", "").OnChange(new Callback<string>(OfferedGuard.One(Told, offered)))
             : null;
     }
 

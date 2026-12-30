@@ -16,7 +16,8 @@ internal sealed record PopupScope(string Id)
             Ui.Align.End => across ? "right:calc(anchor(right)" : "bottom:calc(anchor(bottom)",
             _ => null,
         };
-        var beside = along is null ? across ? "justify-self:anchor-center" : "align-self:anchor-center" : string.Create(CultureInfo.InvariantCulture, $"{along} + {shift}px)");
+        var middle = across ? "justify-self:anchor-center" : "align-self:anchor-center";
+        var beside = along is null ? middle : string.Create(CultureInfo.InvariantCulture, $"{along} + {shift}px)");
         return string.Create(CultureInfo.InvariantCulture, $"position-anchor:--{Id};inset:auto;margin:0;{away} + {gap}px);{beside};position-try-fallbacks:flip-block,flip-inline");
     }
 
