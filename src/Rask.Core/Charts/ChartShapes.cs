@@ -1,4 +1,4 @@
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What stands in a chart as SVG: a node of the drawing, or what the page made of one.</summary>
 [SkipFactory]

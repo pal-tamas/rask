@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What the browser needs to follow the pointer over a chart with no word from the server (rask-hooks/chart.ts): where the rows are, and what goes to the one under it.</summary>
 internal sealed class ChartHover

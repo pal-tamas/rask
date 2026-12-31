@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core.Components;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>The rows a chart draws, whatever they are.</summary>
 public sealed class ChartRows
@@ -87,6 +87,23 @@ public sealed record ChartPayload(string Name, string DataKey, object? Value, st
 /// <param name="Label">What the axis calls it; null for a slice.</param>
 /// <param name="Payload">Each series, with its value there.</param>
 public sealed record ChartTooltipProps(int Index, object? Label, IReadOnlyList<ChartPayload> Payload);
+
+/// <summary>One line of a tooltip, as what draws it is told.</summary>
+/// <param name="Said">The series and its number.</param>
+/// <param name="Index">Which line it is.</param>
+/// <param name="Row">Which row the tooltip is of.</param>
+public sealed record ChartTooltipItem(ChartPayload Said, int Index, int Row)
+{
+    /// <summary>What the series is called.</summary>
+    public string Name => Said.Name;
+
+    /// <summary>Its value.</summary>
+    public object? Value => Said.Value;
+
+    /// <summary>The row, as what it is.</summary>
+    /// <typeparam name="T">What the chart's rows are.</typeparam>
+    public T Payload<T>() => Said.Payload<T>();
+}
 
 /// <summary>Every row's tooltip. What draws one reads it with <c>Context.Get</c> and draws one for each; the browser shows the one that is meant.</summary>
 /// <param name="Rows">One for each row.</param>

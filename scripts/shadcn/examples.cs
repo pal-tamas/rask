@@ -19,6 +19,11 @@ internal sealed record Example(string Class, string Shown);
 
 internal sealed class ExampleTranslator(ExampleTables tables)
 {
+    // recharts' parts, which Rask.Core has under the same names in one group: the group is said here, and nowhere else.
+    private const string Charts = "Chart.";
+    private static readonly string[] Recharts = ["AreaChart", "Area", "BarChart", "Bar", "LineChart", "Line", "PieChart", "Pie", "RadarChart", "Radar", "RadialBarChart", "RadialBar", "CartesianGrid", "PolarGrid", "XAxis", "YAxis", "PolarAngleAxis", "PolarRadiusAxis", "LabelList", "Cell", "Sector", "Rectangle"];
+    private bool labelIsRecharts;
+
     // What the example takes from an icon package.
     private HashSet<string> drawnIcons = [];
 
@@ -112,6 +117,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         spreads = function.Params is [ObjectPattern { Properties: [RestElement { Argument: Identifier { Name: var rest } }] }] ? rest : null;
         drawnIcons = [.. program.Body.OfType<ImportDeclaration>().Where(static i => (string)i.Source.Value! is "lucide-react" or "@tabler/icons-react").SelectMany(static i => i.Specifiers).Select(static i => i.Local.Name)];
+        labelIsRecharts = Regex.IsMatch(original, @"\bLabel\b[^}]*\} from ""recharts""");
         foreach (Match state in Regex.Matches(original, @"const \[(\w+), (\w+)\]\s*=\s*React\.useState"))
         {
             setters[state.Groups[2].Value] = state.Groups[1].Value;
@@ -273,6 +279,14 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: ArrowFunctionExpression made }] }:
                 Local(name, made, scope, before);
                 return;
+            // const chartConfig = { desktop: { label: "Desktop", color: "…" } } satisfies ChartConfig
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } config }, Init: ObjectExpression { Properties: var series } }] } when Regex.IsMatch(source, @"\} satisfies ChartConfig\b") || (loose && config == "chartConfig"):
+                fields.Add($"private static readonly Ui.ChartConfig {Pascal(config)} = new()\n{{\n{string.Concat(series.OfType<Property>().Select(p => $"    [\"{Key(p)}\"] = new() {{ {Named((ObjectExpression)p.Value)} }},\n"))}}};");
+                scope[config] = Pascal(config);
+                return;
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } rowsIn }, Init: ArrayExpression { Elements: [ObjectExpression, ..] } charted }] } when Regex.IsMatch(source, $@"\bdata=\{{{rowsIn}\}}") || (loose && rowsIn == "chartData"):
+                scope[rowsIn] = Record(rowsIn, charted);
+                return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: ObjectExpression { Properties: var parts } }] } when helpers.Count > 0:
                 foreach (var part in parts)
                 {
@@ -314,6 +328,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 throw new NotSupportedException("has logic");
         }
     }
+
+    // label: "Desktop", icon: TrendingUp, color: "…", theme: { light: "…", dark: "…" }
+    private string Named(ObjectExpression series) => string.Join(", ", series.Properties.OfType<Property>().Select(p => (Key(p), p.Value) switch
+    {
+        ("label" or "color", _) => $"{Pascal(Key(p))} = {Said(Text(p.Value) ?? throw new NotSupportedException("names a series by more than words"))}",
+        ("icon", Identifier { Name: var icon }) => $"Icon = Lucide.{tables.IconName(icon)}",
+        ("theme", ObjectExpression { Properties: [Property light, Property dark] }) => $"Theme = new({Said(Text(light.Value)!)}, {Said(Text(dark.Value)!)})",
+        var (other, _) => throw new NotSupportedException($"says {other} of a series"),
+    }));
 
     private string Asked(NodeList<Expression?> questions, Dictionary<string, string> scope) => "[\n" + string.Concat(questions.Cast<ObjectExpression>().Select(question =>
         "    new(" + string.Join(", ", question.Properties.OfType<Property>().OrderBy(static p => Key(p) switch { "name" => 0, "required" => 1, "disabled" => 2, _ => 3 }).Select(p => (Key(p), p.Value) switch
@@ -755,7 +778,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         var rows = value is ArrayExpression { Elements: var all } ? all.Cast<ObjectExpression>().ToList() : [(ObjectExpression)value];
         var field = helpers.ContainsKey(Pascal(name)) ? Pascal(name) + "Items" : Pascal(name); // a part of the example has the name already
-        var type = Shape(field.EndsWith('s') && !setters.Values.Any(state => Pascal(state) == field[..^1]) ? field[..^1] : value is ArrayExpression ? field.TrimEnd('s') + "Row" : field, rows);
+        var type = Shape(field.EndsWith('s') && !setters.Values.Any(state => Pascal(state) == field[..^1]) ? field[..^1] : value is ArrayExpression ? (field == "ChartData" ? "Chart" : field.TrimEnd('s')) + "Row" : field, rows);
         var made = rows.Select(row => New(type, row)).ToList();
         if (value is ArrayExpression)
         {
@@ -779,6 +802,8 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                     ArrayExpression => $"{Shape(called + "Item", [.. held.SelectMany(static h => ((ArrayExpression)h).Elements).Cast<ObjectExpression>()])}[] {Pascal(key)}",
                     Identifier => $"LucideIcon {Pascal(key)}",
                     BooleanLiteral => $"bool {Pascal(key)} = false",
+                    NumericLiteral when held.Count == from.Count => $"{(held.Exists(static h => h is NumericLiteral { Raw: var raw } && raw.Contains('.', StringComparison.Ordinal)) ? "double" : "int")} {Pascal(key)}",
+                    _ when held.Count == from.Count && held.TrueForAll(static h => Day(h) is not null) => $"DateOnly {Pascal(key)}",
                     _ when held.Count < from.Count => $"string? {Pascal(key)} = null",
                     _ => $"string {Pascal(key)}",
                 };
@@ -791,10 +816,17 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         {
             ArrayExpression { Elements: var inner } => "[" + string.Join(", ", inner.Select(i => New(of + "Item", (ObjectExpression)i!) is var n ? "new" + n[n.IndexOf('(', StringComparison.Ordinal)..] : "")) + "]",
             BooleanLiteral { Raw: var on } => $"{Pascal(Key(p))}: {on}",
+            var day when Day(day) is { } on => $"new({on.Year}, {on.Month}, {on.Day})",
             var words when Text(words) is { } text => (sometimes.Contains($"{of}.{Key(p)}") ? Pascal(Key(p)) + ": " : "") + Said(Picture(text)),
             var plain => Value(plain, new Dictionary<string, string>(StringComparer.Ordinal)),
         }))})";
     }
+
+    // "2024-04-01": a day.
+    private static DateOnly? Day(Node node) => Text(node) is { Length: 10 } said && DateOnly.TryParseExact(said, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    // What a member of the rows a chart draws is, by its name in the original: "string", "int", "DateOnly".
+    private string? Held(string? row, string member) => row is null ? null : nested.Select(n => Regex.Match(n, $@"record {row}\(.*?(\w+\??) {Pascal(member)}\b")).FirstOrDefault(static m => m.Success)?.Groups[1].Value;
 
     // Whether a value is yes or no, as far as the example says.
     private bool IsTruth(Node node) => node switch
@@ -886,6 +918,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         CallExpression { Callee: MemberExpression { Object: var date, Property: Identifier { Name: "getFullYear" or "getMonth" } part }, Arguments: [] } => $"{Value(date, scope)}.{part.Name[3..].Replace("Full", "", StringComparison.Ordinal)}",
         CallExpression { Callee: Identifier { Name: "addDays" }, Arguments: [var since, var days] } => $"{Value(since, scope)}.AddDays({Value(days, scope)})",
         CallExpression { Callee: Identifier { Name: "format" }, Arguments: [var shown, var pattern] } when Days.TryGetValue(Text(pattern) ?? "", out var written) => $"$\"{{{Value(shown, scope)}:{written}}}\"",
+        NewExpression { Callee: Identifier { Name: "Date" }, Arguments: [Identifier { Name: var already }] } when kinds.GetValueOrDefault(already) == "DateOnly" => scope[already],
+        CallExpression { Callee: MemberExpression { Object: var shown, Property: Identifier { Name: "toLocaleDateString" } }, Arguments: [_, ObjectExpression { Properties: var asks }] } => $"$\"{{{Value(shown, scope)}:{Written(asks)}}}\"",
+        CallExpression { Callee: MemberExpression { Object: Identifier { Name: var cutWord }, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var letters }] } when kinds.GetValueOrDefault(cutWord) == "string" => $"{scope[cutWord]}[..{letters}]",
+        MemberExpression { Object: var of_, Property: Identifier { Name: "label" }, Computed: false } when of_ is MemberExpression { Object: Identifier { Name: "chartConfig" }, Property: Identifier { Name: var word_ }, Computed: true } => $"ChartConfig[{scope[word_]}].Label!",
         CallExpression { Callee: MemberExpression { Object: var shown, Property: Identifier { Name: "toLocaleDateString" } } } => $"$\"{{{Value(shown, scope)}:d}}\"",
         CallExpression { Callee: MemberExpression { Object: var asked, Property: Identifier { Name: "has" or "includes" } }, Arguments: [var one] } => $"{Value(asked, scope)}.Contains({Value(one, scope)})",
         CallExpression { Callee: MemberExpression { Object: var joined, Property: Identifier { Name: "join" } }, Arguments: [var by] } => $"string.Join({Value(by, scope)}, {Value(joined, scope)})",
@@ -1052,12 +1088,39 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         var chain = new StringBuilder();
+        var coloured = "";
         if (name == "a" && Attribute(element, "className") is CallExpression { Callee: Identifier { Name: "buttonVariants" }, Arguments: [ObjectExpression look] })
         {
             // A link that looks like a button: Rask's button is one when it is given an address.
             chain.Append("Ui.Button").Append(string.Concat(look.Properties.Select(static p => "." + Pascal(Text(((Property)p).Value)!))));
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "className" } });
             name = "Button";
+        }
+        else if (Recharts.Contains(name) || (name == "Label" && labelIsRecharts))
+        {
+            chain.Append(Charts).Append(name);
+            string? Said(string prop) => Text(Attribute(element, prop));
+            if (Attribute(element, "data") is Identifier { Name: var charted } && kinds.TryGetValue(scope.GetValueOrDefault(charted, ""), out var rowType))
+            {
+                scope = new Dictionary<string, string>(scope, StringComparer.Ordinal) { ["#row"] = rowType.TrimEnd('[', ']') };
+                var axis = new List<JsxElement>();
+                Walk(element, axis);
+                if (axis.Find(static e => Name(e) is "XAxis" or "PolarAngleAxis" && Text(Attribute(e, "dataKey")) is not null) is { } named)
+                {
+                    scope["#label"] = Held(scope["#row"], Text(Attribute(named, "dataKey"))!) ?? "string";
+                }
+            }
+
+            if (Said("dataKey") is { } reads && Held(scope.GetValueOrDefault("#row"), reads) is { } type)
+            {
+                scope = new Dictionary<string, string>(scope, StringComparer.Ordinal) { ["#reads"] = type };
+            }
+
+            // recharts reads `fill` off a row by itself.
+            if (name is "Pie" or "Bar" or "RadialBar" && Attribute(element, "fill") is null && Held(scope.GetValueOrDefault("#row"), "fill") is not null)
+            {
+                coloured = $".Fill(({scope["#row"]} row) => row.Fill)";
+            }
         }
         else if (!helpers.ContainsKey(name) && tables.Parts.ContainsKey(name) && !tables.Later.Contains(name) && !drawnIcons.Contains(name))
         {
@@ -1131,6 +1194,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             chain.Append(attribute is JsxAttribute said ? Indented(Step(name, said, scope), indent) : attribute is JsxSpreadAttribute { Argument: Identifier { Name: var given } } && given == spreads ? "" : throw new NotSupportedException("spreads props"));
         }
 
+        chain.Append(coloured);
         return chain + Inside(written, chain.ToString(), indent, scope);
     }
 
@@ -1173,10 +1237,92 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         string Bare(string code) => code[0] == '$' ? code[2..^1] : filled ? code[1..^1].Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) : code[1..^1];
     }
 
+    // { month: "short", day: "numeric", year: "numeric" }, as an American reads it.
+    private static string Written(NodeList<Node> asks)
+    {
+        var said = asks.OfType<Property>().ToDictionary(static p => Key(p), static p => Text(p.Value), StringComparer.Ordinal);
+        var day = string.Join(' ', new[] { said.GetValueOrDefault("month") switch { "short" => "MMM", "long" => "MMMM", _ => null }, said.ContainsKey("day") ? "%d"[(said.ContainsKey("month") ? 1 : 0)..] : null }.OfType<string>());
+        return string.Join(", ", new[] { said.GetValueOrDefault("weekday") switch { "short" => "ddd", "long" => "dddd", _ => null }, day.Length == 0 ? null : day, said.ContainsKey("year") ? "yyyy" : null }.OfType<string>());
+    }
+
+    // (value) => value.slice(0, 3), (value) => { const date = new Date(value); return date.toLocaleDateString(…) }: of what the axis reads.
+    private string Format(Node arrow, string type, Dictionary<string, string> scope)
+    {
+        if (arrow is not ArrowFunctionExpression { Params: [Identifier { Name: var given }], Body: var does })
+        {
+            throw new NotSupportedException("writes a value in a way that isn't known");
+        }
+
+        var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [given] = given };
+        kinds[given] = type;
+        if (does is BlockStatement { Body: var lines })
+        {
+            foreach (var kept in lines.OfType<VariableDeclaration>().SelectMany(static v => v.Declarations))
+            {
+                inner[((Identifier)kept.Id).Name] = Value(kept.Init!, inner);
+                kinds[((Identifier)kept.Id).Name] = type;
+            }
+
+            does = lines[^1] is ReturnStatement { Argument: { } last } ? last : throw new NotSupportedException("writes a value in a way that isn't known");
+        }
+
+        return $"({type} {given}) => {Value(does, inner)}";
+    }
+
+    // What is said of a part of recharts', or of shadcn's in a chart.
+    private string? ChartStep(string element, string name, Node? value, Dictionary<string, string> scope)
+    {
+        var (isPart, row) = (Recharts.Contains(element) || element == "Label", scope.GetValueOrDefault("#row"));
+        string Read(string member) => $"({row ?? throw new NotSupportedException("reads rows that aren't known")} row) => row.{Pascal(member)}";
+        switch (name)
+        {
+            case "content" when value is JsxElement drawn: return $".Content({Markup(drawn, 0, scope)})";
+            case "nameKey" or "labelKey" when Text(value) is { } key && !isPart: return Held(row, key) is "string" ? $".{Pascal(name)}({Read(key)})" : $".{Pascal(name)}({Said(key)})";
+            case "labelFormatter": return $".LabelFormatter({Format(value!, scope.GetValueOrDefault("#label") ?? "string", scope)})";
+            case "cursor" or "hideLabel" or "hideIndicator" or "hideIcon" when !isPart: return value is null or BooleanLiteral { Value: true } ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)";
+            case "defaultIndex" when value is NumericLiteral { Raw: var first }: return $".DefaultIndex({first})";
+            case "config": return $".Config({Value(value!, scope)})";
+        }
+
+        if (!isPart)
+        {
+            return null;
+        }
+
+        switch (name, value)
+        {
+            case ("accessibilityLayer", null) or ("type", StringLiteral { Value: "category" or "linear" }) or ("gridType", StringLiteral { Value: "polygon" }): return ""; // as it is
+            case ("dataKey" or "nameKey", _) when Text(value) is { } member: return $".{Pascal(name)}({Read(member)})";
+            case ("tickFormatter" or "formatter", ArrowFunctionExpression): return $".{Pascal(name)}({Format(value, scope.GetValueOrDefault("#reads") ?? "string", scope)})";
+            case ("margin", ObjectExpression { Properties: var sides }): return $".Margin({string.Join(", ", sides.OfType<Property>().Select(p => $"{Key(p)}: {Value(p.Value, scope)}"))})";
+            case ("dot" or "activeDot", ObjectExpression { Properties: var looks }): return $".{Pascal(name)}({string.Join(", ", looks.OfType<Property>().Select(p => $"{Key(p)}: {Value(p.Value, scope)}"))})";
+            case ("radius" or "polarRadius", ArrayExpression { Elements: var several }): return $".{Pascal(name)}({string.Join(", ", several.Select(e => Value(e!, scope)))})";
+            case ("type" or "layout" or "stackOffset" or "gridType", _) when Text(value) is { } word: return "." + Pascal(word);
+            case ("position", _) when Text(value) is { } where: return $".Position({Charts}LabelPosition.{Pascal(where)})";
+            case ("orientation", _) when Text(value) is { } side: return $".Orientation({Charts}Orientation.{Pascal(side)})";
+            case ("className", _): return null;
+            case ("key", _): return null;
+            case (_, null): return $".{Pascal(name)}()";
+            case (_, BooleanLiteral { Value: var truth }): return truth ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)";
+            case (_, ArrowFunctionExpression): throw new NotSupportedException($"draws the {name} of {element} itself");
+            default: return $".{Pascal(name)}({Value(value, scope)})";
+        }
+    }
+
     private string Step(string element, JsxAttribute attribute, Dictionary<string, string> scope)
     {
         var name = ((JsxIdentifier)attribute.Name).Name;
         var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
+        if ((element.StartsWith("Chart", StringComparison.Ordinal) || Recharts.Contains(element) || (element == "Label" && labelIsRecharts)) && ChartStep(element, name, value, scope) is { } charted)
+        {
+            return charted;
+        }
+
+        if (element is "linearGradient" or "stop" && name is not "className")
+        {
+            return $".{Pascal(name)}({Said(value is NumericLiteral { Raw: var share } ? share : Text(value)!)})";
+        }
+
         if (element == "InputOTP" && name == "pattern" && value is Identifier { Name: var made })
         {
             return made switch { "REGEXP_ONLY_DIGITS" => ".Digits", "REGEXP_ONLY_CHARS" => ".Chars", _ => ".DigitsAndChars" };

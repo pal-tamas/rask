@@ -19,7 +19,7 @@
 //   dotnet run scripts/shadcn/charts.cs -- <name>  one, with every mark that differs
 // It includes the engine's files as they stand and builds nothing else.
 using Rask;
-using Rask.Core.Charts;
+using Rask.Core;
 using System.Text.RegularExpressions;
 using System.Globalization;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;

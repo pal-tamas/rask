@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What a part reads of a row, and what it is called: recharts' <c>dataKey</c>. A part makes it of <c>(Row r) =&gt; r.Desktop</c>, whose name is <c>desktop</c>.</summary>
 public sealed class ChartKey
@@ -9,6 +9,12 @@ public sealed class ChartKey
     internal static readonly ChartKey Row = new("value", static row => row);
 
     internal ChartKey(string name, Func<object?, object?> read) => (Name, Read) = (name, read);
+
+    /// <summary>A word of the config itself, whatever the row is.</summary>
+    internal static ChartKey Word(string word) => new(word, _ => word);
+
+    /// <summary>What a row says there, where that is words.</summary>
+    internal string? In(object? row) => row is null ? null : Read(row) as string;
 
     internal static ChartKey Of<TRow, TValue>(Func<TRow, TValue> read, string? said)
     {

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>One element of a chart's drawing, before it is a component: its tag, its attributes, and what stands in it, elements, words or what a page drew itself.</summary>
 internal sealed class ChartNode(string tag, string? look = null)

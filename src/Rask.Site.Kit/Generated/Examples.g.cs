@@ -1867,6 +1867,156 @@ public sealed partial class CarouselSpacingExample : Component
         ];
 }
 
+public sealed partial class ChartExampleExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "#2563eb" },
+        ["mobile"] = new() { Label = "Mobile", Color = "#60a5fa" },
+    };
+
+    protected override Component? Render() =>
+        Ui.ChartContainer.Config(ChartConfig).Class("min-h-[200px] w-full")[
+            Chart.BarChart.Data(ChartData)[
+                Chart.Bar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").Radius(4),
+                Chart.Bar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").Radius(4)
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartExampleAxisExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "#2563eb" },
+        ["mobile"] = new() { Label = "Mobile", Color = "#60a5fa" },
+    };
+
+    protected override Component? Render() =>
+        Ui.ChartContainer.Config(ChartConfig).Class("min-h-[200px] w-full")[
+            Chart.BarChart.Data(ChartData)[
+                Chart.CartesianGrid.Vertical(false),
+                Chart.XAxis.DataKey((ChartRow row) => row.Month).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((string value) => value[..3]),
+                Chart.Bar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").Radius(4),
+                Chart.Bar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").Radius(4)
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartExampleGridExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "#2563eb" },
+        ["mobile"] = new() { Label = "Mobile", Color = "#60a5fa" },
+    };
+
+    protected override Component? Render() =>
+        Ui.ChartContainer.Config(ChartConfig).Class("min-h-[200px] w-full")[
+            Chart.BarChart.Data(ChartData)[
+                Chart.CartesianGrid.Vertical(false),
+                Chart.Bar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").Radius(4),
+                Chart.Bar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").Radius(4)
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartExampleLegendExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "#2563eb" },
+        ["mobile"] = new() { Label = "Mobile", Color = "#60a5fa" },
+    };
+
+    protected override Component? Render() =>
+        Ui.ChartContainer.Config(ChartConfig).Class("min-h-[200px] w-full")[
+            Chart.BarChart.Data(ChartData)[
+                Chart.CartesianGrid.Vertical(false),
+                Chart.XAxis.DataKey((ChartRow row) => row.Month).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((string value) => value[..3]),
+                Ui.ChartTooltip.Content(Ui.ChartTooltipContent),
+                Ui.ChartLegend.Content(Ui.ChartLegendContent),
+                Chart.Bar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").Radius(4),
+                Chart.Bar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").Radius(4)
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartExampleTooltipExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "#2563eb" },
+        ["mobile"] = new() { Label = "Mobile", Color = "#60a5fa" },
+    };
+
+    protected override Component? Render() =>
+        Ui.ChartContainer.Config(ChartConfig).Class("min-h-[200px] w-full")[
+            Chart.BarChart.Data(ChartData)[
+                Chart.CartesianGrid.Vertical(false),
+                Chart.XAxis.DataKey((ChartRow row) => row.Month).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((string value) => value[..3]),
+                Ui.ChartTooltip.Content(Ui.ChartTooltipContent),
+                Chart.Bar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").Radius(4),
+                Chart.Bar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").Radius(4)
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
 public sealed partial class CheckboxBasicExample : Component
 {
     protected override Component? Render() =>
@@ -10246,6 +10396,13 @@ public sealed partial class KitExampleOf : Component
         "carousel-plugin" => CarouselPluginExample,
         "carousel-size" => CarouselSizeExample,
         "carousel-spacing" => CarouselSpacingExample,
+        "chart-demo" => ChartDemoExample,
+        "chart-example" => ChartExampleExample,
+        "chart-example-axis" => ChartExampleAxisExample,
+        "chart-example-grid" => ChartExampleGridExample,
+        "chart-example-legend" => ChartExampleLegendExample,
+        "chart-example-tooltip" => ChartExampleTooltipExample,
+        "chart-tooltip" => ChartTooltipExample,
         "checkbox-basic" => CheckboxBasicExample,
         "checkbox-demo" => CheckboxDemoExample,
         "checkbox-description" => CheckboxDescriptionExample,

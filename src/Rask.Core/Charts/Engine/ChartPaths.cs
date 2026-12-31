@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>The outlines of a chart's marks: recharts 3.8's <c>Rectangle</c> and <c>Sector</c>, and the curves of d3-shape (MIT and ISC, see THIRD-PARTY-NOTICES.txt).</summary>
 internal static class ChartPaths

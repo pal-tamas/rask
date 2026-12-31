@@ -339,4 +339,27 @@ internal static class UiLook
     internal const string QuestionnaireSkip = "ui-questionnaire-skip";
     internal const string QuestionnaireNext = "ui-questionnaire-next";
     internal const string QuestionnaireSubmit = "ui-questionnaire-submit";
+    internal const string Chart = "ui-chart";
+    internal const string ChartTooltipContentDiv = "ui-chart-tooltip-content-div";
+    internal const string ChartTooltipContentDiv2 = "ui-chart-tooltip-content-div-2";
+    internal const string ChartTooltip = "ui-chart-tooltip";
+    internal const string ChartTooltipContentDiv4 = "ui-chart-tooltip-content-div-4";
+    internal const string ChartTooltipContentDiv5 = "ui-chart-tooltip-content-div-5";
+    internal const string ChartTooltipContentDivWhen = "ui-chart-tooltip-content-div-when";
+    internal const string ChartTooltipContentDiv7 = "ui-chart-tooltip-content-div-7";
+    internal const string ChartTooltipContentDivWhen8 = "ui-chart-tooltip-content-div-when-8";
+    internal const string ChartTooltipContentDivWhen9 = "ui-chart-tooltip-content-div-when-9";
+    internal const string ChartTooltipContentDivWhen10 = "ui-chart-tooltip-content-div-when-10";
+    internal const string ChartTooltipContentDivWhen11 = "ui-chart-tooltip-content-div-when-11";
+    internal const string ChartTooltipContentDiv12 = "ui-chart-tooltip-content-div-12";
+    internal const string ChartTooltipContentDivWhen13 = "ui-chart-tooltip-content-div-when-13";
+    internal const string ChartTooltipContentDivElse = "ui-chart-tooltip-content-div-else";
+    internal const string ChartTooltipContentDiv15 = "ui-chart-tooltip-content-div-15";
+    internal const string ChartTooltipContentSpan = "ui-chart-tooltip-content-span";
+    internal const string ChartTooltipContentSpan17 = "ui-chart-tooltip-content-span-17";
+    internal const string ChartLegendContent = "ui-chart-legend-content";
+    internal const string ChartLegendContentWhen = "ui-chart-legend-content-when";
+    internal const string ChartLegendContentElse = "ui-chart-legend-content-else";
+    internal const string ChartLegendContentDiv = "ui-chart-legend-content-div";
+    internal const string ChartLegendContentDiv5 = "ui-chart-legend-content-div-5";
 }

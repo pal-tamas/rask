@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>The steps of a chart's parts that are typed by its rows, and the ones that take several numbers.</summary>
 public static class ChartSteps

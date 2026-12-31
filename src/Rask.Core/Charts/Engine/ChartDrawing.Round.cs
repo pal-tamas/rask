@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 // Round charts: slices, radars and radial bars.
 internal sealed partial class ChartDrawing

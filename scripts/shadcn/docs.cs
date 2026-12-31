@@ -11,7 +11,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
-    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
+    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Updating to Recharts v3", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
 
     // What a search result says after shadcn's own sentence, the longest that fits.
     private static readonly string[] Endings =
@@ -106,7 +106,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
         var body = new StringBuilder();
         foreach (var block in Regex.Split(section, @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
         {
-            var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
+            var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b(?:[^>""]|""[^""]*"")*?\bname=""([\w-]+)""(?:[^>""]|""[^""]*"")*/>\z", RegexOptions.Singleline);
             body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value, at)
                 : block.StartsWith("```", StringComparison.Ordinal) ? Code(block)
                 : Regex.IsMatch(block, @"\A<ComponentSource\b") ? byHand(block) is { } sources ? Shows(sources) : throw new NotSupportedException($"{component} shows a file, and written.json has no line for it: {block.ReplaceLineEndings(" ")}")

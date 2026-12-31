@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>A chart drawn for a box of its size, as recharts 3.8 lays one out (MIT, see THIRD-PARTY-NOTICES.txt): its elements layer by layer, and where each row is found under the pointer.</summary>
 /// <param name="chart">What the parts say.</param>

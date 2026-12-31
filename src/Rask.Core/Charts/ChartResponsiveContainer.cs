@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core.Components;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>The box a chart fills: recharts' <c>ResponsiveContainer</c>. The browser says how large it is, and the chart is drawn for that.</summary>
 public sealed partial class ChartResponsiveContainer : Component

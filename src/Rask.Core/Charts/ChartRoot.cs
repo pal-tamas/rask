@@ -1,6 +1,6 @@
 using Rask.Core.Components;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>A chart: the rows it draws, and in it the parts that say how.</summary>
 /// <remarks>

@@ -1,4 +1,4 @@
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What an axis is, whichever way it goes.</summary>
 public abstract partial class ChartAxis : ChartKeyed

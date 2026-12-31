@@ -52,6 +52,9 @@ internal static class Kit
         where T : Element => element.Class(look)
             .Data(Pairs.With(over, [.. (element.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value)), (slot is null ? "" : "slot", slot), .. marks]));
 
+    /// <summary>A value as a reader reads it: a number with the marks of their language, to three places at most.</summary>
+    internal static string? Words(object? value) => value is IFormattable number and not (DateTime or DateOnly or DateTimeOffset or TimeOnly) ? number.ToString("#,0.###", CultureInfo.CurrentCulture) : value?.ToString();
+
     internal static string? Joined(string? first, string? second, string between) => (first, second) switch
     {
         (null, _) => second,

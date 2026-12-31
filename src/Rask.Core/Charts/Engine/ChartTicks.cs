@@ -1,4 +1,4 @@
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>Which numbers an axis names, and which of its names have room: recharts 3.8's <c>getNiceTickValues</c> and <c>getTicks</c> (MIT, see THIRD-PARTY-NOTICES.txt).</summary>
 internal static class ChartTicks

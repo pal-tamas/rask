@@ -1,4 +1,4 @@
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What a chart is told of itself. It draws nothing: the chart it stands in reads it.</summary>
 public abstract partial class ChartPart : Component

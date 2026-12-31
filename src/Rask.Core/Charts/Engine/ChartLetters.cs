@@ -1,6 +1,6 @@
 using System.Collections.Frozen;
 
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>How wide a tick label is, without a browser to ask.</summary>
 /// <remarks>

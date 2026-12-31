@@ -1,4 +1,4 @@
-namespace Rask.Core.Charts;
+namespace Rask.Core;
 
 /// <summary>What a label drawn by the page is handed.</summary>
 /// <param name="X">Where it stands.</param>

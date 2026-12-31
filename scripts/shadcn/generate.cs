@@ -40,13 +40,11 @@ string[] components =
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
     "bubble", "marker", "message", "attachment", "code-block", "trace", "message-scroller", "questionnaire",
+    "chart",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
-string[] waiting =
-[
-    "chart",
-];
+string[] waiting = [];
 
 // Of shadcn's, and no part here: two functions of React's that hand the page's direction down. A page of Rask's says it itself (DirectionGuide).
 string[] guided = ["direction"];
@@ -113,6 +111,7 @@ string[] hand =
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
+    "ChartContainer", "ChartStyle", "ChartTooltipContent", "ChartLegendContent",
 ];
 
 // Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
@@ -144,6 +143,7 @@ string[] drawn =
     "Questionnaire", "QuestionnaireProgress", "QuestionnaireItem", "QuestionnaireTitle", "QuestionnaireDescription", "QuestionnaireChoices", "QuestionnaireChoice", "QuestionnaireInput", "QuestionnaireError", "QuestionnairePrevious", "QuestionnaireSkip", "QuestionnaireNext", "QuestionnaireSubmit",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
+    "ChartContainer", "ChartTooltipContent", "ChartLegendContent",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -231,6 +231,8 @@ var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
     ["Carousel"] = ["opts", "setApi", "plugins", "onKeyDownCapture"], // steps by hand: Align, Loop, OnSelect, Autoplay; the keys are the runtime's
     ["CodeBlockCopyButton"] = ["onClick", "copied"], // the browser copies in the press itself, and knows that it has
     ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
+    // What the chart tells them comes by the context, and what the page draws itself is by hand.
+    ["ChartTooltipContent"] = ["active", "payload", "label", "labelFormatter", "formatter"], ["ChartLegendContent"] = ["payload"],
     // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
     ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
     ["InputOTP"] = ["containerClassName"], ["InputOTPSlot"] = ["index", "isActive", "char", "hasFakeCaret"], // a cell is the browser's own input: its character, its caret and which one has the focus are the browser's
@@ -262,7 +264,7 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
 };
 
 // Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
-string[] forks = ["Sidebar", "SidebarMenuAction", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext"];
+string[] forks = ["Sidebar", "SidebarMenuAction", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext", "ChartTooltipContent", "ChartLegendContent"];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
 string[] nothing =
@@ -308,6 +310,12 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["InputOTPSlot"] = [("data-[active=true]:", "focus:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
+};
+
+// What recharts' own parts are for, in a chart of the kit.
+var aliases = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["ChartTooltip"] = "it follows the pointer, and shows the <c>Ui.ChartTooltipContent</c> it is given.", ["ChartLegend"] = "it stands under the chart, and shows the <c>Ui.ChartLegendContent</c> it is given.",
 };
 
 // What a part asks of the runtime, where shadcn's has a handler of its own.
@@ -686,8 +694,11 @@ List<Part> Read(string component)
 
     foreach (var alias in program.Body.SelectMany(Declarators).Where(static d => d.Init is MemberExpression))
     {
-        read.Add(new Part(((Identifier)alias.Id).Name, component)); // const Combobox = ComboboxPrimitive.Root
+        read.Add(new Part(((Identifier)alias.Id).Name, component) { Alias = Regex.Match(source, $@"const {((Identifier)alias.Id).Name} = RechartsPrimitive\.(\w+)").Groups[1].Value }); // const Combobox = ComboboxPrimitive.Root
     }
+
+    // const ChartStyle = ({ id, config }) => { … }: a part all the same.
+    read.AddRange(program.Body.SelectMany(Declarators).Where(static d => d is { Id: Identifier { Name: [>= 'A' and <= 'Z', ..] }, Init: ArrowFunctionExpression }).Select(d => new Part(((Identifier)d.Id).Name, component)));
 
     return read;
 
@@ -739,6 +750,8 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     // `<Button render={<a {...props} />} />`: the props are the button's.
     main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
     part.Root = function.Body.Body.OfType<ReturnStatement>().LastOrDefault()?.Argument as JsxElement ?? elements.FirstOrDefault();
+    // `<div className={cn("…", className)}>` and no `{...props}`: what takes the class stands for the part.
+    main ??= part.Root is { } classed && part.Defaults.ContainsKey("className") && Attribute(classed, "className") is CallExpression { Arguments: var looksLike } && looksLike.Any(static a => a is Identifier { Name: "className" }) ? classed : null;
     if (main is not null && part.Root is { } returned)
     {
         // `const comp = <button {...props} />` put into what is returned: the part is what takes the props.
@@ -815,6 +828,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
             case var text when Text(text) is { } classes: literal.AddRange(Words(classes)); break;
             case CallExpression { Callee: Identifier { Name: var called } } when variants.TryGetValue(called, out var found): cva = found; break;
             case ConditionalExpression or LogicalExpression when forks.Contains(part.Name): forked.Add(argument); break;
+            case ObjectExpression { Properties: var cases } when forks.Contains(part.Name): forked.AddRange(cases); break; // { "w-1": indicator === "line" }
             default:
                 if (!hand.Contains(part.Name) && !later.Contains(part.Name))
                 {
@@ -874,15 +888,20 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 
     foreach (var fork in forked)
     {
-        var (yes, no) = fork is ConditionalExpression either ? (either.Consequent, either.Alternate) : (((LogicalExpression)fork).Right, null);
-        var when = part.Add(name + "-when", Words(Text(yes)!), false).Class;
+        var (asks, yes, no) = fork switch
+        {
+            ConditionalExpression either => (either.Test, Text(either.Consequent)!, either.Alternate),
+            Property only => (only.Value, Key(only), (Node?)null),
+            _ => (((LogicalExpression)fork).Left, Text(((LogicalExpression)fork).Right)!, null),
+        };
+        var when = part.Add(name + "-when", Words(yes), false).Class;
         var other = no is null ? null : part.Add(name + "-else", Words(Text(no)!), false).Class;
         if (!part.Forks.TryGetValue(element, out var asked))
         {
             part.Forks[element] = asked = [];
         }
 
-        asked.Add((fork is ConditionalExpression { Test: var test } ? test : ((LogicalExpression)fork).Left, when, other));
+        asked.Add((asks, when, other));
     }
 
     if (cva is not null && main)
@@ -1219,6 +1238,13 @@ void WriteParts()
         var types = new StringBuilder();
         foreach (var part in component.Where(p => !known.Contains(p.Name) && !nothing.Contains(p.Name)))
         {
+            if (part.Alias is { Length: > 0 } theirs)
+            {
+                // const ChartTooltip = RechartsPrimitive.Tooltip
+                types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>, which is recharts' own: {aliases.GetValueOrDefault(part.Name)}</summary>\npublic sealed partial class Ui{part.Name} : Chart{theirs}Base;\n");
+                continue;
+            }
+
             WritePart(part, types, enums);
         }
 
@@ -1641,6 +1667,12 @@ void WriteComments()
 
 // ---- What is read -----------------------------------------------------------------------------------------------------------------
 
+sealed partial class Part
+{
+    // recharts' part it is another name of.
+    public string? Alias { get; init; }
+}
+
 sealed record Axis(string Name, string? Default, (string Value, string Classes)[] Values);
 
 sealed record Cva(string Base, Axis[] Axes);
@@ -1654,7 +1686,7 @@ sealed class ClassRule(string name, IReadOnlyList<string> words, bool sized)
     public string Class { get; } = string.Join(' ', words.Where(static w => w is "group" or "peer" || w.StartsWith("group/", StringComparison.Ordinal) || w.StartsWith("peer/", StringComparison.Ordinal)).Prepend("ui-" + name).Concat(sized ? ["ui-size-own"] : []));
 }
 
-sealed class Part(string name, string component)
+sealed partial class Part(string name, string component)
 {
     public string Name { get; } = name;
     public string Component { get; } = component;

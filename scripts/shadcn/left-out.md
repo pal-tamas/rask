@@ -51,6 +51,17 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - code-block: import { highlightCode } from "@/lib/highlighter"  export async function ServerCode({ code }: { code: string }) {   const lines = (await highlightCode(code, "tsx")) ?? code.split("\n")    return (     <CodeBlock>       <CodeBlockContent lineNumbers>         {lines.map((line, index) => (           <CodeBlockLine key={index}>{line}</CodeBlockLine>         ))}       </CodeBlockContent>     </CodeBlock>   ) }
 
+## A block of code that can't be read: ✘ [ERROR] Unexpected "{"
+
+    <stdin>:2:7:
+      2 │ import { Monitor } from "lucide-react"
+        ╵        ^
+
+1 error
+
+
+- chart: import { Monitor } from "lucide-react"  import { type ChartConfig } from "@/components/ui/chart"  const chartConfig = {   desktop: {     label: "Desktop",     icon: Monitor,     // A color like 'hsl(220, 98%, 61%)' or 'var(--color-name)'     color: "#2563eb",     // OR a theme object with 'light' and 'dark' keys     theme: {       light: "#2563eb",       dark: "#dc2626",     },   }, } satisfies ChartConfig
+
 ## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
 
     <stdin>:3:44:
@@ -180,6 +191,17 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
+## A block of code that holds chartConfig
+
+- chart: <ChartContainer config={chartConfig} className="min-h-[200px] w-full">   <BarChart accessibilityLayer data={chartData}>     <CartesianGrid vertical={false} />     <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />     <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />   </BarChart> </ChartContainer>
+- chart: <ChartContainer config={chartConfig} className="h-[200px] w-full">   <BarChart accessibilityLayer data={chartData}>     <CartesianGrid vertical={false} />     <XAxis       dataKey="month"       tickLine={false}       tickMargin={10}       axisLine={false}       tickFormatter={(value) => value.slice(0, 3)}     />     <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />     <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />   </BarChart> </ChartContainer>
+- chart: <ChartContainer config={chartConfig} className="h-[200px] w-full">   <BarChart accessibilityLayer data={chartData}>     <CartesianGrid vertical={false} />     <XAxis       dataKey="month"       tickLine={false}       tickMargin={10}       axisLine={false}       tickFormatter={(value) => value.slice(0, 3)}     />     <ChartTooltip content={<ChartTooltipContent />} />     <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />     <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />   </BarChart> </ChartContainer>
+- chart: <ChartContainer config={chartConfig} className="h-[200px] w-full">   <BarChart accessibilityLayer data={chartData}>     <CartesianGrid vertical={false} />     <XAxis       dataKey="month"       tickLine={false}       tickMargin={10}       axisLine={false}       tickFormatter={(value) => value.slice(0, 3)}     />     <ChartTooltip content={<ChartTooltipContent />} />     <ChartLegend content={<ChartLegendContent />} />     <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />     <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />   </BarChart> </ChartContainer>
+
+## A block of code that holds data
+
+- chart: import { Bar, BarChart } from "recharts"  import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"  export function MyChart() {   return (     <ChartContainer>       <BarChart data={data}>         <Bar dataKey="value" />         <ChartTooltip content={<ChartTooltipContent />} />       </BarChart>     </ChartContainer>   ) }
+
 ## A block of code that holds items
 
 - questionnaire: <Questionnaire items={items} onSubmit={handleSubmit}>   <QuestionnaireProgress />   {items.map((question) => (     <QuestionnaireItem       key={question.name}       name={question.name}       required={question.required}     >       <QuestionnaireTitle>{question.prompt}</QuestionnaireTitle>       <QuestionnaireDescription>         {question.description}       </QuestionnaireDescription>       <QuestionnaireChoices>         {question.choices.map((choice) => (           <QuestionnaireChoice key={choice.value} value={choice.value}>             <span className="font-medium">{choice.label}</span>             {"description" in choice ? (               <span className="text-muted-foreground">                 {choice.description}               </span>             ) : null}           </QuestionnaireChoice>         ))}         {"input" in question ? (           <QuestionnaireInput             aria-label={question.input.label}             placeholder={question.input.placeholder}           />         ) : null}       </QuestionnaireChoices>       <QuestionnaireError />     </QuestionnaireItem>   ))}   <QuestionnaireActions>     <QuestionnairePrevious />     <QuestionnaireSkip />     <QuestionnaireNext />     <QuestionnaireSubmit />   </QuestionnaireActions> </Questionnaire>
@@ -222,8 +244,19 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - code-block: <Streamdown components={{ code: MarkdownCode }} isAnimating={isStreaming}>   {text} </Streamdown>
 
+## A block of code that reads rows that aren't known
+
+- chart: <Bar dataKey="desktop" fill="var(--color-desktop)" />
+
 ## A block of code that returns no element
 
+- chart: const chartData = [   { month: "January", desktop: 186, mobile: 80 },   { month: "February", desktop: 305, mobile: 200 },   { month: "March", desktop: 237, mobile: 120 },   { month: "April", desktop: 73, mobile: 190 },   { month: "May", desktop: 209, mobile: 130 },   { month: "June", desktop: 214, mobile: 140 }, ]
+- chart: import { type ChartConfig } from "@/components/ui/chart"  const chartConfig = {   desktop: {     label: "Desktop",     color: "#2563eb",   },   mobile: {     label: "Mobile",     color: "#60a5fa",   }, } satisfies ChartConfig
+- chart: const chartConfig = {   desktop: {     label: "Desktop",     color: "var(--chart-1)",   },   mobile: {     label: "Mobile",     color: "var(--chart-2)",   }, } satisfies ChartConfig
+- chart: const chartConfig = {   desktop: {     label: "Desktop",     color: "#2563eb",   },   mobile: {     label: "Mobile",     color: "hsl(220, 98%, 61%)",   },   tablet: {     label: "Tablet",     color: "oklch(0.5 0.2 240)",   },   laptop: {     label: "Laptop",     color: "var(--chart-2)",   }, } satisfies ChartConfig
+- chart: const chartData = [   { browser: "chrome", visitors: 275, fill: "var(--color-chrome)" },   { browser: "safari", visitors: 200, fill: "var(--color-safari)" }, ]
+- chart: const chartData = [   { browser: "chrome", visitors: 187, fill: "var(--color-chrome)" },   { browser: "safari", visitors: 200, fill: "var(--color-safari)" }, ]  const chartConfig = {   visitors: {     label: "Total Visitors",   },   chrome: {     label: "Chrome",     color: "var(--chart-1)",   },   safari: {     label: "Safari",     color: "var(--chart-2)",   }, } satisfies ChartConfig
+- chart: const chartData = [   { browser: "chrome", visitors: 187, fill: "var(--color-chrome)" },   { browser: "safari", visitors: 200, fill: "var(--color-safari)" }, ]  const chartConfig = {   chrome: {     label: "Chrome",     color: "var(--chart-1)",   },   safari: {     label: "Safari",     color: "var(--chart-2)",   }, } satisfies ChartConfig
 - message-scroller: const MotionMessageScrollerItem = motion.create(MessageScrollerItem)
 - message-scroller: const { scrollToMessage, scrollToEnd, scrollToStart } = useMessageScroller()
 - message-scroller: const { currentAnchorId, visibleMessageIds } = useMessageScrollerVisibility()
@@ -264,6 +297,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A page of shadcn's about React's form libraries or its other sites
 
 - theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
+- chart: [Browse the Charts Library](/charts).
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
 - data-table: This is from the [Tasks](/examples/tasks) demo, which shares its features object (and the matching `TasksTableFeatures` type) across every component via a `data-table-features.ts` module — the same pattern we set up in [Set up Table Features](#set-up-table-features).
 - marker: A [Checkpoint](/docs/ai-elements/base/checkpoint) is a separator with a button that restores the thread to that point.
@@ -301,6 +335,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - carousel: You can pass options to the carousel using the `opts` prop.
 - carousel: Use a state and the `setApi` prop to get an instance of the carousel API.
 - carousel: You can use the `plugins` prop to add plugins to the carousel.
+- chart: Use the `dataKey` prop to map your data to the chart.
+- chart: You can turn on the `accessibilityLayer` prop to add an accessible layer to your chart.
 - code-block: `CodeBlockContent` has `tabIndex={0}`, so keyboard users can focus it and scroll it.
 - code-block: Pass `tabIndex={-1}` to remove the tab stop.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
@@ -369,6 +405,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - card: | Prop        | Type     | Default |
 - card: | Prop        | Type     | Default |
 - card: | Prop        | Type     | Default |
+- chart: | Prop            | Type                     | Description                                  |
 - code-block: | Prop        | Type                         | Default     | Description                                                     |
 - code-block: | Prop        | Type     | Default | Description                                |
 - code-block: | Prop        | Type     | Default | Description                               |
@@ -430,6 +467,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - data-table: `<DataTable columns={columns} data={data} />`
 
+## Code to copy: Rask's parts come in a package
+
+- chart: Copy and paste into your apps.
+- chart: A collection of chart components that you can copy and paste into your apps.
+
 ## Drawing one element as another: in Rask an address makes a link, and a trigger holds its button
 
 - attachment: `AttachmentAction` renders a `Button`, and `AttachmentTrigger` renders a real `<button>` (or your element via `render`).
@@ -480,6 +522,17 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - input-group: All other props are passed through to the underlying `<Input />` component.
 - input-group: All other props are passed through to the underlying `<Textarea />` component.
 - trace: It accepts the props of [`Collapsible`](/docs/components/base/collapsible).
+
+## Recharts, the library of React's under shadcn's charts, and its versions: in Rask the parts of its names are Rask's own
+
+- chart: Built using Recharts.
+- chart: **Updated:** The `chart` component now uses Recharts v3.
+- chart: If you're upgrading existing chart code, see [Updating to Recharts v3](#updating-to-recharts-v3).
+- chart: We use [Recharts](https://recharts.org/) under the hood.
+- chart: We do not wrap Recharts.
+- chart: This means you're not locked into an abstraction.
+- chart: When a new Recharts version is released, you can follow the official upgrade path to upgrade your charts.
+- chart: **The components are yours**.
 
 ## Shadcn's part without its look, a package for React
 
@@ -580,6 +633,13 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - textarea: To style the disabled state, add the `data-disabled` attribute to the `Field` component.
 - textarea: Use the `aria-invalid` prop to mark the textarea as invalid.
 - textarea: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
+
+## What a file of React's asks for first: a part of Rask's is there
+
+- chart: Import the `CartesianGrid` component.
+- chart: Import the `XAxis` component.
+- chart: Import the `ChartTooltip` and `ChartTooltipContent` components.
+- chart: Import the `ChartLegend` and `ChartLegendContent` components.
 
 ## What a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it
 

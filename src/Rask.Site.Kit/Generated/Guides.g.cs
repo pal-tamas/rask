@@ -68,7 +68,7 @@ namespace Rask.Site.Kit;
 ///         <item><term><c>radius</c></term><description>The base corner radius scale. Used by: Cards, inputs, buttons, popovers, and the derived
 ///         <c>radius-*</c> tokens.</description></item>
 ///     </list>
-///     <para>The chart tokens are covered in more detail in the Chart theming docs.</para>
+///     <para>The chart tokens are covered in more detail in the <see href="https://rask.sh/ui/components/chart/">Chart theming docs</see>.</para>
 ///     <para><b>Radius Scale</b></para>
 ///     <para><c>--radius</c> is the base radius token for your theme.</para>
 ///     <para>We derive a small radius scale from it so components can use consistent corner sizes while still sharing a single source of
