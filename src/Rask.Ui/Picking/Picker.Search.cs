@@ -49,13 +49,32 @@ internal sealed partial class Picker
 
     /// <inheritdoc />
     // A server page waits for it, so the first HTML already carries the rows and the chosen one's name.
-    protected override Task OnMount() => Asks ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
+    // In a panel that is shut it asks nothing: nobody sees the rows, and most who open the page never do (WhenShown).
+    protected override Task OnMount() => Asks && !ModalScope.InsideAShutOne ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
 
     /// <inheritdoc />
     // A search handed over in a later render is asked again what the last one was asked: the page may have read since what its rows are filtered by.
-    protected override Task OnUpdated() => Asks && !Equals(Ask.Items!.Question, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+    // One that has asked nothing yet asks as the page opens the panel itself.
+    protected override Task OnUpdated()
+    {
+        if (HasAskedNothing)
+        {
+            return OnMount();
+        }
+
+        return Asks && !Equals(Ask.Items!.Question, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+    }
 
     /// <summary>What the list's input tells the page.</summary>
+    private bool HasAskedNothing => _asked == 0;
+
+    // Drawn while the first rows wait for the panel around the picker: the browser writes in it once that is open (rask-hooks/list.ts), and the rows are asked for then.
+    private HTMLInputElement<string>? WhenShown() => Asks && HasAskedNothing && LiveRenderContext.CurrentSync is { } live
+        ? Input.Key("shown").Value(string.Empty).Type(InputType.Hidden).Data(("rask-list-shut", null), ("rask-unguarded", ""), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Shows)))
+        : null;
+
+    private Task Shows(string said) => Asks && HasAskedNothing ? Answer(string.Empty, Asking(string.Empty)) : Task.CompletedTask;
+
     internal Dictionary<string, string?> HearingMarks() => SearchPause.Marks(Asks, NarrowsItself, Hear);
 
     private async Task Hear(string text)

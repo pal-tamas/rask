@@ -95,7 +95,7 @@ internal sealed partial class Picker
     private HTMLInputElement<string>? SeekField(PickerView view) =>
         view.Window is null || IsTyped || LiveRenderContext.CurrentSync is not { } live
             ? null
-            : Input.Key("seek").Value(string.Empty).Type(InputType.Hidden).Data(("rask-list-seek", null), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Seek)));
+            : Input.Key("seek").Value(string.Empty).Type(InputType.Hidden).Data(("rask-list-seek", null), ("rask-unguarded", ""), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Seek)));
 
     // "<question>\n<1 open, 0 shut>\n<the cursor's row, or -1>\n<the letters so far>\n<the last of them>". In an open list the window moves to the row
     // they land on and the browser lights it; in a shut one it is picked, as a native select's is.

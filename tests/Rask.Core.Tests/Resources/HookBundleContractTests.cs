@@ -101,6 +101,7 @@ public partial class HookBundleContractTests
         ["data-rask-list-picked"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-sought"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-seek"] = "inside a data-rask-list",
+        ["data-rask-list-shut"] = "inside a data-rask-list",
         ["data-rask-list-sent"] = "inside a data-rask-list",
         ["data-rask-list-tick"] = "inside a data-rask-list's data-rask-list-sent",
         ["data-rask-list-chip"] = "inside a data-rask-list's data-rask-list-sent",

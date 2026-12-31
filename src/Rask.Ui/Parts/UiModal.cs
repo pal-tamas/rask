@@ -52,9 +52,10 @@ public abstract partial class UiModal : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var scope = new ModalScope(Id ?? (_own ??= "ui-modal-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))) { IsNested = ModalScope.Here is not null, IsModal = IsModal };
         Component?[] children = [.. Children ?? []];
         var trigger = children.OfType<UiOverlayTrigger>().FirstOrDefault();
+        var open = Open ?? trigger is null;
+        var scope = new ModalScope(Id ?? (_own ??= "ui-modal-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))) { IsNested = ModalScope.Here is not null, IsModal = IsModal, IsShut = !open || ModalScope.InsideAShutOne };
         Component?[] rest = [.. children.Where(child => !ReferenceEquals(child, trigger))];
         trigger?.Opens(scope.Opens);
 
@@ -62,7 +63,6 @@ public abstract partial class UiModal : Component
         _closes = IsThePage && Open is null && trigger is null && !OnClose.HasValue && ModalScope.Here is null && Context.Get<OverRoute>() is { } over ? new Callback(over.Close) : OnClose;
 
         // Closed and never opened by the page, it says nothing of it: the browser may open it, as it does the question before leaving.
-        var open = Open ?? trigger is null;
         var told = Open == true || (trigger is null && open) || _opened;
         _opened |= open;
 

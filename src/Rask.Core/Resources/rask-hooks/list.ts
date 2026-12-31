@@ -35,6 +35,8 @@
 // A text input the page listens to (`data-rask-on-input`, or `data-rask-on-pause` for a search that waits) is
 // told what this module writes into it as it is told what the reader types — once, and only when the page
 // thinks otherwise: a search it never heard is dropped unsaid, the pause being counted for it called off.
+// A list in a panel that was shut as the page was drawn has not asked for its rows: `data-rask-list-shut`, a field of the page's own, is written in once
+// every dialog and popover around it is open, and the page asks then.
 // Read on the rows: `data-rask-list-text` (the words a row is found by, where they are not its text),
 // `-keywords` (more words to find it by), `-says` (what a strict input says once it is picked), `-keep` (a row
 // no search hides), `data-rask-list-create="<min length>"` (the row that offers to make an option of what
@@ -71,6 +73,7 @@ const CONTAIN = ["Enter", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "Page
 const TYPE_AHEAD_MS = 500;
 const WINDOW = "data-rask-list-window";
 const SEEK = "[data-rask-list-seek]";
+const SHUT = "[data-rask-list-shut]";
 
 interface State {
     /** The lit row. */
@@ -938,6 +941,16 @@ function afterClick(run: () => void): void {
     setTimeout(settlePress, 0);
 }
 
+// Whether every dialog and popover around `el` is open. A popover that is laid out without being shown (a sidebar on a wide screen) is no panel.
+function panelsShow(el: Element): boolean {
+    for (let at = el.parentElement; at; at = at.parentElement) {
+        if (at.tagName === "DIALOG" ? !(at as HTMLDialogElement).open : at.hasAttribute("popover") && !isShown(at) && getComputedStyle(at).display === "none") {
+            return false;
+        }
+    }
+    return true;
+}
+
 function disabled(el: Element): boolean {
     return el.matches(":disabled,[data-disabled],[aria-disabled=true]") || (el as HTMLInputElement).readOnly === true;
 }
@@ -949,6 +962,22 @@ if (page) {
     }
 
     whenQuiet(function () { answeredSent(restored); });
+
+    // A list whose rows wait for the panel around it (SHUT) is told that it is open: as a panel opens — by its `toggle`, or in an engine whose dialogs have
+    // none by the focus that goes in — and, for a list drawn into one that is open already, once the page has answered.
+    let told: Element[] = [];
+    const tellShown = function (): void {
+        const waiting = doc.querySelectorAll<HTMLInputElement>(SHUT);
+        for (let i = 0; i < waiting.length; i++) {
+            if (told.indexOf(waiting[i]) < 0 && panelsShow(waiting[i])) {
+                told.push(waiting[i]);
+                say(waiting[i], "1", "input");
+            }
+        }
+    };
+    listen("toggle", tellShown, true);
+    listen("focusin", tellShown);
+    whenQuiet(function () { told = []; tellShown(); });
 
     // `toggle` and `beforetoggle` do not bubble; they are caught on the way down. Before, so that what the
     // list says about itself is there in the task it opens — as Flux UI writes it.
