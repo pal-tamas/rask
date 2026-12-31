@@ -232,18 +232,23 @@ public sealed partial class ComponentFactoryGenerator
             first.Name));
     }
 
-    private static void ReportEntryCollision(SourceProductionContext spc, List<Candidate> members)
+    private static void ReportEntryCollision(Action<Diagnostic> report, List<Candidate> members)
     {
         var names = string.Join("', '", members.Select(static c => c.FullyQualifiedName));
         foreach (var c in members)
         {
-            spc.ReportDiagnostic(Diagnostic.Create(Rask040, MakeDeclLocation(c), c.TypeName, names));
+            report(Diagnostic.Create(Rask040, MakeDeclLocation(c), c.TypeName, names));
         }
     }
 
-    // RASK036 for a host the injection cannot re-open; true when it was reported and must be skipped.
-    private static bool ReportedUninjectable(SourceProductionContext spc, EntryHostDecl host2)
+    // RASK036 for a host the injection cannot re-open (see Uninjectable).
+    private static void ReportUninjectable(SourceProductionContext spc, EntryHostDecl host2)
     {
+        if (!Uninjectable(host2))
+        {
+            return;
+        }
+
         // A nested host CAN be injected into — the generated file just has to re-open every enclosing
         // type as a partial around it. That is only possible if the author declared them partial, and
         // it is not optional for a REFERENCED library: the framework's own entries reach a nested
@@ -264,7 +269,7 @@ public sealed partial class ComponentFactoryGenerator
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is nested in a type that is not declared 'partial'",
                 Rask036Loses));
-            return true;
+            return;
         }
 
         if (!host2.IsPartial)
@@ -274,11 +279,11 @@ public sealed partial class ComponentFactoryGenerator
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is not declared 'partial'",
                 Rask036Loses));
-            return true;
         }
-
-        return false;
     }
+
+    // A host the generated file cannot re-open: a nested one inside a type that is not partial, or one that is not partial itself.
+    private static bool Uninjectable(EntryHostDecl host2) => (host2.IsNested && !host2.EnclosingAllPartial) || !host2.IsPartial;
 
     // What a non-partial host loses: it still inherits the framework tags, and loses only the injected half.
     private const string Rask036Loses = "the chain entries for this project's and its referenced libraries' components";

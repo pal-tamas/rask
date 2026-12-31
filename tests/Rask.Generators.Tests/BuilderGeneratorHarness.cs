@@ -81,6 +81,80 @@ internal static class BuilderGeneratorHarness
         return generated;
     }
 
+    internal static AnalyzerConfigOptionsProvider SurfaceOptions() => new BuilderSurfaceOptionsProvider();
+
+    /// <summary>
+    ///     One generator driver kept across edits, with the incremental steps tracked, so a test can say which hosts'
+    ///     files an edit wrote again. Each source is a file of its own.
+    /// </summary>
+    internal sealed class BuilderSession
+    {
+        private readonly List<SyntaxTree> _trees = [];
+        private CSharpGeneratorDriver _driver;
+        private CSharpCompilation _compilation;
+
+        private BuilderSession(CSharpGeneratorDriver driver, CSharpCompilation compilation)
+        {
+            _driver = driver;
+            _compilation = compilation;
+        }
+
+        internal static BuilderSession Start(params string[] files)
+        {
+            var parse = new CSharpParseOptions(LanguageVersion.Latest);
+            var trees = files.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"File{i}.cs")).ToList();
+            var compilation = CSharpCompilation.Create(
+                "TestAssembly",
+                trees,
+                GeneratorDriverFixture.BuildReferences(),
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+            var driver = CSharpGeneratorDriver.Create(
+                [new ComponentFactoryGenerator().AsSourceGenerator()],
+                null,
+                parse,
+                new BuilderSurfaceOptionsProvider(),
+                new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
+            driver = (CSharpGeneratorDriver)driver.RunGenerators(compilation);
+
+            var session = new BuilderSession(driver, compilation);
+            session._trees.AddRange(trees);
+            return session;
+        }
+
+        /// <summary>Replaces file <paramref name="file" /> and returns the metadata names of the hosts whose files were written again.</summary>
+        internal IReadOnlyList<string> Edit(int file, string text)
+        {
+            var next = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Latest), $"File{file}.cs");
+            _compilation = _compilation.ReplaceSyntaxTree(_trees[file], next);
+            _trees[file] = next;
+            return Rerun();
+        }
+
+        /// <summary>Adds a file and returns the metadata names of the hosts whose files were written again.</summary>
+        internal IReadOnlyList<string> Add(string text)
+        {
+            var next = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Latest), $"File{_trees.Count}.cs");
+            _compilation = _compilation.AddSyntaxTrees(next);
+            _trees.Add(next);
+            return Rerun();
+        }
+
+        private List<string> Rerun()
+        {
+            _driver = (CSharpGeneratorDriver)_driver.RunGenerators(_compilation);
+            var steps = _driver.GetRunResult().Results.SelectMany(static r => r.TrackedSteps)
+                .Where(static t => t.Key == ComponentFactoryGenerator.InjectionsStep)
+                .SelectMany(static t => t.Value);
+
+            // The step's value is the host's injection; its text carries the file's hint name.
+            return steps.SelectMany(static s => s.Outputs)
+                .Where(static o => o.Reason is IncrementalStepRunReason.New or IncrementalStepRunReason.Modified)
+                .Select(static o => System.Text.RegularExpressions.Regex.Match(o.Value.ToString() ?? string.Empty, @"HintName = RaskBuilderConsumerEntries\.([^,]+)\.g\.cs").Groups[1].Value)
+                .Order(StringComparer.Ordinal)
+                .ToList();
+        }
+    }
+
     internal readonly record struct BuilderRun(
         ImmutableArray<GeneratedSourceResult> Sources,
         ImmutableArray<Diagnostic> Diagnostics)
@@ -97,6 +171,14 @@ internal static class BuilderGeneratorHarness
 
             return match.SourceText.ToString();
         }
+
+        /// <summary>
+        ///     Everything the entry injection wrote, one file per host that names an entry; empty when no host does.
+        /// </summary>
+        internal string Injected() => string.Join(
+            "\n",
+            Sources.Where(static s => s.HintName.StartsWith("RaskBuilderConsumerEntries.", StringComparison.Ordinal))
+                .OrderBy(static s => s.HintName, StringComparer.Ordinal).Select(static s => s.SourceText.ToString()));
 
         internal IEnumerable<Diagnostic> WithId(string id) =>
             Diagnostics.Where(d => string.Equals(d.Id, id, StringComparison.Ordinal));

@@ -12,8 +12,6 @@ namespace Rask.Generators.Tests;
 /// </summary>
 public class ReferencedEntryPrecedenceTests
 {
-    private const string Entries = "RaskBuilderConsumerEntries.g.cs";
-
     private const string DashboardHost = "global::RaskEntriesRask_Dashboard.NotFoundPage";
 
     // An app the way a RaskApp is one: it names Rask.Server, which is what carries Rask.Dashboard.
@@ -46,7 +44,7 @@ public class ReferencedEntryPrecedenceTests
         using Rask.Core;
         namespace App.Tests
         {
-            public partial class Probe : Component { }
+            public partial class Probe : Component { private void Use() { _ = NotFoundPage; } }
         }
         """;
 
@@ -58,14 +56,14 @@ public class ReferencedEntryPrecedenceTests
             namespace App
             {
                 public partial class NotFoundPage : Component { }
-                public partial class Page : Component { }
+                public partial class Page : Component { private void Use() { _ = NotFoundPage; } }
             }
             """;
 
         var run = BuilderGeneratorHarness.Run(source);
 
         Assert.Empty(run.WithId("RASK040"));
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.Contains(
             "private static global::App.NotFoundPage NotFoundPage => global::RaskEntriesTestAssembly.NotFoundPage;",
             entries, StringComparison.Ordinal);
@@ -80,7 +78,7 @@ public class ReferencedEntryPrecedenceTests
         var run = BuilderGeneratorHarness.Run(TestProjectSource, [app]);
 
         Assert.Empty(run.WithId("RASK040"));
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.Contains(
             "private static global::App.NotFoundPage NotFoundPage => global::RaskEntriesApp.NotFoundPage;",
             entries, StringComparison.Ordinal);
@@ -122,7 +120,7 @@ public class ReferencedEntryPrecedenceTests
         var collision = Assert.Single(run.WithId("RASK040"));
         Assert.Contains("global::Other.NotFoundPage", collision.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("global::Rask.Dashboard.Pages.NotFoundPage", collision.GetMessage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(" NotFoundPage =>", run.Source(Entries), StringComparison.Ordinal);
+        Assert.DoesNotContain(" NotFoundPage =>", run.Injected(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,7 +141,7 @@ public class ReferencedEntryPrecedenceTests
         var run = BuilderGeneratorHarness.Run(source);
 
         Assert.Equal(2, run.WithId("RASK040").Count());
-        Assert.DoesNotContain(" NotFoundPage =>", run.Source(Entries), StringComparison.Ordinal);
+        Assert.DoesNotContain(" NotFoundPage =>", run.Injected(), StringComparison.Ordinal);
     }
 
     // Emits a library — its generated entry host included — so the consumer's scan reads real metadata.

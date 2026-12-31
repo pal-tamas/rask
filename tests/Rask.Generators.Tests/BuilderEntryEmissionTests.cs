@@ -12,7 +12,6 @@ namespace Rask.Generators.Tests;
 // does the wrong thing at render time.
 public class BuilderEntryEmissionTests
 {
-    private const string Entries = "RaskBuilderConsumerEntries.g.cs";
     private const string Setters = "RaskBuilderSetters.g.cs";
 
     // Two components of the same simple name in different namespaces. Both have a factory
@@ -27,7 +26,7 @@ public class BuilderEntryEmissionTests
                                               using Rask.Core;
                                               namespace Demo
                                               {
-                                                  public partial class Page : Component { }
+                                                  public partial class Page : Component { private void Use() { _ = Card; } }
                                               }
                                               namespace Demo.Products
                                               {
@@ -53,7 +52,7 @@ public class BuilderEntryEmissionTests
             Assert.Contains("Demo.Orders.Card", d.GetMessage(), StringComparison.Ordinal);
         });
 
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.DoesNotContain(" Card =>", entries, StringComparison.Ordinal);
     }
 
@@ -74,7 +73,7 @@ public class BuilderEntryEmissionTests
                                               using Rask.Core;
                                               namespace Demo
                                               {
-                                                  public partial class Page : Component { }
+                                                  public partial class Page : Component { private void Use() { _ = Card; } }
                                               }
                                               namespace Demo.Products
                                               {
@@ -103,7 +102,7 @@ public class BuilderEntryEmissionTests
         Assert.Contains("__RaskResetEager_Demo_Orders_Card", entry, StringComparison.Ordinal);
         Assert.Contains(
             "    private static global::Demo.Orders.Card Card => global::RaskEntriesTestAssembly.Card;",
-            run.Source(Entries),
+            run.Injected(),
             StringComparison.Ordinal);
 
         // …and that reset casts to the type the entry builds, not to the other Card. (The cast rides on
@@ -130,7 +129,7 @@ public class BuilderEntryEmissionTests
                                               using Rask.Core;
                                               using Rask.Core.Forms;
                                               namespace Demo;
-                                              public partial class Page : Component { }
+                                              public partial class Page : Component { private void Use() { _ = Pick; } }
 
                                               public partial class Pick<TItem> : Component, IFormControl<TItem>
                                               {
@@ -156,7 +155,7 @@ public class BuilderEntryEmissionTests
                                               """);
 
         Assert.Empty(run.WithId("RASK040"));
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
 
         // Two arities of one name share the one entry member, so they share its seed. Each contributes
         // the openings it can COMPLETE: `Pick<TItem>` pins TItem from its bind expression and opens;
@@ -198,9 +197,11 @@ public class BuilderEntryEmissionTests
                                               {
                                                   public string? Note { get; set; }
                                               }
+
+                                              public partial class Page : Component { private void Use() { _ = Widget; _ = Optional; } }
                                               """);
 
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.Contains(" Widget =>", entries, StringComparison.Ordinal);
         Assert.Contains(" Optional =>", entries, StringComparison.Ordinal);
 
@@ -231,11 +232,13 @@ public class BuilderEntryEmissionTests
                                               {
                                                   public string? Note { get; set; }
                                               }
+
+                                              public partial class Page : Component { private void Use() { _ = Widget; } }
                                               """);
 
         // The consumer forwarders say the entry exists at all; the host is where the construction path
         // is chosen, so that is where the two have to differ.
-        Assert.Contains(" Widget =>", run.Source(Entries), StringComparison.Ordinal);
+        Assert.Contains(" Widget =>", run.Injected(), StringComparison.Ordinal);
 
         var host = run.Source("RaskBuilderEntryHost.g.cs");
         Assert.Contains("EntryRequired<global::Demo.Widget>", host, StringComparison.Ordinal);
@@ -335,9 +338,11 @@ public class BuilderEntryEmissionTests
                                               {
                                                   public string? Note { get; set; }
                                               }
+
+                                              public partial class Page : Component { private void Use() { _ = Templated; _ = Optional; } }
                                               """);
 
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.Contains(" Templated =>", entries, StringComparison.Ordinal);
         Assert.Contains(" Optional =>", entries, StringComparison.Ordinal);
 
@@ -382,7 +387,7 @@ public class BuilderEntryEmissionTests
         var run = BuilderGeneratorHarness.Run("""
                                               using Rask.Core;
                                               namespace Demo;
-                                              public partial class Page : Component { }
+                                              public partial class Page : Component { private void Use() { _ = Card; } }
                                               public partial class Card : Component
                                               {
                                                   public string? Note { get; set; }
@@ -401,7 +406,7 @@ public class BuilderEntryEmissionTests
             StringComparison.Ordinal);
 
         // The injected member: the same entry, reached by name.
-        var entries = run.Source(Entries);
+        var entries = run.Injected();
         Assert.Contains(
             "    private static global::Demo.Card Card => global::RaskEntriesTestAssembly.Card;",
             entries,
@@ -430,9 +435,9 @@ public class BuilderEntryEmissionTests
         var entries = BuilderGeneratorHarness.Run("""
                                                   using Rask.Core;
                                                   namespace Demo;
-                                                  public partial class Page : Component { }
+                                                  public partial class Page : Component { private void Use() { _ = LibCard; } }
                                                   """, new[] { MetadataReference.CreateFromStream(stream) })
-            .Source(Entries);
+            .Injected();
 
         Assert.Contains("global::RaskEntriesLib.LibCard", entries, StringComparison.Ordinal);
     }
@@ -449,8 +454,8 @@ public class BuilderEntryEmissionTests
                                                   using Rask.Core;
                                                   namespace Demo;
                                                   public partial class Section : Component { }
-                                                  public partial class Page : Component { }
-                                                  """).Source(Entries);
+                                                  public partial class Page : Component { private void Use() { _ = Section; } }
+                                                  """).Injected();
 
         Assert.Contains(
             "private static new global::Demo.Section Section",
@@ -467,8 +472,8 @@ public class BuilderEntryEmissionTests
                                                   using Rask.Core;
                                                   namespace Demo;
                                                   public partial class Sidebar : Component { }
-                                                  public partial class Page : Component { }
-                                                  """).Source(Entries);
+                                                  public partial class Page : Component { private void Use() { _ = Sidebar; _ = Div; } }
+                                                  """).Injected();
 
         Assert.Contains(
             "private static global::Demo.Sidebar Sidebar",
@@ -487,8 +492,8 @@ public class BuilderEntryEmissionTests
         var entries = BuilderGeneratorHarness.Run("""
                                                   using Rask.Core;
                                                   namespace Demo;
-                                                  public partial class Page : Component { }
-                                                  """).Source(Entries);
+                                                  public partial class Page : Component { private void Use() { _ = Div; } }
+                                                  """).Injected();
 
         Assert.DoesNotContain("RaskEntriesRask_Core", entries, StringComparison.Ordinal);
         Assert.DoesNotContain(" Div =>", entries, StringComparison.Ordinal);
@@ -508,12 +513,13 @@ public class BuilderEntryEmissionTests
                                                   public abstract partial class PanelBase : Component
                                                   {
                                                       public string? Class { get; set; }
+                                                      private void Use() { _ = Card; }
                                                   }
                                                   public partial class Card : Component
                                                   {
                                                       public string? Note { get; set; }
                                                   }
-                                                  """).Source(Entries);
+                                                  """).Injected();
 
         Assert.Contains("partial class PanelBase\n", entries.Replace("\r\n", "\n", StringComparison.Ordinal),
             StringComparison.Ordinal);
@@ -537,9 +543,10 @@ public class BuilderEntryEmissionTests
                                                   public abstract partial class ControlBase<T> : Component
                                                       where T : notnull
                                                   {
+                                                      private void Use() { _ = Card; }
                                                   }
                                                   public partial class Card : Component { }
-                                                  """).Source(Entries);
+                                                  """).Injected();
 
         Assert.Contains("partial class ControlBase<T>", entries, StringComparison.Ordinal);
         Assert.DoesNotContain("where T : notnull", entries, StringComparison.Ordinal);
@@ -554,10 +561,10 @@ public class BuilderEntryEmissionTests
         var entries = BuilderGeneratorHarness.Run("""
                                                   using Rask.Core;
                                                   namespace Demo;
-                                                  public abstract partial class PanelBase : Component { }
-                                                  public partial class Panel : PanelBase { }
+                                                  public abstract partial class PanelBase : Component { private void Use() { _ = Card; } }
+                                                  public partial class Panel : PanelBase { private void Use2() { _ = Card; } }
                                                   public partial class Card : Component { }
-                                                  """).Source(Entries);
+                                                  """).Injected();
 
         Assert.Equal(2, Count(entries, "private static global::Demo.Card Card =>"));
     }
@@ -588,8 +595,8 @@ public class BuilderEntryEmissionTests
                                                   using Rask.Core;
                                                   namespace Demo;
                                                   public partial class Card : Component { }
-                                                  public partial class CardTests : RaskMarkup { }
-                                                  """).Source(Entries);
+                                                  public partial class CardTests : RaskMarkup { private void Use() { _ = Card; } }
+                                                  """).Injected();
 
         // Card itself cannot carry an entry named Card (CS0542) and does not need one, so the markup
         // host is the only place the forwarder lands.
@@ -607,11 +614,11 @@ public class BuilderEntryEmissionTests
                                               namespace Demo;
                                               public partial class Card : Component { }
                                               public abstract partial class TestBase : RaskMarkup { }
-                                              public partial class ConcreteTests : TestBase { }
+                                              public partial class ConcreteTests : TestBase { private void Use() { _ = Card; } }
                                               """);
 
         Assert.Empty(run.WithId("RASK036"));
-        Assert.Contains("partial class ConcreteTests", run.Source(Entries), StringComparison.Ordinal);
+        Assert.Contains("partial class ConcreteTests", run.Injected(), StringComparison.Ordinal);
     }
 
     // And like a component it has to be partial to receive them.

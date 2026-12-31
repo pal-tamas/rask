@@ -93,11 +93,27 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
     {
         var externalEntries = context.CompilationProvider.Select(static (c, _) => ScanExternalEntries(c));
 
+        var everything = grouped.Combine(builderEnabled).Combine(componentHost).Combine(externalEntries).Combine(extraHosts);
+
         context.RegisterSourceOutput(
-            grouped.Combine(builderEnabled).Combine(componentHost).Combine(externalEntries).Combine(extraHosts),
+            everything,
             static (spc, t) =>
                 EmitConsumerEntries(spc, t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries,
                     t.Left.Left.Right, t.Left.Right, t.Right));
+
+        // One output per host: the entries its own code names (see TypeWords). Each declaration is an item of its own,
+        // so an edit reaches the host it is written in and no other; the table and the index are small and are made
+        // again on every edit, and a host's file is written again only when what it holds has changed.
+        var table = everything.Select(static (t, _) => BuildInjectionTable(
+            t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries, t.Left.Left.Right, t.Left.Right, t.Right));
+        var parts = TypeWordsOf(context);
+        var index = parts.Collect().Select(static (all, _) => new WordIndex(new EquatableArray<TypeWords>(all)));
+        var injections = parts.Combine(table.Combine(index))
+            .Select(static (t, _) => InjectInto(t.Left, t.Right.Left, t.Right.Right))
+            .Where(static i => i is not null)
+            .Select(static (i, _) => i!.Value)
+            .WithTrackingName(InjectionsStep);
+        context.RegisterSourceOutput(injections, static (spc, injection) => EmitHostFile(spc, injection));
     }
 
     private static IncrementalValueProvider<ImmutableArray<Candidate>> GroupedCandidates(IncrementalGeneratorInitializationContext context)
