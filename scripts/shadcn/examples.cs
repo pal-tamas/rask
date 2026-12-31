@@ -12,7 +12,7 @@ using static Jsx;
 // What a person decided about the parts, as generate.cs has it.
 internal sealed record ExampleTables(
     IReadOnlyDictionary<string, Part> Parts, string[] Nothing, string[] Later, string[] Links, string[] Plain,
-    IReadOnlyDictionary<string, string> InputTypes, Func<string, string> IconName, Func<string, bool> HasIcon);
+    IReadOnlyDictionary<string, string> InputTypes, Func<string, string> IconName, Func<string, bool> HasIcon, IReadOnlyList<string> Documented);
 
 // What stands in the class of an example, and what a page shows: Render's own expression where there is nothing else.
 internal sealed record Example(string Class, string Shown);
@@ -71,6 +71,8 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
     public Example Translate(string original)
     {
+        // One that runs on the site links to what is there; a block that is only shown speaks of the reader's own pages.
+        original = loose ? original : Regex.Replace(original, @"(?<=\bhref(?:=|: ))""(/[^""]*)""", m => $"\"{Address(m.Groups[1].Value)}\"");
         source = original;
         var program = Parse(original);
         var functions = program.Body.Select(static n => n switch { ExportDefaultDeclaration e => (Shown: true, Node: (Node)e.Declaration), ExportNamedDeclaration { Declaration: { } d } => (true, d), _ => (false, n) })
@@ -715,6 +717,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             _ => Text(value) is { } text ? Said(Picture(text)) : throw new NotSupportedException("has a list of more than words"),
         };
     }
+
+    // A page of shadcn's own site: ours of the same thing.
+    private string Address(string page) => page switch
+    {
+        "/" or "/docs" => page,
+        "/components" or "/docs/components" => "/ui/components",
+        "/docs/installation" => "/docs/guides/installation",
+        _ when Regex.Match(page, @"\A/docs/(?:primitives|components)/(?:base/|radix/)?([\w-]+)\z") is { Success: true } of && tables.Documented.Contains(of.Groups[1].Value) => "/ui/components/" + of.Groups[1].Value,
+        _ => throw new NotSupportedException($"links to {page} of shadcn's site, and no page here is about it"),
+    };
 
     // A picture from another address isn't copied and isn't asked for: ours stands in.
     private static string Picture(string address) => Regex.Match(address, @"\Ahttps://(github\.com/[\w-]+\.png|images\.unsplash\.com|avatar\.vercel\.sh)|\A/avatars/") is { Success: true } from ? from.Value.Contains("unsplash", StringComparison.Ordinal) ? "/img/picture.svg" : "/img/person.svg" : address;
