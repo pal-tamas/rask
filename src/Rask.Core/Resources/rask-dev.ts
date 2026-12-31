@@ -10,13 +10,8 @@ function isDev(): boolean {
     return !!document.body && document.body.hasAttribute("data-rask-dev");
 }
 
-function dev(use: (dev: RaskDev) => void, without?: () => void): void {
-    const coming = isDev() && seam.alone ? seam.alone("dev") : null;
-    if (coming) {
-        coming.then(function () { use(window.__raskDev!); }, without || function () {});
-    } else if (without) {
-        without();
-    }
+function dev(use: (dev: RaskDev) => void): void {
+    if (isDev() && seam.alone) seam.alone("dev").then(function () { use(window.__raskDev!); }, function () {});
 }
 
 /** Fetches it ahead: a build that breaks takes the server away, and with it the script that says so. */
@@ -35,14 +30,10 @@ export function showHotReloadPill(): void {
 }
 
 /**
- * A dropped connection may be a build that broke: polls the build's status while it is (`onFailed`), and `onResolved` once it is
- * not. With no status URL on the page, which is every page in production, there is nothing to ask, and that is the answer.
+ * A dropped connection may be a build that broke: `onFailed` when it is, and `onResolved` once it compiles again. With no status
+ * URL on the page, which is every page in production, nothing is asked and neither is called: the drop is an ordinary one.
  */
 export function pollDevStatus(onFailed: () => void, onResolved: () => void): void {
     const url = isDev() && document.body.getAttribute("data-rask-dev-status");
-    if (url) {
-        dev(function (it) { it.poll(url, onFailed, onResolved); }, onResolved);
-    } else {
-        Promise.resolve().then(onResolved);
-    }
+    if (url) dev(function (it) { it.poll(url, onFailed, onResolved); });
 }

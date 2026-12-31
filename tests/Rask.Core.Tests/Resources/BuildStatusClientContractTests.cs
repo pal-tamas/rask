@@ -69,12 +69,11 @@ public class BuildStatusClientContractTests
     [Fact]
     public void A_page_with_no_status_url_never_polls()
     {
-        // Production is exactly this case: no attribute, so it is answered at once, without touching the network or
-        // fetching the script that polls (DevHalfTests proves both in a browser).
+        // Production is exactly this case: no attribute, so nothing is asked, nothing is fetched, and the overlay keeps its
+        // grace (DevHalfTests proves it in a browser).
         var fn = GateJs[GateJs.IndexOf("function pollDevStatus", StringComparison.Ordinal)..];
 
-        Assert.Contains("if (url)", fn, StringComparison.Ordinal);
-        Assert.Contains("Promise.resolve().then(onResolved);", fn, StringComparison.Ordinal);
+        Assert.Contains("if (url) dev(", fn, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -708,13 +708,7 @@ import {
         if (data.type === "shutdown") {
             serverShuttingDown = true;
             setInert(true);
-            if (overlayTimer !== null) {
-                clearTimeout(overlayTimer);
-                overlayTimer = null;
-            }
-            showOverlay();
-            setOverlayMessage(connectionText(T_UPDATING));
-            setRetryButton(null);
+            showOverlaySoon();
             return;
         }
         // Handler ack: resolve the slow-link pending bar. Handled synchronously here
@@ -834,13 +828,7 @@ import {
             open = false;
             resetPending();
             setInert(true);
-            if (overlayTimer !== null) {
-                clearTimeout(overlayTimer);
-                overlayTimer = null;
-            }
-            showOverlay();
-            setOverlayMessage(connectionText(T_UPDATING));
-            setRetryButton(null);
+            showOverlaySoon();
             attempt = 0;
             connect();
             return;
@@ -856,14 +844,14 @@ import {
         setInert(true);
         if (authInProgress) {
             showOverlay();
-        } else if (overlayTimer === null && !overlay.hasAttribute("data-show")) {
-            overlayTimer = setTimeout(showOverlay, OVERLAY_GRACE_MS);
+        } else {
+            showOverlaySoon();
         }
 
         // Before claiming this is a network problem, ask whether it is a COMPILE problem (#603). Under
         // `rask dev` a failed rebuild leaves no server to tell us, which is exactly why this looked like a
         // dropped connection — and why the answer has to come from `rask dev` itself, over an endpoint
-        // that outlives the app. A no-op in production, where the page carries no status URL.
+        // that outlives the app. Nothing at all in production, where the page carries no status URL.
         //
         // While the build is broken the reconnect overlay is taken down: "Reconnecting…" over a "Retry
         // now" that cannot work is the misleading half of this issue. The backoff below keeps running
@@ -1368,6 +1356,14 @@ import {
         overlay.setAttribute("aria-hidden", "false");
         setInert(true);
         updateOverlayState();
+    }
+
+    // After the grace, unless the page is connected again by then: a deploy that hands over at once, or a blip of the network, is
+    // over before a reader could read what the overlay says. The words are those of the moment it shows (updateOverlayState).
+    function showOverlaySoon(): void {
+        if (overlayTimer === null && !overlay.hasAttribute("data-show")) {
+            overlayTimer = setTimeout(showOverlay, OVERLAY_GRACE_MS);
+        }
     }
 
     function hideOverlay() {

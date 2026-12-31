@@ -102,8 +102,8 @@ export function pollDevStatus(url: string, onFailed: () => void, onResolved: () 
                 if (devStatusShowing) {
                     devStatusShowing = false;
                     hideDevError();
+                    onResolved();
                 }
-                onResolved();
                 return;
             }
 
