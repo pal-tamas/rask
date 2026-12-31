@@ -199,7 +199,8 @@
         "scripts/shadcn/snapshot/snapshot.json",
         "src/Rask.Ui/Generated/*.g.cs",
         "src/Rask.Ui/PublicAPI/*/PublicAPI.*.txt",
-        "tests/Rask.Ui.Sample/Docs/Generated/*",
+        "src/Rask.Site.Kit/Generated/*.g.cs",
+        "scripts/shadcn/left-out.md",
         "src/Rask.Ui/Styles/generated/*.css"
       ],
       "why": "The kit is not finished: a new part or a new class of shadcn's asks for a person until every component is here. Then it follows by itself."
