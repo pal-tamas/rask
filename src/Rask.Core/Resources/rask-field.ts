@@ -92,13 +92,17 @@ export function settleMoney(text: string, marks: string): string {
 
 /**
  * Groups `text` as an amount: digits, one decimal mark, `precision` decimals, a leading minus. `marks` is
- * the decimal mark, the thousands mark and the number of decimals in one string — ".,2" when empty.
+ * the decimal mark, the thousands mark and the number of decimals in one string — ".,2" when empty. Where a dot groups no
+ * thousands, the one dot of a text without the mark is the mark: a number pad has a dot, and 12.5 is not 125.
  */
 export function maskMoney(text: string, marks: string, caret: number = text.length): {value: string; caret: number} {
     const decimal = marks[0] || ".";
     const thousands = marks.length > 1 ? marks[1] : ",";
     const precision = marks.length > 2 ? parseInt(marks.slice(2), 10) || 0 : 2;
 
+    if (decimal !== "." && thousands !== "." && text.indexOf(decimal) < 0 && text.split(".").length === 2) {
+        text = text.replace(".", decimal);
+    }
     let whole = "";
     let fraction = "";
     let dotted = false;
@@ -115,8 +119,10 @@ export function maskMoney(text: string, marks: string, caret: number = text.leng
                 fraction += c;
                 keep = true;
             }
-        } else if (c === decimal && !dotted && precision > 0) {
-            dotted = keep = true;
+        } else if (c === decimal && !dotted) {
+            // What stands after it goes where there are no decimals: 12,5 is no 125.
+            dotted = true;
+            keep = precision > 0;
         } else if (c === "-" && negative && whole === "" && !dotted) {
             keep = true;
         }
@@ -133,7 +139,7 @@ export function maskMoney(text: string, marks: string, caret: number = text.leng
         }
         value += whole[i];
     }
-    if (dotted) {
+    if (dotted && precision > 0) {
         value += decimal + fraction;
     }
 

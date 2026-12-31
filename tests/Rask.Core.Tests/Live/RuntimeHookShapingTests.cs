@@ -65,7 +65,11 @@ public sealed class RuntimeHookShapingTests
         var money = root.GetProperty("money");
 
         Assert.Equal("1.234.567,89", money.GetProperty("european").GetString());
-        Assert.Equal("12,345", money.GetProperty("whole").GetString());
+        // The one dot of a text is the decimal mark where a dot groups nothing; beside a comma, or twice, it grouped. The last two: where it groups, and with no decimals.
+        Assert.Equal(
+            ["12,5", "1 234,5", "0,05", ",5", "1,23", "1 234,56", "1 234 567", "-2,5", "12,", "125", "12"],
+            money.GetProperty("dots").EnumerateArray().Select(static t => t.GetString()));
+        Assert.Equal("1,234", money.GetProperty("whole").GetString()); // 1234.5 where there are no decimals
         Assert.Equal("007", money.GetProperty("zeros").GetString());
         // Left: as many decimals as the rule says, or no zero at the end; an empty field and a minus stay what they are.
         Assert.Equal(

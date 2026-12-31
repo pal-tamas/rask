@@ -40,7 +40,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
     public string Show(object? value) => value switch
     {
         null => string.Empty,
-        string text => Shape(text),
+        string text => Shape(NumberText.Pointed(text, _format.NumberDecimalSeparator, _format.NumberGroupSeparator)),
         decimal amount => Shape(Written(amount).Replace('.', Decimals)),
         _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
     };
@@ -78,7 +78,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
                     fraction.Append(c);
                 }
             }
-            else if (c == Decimals && !dotted && Precision > 0)
+            else if (c == Decimals)
             {
                 dotted = true;
             }
@@ -100,7 +100,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
             shaped.Append(whole[i]);
         }
 
-        return dotted ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
+        return dotted && Precision > 0 ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
     }
 
     public bool Equals(MoneyMarks? other) =>

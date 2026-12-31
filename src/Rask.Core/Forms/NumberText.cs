@@ -26,7 +26,7 @@ internal static class NumberText
     /// <inheritdoc cref="Invariant(string)" />
     internal static string? Invariant(string raw, NumberFormatInfo format)
     {
-        var text = raw.AsSpan().Trim();
+        var text = Pointed(raw, format.NumberDecimalSeparator, format.NumberGroupSeparator).AsSpan().Trim();
         var negative = text.StartsWith("-", StringComparison.Ordinal);
         if (negative || text.StartsWith("+", StringComparison.Ordinal))
         {
@@ -48,6 +48,17 @@ internal static class NumberText
 
         return string.Concat(negative ? "-" : string.Empty, whole, point < 0 ? string.Empty : ".", fraction);
     }
+
+    /// <summary>
+    ///     The text with the reader's own decimal mark for a dot that can be nothing else: the one dot of a text without the mark, where a dot groups no
+    ///     thousands. The number pad has a dot, and 12.5 is not 125.
+    /// </summary>
+    /// <remarks>So 1.234 is 1,234 there, one and a bit; 1.234,56 and 1.234.567 are as a German writes them, and keep their dots.</remarks>
+    // rask-field.ts does the same as it is typed or pasted (maskMoney).
+    internal static string Pointed(string text, string mark, string thousands) =>
+        mark is not "." && thousands is not "." && !text.Contains(mark, StringComparison.Ordinal) && text.AsSpan().Count('.') == 1
+            ? text.Replace(".", mark, StringComparison.Ordinal)
+            : text;
 
     /// <summary>A number written with an exponent, written out: <c>1e3</c> is <c>1000</c>. Null for anything else.</summary>
     internal static string? WrittenOut(string text) =>

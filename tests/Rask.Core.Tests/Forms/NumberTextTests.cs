@@ -19,6 +19,12 @@ public partial class NumberTextTests
     [InlineData("hu-HU", "1 234,5", "1234.5")]
     [InlineData("hu-HU", "1 234,5", "1234.5")]
     [InlineData("hu-HU", "-1 234 567", "-1234567")]
+    [InlineData("hu-HU", "12.5", "12.5")] // the number pad's dot, where a dot groups nothing
+    [InlineData("hu-HU", "1 234.5", "1234.5")]
+    [InlineData("hu-HU", "1.234", "1.234")]
+    [InlineData("hu-HU", "1.234.567", null)]
+    [InlineData("de-DE", "1.234", "1234")]
+    [InlineData("de-DE", "12.5", null)]
     [InlineData("hu-HU", "1.234,5", null)]
     [InlineData("hu-HU", "1,234.5", null)]
     [InlineData("hu-HU", "12,", null)]
