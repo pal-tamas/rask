@@ -70,7 +70,9 @@ jobs:
         run: |
           set -eu
           if [ "$WAITING" = true ]; then
-            names="$(git ls-remote --heads origin 'refs/heads/upstream-waits/*' | sed 's|.*refs/heads/upstream-waits/||')"
+            # Of those the registry still has: a mark outlives the follower it was made for.
+            names="$(git ls-remote --heads origin 'refs/heads/upstream-waits/*' | sed 's|.*refs/heads/upstream-waits/||' \
+              | { grep -xF -f <(scripts/upstream/follow.sh --list) || true; })"
           else
             names="$(scripts/upstream/follow.sh --list)"
           fi

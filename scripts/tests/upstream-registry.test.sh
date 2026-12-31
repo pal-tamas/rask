@@ -66,6 +66,12 @@ while IFS=$'\t' read -r name output; do
   [ -n "$(git ls-files -- "$output")" ] || fail "$name writes $output, which matches no file in the tree"
 done < <(jq -r '(.followers[], .manual[]) | .name as $n | .outputs[] | [$n, .] | @tsv' "$registry")
 
+# One source a file: two that write the same one would each move it back every day. The changelog takes a line from any.
+shared="$(jq -r '(.followers[], .manual[]) | .name as $n | .outputs[] | select(. != "CHANGELOG.md") | [$n, .] | @tsv' "$registry" |
+  while IFS=$'\t' read -r name output; do git ls-files -- "$output" | sed "s|\$|\t$name|"; done | sort -u |
+  awk -F'\t' '$1 == file { print file " (" name ", " $2 ")" } { file = $1; name = $2 }')"
+[ -z "$shared" ] || fail "written by two sources: $shared"
+
 [ -z "$(jq -r '.manual[] | select((.why // "") == "") | .name' "$registry")" ] || fail "a manual entry gives no reason"
 
 # Every generator a file names in its header, against what the registry runs.

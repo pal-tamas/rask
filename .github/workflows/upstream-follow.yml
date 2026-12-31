@@ -80,6 +80,8 @@ jobs:
         run: |
           status=0
           scripts/upstream/follow.sh "$FOLLOWER" > "$RUNNER_TEMP/said" 2>&1 || status=$?
+          # Only the files the registry says are its own.
+          [ "$status" -ne 0 ] || scripts/upstream/follow.sh --kept "$FOLLOWER" >> "$RUNNER_TEMP/said" 2>&1 || status=$?
           cat "$RUNNER_TEMP/said"
           # What it stopped on, for the issue: the last lines it said.
           {
@@ -173,24 +175,24 @@ jobs:
           dotnet-version: 11.0.x
 
       # The commit the gates saw, or nothing. The push is a fast-forward from the main it was generated from, so one that
-      # moved in the last second is refused by GitHub as well.
+      # moved in the last second is refused by GitHub as well. Whether a car is on its way is looked at last.
       - name: Land on main
         id: land
         run: |
           set -eu
           waits() { echo "::notice::$1"; echo "waits=true" >> "$GITHUB_OUTPUT"; exit 0; }
           [ "$(git rev-parse HEAD)" = "$SHA" ]
-          dotnet run scripts/upstream/watch.cs -- quiet || waits "a ci/** run of ours is on its way, so nothing lands under it"
           git fetch -q origin main
           [ "$(git rev-parse origin/main)" = "$BASE" ] || waits "main moved since the gates saw this commit: it is generated and gated again"
+          dotnet run scripts/upstream/watch.cs -- quiet || waits "a ci/** run of ours is on its way, so nothing lands under it"
           git push -q origin "$SHA:refs/heads/main" || waits "main did not take the commit"
-          git push -q origin --delete "$BRANCH"
 
           # A push made with the workflow's own token starts no workflow — not the push run of ci main is
           # owed (#1341). Ask ci for it, measured from the main this commit landed on, so it runs only what
           # the follower's change reaches: titled `main verdict` (ci.yml), it counts as main's push run, and
           # nightly, pages and the next push's scope follow it as usual.
           gh workflow run ci.yml --ref main -f base="$BASE"
+          git push -q origin --delete "$BRANCH"
 
   report:
     needs: [follow, gates, land]

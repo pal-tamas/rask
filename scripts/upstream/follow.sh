@@ -13,6 +13,7 @@
 # Usage:  scripts/upstream/follow.sh              # every follower, in this tree
 #         scripts/upstream/follow.sh mdn cldr     # these only
 #         scripts/upstream/follow.sh --list       # the names upstream.yml makes a job of
+#         scripts/upstream/follow.sh --kept mdn   # 1, naming them, when the tree has a change mdn's outputs do not list
 #
 # Serial: every step writes the one tree, and MDN records the surface from a build of the new snapshot.
 # Exit 75 when an upstream did not answer and nothing else failed (the rest are still followed): nothing is known
@@ -40,6 +41,17 @@ follow() {
 if [ "${1:-}" = "--list" ]; then
   names
   exit 0
+fi
+
+# A follower writes its own files and no others: each file has one source, so what one of them moves no other moves back.
+if [ "${1:-}" = "--kept" ]; then
+  outputs=()
+  while IFS= read -r output; do outputs+=(":(exclude)$output"); done \
+    < <(jq -r --arg n "$2" '.followers[] | select(.name == $n) | .outputs[]' "$registry")
+  strays="$(git status --porcelain --untracked-files=all -- . "${outputs[@]}")"
+  [ -n "$strays" ] || exit 0
+  printf '%s changed files that are not among its outputs (%s):\n%s\n' "$2" "$registry" "$strays"
+  exit 1
 fi
 
 if [ $# -eq 0 ]; then

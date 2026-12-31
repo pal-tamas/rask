@@ -49,7 +49,8 @@ Add an entry to `scripts/upstream/followers.json`:
 
 - `run`: an executable script, `python3 <script>`, or `dotnet run <app.cs>` (the registry test finds the script in each).
 - `setup: "dotnet"` when it builds (MDN records the public API from a build of the new snapshot).
-- `outputs`: globs. Every one must match a committed file.
+- `outputs`: globs, every file it writes. Each must match a committed file, no two sources may write the same one
+  (`CHANGELOG.md` aside), and a follower that changes a file outside them does not land (`follow.sh --kept`).
 - `maxGrowthBytes`: how many bytes what a follower generates may grow by in one follow and still land unattended —
   the owner's number, never an agent's. A Python follower that ships data into
   the assemblies reads it itself, brotli-compressed (`phonenumbers`: 20480). Within it,
