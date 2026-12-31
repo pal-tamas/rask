@@ -398,6 +398,9 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ToastRegion", 0),
         ("CodeBlockCopy", 0),
         ("CodeBlockCopied", 0),
+        ("Messages", 0),
+        ("MessagesToEnd", 0),
+        ("MessagesToStart", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

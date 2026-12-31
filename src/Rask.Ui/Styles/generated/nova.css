@@ -1442,6 +1442,24 @@
     .ui-trace-collapsible-content-inner {
       @apply mt-2 mb-1 ml-[calc(--spacing(2)-1px)] border-l pr-1 pl-4 leading-relaxed min-w-0 wrap-break-word text-muted-foreground;
     }
+    .ui-message-scroller {
+      @apply relative flex size-full min-h-0 flex-col overflow-hidden;
+    }
+    .ui-message-scroller-viewport {
+      @apply size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content;
+    }
+    .ui-message-scroller-content {
+      @apply gap-6 flex h-max min-h-full flex-col;
+    }
+    .ui-message-scroller-item {
+      @apply min-w-0 shrink-0 [contain-intrinsic-size:auto_10rem] [content-visibility:auto];
+    }
+    .ui-message-scroller-button {
+      @apply absolute inset-s-1/2 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200;
+    }
+    .ui-message-scroller-button-span {
+      @apply sr-only;
+    }
   }
 }
 
@@ -1883,6 +1901,9 @@
   }
   .ui-trace-collapsible-content {
     @apply own-data-starting-style:h-0;
+  }
+  .ui-message-scroller-button {
+    @apply rtl:translate-x-1/2;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2678,5 +2699,11 @@
   }
   :where(.ui-trace-collapsible-content):not(ui ui) {
     @apply data-ending-style:h-0;
+  }
+  :where(.ui-message-scroller-viewport):not(ui ui) {
+    @apply data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible;
+  }
+  :where(.ui-message-scroller-button):not(ui ui) {
+    @apply hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full data-[direction=start]:[&_svg]:rotate-180;
   }
 }

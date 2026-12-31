@@ -1403,4 +1403,13 @@ public enum RaskString
 
     /// <summary>What that button is called, and a screen reader is told, once it has copied. English: <c>Copied</c></summary>
     CodeBlockCopied = 431,
+
+    /// <summary>What a screen reader calls the messages of a chat. English: <c>Messages</c></summary>
+    Messages = 432,
+
+    /// <summary>The accessible name of the button that goes to the last message. English: <c>Scroll to end</c></summary>
+    MessagesToEnd = 433,
+
+    /// <summary>The accessible name of the button that goes to the first message. English: <c>Scroll to start</c></summary>
+    MessagesToStart = 434,
 }

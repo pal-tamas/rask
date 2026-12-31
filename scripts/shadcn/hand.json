@@ -415,6 +415,30 @@
     "original": "fd3d33e6577e26c53dba7e9dbf7e903e09c78d8ae782ae2aba8c0d8737037a63",
     "why": "a stop of the bar, or off"
   },
+  "MessageScroller": {
+    "original": "e6c1697aee55ad932728756eb93d68a63fc4f93dfa0eb1d1fa41564e82668196",
+    "why": ""
+  },
+  "MessageScrollerButton": {
+    "original": "6ac4c0f973b96477ed0d9c7d76d6171e91348a45fade6bced271a778736a6063",
+    "why": ""
+  },
+  "MessageScrollerContent": {
+    "original": "3109fd40d735a8f4a697ace560b9ecf9909f0c3aa3cdcc913536a370f9d195d4",
+    "why": ""
+  },
+  "MessageScrollerItem": {
+    "original": "e774ff758873412afc7a693e7aa6dff67138db08c6a2f10752c47f32a360c862",
+    "why": ""
+  },
+  "MessageScrollerProvider": {
+    "original": "0388f8d80f6ce0ba0d9c30bbd5cf2b133e5ea05aae68d547f5d7ed15baa999d4",
+    "why": ""
+  },
+  "MessageScrollerViewport": {
+    "original": "4690324006fd4e8158b879bf7f8ff64a2326529c566f296a97a58676b0ff25dd",
+    "why": ""
+  },
   "NativeSelect": {
     "original": "8a64a88196c80d9974d21c5a6791444741dcc6cb9900706eb3e1d51d42cbc233",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"

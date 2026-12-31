@@ -77,14 +77,14 @@ public partial class RaskStringsTests : IDisposable
     [Fact]
     public void The_english_of_the_highest_pinned_key_is_written()
     {
-        // The key's own English, as its one call site writes it (Ui.CodeBlockCopyButton): a key's template is kept from the
+        // The key's own English, as its one call site writes it (Ui.MessageScrollerButton): a key's template is kept from the
         // first call that writes it, so a test that wrote other English here would read whichever call came first.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Copied");
+        var text = RaskStrings.Get(highest, "Scroll to start");
 
-        Assert.Equal(RaskString.CodeBlockCopied, highest);
-        Assert.Equal("Copied", text);
+        Assert.Equal(RaskString.MessagesToStart, highest);
+        Assert.Equal("Scroll to start", text);
     }
 
     [Fact]

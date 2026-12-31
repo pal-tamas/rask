@@ -57,6 +57,7 @@ export const HOOKS: {[script: string]: string} = {
     toaster: "toaster",
     drawer: "drawer",
     navigation: "navigation",
+    messages: "messages",
 };
 
 /**

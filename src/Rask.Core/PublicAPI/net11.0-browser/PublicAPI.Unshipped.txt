@@ -21345,6 +21345,9 @@ Rask.Core.Globalization.RaskString.CommandDescription = 412 -> Rask.Core.Globali
 Rask.Core.Globalization.RaskString.ToastRegion = 420 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.CodeBlockCopy = 430 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.CodeBlockCopied = 431 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.Messages = 432 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MessagesToEnd = 433 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MessagesToStart = 434 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void

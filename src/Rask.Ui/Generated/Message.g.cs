@@ -49,7 +49,7 @@ public sealed partial class UiMessageGroup : UiPart
 /// ]
 ///     ]]></code>
 ///     <para><b>Note:</b> <c>Message</c> owns the row layout—avatar, alignment, header, and footer. Render the visible message surface inside it
-///     with [<c>Bubble</c>](bubble.md). For the scroll container around a conversation, use <c>MessageScroller</c>.</para>
+///     with [<c>Bubble</c>](bubble.md). For the scroll container around a conversation, use [<c>MessageScroller</c>](message-scroller.md).</para>
 ///     <para><b>Composition</b></para>
 ///     <para>Use the following composition to build a message:</para>
 ///     <code lang="text"><![CDATA[

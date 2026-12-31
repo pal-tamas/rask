@@ -186,5 +186,58 @@
   "trace-demo": {
     "original": "8fc4af502b008ccac12605c31dd3ee03a8babcd010e26b86e19f9dbcfa7b8d00",
     "why": "streams its answer with an AI SDK for React"
+  },
+  "message-scroller-opening-position": {
+    "original": "2085ff8012df04552114449e65c86970a5f8a28514a49732b70aa71c184ba7b0",
+    "why": "asks for a place in an effect of React's; a page of Rask's asks as the choice is made"
+  },
+  "message-scroller-scrollable": {
+    "original": "4b111d95f3802a3eda031c7e4c2f129fec7d14eff64030254d669a2444110e41",
+    "why": "reads where the reader is in a hook of React's; the provider tells a page of Rask's"
+  },
+  "message-scroller-anchoring": {
+    "original": "16ab12ebaef043cff039ccb25975c4f0ea9d4c7f761f656763992dba5bd539b2",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-animation": {
+    "original": "75dbd2fcdae68b3086769b1bbb1f64b13d5cfbe2478d65adb93824e458a0322a",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-commands": {
+    "original": "b7af7fa2261cb4a96aa4828bc8a58f3f7d3bae839283e8d7c6767777cfbb3ed0",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-demo": {
+    "original": "339a7629c3deb0d238566ef63207c38eb625f0a7bafa9bc0d778652e6f8f3454",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-group-chat": {
+    "original": "c8f741d634dbec070680e5bbab34b70362460f571cc473d5b3cf56cd7aac762c",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-load-history": {
+    "original": "0656d681170087108a44afddc6063d02dd3ce9ddd3168d4301c506840930f8c8",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-previous-context": {
+    "original": "2c33050eda0b5d54bd9920c701b565ff582153b0740461f76edea206f97bec94",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-streaming": {
+    "original": "e866a14e202b788c751313b6c34722c09de48edfb55a719ba0d1fdc07b3813a3",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
+  },
+  "message-scroller-visibility": {
+    "original": "4d34bc0cf216d9bf9423c0254d7a3de565655ef82fffa33bfed7d7ac63286720",
+    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
+    "missing": true
   }
 }

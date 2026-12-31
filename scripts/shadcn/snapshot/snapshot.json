@@ -3954,6 +3954,41 @@
       "sha256": "70240059c8d26206844d8200af257be760ac0cb5f8c119ddabb5aa54fc55b76c"
     },
     {
+      "path": "shadcn/react/message-scroller/components.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/components.tsx",
+      "sha256": "90868cf6011c9532064b39f40f5da804cb2bcfac49215ce515ce6613bb7c0670"
+    },
+    {
+      "path": "shadcn/react/message-scroller/geometry.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/geometry.ts",
+      "sha256": "52a11fc0ece219f48e8388a3c6226c52b27e8157d4611b1eae07a3a5c222e035"
+    },
+    {
+      "path": "shadcn/react/message-scroller/stores.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/stores.ts",
+      "sha256": "21e790031cedcfb4ff0c90ece0aefc9303bddac1bd7ab87d6bb0ca16129df15d"
+    },
+    {
+      "path": "shadcn/react/message-scroller/types.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/types.ts",
+      "sha256": "9a7b9d83f92ca275ac8008a54e261fe0ad2800961c478ed67f73e1cc5379fd5f"
+    },
+    {
+      "path": "shadcn/react/message-scroller/use-message-scroller-commands.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/use-message-scroller-commands.ts",
+      "sha256": "9cab943edf1bd5754bcc0a2f4419973df928c99431d967e3cfa444cf7816375d"
+    },
+    {
+      "path": "shadcn/react/message-scroller/use-message-scroller-controller.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/use-message-scroller-controller.ts",
+      "sha256": "1fbd81e722167a0c189e1f7ca87a2a2e2164442d5a29cba0977e1d283d289719"
+    },
+    {
+      "path": "shadcn/react/message-scroller/use-message-scroller-refs.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/use-message-scroller-refs.ts",
+      "sha256": "595a267fe6de1c92bddd1381709115e439c6ee2c16cd7663690eef4cdb9c594a"
+    },
+    {
       "path": "shadcn/styles/nova.css",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/styles/style-nova.css",
       "sha256": "980a427d441a2503d05f22f7809e60f6d88cc1754e4a1f88df970fd6ffb07ceb"

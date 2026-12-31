@@ -8,6 +8,7 @@
 #:include prose.cs
 #:include docs.cs
 #:include drawing.cs
+#:include behaviour.cs
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
 // the icons, the examples in C#, and the comments the documentation is made of (scripts/docs/pages.cs).
 //   dotnet run scripts/shadcn/generate.cs            writes
@@ -38,13 +39,13 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
-    "bubble", "marker", "message", "attachment", "code-block", "trace",
+    "bubble", "marker", "message", "attachment", "code-block", "trace", "message-scroller",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "chart", "direction", "message-scroller", "questionnaire",
+    "chart", "direction", "questionnaire",
 ];
 
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
@@ -104,6 +105,7 @@ string[] hand =
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
+    "MessageScrollerProvider", "MessageScroller", "MessageScrollerViewport", "MessageScrollerContent", "MessageScrollerItem", "MessageScrollerButton",
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
@@ -134,6 +136,7 @@ string[] drawn =
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
+    "MessageScroller", "MessageScrollerViewport", "MessageScrollerContent", "MessageScrollerItem", "MessageScrollerButton",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
@@ -165,6 +168,8 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
     ["ResizablePrimitive.Group"] = new("div"), ["ResizablePrimitive.Panel"] = new("div"), ["ResizablePrimitive.Separator"] = new("div", "separator"),
     ["ToastPrimitive.Viewport"] = new("div", "region"),
+    ["MessageScrollerPrimitive.Root"] = new("div"), ["MessageScrollerPrimitive.Viewport"] = new("div", "region"), ["MessageScrollerPrimitive.Content"] = new("div", "log"), ["MessageScrollerPrimitive.Item"] = new("div"),
+    ["MessageScrollerPrimitive.Button"] = new("button"),
     ["NavigationMenuPrimitive.Root"] = new("nav"), ["NavigationMenuPrimitive.Item"] = new("li"), ["NavigationMenuPrimitive.Trigger"] = new("button"), ["NavigationMenuPrimitive.Content"] = new("div"),
     ["NavigationMenuPrimitive.Positioner"] = new("div"), ["NavigationMenuPrimitive.Popup"] = new("nav"), ["NavigationMenuPrimitive.Viewport"] = new("div"), ["NavigationMenuPrimitive.Link"] = new("a", null, "UiLinkPart"),
     ["DrawerPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DrawerPrimitive.Close"] = new("render", null, "UiModalClose"), ["DrawerPrimitive.Backdrop"] = new("div", "presentation"),
@@ -311,7 +316,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Copy"] = "CodeBlockCopy", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Copy"] = "CodeBlockCopy", ["Scroll to end"] = "MessagesToEnd", ["Scroll to start"] = "MessagesToStart", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -377,6 +382,7 @@ WriteCss();
 WriteParts();
 WriteLook();
 WriteIcons();
+output["src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts"] = Behaviour.Of($"{Snapshot}/shadcn/react/message-scroller", "USER_SCROLL_KEYS", "useMessageScrollerController");
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
 var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon);
@@ -564,6 +570,8 @@ Acornima.Ast.Module ParseUi(string source)
 {
     var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*(?:type: render \? type : \(type \?\? ""button""\),\s*)?className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
         $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? p.Split(':')[1].Trim() is var said && said.StartsWith('"') ? $"data-{p.Split(':')[0]}={said}" : $"data-{p.Split(':')[0]}={{{said}}}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
+    // `render={render ?? <Button … />}`: what it is made of.
+    read = Regex.Replace(read, @"\brender=\{render \?\? (<\w+[^>]*/>)\}", "render={$1}");
     // `function ToastClose({ render = <Button />, … }) { … render={render} … }`: what it is made of, said once.
     read = Regex.Replace(read, @"\brender = (<\w+[^>]*/>),(.*?)\brender=\{render\}", static m => m.Groups[2].Value.Contains("\nfunction ", StringComparison.Ordinal) ? m.Value : $"{m.Groups[2].Value}render={{{m.Groups[1].Value}}}", RegexOptions.Singleline);
     if (read.Contains("useRender({", StringComparison.Ordinal))
@@ -1678,6 +1686,7 @@ sealed class Part(string name, string component)
         ("FieldLegend", "variant") => [("legend", ""), ("label", "")],
         ("Separator" or "ButtonGroupSeparator" or "Tabs", "orientation") => [("horizontal", ""), ("vertical", "")],
         ("InputGroupButton", "variant") => [("ghost", ""), ("default", ""), ("outline", ""), ("secondary", ""), ("destructive", ""), ("link", "")],
+        ("MessageScrollerButton", "direction") => [("end", ""), ("start", "")],
         ("NativeSelect", "size") => [("default", ""), ("sm", "")],
         _ when Takes.TryGetValue(prop, out var values) => [.. values.Select(static v => (v, ""))],
         _ => null,

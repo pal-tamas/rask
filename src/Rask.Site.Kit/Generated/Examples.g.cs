@@ -10031,6 +10031,8 @@ public sealed partial class KitExampleOf : Component
         "message-demo" => MessageDemoExample,
         "message-group" => MessageGroupExample,
         "message-header-footer" => MessageHeaderFooterExample,
+        "message-scroller-opening-position" => MessageScrollerOpeningPositionExample,
+        "message-scroller-scrollable" => MessageScrollerScrollableExample,
         "native-select-demo" => NativeSelectDemoExample,
         "native-select-disabled" => NativeSelectDisabledExample,
         "native-select-groups" => NativeSelectGroupsExample,

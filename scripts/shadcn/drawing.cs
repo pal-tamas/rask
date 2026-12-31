@@ -341,7 +341,12 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             body.Append(CultureInfo.InvariantCulture, $"    private protected override string? Look => {Joined((under is null ? "" : "base.Look + \" \" + ") + Looks(root, look))};\n\n");
         }
 
-        if (Marks(written).ToList() is { Count: > 0 } marks)
+        // `data-variant={variant}` of a button's own choice, whose words are the button's: by the name of what it is drawn as.
+        string? OfUnder(Node a) => under is not null && a is JsxAttribute { Name: JsxIdentifier { Name: var mark }, Value: JsxExpressionContainer { Expression: Identifier { Name: var prop } } } && mark == "data-" + prop && Chosen(under, prop) is { } from
+            ? $"(\"{prop}\", {Pascal(prop)}Drawn switch {{ {string.Join(", ", from.Axis.Values.Where(v => v.Value != from.Axis.Default).Select(v => $"Ui.{from.Of}{Pascal(prop)}.{Pascal(v.Value)} => \"{v.Value}\""))}, _ => \"{from.Axis.Default}\" }})" : null;
+        (string Of, Axis Axis)? Chosen(Part of, string prop) => of.Axes.Find(a => a.Name == prop) is { } axis ? (of.Name, axis) : of.Root is { } its && tables.Open.Contains(Name(its)) ? Chosen(tables.Parts[Name(its)], prop) : null;
+        var handed = written.Select(OfUnder).OfType<string>().ToList();
+        if (Marks(written.Where(a => OfUnder(a) is null)).Concat(handed).ToList() is { Count: > 0 } marks)
         {
             body.Append(CultureInfo.InvariantCulture, $"    private protected override (string Name, string? Value)[] Marks => [{(under is null ? "" : ".. base.Marks, ")}{string.Join(", ", marks)}];\n\n");
         }
@@ -721,6 +726,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private string? Kid(Node child, int indent) => child switch
     {
+        StringLiteral { Value: { Length: > 0 } alone } => tables.Spoken(alone),
         JsxText { Value: var words } => string.IsNullOrWhiteSpace(words) ? null : tables.Spoken(Regex.Replace(words, @"\s+", " ").Trim()),
         JsxExpressionContainer { Expression: JsxEmptyExpression } => null,
         JsxExpressionContainer { Expression: StringLiteral { Value: " " } } => "\" \"", // {" "}

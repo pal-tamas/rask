@@ -694,6 +694,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // teams: [{ name, logo, plan }]: a record for its rows, and the rows; by the name the page's data gives them.
     private string Record(string name, Node value)
     {
+        if (value is not (ObjectExpression or ArrayExpression) || value is ArrayExpression { Elements: var held } && !held.All(static e => e is ObjectExpression))
+        {
+            throw new NotSupportedException("keeps data that is no list of rows");
+        }
+
         var rows = value is ArrayExpression { Elements: var all } ? all.Cast<ObjectExpression>().ToList() : [(ObjectExpression)value];
         var field = helpers.ContainsKey(Pascal(name)) ? Pascal(name) + "Items" : Pascal(name); // a part of the example has the name already
         var type = Shape(field.EndsWith('s') && !setters.Values.Any(state => Pascal(state) == field[..^1]) ? field[..^1] : value is ArrayExpression ? field.TrimEnd('s') + "Row" : field, rows);

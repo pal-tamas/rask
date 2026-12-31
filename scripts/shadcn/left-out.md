@@ -5,6 +5,26 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
 - dark-mode: Add the `ThemeProvider` to your root layout.
 
+## A block of code that MessageScrollerItem takes messageId
+
+- message-scroller: <MessageScrollerItem messageId="marcus-joined" scrollAnchor>   <Marker variant="separator">     <MarkerContent>Marcus joined the chat</MarkerContent>   </Marker> </MessageScrollerItem>
+
+## A block of code that MessageScrollerProvider takes autoScroll
+
+- message-scroller: <MessageScrollerProvider autoScroll>   <MessageScroller>{/* streamed turns */}</MessageScroller> </MessageScrollerProvider>
+
+## A block of code that MessageScrollerProvider takes defaultScrollPosition
+
+- message-scroller: <MessageScrollerProvider defaultScrollPosition="last-anchor">   <MessageScroller>{/* transcript */}</MessageScroller> </MessageScrollerProvider>
+
+## A block of code that MessageScrollerProvider takes scrollPreviousItemPeek
+
+- message-scroller: // Keep 64px of the previous turn visible above the newly anchored row. <MessageScrollerProvider scrollPreviousItemPeek={64}>   <MessageScroller>{/* anchored turns */}</MessageScroller> </MessageScrollerProvider>
+
+## A block of code that MessageScrollerViewport takes suppressHydrationWarning
+
+- message-scroller: const scrollToEndScript = `(function () {   var viewport = document.getElementById("messages")   if (!viewport) {     return   }   viewport.scrollTop = viewport.scrollHeight   viewport.removeAttribute("data-pending-scroll") })()`  <MessageScroller>   <MessageScrollerViewport id="messages" suppressHydrationWarning>     <MessageScrollerContent>{/* transcript */}</MessageScrollerContent>   </MessageScrollerViewport>   <script dangerouslySetInnerHTML={{ __html: scrollToEndScript }} />   <MessageScrollerButton /> </MessageScroller>
+
 ## A block of code that calls onReply
 
 - bubble: <Bubble variant="muted" align="end">   <BubbleContent render={<button type="button" onClick={onReply} />}>     I forgot my password   </BubbleContent> </Bubble>
@@ -147,14 +167,23 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that holds MemberExpression
 
 - field: <FieldError errors={errors.username} />
+- message-scroller: // This tells the scroller to anchor the user's message for the next turn. <MessageScrollerItem   messageId={message.id}   scrollAnchor={message.role === "user"} />
 
 ## A block of code that holds ObjectExpression
 
 - dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
+## A block of code that holds messages
+
+- message-scroller: <MessageScrollerProvider>   <MessageScroller>     <MessageScrollerViewport>       <MessageScrollerContent>         {messages.map((message) => (           <MessageScrollerItem             key={message.id}             messageId={message.id}             scrollAnchor={message.role === "user"}           >             <Message />           </MessageScrollerItem>         ))}       </MessageScrollerContent>     </MessageScrollerViewport>     <MessageScrollerButton />   </MessageScroller> </MessageScrollerProvider>
+
 ## A block of code that holds projects
 
 - sidebar: <SidebarMenu>   {projects.map((project) => (     <SidebarMenuItem key={project.name}>       <SidebarMenuButton render={<a href={project.url} />}>         <project.icon />         <span>{project.name}</span>       </SidebarMenuButton>     </SidebarMenuItem>   ))} </SidebarMenu>
+
+## A block of code that holds status
+
+- message-scroller: <MessageScrollerContent aria-busy={status === "streaming"}>   {/* messages */} </MessageScrollerContent>
 
 ## A block of code that holds url
 
@@ -180,6 +209,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A block of code that returns no element
 
+- message-scroller: const MotionMessageScrollerItem = motion.create(MessageScrollerItem)
+- message-scroller: const { scrollToMessage, scrollToEnd, scrollToStart } = useMessageScroller()
+- message-scroller: const { currentAnchorId, visibleMessageIds } = useMessageScrollerVisibility()
+- message-scroller: const { start, end } = useMessageScrollerScrollable()
 - sidebar: const SIDEBAR_WIDTH = "16rem" const SIDEBAR_WIDTH_MOBILE = "18rem"
 - sidebar: const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function AppSidebar() {   const {     state,     open,     setOpen,     openMobile,     setOpenMobile,     isMobile,     toggleSidebar,   } = useSidebar() }
@@ -189,11 +222,17 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that shows more than one function
 
 - dark-mode: import { ThemeProvider } from "@/components/theme-provider"  function App() {   return (     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">       {children}     </ThemeProvider>   ) }  export default App
+- message-scroller: import * as React from "react" import { useVirtualizer } from "@tanstack/react-virtual"  function VirtualizedTranscript({   messages, }: {   messages: Array<{ id: string; content: React.ReactNode }> }) {   const viewportRef = React.useRef<HTMLDivElement>(null)    const virtualizer = useVirtualizer({     count: messages.length,     getScrollElement: () => viewportRef.current,     estimateSize: () => 86,     getItemKey: (index) => messages[index]?.id ?? index,     overscan: 8,   })    return (     <MessageScrollerProvider>       <MessageScroller>         <MessageScrollerViewport ref={viewportRef}>           <MessageScrollerContent className="block min-h-full">             <div               className="relative w-full"               style={{ height: virtualizer.getTotalSize() }}             >               {virtualizer.getVirtualItems().map((virtualItem) => {                 const message = messages[virtualItem.index]                  if (!message) {                   return null                 }                  return (                   <div                     key={virtualItem.key}                     ref={virtualizer.measureElement}                     data-index={virtualItem.index}                     className="absolute start-0 top-0 w-full"                     style={{                       transform: `translateY(${virtualItem.start}px)`,                     }}                   >                     <Message>{message.content}</Message>                   </div>                 )               })}             </div>           </MessageScrollerContent>         </MessageScrollerViewport>         <MessageScrollerButton />       </MessageScroller>     </MessageScrollerProvider>   ) }
 - spinner: import { cn } from "cn" import { LoaderIcon } from "lucide-react"  function Spinner({ className, ...props }: React.ComponentProps<"svg">) {   return (     <LoaderIcon       role="status"       aria-label="Loading"       className={cn("size-4 animate-spin", className)}       {...props}     />   ) }  export { Spinner }
 
 ## A hook of React's
 
 - calendar: The timezone is detected using `Intl.DateTimeFormat().resolvedOptions().timeZone` inside a `useEffect` to ensure compatibility with server-side rendering.
+- message-scroller: Use `useMessageScroller` for those controls.
+- message-scroller: Use `useMessageScrollerVisibility` to track the reader's position in the conversation.
+- message-scroller: Tracking only runs while something subscribes to `useMessageScrollerVisibility`, and rows need a `messageId` to participate.
+- message-scroller: Use `useMessageScrollerScrollable` when you need scroll state in JavaScript, such as a status indicator or a custom "jump to latest" control.
+- message-scroller: A jump menu or active turn indicator costs nothing until something subscribes to `useMessageScrollerVisibility`.
 - sidebar: The `useSidebar` hook is used to control the sidebar.
 
 ## A library of React's that reads Markdown
@@ -246,6 +285,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - code-block: `CodeBlockContent` has `tabIndex={0}`, so keyboard users can focus it and scroll it.
 - code-block: Pass `tabIndex={-1}` to remove the tab stop.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
+- message-scroller: It uses `role="region"`, `aria-label="Messages"`, and `tabIndex={0}`, so keyboard users can focus the transcript and scroll it directly.
+- message-scroller: When there is nothing to scroll toward, it sets `inert`, uses `tabIndex={-1}`, and exposes `data-active="false"` so inactive scroll controls do not create extra focus stops.
 
 ## A question whose answer is about React
 
@@ -390,6 +431,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - navigation-menu: Use the `render` prop to compose a custom link component such as Next.js `Link`.
 - sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
 
+## How React draws a page again
+
+- message-scroller: Our performance goal for `MessageScroller` is to keep the scroll hot path outside of React state: no React rerenders for transcript rows, no forced layout on every scroll, and as little off-screen paint work as the browser can avoid.
+
 ## How TanStack Table is written
 
 - data-table: [Set up Table Features](#set-up-table-features)
@@ -415,6 +460,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - input-group: All other props are passed through to the underlying `<Input />` component.
 - input-group: All other props are passed through to the underlying `<Textarea />` component.
 - trace: It accepts the props of [`Collapsible`](/docs/components/base/collapsible).
+
+## Shadcn's part without its look, a package for React
+
+- message-scroller: The behavior in `MessageScroller` comes from the `@shadcn/react` package.
+- message-scroller: To use it directly with your own markup and styles, see [Message Scroller](/docs/react/message-scroller) under @shadcn/react.
 
 ## State kept in a pair of props: in Rask a member is bound
 
@@ -483,6 +533,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - calendar: The Calendar component accepts a `timeZone` prop to ensure dates are displayed and selected in the user's local timezone.
 - calendar: **Note:** If you notice a selected date offset (for example, selecting the 20th highlights the 19th), make sure the `timeZone` prop is set to the user's local timezone.
 - calendar: Detecting the timezone during render would cause hydration mismatches, as the server and client may be in different timezones.
+- message-scroller: It only works for `"end"`, and only when the messages are already in the HTML. Add `suppressHydrationWarning` on the viewport.
 
 ## What a control and its field are marked with: in Rask the form marks them
 

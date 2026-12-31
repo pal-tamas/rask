@@ -313,4 +313,10 @@ internal static class UiLook
     internal const string TraceCollapsibleTriggerTraceIcon = "ui-trace-collapsible-trigger-trace-icon";
     internal const string TraceCollapsibleContent = "ui-trace-collapsible-content";
     internal const string TraceCollapsibleContentInner = "ui-trace-collapsible-content-inner";
+    internal const string MessageScroller = "ui-message-scroller group/message-scroller";
+    internal const string MessageScrollerViewport = "ui-message-scroller-viewport";
+    internal const string MessageScrollerContent = "ui-message-scroller-content";
+    internal const string MessageScrollerItem = "ui-message-scroller-item";
+    internal const string MessageScrollerButton = "ui-message-scroller-button";
+    internal const string MessageScrollerButtonSpan = "ui-message-scroller-button-span";
 }

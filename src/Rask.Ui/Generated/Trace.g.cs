@@ -185,7 +185,8 @@ public static partial class Ui
 ///         "Failed to run pnpm build" when it errors.</description></item>
 ///         <item><description>The shimmer on a running title stops when the reader prefers reduced motion. The title still says what is
 ///         happening.</description></item>
-///         <item><description>Inside a Message Scroller, each line is announced once when it is added.</description></item>
+///         <item><description>Inside a <see href="https://rask.sh/ui/components/message-scroller/">Message Scroller</see>, each line is announced
+///         once when it is added.</description></item>
 ///         <item><description><c>TraceCollapsibleContent</c> mutes its text. If you put a block with a muted background inside it, give the block
 ///         <c>text-foreground</c> so it keeps its contrast. <c>CodeBlock</c> sets its own text color.</description></item>
 ///     </list>

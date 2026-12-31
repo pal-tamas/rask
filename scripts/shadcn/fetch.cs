@@ -68,6 +68,12 @@ await Take("shadcn/docs/theming.mdx", raw + "apps/v4/content/docs/(root)/theming
 await Take("shadcn/docs/dark-mode.mdx", raw + "apps/v4/content/docs/dark-mode/index.mdx");
 await Take("shadcn/docs/dark-mode-vite.mdx", raw + "apps/v4/content/docs/dark-mode/vite.mdx");
 
+// What shadcn wrote for a component's behaviour, in its own package @shadcn/react: the browser's half is made from it (behaviour.cs).
+foreach (var file in new[] { "components.tsx", "geometry.ts", "stores.ts", "types.ts", "use-message-scroller-commands.ts", "use-message-scroller-controller.ts", "use-message-scroller-refs.ts" })
+{
+    await Take($"shadcn/react/message-scroller/{file}", raw + $"packages/react/src/message-scroller/{file}");
+}
+
 // The data table's own parts, which its page shows from the Tasks example.
 foreach (var part in new[] { "column-header", "pagination", "view-options" })
 {

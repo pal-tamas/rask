@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -69,6 +69,33 @@ async Task CodeBlocks()
         await Live(page);
         await Shot(page, "code-block-" + name);
     }
+}
+
+async Task Messages()
+{
+    const string View = "document.querySelector('[data-slot=message-scroller-viewport]')";
+    const string Button = "document.querySelector('[data-slot=message-scroller-button]')";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/message-scroller-opening-position");
+    await Live(page);
+    const string Anchor = "(() => { const v = " + View + ", a = document.querySelector('[data-message-id=open-3]'); return a.getBoundingClientRect().top - v.getBoundingClientRect().top; })()";
+    await Until(page, "it opens, seen, with the last turn at its top and the one before looking in", $"() => !{View}.hasAttribute('data-pending-scroll') && {Anchor} > 40 && {Anchor} < 110 && {View}.scrollTop > 0");
+    await Shot(page, "messages");
+    await Until(page, "there is more below: the button is there", $"() => {Button}.dataset.active === 'true' && !{Button}.inert && {View}.dataset.scrollable === 'start end'");
+    await page.Locator("[data-slot=message-scroller-button]").ClickAsync();
+    await Until(page, "it goes to the end, and is gone there", $"() => {{ const v = {View}; return Math.abs(v.scrollHeight - v.clientHeight - v.scrollTop) < 2 && {Button}.dataset.active === 'false' && {Button}.inert; }}");
+    await page.GetByRole(AriaRole.Tab, new() { Name = "start" }).ClickAsync();
+    await Until(page, "the page sends it to the start", $"() => {View}.scrollTop === 0 && {Button}.dataset.active === 'true'");
+    await page.GetByRole(AriaRole.Tab, new() { Name = "last-anchor" }).ClickAsync();
+    await Until(page, "and to a message", $"() => {Anchor} > 40 && {Anchor} < 110");
+
+    await page.GotoAsync(url + "/view/message-scroller-scrollable");
+    await Live(page);
+    await Until(page, "it opens at the start, and the page knows", $"() => {View}.scrollTop === 0 && document.body.textContent.includes('You can only scroll down.')");
+    await page.EvaluateAsync($"() => {{ {View}.scrollTop = 300; }}");
+    await Until(page, "in the middle", "() => document.body.textContent.includes('You can scroll both ways.')");
+    await page.EvaluateAsync($"() => {{ {View}.scrollTop = 1e6; }}");
+    await Until(page, "at the end", "() => document.body.textContent.includes('You can only scroll up.')");
 }
 
 async Task Traces()
