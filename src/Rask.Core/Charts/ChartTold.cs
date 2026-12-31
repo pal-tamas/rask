@@ -1,4 +1,4 @@
-namespace Rask.Core;
+namespace Rask.Core.Components;
 
 /// <summary>What a chart tells its tooltip and its legend: recharts' <c>payload</c>.</summary>
 internal static class ChartTold

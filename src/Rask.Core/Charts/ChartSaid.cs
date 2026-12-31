@@ -1,7 +1,6 @@
 using System.Globalization;
-using Rask.Core.Components;
 
-namespace Rask.Core;
+namespace Rask.Core.Components;
 
 /// <summary>The rows a chart draws, whatever they are.</summary>
 public sealed class ChartRows

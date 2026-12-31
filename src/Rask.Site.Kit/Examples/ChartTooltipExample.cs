@@ -19,7 +19,7 @@ public sealed partial class ChartTooltipExample : Component
                 Tooltip("w-[8rem]", "dashed", null, new("Chrome", 1286, "var(--chart-3)"), new("Firefox", 1000, "var(--chart-4)"))
             ],
             Div.Class("hidden! md:flex!")[
-                Tooltip("w-[9rem]", "line", "Page Views", new("Desktop", 12486, "var(--chart-3)"))
+                Tooltip("w-[9rem]", "line", "Page Views", new Line("Desktop", 12486, "var(--chart-3)"))
             ],
             Div.Class("items-start! justify-start!")[
                 Div.Class("absolute top-[60px] left-[50px] z-10 text-sm font-medium")["Indicator"],

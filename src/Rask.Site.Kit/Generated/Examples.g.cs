@@ -4611,7 +4611,7 @@ public sealed partial class ChartRadarGridCircleExample : Component
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadarChart.Data(ChartData)[
                         Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
-                        Chart.PolarGrid.Circle,
+                        Chart.PolarGrid.GridType(Chart.GridType.Circle),
                         Chart.PolarAngleAxis.DataKey((ChartRow row) => row.Month),
                         Chart.Radar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").FillOpacity(0.6).Dot(r: 4, fillOpacity: 1)
                     ]
@@ -4655,7 +4655,7 @@ public sealed partial class ChartRadarGridCircleFillExample : Component
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadarChart.Data(ChartData)[
                         Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent),
-                        Chart.PolarGrid.Class("fill-(--color-desktop) opacity-20").Circle,
+                        Chart.PolarGrid.Class("fill-(--color-desktop) opacity-20").GridType(Chart.GridType.Circle),
                         Chart.PolarAngleAxis.DataKey((ChartRow row) => row.Month),
                         Chart.Radar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").FillOpacity(0.5)
                     ]
@@ -4699,7 +4699,7 @@ public sealed partial class ChartRadarGridCircleNoLinesExample : Component
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadarChart.Data(ChartData)[
                         Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
-                        Chart.PolarGrid.Circle.RadialLines(false),
+                        Chart.PolarGrid.GridType(Chart.GridType.Circle).RadialLines(false),
                         Chart.PolarAngleAxis.DataKey((ChartRow row) => row.Month),
                         Chart.Radar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").FillOpacity(0.6).Dot(r: 4, fillOpacity: 1)
                     ]
@@ -5167,7 +5167,7 @@ public sealed partial class ChartRadialGridExample : Component
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadialBarChart.Data(ChartData).InnerRadius(30).OuterRadius(100)[
                         Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel().NameKey((ChartRow row) => row.Browser)),
-                        Chart.PolarGrid.Circle,
+                        Chart.PolarGrid.GridType(Chart.GridType.Circle),
                         Chart.RadialBar.DataKey((ChartRow row) => row.Visitors).Fill((ChartRow row) => row.Fill)
                     ]
                 ]
@@ -5253,7 +5253,7 @@ public sealed partial class ChartRadialShapeExample : Component
             Ui.CardContent.Class("flex-1 pb-0")[
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadialBarChart.Data(ChartData).EndAngle(100).InnerRadius(65).OuterRadius(95)[
-                        Chart.PolarGrid.Circle.RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(86, 74),
+                        Chart.PolarGrid.GridType(Chart.GridType.Circle).RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(86, 74),
                         Chart.RadialBar.DataKey((ChartRow row) => row.Visitors).Background().Fill((ChartRow row) => row.Fill),
                         Chart.PolarRadiusAxis.Tick(false).TickLine(false).AxisLine(false)[
                             Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[
@@ -5411,7 +5411,7 @@ public sealed partial class ChartRadialTextExample : Component
             Ui.CardContent.Class("flex-1 pb-0")[
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
                     Chart.RadialBarChart.Data(ChartData).StartAngle(0).EndAngle(250).OuterRadius(90).InnerRadius(80)[
-                        Chart.PolarGrid.Circle.RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(90, 80),
+                        Chart.PolarGrid.GridType(Chart.GridType.Circle).RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(90, 80),
                         Chart.RadialBar.DataKey((ChartRow row) => row.Visitors).Background().CornerRadius(10).Fill((ChartRow row) => row.Fill),
                         Chart.PolarRadiusAxis.Tick(false).TickLine(false).AxisLine(false)[
                             Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[

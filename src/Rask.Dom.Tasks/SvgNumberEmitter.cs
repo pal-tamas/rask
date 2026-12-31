@@ -16,6 +16,9 @@ internal sealed class SvgNumberEmitter
     // The CSS properties a presentation attribute's number is said by.
     private readonly HashSet<string> numeric;
 
+    // What each interface says as a number, its bases' own among it.
+    private readonly Dictionary<string, List<(string Attr, string Prop, string Number)>> said = new(StringComparer.Ordinal);
+
     private readonly StringBuilder steps = new();
 
     public SvgNumberEmitter(JsonNode root) =>
@@ -26,7 +29,7 @@ internal sealed class SvgNumberEmitter
                 .Concat(OneLength),
             StringComparer.Ordinal);
 
-    // The steps of what one interface declares: on the type itself, or on whatever derives from it.
+    // The steps of one element, its bases' numbers among them: the text's own steps stand on each element too. Bases come first.
     public void Add(DomEmitter.DomType type)
     {
         if (!type.Svg)
@@ -34,31 +37,25 @@ internal sealed class SvgNumberEmitter
             return;
         }
 
-        var shared = type.Root == DomEmitter.Root.Svg || type.HasChildren || type.TagNodes.Count == 0;
-        var self = shared ? "T" : type.Name;
+        var isRoot = type.Root == DomEmitter.Root.Svg;
+        var all = !isRoot && DomEmitter.Str(type.Iface, "parent") is { } parent && said.TryGetValue(parent, out var above) ? above.ToList() : new List<(string Attr, string Prop, string Number)>();
         foreach (var a in type.Source)
         {
             var attr = DomEmitter.Str(a, "attr")!;
-            if (Number(a, attr, type.Root == DomEmitter.Root.Svg) is not { } number)
-            {
-                continue;
-            }
-
             // The root's own fields are written by hand (SVGElement.cs); every other name is one that was generated.
-            var prop = type.Root == DomEmitter.Root.Svg ? DomEmitter.PropertyName(type.Name, attr, null, null) : type.Generated.FirstOrDefault(g => string.Equals(g.Attr, attr, StringComparison.Ordinal)).Prop;
-            if (prop is null)
+            var prop = isRoot ? DomEmitter.PropertyName(type.Name, attr, null, null) : type.Generated.FirstOrDefault(g => string.Equals(g.Attr, attr, StringComparison.Ordinal)).Prop;
+            if (prop is not null && Number(a, attr, isRoot) is { } number)
             {
-                continue;
+                all.Add((attr, prop, number));
             }
+        }
 
+        said[type.Name] = all;
+        foreach (var (attr, prop, number) in type.TagNodes.Count == 0 ? new() : all)
+        {
             steps.AppendLine();
             steps.Append("    /// <summary>The <c>").Append(attr).AppendLine("</c> attribute as a number, written with a decimal point whatever the page's language.</summary>");
-            steps.Append("    public static ").Append(self).Append(' ').Append(prop).Append(shared ? "<T>" : "").Append("(this ").Append(self).Append(" element, ").Append(number).AppendLine(" value)");
-            if (shared)
-            {
-                steps.Append("        where T : ").AppendLine(type.Name);
-            }
-
+            steps.Append("    public static ").Append(type.Name).Append(' ').Append(prop).Append("(this ").Append(type.Name).Append(" element, ").Append(number).AppendLine(" value)");
             steps.Append("        => element.").Append(prop).AppendLine("(value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));");
         }
     }

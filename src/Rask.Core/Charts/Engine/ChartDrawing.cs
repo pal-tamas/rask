@@ -265,7 +265,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
         (double X, double Y) Point(double value, int i) => chart.IsOnItsSide ? (at(value), places[i]) : (places[i], at(value));
         List<(double X, double Y)> points = [.. there.Select(v => Point(v.To, v.Index))];
         var isArea = series.Mark == ChartMark.Area;
-        var line = new ChartNode("path", isArea ? "recharts-curve recharts-area-curve" : "recharts-curve recharts-line-curve").With("stroke-width", 1).With("stroke", series.Stroke).With("fill", "none").With(series.Svg).With("d", ChartPaths.Curve(points, series.Curve));
+        var line = new ChartNode("path", isArea ? "recharts-curve recharts-area-curve" : "recharts-curve recharts-line-curve").With("stroke-width", 1).With("stroke", series.Stroke).With("fill", "none").With("fill-opacity", isArea ? "0.6" : null).With(series.Svg).With("d", ChartPaths.Curve(points, series.Curve));
         Put(isArea ? Areas : Lines, Group(isArea ? "recharts-layer recharts-area" : "recharts-layer recharts-line",
             isArea ? new ChartNode("path", "recharts-curve recharts-area-area").With("fill", series.Fill).With("fill-opacity", 0.6).With("stroke-width", 1).With("stroke", "none").With(series.Svg).With("d", ChartPaths.Curve(points, series.Curve, [.. there.Select(v => Point(v.From, v.Index))])) : null,
             isArea && series.Stroke is null or "none" ? null : line));
@@ -308,7 +308,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
             Chart.LabelPosition.InsideBottom => (middleX, box.Y + box.Height - (down * list.Offset), "middle", above),
             _ => (middleX, middleY, "middle", Middle),
         };
-        return Written(list, index, row, series, x, y, anchor, rise, series.FillKey?.Read(row) as string ?? "#808080", 0, 0);
+        return Written(list, index, row, series, x, y, anchor, rise, (index < series.Cells.Count ? series.Cells[index] : null) ?? series.FillKey?.Read(row) as string ?? "#808080", 0, 0);
     }
 
     private static object? Written(ChartLabelItem list, int index, object? row, ChartSeriesItem series, double x, double y, string anchor, double rise, string? fill, double cx, double cy)

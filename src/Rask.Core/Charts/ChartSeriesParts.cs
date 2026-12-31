@@ -1,4 +1,4 @@
-namespace Rask.Core;
+namespace Rask.Core.Components;
 
 /// <summary>A bar for each row: recharts' <c>Bar</c>.</summary>
 public sealed partial class ChartBar : ChartSeries

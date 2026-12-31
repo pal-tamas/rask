@@ -33,21 +33,21 @@ public sealed partial class ChartTests : ComponentTest
     }
 
     [Fact]
-    public void It_is_drawn_again_for_the_box_a_browser_measured()
+    public async Task It_is_drawn_again_for_the_box_a_browser_measured()
     {
         var page = Render(() => Bars());
 
-        page.Find("[data-rask-measure] > input").Input("640 360");
+        await page.On(".recharts-responsive-container > div > input").Input("640 360");
 
         Assert.Equal("0 0 640 360", page.Find("svg.recharts-surface").Attribute("viewBox"));
     }
 
     [Fact]
-    public void What_is_no_size_changes_nothing()
+    public async Task What_is_no_size_changes_nothing()
     {
         var page = Render(() => Bars());
 
-        page.Find("[data-rask-measure] > input").Input("-4 many");
+        await page.On(".recharts-responsive-container > div > input").Input("-4 many");
 
         Assert.Equal("0 0 320 200", page.Find("svg.recharts-surface").Attribute("viewBox"));
     }

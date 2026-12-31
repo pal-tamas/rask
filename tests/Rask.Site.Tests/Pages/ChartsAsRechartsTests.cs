@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Rask.Site.Kit;
 using Rask.Site.Tests.Infrastructure;
+using Rask.Testing;
 
 namespace Rask.Site.Tests.Pages;
 
@@ -10,7 +11,7 @@ namespace Rask.Site.Tests.Pages;
 ///     Every chart of shadcn's registry, as the documentation shows it, is drawn mark by mark where recharts draws it. What recharts drew
 ///     is in <c>scripts/shadcn/recharts</c>, a file for each (<c>scripts/shadcn/recharts.cs</c> asks it anew).
 /// </summary>
-public sealed partial class ChartsAsRechartsTests
+public sealed partial class ChartsAsRechartsTests : ComponentTest
 {
     private static readonly string Answers = Path.Combine(RepoPaths.Root, "scripts/shadcn/recharts");
 
@@ -21,7 +22,7 @@ public sealed partial class ChartsAsRechartsTests
     public void A_chart_has_the_marks_recharts_draws(string chart)
     {
         var theirs = Marks(File.ReadAllText(Path.Combine(Answers, chart + ".svg"))).ToList();
-        var ours = Marks(Drawn(InEnglish(() => KitExampleOf.Name(chart).ToHtml()))).ToList();
+        var ours = Marks(Drawn(InEnglish(() => Render(KitExampleOf.Name(chart)).Html))).ToList();
 
         var missing = theirs.Where(mark => !Taken(ours, mark)).ToList();
         Assert.True(missing.Count == 0 && ours.Count == 0, $"{chart}: recharts has\n  {string.Join("\n  ", missing)}\nand Rask\n  {string.Join("\n  ", ours)}");
@@ -68,6 +69,12 @@ public sealed partial class ChartsAsRechartsTests
             if (said.GetValueOrDefault("visibility") == "hidden" || said.GetValueOrDefault("d") == "")
             {
                 continue;
+            }
+
+            // How far recharts' line has come in as it draws itself, which is no dash.
+            if (said.GetValueOrDefault("stroke-dasharray") == "0px 0px")
+            {
+                said.Remove("stroke-dasharray");
             }
 
             string[] names = mark.Groups["tag"].Value switch

@@ -1,3 +1,5 @@
+using Rask.Core;
+
 [assembly: RaskChainGroup(typeof(global::Rask.Chart))]
 
 namespace Rask;

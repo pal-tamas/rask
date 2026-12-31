@@ -1,4 +1,4 @@
-namespace Rask.Core;
+namespace Rask.Core.Components;
 
 /// <summary>What stands in a chart, or in one of its parts, sorted by what it is.</summary>
 internal sealed class ChartReader

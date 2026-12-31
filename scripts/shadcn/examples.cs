@@ -1511,7 +1511,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case ("margin", ObjectExpression { Properties: var sides }): return $".Margin({string.Join(", ", sides.OfType<Property>().Select(p => $"{Key(p)}: {Value(p.Value, scope)}"))})";
             case ("dot" or "activeDot", ObjectExpression { Properties: var looks }): return $".{Pascal(name)}({string.Join(", ", looks.OfType<Property>().Select(p => $"{Key(p)}: {Value(p.Value, scope)}"))})";
             case ("radius" or "polarRadius", ArrayExpression { Elements: var several }): return $".{Pascal(name)}({string.Join(", ", several.Select(e => Value(e!, scope)))})";
-            case ("type" or "layout" or "stackOffset" or "gridType", _) when Text(value) is { } word: return "." + Pascal(word);
+            // PolarGrid.Circle would be the markup's own <circle>, which every component has.
+            case ("gridType", _) when Text(value) is { } grid: return $".GridType(Chart.GridType.{Pascal(grid)})";
+            case ("type" or "layout" or "stackOffset", _) when Text(value) is { } word: return "." + Pascal(word);
             case ("position", _) when Text(value) is { } where: return $".Position({Charts}LabelPosition.{Pascal(where)})";
             case ("orientation", _) when Text(value) is { } side: return $".Orientation({Charts}Orientation.{Pascal(side)})";
             case ("className", _): return null;

@@ -1,6 +1,5 @@
-using Rask.Core.Components;
 
-namespace Rask.Core;
+namespace Rask.Core.Components;
 
 /// <summary>A chart: the rows it draws, and in it the parts that say how.</summary>
 /// <remarks>
@@ -75,7 +74,7 @@ public abstract partial class ChartRoot : Component
         ];
     }
 
-    private HTMLDivElement Legend(ChartLegendBase legend, ChartItem chart, ChartMargin margin)
+    private Component Legend(ChartLegendBase legend, ChartItem chart, ChartMargin margin)
     {
         var where = legend.VerticalAlign ?? Chart.VerticalAlign.Bottom;
         var edge = where == Chart.VerticalAlign.Top ? "top:" + ChartNode.Number(margin.Top) : "bottom:" + ChartNode.Number(margin.Bottom);
@@ -85,7 +84,7 @@ public abstract partial class ChartRoot : Component
         ];
     }
 
-    private static HTMLDivElement Tooltip(ChartTooltipBase tooltip, ChartItem chart) =>
+    private static Component Tooltip(ChartTooltipBase tooltip, ChartItem chart) =>
         Div.Class("recharts-tooltip-wrapper").TabIndex(-1).Role("status").Aria("live", "assertive").Style("visibility:hidden;pointer-events:none;position:absolute;top:0;left:0").Data(("rask-chart-tips", ""))[
             Context.Provide(new ChartTooltipRows(ChartTold.Tooltip(chart)))[tooltip.Content]
         ];
