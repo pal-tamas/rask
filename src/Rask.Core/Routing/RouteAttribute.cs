@@ -15,17 +15,19 @@ namespace Rask.Core.Routing;
 ///         <listheader><term>Write</term><description>To</description></listheader>
 ///         <item><term><c>NavLink.Href(Routes.UserPage(id))["Ada"]</c></term><description>link to a page</description></item>
 ///         <item><term><c>Routes.UserPage(id).Go()</c></term><description>go there from a handler</description></item>
-///         <item><term><c>Go.With("page", "2")</c></term><description>stay here and change the query</description></item>
+///         <item><term><c>Go.With("page", "2")</c></term><description>stay here and change the query by its key; a page sets its own <c>[QueryParam]</c>, <c>Page = 2</c></description></item>
 ///         <item><term><c>Go.To("/legacy/users/42")</c></term><description>go to a path that is no page of the app</description></item>
 ///     </list>
 ///     <para>
-///         Every move but <c>Go.With</c> and <c>Go.Without</c> adds a stop for the Back button; <c>.Replacing()</c> after it does
+///         Every move but a <c>[QueryParam]</c> set in a handler, <c>Go.With</c> and <c>Go.Without</c> adds a stop for the Back button; <c>.Replacing()</c> after it does
 ///         not.
 ///     </para>
 ///     <para><b>The query</b></para>
 ///     <para>
 ///         A property marked <c>[QueryParam]</c> is read from the query under its name in camelCase. A key that is missing, or that
-///         its type cannot read, leaves the value the property was declared with. Keep what a reader would share or come back to in
+///         its type cannot read, leaves the value the property was declared with. It is written the same way: <c>Page = 2</c> in a
+///         handler, or a control bound to it, moves the address in place, and a list goes back to its first page when what it is
+///         read under changes. Keep what a reader would share or come back to in
 ///         the query: a filter, a sort, a page number.
 ///     </para>
 ///     <para><b>A page inside a page</b></para>

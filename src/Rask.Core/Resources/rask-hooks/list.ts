@@ -52,10 +52,11 @@
 //     jump to the next row that starts with them, and on a CLOSED one pick it;
 //   * with focus on the list itself (a row was pressed and the list stayed open) the keys do nothing.
 
+import {came, firstMove, movedTo} from "../rask-came.js";
 import {reveal, scrollBy} from "../rask-focus.js";
 import {stepFrom, typeAhead} from "../rask-menu-keys.js";
 import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./lib/list-held.js";
-import {answeredSent, going, lastCross, notDrawn, pickSent, removeSent, saidSent} from "./lib/list-sent.js";
+import {answeredSent, going, isChosen, lastCross, notDrawn, pickSent, removeSent, saidSent} from "./lib/list-sent.js";
 import {disown, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "../rask-owned.js";
 
 const ROOT = "[data-rask-list]";
@@ -121,10 +122,7 @@ const states = new WeakMap<Element, State>();
 // The lists that are open: the only ones a render can leave with a row unlit or unhidden.
 const open = new Set<Element>();
 let watcher: MutationObserver | null = null;
-// Where the pointer last MOVED to. A row that slides under a pointer at rest is entered at this very point.
-let pointerX = NaN;
-let pointerY = NaN;
-// That place is where a finger lifted, not a pointer at rest: no browser keeps a mouse there. After a layout one
+// The last move was a finger's: the place it says (rask-came.ts) is where that lifted, not a pointer at rest: no browser keeps a mouse there. After a layout one
 // hit-tests the place it last knew a MOUSE at, and on Linux Chromium that is the page's corner, so a row a tap lit
 // goes dark when the pick's render lays out (Flux's searchable pillbox on a phone, #1260); the row is the browser's
 // to say, by its own mouseover, and never looked up at this place.
@@ -302,7 +300,7 @@ function place(root: Element, again: boolean = false): void {
             continue;
         }
         first = first || row;
-        if (!picked && !state.top && row.getAttribute("aria-selected") === "true") {
+        if (!picked && !state.top && isChosen(row)) {
             picked = row;
         }
     }
@@ -331,10 +329,11 @@ function windowOf(root: Element): HTMLElement | null {
     return popup.hasAttribute(WINDOW) ? popup : popup.querySelector<HTMLElement>("[" + WINDOW + "]");
 }
 
-/** What `data-rask-list-window` says: each row's height, which set of rows this is, and how many there are. */
+/** What `data-rask-list-window` says: each row's height, which a row that is drawn says better, which set of rows this is, and how many there are. */
 function windowSays(box: Element): {height: number; set: string; rows: number} {
     const words = (box.getAttribute(WINDOW) || "").split(" ");
-    return {height: Number(words[0]) || 32, set: words[1] || "", rows: Number(words[2]) || 0};
+    const drawn = box.querySelector<HTMLElement>("[aria-posinset]");
+    return {height: drawn && drawn.offsetHeight || Number(words[0]) || 32, set: words[1] || "", rows: Number(words[2]) || 0};
 }
 
 /** A row's place among the rows on offer, from 0; -1 for a row that says none (the create row). */
@@ -454,7 +453,9 @@ function placeWindowed(root: Element, box: HTMLElement): void {
         state.none = none;
         return;
     }
-    const picked = Number(box.getAttribute("data-rask-list-picked") || "-1");
+    // The one just pressed, before the page has heard of it; else the first the page says is picked.
+    const pressed = box.querySelector("[aria-posinset][data-rask-list-coming=on]");
+    const picked = pressed ? placeOf(pressed) : Number(box.getAttribute("data-rask-list-picked") || "-1");
     goTo(root, box, !state.top && picked >= 0 ? picked : 0, 1);
     state.auto = true;
 }
@@ -688,8 +689,8 @@ function waits(root: Element): void {
 
 // Lights the row the pointer is resting on, when it is one of this list's.
 function under(root: Element): void {
-    const at = open.has(root) && pointerX === pointerX && !fingered ? page!.elementFromPoint(pointerX, pointerY) : null;
-    const row = at ? at.closest<HTMLElement>(OPTION) : null;
+    const at = open.has(root) && !fingered ? movedTo() : null;
+    const row = at ? near(page!.elementFromPoint(at.x, at.y), OPTION) : null;
     if (row && row.closest(ROOT) === root && !skips(row) && stateOf(root).cursor !== row) {
         light(root, row, true);
     }
@@ -805,7 +806,7 @@ function ahead(root: Element, key: string): HTMLElement | null {
     let from = state.cursor && open.has(root) ? rows.indexOf(state.cursor) : -1;
     if (!open.has(root)) {
         for (let i = 0; i < rows.length && from < 0; i++) {
-            from = rows[i].getAttribute("aria-selected") === "true" ? i : -1;
+            from = isChosen(rows[i]) ? i : -1;
         }
     }
     const now = Date.now();
@@ -1003,13 +1004,6 @@ if (page) {
         }
     }, {capture: true, passive: true});
 
-    // The mouse's events, not the pointer's: a row that slides under a pointer at rest is told to the page as a
-    // mouseover (the browser catching up after a layout), and as no pointer event at all.
-    listen("mousemove", function (e) {
-        pointerX = e.clientX;
-        pointerY = e.clientY;
-    }, {capture: true, passive: true});
-
     // A finger's press comes as the pointer's events, then the mouse's a browser makes of it; a mouse's own move
     // as the pointer's too: which one the mouse's place is a stand-in for.
     listen("pointerdown", function (e) {
@@ -1019,20 +1013,22 @@ if (page) {
         fingered = e.pointerType === "touch";
     }, {capture: true, passive: true});
 
-    listen("mouseover", function (e) {
+    const over = function (e: MouseEvent): void {
         const row = near(e.target, OPTION);
         const root = row ? row.closest(ROOT) : null;
         const from = e.relatedTarget;
         if (!row || !root || isOff(row) || (from instanceof Node && row.contains(from))) {
             return;
         }
-        const state = stateOf(root);
-        // Entered by a pointer that moved. One at rest that a row slid under has entered nothing — until it
-        // has picked in a list that stays open, where Flux's cursor follows the rows a new pill pushes down.
-        if (state.acts || e.clientX !== pointerX || e.clientY !== pointerY) {
-            light(root, row, true);
-        }
+        light(root, row, true);
+    };
+    // Entered by a pointer that moved. One at rest that a row slid under has entered nothing — until it has picked in a
+    // list that stays open, where Flux's cursor follows the rows a new pill pushes down.
+    listen("mouseover", function (e) {
+        const root = near(e.target, ROOT);
+        if (came(e) || (root && stateOf(root).acts)) over(e);
     }, {capture: true, passive: true});
+    firstMove(over);
 
     listen("mouseout", function (e) {
         const list = near(e.target, "[role=listbox]");

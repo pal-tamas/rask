@@ -36,6 +36,15 @@ public sealed partial class CalendarTests : ComponentTest
     }
 
     [Fact]
+    public void A_month_the_page_says_is_the_one_it_opens_on_whatever_is_chosen()
+    {
+        var page = Render(() => Ui.Calendar.Bind(() => _booking.Day).Month(new DateOnly(2027, 3, 20)));
+
+        Assert.Empty(page.FindAll("td[data-selected]"));
+        Assert.Single(page.FindAll("td[data-date=\"2027-03-20\"]"));
+    }
+
+    [Fact]
     public async Task What_the_page_draws_in_a_day_is_drawn_for_the_month_shown_and_for_the_one_turned_to()
     {
         var page = Render(() => Ui.Calendar.Bind(() => _booking.Day).DayButton(day => Ui.CalendarDayButton.Class("own")[$"{day.Day}", Span["$" + (100 + day.Month)]]));

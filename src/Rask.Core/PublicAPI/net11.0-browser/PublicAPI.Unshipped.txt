@@ -1,4 +1,5 @@
 #nullable enable
+override Rask.Core.ConfirmWords.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.Equals(object? obj) -> bool
 override Rask.Core.SetHTMLUnsafeOptions.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.ToString() -> string!
@@ -32,6 +33,10 @@ Rask.Core.ButtonCommand.RequestClose = -1044210789 -> Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.ShowModal = -1927309692 -> Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.ShowPopover = 1367688284 -> Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.TogglePopover = -1348211131 -> Rask.Core.ButtonCommand
+Rask.Core.Components.AppearanceScript
+Rask.Core.Components.AppearanceScript.AppearanceScript() -> void
+Rask.Core.Components.AppearanceScript.StorageKey.get -> string!
+Rask.Core.Components.AppearanceScript.StorageKey.set -> void
 Rask.Core.Components.AppStylesheet
 Rask.Core.Components.AppStylesheet.AppStylesheet() -> void
 const Rask.Core.BuilderRuntime.SharedElementPending = 1048575 -> ulong
@@ -823,6 +828,16 @@ Rask.Core.Components.VirtualizeModel.OverscanCount.set -> void
 Rask.Core.Components.VirtualizeModel.Scroller.get -> Rask.Core.Virtualization.VirtualScroller?
 Rask.Core.Components.VirtualizeModel.Scroller.set -> void
 Rask.Core.Components.VirtualizeModel.VirtualizeModel() -> void
+Rask.Core.Confirm
+Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
+Rask.Core.ConfirmWords.ConfirmWords() -> void
+Rask.Core.ConfirmWords.Equals(Rask.Core.ConfirmWords other) -> bool
+Rask.Core.ConfirmWords.Heading(string! heading) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.No(string! no) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Primary(bool primary = true) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Require(string! question) -> System.Threading.Tasks.Task!
+Rask.Core.ConfirmWords.Yes(string! yes) -> Rask.Core.ConfirmWords
 Rask.Core.Css
 Rask.Core.Css.AccentColorKeywords
 Rask.Core.Css.AccentColorKeywords.AccentColorKeywords() -> void
@@ -3971,6 +3986,8 @@ Rask.Core.Forms.IStoredFields.Version.get -> Rask.Values.RowVersion
 Rask.Core.Forms.IStoredFields.Version.set -> void
 Rask.Core.Forms.IStoreRules
 Rask.Core.Forms.IStoreRules.Check(object! model, string? field, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
+Rask.Core.Forms.IUnboundControl
+Rask.Core.Forms.IUnboundControl.Over<TMember>(System.Linq.Expressions.Expression<System.Func<TMember>!>! bind) -> Rask.Core.Component!
 Rask.Core.Forms.ModelGraphWalker
 Rask.Core.Forms.RaskBinding
 Rask.Core.Forms.IRaskFile
@@ -4485,6 +4502,8 @@ Rask.Core.Messaging.ToastAction.Href.init -> void
 Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Error = 3 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Info = 0 -> Rask.Core.Messaging.ToastLevel
+Rask.Core.Messaging.ToastLevel.Plain = 4 -> Rask.Core.Messaging.ToastLevel
+Rask.Core.Messaging.ToastLevel.Loading = 5 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Success = 1 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Warning = 2 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLink
@@ -4629,6 +4648,7 @@ Rask.Core.Routing.RouteState.Title.get -> string?
 Rask.Core.Routing.RouteState.In(string! language) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteState.With(string! key, string? value) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl
+Rask.Core.Routing.RouteUrl.AsLeft() -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl.Deconstruct(out string! Path, out string? QueryString, out System.Type? PageType) -> void
 Rask.Core.Routing.RouteUrl.Equals(Rask.Core.Routing.RouteUrl other) -> bool
 Rask.Core.Routing.RouteUrl.PageType.get -> System.Type?
@@ -5089,12 +5109,21 @@ static Rask.Core.Component.implicit operator Rask.Core.Component!(float value) -
 static Rask.Core.Component.implicit operator Rask.Core.Component!(int value) -> Rask.Core.Component!
 static Rask.Core.Component.implicit operator Rask.Core.Component!(long value) -> Rask.Core.Component!
 static Rask.Core.Component.implicit operator Rask.Core.Component!(string? text) -> Rask.Core.Component!
+static Rask.Core.Component.RaskUnbound(Rask.Core.Forms.IUnboundControl! control) -> Rask.Core.Component!
 static Rask.Core.Components.Context.Get<T>(string? name = null) -> T?
 static Rask.Core.Components.Context.Has<T>(string? name = null) -> bool
 static Rask.Core.Components.Context.Provide<TValue>(TValue Value, string? Name = null, object? Key = null) -> Rask.Core.Components.Context!
 static Rask.Core.Components.Context.Required<T>(string? name = null) -> T
 static Rask.Core.Components.GestureResultInterop.Result(int id, string? value) -> System.Threading.Tasks.Task!
 static Rask.Core.Components.Virtualize.Items<T>(System.Func<Rask.Core.Virtualization.VirtualizationContext<T>!, Rask.Core.Component!>! Render, System.Collections.Generic.IEnumerable<T>? Items = null, System.Func<Rask.Core.Virtualization.ItemsProviderRequest!, System.Threading.Tasks.ValueTask<Rask.Core.Virtualization.ItemsProviderResult<T>!>>? ItemsProvider = null, int ItemSize = 32, int OverscanCount = 10, int InitialClientHeight = 400, int InitialTotalCount = 0, int InitialItemIndex = 0, Rask.Core.Virtualization.VirtualAnchor Anchor = Rask.Core.Virtualization.VirtualAnchor.Start, Rask.Core.Virtualization.VirtualScroller? Scroller = null) -> Rask.Core.Components.VirtualizeModel!
+static Rask.Core.Confirm.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
+static Rask.Core.Confirm.Heading(string! heading) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.No(string! no) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.Primary(bool primary = true) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.Require(string! question) -> System.Threading.Tasks.Task!
+static Rask.Core.Confirm.Yes(string! yes) -> Rask.Core.ConfirmWords
+static Rask.Core.ConfirmWords.operator !=(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
+static Rask.Core.ConfirmWords.operator ==(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
 static Rask.Core.Css.AccentColor() -> Rask.Core.Css.AccentColorKeywords
 static Rask.Core.Css.AccentColor(string? value) -> Rask.Core.Css
 static Rask.Core.Css.AlignContent() -> Rask.Core.Css.AlignContentKeywords
@@ -7563,6 +7592,7 @@ static Rask.Core.Forms.EditContextScope.Current.get -> Rask.Core.Forms.EditConte
 static Rask.Core.Forms.ExpressionAccessor.Accessor.operator !=(Rask.Core.Forms.ExpressionAccessor.Accessor? left, Rask.Core.Forms.ExpressionAccessor.Accessor? right) -> bool
 static Rask.Core.Forms.ExpressionAccessor.Accessor.operator ==(Rask.Core.Forms.ExpressionAccessor.Accessor? left, Rask.Core.Forms.ExpressionAccessor.Accessor? right) -> bool
 static Rask.Core.Forms.ExpressionAccessor.AsCollection<TCollection, T>(System.Linq.Expressions.Expression<System.Func<TCollection>!>! bind) -> System.Linq.Expressions.Expression<System.Func<System.Collections.Generic.ICollection<T>!>!>!
+static Rask.Core.Forms.ExpressionAccessor.For<TMember, T>(System.Linq.Expressions.Expression<System.Func<TMember>!>! bind, string! control) -> System.Linq.Expressions.Expression<System.Func<T>!>!
 static Rask.Core.Forms.ExpressionAccessor.NonNullable<T>(System.Linq.Expressions.Expression<System.Func<T?>!>! bind) -> System.Linq.Expressions.Expression<System.Func<T>!>!
 static Rask.Core.Forms.ExpressionAccessor.Parse(System.Linq.Expressions.LambdaExpression! expression) -> Rask.Core.Forms.ExpressionAccessor.Accessor!
 static Rask.Core.Forms.HtmlPattern.Found(string! pattern, bool trimmed) -> string?
@@ -7652,6 +7682,7 @@ static Rask.Core.RaskHostContracts.All.get -> System.Collections.Generic.IReadOn
 static Rask.Core.RaskHostContracts.BrowserApis.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Rask.Core.RaskHostContracts.HostServices.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Rask.Core.RaskHostContracts.NonServiceBrowserTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Rask.Core.RaskMarkup.AppearanceScript.get -> Rask.Core.Components.AppearanceScript!
 static Rask.Core.RaskMarkup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
 static Rask.Core.RaskMarkup.DefaultNotFoundPage.get -> Rask.Core.Components.DefaultNotFoundPage!
 static Rask.Core.RaskMarkup.Doctype.get -> Rask.Core.Components.Doctype!
@@ -7729,6 +7760,7 @@ static Rask.Core.Virtualization.ItemsProviderResult<T>.operator ==(Rask.Core.Vir
 static Rask.Core.Virtualization.VirtualItem<T>.operator !=(Rask.Core.Virtualization.VirtualItem<T>? left, Rask.Core.Virtualization.VirtualItem<T>? right) -> bool
 static Rask.Core.Virtualization.VirtualItem<T>.operator ==(Rask.Core.Virtualization.VirtualItem<T>? left, Rask.Core.Virtualization.VirtualItem<T>? right) -> bool
 static Rask.Core.Virtualization.VirtualScroller.New() -> Rask.Core.Virtualization.VirtualScroller!
+static Rask.Markup.AppearanceScript.get -> Rask.Core.Components.AppearanceScript!
 static Rask.Markup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
 static Rask.Markup.Lazy.get -> Rask.Core.Components.Lazy!
 static Rask.Values.Country.AC.get -> Rask.Values.Country!
@@ -8363,8 +8395,11 @@ static Rask.Values.VatRate.operator ==(Rask.Values.VatRate? left, Rask.Values.Va
 static Rask.Values.VatRate.operator >(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
 static Rask.Values.VatRate.operator >=(Rask.Values.VatRate? left, Rask.Values.VatRate? right) -> bool
 static Rask.Values.VatRate.TryCreate(decimal Value, out Rask.Values.VatRate? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Components_AppearanceScript(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Core.__RaskCopyWritten_Rask_Core_Components_Lazy(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Core.__RaskResetEager_Rask_Core_Components_AppearanceScript(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Core.__RaskResetEager_Rask_Core_Components_Lazy(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_AppearanceScript(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_Lazy(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Core.ActiveClass(this Rask.Core.Components.NavLink! __b, string? value) -> Rask.Core.Components.NavLink!
 static RaskBuilderSettersRask_Core.ActiveMatch(this Rask.Core.Components.NavLink! __b, Rask.Core.Components.NavLinkMatch? value) -> Rask.Core.Components.NavLink!
@@ -8696,6 +8731,7 @@ static RaskBuilderSettersRask_Core.Scroller(this Rask.Core.Components.Virtualize
 static RaskBuilderSettersRask_Core.Sizes(this Rask.Core.HTMLImageElement! __b, Rask.Core.Sizes? value) -> Rask.Core.HTMLImageElement!
 static RaskBuilderSettersRask_Core.Sizes(this Rask.Core.HTMLSourceElement! __b, Rask.Core.Sizes? value) -> Rask.Core.HTMLSourceElement!
 static RaskBuilderSettersRask_Core.Spellcheck<T>(this T! __b, bool? value) -> T!
+static RaskBuilderSettersRask_Core.StorageKey(this Rask.Core.Components.AppearanceScript! __b, string! value) -> Rask.Core.Components.AppearanceScript!
 static RaskBuilderSettersRask_Core.Style<T>(this T! __b, string? value) -> T!
 static RaskBuilderSettersRask_Core.SvgView(this Rask.Core.SVGViewElement! __b, string? value) -> Rask.Core.SVGViewElement!
 static RaskBuilderSettersRask_Core.TabIndex<T>(this T! __b, int? value) -> T!
@@ -8757,6 +8793,7 @@ static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_Valid
 static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Components_VirtualizeModel(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Core.__RaskResetPending_Rask_Core_Routing_Router(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Core.Wrap<T>(this Rask.Core.HTMLTextAreaElement<T>! __b, string? value) -> Rask.Core.HTMLTextAreaElement<T>!
+static RaskEntriesRask_Core.AppearanceScript.get -> Rask.Core.Components.AppearanceScript!
 static RaskEntriesRask_Core.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
 static RaskEntriesRask_Core.DefaultNotFoundPage.get -> Rask.Core.Components.DefaultNotFoundPage!
 static RaskEntriesRask_Core.Doctype.get -> Rask.Core.Components.Doctype!
@@ -8788,6 +8825,8 @@ virtual Rask.Core.Component.TagName.get -> string?
 virtual Rask.Core.Component.WriteAttributes(System.Text.StringBuilder! sb) -> void
 virtual Rask.Core.Element.ResolveClass() -> string?
 virtual Rask.Core.Forms.Validate<T>.Invoke(T value) -> System.Collections.Generic.IEnumerable<string!>!
+~override Rask.Core.ConfirmWords.Equals(object obj) -> bool
+~override Rask.Core.ConfirmWords.ToString() -> string
 ~override Rask.Core.Css.Equals(object obj) -> bool
 ~override Rask.Core.Diagnostics.DevTools.DescribedProp.Equals(object obj) -> bool
 ~override Rask.Core.Diagnostics.DevTools.DescribedProp.ToString() -> string
@@ -18557,6 +18596,12 @@ static Rask.Core.Messaging.ToastAction.operator ==(Rask.Core.Messaging.ToastActi
 static Rask.Core.Toast.Error(string! message) -> Rask.Core.Messaging.ShowingToast
 static Rask.Core.Toast.Fake() -> Rask.Core.Messaging.ToastFake!
 static Rask.Core.Toast.Info(string! message) -> Rask.Core.Messaging.ShowingToast
+static Rask.Core.Toast.Show(string! message) -> Rask.Core.Messaging.ShowingToast
+static Rask.Core.Toast.Promise(System.Threading.Tasks.Task! work, string! loading, string! success, string! error) -> System.Threading.Tasks.Task!
+static Rask.Core.Toast.Promise(System.Threading.Tasks.Task! work, string! loading, string! success, System.Func<System.Exception!, string!>! error) -> System.Threading.Tasks.Task!
+static Rask.Core.Toast.Promise<T>(System.Threading.Tasks.Task<T>! work, string! loading, System.Func<T, string!>! success, System.Func<System.Exception!, string!>! error) -> System.Threading.Tasks.Task<T>!
+Rask.Core.Messaging.ShowingToast.Close() -> void
+static Rask.Core.Toast.Promise<T>(System.Threading.Tasks.Task<T>! work, string! loading, System.Func<T, string!>! success, string! error) -> System.Threading.Tasks.Task<T>!
 static Rask.Core.Toast.Success(string! message) -> Rask.Core.Messaging.ShowingToast
 static Rask.Core.Toast.Warning(string! message) -> Rask.Core.Messaging.ShowingToast
 Rask.Core.Messaging.ShowingToast.Action(string! label, System.Action! run) -> Rask.Core.Messaging.ShowingToast
@@ -18569,6 +18614,7 @@ static Rask.Core.AutoCallback.Wrap(System.Func<System.Threading.Tasks.ValueTask>
 static Rask.Core.AutoCallback.Wrap<T1, T2>(System.Func<T1, T2, System.Threading.Tasks.ValueTask>? d) -> System.Func<T1, T2, System.Threading.Tasks.ValueTask>?
 static Rask.Core.AutoCallback.Wrap<T>(System.Func<T, System.Threading.Tasks.ValueTask>? d) -> System.Func<T, System.Threading.Tasks.ValueTask>?
 static Rask.Core.BuilderRuntime.CopyClass(Rask.Core.Component! from, Rask.Core.Component! to, ulong bit, string? before, string? value) -> string?
+static Rask.Core.BuilderRuntime.JoinBag(Rask.Core.Component! target, ulong bit, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? current, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>?
 static Rask.Core.BuilderRuntime.JoinClass(Rask.Core.Component! target, ulong bit, string? current, string? value) -> string?
 static Rask.Core.BuilderRuntime.JoinClasses(System.ReadOnlySpan<string?> parts) -> string?
 static RaskBuilderSettersRask_Core.AfterBind<T>(this Rask.Core.HTMLInputElement<T>! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.Core.HTMLInputElement<T>!
@@ -21334,6 +21380,7 @@ Rask.Core.Globalization.RaskString.PaginationNextLabel = 406 -> Rask.Core.Global
 Rask.Core.Globalization.RaskString.SidebarName = 410 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.CommandName = 411 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.CommandDescription = 412 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ToastRegion = 420 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
@@ -22426,3 +22473,4 @@ Rask.Core.Forms.QueryForm<T>.this[System.Func<T!, Rask.Core.Components.FormSubmi
 Rask.Core.Forms.IFormControl.Bound.get -> System.Linq.Expressions.LambdaExpression?
 Rask.Core.Forms.IFormControl.Id.get -> string?
 Rask.Core.Forms.IFormControl.Locked.get -> bool
+static Rask.Core.QuerySites.AddPaged(System.Type! component, string![]! paging, string![]! others) -> void

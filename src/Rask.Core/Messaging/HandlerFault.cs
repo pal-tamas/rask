@@ -12,9 +12,22 @@ internal static class HandlerFault
 
     /// <summary>Says that the handler failed, in an error toast, and whether a session drawing toasts took it.</summary>
     // Asked first: the reference is logged as it is made, and a fault no toast takes is the boundary's to log.
-    internal static bool Say(Exception thrown) =>
-        Toast.IsDrawn && Toast.TryError(FaultSentence.Of(
-            $"{RaskStrings.Get(RaskString.HandlerFailed, English)} {ErrorReference.Sentence(thrown, Reached)}", thrown));
+    internal static bool Say(Exception thrown)
+    {
+        if (!Toast.IsDrawn)
+        {
+            return false;
+        }
+
+        // The reference is logged as it is made: a fault the reader was told of in words of the app's own is in the log all the same.
+        var sentence = $"{RaskStrings.Get(RaskString.HandlerFailed, English)} {ErrorReference.Sentence(thrown, Reached)}";
+        return thrown.Data.Contains(Said) || Toast.TryError(FaultSentence.Of(sentence, thrown));
+    }
+
+    /// <summary>The reader was told of <paramref name="thrown" /> already (<c>Toast.Promise</c>): it is logged, and no toast more is shown.</summary>
+    internal static void IsSaid(Exception thrown) => thrown.Data[Said] = true;
+
+    private const string Said = "Rask.Said";
 
     private const string Reached = "a toast from an event handler";
 }

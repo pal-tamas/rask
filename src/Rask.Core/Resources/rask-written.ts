@@ -11,6 +11,8 @@
 // On the global, like rask-owned.ts's seam: the runtime and the hooks are separate bundles, and two watches would
 // each count the other's patches as the page's.
 
+import {seam} from "./rask-owned.js";
+
 interface Written {
     /** What the page added to each element, by name. */
     added: WeakMap<Element, Set<string>>;
@@ -18,6 +20,8 @@ interface Written {
     watch: MutationObserver | null;
     /** How many patches are running, one inside another. */
     depth: number;
+    /** How many have run. */
+    done?: number;
 }
 
 const scope = globalThis as typeof globalThis & {__raskWritten?: Written};
@@ -48,17 +52,35 @@ function watchPage(): MutationObserver | null {
 const written: Written = scope.__raskWritten
     || (scope.__raskWritten = {added: new WeakMap<Element, Set<string>>(), watch: watchPage(), depth: 0});
 
+// What stands elsewhere goes home for a patch, and away again after it. Neither may stop the page: a patch begun and never ended would leave every
+// later one inside it, and one that throws as it ends takes the rest of its frame with it.
+function move(way: "home" | "away"): void {
+    try {
+        seam.lent?.[way]();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
 /** A patch begins: what the page wrote up to now is the page's, and what the patch writes is the server's. */
 export function beginPatch(): void {
-    if (written.depth++ === 0 && written.watch) {
-        heard(written.watch.takeRecords());
+    if (written.depth++ === 0) {
+        if (written.watch) heard(written.watch.takeRecords());
+        move("home");
     }
+}
+
+/** How many renders the page has taken: what changed since the last one is a script's doing. */
+export function patches(): number {
+    return written.done || 0;
 }
 
 /** The patch is done: the attributes it wrote were the server's. */
 export function endPatch(): void {
-    if (--written.depth === 0 && written.watch) {
-        written.watch.takeRecords();
+    if (--written.depth === 0) {
+        written.done = patches() + 1;
+        written.watch?.takeRecords();
+        move("away");
     }
 }
 

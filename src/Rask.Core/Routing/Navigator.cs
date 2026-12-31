@@ -87,6 +87,9 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
     private bool _inInitialRender;
     private string? _exit;
     private bool _handedOverInWalk;
+
+    // The handler named an address of its own: the path and the whole query.
+    private bool _named;
     private bool _redirected;
     private int _redirects;
     private bool _replace;
@@ -142,6 +145,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
                 ? QueryCollection.Empty
                 : QueryString.Parse(url.QueryString);
             _replace = replace;
+            _named = true;
             Navigated();
         }
     }
@@ -167,6 +171,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             routeState.Path = path;
             routeState.Query = QueryCollection.Empty;
             _replace = replace;
+            _named = true;
             Navigated();
         }
     }
@@ -195,6 +200,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             routeState.Path = path;
             routeState.Query = BuildCollection(query);
             _replace = replace;
+            _named = true;
             Navigated();
         }
     }
@@ -488,6 +494,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         _dirty = false;
         _exit = null;
         _handedOverInWalk = false;
+        _named = false;
         _redirected = false;
         _redirects = 0;
         _replace = false;
@@ -495,6 +502,53 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         var previous = _current.Value;
         _current.Value = this;
         return new HandlerScope(this, previous);
+    }
+
+    /// <summary>Whether a handler is running, or what stands for one.</summary>
+    internal bool IsHandling => _inHandler;
+
+    /// <summary>
+    ///     Moves the address to what the handler wrote into the <c>[QueryParam]</c> members of the pages on screen: the
+    ///     member is the address. All of it in one move, which takes the place of the entry it is made from. Told by the host
+    ///     once the handler is done, before it asks where to go (<see cref="TryConsumeHistory" />).
+    /// </summary>
+    /// <remarks>An address the handler named itself (<c>Routes.X(…).Go()</c>) is the whole of it, and nothing is added.</remarks>
+    internal void FollowPages()
+    {
+        if (_named || _exit is not null)
+        {
+            return;
+        }
+
+        var moves = routeState.Shown.Where(static page => !page.IsTornDown).SelectMany(PageBinder.Written).ToList();
+        if (moves.Count == 0)
+        {
+            return;
+        }
+
+        using (Move())
+        {
+            var query = ToDictionary(routeState.Query);
+            foreach (var move in moves)
+            {
+                if (move.IsList)
+                {
+                    QueryList.Set(query, move.Key, move.Texts);
+                }
+                else if (move.Texts is [var text])
+                {
+                    query[move.Key] = text;
+                }
+                else
+                {
+                    query.Remove(move.Key);
+                }
+            }
+
+            routeState.Query = new QueryCollection(query);
+            MovedTheQuery();
+            _dirty = true;
+        }
     }
 
     internal bool TryConsumeHistory(out string url, out bool replace)

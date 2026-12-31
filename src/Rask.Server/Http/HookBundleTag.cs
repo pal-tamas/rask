@@ -76,6 +76,12 @@ internal static class HookBundleTag
         ("slider", ["data-rask-slider"]),
         ("sidebar", ["data-rask-sidebar"]),
         ("indeterminate", ["data-rask-indeterminate"]),
+        ("resizable", ["data-rask-resizable"]),
+        ("slides", ["data-rask-slides"]),
+        ("toaster", ["data-rask-toaster"]),
+        ("drawer", ["data-rask-drawer"]),
+        ("navigation", ["data-rask-navigation"]),
+        ("rows", []),
     ];
 
     private const int All = -1;

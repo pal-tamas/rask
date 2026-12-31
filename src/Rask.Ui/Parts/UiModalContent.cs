@@ -4,7 +4,7 @@ namespace Rask;
 public abstract partial class UiModalContent : UiBlock
 {
     // The dimmed page stands last, so that the dialog's first field is what takes the focus.
-    private protected static Component Portal(Component overlay, Component popup) => Markup.Fragment[popup, overlay];
+    private protected static Component Portal(Component? overlay, Component popup) => Markup.Fragment[popup, overlay];
 
     private protected static HTMLDivElement Popup(HTMLDivElement popup) => popup.Data("open", "");
 }

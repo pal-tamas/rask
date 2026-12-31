@@ -49,6 +49,8 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         ("code", "ab", "QRS", "Enter 3 capital letters."),
         ("fee", "12.345", "12.34", "Enter at most 2 decimal places."),
         ("tax", "12345678", "12345676-2-41", null),
+        ("note", "a note that is too long", "a note", "Enter at most 12 characters."), // whole, not cut at the twelfth
+        ("remark", "a remark that is too long", "a remark", "Enter at most 12 characters."),
     ];
 
     // How a reader goes on from the field. Every way for the first text, and out of the field or with a press for the rest.
@@ -149,10 +151,11 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         await using var session = await HookSession.OpenAsync<RefusedTextPage>(
             playwright, services: services => services.AddSingleton(new RefusedTextShown(barge.Id, form)), journey: nameof(RefusedTextTests) + "-half-" + form);
         var page = session.Page;
+        var fourthOfMarch = await FourthOfMarchAsync(page);
 
         foreach (var (id, half, whole, value, said) in new[]
                  {
-                     ("sailed", "12", "03042026", "2026-03-04", "Enter a valid date."),
+                     ("sailed", "12", fourthOfMarch, "2026-03-04", "Enter a valid date."),
                      ("at", "09", "0930AM", "09:30", "Enter a valid time."),
                  })
         {
@@ -163,7 +166,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                 await session.StepAsync($"{form}: half of {id} typed, then {how}, then the whole", async () =>
                 {
                     // Nothing stored of either: a part typed over a whole date is another whole date.
-                    await Barge.Load(barge.Id, new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC", Tax = null, Sailed = null, At = null }, Token);
+                    await Barge.Load(barge.Id, new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC", Tax = null, Sailed = null, At = null, Note = null, Remark = null }, Token);
                     await page.GotoAsync(session.BaseUrl + "/");
                     await page.ClickAsync("#ready");
                     await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
@@ -187,6 +190,22 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                 });
             }
         }
+    }
+
+    // A browser orders the parts of a date as its machine writes one, whatever language it is told to speak.
+    private static async Task<string> FourthOfMarchAsync(IPage page)
+    {
+        await page.EvaluateAsync("() => document.body.insertAdjacentHTML('beforeend', '<input id=order type=date>')");
+        await page.Locator("#order").FocusAsync();
+        await page.Keyboard.TypeAsync("01022003");
+        var typed = await page.Locator("#order").InputValueAsync();
+        await page.EvaluateAsync("() => document.getElementById('order').remove()");
+        return typed switch
+        {
+            "2003-01-02" => "03042026",
+            "2003-02-01" => "04032026",
+            _ => "0020260304", // a year takes six digits
+        };
     }
 
     private static async Task TypeAsync(IPage page, ILocator field, string text)
@@ -234,6 +253,9 @@ public sealed partial record BargeTax(string Value) : TaxNumber(Value, Region: "
 /// <summary>How many sail it.</summary>
 public sealed partial record BargeCrew(int Value) : Integer(Value, Min: 1, Max: 99);
 
+/// <summary>What there is to say of a barge.</summary>
+public sealed partial record BargeNote(string Value) : Text(Value, MaxLength: 12);
+
 /// <summary>A barge's code.</summary>
 public sealed partial record BargeCode(string Value) : Text(Value, MaxLength: 3)
 {
@@ -279,22 +301,28 @@ public sealed partial class Barge : Aggregate<int>
     /// <summary>The time it did.</summary>
     public TimeOnly? At { get; private set; }
 
+    /// <summary>A word on it.</summary>
+    public string? Note { get; private set; }
+
+    /// <summary>Another, in a larger box.</summary>
+    public string? Remark { get; private set; }
+
     /// <summary>A new one.</summary>
     /// <returns>The barge.</returns>
     public static Task<Barge> Launch(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code,
-        BargeTax? tax, DateOnly? sailed, TimeOnly? at) =>
+        BargeTax? tax, DateOnly? sailed, TimeOnly? at, BargeNote? note, BargeNote? remark) =>
         Create<Barge>(() =>
         {
             var barge = new Barge();
-            barge.Load(litres, spare, hold, fee, crew, code, tax, sailed, at);
+            barge.Load(litres, spare, hold, fee, crew, code, tax, sailed, at, note, remark);
             return barge;
         });
 
     /// <summary>Loads it anew.</summary>
     public void Load(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code,
-        BargeTax? tax, DateOnly? sailed, TimeOnly? at) =>
-        (Litres, Spare, Hold, Fee, Crew, Code, Tax, Sailed, At) =
-        (litres?.Value, spare?.Value, hold?.Value, fee?.Value, crew.Value, code.Value, tax?.Value, sailed, at);
+        BargeTax? tax, DateOnly? sailed, TimeOnly? at, BargeNote? note, BargeNote? remark) =>
+        (Litres, Spare, Hold, Fee, Crew, Code, Tax, Sailed, At, Note, Remark) =
+        (litres?.Value, spare?.Value, hold?.Value, fee?.Value, crew.Value, code.Value, tax?.Value, sailed, at, note?.Value, remark?.Value);
 
     internal static Barge Moored() => new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC" };
 }
@@ -345,25 +373,26 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         {
             await Barge.Load(shown.Id, r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At)],
+        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)],
         "new" => Ui.Form.Model(_new).OnSubmit(async r =>
         {
             await Barge.Launch(r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At)],
+        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)],
         _ => Ui.Form.Model(_own).OnSubmit(_ =>
         {
             _saves++;
             return Task.CompletedTask;
-        })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At)],
+        })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At, () => m.Note, () => m.Remark)],
     };
 
-    private static Component Fields<TLitres, TFee, TCrew, TCode, TTax>(
+    private static Component Fields<TLitres, TFee, TCrew, TCode, TTax, TNote>(
         System.Linq.Expressions.Expression<Func<TLitres>> litres, System.Linq.Expressions.Expression<Func<TLitres>> spare,
         System.Linq.Expressions.Expression<Func<TLitres>> hold, System.Linq.Expressions.Expression<Func<TFee>> fee,
         System.Linq.Expressions.Expression<Func<TCrew>> crew, System.Linq.Expressions.Expression<Func<TCode>> code,
         System.Linq.Expressions.Expression<Func<TTax>> tax, System.Linq.Expressions.Expression<Func<DateOnly?>> sailed,
-        System.Linq.Expressions.Expression<Func<TimeOnly?>> at) =>
+        System.Linq.Expressions.Expression<Func<TimeOnly?>> at,
+        System.Linq.Expressions.Expression<Func<TNote>> note, System.Linq.Expressions.Expression<Func<TNote>> remark) =>
     Div[
         // As an app writes a number of its own label and message.
         Ui.Field[Ui.Label["Litres"], Ui.Input.Bind(litres).Id("litres").Step("any").ShowValidation(false), Ui.Error],
@@ -375,6 +404,8 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         Ui.Input.Bind(tax).Id("tax").Label("Tax number"),
         Ui.Input.Bind(sailed).Id("sailed").Label("Sailed"),
         Ui.Input.Bind(at).Id("at").Label("At"),
+        Ui.Input.Bind(note).Id("note").Label("Note"),
+        Ui.Textarea.Bind(remark).Id("remark").Label("Remark"),
         Button.Type(ButtonType.Submit).Id("save")["save"]
     ];
 
@@ -401,6 +432,12 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
 
         /// <summary>Its owner's tax number.</summary>
         public BargeTax? Tax { get; set; }
+
+        /// <summary>A word on it.</summary>
+        public BargeNote? Note { get; set; }
+
+        /// <summary>Another, in a larger box.</summary>
+        public BargeNote? Remark { get; set; }
 
         /// <summary>The day it sailed.</summary>
         public DateOnly? Sailed { get; set; }

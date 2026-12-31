@@ -180,6 +180,8 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 
 shadcn/ui's components in C#, one page each: its examples as they compile, and every step of its parts.
 
+- [Dark Mode](https://rask.sh/ui/components/dark-mode.md): Adding dark mode to your site.
+- [Theming](https://rask.sh/ui/components/theming.md): Using CSS variables and theme tokens.
 - [Accordion](https://rask.sh/ui/components/accordion.md): A vertically stacked set of interactive headings that each reveal a section of content.
 - [Alert](https://rask.sh/ui/components/alert.md): Displays a callout for user attention.
 - [Alert Dialog](https://rask.sh/ui/components/alert-dialog.md): A modal dialog that interrupts the user with important content and expects a response.
@@ -191,13 +193,16 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Button Group](https://rask.sh/ui/components/button-group.md): A container that groups related buttons together with consistent styling.
 - [Calendar](https://rask.sh/ui/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
 - [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
+- [Carousel](https://rask.sh/ui/components/carousel.md): A carousel with motion and swipe.
 - [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
 - [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
 - [Combobox](https://rask.sh/ui/components/combobox.md): Autocomplete input with a list of suggestions.
 - [Command](https://rask.sh/ui/components/command.md): Command menu for search and quick actions.
 - [Context Menu](https://rask.sh/ui/components/context-menu.md): Displays a menu of actions triggered by a right click.
+- [Data Table](https://rask.sh/ui/components/data-table.md): Powerful table and datagrids.
 - [Date Picker](https://rask.sh/ui/components/date-picker.md): A date picker component with range and presets.
 - [Dialog](https://rask.sh/ui/components/dialog.md): A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
+- [Drawer](https://rask.sh/ui/components/drawer.md): A drawer component.
 - [Dropdown Menu](https://rask.sh/ui/components/dropdown-menu.md): Displays a menu to the user — such as a set of actions or functions — triggered by a button.
 - [Empty](https://rask.sh/ui/components/empty.md): Use the Empty component to display an empty state.
 - [Field](https://rask.sh/ui/components/field.md): Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
@@ -210,10 +215,12 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Label](https://rask.sh/ui/components/label.md): Renders an accessible label associated with controls.
 - [Menubar](https://rask.sh/ui/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
 - [Native Select](https://rask.sh/ui/components/native-select.md): A styled native HTML select element with consistent design system integration.
+- [Navigation Menu](https://rask.sh/ui/components/navigation-menu.md): A collection of links for navigating websites.
 - [Pagination](https://rask.sh/ui/components/pagination.md): Pagination with page navigation, next and previous links.
 - [Popover](https://rask.sh/ui/components/popover.md): Displays rich content in a portal, triggered by a button.
 - [Progress](https://rask.sh/ui/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
 - [Radio Group](https://rask.sh/ui/components/radio-group.md): A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.
+- [Resizable](https://rask.sh/ui/components/resizable.md): Accessible resizable panel groups and layouts with keyboard support.
 - [Scroll Area](https://rask.sh/ui/components/scroll-area.md): Augments native scroll functionality for custom, cross-browser styling.
 - [Select](https://rask.sh/ui/components/select.md): Displays a list of options for the user to pick from—triggered by a button.
 - [Separator](https://rask.sh/ui/components/separator.md): Visually or semantically separates content.
@@ -226,6 +233,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Table](https://rask.sh/ui/components/table.md): A responsive table component.
 - [Tabs](https://rask.sh/ui/components/tabs.md): A set of layered sections of content—known as tab panels—that are displayed one at a time.
 - [Textarea](https://rask.sh/ui/components/textarea.md): Displays a form textarea or a component that looks like a textarea.
+- [Toast](https://rask.sh/ui/components/toast.md): A succinct message that is displayed temporarily.
 - [Toggle](https://rask.sh/ui/components/toggle.md): A two-state button that can be either on or off.
 - [Toggle Group](https://rask.sh/ui/components/toggle-group.md): A set of two-state buttons that can be toggled on or off.
 - [Tooltip](https://rask.sh/ui/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.

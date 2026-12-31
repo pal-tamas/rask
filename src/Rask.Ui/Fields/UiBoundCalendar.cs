@@ -31,7 +31,7 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     /// <summary>Days that can't be picked.</summary>
     public IReadOnlyCollection<DateOnly>? Unavailable { get; set; }
 
-    /// <summary>A day of the month it opens on while nothing is chosen; today's when unset.</summary>
+    /// <summary>A day of the month it opens on; that of the day chosen, or today's, when unset.</summary>
     public DateOnly? Month { get; set; }
 
     /// <summary>How many months are drawn beside each other.</summary>
@@ -121,8 +121,8 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     {
         var ask = Asking();
         var months = ask.Months;
-        return UiCalendar.Drawn(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
-            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask))), Class)[
+        return UiCalendar.Drawn(Said(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
+            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask)))), Class)[
             Input.Key("held").Value(ChosenDays.Write(ask.Chosen, Mode)).Type(InputType.Hidden).Name(IsLocked ? null : PostsUnder).OnChange(Announced),
             _draws is { } draws
                 ? Fragment.Key("days")[

@@ -269,7 +269,7 @@ public partial class KitStringsTests
     [Fact]
     public void Every_key_the_kit_reads_has_a_hungarian_and_the_file_holds_no_other()
     {
-        var read = KitEnglish().Keys.Concat(ReadOutsideTheKit).Order(StringComparer.Ordinal);
+        var read = KitEnglish().Keys.Order(StringComparer.Ordinal);
 
         var translated = KitHungarian().Keys.Order(StringComparer.Ordinal);
 
@@ -329,30 +329,6 @@ public partial class KitStringsTests
 
     private static string Render(FluxParity parity) =>
         string.Concat(parity.Examples().Select(example => example.Example.ToHtml())).AsText();
-
-    // Keys no kit source reads, whose Hungarian the kit carries all the same: a generated model asks for
-    // them, in the app's own assembly. A refusal's and a field rule's sentences are not among them: Core carries
-    // those (CoreHungarian), so an app with no kit refuses in Hungarian too.
-    private static readonly string[] ReadOutsideTheKit =
-    [
-        nameof(RaskString.ValidationDate), nameof(RaskString.ValidationTime), nameof(RaskString.ValidationColor),
-        nameof(RaskString.FormSaveFailed),
-        nameof(RaskString.ErrorHeading), nameof(RaskString.ErrorTryAgain), nameof(RaskString.ErrorReload), nameof(RaskString.ErrorReference),
-        nameof(RaskString.HandlerFailed),
-        // A handler's [Authorize] refusing the person: the dispatch's toast. (A page's is Ui.Forbidden's, which the kit reads.)
-        nameof(RaskString.HandlerForbidden),
-        nameof(RaskString.ErrorTitle),
-        // The built-in not-found page without the kit: its title and its sentence with the path. (The way home is Ui.NotFound's too.)
-        nameof(RaskString.NotFoundTitle), nameof(RaskString.NotFoundBody),
-        // The reconnect overlay: the Server host writes them on the runtime's script (ConnectionTexts).
-        nameof(RaskString.ConnectionReconnecting), nameof(RaskString.ConnectionOffline), nameof(RaskString.ConnectionStillTrying),
-        nameof(RaskString.ConnectionRetry), nameof(RaskString.ConnectionReload), nameof(RaskString.ConnectionUpdating),
-        nameof(RaskString.ConnectionAuthenticating), nameof(RaskString.ConnectionSessionTimedOut),
-        // A printed PDF's page numbers: Rask.Pdf writes them into the foot it hands Chromium.
-        nameof(RaskString.PdfPageNumber),
-        // The unsaved-changes dialog's title: an app's layout gives it, `Ui.ConfirmLeave.Heading(RaskStrings.Get(…))`.
-        nameof(RaskString.ConfirmLeaveHeading),
-    ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.
     private static Dictionary<string, string> KitEnglish() =>

@@ -360,8 +360,11 @@ public class WasmPrerenderTests : IDisposable
         Environment.SetEnvironmentVariable(WasmPrerender.SiteUrlVariable, "https://example.com");
         try
         {
-            await WasmPrerender.RunAsync<BrokenOnOneRoute>(
+            var failed = await WasmPrerender.RunAsync<BrokenOnOneRoute>(
                 services.BuildServiceProvider(), dir, TimeSpan.FromSeconds(5));
+
+            // The publish names the page and is red (Rask.Wasm.Prerender.targets reads each as an error).
+            Assert.Equal(["/broken can't be prerendered, it threw InvalidOperationException: boom"], failed);
 
             // The premise: one of the two really did fail. Without this the assertion below would pass
             // just as well on a sitemap that listed neither.

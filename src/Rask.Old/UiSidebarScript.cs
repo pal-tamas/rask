@@ -12,7 +12,7 @@ namespace Rask.Old;
 ///     would watch it open wide and snap shut. This checks the box the moment the parser reaches it.
 ///     </para>
 ///     <para>
-///     Add it to <c>HeadAssets</c>, beside <see cref="UiAppearanceScript" />. It takes no handler and keeps no
+///     Add it to <c>HeadAssets</c>, beside <see cref="AppearanceScript" />. It takes no handler and keeps no
 ///     state of its own. It also records a press on the collapse control made before the runtime's hook has
 ///     loaded, under the same key and in the same words, so that press is kept too.
 ///     </para>

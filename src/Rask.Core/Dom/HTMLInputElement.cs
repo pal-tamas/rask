@@ -309,6 +309,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
     private BindTiming _timing;
     private bool _saidInvalid;
     private bool _saidRequired;
+    private bool _saidMaxLength;
     private bool _saidMinLength;
     private bool _saidReadOnly;
     private bool _saidCase;
@@ -333,6 +334,10 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         Max = SaidByShape.Text(ShapedNumber.Max(numbered), Max, ref _saidMax);
         _shapedStep = ShapedNumber.Step(numbered);
     }
+
+    // A code sent to the reader has one length, which is its form. Any other text may be longer than its field takes: it stays
+    // as it was typed or pasted, with the field's own message, and is not cut by the browser without a word.
+    private bool IsOneTimeCode => string.Equals(Autocomplete, "one-time-code", StringComparison.Ordinal);
 
     // The input types the HTML spec gives maxlength and minlength to: the text-like ones (no type at all is text).
     private static bool TakesLength(string? type) =>
@@ -379,6 +384,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (acc is not null)
         {
             var takesLength = TakesLength(resolvedType);
+            MaxLength = SaidMaxLength(acc, MaxLength, takesLength && IsOneTimeCode, ref _saidMaxLength);
             MinLength = SaidMinLength(acc, MinLength, takesLength, ref _saidMinLength);
             ReadOnly = SaidReadOnly(acc, ReadOnly, BoundFieldHandlers.IsTypedInto(resolvedType), ref _saidReadOnly);
             Style = SaidCase(acc, takesLength, ref _saidCase);
@@ -577,13 +583,13 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             Func<string, Task> write = isCheckbox
                 ? BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind)
                 : BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind);
-            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, _offered is { } offered ? OfferedGuard.One(write, offered) : write, bindCtx, fid);
+            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, _offered is { } offered ? OfferedGuard.One(write, offered) : write, bindCtx, acc);
             return;
         }
 
         if (isCheckbox)
         {
-            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, fid);
+            WriteChosenBind(sb, ctx, !_timing.WaitsForAction, BoundFieldHandlers.BoolSetHandler(acc, bindCtx, fid, afterBind), bindCtx, acc);
             return;
         }
 
@@ -611,7 +617,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         }
 
         WriteChosenBind(sb, ctx, !_timing.WaitsForAction,
-            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, fid);
+            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, acc);
     }
 
     // An amount, or a day, reaches the parser in its spelling, read as the reader writes it; text that is none is no change.

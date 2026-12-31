@@ -112,6 +112,8 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
 
     LambdaExpression? IUiFieldControl.Bound => Bound;
 
+    LambdaExpression? IDeferredBind.Bound => Bound;
+
     // Its own binding, or the composer's it stands in.
     private Expression<Func<string?>>? Bound => Bind ?? Host?.Bind;
 

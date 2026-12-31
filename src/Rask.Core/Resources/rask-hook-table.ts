@@ -52,6 +52,12 @@ export const HOOKS: {[script: string]: string} = {
     slider: "slider",
     sidebar: "sidebar",
     indeterminate: "indeterminate",
+    resizable: "resizable",
+    slides: "slides",
+    toaster: "toaster",
+    drawer: "drawer",
+    navigation: "navigation",
+    rows: "", // no attribute's: rask-row-focus.ts asks for it when a row goes that held focus
 };
 
 /**

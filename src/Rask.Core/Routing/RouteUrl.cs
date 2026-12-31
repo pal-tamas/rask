@@ -34,6 +34,32 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     }
 
     /// <summary>
+    ///     This page as the reader left it: its filters, its sort, its page and its search, as this session last showed it.
+    /// </summary>
+    /// <remarks>
+    ///     <code>
+    ///     Routes.SuppliersPage().AsLeft().Go().Replacing();                    // after a save
+    ///     Ui.Button.Ghost.Href(Routes.SuppliersPage().AsLeft())["Cancel"]      // back to the list
+    ///     </code>
+    ///     <para>
+    ///     Rask notes every address a session moves to, so no page has to carry the way back. A page over its list
+    ///     (<c>[Over&lt;SuppliersPage&gt;]</c>) closes back to it by itself. A page the session has not shown is the route as given. A link
+    ///     written from it is drawn again whenever the address moves.
+    ///     </para>
+    /// </remarks>
+    /// <returns>The page's address, its query kept.</returns>
+    public RouteUrl AsLeft()
+    {
+        if ((LiveRenderContext.Current?.Services?.GetService(typeof(RouteState)) as RouteState ?? Navigator.Current?.Route) is not { } route)
+        {
+            return this;
+        }
+
+        LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
+        return ListAddresses.Of(route).Back(this);
+    }
+
+    /// <summary>
     ///     This URL with <paramref name="key" /> set in its query, every other key kept:
     ///     <c>Routes.DriversPage().With("tab", "archived")</c> is <c>/drivers?tab=archived</c>.
     /// </summary>

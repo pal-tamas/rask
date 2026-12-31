@@ -3,13 +3,88 @@
 */
 
 /* The tab that is shown: Core moves data-selected as the reader chooses. */
-@custom-variant data-chosen (&:where([data-selected]));
+@custom-variant own-data-chosen (&:where([data-selected]));
+@custom-variant data-chosen (&:where([data-selected]):not(ui));
 
 /* The browser's own box, ticked. */
-@custom-variant native-checked (&:where(:checked));
+@custom-variant own-native-checked (&:where(:checked));
+@custom-variant native-checked (&:where(:checked):not(ui));
+
+/* What is said of a drawer is said of it alone: one inside it is told its own. The first five are Base UI's, which registers them so that a swipe redraws no more than the panel. */
+@property --drawer-swipe-movement-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-movement-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-snap-point-offset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --drawer-swipe-strength {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --nested-drawers {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --drawer-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-frontmost-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-width {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-max-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --translate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --translate-y {
+  syntax: "*";
+  inherits: false;
+}
+
+@layer base {
+  /* The corner toasts stand in is a popover, over everything there is; shadcn's own classes say where. */
+  [data-slot="toast-viewport"] {
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+  }
+}
 
 @layer components {
-  @layer ui-look, ui-states, ui-kit;
+  @layer ui-look, ui-kit;
 
   @layer ui-kit {
     /* An app's Tailwind reads the app's files only: a utility the kit writes in its C# would be in no sheet. What it needs has its own class here. */
@@ -21,10 +96,11 @@
     .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
       visibility: hidden;
     }
-    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last. */
+    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last.
+       Only that it goes is timed (kit.css): it is drawn, and seen, until its way out is over. */
     .ui-popup,
     .ui-menu-flyout {
-      transition-property: none;
+      transition-property: display, overlay, visibility;
     }
     .ui-popup[data-slot="context-menu-content"] {
       --transform-origin: left top;
@@ -44,6 +120,74 @@
     .ui-otp-cell {
       padding: 0;
       text-align: center;
+    }
+    .ui-toast-said {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* A drawer takes longer on its way out than a dialog, and one that isn't modal is in nobody's way but its own panel's. */
+    .ui-modal[data-rask-drawer] {
+      transition-duration: 0.45s;
+    }
+    .ui-modal[popover] {
+      pointer-events: none;
+    }
+    /* The box a navigation menu's panel is placed by: the browser's popover, with nothing of its own to see. */
+    [data-rask-navigation-panel] {
+      --available-width: calc(100vw - 10px);
+      --transform-origin: top;
+      border: 0;
+      padding: 0;
+      overflow: visible;
+      background: transparent;
+      color: inherit;
+      transition-property: top, left, right, bottom, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+    [data-rask-navigation-panel]:not(:popover-open) {
+      pointer-events: none;
+    }
+    /* A carousel's view: a finger scrolls it, a mouse drags it and no wheel moves it, as with Embla. The browser brings a slide to rest. */
+    [data-rask-slides-view] {
+      scrollbar-width: none;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+    }
+    [data-rask-slides-view="vertical"] {
+      scroll-snap-type: y mandatory;
+      overscroll-behavior: auto contain;
+    }
+    [data-rask-slides-view][data-dragging] {
+      scroll-snap-type: none;
+      user-select: none;
+    }
+    @media (any-pointer: coarse) {
+      [data-rask-slides-view] {
+        overflow-x: auto;
+      }
+      [data-rask-slides-view="vertical"] {
+        overflow: hidden auto;
+      }
+    }
+    [data-rask-slides-view] > * > * {
+      scroll-snap-align: center;
+      scroll-margin-block-start: var(--rask-slides-lead, 0px);
+      scroll-margin-inline-start: var(--rask-slides-lead, 0px);
+    }
+    [data-rask-slides-align="start"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: start;
+    }
+    [data-rask-slides-align="end"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: end;
+    }
+    .ui-toast-link {
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
     .ui-choice-label {
       font-weight: 400;

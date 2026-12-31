@@ -3,7 +3,7 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Tests;
 
 /// <summary>
-///     A scaffolded app looks like an app on a phone (owner, 2026-11-02): edge to edge with the kit keeping clear of
+///     A scaffolded app looks like an app on a phone (owner, 2026-11-02): edge to edge and clear of
 ///     the notch, the browser's bar in the page's ground, text smoothed and, installed, no bounce of the whole app.
 ///     The kit ships no rule for a document an app owns, so the scaffold writes these into the app's own files.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed class NativeFeelScaffoldTests
 
         Assert.Contains($"Meta.Name(\"viewport\").Content(\"{Viewport}\")", shell, StringComparison.Ordinal);
         Assert.Contains("Meta.Name(\"theme-color\").Content(\"#ffffff\").Media(\"(prefers-color-scheme: light)\")", shell, StringComparison.Ordinal);
-        Assert.Contains("Meta.Name(\"theme-color\").Content(\"#27272a\").Media(\"(prefers-color-scheme: dark)\")", shell, StringComparison.Ordinal);
+        Assert.Contains("Meta.Name(\"theme-color\").Content(\"#0a0a0a\").Media(\"(prefers-color-scheme: dark)\")", shell, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class NativeFeelScaffoldTests
 
         Assert.Contains($"<meta content=\"{Viewport}\" name=\"viewport\"/>", html, StringComparison.Ordinal);
         Assert.Contains("<meta content=\"#ffffff\" media=\"(prefers-color-scheme: light)\" name=\"theme-color\"/>", html, StringComparison.Ordinal);
-        Assert.Contains("<meta content=\"#27272a\" media=\"(prefers-color-scheme: dark)\" name=\"theme-color\"/>", html, StringComparison.Ordinal);
+        Assert.Contains("<meta content=\"#0a0a0a\" media=\"(prefers-color-scheme: dark)\" name=\"theme-color\"/>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("maximum-scale", html, StringComparison.Ordinal);
     }
 

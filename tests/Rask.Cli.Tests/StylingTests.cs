@@ -38,13 +38,13 @@ public sealed class StylingTests
         // are ranked by link order alone — the app's `bg-white` over the kit's `dark:bg-zinc-800`.
         var sheet = Code(Generate()["Styles/app.css"]);
 
-        Assert.StartsWith("@import \"./vendor/rask-ui.css\";", sheet.TrimStart(), StringComparison.Ordinal);
+        Assert.StartsWith("@import \"./vendor/rask-ui/nova.css\";", sheet.TrimStart(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_stylesheet_repeats_nothing_the_import_carries()
     {
-        // Each of these was a line of the scaffold once, and each is in rask-ui.css now. A second copy
+        // Each of these was a line of the scaffold once, and each is in nova.css now. A second copy
         // is a second Tailwind (every utility twice), a second layer order that can only be a no-op or
         // wrong, and a plugin or a source the kit's import already settles.
         var sheet = Code(Generate()["Styles/app.css"]);
@@ -65,7 +65,7 @@ public sealed class StylingTests
 
         Assert.DoesNotContain("UiStylesheet", app, StringComparison.Ordinal);
         Assert.DoesNotContain("Shell(", app, StringComparison.Ordinal);
-        Assert.Contains("Render() => [Router, Ui.Confirm]", app, StringComparison.Ordinal);
+        Assert.Contains("Render() => [Router, Ui.Toaster]", app, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class StylingTests
 
         // The skeleton every C# template draws, in the kit's own components, so a project looks the same
         // whether it runs on the server or in WebAssembly: a header, a card, a primary button, a footer.
-        foreach (var name in (string[])["Ui.Header", "Ui.Brand", "Ui.Card", "Ui.Button.Primary", "Footer"])
+        foreach (var name in (string[])["Header", "Ui.Card", "Ui.CardTitle", "Ui.Button", "Footer"])
         {
             Assert.Contains(name, home, StringComparison.Ordinal);
         }
@@ -142,7 +142,7 @@ public sealed class StylingTests
     {
         var result = ProjectGenerator.GenerateServer(Root, "App", new ServerBatteries(), "1.2.3");
 
-        Assert.Equal(["Rask.Server", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Server", "Rask.Ui", "Rask.DevTools"], result.Packages);
         Assert.DoesNotContain("Rask.Tailwind", Generate()["App.csproj"], StringComparison.Ordinal);
     }
 

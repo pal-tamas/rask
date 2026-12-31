@@ -33,10 +33,10 @@ public sealed partial class KitDocsTests
     {
         var page = KitPages.Find(name)!;
 
-        var (title, description) = (KitDocs.SearchTitle(page), KitDocs.SearchDescription(page));
+        var (title, description) = (page.SearchTitle, page.SearchDescription);
 
         Assert.InRange(title.Length, 20, 53);
-        Assert.InRange(description.Length, 50, 160);
+        Assert.InRange(description.Length, 110, 160);
         Assert.StartsWith(page.Description, description, StringComparison.Ordinal);
     }
 

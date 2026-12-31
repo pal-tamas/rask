@@ -1,11 +1,16 @@
 {
   "BreadcrumbMore": "Továbbiak",
   "BreadcrumbNavigation": "morzsamenü",
+  "CarouselNext": "Következő dia",
+  "CarouselPrevious": "Előző dia",
+  "CarouselRole": "lapozó",
+  "CarouselSlideRole": "dia",
   "ComboboxChipRemove": "{0} törlése",
   "CommandDescription": "Keressen egy parancsot...",
   "CommandName": "Parancsok",
   "DatePickerMonth": "Hónap",
   "DatePickerYear": "Év",
+  "FileTooLarge": "A fájl túl nagy.",
   "ModalClose": "Ablak bezárása",
   "OtpCharacter": "{0}. karakter, összesen {1}",
   "PaginationMore": "További oldalak",
@@ -24,5 +29,7 @@
   "SidebarName": "Oldalsáv",
   "SidebarToggle": "Oldalsáv nyitása és zárása",
   "SliderRangeEnd": "{0}, a tartomány vége",
-  "SliderRangeStart": "{0}, a tartomány eleje"
+  "SliderRangeStart": "{0}, a tartomány eleje",
+  "ToastClose": "Értesítés bezárása",
+  "ToastRegion": "Értesítések"
 }

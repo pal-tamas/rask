@@ -59,8 +59,7 @@ public sealed partial class UiConfirmAskTests : Rask.Testing.ComponentTest
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Ask("Save it anyway?"));
 
-        Assert.Contains("found no Ui.Confirm on the page", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Place Ui.Confirm once in the layout", error.Message, StringComparison.Ordinal);
+        Assert.Contains("The page has no dialog to ask in", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,15 +141,15 @@ public sealed partial class UiConfirmAskTests : Rask.Testing.ComponentTest
     }
 
     [Fact]
-    public async Task Require_where_nobody_can_be_asked_throws_and_names_itself()
+    public async Task Require_where_nobody_can_be_asked_throws_and_says_why()
     {
         using var nothing = Ambient.Enter((IServiceProvider?)null);
         var nowhere = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Require("Save it anyway?"));
         using var page = Ambient.Enter(Services(new AnsweringJs(null)));
         var noDialog = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Require("Save it anyway?"));
 
-        Assert.Contains("Ui.Confirm.Require was called outside", nowhere.Message, StringComparison.Ordinal);
-        Assert.Contains("Ui.Confirm.Require found no Ui.Confirm", noDialog.Message, StringComparison.Ordinal);
+        Assert.Contains("outside an event handler or a lifecycle hook", nowhere.Message, StringComparison.Ordinal);
+        Assert.Contains("The page has no dialog to ask in", noDialog.Message, StringComparison.Ordinal);
     }
 
     // A page written at build time has no reader: whether a question reaches a runtime that never answers, as the browser

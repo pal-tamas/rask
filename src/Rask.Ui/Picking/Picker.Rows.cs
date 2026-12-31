@@ -13,15 +13,15 @@ internal sealed partial class Picker
         var drawn = Math.Max(window.Start, Math.Min(window.End, view.Rows.Count));
         return
         [
-            Unseen("before", window.OffsetBefore),
+            Unseen("before", window.Start),
             .. Enumerable.Range(window.Start, drawn - window.Start).Select(at => Row(view, at)),
-            Unseen("after", window.OffsetAfter + ((window.End - drawn) * ListWindow.Row)),
+            Unseen("after", Counted(view) - drawn),
         ];
     }
 
     // The room of rows not drawn: a scroll faster than the page draws the rows it lands on shows rows on their way, not a gap.
-    private static HTMLDivElement Unseen(string key, int height) =>
-        Div.Key("ui:" + key).Style(string.Create(CultureInfo.InvariantCulture, $"height:{height}px")).Class("ui-list-unseen").Aria("hidden", "true");
+    private static HTMLDivElement Unseen(string key, int rows) =>
+        Div.Key("ui:" + key).Style(string.Create(CultureInfo.InvariantCulture, $"height:calc({rows} * var(--list-row-height))")).Class("ui-list-unseen").Aria("hidden", "true");
 
     // One of the rows it was handed, as shadcn's item.
     private Component Row(PickerView view, int at)
@@ -52,7 +52,7 @@ internal sealed partial class Picker
                 Pairs.When(picked, "selected", ""), Pairs.When(row.Off, "disabled", "")));
         if (_windowed)
         {
-            item = item.Style(string.Create(CultureInfo.InvariantCulture, $"height:{ListWindow.Row}px")).Title(row.Title);
+            item = item.Style("height:var(--list-row-height)").Title(row.Title);
         }
 
         return row.Off ? item : item.OnClick(Picking(row.Value));

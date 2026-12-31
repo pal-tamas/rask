@@ -3,30 +3,49 @@
 
   Its classes wait for state names a script writes. Core writes most of them under its own names, and a native <dialog> and [popover]
   know the rest themselves, so each name is given its meaning here and no script writes it twice.
+
+  A name that adds nothing to a selector's weight has a twin, own-…, for the parts' own rules (generated/theme.css).
 */
 
 /* The row the pointer or the arrows are on. */
 @custom-variant data-highlighted (&[data-active]);
 
 /* Coming in and going out: the browser's own @starting-style, and a dialog that is no longer open. */
-@custom-variant data-starting-style {
+@custom-variant own-data-starting-style {
   @starting-style {
     @slot;
   }
 }
-@custom-variant data-ending-style (dialog:not([open]) &);
+@custom-variant data-starting-style {
+  @starting-style {
+    &:not(ui) {
+      @slot;
+    }
+  }
+}
+@custom-variant data-ending-style (&:is([data-ending-style], dialog:not([open]) *, .ui-modal[popover]:not(:popover-open) *, [data-rask-navigation-panel]:not(:popover-open) *));
 
 /*
   Open and shut as the browser has it: a popup it shows, a dialog that is open. What was open and is not any more is on its way out, and
   is drawn until it is gone (below).
 */
-@custom-variant data-open {
+@custom-variant own-data-open {
   &:where([data-open]:not([data-open="false"], .ui-popup:not(:popover-open), dialog:not([open]) *)) {
     @slot;
   }
 }
-@custom-variant data-closed {
+@custom-variant data-open {
+  &:where([data-open]:not([data-open="false"], .ui-popup:not(:popover-open), dialog:not([open]) *)):not(ui) {
+    @slot;
+  }
+}
+@custom-variant own-data-closed {
   &:where([data-closed]:not([data-closed="false"]), [data-open]:is(.ui-popup:not(:popover-open), dialog:not([open]) *)) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-closed]:not([data-closed="false"]), [data-open]:is(.ui-popup:not(:popover-open), dialog:not([open]) *)):not(ui) {
     @slot;
   }
 }
@@ -35,7 +54,7 @@
 @custom-variant data-popup-open (&[aria-expanded="true"]);
 
 @layer components {
-  @layer ui-look, ui-states, ui-kit;
+  @layer ui-look, ui-kit;
 
   @layer ui-kit {
     /* The <dialog> itself draws nothing: the dimmed page and the panel inside it are shadcn's. */
@@ -59,6 +78,11 @@
     }
     .ui-modal::backdrop {
       background: transparent;
+    }
+    /* A window over a window dims nothing more: Base UI draws no second one. A press on it still closes the window. */
+    .ui-modal .ui-modal > button[data-open] {
+      background: transparent;
+      backdrop-filter: none;
     }
     .ui-modal > button[data-open] {
       z-index: 49;

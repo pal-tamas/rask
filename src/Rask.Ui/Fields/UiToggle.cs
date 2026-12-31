@@ -1,7 +1,11 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Toggle</c>: a button that stays pressed. <c>Ui.Toggle.Bind(() =&gt; r.Bold)[Lucide.Bold]</c>.</summary>
-/// <remarks>It shows pressed at once, before the page has answered. One with an icon alone needs a name: <c>.Aria(("label", "Bold"))</c>.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Toggle</c>: a button that stays pressed. <c>Ui.Toggle.Bind(() =&gt; r.Bold)[Lucide.Bold]</c>.</para>
+///     <para><b>Usage</b></para>
+///     <para>It shows pressed at once, before the page has answered. One with an icon alone needs a name: <c>.Aria(("label", "Bold"))</c>.</para>
+/// </remarks>
 public sealed partial class UiToggle : UiPlain
 {
     private bool? _own;

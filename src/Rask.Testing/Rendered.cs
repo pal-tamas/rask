@@ -547,10 +547,13 @@ public partial class Rendered : IRenderHandle
             // Enter the navigator's handler scope for the dispatch, exactly as a live session does: Go.To,
             // Go.With and Download.File work only inside one, so a page that navigates or exports on click is
             // unit-testable here, not only through Playwright.
-            using var scope = ((Navigator)_services.GetService(typeof(Navigator))!).EnterHandler();
+            var navigator = (Navigator)_services.GetService(typeof(Navigator))!;
+            using var scope = navigator.EnterHandler();
 
-            return await _root.TryInvokeHandlerAsync(handlerId, doc.RootElement, _services, _root.LifetimeTokenInternal)
+            var ran = await _root.TryInvokeHandlerAsync(handlerId, doc.RootElement, _services, _root.LifetimeTokenInternal)
                 .ConfigureAwait(false);
+            navigator.FollowPages();
+            return ran;
         }
     }
 }

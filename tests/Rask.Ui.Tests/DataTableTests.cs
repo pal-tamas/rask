@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
+using Rask.Site.Kit;
 using Rask.Testing;
-using Parcels;
 
 namespace UiTests;
 

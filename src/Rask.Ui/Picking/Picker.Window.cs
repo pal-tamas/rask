@@ -22,6 +22,9 @@ internal sealed partial class Picker
     private int _soughtSeq;
     private int _soughtAt = -1;
 
+    // How tall a row is: the browser's box is as tall as all of them.
+    private int _row = ListWindow.Row;
+
     internal bool Windowed => _windowed;
 
     /// <summary>Whether a long list held whole is narrowed here, the browser not having its rows.</summary>
@@ -50,11 +53,16 @@ internal sealed partial class Picker
         return needle.Length == 0 ? rows : [.. rows.Where(row => ListSearch.Finds(row, needle))];
     }
 
-    private VirtualWindow? WindowOf(int shown) => _windowed ? _scroll.Window(ListWindow.Row, ListWindow.Overscan, shown + _left, ListWindow.Height) : null;
+    private VirtualWindow? WindowOf(int shown) => _windowed ? _scroll.Window(_row, ListWindow.Overscan, shown + _left, ListWindow.Height) : null;
 
     internal Task Scrolled(Rask.Core.Event e)
     {
         _scroll.Read(e);
+        if (e.Target is { ScrollHeight: > 0 } box && _view is { } view && Counted(view) > ListWindow.Above)
+        {
+            _row = Math.Clamp((int)Math.Round(box.ScrollHeight / (double)Counted(view)), ListWindow.Row, ListWindow.TallestRow);
+        }
+
         return Asks ? NextPages() : Task.CompletedTask;
     }
 
@@ -64,7 +72,7 @@ internal sealed partial class Picker
     /// <summary>What the browser reads a windowed list by: how tall a row is, which set these are and how many; where the chosen one is; the row type-ahead found.</summary>
     internal (string, string?)[] WindowMarks(PickerView view) => !_windowed ? [] :
     [
-        ("rask-list-window", string.Create(CultureInfo.InvariantCulture, $"{ListWindow.Row} {_generation} {Counted(view)}")),
+        ("rask-list-window", string.Create(CultureInfo.InvariantCulture, $"{_row} {_generation} {Counted(view)}")),
         Pairs.When(view.PickedAt >= 0, "rask-list-picked", view.PickedAt.ToString(CultureInfo.InvariantCulture)),
         Pairs.When(_soughtSeq > 0, "rask-list-sought", string.Create(CultureInfo.InvariantCulture, $"{_soughtSeq} {_soughtAt}")),
     ];
@@ -103,7 +111,7 @@ internal sealed partial class Picker
         }
 
         (_soughtSeq, _soughtAt) = (seq, hit);
-        _scroll.Reveal(hit, ListWindow.Row, ListWindow.Height);
+        _scroll.Reveal(hit, _row, ListWindow.Height);
         return Task.CompletedTask;
     }
 }

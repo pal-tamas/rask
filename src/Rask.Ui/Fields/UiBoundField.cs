@@ -7,7 +7,8 @@ namespace Rask;
 ///     What you write inside takes the place of what it would draw, part by part: <c>Ui.Field.Bind(() =&gt; order.Name)[Ui.Input.Autofocus()]</c> keeps the
 ///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
 ///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
-///     Money and a range of days have no input of the browser's: <c>[Ui.Calendar]</c> takes the range, and money a control of your own, <c>[MoneyField.Bind(() =&gt; order.Price)]</c>.
+///     A control of your own, an <c>IFormControl&lt;T&gt;</c>, stands there as it is: <c>Ui.Field.Bind(() =&gt; order.Price)[MoneyField]</c>.
+///     Money and a range of days have no input of the browser's: <c>[Ui.Calendar]</c> takes the range, and money such a control of your own.
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
@@ -29,10 +30,11 @@ public sealed partial class UiBoundField<T> : Component
         }
 
         Component?[] written = [.. Children ?? []];
-        var own = written.FirstOrDefault(static part => part is IFieldControl or IFormControl);
+        var own = written.FirstOrDefault(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl);
         var control = own switch
         {
             null => Drawn(bound),
+            Rask.Core.Forms.UnboundControl apps => apps.Over(Bind),
             IFieldControl { Bound: null } kits => kits.Over(Bind),
             _ => own,
         };
@@ -61,6 +63,7 @@ public sealed partial class UiBoundField<T> : Component
             FieldKind.Id => throw NoRows(),
             _ when shape?.Kind == FieldKind.Choice || type.IsEnum || Rask.Values.CodeKinds.Is(type) => Ui.Select.Bind(Bind),
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
+            _ when type == typeof(Rask.Values.Upload) => Ui.Input.Bind(Bind),
             _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => throw NoControl("[Ui.Calendar.NumberOfMonths(2)]"),
             _ when type == typeof(Rask.Values.Money) => throw NoControl("[MoneyField.Bind(…)], a control of your own"),
             _ when ReaderDays.Are(type) || ReaderDays.AreMoments(type) || type == typeof(TimeOnly) => Ui.Input.Bind(Bind),

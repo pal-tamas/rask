@@ -375,9 +375,9 @@ public sealed partial class ComponentFactoryGenerator
 
         var (paramType, assigned) = SetterParameter(handed == HandedOver.Latest ? typeFqn.TrimEnd('?') : typeFqn, wrap);
         var track = TrackStatements(name, fold, isDelegate, pendingBit) + DrawsAgain(handed, "__c");
-        if (JoinsClasses(name, typeFqn))
+        if (JoinedStatements(name, typeFqn, fold, pendingBit) is { } joined)
         {
-            (track, assigned) = JoinedClassStatements(name, pendingBit);
+            (track, assigned) = joined;
         }
 
         EmitCarrierPriority(sb, typeFqn);
@@ -566,6 +566,28 @@ public sealed partial class ComponentFactoryGenerator
         var mask = pendingBit >= 0 ? MaskLiteral(new[] { pendingBit }) : "0UL";
         var track = "var __v = global::Rask.Core.BuilderRuntime.JoinClass(__c, " + mask + ", __c."
                     + CSharpNames.Escape(name) + ", value); ";
+        return (track, "__v");
+    }
+
+    // The steps that add to what an earlier one of the same chain wrote, or null for one that replaces it.
+    private static (string Track, string Assigned)? JoinedStatements(string name, string typeFqn, bool fold, int pendingBit)
+    {
+        if (JoinsClasses(name, typeFqn))
+        {
+            return JoinedClassStatements(name, pendingBit);
+        }
+
+        return IsAttrBag(typeFqn) ? JoinedBagStatements(name, typeFqn, fold, pendingBit, "value") : null;
+    }
+
+    // An attribute bag — `Data`, `Aria` — joins too: a second step adds its names (BuilderRuntime.JoinBag).
+    private static (string Track, string Assigned) JoinedBagStatements(string name, string typeFqn, bool fold, int pendingBit, string value)
+    {
+        var prop = "__c." + CSharpNames.Escape(name);
+        var mask = pendingBit >= 0 ? MaskLiteral(new[] { pendingBit }) : "0UL";
+        var track = "var __v = global::Rask.Core.BuilderRuntime.JoinBag(__c, " + mask + ", " + prop + ", " + value + ")"
+                    + (typeFqn.EndsWith("?", StringComparison.Ordinal) ? "; " : "!; ")
+                    + (fold ? "global::Rask.Core.BuilderRuntime.Track(__c, " + prop + ", __v); " : string.Empty);
         return (track, "__v");
     }
 
@@ -905,15 +927,9 @@ public sealed partial class ComponentFactoryGenerator
         var escaped = CSharpNames.Escape(setterName);
         var prop = CSharpNames.Escape(propertyName);
 
-        // The same bookkeeping the dictionary setter does, but written against `__bag`: the caller's
-        // `track` string names a local `value`, which is this overload's own parameter name.
-        var track = fold
-            ? "global::Rask.Core.BuilderRuntime.Track(__c, __c." + prop + ", __bag); "
-            : string.Empty;
-        if (pendingBit >= 0)
-        {
-            track += "global::Rask.Core.BuilderRuntime.Written(__c, " + MaskLiteral(new[] { pendingBit }) + "); ";
-        }
+        // The same bookkeeping the dictionary setter does, but written against `__bag`: `value` is this overload's own
+        // parameter name.
+        var (track, assigned) = JoinedBagStatements(propertyName, typeFqn, fold, pendingBit, "__bag");
 
         var self = (generic ? "T" : receiver);
         // The component's own type parameters are carried here too — a generic component's bag setter that
@@ -937,7 +953,7 @@ public sealed partial class ComponentFactoryGenerator
                 .Append(typeArgs).Append("(this ").Append(self).Append(" __b, ").Append(parameters).Append(')')
                 .Append(where)
                 .Append(" { var __c = __b; var __bag = ").Append(expression).Append("; ").Append(track)
-                .Append("__c.").Append(prop).AppendLine(" = __bag; return __b; }");
+                .Append("__c.").Append(prop).Append(" = ").Append(assigned).AppendLine("; return __b; }");
         }
     }
 

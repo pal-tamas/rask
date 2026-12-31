@@ -90,11 +90,12 @@ public abstract partial class Component
     ///     Runs once, after this component is first in the page — where browser work that needs its elements
     ///     starts: <c>protected override async Task OnFirstRender() =&gt; _watch = await resize.Observe(_box, OnResize);</c>
     /// </summary>
+    /// <remarks>Not while a page is prerendered: no browser is there. What the page's own HTML needs is loaded in <see cref="OnMount" />.</remarks>
     protected virtual Task OnFirstRender() => Task.CompletedTask;
 
     /// <summary>
     ///     Runs after every render, the first included (after <see cref="OnFirstRender" />) — to keep something
-    ///     outside Rask in step with what was just rendered.
+    ///     outside Rask in step with what was just rendered. Not while a page is prerendered.
     /// </summary>
     protected virtual Task OnRendered() => Task.CompletedTask;
 

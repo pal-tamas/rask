@@ -1,7 +1,11 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Slider</c>: a number picked along a track, or several. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
-/// <remarks>Where it is not bound the browser keeps where it stands, and a plain form posts it under its <c>Name</c>.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Slider</c>: a number picked along a track, or several. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</para>
+///     <para><b>Usage</b></para>
+///     <para>Where it is not bound the browser keeps where it stands, and a plain form posts it under its <c>Name</c>.</para>
+/// </remarks>
 public sealed partial class UiSlider : UiPlain
 {
     private string? _own;

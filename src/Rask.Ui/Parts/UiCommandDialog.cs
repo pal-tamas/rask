@@ -9,8 +9,11 @@ public sealed partial class UiCommandDialog : Component
     /// <inheritdoc cref="UiModal.OnClose" />
     public Callback OnClose { get; set; }
 
+    /// <inheritdoc cref="UiModal.OnOpenChange" />
+    public Callback<bool> OnOpenChange { get; set; }
+
     /// <summary>Classes for the window.</summary>
     public string? Class { get; set; }
 
-    private UiDialog Dialog(UiDialog dialog) => dialog.Open(Open).OnClose(OnClose);
+    private UiDialog Dialog(UiDialog dialog) => dialog.Open(Open).OnOpenChange(OnOpenChange).OnClose(OnClose);
 }

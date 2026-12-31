@@ -36,7 +36,7 @@ interface Script {
 
 /** The scripts the page has not asked for yet, in the order they run in; rask-hooks.js, which the others lean on, first. */
 let waiting: Script[] = Object.keys(HOOKS).map(function (name) {
-    const attributes = HOOKS[name].split(" ").map(function (attribute) { return "data-rask-" + attribute; });
+    const attributes = HOOKS[name].split(" ").filter(Boolean).map(function (attribute) { return "data-rask-" + attribute; });
     if (!name) attributes.push(...PLATFORM.split(" "));
     return {name, attributes, selector: attributes.map(asking).join(",")};
 });
@@ -116,7 +116,7 @@ function load(doc: Document, script: string, url: string, nonce: string | undefi
 }
 
 function asks(node: Node, selector: string): boolean {
-    return node instanceof Element && (node.matches(selector) || node.querySelector(selector) !== null);
+    return !!selector && node instanceof Element && (node.matches(selector) || node.querySelector(selector) !== null);
 }
 
 /**
@@ -138,8 +138,8 @@ export function loadHooksOnDemand(url: string, nonce?: string): void {
     }
     let watcher: MutationObserver | null = null;
     // Loads what `nodes` ask for, and watches from then on for what is left.
-    const look = function (nodes: Node[]): void {
-        const found = waiting.filter(function (s) { return nodes.some(function (node) { return asks(node, s.selector); }); });
+    const look = function (nodes: Node[], script?: string): void {
+        const found = waiting.filter(function (s) { return s.name === script || nodes.some(function (node) { return asks(node, s.selector); }); });
         if (found.length) {
             // rask-hooks.js with whichever comes first: the others are built on it.
             if (waiting[0].name === "" && found[0] !== waiting[0]) found.unshift(waiting[0]);
@@ -164,5 +164,6 @@ export function loadHooksOnDemand(url: string, nonce?: string): void {
             });
         }
     };
+    seam.fetch = function (script) { look([], script); };
     look([doc.documentElement]);
 }

@@ -55,6 +55,26 @@
     "original": "50f22f4cf2f0c0b50ddc45381495df88808ae1b954ca8516710de69c9b520c18",
     "why": ""
   },
+  "Carousel": {
+    "original": "597fd463a95b4c78f04cb1e4cceca32306708f396ea196a1873131515911c67c",
+    "why": ""
+  },
+  "CarouselContent": {
+    "original": "98f1bc6d28ccbf47ce6c44ea230522a88863aa8e1b63ef460ab8d33f278f2e41",
+    "why": ""
+  },
+  "CarouselItem": {
+    "original": "fd3532025c3f1345bcb0d4d3ad6710dc957e1be9e76601cb9eb901dfe78bf231",
+    "why": ""
+  },
+  "CarouselNext": {
+    "original": "6b4cecd0b23c75a6af146fc9ac2bd05036eddb03f02e720717128da5a2cc0a44",
+    "why": ""
+  },
+  "CarouselPrevious": {
+    "original": "189882d795c07e90285b5021c2e50766b0c3fd9cde738674fd8a6a2f9798bdbe",
+    "why": ""
+  },
   "Checkbox": {
     "original": "304b43b7d23206c11ce2135854fb88382feb2daf5a94ba4c1adfe72d6ef2ac5d",
     "why": "binding, and the browser's own control under the drawing"
@@ -219,6 +239,30 @@
     "original": "9c89648e027a89f1afe81d894bfc4d544e9cfdbb80232db1206a8cf06bd44ca2",
     "why": ""
   },
+  "Drawer": {
+    "original": "f19d8bf2c9e543de301e1a132891d5e76edda931219fc687b993e293f22340fa",
+    "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
+  },
+  "DrawerClose": {
+    "original": "b8920bd92b50add037b49052612671b3bc905d1d3756c2b2489f8c0385e961b6",
+    "why": ""
+  },
+  "DrawerContent": {
+    "original": "389c13a2439bae171607c86a8dd4b0a58ad248057c8f5b167b2ec072a6fe59b1",
+    "why": "what the drawer around it says: its side, its bar, its heights"
+  },
+  "DrawerOverlay": {
+    "original": "588e2d4dbcb5232ef2f80e646727ee2dce9007cfd846ffb821127648ffc3a418",
+    "why": "none for a drawer inside another one, as in Base UI"
+  },
+  "DrawerPortal": {
+    "original": "d1d855c7b24192a9beda38604366a641c2033f60b445405dd2b1d7a78a51a2b7",
+    "why": ""
+  },
+  "DrawerTrigger": {
+    "original": "911d697179be2965aadbd4e4fe75e475e2be4fd5f1e484dde81be488d510115b",
+    "why": ""
+  },
   "DropdownMenu": {
     "original": "3b9e9975696c600ed9bcc33761d99ee032c4fe2cf5234a208341ca7b8e72fa45",
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
@@ -367,6 +411,30 @@
     "original": "bd8a8e0c592cb8060b1796cc1f15f69b5da457e3e2af6f7d75ab80f19814508d",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
   },
+  "NavigationMenu": {
+    "original": "b69d95329b106c28c272d9d13f30642c87c8a097d8924c98cd9d38db79b9f751",
+    "why": "which edge its panels line up with"
+  },
+  "NavigationMenuContent": {
+    "original": "a373c7762312316c30bc38da2a7f64e8486b40660c06e1d3e61f7cf7c6fc2ea9",
+    "why": "its own box, where shadcn's items share one"
+  },
+  "NavigationMenuItem": {
+    "original": "1dd0d94f00910af5b464a9b45246fa8f7676428f8dd3be94a73bb4fad32e99a0",
+    "why": "the id its trigger and its panel share"
+  },
+  "NavigationMenuLink": {
+    "original": "369062abc20e1ae361d1c370fd68b4862eee3ad44457144dc730f4ebb52c91d1",
+    "why": "the page that is shown"
+  },
+  "NavigationMenuPositioner": {
+    "original": "c36a5fe86f34a623ce0bc6327fe2f8087d1322cff03853cd6f1bbb373ee37481",
+    "why": "the browser's popover, and where it hangs; it is drawn around each panel"
+  },
+  "NavigationMenuTrigger": {
+    "original": "206da0dc0c7395fad95c9ecd0526d7e8ad8086cba59a25677ba070f578200899",
+    "why": "ties the button to its panel, which the browser opens on a press"
+  },
   "PaginationEllipsis": {
     "original": "a76da203b0ac087bf907bc440d2963f90e22690a7579ef8cae47e0ad4b915fac",
     "why": ""
@@ -410,6 +478,18 @@
   "RadioGroupItem": {
     "original": "9d306fbfd577ce12d75c1e22ae6f8a56aaf059be65c84c2b7b88c855463cf6b3",
     "why": "binding, and the browser's own control under the drawing"
+  },
+  "ResizableHandle": {
+    "original": "69a924fb3b8ba3b0ab5f0af4f9e90a1ae78133f0f63f04e8def9784ff911761e",
+    "why": "react-resizable-panels': the line, its keys and the way it lies"
+  },
+  "ResizablePanel": {
+    "original": "020d01d31923189252ae93190fa90731d246624301273ecf6a7d65cfdca1790a",
+    "why": "react-resizable-panels': how large it is, and may be made"
+  },
+  "ResizablePanelGroup": {
+    "original": "f4d0c4b5c338633bd52d376dcc8372f76ef840ee9a8343c5660985858f020489",
+    "why": "react-resizable-panels': which way its panels stand, and what is left for one with no size"
   },
   "ScrollArea": {
     "original": "e7073780723f3c32b67a4559e125590cabf58ba457096d441a764f7d5da918d4",
@@ -460,8 +540,8 @@
     "why": ""
   },
   "Sidebar": {
-    "original": "0d22655e4ff688aea1c6c8ab928a9b0f652aba10177cdb0c20071e33e74e90db",
-    "why": "STILL DRAWN BY HAND: one markup for the desktop and the phone, where shadcn's script picks one of three"
+    "original": "da956d0dabd7df699ba2617fd6f4cffae5964aa214833d727ba4a135e687a780",
+    "why": "on a phone the same markup is a sheet over the page, where shadcn's script draws another"
   },
   "SidebarGroupAction": {
     "original": "87c089481728feb4cf81a049a0657767e05ea7d463f020573d302144f7ba9e58",
@@ -492,16 +572,16 @@
     "why": "lit by its address"
   },
   "SidebarProvider": {
-    "original": "4a6fdb402fbce41da5a3e42a91f7e468bd2ae70589a0a25073e8cfb64baf6247",
-    "why": "STILL DRAWN BY HAND: whether it is open, remembered between visits; its box is to be generated"
+    "original": "11a49d8db4d4d845eea958be6a6093fda4085f14dd5e8a1287fa7d2adcaf68ba",
+    "why": "whether it is open, remembered between visits, and the page's word on it"
   },
   "SidebarRail": {
     "original": "14199fd4e04e3e7c92d1fcf951b52e81ebb98c4c83cb16789c298e7065fa1de4",
     "why": "out of the keyboard's way"
   },
   "SidebarTrigger": {
-    "original": "e5bf7b3ac8ae97b35cfb74b678d8f27b4899e105fffcab375fc178d494b0437a",
-    "why": "STILL DRAWN BY HAND: a button written in it takes its place"
+    "original": "4156ed713e56ab4bf2be86755d77e580cde1c7bec5199faffe598992f2d96db5",
+    "why": ""
   },
   "Slider": {
     "original": "686b1eced60704d321fa4c4ad607238eadbf9c2d35b4403ef04e8ac499b30174",
@@ -535,6 +615,38 @@
     "original": "778072ecc9d5b3f5abb7e29c2fb7699717b3d3627db1a544923f6a4a91e5c44d",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
+  "ToastAction": {
+    "original": "21c6463341bb5f0bd86edcb1071a615756548a13dafd592f677598f117c4b0eb",
+    "why": ""
+  },
+  "ToastClose": {
+    "original": "202e7c96e732e9d26b200401ce1623f1401d33eecb88a183508e0fa8089e6bbb",
+    "why": ""
+  },
+  "ToastIcon": {
+    "original": "264c8452aff70bfaf0266d59e712a57cbf97de970c3de9e9e009f4bf1d3e8cc2",
+    "why": "its kind, in shadcn's words"
+  },
+  "ToastList": {
+    "original": "3b2dd956c2eceaa9453502d5ecbdeb32671c7f5b1d3d0750f570ef9dbdf5cbde",
+    "why": "what one toast says and what its presses do"
+  },
+  "ToastPortal": {
+    "original": "9cc72e730ab089b159045452de5732019b7f5029821710ed4af972add183c9d6",
+    "why": ""
+  },
+  "ToastProvider": {
+    "original": "7cd155b8d789b63e615b5a17253e1bc51894c2868d60f6ce5d2ae241a2a229a5",
+    "why": ""
+  },
+  "ToastViewport": {
+    "original": "ba9bd9e320178a21a4780f177008aedb8c9ca0b83806f7d19f7416c26bc0c5d1",
+    "why": "the browser's popover, and what the runtime lays out in it"
+  },
+  "Toaster": {
+    "original": "95b2b6af58374fb552540a5e42f501dd33d3970e8fe07b9c39b1a28c707bac9f",
+    "why": "the visit's toasts, said with Toast.Show from anywhere, where shadcn's come from a manager of Base UI's"
+  },
   "Toggle": {
     "original": "ef9fea857288ae35ff3359f8b94eed9bdd46de55badae16b2b444d97f7f1b017",
     "why": "binding, what is pressed, one or several"
@@ -558,5 +670,13 @@
   "TooltipTrigger": {
     "original": "2037143750617aebf7ea519c31c36286977d54fcd161bd7ae746f909edc8251d",
     "why": "ties the words to what they describe"
+  },
+  "createToastManager": {
+    "original": "7109c9718288d39c49fe62e5a55a19a63a56ab60e950619df64d30d63564c0b9",
+    "why": ""
+  },
+  "useToastManager": {
+    "original": "7109c9718288d39c49fe62e5a55a19a63a56ab60e950619df64d30d63564c0b9",
+    "why": ""
   }
 }

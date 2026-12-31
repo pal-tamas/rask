@@ -12,7 +12,7 @@ public sealed partial class UiBoundNativeSelect<T> : UiBound<T>
     protected override Component? Render()
     {
         var select = Bind is { } bind ? Select.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Select.Value(Value).OnChange(OnChange);
-        return UiNativeSelect.Drawn(select.Id(ControlId).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy), Class, Size, Children is null ? Own() : UiNativeSelect.Options(Children));
+        return UiNativeSelect.Drawn(Said(select.Id(ControlId).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)), Class, Size, Children is null ? Own() : UiNativeSelect.Options(Children));
     }
 
     private IEnumerable<Component?> Own() =>

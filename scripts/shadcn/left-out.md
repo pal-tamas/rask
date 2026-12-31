@@ -1,12 +1,141 @@
 What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.
 
+## React's theme provider: in Rask the page's head begins with the script that knows the theme
+
+- theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
+- dark-mode: Add the `ThemeProvider` to your root layout.
+
 ## A block of code that calls toggleSidebar
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
 
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:44:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        │                                             ^
+        ╵                                             DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="w-96"></>)
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="w-96">
+
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:48:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        │                                                 ^
+        ╵                                                 DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="h-[50vh]"></>)
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="h-[50vh]">
+
+## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
+
+    <stdin>:3:97:
+      3 │ ...me="data-[swipe-axis=y]:max-h-[50vh] data-[swipe-axis=x]:w-96"></>)
+        │                                                                     ^
+        ╵                                                                     DrawerContent
+
+  The opening "DrawerContent" tag is here:
+
+    <stdin>:3:11:
+      3 │ return (<><DrawerContent className="data-[swipe-axis=y]:max-h-[50vh...
+        ╵            ~~~~~~~~~~~~~
+
+✘ [ERROR] The character "}" is not valid inside a JSX element
+
+    <stdin>:4:0:
+      4 │ }
+        │ ^
+        ╵ {'}'}
+
+  Did you mean to escape it as "{'}'}" instead?
+
+✘ [ERROR] Unexpected end of file before a closing fragment tag
+
+    <stdin>:4:1:
+      4 │ }
+        │  ^
+        ╵  </>
+
+  The opening fragment tag is here:
+
+    <stdin>:3:9:
+      3 │ return (<><DrawerContent className="data-[swipe-axis=y]:max-h-[50vh...
+        ╵          ^
+
+3 errors
+
+
+- drawer: <DrawerContent className="data-[swipe-axis=y]:max-h-[50vh] data-[swipe-axis=x]:w-96">
+
 ## A block of code that holds MemberExpression
 
 - field: <FieldError errors={errors.username} />
+
+## A block of code that holds ObjectExpression
+
+- dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
 ## A block of code that holds projects
 
@@ -15,6 +144,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that keeps UnaryExpression
 
 - calendar: export function CalendarWithTimezone() {   const [date, setDate] = React.useState<Date | undefined>(undefined)   const [timeZone, setTimeZone] = React.useState<string | undefined>(undefined)    React.useEffect(() => {     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)   }, [])    return (     <Calendar       mode="single"       selected={date}       onSelect={setDate}       timeZone={timeZone}     />   ) }
+
+## A block of code that keeps nothing known
+
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()   const [current, setCurrent] = React.useState(0)   const [count, setCount] = React.useState(0)    React.useEffect(() => {     if (!api) {       return     }      setCount(api.scrollSnapList().length)     setCurrent(api.selectedScrollSnap() + 1)      api.on("select", () => {       setCurrent(api.selectedScrollSnap() + 1)     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()    React.useEffect(() => {     if (!api) {       return     }      api.on("select", () => {       // Do something on select.     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
 
 ## A block of code that needs AppSidebar
 
@@ -25,9 +159,12 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - sidebar: const SIDEBAR_WIDTH = "16rem" const SIDEBAR_WIDTH_MOBILE = "18rem"
 - sidebar: const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function AppSidebar() {   const {     state,     open,     setOpen,     openMobile,     setOpenMobile,     isMobile,     toggleSidebar,   } = useSidebar() }
+- toast: toast.add({   title: "Event created",   description: "Sunday, December 3 at 9:00 AM", })
+- toast: const id = toast.add({   title: "Event created",   actionProps: {     children: "Undo",     onClick() {       toast.close(id)     },   }, })
 
 ## A block of code that shows more than one function
 
+- dark-mode: import { ThemeProvider } from "@/components/theme-provider"  function App() {   return (     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">       {children}     </ThemeProvider>   ) }  export default App
 - spinner: import { cn } from "cn" import { LoaderIcon } from "lucide-react"  function Spinner({ className, ...props }: React.ComponentProps<"svg">) {   return (     <LoaderIcon       role="status"       aria-label="Loading"       className={cn("size-4 animate-spin", className)}       {...props}     />   ) }  export { Spinner }
 
 ## A hook of React's
@@ -37,7 +174,9 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A page of shadcn's about React's form libraries or its other sites
 
+- theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
+- data-table: This is from the [Tasks](/examples/tasks) demo, which shares its features object (and the matching `TasksTableFeatures` type) across every component via a `data-table-features.ts` module — the same pattern we set up in [Set up Table Features](#set-up-table-features).
 - sidebar: [Browse the Blocks Library](/blocks).
 - table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
 
@@ -50,8 +189,19 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - button-group: Control the size of buttons using the `size` prop on individual buttons.
 - calendar: Use the `mode="range"` prop to enable range selection.
+- carousel: You can pass options to the carousel using the `opts` prop.
+- carousel: Use a state and the `setApi` prop to get an instance of the carousel API.
+- carousel: You can use the `plugins` prop to add plugins to the carousel.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
-- sidebar: For multiple sidebars in your application, you can use the `--sidebar-width` and `--sidebar-width-mobile` CSS variables in the `style` prop.
+
+## A question whose answer is about React
+
+- calendar: **Why client-side?**
+
+## A sentence about one that is left out
+
+- theming: Want to build your theme visually?
+- theming: This is the default.
 
 ## A slot shadcn's CSS looks for
 
@@ -123,6 +273,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - sidebar: | Prop        | Description                                                  |
 - sidebar: | Property        | Type                      | Description                                   |
 
+## An element of React's, alone
+
+- data-table: `<DataTable columns={columns} data={data} />`
+
 ## Drawing one element as another: in Rask an address makes a link, and a trigger holds its button
 
 - badge: Use the `render` prop to render a link as a badge.
@@ -133,13 +287,29 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - button-group: Use the `render` prop to render a custom component as the text, for example a label.
 - combobox: You can trigger the combobox from a button or any other component by using the `render` prop.
 - item: Use the `render` prop to render the item as a link.
+- navigation-menu: Use the `render` prop to compose a custom link component such as Next.js `Link`.
 - sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
+
+## How TanStack Table is written
+
+- data-table: [Set up Table Features](#set-up-table-features)
+- data-table: **`<table.FlexRender />` vs `flexRender`:** This guide uses v9's `<table.FlexRender header={header} />` and `<table.FlexRender cell={cell} />` component, available right on the table instance — no extra import needed.
+- data-table: The classic `flexRender(component, context)` helper from v8 still works too, if you prefer the function form (or need to render outside the component that owns `table`, where you can also import the standalone `<FlexRender />`).
+- data-table: Update the `header` and `cell` definitions for amount as follows:
+- data-table: Update our columns definition to add a new `actions` column.
+- data-table: The `actions` cell returns a `<DropdownMenu />` component.
+- data-table: You can access the row data using `row.original` in the `cell` function.
+- data-table: We can add pagination controls to our table using the `<Button />` component and the `table.previousPage()`, `table.nextPage()` API methods.
+- data-table: The `rowSortingFeature` and sorted row model are already registered in our features object, so all that's left is wiring up the sorting state.
+- data-table: The `columnFilteringFeature` and filtered row model are already part of our features object, so we only need to wire up the filter state and render an input.
+- data-table: You can show the number of selected rows using the `table.getFilteredSelectedRowModel()` API.
 
 ## Props handed on to Base UI
 
 - avatar: It accepts all Base UI Avatar Image props.
 - avatar: It accepts all Base UI Avatar Fallback props.
 - button: The Base UI `Button` component always applies `role="button"`, which overrides the semantic link role on `<a>` elements.
+- drawer: `DrawerContent` composes the portal, overlay, viewport, and popup from Base UI. For lower-level control, `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` are also exported.
 - input-group: All other props are passed through to the underlying `<Input />` component.
 - input-group: All other props are passed through to the underlying `<Textarea />` component.
 
@@ -160,14 +330,26 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - calendar: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - calendar: The `Calendar` component is built on top of [React DayPicker](https://react-day-picker.js.org).
 - command: The `<Command />` component uses the [`cmdk`](https://github.com/dip/cmdk) component by [Dip](https://www.dip.org/).
+- data-table: If we do that, we'll lose the flexibility that [headless UI](https://tanstack.com/table/latest/docs/overview#what-is-headless-ui) provides.
+- data-table: This guide will show you how to use [TanStack Table](https://tanstack.com/table) and the `<Table />` component to build your own custom data table.
+- data-table: See the [filtering docs](https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering) for more information on customizing filters.
+- data-table: Adding column visibility is fairly simple using `@tanstack/react-table` visibility API.
 - date-picker: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - date-picker: This component uses the `chrono-node` library to parse natural language dates.
+- drawer: The drawer component now uses [Base UI](https://base-ui.com/react/components/drawer) instead of Vaul.
 - input-otp: Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-otp) by [@guilherme_rodz](https://twitter.com/guilherme_rodz).
+- resizable: The `Resizable` component is built on top of [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) by [bvaughn](https://github.com/bvaughn).
 - table: Combine it with [@tanstack/react-table](https://tanstack.com/table/latest) to create tables with sorting, filtering and pagination.
 
 ## The file shadcn's CLI copies into an app: Rask's parts come in a package
 
+- theming: To use CSS variables for theming, set `tailwind.cssVariables` to `true` in your `components.json` file.
+- data-table: **Tip**: If you find yourself using `<DataTable />` in multiple places, this is the component you could make reusable by extracting it to `components/ui/data-table.tsx`.
 - sidebar: If you have a single sidebar in your application, you can use the `SIDEBAR_WIDTH` and `SIDEBAR_WIDTH_MOBILE` variables in `sidebar.tsx` to set the width of the sidebar.
+
+## The settings of shadcn's CLI
+
+- theming: {   "style": "base-nova",   "rsc": true,   "tailwind": {     "config": "",     "css": "app/globals.css",     "baseColor": "neutral",     "cssVariables": true   } }
 
 ## The space around an icon or a spinner: in Rask its place among the children says it
 
@@ -204,3 +386,9 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - textarea: To style the disabled state, add the `data-disabled` attribute to the `Field` component.
 - textarea: Use the `aria-invalid` prop to mark the textarea as invalid.
 - textarea: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
+
+## What a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it
+
+- toast: Set the `type` option to render a status icon.
+- toast: The built-in renderer recognizes `success`, `info`, `warning`, `error`, and `loading`.
+- toast: Pass button props with `actionProps` to render an action.

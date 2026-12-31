@@ -20,6 +20,7 @@ import {progressOf} from "../../../src/Rask.Core/Resources/rask-upload.js";
 import {framed, landing} from "../../../src/Rask.Core/Resources/rask-place.js";
 import {filtered, fold} from "../../../src/Rask.Core/Resources/rask-hooks/list.js";
 import {stepFrom, typeAhead} from "../../../src/Rask.Core/Resources/rask-menu-keys.js";
+import {places, released} from "../../../src/Rask.Core/Resources/rask-hooks/slides.js";
 import {handedBack} from "../../../src/Rask.Core/Resources/rask-hover.js";
 
 // Flux UI's own select: the seven options of its listbox, and the three of its "create" combobox.
@@ -118,6 +119,16 @@ report({
     },
     requires: [provides({EyeDropper: 1}, "EyeDropper"), provides({}, "EyeDropper"), provides({"a.b": 1}, "a.b"), provides({x: 1}, null)],
     progress: [progressOf(0, 0), progressOf(1, 8), progressOf(999, 1000), progressOf(5, 4)],
+    slides: {
+        one: places([0, 100, 200, 300, 400].map(function (start) { return {start, size: 100}; }), 100, "center"),
+        three: places([0, 100, 200, 300, 400].map(function (start) { return {start, size: 100}; }), 300, "center"),
+        few: places([0, 100, 200, 300, 400].map(function (start) { return {start, size: 100}; }).slice(0, 2), 300, "start"),
+        none: places([], 300, "center"),
+        slow: released([0, 100, 200], 0, 60, 0, 100),
+        fast: released([0, 100, 200], 0, 20, 1, 100),
+        back: released([0, 100, 200], 2, 190, -1, 100),
+        past: released([0, 100, 200], 2, 200, 3, 100),
+    },
     plot: {
         // Rows at 0, 0.5 and 1: just before a midpoint, exactly on it, just after it; and no rows.
         nearest: [nearestRow([0, 0.5, 1], 0.24), nearestRow([0, 0.5, 1], 0.25), nearestRow([0, 0.5, 1], 0.26), nearestRow([], 0.5)],

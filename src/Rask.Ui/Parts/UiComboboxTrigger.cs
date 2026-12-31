@@ -21,7 +21,7 @@ public sealed partial class UiComboboxTrigger : UiBlock
             return Opener(Kit.Off(opener.TabIndex(-1).Aria("hidden", "true"), picker.Ask.Locked), slot, look, null, [("popovertarget", picker.PanelId)]);
         }
 
-        opener = Kit.Off(opener.Id(opener.Id ?? picker.Ask.ControlId).Role("combobox").Aria(picker.Names(opener.Aria)), picker.Ask.Locked);
+        opener = Kit.Off(picker.Marked(opener).Id(opener.Id ?? picker.Ask.ControlId).Role("combobox").Aria(picker.Names(opener.Aria)), picker.Ask.Locked);
         return Opener(opener, slot, look, "anchor-name:--" + picker.ListId, [("popovertarget", picker.PanelId)]);
     }
 }

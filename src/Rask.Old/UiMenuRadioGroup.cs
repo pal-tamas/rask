@@ -59,7 +59,7 @@ public sealed partial class UiMenuRadioGroup<T> : Component, IFormControl<T>, ID
         var scope = new UiMenuRadioScope(
             value => value is T candidate && EqualityComparer<T?>.Default.Equals(candidate, current),
             value => value is T chosen ? FormCommit.CommitAsync(this, accessor, context, chosen) : Task.CompletedTask,
-            Live);
+            Bind is null || PendingBinds.Waits(this) ? Live : true);
 
         return Div.Role("group").Class("[:where(&)]:inline", Class).Data(KeepOpen == true ? KeepsOpen : Group)[
             Context.Provide(scope)[Children ?? []]

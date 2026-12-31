@@ -56,6 +56,7 @@ public sealed class MemberWithoutInputAnalyzerTests
                 public sealed class FieldSeed : Part { public UiBoundField<T> Bind<T>(Expression<Func<T>> member) => new(); }
                 public sealed class InputSeed : Part { public UiBoundInput<T> Bind<T>(Expression<Func<T>> member) => new(); }
                 public sealed class UiBoundField<T> : Part { }
+                public sealed class OwnSeed : Part { public Part Bind<T>(Expression<Func<T>> member) => new(); }
                 public abstract class UiBoundTextInput<T> : Part { }
                 public sealed class UiBoundInput<T> : UiBoundTextInput<T> { }
             }
@@ -76,7 +77,7 @@ public sealed class MemberWithoutInputAnalyzerTests
                 {
                     public static Part Render(Berth r) => {{rendered}};
 
-                    private static InputSeed MoneyField => new();
+                    private static OwnSeed MoneyField => new();
                 }
             }
             """), new MemberWithoutInputAnalyzer());

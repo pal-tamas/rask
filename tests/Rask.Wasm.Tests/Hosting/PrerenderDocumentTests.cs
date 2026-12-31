@@ -6,7 +6,7 @@ using Rask.Core.Routing;
 namespace Rask.Wasm.Tests.Hosting;
 
 /// <summary>
-///     The WASM host writes the document around the App — the charset, the UI kit's dark-mode script and its
+///     The WASM host writes the document around the App — the charset, the dark-mode script and the kit's
 ///     stylesheet — into the page it bakes, so an App is a title and a router here as on the server.
 /// </summary>
 /// <remarks>
@@ -38,7 +38,8 @@ public class PrerenderDocumentTests
 
         var html = await BakeAsync(host);
 
-        Assert.DoesNotContain("data-rask-appearance", html, StringComparison.Ordinal);
+        // Dark mode is the host's, whatever the page is drawn with.
+        Assert.Contains("data-rask-appearance=\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain(UiStylesheet.Href(), html, StringComparison.Ordinal);
         Assert.Contains("charset=\"utf-8\"", html, StringComparison.Ordinal);
     }

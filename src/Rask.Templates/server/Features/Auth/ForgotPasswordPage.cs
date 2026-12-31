@@ -27,21 +27,23 @@ public sealed partial class ForgotPasswordPage : AuthPage
         [
             Title("Check your email"),
             Ok("forgot-sent", "If an account exists for that address, a link to choose a new password is on its way."),
-            Ui.Text["The link works once, and expires. ", Ui.Link.Href(Routes.LoginPage())["Back to sign in"], "."]
+            Ui.FieldDescription["The link works once, and expires. ", A.Href(Routes.LoginPage())["Back to sign in"], "."]
         ];
 
     private Component Ask =>
         [
             Div.Class("space-y-2")[
                 Title("Reset your password"),
-                Ui.Text["Tell us the address you signed up with and we will send you a link."]
+                Ui.FieldDescription["Tell us the address you signed up with and we will send you a link."]
             ],
             _error is AuthError.None ? null : Error("forgot-error", AuthMessages.For(_error)),
-            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
-                Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Label("Email"),
-                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("forgot-submit").Class("w-full")["Send the link"]
+            Form.Model(_model).OnSubmit(Submit)[
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => _model.Email)[Ui.Input.Id("email").Type(InputType.Email)],
+                    Ui.Button.Submit.Id("forgot-submit")["Send the link"]
+                ]
             ],
-            Ui.Text.Class("text-center")["Remembered it? ", Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+            Ui.FieldDescription.Class("text-center")["Remembered it? ", A.Href(Routes.LoginPage())["Sign in"], "."]
         ];
 
     private async Task Submit(ForgotPasswordModel model)

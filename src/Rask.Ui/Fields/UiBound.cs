@@ -28,6 +28,12 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
 
+    /// <summary>Its <c>data-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+    /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
+    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
+
     string IFieldControl.ControlId => ControlId;
 
     private protected string ControlId => FieldId.Derive(this, Id, Bind, null);
@@ -60,8 +66,29 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
         return names.Where(static n => n.Value is not null).ToDictionary(StringComparer.Ordinal);
     }
 
+    /// <summary>The control with what the call site says of it, over what it says by itself: as on any plain element.</summary>
+    private protected TControl Said<TControl>(TControl control)
+        where TControl : Element
+    {
+        if (Aria is not null)
+        {
+            control = control.Aria(Pairs.With(Aria, [.. (control.Aria ?? Pairs.None).Select(static name => (name.Key, name.Value))]));
+        }
+
+        return Data is null ? control : control.Data(Pairs.With(Data, [.. (control.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value))]));
+    }
+
     // The form it was drawn in: a press is heard outside any walk, where nobody says which form that was.
     private EditContext? _form;
+
+    /// <summary>Says under the field why what the reader gave was not taken; the member keeps what it held.</summary>
+    private protected void Refuse(string said)
+    {
+        if (Bind is { } bind)
+        {
+            _form?.NoteUnread(ExpressionAccessor.Parse(bind).Field, said);
+        }
+    }
 
     private protected T? Current()
     {

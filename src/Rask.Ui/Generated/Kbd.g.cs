@@ -2,7 +2,42 @@
 #nullable enable
 namespace Rask;
 
-/// <summary>shadcn's <c>Kbd</c>: a <c>&lt;kbd&gt;</c>.</summary>
+/// <summary>Used to display textual user input from keyboard.</summary>
+/// <remarks>
+///     <code source="KbdDemoExample.cs">https://rask.sh/ui/components/kbd/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Kbd["Ctrl"]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build <c>Kbd</c> and <c>KbdGroup</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Kbd
+/// KbdGroup
+/// ├── Kbd
+/// └── Kbd
+///     ]]></code>
+///     <para><b>Group</b></para>
+///     <para>Use the <c>KbdGroup</c> component to group keyboard keys together.</para>
+///     <code source="KbdGroupExample.cs">https://rask.sh/ui/components/kbd/#group</code>
+///     <para><b>Button</b></para>
+///     <para>Use the <c>Kbd</c> component inside a <c>Button</c> component to display a keyboard key inside a button.</para>
+///     <code source="KbdButtonExample.cs">https://rask.sh/ui/components/kbd/#button</code>
+///     <para><b>Tooltip</b></para>
+///     <para>You can use the <c>Kbd</c> component inside a <c>Tooltip</c> component to display a tooltip with a keyboard key.</para>
+///     <code source="KbdTooltipExample.cs">https://rask.sh/ui/components/kbd/#tooltip</code>
+///     <para><b>Input Group</b></para>
+///     <para>You can use the <c>Kbd</c> component inside a <c>InputGroupAddon</c> component to display a keyboard key inside an input group.</para>
+///     <code source="KbdInputGroupExample.cs">https://rask.sh/ui/components/kbd/#input-group</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Kbd</c>: a <c>&lt;kbd&gt;</c>.</para>
+///     <para>Use the <c>Kbd</c> component to display a keyboard key.</para>
+///     <code><![CDATA[
+/// Ui.Kbd["Ctrl"]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/kbd" title="Kbd" parts="Kbd KbdGroup" shares="UiBlock" search="Kbd component in C#, from shadcn/ui"
+///     description="Used to display textual user input from keyboard. shadcn/ui's Kbd as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiKbd : UiPart
 {
     /// <inheritdoc />
@@ -14,6 +49,15 @@ public sealed partial class UiKbd : UiPart
 }
 
 /// <summary>shadcn's <c>KbdGroup</c>: a <c>&lt;kbd&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use the <c>KbdGroup</c> component to group <c>Kbd</c> components together.</para>
+///     <code><![CDATA[
+/// Ui.KbdGroup[
+///     Ui.Kbd["Ctrl"],
+///     Ui.Kbd["B"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiKbdGroup : UiPart
 {
     /// <inheritdoc />

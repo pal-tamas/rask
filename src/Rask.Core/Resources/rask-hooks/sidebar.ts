@@ -14,12 +14,12 @@ import {disown, listen, own} from "../rask-owned.js";
 
 const SAID = "data-rask-sidebar";
 const BOX = "[" + SAID + "]";
-const FRAME = "[data-slot=sidebar][data-collapses]";
+const FRAME = "[data-slot=sidebar][data-collapsible]";
 const COOKIE = "sidebar_state";
 const WEEK = 60 * 60 * 24 * 7;
 
 // Tailwind's `md`, from the other side.
-const phone = matchMedia("(width < 48rem)");
+const phone = typeof matchMedia === "function" ? matchMedia("(width < 48rem)") : null;
 
 const isOpen = new WeakMap<Element, boolean>();
 const told = new WeakMap<Element, string[]>();
@@ -56,7 +56,7 @@ function draw(box: Element): void {
     for (const frame of framesOf(box)) {
         hold(frame, "data-state", wide ? "expanded" : "collapsed");
         // The sheet of a phone always shows its words.
-        hold(frame, "data-collapsible", wide || phone.matches ? "" : frame.getAttribute("data-collapses"));
+        hold(frame, "data-collapsible", wide || phone?.matches ? "" : panelOf(frame)?.getAttribute("data-collapses") ?? "");
     }
 }
 
@@ -79,7 +79,7 @@ function tell(box: Element, wide: boolean): void {
 }
 
 function press(box: Element): void {
-    if (!phone.matches) {
+    if (!phone?.matches) {
         turn(box, !open(box));
         return;
     }
@@ -147,7 +147,7 @@ closing("toggle", panel => {
     for (const name of ["role", "aria-modal", "aria-label", "tabindex", "autofocus"]) letGo(panel, name);
 });
 
-phone.addEventListener("change", () => {
+phone?.addEventListener("change", () => {
     document.querySelectorAll(BOX).forEach(box => {
         for (const frame of framesOf(box)) {
             const panel = panelOf(frame);
@@ -173,15 +173,24 @@ new MutationObserver(records => {
     }
 }).observe(document.documentElement, {subtree: true, attributes: true, attributeOldValue: true, attributeFilter: [SAID]});
 
+// A sandboxed frame has no cookies, and says so by an error.
+function cookies(): string {
+    try {
+        return document.cookie || "";
+    } catch {
+        return "";
+    }
+}
+
 // A page drawn where the cookie was not seen, by an app that runs in the browser, takes what this browser remembers.
 function remember(): void {
-    const kept = document.cookie.split("; ").find(one => one.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
+    const kept = cookies().split("; ").find(one => one.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
     document.querySelectorAll(BOX).forEach(box => {
         if (kept && box.hasAttribute("data-rask-sidebar-remembered") && open(box) !== (kept === "true")) {
             isOpen.set(box, kept === "true");
             draw(box);
             tell(box, kept === "true");
-        } else if (phone.matches) {
+        } else if (phone?.matches) {
             draw(box);
         }
     });

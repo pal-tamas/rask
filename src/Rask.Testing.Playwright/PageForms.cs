@@ -16,6 +16,9 @@ public static class PageForms
 {
     private const string DialogForm = "dialog[open] form";
 
+    // What a field says is wrong with it.
+    private const string FieldError = ":is([data-ui-error], [data-slot=field-error]):visible";
+
     // Where the page is: its path and query, as the page itself says it now.
     private const string Address = "() => location.pathname + location.search";
 
@@ -59,9 +62,9 @@ public static class PageForms
         // already moved on.
         var left = Quietly(Moved(page, address));
         var closed = inDialog ? Quietly(page.Locator(DialogForm).First.WaitForAsync(new() { State = WaitForSelectorState.Detached })) : left;
-        var complained = Quietly(page.Locator("form [data-ui-error]:visible").First.WaitForAsync());
+        var complained = Quietly(page.Locator("form " + FieldError).First.WaitForAsync());
         // a toast or an alert: not any status, as an empty list's line (Ui.Empty) is one too and says nothing of the save
-        var told = Quietly(page.Locator("[data-ui-toast], [role=alert]").Filter(new() { HasTextRegex = Words }).First.WaitForAsync());
+        var told = Quietly(page.Locator("[data-ui-toast], [data-slot=toast], [role=alert]").Filter(new() { HasTextRegex = Words }).First.WaitForAsync());
         // The answer on the page, however the save ended: the submit's busy hold is taken in the click's own task, so this
         // never looks before it. Without it a save that only redraws a line waited out every other wait's full timeout.
         var answered = Quietly(page.WaitForRask());
@@ -76,7 +79,7 @@ public static class PageForms
     {
         ArgumentNullException.ThrowIfNull(page);
         var form = await Form(page).ConfigureAwait(false);
-        var said = await form.Locator("[data-ui-error]:visible").AllTextContentsAsync().ConfigureAwait(false);
+        var said = await form.Locator(FieldError).AllTextContentsAsync().ConfigureAwait(false);
         return [.. said.Select(text => text.Trim()).Where(text => text.Length > 0)];
     }
 

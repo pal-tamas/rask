@@ -14,7 +14,75 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Avatar</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <summary>An image element with a fallback for representing the user.</summary>
+/// <remarks>
+///     <code source="AvatarDemoExample.cs" room="min-h-72">https://rask.sh/ui/components/avatar/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Avatar[
+///     Ui.AvatarImage.Src("/img/person.svg"),
+///     Ui.AvatarFallback["CN"]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>Avatar</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Avatar
+/// ├── AvatarImage
+/// ├── AvatarFallback
+/// └── AvatarBadge
+///     ]]></code>
+///     <para>Use the following composition to build an <c>AvatarGroup</c>:</para>
+///     <code lang="text"><![CDATA[
+/// AvatarGroup
+/// ├── Avatar
+/// │   ├── AvatarImage
+/// │   ├── AvatarFallback
+/// │   └── AvatarBadge
+/// ├── Avatar
+/// │   ├── AvatarImage
+/// │   ├── AvatarFallback
+/// │   └── AvatarBadge
+/// └── AvatarGroupCount
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic avatar component with an image and a fallback.</para>
+///     <code source="AvatarBasicExample.cs">https://rask.sh/ui/components/avatar/#basic</code>
+///     <para><b>Badge</b></para>
+///     <para>Use the <c>AvatarBadge</c> component to add a badge to the avatar. The badge is positioned at the bottom right of the avatar.</para>
+///     <code source="AvatarBadgeExample.cs">https://rask.sh/ui/components/avatar/#badge</code>
+///     <para>Use <c>.Class</c> to add custom styles to the badge such as custom colors, sizes, etc.</para>
+///     <code><![CDATA[
+/// Ui.Avatar[
+///     Ui.AvatarImage.Src("/img/person.svg").Alt("@shadcn"),
+///     Ui.AvatarFallback["CN"],
+///     Ui.AvatarBadge.Class("bg-green-600 dark:bg-green-800")
+/// ]
+///     ]]></code>
+///     <para><b>Badge with Icon</b></para>
+///     <para>You can also use an icon inside <c>AvatarBadge</c>.</para>
+///     <code source="AvatarBadgeIconExample.cs">https://rask.sh/ui/components/avatar/#badge-with-icon</code>
+///     <para><b>Avatar Group</b></para>
+///     <para>Use the <c>AvatarGroup</c> component to add a group of avatars.</para>
+///     <code source="AvatarGroupExample.cs">https://rask.sh/ui/components/avatar/#avatar-group</code>
+///     <para><b>Avatar Group Count</b></para>
+///     <para>Use <c>AvatarGroupCount</c> to add a count to the group.</para>
+///     <code source="AvatarGroupCountExample.cs">https://rask.sh/ui/components/avatar/#avatar-group-count</code>
+///     <para><b>Avatar Group with Icon</b></para>
+///     <para>You can also use an icon inside <c>AvatarGroupCount</c>.</para>
+///     <code source="AvatarGroupCountIconExample.cs">https://rask.sh/ui/components/avatar/#avatar-group-with-icon</code>
+///     <para><b>Sizes</b></para>
+///     <para>Use <c>.Size</c> to change the size of the avatar.</para>
+///     <code source="AvatarSizeExample.cs">https://rask.sh/ui/components/avatar/#sizes</code>
+///     <para><b>Dropdown</b></para>
+///     <para>You can use the <c>Avatar</c> component as a trigger for a dropdown menu.</para>
+///     <code source="AvatarDropdownExample.cs">https://rask.sh/ui/components/avatar/#dropdown</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Avatar</c>: a <c>&lt;span&gt;</c>.</para>
+///     <para>The <c>Avatar</c> component is the root component that wraps the avatar image and fallback.</para>
+/// </remarks>
+/// <page address="/ui/components/avatar" title="Avatar" parts="Avatar AvatarImage AvatarFallback AvatarBadge AvatarGroup AvatarGroupCount" shares="UiBlock" search="Avatar component in C#, from shadcn/ui"
+///     description="An image element with a fallback for representing the user. shadcn/ui's Avatar in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiAvatar : UiPart
 {
     /// <summary>shadcn's <c>size</c>; <c>default</c> when unset.</summary>
@@ -31,6 +99,9 @@ public sealed partial class UiAvatar : UiPart
 }
 
 /// <summary>shadcn's <c>AvatarFallback</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AvatarFallback</c> component displays a fallback when the image fails to load.</para>
+/// </remarks>
 public sealed partial class UiAvatarFallback : UiPart
 {
     /// <inheritdoc />
@@ -42,6 +113,9 @@ public sealed partial class UiAvatarFallback : UiPart
 }
 
 /// <summary>shadcn's <c>AvatarBadge</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AvatarBadge</c> component displays a badge indicator on the avatar, typically positioned at the bottom right.</para>
+/// </remarks>
 public sealed partial class UiAvatarBadge : UiPart
 {
     /// <inheritdoc />
@@ -53,6 +127,9 @@ public sealed partial class UiAvatarBadge : UiPart
 }
 
 /// <summary>shadcn's <c>AvatarGroup</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AvatarGroup</c> component displays a group of avatars with overlapping styling.</para>
+/// </remarks>
 public sealed partial class UiAvatarGroup : UiPart
 {
     /// <inheritdoc />
@@ -64,6 +141,10 @@ public sealed partial class UiAvatarGroup : UiPart
 }
 
 /// <summary>shadcn's <c>AvatarGroupCount</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>AvatarGroupCount</c> component displays a count indicator in an avatar group, typically showing the number of additional
+///     avatars.</para>
+/// </remarks>
 public sealed partial class UiAvatarGroupCount : UiPart
 {
     /// <inheritdoc />
@@ -74,6 +155,9 @@ public sealed partial class UiAvatarGroupCount : UiPart
     private protected override string? Look => "ui-avatar-group-count";
 }
 
+/// <remarks>
+///     <para>The <c>AvatarImage</c> component displays the avatar image.</para>
+/// </remarks>
 public sealed partial class UiAvatarImage
 {
     /// <inheritdoc />

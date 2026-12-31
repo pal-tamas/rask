@@ -130,7 +130,7 @@ public static class KeyboardRing
         return (faults, walked);
     }
 
-    /// <summary>Turns the page dark the way Ui.AppearanceScript does: a <c>dark</c> class on <c>&lt;html&gt;</c>.</summary>
+    /// <summary>Turns the page dark the way AppearanceScript does: a <c>dark</c> class on <c>&lt;html&gt;</c>.</summary>
     /// <param name="page">The page.</param>
     /// <param name="dark">Dark, or light.</param>
     /// <returns>A task.</returns>

@@ -20,6 +20,7 @@ public sealed partial class KitFrame : Component
                     ]
                 ],
                 Children ?? []
-            ]
+            ],
+            Ui.Toaster
         ];
 }

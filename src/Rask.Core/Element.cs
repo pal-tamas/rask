@@ -149,6 +149,7 @@ public abstract partial class Element : Component
     ///     the value HTML-encoded — so <c>.Data("test-id", "submit")</c> renders
     ///     <c>data-test-id="submit"</c>. A <see langword="null" /> value renders the attribute bare, the way
     ///     <c>disabled</c> is written; <c>""</c> renders <c>=""</c>, which is a different attribute.
+    ///     A second step adds its names; the same name again takes the later value.
     ///     <para>
     ///         This is the supported place to hang your own metadata on an element — test hooks, values a
     ///         piece of interop JS reads back through <c>dataset</c>. Names must be lowercase and
@@ -206,7 +207,7 @@ public abstract partial class Element : Component
     ///     ARIA states and properties as a bag. Each entry emits <c>aria-{key}="{value}"</c> — the key verbatim,
     ///     the value HTML-encoded — so <c>.Aria("label", "Close")</c> renders <c>aria-label="Close"</c>. Every
     ///     attribute the spec defines is also a typed step (<see cref="AriaLabel" />, <see cref="AriaExpanded" />,
-    ///     …), which renders first; the bag's entry for a key a typed step wrote is skipped.
+    ///     …), which renders first; the bag's entry for a key a typed step wrote is skipped, and so is one with no value.
     ///     <para>
     ///         State belongs here, not just labels: <c>aria-expanded</c>, <c>aria-selected</c> and
     ///         <c>aria-checked</c> have to be re-rendered as the value changes, or a screen-reader user is
@@ -501,8 +502,8 @@ public abstract partial class Element : Component
         }
     }
 
-    // A bound text control is given the most and the fewest characters its field may hold (RaskValidation.
-    // RegisterFieldShapes), as its maxlength and minlength — unless the author set them. Each returns what the
+    // A bound text control is given the fewest characters its field may hold (RaskValidation.RegisterFieldShapes) as its
+    // minlength, and one for a one-time code the most, as its maxlength — unless the author set them. Each returns what the
     // control's attribute is to be; `said` remembers that the value is the framework's, so it is taken off again once
     // the field has no such length any more.
     private protected static int? SaidMaxLength(Forms.ExpressionAccessor.Accessor bound, int? current, bool applies, ref bool said) =>
@@ -798,7 +799,7 @@ public abstract partial class Element : Component
         // Dictionary's three allocations for a boxed enumerator on every render.
         if (map is AttrBag bag)
         {
-            if (Keeps(prefix, bag.Name0, skipKey, shadow))
+            if (Keeps(prefix, bag.Name0, bag.Value0, skipKey, shadow))
             {
                 AppendAttr(sb, prefix, bag.Name0, bag.Value0);
             }
@@ -809,7 +810,7 @@ public abstract partial class Element : Component
                 foreach (var kv in rest)
 #pragma warning restore S3267
                 {
-                    if (Keeps(prefix, kv.Key, skipKey, shadow))
+                    if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                     {
                         AppendAttr(sb, prefix, kv.Key, kv.Value);
                     }
@@ -825,7 +826,7 @@ public abstract partial class Element : Component
             foreach (var kv in dict)
 #pragma warning restore S3267
             {
-                if (Keeps(prefix, kv.Key, skipKey, shadow))
+                if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                 {
                     AppendAttr(sb, prefix, kv.Key, kv.Value);
                 }
@@ -837,7 +838,7 @@ public abstract partial class Element : Component
             foreach (var kv in map)
 #pragma warning restore S3267
             {
-                if (Keeps(prefix, kv.Key, skipKey, shadow))
+                if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                 {
                     AppendAttr(sb, prefix, kv.Key, kv.Value);
                 }
@@ -845,7 +846,9 @@ public abstract partial class Element : Component
         }
     }
 
-    private static bool Keeps(string prefix, string key, string? skipKey, AriaAttrs? shadow) =>
+    // An `aria-` attribute always has a value: one with none to say (`.Aria("describedby", hint?.Id)`) is not written.
+    private static bool Keeps(string prefix, string key, string? value, string? skipKey, AriaAttrs? shadow) =>
+        (value is not null || !string.Equals(prefix, "aria-", StringComparison.Ordinal)) &&
         (skipKey is null || !string.Equals(key, skipKey, StringComparison.Ordinal))
         && (shadow is null || !shadow.Shadows(key))
         && AttributeName.Writes(prefix, key);

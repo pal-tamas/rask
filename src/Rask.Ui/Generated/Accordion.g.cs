@@ -2,6 +2,48 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>A vertically stacked set of interactive headings that each reveal a section of content.</summary>
+/// <remarks>
+///     <code source="AccordionDemoExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[300px]">https://rask.sh/ui/components/accordion/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Accordion.Value("item-1")[
+///     Ui.AccordionItem.Value("item-1")[
+///         Ui.AccordionTrigger["Is it accessible?"],
+///         Ui.AccordionContent["Yes. It adheres to the WAI-ARIA design pattern."]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>Accordion</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Accordion
+/// ├── AccordionItem
+/// │   ├── AccordionTrigger
+/// │   └── AccordionContent
+/// └── AccordionItem
+///     ├── AccordionTrigger
+///     └── AccordionContent
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic accordion that shows one item at a time. The first item is open by default.</para>
+///     <code source="AccordionBasicExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[300px]">https://rask.sh/ui/components/accordion/#basic</code>
+///     <para><b>Multiple</b></para>
+///     <para>Use <c>.Multiple</c> to allow multiple items to be open at the same time.</para>
+///     <code source="AccordionMultipleExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[450px]">https://rask.sh/ui/components/accordion/#multiple</code>
+///     <para><b>Disabled</b></para>
+///     <para>Use <c>.Disabled</c> on <c>AccordionItem</c> to disable individual items.</para>
+///     <code source="AccordionDisabledExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[300px]">https://rask.sh/ui/components/accordion/#disabled</code>
+///     <para><b>Borders</b></para>
+///     <para>Add <c>border</c> to the <c>Accordion</c> and <c>border-b last:border-b-0</c> to the <c>AccordionItem</c> to add borders to the
+///     items.</para>
+///     <code source="AccordionBordersExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[300px]">https://rask.sh/ui/components/accordion/#borders</code>
+///     <para><b>Card</b></para>
+///     <para>Wrap the <c>Accordion</c> in a <c>Card</c> component.</para>
+///     <code source="AccordionCardExample.cs" room="*:data-[slot=accordion]:max-w-sm min-h-[435px]">https://rask.sh/ui/components/accordion/#card</code>
+/// </remarks>
+/// <page address="/ui/components/accordion" title="Accordion" parts="Accordion AccordionItem AccordionTrigger AccordionContent" shares="UiBlock" search="Accordion component in C#, from shadcn/ui"
+///     description="A vertically stacked set of interactive headings that each reveal a section of content. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiAccordion
 {
     /// <inheritdoc />

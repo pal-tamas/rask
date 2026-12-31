@@ -1,7 +1,11 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>HoverCard</c>: a look at what a link leads to, while the pointer rests on it or the keyboard is on it.</summary>
-/// <remarks>A finger opens none: what the card says has to be on the page the link goes to.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>HoverCard</c>: a look at what a link leads to, while the pointer rests on it or the keyboard is on it.</para>
+///     <para><b>Usage</b></para>
+///     <para>A finger opens none: what the card says has to be on the page the link goes to.</para>
+/// </remarks>
 public sealed partial class UiHoverCard : Component
 {
     private string? _own;

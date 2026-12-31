@@ -663,7 +663,7 @@ public sealed partial class BreadcrumbEllipsisExample : Component
                 Ui.BreadcrumbItem[Ui.BreadcrumbEllipsis],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/docs/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
@@ -703,7 +703,7 @@ public sealed partial class BreadcrumbSeparatorExample : Component
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
@@ -1103,7 +1103,7 @@ public sealed partial class CalendarPresetsExample : Component
     protected override Component? Render() =>
         Ui.Card.Sm.Class("mx-auto w-fit max-w-[300px]")[
             Ui.CardContent[
-                Ui.Calendar.Bind(() => ChosenDate).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
+                Ui.Calendar.Bind(() => ChosenDate).Month(Clock.Today).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
             ],
             Ui.CardFooter.Class("flex flex-wrap gap-2 border-t")[
                 new[]
@@ -1358,6 +1358,106 @@ public sealed partial class CardSpacingExample : Component
 
         public string Password { get; set; } = "";
     }
+}
+
+public sealed partial class CarouselDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Class("w-full max-w-[12rem] sm:max-w-xs")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i)[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-4xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselOrientationExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Align(Ui.Align.Start).Vertical.Class("w-full max-w-xs")[
+            Ui.CarouselContent.Class("-mt-1 h-[270px]")[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 pt-1")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex items-center justify-center p-6")[
+                                Span.Class("text-3xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselPluginExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Autoplay(2000).Class("w-full max-w-[10rem] sm:max-w-xs")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i)[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-4xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselSizeExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Align(Ui.Align.Start).Class("w-full max-w-[12rem] sm:max-w-xs md:max-w-sm")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 lg:basis-1/3")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-3xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselSpacingExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Class("w-full max-w-[12rem] sm:max-w-xs md:max-w-sm")[
+            Ui.CarouselContent.Class("-ml-1")[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 pl-1 lg:basis-1/3")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-2xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
 }
 
 public sealed partial class CheckboxBasicExample : Component
@@ -1967,7 +2067,7 @@ public sealed partial class CommandBasicExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2033,7 +2133,7 @@ public sealed partial class CommandGroupsExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2083,7 +2183,7 @@ public sealed partial class CommandScrollableExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2222,7 +2322,7 @@ public sealed partial class CommandShortcutsExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col gap-4")[
             Ui.Button.Outline.OnClick(() => { Open = true; }).Class("w-fit")["Open Menu"],
-            Ui.CommandDialog.Open(Open).OnClose(() => { Open = false; })[
+            Ui.CommandDialog.Open(Open).OnOpenChange(open => { Open = open; })[
                 Ui.Command[
                     Ui.CommandInput.Placeholder("Type a command or search..."),
                     Ui.CommandList[
@@ -2641,6 +2741,53 @@ public sealed partial class DatePickerBasicExample : Component
         ];
 }
 
+/// <summary>A date picker component with range and presets.</summary>
+/// <remarks>
+///     <code source="DatePickerDemoExample.cs">https://rask.sh/ui/components/date-picker/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// private DateOnly? ChosenDate { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Popover[
+///         Ui.PopoverTrigger[
+///             Ui.Button.Outline.Class("justify-start text-left font-normal data-[empty=true]:text-muted-foreground").Data("empty", (ChosenDate is null) ? "true" : "false")[
+///                 Lucide.Calendar,
+///                 ChosenDate is not null ? $"{ChosenDate:MMMM d, yyyy}" : (Component)Span["Pick a date"]
+///             ]
+///         ],
+///         Ui.PopoverContent.Class("w-auto p-0")[Ui.Calendar.Bind(() => ChosenDate)]
+///     ];
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>A date picker is built from <c>Popover</c> and <c>Calendar</c> (there is no <c>DatePicker</c> root component):</para>
+///     <code lang="text"><![CDATA[
+/// Popover
+/// ├── PopoverTrigger
+/// └── PopoverContent
+///     └── Calendar
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic date picker component.</para>
+///     <code source="DatePickerBasicExample.cs">https://rask.sh/ui/components/date-picker/#basic</code>
+///     <para><b>Range Picker</b></para>
+///     <para>A date picker component for selecting a range of dates.</para>
+///     <code source="DatePickerRangeExample.cs">https://rask.sh/ui/components/date-picker/#range-picker</code>
+///     <para><b>Date of Birth</b></para>
+///     <para>A date picker component for selecting a date of birth. This component includes a dropdown caption layout for date and month
+///     selection.</para>
+///     <code source="DatePickerDobExample.cs">https://rask.sh/ui/components/date-picker/#date-of-birth</code>
+///     <para><b>Input</b></para>
+///     <para>A date picker component with an input field for selecting a date.</para>
+///     <code source="DatePickerInputExample.cs">https://rask.sh/ui/components/date-picker/#input</code>
+///     <para><b>Time Picker</b></para>
+///     <para>A date picker component with a time input field for selecting a time.</para>
+///     <code source="DatePickerTimeExample.cs">https://rask.sh/ui/components/date-picker/#time-picker</code>
+///     <para><b>Natural Language Picker</b></para>
+///     <code source="DatePickerNaturalLanguageExample.cs">https://rask.sh/ui/components/date-picker/#natural-language-picker</code>
+/// </remarks>
+/// <page address="/ui/components/date-picker" title="Date Picker" search="Date Picker component in C#, from shadcn/ui"
+///     description="A date picker component with range and presets. shadcn/ui's Date Picker as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class DatePickerDemoExample : Component
 {
     private DateOnly? ChosenDate { get; set; }
@@ -2837,6 +2984,202 @@ public sealed partial class DialogStickyFooterExample : Component
                 ],
                 Ui.DialogFooter[
                     Ui.DialogClose[Ui.Button.Outline["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerDemoExample : Component
+{
+    private static DeliveryTimeRow[] DeliveryTimes =>
+    [
+        new("asap", "delivery-asap", "Standard delivery", "25–35 min · Driver assigned now", Badge: "Fastest"),
+        new("5-00", "delivery-5-00", "5:00 PM – 5:15 PM", "Prep starts at 4:45 PM"),
+        new("5-30", "delivery-5-30", "5:30 PM – 5:45 PM", "Good if you're heading home"),
+        new("6-00", "delivery-6-00", "6:00 PM – 6:15 PM", "Most popular · High demand"),
+        new("6-30", "delivery-6-30", "6:30 PM – 6:45 PM", "Last slot before kitchen closes"),
+    ];
+    private bool Open { get; set; }
+    private string DeliveryTime { get; set; } = "asap";
+
+    protected override Component? Render() =>
+        Ui.Drawer.Open(Open).OnOpenChange(open => { Open = open; }).SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Pick a delivery time"],
+                    Ui.DrawerDescription["We'll prepare your order as soon as possible."]
+                ],
+                Div.Class("flex-1 scroll-fade overflow-y-auto p-4")[
+                    Ui.RadioGroup.Bind(() => DeliveryTime).Class("gap-2")[
+                        DeliveryTimes.Select(time => Ui.FieldLabel.Key(time.Value).For(time.Id)[
+                            Ui.Field.Horizontal[
+                                Ui.FieldContent[
+                                    Ui.FieldTitle.Class("flex items-center gap-2")[
+                                        time.Label,
+                                        time.Badge is not null ? (Component)Ui.Badge.Secondary[time.Badge] : null
+                                    ],
+                                    Ui.FieldDescription[time.Description]
+                                ],
+                                Ui.RadioGroupItem.Value(time.Value).Id(time.Id)
+                            ]
+                        ])
+                    ]
+                ],
+                Ui.DrawerFooter[
+                    Ui.Button.OnClick(HandleConfirm).Class("h-[34px]")["Confirm Delivery Time"],
+                    Ui.DrawerClose[Ui.Button.Outline["Cancel"]]
+                ]
+            ]
+        ];
+
+    private void HandleConfirm()
+    {
+        var selected = DeliveryTimes.First(time => time.Value == DeliveryTime);
+        Open = false;
+        Toast.Show(selected.Label).Heading("Delivery time confirmed");
+    }
+
+    private sealed record DeliveryTimeRow(string Value, string Id, string Label, string Description, string? Badge = null);
+}
+
+public sealed partial class DrawerNestedExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Drawer"],
+                    Ui.DrawerDescription["Open another drawer from the same direction."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                        Ui.DrawerTrigger[Ui.Button.Outline["Open Nested Drawer"]],
+                        Ui.DrawerContent[
+                            Ui.DrawerHeader[
+                                Ui.DrawerTitle["Nested Drawer"],
+                                Ui.DrawerDescription["The parent drawer stays mounted behind this one."]
+                            ],
+                            Div.Class("flex-1 p-4")[
+                                Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                            ],
+                            Ui.DrawerFooter[
+                                Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                                    Ui.DrawerTrigger[Ui.Button.Outline["Open Third Drawer"]],
+                                    Ui.DrawerContent[
+                                        Ui.DrawerHeader[
+                                            Ui.DrawerTitle["Third Drawer"],
+                                            Ui.DrawerDescription["Two drawers are stacked behind this one."]
+                                        ],
+                                        Div.Class("flex-1 p-4")[
+                                            Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                                        ],
+                                        Ui.DrawerFooter[
+                                            Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Right)[
+                                                Ui.DrawerTrigger[Ui.Button.Outline["Open Fourth Drawer"]],
+                                                Ui.DrawerContent[
+                                                    Ui.DrawerHeader[
+                                                        Ui.DrawerTitle["Fourth Drawer"],
+                                                        Ui.DrawerDescription["This is the frontmost drawer in the stack."]
+                                                    ],
+                                                    Div.Class("flex-1 p-4")[
+                                                        Div.Class("bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full")
+                                                    ],
+                                                    Ui.DrawerFooter[
+                                                        Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                                                    ]
+                                                ]
+                                            ],
+                                            Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                                        ]
+                                    ]
+                                ],
+                                Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                            ]
+                        ]
+                    ],
+                    Ui.DrawerClose[Ui.Button.Outline["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerNonModalExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.Modal(false).DisablePointerDismissal().SwipeDirection(Ui.SwipeDirection.Right)[
+            Ui.DrawerTrigger[Ui.Button.Outline["Non Modal"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Non Modal Drawer"]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSidesExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SwipeDirection(Ui.SwipeDirection.Left)[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Left Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Move Goal"],
+                    Ui.DrawerDescription["Set your daily activity goal."]
+                ],
+                Div.Class("flex-1 p-4")[Div.Class("size-full rounded-2xl bg-muted")],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSnapPointsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.SnapPoints(["31rem", 1]).ShowSwipeHandle()[
+            Ui.DrawerTrigger[Ui.Button.Outline["Open Snap Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Snap points"],
+                    Ui.DrawerDescription["Drag the drawer to snap between a compact peek and a near full-height view."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class DrawerSwipeHandleExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Drawer.ShowSwipeHandle()[
+            Ui.DrawerTrigger[Ui.Button.Secondary["Open Drawer"]],
+            Ui.DrawerContent[
+                Ui.DrawerHeader[
+                    Ui.DrawerTitle["Drawer"],
+                    Ui.DrawerDescription["Drawer with a swipe handle."]
+                ],
+                Div.Class("flex-1 p-4")[
+                    Div.Class("rounded-2xl bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:h-80 group-data-[swipe-axis=y]/drawer-popup:w-full")
+                ],
+                Ui.DrawerFooter[
+                    Ui.DrawerClose[Ui.Button["Close"]]
                 ]
             ]
         ];
@@ -5212,6 +5555,70 @@ public sealed partial class NativeSelectInvalidExample : Component
         ];
 }
 
+public sealed partial class NavigationMenuDemoExample : Component
+{
+    protected override Component? Render()
+    {
+        var components = new[]
+        {
+            new { Title = "Alert Dialog", Href = "/ui/components/alert-dialog", Description = "A modal dialog that interrupts the user with important content and expects a response." },
+            new { Title = "Hover Card", Href = "/ui/components/hover-card", Description = "For sighted users to preview content available behind a link." },
+            new { Title = "Progress", Href = "/ui/components/progress", Description = "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar." },
+            new { Title = "Scroll-area", Href = "/ui/components/scroll-area", Description = "Visually or semantically separates content." },
+            new { Title = "Tabs", Href = "/ui/components/tabs", Description = "A set of layered sections of content—known as tab panels—that are displayed one at a time." },
+            new { Title = "Tooltip", Href = "/ui/components/tooltip", Description = "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it." },
+        };
+
+        return Ui.NavigationMenu[
+            Ui.NavigationMenuList[
+                Ui.NavigationMenuItem[
+                    Ui.NavigationMenuTrigger["Getting started"],
+                    Ui.NavigationMenuContent[
+                        Ul.Class("w-96")[
+                            ListItem("Introduction", "/docs", "Re-usable components built with Tailwind CSS."),
+                            ListItem("Installation", "/docs/guides/installation", "How to install dependencies and structure your app."),
+                            ListItem("Typography", "/ui/components/typography", "Styles for headings, paragraphs, lists...etc")
+                        ]
+                    ]
+                ],
+                Ui.NavigationMenuItem.Class("hidden md:flex")[
+                    Ui.NavigationMenuTrigger["Components"],
+                    Ui.NavigationMenuContent[
+                        Ul.Class("grid w-[400px] gap-2 md:w-[500px] md:grid-cols-2 lg:w-[600px]")[
+                            components.Select(component => ListItem(component.Title, component.Href, component.Description).Key(component.Title))
+                        ]
+                    ]
+                ],
+                Ui.NavigationMenuItem[
+                    Ui.NavigationMenuTrigger["With Icon"],
+                    Ui.NavigationMenuContent[
+                        Ul.Class("grid w-[200px]")[
+                            Li[
+                                Ui.NavigationMenuLink.Href("#").Class("flex-row items-center gap-2")[Lucide.CircleAlert, "Backlog"],
+                                Ui.NavigationMenuLink.Href("#").Class("flex-row items-center gap-2")[Lucide.CircleDashed, "To Do"],
+                                Ui.NavigationMenuLink.Href("#").Class("flex-row items-center gap-2")[Lucide.CircleCheck, "Done"]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.NavigationMenuItem[
+                    Ui.NavigationMenuLink.Class(Ui.NavigationMenuTriggerStyle).Href("/docs")["Docs"]
+                ]
+            ]
+        ];
+    }
+
+    private static Component ListItem(string title, string href, Component? children) =>
+        Li[
+            Ui.NavigationMenuLink.Href(href)[
+                Div.Class("flex flex-col gap-1 text-sm")[
+                    Div.Class("leading-none font-medium")[title],
+                    Div.Class("line-clamp-2 text-muted-foreground")[children]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class PaginationDemoExample : Component
 {
     protected override Component? Render() =>
@@ -5550,6 +5957,70 @@ public sealed partial class RadioGroupInvalidExample : Component
                 Ui.Field.Horizontal.Data(("invalid", "true"))[
                     Ui.RadioGroupItem.Value("both").Id("invalid-both").Aria(("invalid", "true")),
                     Ui.FieldLabel.For("invalid-both").Class("font-normal")["Both Email & SMS"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ResizableDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Horizontal.Class("max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(50)[
+                Div.Class("flex h-[200px] items-center justify-center p-6")[
+                    Span.Class("font-semibold")["One"]
+                ]
+            ],
+            Ui.ResizableHandle.WithHandle(),
+            Ui.ResizablePanel.DefaultSize(50)[
+                Ui.ResizablePanelGroup.Vertical[
+                    Ui.ResizablePanel.DefaultSize(25)[
+                        Div.Class("flex h-full items-center justify-center p-6")[
+                            Span.Class("font-semibold")["Two"]
+                        ]
+                    ],
+                    Ui.ResizableHandle.WithHandle(),
+                    Ui.ResizablePanel.DefaultSize(75)[
+                        Div.Class("flex h-full items-center justify-center p-6")[
+                            Span.Class("font-semibold")["Three"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ResizableHandleExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Horizontal.Class("min-h-[200px] max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(25)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Sidebar"]
+                ]
+            ],
+            Ui.ResizableHandle.WithHandle(),
+            Ui.ResizablePanel.DefaultSize(75)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Content"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ResizableVerticalExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Vertical.Class("min-h-[200px] max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(25)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Header"]
+                ]
+            ],
+            Ui.ResizableHandle,
+            Ui.ResizablePanel.DefaultSize(75)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Content"]
                 ]
             ]
         ];
@@ -6758,6 +7229,48 @@ public sealed partial class TextareaInvalidExample : Component
         ];
 }
 
+public sealed partial class ToastDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Button.Outline.OnClick(ShowToast)["Show Toast"];
+
+    private void ShowToast()
+    {
+        Toast.Show("Sunday, December 3 at 9:00 AM").Heading("Event created").Action("Undo", () => { });
+    }
+}
+
+public sealed partial class ToastPromiseExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Button.Outline.OnClick(ShowToast)["Create Event"];
+
+    private async Task ShowToast()
+    {
+        await Toast.Promise(Create(), "Creating event…", data => $"{data.Name} created.", "Could not create event.");
+    }
+
+    private static async Task<Data> Create()
+    {
+        await Task.Delay(2000);
+        return new("Event");
+    }
+
+    private sealed record Data(string Name);
+}
+
+public sealed partial class ToastTypesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex flex-wrap gap-2")[
+            Ui.Button.Outline.OnClick(() => { Toast.Show("Event has been created."); })["Default"],
+            Ui.Button.Outline.OnClick(() => { Toast.Success("Event has been created."); })["Success"],
+            Ui.Button.Outline.OnClick(() => { Toast.Info("Arrive 10 minutes before the event."); })["Info"],
+            Ui.Button.Outline.OnClick(() => { Toast.Warning("The event cannot start before 8:00 AM."); })["Warning"],
+            Ui.Button.Outline.OnClick(() => { Toast.Error("The event could not be created."); })["Error"]
+        ];
+}
+
 public sealed partial class ToggleDemoExample : Component
 {
     protected override Component? Render() =>
@@ -6962,6 +7475,39 @@ public sealed partial class TypographyBlockquoteExample : Component
         ];
 }
 
+/// <summary>Styles for headings, paragraphs, lists, etc.</summary>
+/// <remarks>
+///     <para>We do not ship any typography styles by default. This page is an example of how you can use utility classes to style your text.</para>
+///     <code source="TypographyDemoExample.cs">https://rask.sh/ui/components/typography/</code>
+///     <para><b>h1</b></para>
+///     <code source="TypographyH1Example.cs">https://rask.sh/ui/components/typography/#h1</code>
+///     <para><b>h2</b></para>
+///     <code source="TypographyH2Example.cs">https://rask.sh/ui/components/typography/#h2</code>
+///     <para><b>h3</b></para>
+///     <code source="TypographyH3Example.cs">https://rask.sh/ui/components/typography/#h3</code>
+///     <para><b>h4</b></para>
+///     <code source="TypographyH4Example.cs">https://rask.sh/ui/components/typography/#h4</code>
+///     <para><b>p</b></para>
+///     <code source="TypographyPExample.cs">https://rask.sh/ui/components/typography/#p</code>
+///     <para><b>blockquote</b></para>
+///     <code source="TypographyBlockquoteExample.cs">https://rask.sh/ui/components/typography/#blockquote</code>
+///     <para><b>table</b></para>
+///     <code source="TypographyTableExample.cs">https://rask.sh/ui/components/typography/#table</code>
+///     <para><b>list</b></para>
+///     <code source="TypographyListExample.cs">https://rask.sh/ui/components/typography/#list</code>
+///     <para><b>Inline code</b></para>
+///     <code source="TypographyInlineCodeExample.cs">https://rask.sh/ui/components/typography/#inline-code</code>
+///     <para><b>Lead</b></para>
+///     <code source="TypographyLeadExample.cs">https://rask.sh/ui/components/typography/#lead</code>
+///     <para><b>Large</b></para>
+///     <code source="TypographyLargeExample.cs">https://rask.sh/ui/components/typography/#large</code>
+///     <para><b>Small</b></para>
+///     <code source="TypographySmallExample.cs">https://rask.sh/ui/components/typography/#small</code>
+///     <para><b>Muted</b></para>
+///     <code source="TypographyMutedExample.cs">https://rask.sh/ui/components/typography/#muted</code>
+/// </remarks>
+/// <page address="/ui/components/typography" title="Typography" search="Typography component in C#, from shadcn/ui"
+///     description="Styles for headings, paragraphs, lists, etc. shadcn/ui's Typography as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class TypographyDemoExample : Component
 {
     protected override Component? Render() =>
@@ -7232,6 +7778,12 @@ public sealed partial class KitExampleOf : Component
         "card-image" => CardImageExample,
         "card-small" => CardSmallExample,
         "card-spacing" => CardSpacingExample,
+        "carousel-api" => CarouselApiExample,
+        "carousel-demo" => CarouselDemoExample,
+        "carousel-orientation" => CarouselOrientationExample,
+        "carousel-plugin" => CarouselPluginExample,
+        "carousel-size" => CarouselSizeExample,
+        "carousel-spacing" => CarouselSpacingExample,
         "checkbox-basic" => CheckboxBasicExample,
         "checkbox-demo" => CheckboxDemoExample,
         "checkbox-description" => CheckboxDescriptionExample,
@@ -7269,6 +7821,7 @@ public sealed partial class KitExampleOf : Component
         "context-menu-shortcuts" => ContextMenuShortcutsExample,
         "context-menu-sides" => ContextMenuSidesExample,
         "context-menu-submenu" => ContextMenuSubmenuExample,
+        "data-table-demo" => DataTableDemoExample,
         "date-picker-basic" => DatePickerBasicExample,
         "date-picker-demo" => DatePickerDemoExample,
         "date-picker-dob" => DatePickerDobExample,
@@ -7281,6 +7834,13 @@ public sealed partial class KitExampleOf : Component
         "dialog-no-close-button" => DialogNoCloseButtonExample,
         "dialog-scrollable-content" => DialogScrollableContentExample,
         "dialog-sticky-footer" => DialogStickyFooterExample,
+        "drawer-demo" => DrawerDemoExample,
+        "drawer-dialog" => DrawerDialogExample,
+        "drawer-nested" => DrawerNestedExample,
+        "drawer-non-modal" => DrawerNonModalExample,
+        "drawer-sides" => DrawerSidesExample,
+        "drawer-snap-points" => DrawerSnapPointsExample,
+        "drawer-swipe-handle" => DrawerSwipeHandleExample,
         "dropdown-menu-avatar" => DropdownMenuAvatarExample,
         "dropdown-menu-basic" => DropdownMenuBasicExample,
         "dropdown-menu-checkboxes" => DropdownMenuCheckboxesExample,
@@ -7374,6 +7934,7 @@ public sealed partial class KitExampleOf : Component
         "native-select-disabled" => NativeSelectDisabledExample,
         "native-select-groups" => NativeSelectGroupsExample,
         "native-select-invalid" => NativeSelectInvalidExample,
+        "navigation-menu-demo" => NavigationMenuDemoExample,
         "pagination-demo" => PaginationDemoExample,
         "pagination-icons-only" => PaginationIconsOnlyExample,
         "pagination-simple" => PaginationSimpleExample,
@@ -7390,6 +7951,9 @@ public sealed partial class KitExampleOf : Component
         "radio-group-disabled" => RadioGroupDisabledExample,
         "radio-group-fieldset" => RadioGroupFieldsetExample,
         "radio-group-invalid" => RadioGroupInvalidExample,
+        "resizable-demo" => ResizableDemoExample,
+        "resizable-handle" => ResizableHandleExample,
+        "resizable-vertical" => ResizableVerticalExample,
         "scroll-area-demo" => ScrollAreaDemoExample,
         "scroll-area-horizontal-demo" => ScrollAreaHorizontalDemoExample,
         "select-align-item" => SelectAlignItemExample,
@@ -7444,6 +8008,9 @@ public sealed partial class KitExampleOf : Component
         "textarea-disabled" => TextareaDisabledExample,
         "textarea-field" => TextareaFieldExample,
         "textarea-invalid" => TextareaInvalidExample,
+        "toast-demo" => ToastDemoExample,
+        "toast-promise" => ToastPromiseExample,
+        "toast-types" => ToastTypesExample,
         "toggle-demo" => ToggleDemoExample,
         "toggle-disabled" => ToggleDisabledExample,
         "toggle-group-demo" => ToggleGroupDemoExample,
@@ -7477,3 +8044,98 @@ public sealed partial class KitExampleOf : Component
         _ => null,
     };
 }
+
+/// <summary>Powerful table and datagrids.</summary>
+/// <remarks>
+///     <code source="DataTableDemoExample.cs" room="items-start px-4 md:px-8">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Introduction</b></para>
+///     <para>Every data table or datagrid I've created has been unique. They all behave differently, have specific sorting and filtering
+///     requirements, and work with different data sources.</para>
+///     <para>It doesn't make sense to combine all of these variations into a single component.</para>
+///     <para>So instead of a data-table component, I thought it would be more helpful to provide a guide on how to build your own.</para>
+///     <para>We'll start with the basic <c>Table</c> component and build a complex data table from scratch.</para>
+///     <para><b>Tip:</b> If you find yourself using the same table in multiple places in your app, you can always extract it into a reusable
+///     component.</para>
+///     <para><b>Table of Contents</b></para>
+///     <para>We'll cover the following topics:</para>
+///     <list type="bullet">
+///         <item><description><see href="#basic-table">Basic Table</see></description></item>
+///         <item><description><see href="#row-actions">Row Actions</see></description></item>
+///         <item><description><see href="#pagination">Pagination</see></description></item>
+///         <item><description><see href="#sorting">Sorting</see></description></item>
+///         <item><description><see href="#filtering">Filtering</see></description></item>
+///         <item><description><see href="#visibility">Visibility</see></description></item>
+///         <item><description><see href="#row-selection">Row Selection</see></description></item>
+///         <item><description><see href="#reusable-components">Reusable Components</see></description></item>
+///     </list>
+///     <para><b>Prerequisites</b></para>
+///     <para>We are going to build a table to show recent payments. Here's what our data looks like:</para>
+///     <code source="Payments.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Basic Table</b></para>
+///     <para>Let's start by building a basic table.</para>
+///     <para><b><i>Column Definitions</i></b></para>
+///     <para>First, we'll define our columns.</para>
+///     <code source="DataTableColumn.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableColumns.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Note:</b> Columns are where you define the core of what your table will look like. They define the data that will be displayed, how
+///     it will be formatted, sorted and filtered.</para>
+///     <para><b><i>DataTable component</i></b></para>
+///     <para>Next, we'll create a <c>DataTable</c> component to render our table.</para>
+///     <code source="DataTable.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableBase.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="IDataTable.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableText.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableWords.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Render the table</i></b></para>
+///     <para>Finally, we'll render our table in our page component.</para>
+///     <code source="DataTablePageExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Cell Formatting</b></para>
+///     <para>Let's format the amount cell to display the dollar amount. We'll also align the cell to the right.</para>
+///     <para><b><i>Update columns definition</i></b></para>
+///     <code source="DataTableCellExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>You can use the same approach to format other cells and headers.</para>
+///     <para><b>Row Actions</b></para>
+///     <para>Let's add row actions to our table. We'll use a <c>DropdownMenu</c> component for this.</para>
+///     <para><b><i>Update columns definition</i></b></para>
+///     <code source="DataTableActionsExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>Use this to handle actions for your row eg. use the <c>id</c> to make a DELETE call to your API.</para>
+///     <para><b>Pagination</b></para>
+///     <para>Next, we'll add pagination to our table.</para>
+///     <para><b><i>Add pagination controls</i></b></para>
+///     <para>See <see href="#reusable-components">Reusable Components</see> section for a more advanced pagination component.</para>
+///     <para><b>Sorting</b></para>
+///     <para>Let's make the email column sortable.</para>
+///     <para><b><i>Make header cell sortable</i></b></para>
+///     <para>We can now update the <c>email</c> header cell to add sorting controls.</para>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>This will automatically sort the table (asc and desc) when the user toggles on the header cell.</para>
+///     <para><b>Filtering</b></para>
+///     <para>Let's add a search input to filter emails in our table.</para>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <code source="DataTableFilteringExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>Filtering is now enabled for the <c>email</c> column. You can add filters to other columns as well.</para>
+///     <para><b>Visibility</b></para>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <code source="DataTableVisibilityExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>This adds a dropdown menu that you can use to toggle column visibility.</para>
+///     <para><b>Row Selection</b></para>
+///     <para>Next, we're going to add row selection to our table.</para>
+///     <para><b><i>Update column definitions</i></b></para>
+///     <code source="DataTableSelectionExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <para>This adds a checkbox to each row and a checkbox in the header to select all rows.</para>
+///     <para><b>Reusable Components</b></para>
+///     <para>Here are some components you can use to build your data tables.</para>
+///     <para><b><i>Column header</i></b></para>
+///     <para>Make any column header sortable and hideable.</para>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Pagination</i></b></para>
+///     <para>Add pagination controls to your table including page size and selection count.</para>
+///     <code source="DataTablePagination.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Column toggle</i></b></para>
+///     <para>A component to toggle column visibility.</para>
+///     <code source="DataTableViewOptions.cs">https://rask.sh/ui/components/data-table/</code>
+/// </remarks>
+/// <page address="/ui/components/data-table" title="Data Table" search="Data Table component in C#, from shadcn/ui"
+///     description="Powerful table and datagrids. shadcn/ui's Data Table as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
+public partial class DataTableDemoExample;

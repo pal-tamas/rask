@@ -72,7 +72,7 @@ public sealed class DeclaredFacetsTests : IDisposable
         var text = Rendered.Render(() => Input.Bind(() => delivery.Driver)).Render();
         var number = Rendered.Render(() => Input.Bind(() => delivery.Quantity)).Render();
 
-        Assert.Contains("maxlength=\"10\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", text, StringComparison.Ordinal);
         Assert.Contains("step=\"0.0001\"", number, StringComparison.Ordinal);
     }
 

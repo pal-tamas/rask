@@ -2,6 +2,38 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>A control that allows the user to toggle between checked and not checked.</summary>
+/// <remarks>
+///     <code source="CheckboxDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/checkbox/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Checkbox
+///     ]]></code>
+///     <para><b>Checked State</b></para>
+///     <code><![CDATA[
+/// private bool Checked { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Checkbox.Bind(() => Checked);
+///     ]]></code>
+///     <para><b>Invalid State</b></para>
+///     <code source="CheckboxInvalidExample.cs">https://rask.sh/ui/components/checkbox/#invalid-state</code>
+///     <para><b>Basic</b></para>
+///     <para>Pair the checkbox with <c>Field</c> and <c>FieldLabel</c> for proper layout and labeling.</para>
+///     <code source="CheckboxBasicExample.cs">https://rask.sh/ui/components/checkbox/#basic</code>
+///     <para><b>Description</b></para>
+///     <para>Use <c>FieldContent</c> and <c>FieldDescription</c> for helper text.</para>
+///     <code source="CheckboxDescriptionExample.cs">https://rask.sh/ui/components/checkbox/#description</code>
+///     <para><b>Disabled</b></para>
+///     <code source="CheckboxDisabledExample.cs">https://rask.sh/ui/components/checkbox/#disabled</code>
+///     <para><b>Group</b></para>
+///     <para>Use multiple fields to create a checkbox list.</para>
+///     <code source="CheckboxGroupExample.cs">https://rask.sh/ui/components/checkbox/#group</code>
+///     <para><b>Table</b></para>
+///     <code source="CheckboxTableExample.cs" room="p-4 md:p-8">https://rask.sh/ui/components/checkbox/#table</code>
+/// </remarks>
+/// <page address="/ui/components/checkbox" title="Checkbox" parts="Checkbox" shares="UiBlock" search="Checkbox component in C#, from shadcn/ui"
+///     description="A control that allows the user to toggle between checked and not checked. shadcn/ui's Checkbox in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiCheckbox
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

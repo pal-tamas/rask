@@ -3,15 +3,11 @@
   is where every utility name in the demos lives, as C# string literals.
 */
 @import "./vendor/rask-ui.css";
-/* The kit of today, which the UI tab and the code panes are drawn with, beside the old one while that is served. */
-@import "../../Rask.Ui/Styles/generated/theme.css";
-@import "../../Rask.Ui/Styles/kit.css";
-@import "../../Rask.Ui/Styles/parts.css";
-@import "../../Rask.Ui/Styles/generated/nova.css";
-@source "../../Rask.Site.Kit";
+/* The kit of today: its layer comes last, and is only over what stands inside [data-kit], the UI tab. */
+@import "../../Rask.Site.Kit/Styles/vendor/kit.css";
 
 /*
-  That one line is Tailwind AND the kit: the layer order, the kit's theme (Flux's accent), its `dark` variant — the `dark` class Ui.AppearanceScript puts on
+  The first import is Tailwind AND Rask.Old's kit: the layer order, the kit's theme (Flux's accent), its `dark` variant — the `dark` class AppearanceScript puts on
   <html> — and the classes the kit's components write, compiled here beside this project's own. ONE
   sheet, so a kit `dark:bg-white/4` and this app's `bg-white` are ranked by Tailwind, not by which
   <link> came last.

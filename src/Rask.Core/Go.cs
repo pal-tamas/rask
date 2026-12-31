@@ -4,12 +4,15 @@ namespace Rask.Core;
 
 /// <summary>
 ///     Sends the reader on, from a button, a submit or a page that is not for them. A page of the app is gone to by its route,
-///     <c>Routes.OrderPage(id).Go()</c>; <c>Go</c> is for the query and for what is no page of the app.
+///     <c>Routes.OrderPage(id).Go()</c>; <c>Go</c> is for what is no page of the app, and for the query from outside the page.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         A move adds a stop for the Back button, unless it changes the query alone: then a search leaves none at every letter.
 ///         <c>.Replacing()</c> and <c>.Pushing()</c> say otherwise. The new page is at its top; Back returns to where the reader was.
+///     </para>
+///     <para>
+///         A page moves its own query by setting its <c>[QueryParam]</c>: <c>Page++</c>. That leaves no stop for the Back button.
 ///     </para>
 ///     <para><b>A page that is not for this reader</b></para>
 ///     <para>
@@ -53,7 +56,7 @@ namespace Rask.Core;
 ///     protected override Component? Render() =>
 ///     [
 ///         P[$"Page {Page}"],
-///         Button.OnClick(() => Go.With("page", $"{Page + 1}"))["Next"],
+///         Button.OnClick(() => Page++)["Next"],
 ///         Button.OnClick(() => Go.Without())["First"],
 ///         Button.OnClick(() => Routes.OrderPage(7).Go())["Order 7"]
 ///     ];

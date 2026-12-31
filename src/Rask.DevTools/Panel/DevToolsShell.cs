@@ -22,7 +22,7 @@ internal sealed partial class DevToolsShell : Component
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
         // Dark mode as Flux has it: the app's own appearance (same origin, same key), the system's until one is
         // picked — so the panel matches the page it is docked to, as a browser's own devtools follow its setting.
-        Ui.AppearanceScript,
+        AppearanceScript,
         // A developer tool has no business in a search index.
         Meta.Name("robots").Content("noindex, nofollow"),
     ];

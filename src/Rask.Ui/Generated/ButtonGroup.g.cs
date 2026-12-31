@@ -19,6 +19,88 @@ public static partial class Ui
     }
 }
 
+/// <summary>A container that groups related buttons together with consistent styling.</summary>
+/// <remarks>
+///     <code source="ButtonGroupDemoExample.cs">https://rask.sh/ui/components/button-group/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[
+///     Ui.Button["Button 1"],
+///     Ui.Button["Button 2"]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>ButtonGroup</c>:</para>
+///     <code lang="text"><![CDATA[
+/// ButtonGroup
+/// ├── Button or Input
+/// ├── ButtonGroupSeparator
+/// └── ButtonGroupText
+///     ]]></code>
+///     <para><b>Accessibility</b></para>
+///     <list type="bullet">
+///         <item><description>The <c>ButtonGroup</c> component has the <c>role</c> attribute set to <c>group</c>.</description></item>
+///         <item><description>Use Tab to navigate between the buttons in the group.</description></item>
+///         <item><description>Use <c>aria-label</c> or <c>aria-labelledby</c> to label the button group.</description></item>
+///     </list>
+///     <code><![CDATA[
+/// Ui.ButtonGroup.Aria("label", "Button group")[
+///     Ui.Button["Button 1"],
+///     Ui.Button["Button 2"]
+/// ]
+///     ]]></code>
+///     <para><b>ButtonGroup vs ToggleGroup</b></para>
+///     <list type="bullet">
+///         <item><description>Use the <c>ButtonGroup</c> component when you want to group buttons that perform an action.</description></item>
+///         <item><description>Use the <c>ToggleGroup</c> component when you want to group buttons that toggle a state.</description></item>
+///     </list>
+///     <para><b>Orientation</b></para>
+///     <para>Set <c>.Orientation</c> to change the button group layout.</para>
+///     <code source="ButtonGroupOrientationExample.cs">https://rask.sh/ui/components/button-group/#orientation</code>
+///     <para><b>Size</b></para>
+///     <code source="ButtonGroupSizeExample.cs">https://rask.sh/ui/components/button-group/#size</code>
+///     <para><b>Nested</b></para>
+///     <para>Nest <c>ButtonGroup</c> components to create button groups with spacing.</para>
+///     <code source="ButtonGroupNestedExample.cs">https://rask.sh/ui/components/button-group/#nested</code>
+///     <para><b>Separator</b></para>
+///     <para>The <c>ButtonGroupSeparator</c> component visually divides buttons within a group.</para>
+///     <para>Buttons with variant <c>outline</c> do not need a separator since they have a border. For other variants, a separator is recommended to
+///     improve the visual hierarchy.</para>
+///     <code source="ButtonGroupSeparatorExample.cs">https://rask.sh/ui/components/button-group/#separator</code>
+///     <para><b>Split</b></para>
+///     <para>Create a split button group by adding two buttons separated by a <c>ButtonGroupSeparator</c>.</para>
+///     <code source="ButtonGroupSplitExample.cs">https://rask.sh/ui/components/button-group/#split</code>
+///     <para><b>Input</b></para>
+///     <para>Wrap an <c>Input</c> component with buttons.</para>
+///     <code source="ButtonGroupInputExample.cs">https://rask.sh/ui/components/button-group/#input</code>
+///     <para><b>Input Group</b></para>
+///     <para>Wrap an <c>InputGroup</c> component to create complex input layouts.</para>
+///     <code source="ButtonGroupInputGroupExample.cs">https://rask.sh/ui/components/button-group/#input-group</code>
+///     <para><b>Dropdown Menu</b></para>
+///     <para>Create a split button group with a <c>DropdownMenu</c> component.</para>
+///     <code source="ButtonGroupDropdownExample.cs">https://rask.sh/ui/components/button-group/#dropdown-menu</code>
+///     <para><b>Select</b></para>
+///     <para>Pair with a <c>Select</c> component.</para>
+///     <code source="ButtonGroupSelectExample.cs">https://rask.sh/ui/components/button-group/#select</code>
+///     <para><b>Popover</b></para>
+///     <para>Use with a <c>Popover</c> component.</para>
+///     <code source="ButtonGroupPopoverExample.cs">https://rask.sh/ui/components/button-group/#popover</code>
+///     <para><b>API Reference</b></para>
+///     <para>The <c>ButtonGroup</c> component is a container that groups related buttons together with consistent styling.</para>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[
+///     Ui.Button["Button 1"],
+///     Ui.Button["Button 2"]
+/// ]
+///     ]]></code>
+///     <para>Nest multiple button groups to create complex layouts with spacing. See the <see href="#nested">nested</see> example for more
+///     details.</para>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[Ui.ButtonGroup, Ui.ButtonGroup]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/button-group" title="Button Group" parts="ButtonGroup ButtonGroupText ButtonGroupSeparator" shares="UiBlock" search="Button Group component in C#, from shadcn/ui"
+///     description="A container that groups related buttons together with consistent styling. shadcn/ui's Button Group in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiButtonGroup : UiPart
 {
     /// <summary>shadcn's <c>orientation</c>; <c>horizontal</c> when unset.</summary>
@@ -37,6 +119,21 @@ public sealed partial class UiButtonGroup : UiPart
 }
 
 /// <summary>shadcn's <c>ButtonGroupText</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use this component to display text within a button group.</para>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[
+///     Ui.ButtonGroupText["Text"],
+///     Ui.Button["Button"]
+/// ]
+///     ]]></code>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[
+///     Ui.ButtonGroupText[Ui.Label.For("name")["Text"]],
+///     Ui.Input.Placeholder("Type something here...").Id("name")
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiButtonGroupText : UiPart
 {
     /// <inheritdoc />
@@ -48,6 +145,16 @@ public sealed partial class UiButtonGroupText : UiPart
 }
 
 /// <summary>shadcn's <c>ButtonGroupSeparator</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>ButtonGroupSeparator</c> component visually divides buttons within a group.</para>
+///     <code><![CDATA[
+/// Ui.ButtonGroup[
+///     Ui.Button["Button 1"],
+///     Ui.ButtonGroupSeparator,
+///     Ui.Button["Button 2"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiButtonGroupSeparator : UiPart
 {
     /// <summary>shadcn's <c>orientation</c>; <c>vertical</c> when unset.</summary>

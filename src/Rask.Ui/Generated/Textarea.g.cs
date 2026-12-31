@@ -2,6 +2,27 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>Displays a form textarea or a component that looks like a textarea.</summary>
+/// <remarks>
+///     <code source="TextareaDemoExample.cs" room="*:max-w-xs">https://rask.sh/ui/components/textarea/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Textarea
+///     ]]></code>
+///     <para><b>Field</b></para>
+///     <para>Use <c>Field</c>, <c>FieldLabel</c>, and <c>FieldDescription</c> to create a textarea with a label and description.</para>
+///     <code source="TextareaFieldExample.cs" room="*:max-w-xs">https://rask.sh/ui/components/textarea/#field</code>
+///     <para><b>Disabled</b></para>
+///     <para>Use <c>.Disabled</c> to disable the textarea.</para>
+///     <code source="TextareaDisabledExample.cs" room="*:max-w-xs">https://rask.sh/ui/components/textarea/#disabled</code>
+///     <para><b>Invalid</b></para>
+///     <code source="TextareaInvalidExample.cs" room="*:max-w-xs">https://rask.sh/ui/components/textarea/#invalid</code>
+///     <para><b>Button</b></para>
+///     <para>Pair with <c>Button</c> to create a textarea with a submit button.</para>
+///     <code source="TextareaButtonExample.cs" room="*:max-w-xs">https://rask.sh/ui/components/textarea/#button</code>
+/// </remarks>
+/// <page address="/ui/components/textarea" title="Textarea" parts="Textarea" shares="UiBlock" search="Textarea component in C#, from shadcn/ui"
+///     description="Displays a form textarea or a component that looks like a textarea. shadcn/ui's Textarea in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiTextarea
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

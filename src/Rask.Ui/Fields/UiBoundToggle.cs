@@ -11,9 +11,6 @@ public sealed partial class UiBoundToggle<T> : UiBound<T>
     /// <summary>How tall it is.</summary>
     public Ui.ToggleSize? Size { get; set; }
 
-    /// <summary>Its <c>aria-*</c>.</summary>
-    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
-
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
@@ -24,7 +21,7 @@ public sealed partial class UiBoundToggle<T> : UiBound<T>
     {
         UiDrawing.Space(Children);
         var button = TogglePrimitive.Root(Bind is null ? Id : ControlId, IsPressed, IsLocked ? null : Turn);
-        return UiToggle.Drawn(button.Aria(Pairs.With(Aria, [("pressed", IsPressed ? "true" : "false"), .. Names().Select(static n => (n.Key, n.Value))])), Class, Variant, Size)[Children ?? []];
+        return UiToggle.Drawn(Said(button.Aria(Pairs.Of([("pressed", IsPressed ? "true" : "false"), .. Names().Select(static n => (n.Key, n.Value))]))), Class, Variant, Size)[Children ?? []];
     }
 
     private Task Turn() => IsLocked ? Task.CompletedTask : Commit((T)(object)!IsPressed);

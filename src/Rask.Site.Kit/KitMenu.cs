@@ -21,8 +21,10 @@ public sealed partial class KitMenu : Component
             ],
             found.Count == 0
                 ? P.Class("px-2 text-sm text-muted-foreground").Role("status")["No component matches."]
-                : Ul.Class("flex flex-col gap-0.5")[found.Select(page => Li.Key(page.Address)[
-                    NavLink.Href(Address.Invoke(page.Address)).Class("block rounded-md px-2 py-1 text-sm text-foreground no-underline hover:bg-accent [&.active]:bg-accent [&.active]:font-medium")[page.Title]])]
+                : found.GroupBy(static page => page.Group, StringComparer.Ordinal).OrderByDescending(group => string.Equals(group.Key, KitPages.All[0].Group, StringComparison.Ordinal)).Select(group => Div.Key(group.Key).Class("flex flex-col gap-1")[
+                    P.Class("px-2 text-xs font-medium text-muted-foreground")[group.Key],
+                    Ul.Class("flex flex-col gap-0.5")[group.Select(page => Li.Key(page.Address)[
+                        NavLink.Href(Address.Invoke(page.Address)).Class("block rounded-md px-2 py-1 text-sm text-foreground no-underline hover:bg-accent [&.active]:bg-accent [&.active]:font-medium")[page.Title]])]])
         ];
     }
 }

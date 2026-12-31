@@ -57,3 +57,31 @@ public sealed partial class VirtualPage : Component
 {
     protected override Component? Render() => VirtualListPage;
 }
+
+/// <summary>The image that is none, which the Server host draws too (<c>EarlyImagePage</c>).</summary>
+[Route("/early-image")]
+public sealed partial class EarlyPage : Component
+{
+    protected override Component? Render() => EarlyImagePage;
+}
+
+/// <summary>A toast whose button runs a handler of the page, which the Server host draws too (<c>ToastActionPage</c>).</summary>
+[Route("/toast-action")]
+public sealed partial class ToastPage : Component
+{
+    protected override Component? Render() => ToastActionPage;
+}
+
+/// <summary>Lists whose rows are deleted with the keyboard, which the Server host draws too (<c>DeletedRowPage</c>).</summary>
+[Route("/deleted-row")]
+public sealed partial class RowsPage : Component
+{
+    protected override Component? Render() => DeletedRowPage;
+}
+
+/// <summary>One of <c>Rask.Ui</c>'s icons: the publish keeps this one of all of Lucide's (<c>TrimmedIconsTests</c>).</summary>
+[Route("/icon")]
+public sealed partial class IconPage : Component
+{
+    protected override Component? Render() => P.Id("icon")[Lucide.FerrisWheel];
+}

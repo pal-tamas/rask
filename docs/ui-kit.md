@@ -97,7 +97,7 @@ C# component framework that ships no script of its own:
 
 > **An app on `RaskApp` or the WASM host needs none of this in its code.** `rask new` writes the one
 > import below into `Styles/app.css`; the host links the compiled `css/app.css` and writes the dark-mode script
-> (`Ui.AppearanceScript`) at the top of every page's head, so `App.cs` is a title and a router. A `RaskApp` always applies the kit (`host.Configure(c => c.Ui.Off())` leaves it out of a WASM host).
+> (`AppearanceScript`) at the top of every page's head, so `App.cs` is a title and a router. A `RaskApp` always applies the kit (`host.Configure(c => c.Ui.Off())` leaves it out of a WASM host).
 > This section is for a hand-wired `AddRask()`/`MapRask<App>()` host, or an App that overrides `Shell`.
 
 Two things: forgetting the first renders structurally correct components with **no styling at all**, and
@@ -128,7 +128,7 @@ paint, so the only place a dark page can start dark:
 ```csharp
 protected override Component? HeadAssets =>
 [
-    Ui.AppearanceScript,
+    AppearanceScript,
     Link.Rel("stylesheet").Href(LiveOptions.PathBase + "/css/app.css"),
 ];
 ```
@@ -180,12 +180,12 @@ project that compiles its own Tailwind stylesheet is an error that names the lin
 Dark mode is [Flux UI's](https://fluxui.dev/docs/dark-mode): a `dark` class on `<html>`, and `dark:`
 utilities that follow it. There is no theme list and no theme picker.
 
-`RaskApp` and the WASM host write `Ui.AppearanceScript` at the top of every page's head, as Flux's layout
+`RaskApp` and the WASM host write `AppearanceScript` at the top of every page's head, as Flux's layout
 writes `@fluxAppearance`. A hand-wired host puts it in the root component's head assets, **before the
 stylesheets** (an App that still writes its own gets exactly one — its own, with its key):
 
 ```csharp
-protected override Component? HeadAssets => [Title["…"], Ui.AppearanceScript, /* stylesheets */];
+protected override Component? HeadAssets => [Title["…"], AppearanceScript, /* stylesheets */];
 ```
 
 It runs before the first paint, so a dark page starts dark. The reader's **appearance** is `light`,
@@ -1264,7 +1264,7 @@ protected override Component? Render() =>
 where Rask puts focus after a navigation. Flux writes a `<div>` there; the kit departs (#1373), and the two draw alike.
 It is the page's one `<main>`: put the outlet straight in it, never a `Main` of your own inside.
 
-A WebAssembly app adds `Ui.SidebarScript` to its `HeadAssets` beside `Ui.AppearanceScript`, so a remembered rail is
+A WebAssembly app adds `Ui.SidebarScript` to its `HeadAssets` beside `AppearanceScript`, so a remembered rail is
 drawn narrow from the first paint. One sidebar a page: its controls find it by fixed ids. Inside a sidebar the list
 is the sidebar's own (`Ui.SidebarNav`); anywhere else it is **`Ui.Navlist`**
 ([rask.sh/ui/navlist](https://rask.sh/ui/navlist/)) or, in a row, **`Ui.Navbar`**
@@ -1434,7 +1434,7 @@ Grouped by what each piece is for.
 | **Data input** | `Ui.Input` `Ui.Textarea` `Ui.Composer` `Ui.Select` `Ui.SelectOption` `Ui.SelectGroup` `Ui.SelectOptionCreate` `Ui.SelectOptionEmpty` `Ui.SelectButton` `Ui.SelectInput` `Ui.SelectSearch` `Ui.ColorPicker` `Ui.ColorPickerArea` `Ui.ColorPickerSlider` `Ui.ColorPickerInput` `Ui.ColorPickerSwatches` `Ui.ColorPickerSwatch` `Ui.ColorPickerDropper` `Ui.Autocomplete` `Ui.AutocompleteItem` `Ui.Pillbox` `Ui.PillboxOption` `Ui.PillboxOptionCreate` `Ui.PillboxOptionEmpty` `Ui.PillboxSearch` `Ui.PillboxTrigger` `Ui.PillboxInput` `Ui.FileUpload` `Ui.FileUploadDropzone` `Ui.FileItem` `Ui.FileItemRemove` `Ui.Checkbox` `Ui.CheckboxGroup` `Ui.CheckboxAll` `Ui.CheckboxIndicator` `Ui.RadioGroup` `Ui.Radio` `Ui.RadioIndicator` `Ui.Switch` `Ui.Toggle` `Ui.Slider` `Ui.SliderTick` `Ui.Field` `Ui.Field.Bind` `Ui.Label` `Ui.Description` `Ui.Error` `Ui.Fieldset` `Ui.Legend` `Ui.Otp` `Ui.OtpInput` `Ui.OtpSeparator` `Ui.OtpGroup` `Ui.Phone` `Ui.Calendar` `Ui.DatePicker` `Ui.DatetimePicker` `Ui.DatetimePickerButton` `Ui.TimePicker` `Ui.DayAndTime` |
 | **Layout** | `Ui.Separator` |
 | **Layout** | `Ui.Header` `Ui.Main` `Ui.Sidebar` `Ui.SidebarHeader` `Ui.SidebarBrand` `Ui.SidebarCollapse` `Ui.SidebarSearch` `Ui.SidebarNav` `Ui.SidebarItem` `Ui.SidebarGroup` `Ui.SidebarSpacer` `Ui.SidebarProfile` `Ui.SidebarToggle` |
-| **Support** | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `Ui.AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
+| **Support** | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
 
 ## Who owns the state
 
@@ -1670,8 +1670,8 @@ holds) says so beside its label with Flux's badge — *Required*, from the strin
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
 
 The lengths are the member's too: `Ui.Input` and `Ui.Textarea` bound to a field whose value object declares them
-(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) write
-`maxlength` and `minlength` on the control, so the browser stops at the most and refuses the fewest on submit.
+(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) refuse a text
+that is too long or too short with the value object's own message under the field; what was typed or pasted stays whole.
 `.MaxLength(n)` (input) and `.MinLength(n)` (input and textarea) — the HTML attributes Flux forwards — win over them.
 
 **The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, approved by the

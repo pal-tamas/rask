@@ -15,7 +15,6 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **rask-ship** — definition of done before any commit. **land-on-main** — `ci/<topic>` run, then `main`.
 - **rask-review** — security / performance / memory / DDD review of a diff.
 - **add-html-tag** · **add-diagnostic** · **add-codefix** · **rename-public-member** — the scaffolding playbooks.
-- **flux-component** — a `Rask.Old` component exactly as Flux UI draws and behaves it.
 - **run-benchmarks** · **run-rask** · **run-rask-cli** — measure, launch and drive the real thing.
 - **rask-seo** — on every site / docs / package-metadata change. **upstream-follower** — anything
   generated from or pinned to an upstream release. **check-dependency-updates** · **cut-release**.

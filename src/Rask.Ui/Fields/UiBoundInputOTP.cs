@@ -38,8 +38,8 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
         Func<T, Task>? heard = OnChange.HasValue || OnComplete.HasValue ? Changed : null;
         var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(Live == true || OnComplete.HasValue) : Input.Value(Value).OnChange(heard!);
 
-        return UiInputOTP.Drawn(Div.Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
-            .Data("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" }), Class)[
+        return UiInputOTP.Drawn(Said(Div.Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
+            .Data("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" })), Class)[
             hidden.Key("code").Type(InputType.Hidden).Disabled(IsLocked),
             Context.Provide(scope)[cells]
         ];

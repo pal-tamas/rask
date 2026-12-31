@@ -54,17 +54,31 @@ public sealed class PageTurnTests
     {
         var turn = new PageTurn { Patience = TimeSpan.FromMilliseconds(50) };
         var blocked = string.Empty;
+        using var done = new ManualResetEvent(initialState: false);
         var reported = await Reported(() => Task.Factory.StartNew(
             () =>
             {
                 using var mine = PageTurn.Take(turn, typeof(Page), "a handler");
-                Task.Factory.StartNew(
+                var holder = Thread.CurrentThread;
+                var needsTheTurn = Task.Factory.StartNew(
                     () =>
                     {
-                        using var other = PageTurn.Take(turn, typeof(PageTurnTests), "a handler");
-                        blocked = other.Blocked ?? string.Empty;
+                        // What is said of the holder is how it stands when the patience ends, so it is asked once it does wait. A bare
+                        // handle, for a task's own Wait looks round a few times first and sleeps in between.
+                        SpinWait.SpinUntil(() => holder.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin));
+                        try
+                        {
+                            using var other = PageTurn.Take(turn, typeof(PageTurnTests), "a handler");
+                            blocked = other.Blocked ?? string.Empty;
+                        }
+                        finally
+                        {
+                            done.Set();
+                        }
                     },
-                    Token, TaskCreationOptions.LongRunning, TaskScheduler.Default).Wait(Token);
+                    Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                done.WaitOne();
+                needsTheTurn.GetAwaiter().GetResult();
             },
             Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
 

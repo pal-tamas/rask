@@ -638,10 +638,6 @@ Rask.Old.Ui.Align.Center = 2 -> Rask.Old.Ui.Align
 Rask.Old.Ui.Align.Default = 0 -> Rask.Old.Ui.Align
 Rask.Old.Ui.Align.End = 3 -> Rask.Old.Ui.Align
 Rask.Old.Ui.Align.Start = 1 -> Rask.Old.Ui.Align
-Rask.Old.UiAppearanceScript
-Rask.Old.UiAppearanceScript.StorageKey.get -> string!
-Rask.Old.UiAppearanceScript.StorageKey.set -> void
-Rask.Old.UiAppearanceScript.UiAppearanceScript() -> void
 Rask.Old.UiAutocomplete
 Rask.Old.UiAutocomplete.AfterBind.get -> Rask.Core.Callback<string!>
 Rask.Old.UiAutocomplete.AfterBind.set -> void
@@ -7418,7 +7414,6 @@ RaskEntriesRask_Old
 const Rask.Old.UiStylesheet.Path = "/css/rask-ui.css" -> string!
 override Rask.Old.UiDateRange.GetHashCode() -> int
 override Rask.Old.UiElement.WriteAttributes(System.Text.StringBuilder! sb) -> void
-static Rask.Old.Ui.AppearanceScript.get -> Rask.Old.UiAppearanceScript!
 static Rask.Old.Ui.AccordionContent.get -> Rask.Old.UiAccordionContent!
 static Rask.Old.Ui.AccordionHeading.get -> Rask.Old.UiAccordionHeading!
 static Rask.Old.Ui.AccordionItem.get -> Rask.Old.UiAccordionItem!
@@ -7434,9 +7429,6 @@ static Rask.Old.UiDateRange.operator ==(Rask.Old.UiDateRange left, Rask.Old.UiDa
 static Rask.Old.UiStylesheet.Css.get -> string!
 static Rask.Old.UiStylesheet.Href(string? pathBase = null) -> string!
 static Rask.Old.UiStylesheet.Version.get -> string!
-static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiAppearanceScript(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Old.__RaskResetEager_Rask_Old_UiAppearanceScript(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Old.__RaskResetPending_Rask_Old_UiAppearanceScript(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiAccordionContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiAccordionHeading(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiAccordionItem(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -7674,7 +7666,6 @@ static RaskBuilderSettersRask_Old.get_Mini(Rask.Old.UiBadge! __b) -> Rask.Old.Ui
 static RaskBuilderSettersRask_Old.get_Mini(Rask.Old.UiBadgeClose! __b) -> Rask.Old.UiBadgeClose!
 static RaskBuilderSettersRask_Old.get_Outline(Rask.Old.UiBadgeClose! __b) -> Rask.Old.UiBadgeClose!
 static RaskBuilderSettersRask_Old.get_Solid(Rask.Old.UiBadgeClose! __b) -> Rask.Old.UiBadgeClose!
-static RaskBuilderSettersRask_Old.StorageKey(this Rask.Old.UiAppearanceScript! __b, string! value) -> Rask.Old.UiAppearanceScript!
 static RaskBuilderSettersRask_Old.Heading(this Rask.Old.UiAccordionItem! __b, string? value) -> Rask.Old.UiAccordionItem!
 static RaskBuilderSettersRask_Old.Heading(this Rask.Old.UiCallout! __b, string? value) -> Rask.Old.UiCallout!
 static RaskBuilderSettersRask_Old.Href(this Rask.Old.UiCalloutLink! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.Old.UiCalloutLink!
@@ -9337,8 +9328,6 @@ Rask.Old.UiDatePickerMoments.extension(Rask.Old.RaskSeed_UiDatePicker).Bind<TMom
 static Rask.Old.UiDatePickerMoments.Bind(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<System.DateTime>!>! bind) -> Rask.Old.UiDatePicker!
 static Rask.Old.UiDatePickerMoments.Bind(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<System.DateTime?>!>! bind) -> Rask.Old.UiDatePicker!
 static Rask.Old.UiDatePickerMoments.Bind<TMoment>(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<TMoment?>!>! bind) -> Rask.Old.UiDatePicker!
-Rask.Old.UiListRoutes
-static Rask.Old.UiListRoutes.AsLeft(this Rask.Core.Routing.RouteUrl list) -> Rask.Core.Routing.RouteUrl
 Rask.Old.UiPillbox<T>.Choices(Rask.IChoiceSource<T>! source) -> Rask.Old.UiPillbox<T>!
 Rask.Old.UiSelect<T>.Choices<TValue>(Rask.IChoiceSource<TValue>! source) -> Rask.Old.UiSelect<T>!
 static Rask.Old.UiSelectChoices.Choices<T>(this Rask.Old.UiSelect<T?>! select, Rask.IChoiceSource<T>! source) -> Rask.Old.UiSelect<T?>!

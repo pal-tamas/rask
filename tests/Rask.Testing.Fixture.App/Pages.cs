@@ -4,6 +4,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>Something only this app's Program.cs registers — a page shows it only if the app's own services are in play.</summary>
 public sealed record Greeting(string Text);
 

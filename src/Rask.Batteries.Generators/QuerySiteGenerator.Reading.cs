@@ -34,6 +34,12 @@ public sealed partial class QuerySiteGenerator
 
         public HashSet<string> Accessors { get; } = new(System.StringComparer.Ordinal);
 
+        /// <summary>The component's <c>[QueryParam]</c> members it reads, and those of them that say which page of the rows it reads.</summary>
+        public HashSet<string> Addressed { get; } = new(System.StringComparer.Ordinal);
+
+        /// <inheritdoc cref="Addressed" />
+        public HashSet<string> PagedBy { get; } = new(System.StringComparer.Ordinal);
+
         public bool UsesItems { get; private set; }
 
         /// <summary>
@@ -50,6 +56,11 @@ public sealed partial class QuerySiteGenerator
         {
             QueryCalls.CollectReads(body, compilation, Reads);
             NamedAggregates(body.Syntax);
+            if (own)
+            {
+                Paged(body.Syntax);
+            }
+
             foreach (var operation in body.DescendantsAndSelf())
             {
                 token.ThrowIfCancellationRequested();
@@ -130,6 +141,48 @@ public sealed partial class QuerySiteGenerator
             }
         }
 
+        // The member that says which page is read: what `.Paginate(Page, …)` and `.Skip((Page - 1) * 20)` are handed. By the
+        // code, since a call on an aggregate binds to nothing here.
+        private void Paged(SyntaxNode body)
+        {
+            foreach (var call in body.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+            {
+                if (call is { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Paginate" or "Skip" }, ArgumentList.Arguments: { Count: > 0 } handed })
+                {
+                    PagedBy.UnionWith(AddressedIn(handed[0].Expression, 0));
+                }
+            }
+        }
+
+        private IEnumerable<string> AddressedIn(SyntaxNode code, int depth)
+        {
+            var model = compilation.GetSemanticModel(code.SyntaxTree);
+            foreach (var name in code.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+            {
+                if (model.GetSymbolInfo(name, token).Symbol is not IPropertySymbol property || !InComponent(property))
+                {
+                    continue;
+                }
+
+                if (IsAddressed(property))
+                {
+                    yield return property.Name;
+                }
+                else if (depth < MaxDepth && Body(property.GetMethod) is { } getter)
+                {
+                    // A computed one, `Start => (Page - 1) * 20`, is what it reads.
+                    foreach (var read in AddressedIn(getter.Syntax, depth + 1))
+                    {
+                        yield return read;
+                    }
+                }
+            }
+        }
+
+        private static bool IsAddressed(IPropertySymbol property) =>
+            property.GetAttributes().Any(static a => a.AttributeClass is { Name: "QueryParamAttribute", ContainingNamespace: var ns } &&
+                                                     string.Equals(ns.ToDisplayString(), "Rask.Core.Routing", System.StringComparison.Ordinal));
+
         private void Field(IFieldSymbol field)
         {
             // A static or a const is no state of the instance; a member an object initializer sets (`new Filter { X = … }`)
@@ -153,6 +206,11 @@ public sealed partial class QuerySiteGenerator
             if (property.IsStatic || property.IsIndexer || !InComponent(property) || QueryCalls.IsCommandType(property.Type))
             {
                 return;
+            }
+
+            if (IsAddressed(property))
+            {
+                Addressed.Add(property.Name);
             }
 
             if (QueryCalls.IsQueryType(property.Type))

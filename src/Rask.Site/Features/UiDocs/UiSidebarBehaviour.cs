@@ -26,7 +26,7 @@ internal sealed partial class UiSidebarBehaviour : Component
                 + "`persist=\"false\"`.",
                 "A Server page restores the rail before its first paint. A WebAssembly app's runtime loads after the "
                 + "prerendered page is on screen, so it adds `Ui.SidebarScript` to its `HeadAssets`, beside "
-                + "`Ui.AppearanceScript`: a few lines that check the box as the parser reaches it, so a narrow sidebar "
+                + "`AppearanceScript`: a few lines that check the box as the parser reaches it, so a narrow sidebar "
                 + "never opens wide and snaps shut. The same script keeps a press on the collapse control made before "
                 + "the hooks have loaded.",
             ]),

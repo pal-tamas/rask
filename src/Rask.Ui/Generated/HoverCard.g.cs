@@ -27,3 +27,45 @@ public sealed partial class UiHoverCardContent
     protected override Component? Render() =>
         Portal(Box(Popup(Markup.Div, align: Align ?? Ui.Align.Center, alignOffset: AlignOffset ?? 4, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 4), "hover-card-content", "ui-hover-card-content")[Children ?? []]);
 }
+
+/// <summary>For sighted users to preview content available behind a link.</summary>
+/// <remarks>
+///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/hover-card/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.HoverCard[
+///     Ui.HoverCardTrigger["Hover"],
+///     Ui.HoverCardContent["The React Framework – created and maintained by @vercel."]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>HoverCard</c>:</para>
+///     <code lang="text"><![CDATA[
+/// HoverCard
+/// ├── HoverCardTrigger
+/// └── HoverCardContent
+///     ]]></code>
+///     <para><b>Trigger Delays</b></para>
+///     <para>Use <c>delay</c> and <c>closeDelay</c> on the trigger to control when the card opens and closes.</para>
+///     <code><![CDATA[
+/// Ui.HoverCard[
+///     Ui.HoverCardTrigger.Delay(100).CloseDelay(200)["Hover"],
+///     Ui.HoverCardContent["Content"]
+/// ]
+///     ]]></code>
+///     <para><b>Positioning</b></para>
+///     <para>Use the <c>side</c> and <c>.Align</c> on <c>HoverCardContent</c> to control placement.</para>
+///     <code><![CDATA[
+/// Ui.HoverCard[
+///     Ui.HoverCardTrigger["Hover"],
+///     Ui.HoverCardContent.Side(Ui.Side.Top).Align(Ui.Align.Start)["Content"]
+/// ]
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/hover-card/#basic</code>
+///     <para><b>Sides</b></para>
+///     <code source="HoverCardSidesExample.cs" room="min-h-[22rem]">https://rask.sh/ui/components/hover-card/#sides</code>
+/// </remarks>
+/// <page address="/ui/components/hover-card" title="Hover Card" parts="HoverCard HoverCardTrigger HoverCardContent" shares="UiBlock" search="Hover Card component in C#, from shadcn/ui"
+///     description="For sighted users to preview content available behind a link. shadcn/ui's Hover Card in C# for ASP.NET Core and WebAssembly, with live examples." />
+public partial class UiHoverCard;

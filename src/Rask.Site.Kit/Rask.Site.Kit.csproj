@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    What the site draws with the kit of today: the kit's pages and shadcn's examples (Generated/, by scripts/shadcn/generate.cs),
-    and the code pane every sample is shown in. Apart from Rask.Site, whose own pages still draw with Rask.Old: inside the
+    What the site draws with the kit of today: the kit's pages, made from the comments of src/Rask.Ui (scripts/docs/pages.cs, in every
+    build), shadcn's examples in C# (Generated/, by scripts/shadcn/generate.cs), and the code pane every sample is shown in. Apart from Rask.Site, whose own pages still draw with Rask.Old: inside the
     namespace Rask.Site both would be called Ui.
   -->
   <PropertyGroup>
@@ -13,17 +13,28 @@
     <RaskPublicApiTracked>false</RaskPublicApiTracked>
     <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- The kit's sheet for the site, a build of its own beside the site's: the two kits say different things under the same names. -->
+    <RaskTailwindInput>Styles/kit.css</RaskTailwindInput>
+    <RaskTailwindOutput>obj/$(TargetFramework)/kit.css</RaskTailwindOutput>
   </PropertyGroup>
 
   <ItemGroup>
+    <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
+    <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
+    <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true"
+                      UndefineProperties="TargetFramework"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Rask.Site"/>
+    <!-- The same site, built once more to draw its pages as it is published. -->
+    <InternalsVisibleTo Include="Rask.Site.Prerender"/>
     <InternalsVisibleTo Include="Rask.Site.Tests"/>
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ColorCode.HTML"/>
     <PackageReference Include="Markdig"/>
-    <EmbeddedResource Include="Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -42,5 +53,37 @@
     <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
   </ItemGroup>
+
+  <!-- The pages and their catalog. A design-time build writes them only where there are none, so an edit is not a run of the script. -->
+  <Target Name="RaskKitPages" BeforeTargets="PrepareForBuild" Condition=" '$(DesignTimeBuild)' != 'true' Or !Exists('$(MSBuildThisFileDirectory)KitPages.g.cs') ">
+    <!-- Without the asking project's own properties, or each asker would be another build of it. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../scripts/docs/Pages.proj" Targets="WritePages"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
+  </Target>
+
+  <Target Name="RaskKitPageItems" AfterTargets="RaskKitPages" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_RaskKitPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/components'))</_RaskKitPages>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskKitPage Include="$(_RaskKitPages)/*.md"/>
+      <EmbeddedResource Include="@(_RaskKitPage)" LogicalName="kit/%(Filename)%(Extension)"/>
+      <!-- There already in every build but the first. -->
+      <Compile Remove="KitPages.g.cs"/>
+      <Compile Include="KitPages.g.cs"/>
+    </ItemGroup>
+  </Target>
+
+  <!-- Kept to what stands inside [data-kit], for src/Rask.Site/Styles/app.css to take in. Goes with Rask.Old (Styles/kit.css says how). -->
+  <Target Name="RaskKitSheet" AfterTargets="_RaskTailwindBuild" Condition=" '$(DesignTimeBuild)' != 'true' And '$(TargetFramework)' != '' "
+          Inputs="$(RaskTailwindOutput);..\..\scripts\docs\kit-css.cs" Outputs="Styles\vendor\kit.css">
+    <PropertyGroup>
+      <_Dotnet>$(DOTNET_HOST_PATH)</_Dotnet>
+      <_Dotnet Condition=" '$(_Dotnet)' == '' ">dotnet</_Dotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_Dotnet)&quot; run scripts/docs/kit-css.cs -- &quot;$(MSBuildProjectDirectory)/$(RaskTailwindOutput)&quot; &quot;$(MSBuildProjectDirectory)/Styles/vendor/kit.css&quot;"
+          WorkingDirectory="$(MSBuildThisFileDirectory)../.."/>
+    <Touch Files="Styles\vendor\kit.css"/>
+  </Target>
 
 </Project>

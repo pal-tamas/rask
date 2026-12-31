@@ -27,6 +27,8 @@ import {
 import { hideProgress, PROGRESS_DELAY_MS, showProgress } from "../../Rask.Core/Resources/rask-progress.js";
 import { backOrForward, installRouteAnnouncer, navigationShown } from "../../Rask.Core/Resources/rask-route-focus.js";
 import { submitAnswered, watchSubmit, type SubmitWatch } from "../../Rask.Core/Resources/rask-first-invalid.js";
+// A deleted row hands its focus to the one beside it (rask-row-focus.ts).
+import "../../Rask.Core/Resources/rask-row-focus.js";
 import { pollDevStatus, showDevError } from "../../Rask.Core/Resources/rask-deverror.js";
 import { showHotReloadPill } from "../../Rask.Core/Resources/rask-hotreload.js";
 import { createInvokeGate } from "../../Rask.Core/Resources/rask-head-assets.js";

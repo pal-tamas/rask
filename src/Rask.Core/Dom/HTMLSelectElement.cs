@@ -306,7 +306,7 @@ public sealed partial class HTMLSelectElement<T> : HTMLSelectElement, IFormContr
         var handler = Multiple is true && Binding.IsBindableSelectionType<T>()
             ? OfferedGuard.Many(Binding.MultiSelectSetHandler<T>(acc, bindCtx, fid, afterBind), Offering(name))
             : (Delegate)OfferedGuard.One(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), Offering(name));
-        WriteChosenBind(sb, ctx, Live is true, handler, bindCtx, fid);
+        WriteChosenBind(sb, ctx, Live is true, handler, bindCtx, acc);
     }
 
     // The options this render offers, read once its children are walked (EnterChildrenScope). One drawn disabled takes

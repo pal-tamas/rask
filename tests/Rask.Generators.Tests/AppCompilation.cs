@@ -91,7 +91,7 @@ internal static class AppCompilation
         var compilation = CSharpCompilation.Create(
             "Shop",
             trees,
-            GeneratorDriverFixture.BuildReferences(),
+            [.. GeneratorDriverFixture.BuildReferences(), GeneratorDriverFixture.AssemblyReference("Rask.Ui")],
             new CSharpCompilationOptions(output, nullableContextOptions: NullableContextOptions.Enable));
 
         CSharpGeneratorDriver.Create([.. Generators()])

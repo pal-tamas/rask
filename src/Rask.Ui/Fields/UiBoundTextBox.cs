@@ -31,7 +31,7 @@ public abstract partial class UiBoundTextBox<T> : UiBound<T>
     protected override Component? Render()
     {
         var area = Bind is { } bind ? Textarea.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Textarea.Value(Value).OnChange(OnChange);
-        return Shown(area.Id(ControlId).Placeholder(Placeholder).Rows(Rows)
-            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy));
+        return Shown(Said(area.Id(ControlId).Placeholder(Placeholder).Rows(Rows)
+            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)));
     }
 }

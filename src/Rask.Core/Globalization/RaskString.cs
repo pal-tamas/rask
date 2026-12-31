@@ -1394,4 +1394,7 @@ public enum RaskString
 
     /// <summary>What a list of commands over the page is for, to a screen reader. English: <c>Search for a command to run...</c></summary>
     CommandDescription = 412,
+
+    /// <summary>What the place toasts are shown in is called to a screen reader. English: <c>Notifications</c></summary>
+    ToastRegion = 420,
 }

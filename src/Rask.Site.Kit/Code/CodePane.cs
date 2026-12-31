@@ -23,6 +23,11 @@ public sealed partial class CodePane : Component
     /// <summary>Whether it stands in a box of somebody else's, under what the code draws: a line over it, no frame, and a height it scrolls in.</summary>
     public bool? IsUnder { get; set; }
 
+    /// <summary>Whether long code scrolls in the pane, so that the text goes on beneath it.</summary>
+    public bool? IsLow { get; set; }
+
+    private string? High => (IsUnder, IsLow) switch { (true, _) => "max-h-96", (_, true) => "max-h-[36rem]", _ => null };
+
     /// <inheritdoc />
     protected override Component? Render() =>
         Div.Class("relative overflow-hidden bg-muted/40 text-sm", IsUnder == true ? "border-t" : "rounded-xl border").Data("slot", "code")[
@@ -30,7 +35,7 @@ public sealed partial class CodePane : Component
             Ui.Button.Ghost.IconSm.Class("absolute top-1 right-1 z-10 bg-background/60 backdrop-blur-sm").Aria("label", "Copy the code").Data("rask-copy", _id)[
                 Lucide.Copy.Class("in-data-copied:hidden"), Lucide.Check.Class("hidden in-data-copied:block")
             ],
-            Pre.Class("overflow-auto py-3.5 font-mono text-[0.8125rem] leading-6", IsUnder == true ? "max-h-96" : null).TabIndex(0)[
+            Pre.Class("overflow-auto py-3.5 font-mono text-[0.8125rem] leading-6", High).TabIndex(0)[
                 Markup.Code.Id(_id).Class("block")[Raw.Value(CodeLines.Of(Source, Language ?? "csharp"))]
             ]
         ];

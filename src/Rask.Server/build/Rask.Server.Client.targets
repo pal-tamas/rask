@@ -131,14 +131,14 @@
       <_RaskClientWebRoot Include="$(_RaskClientApp)\Client\wwwroot\**\*"/>
 
       <!--
-        The ONE piece of the app's assembly metadata the browser half needs: that the kit is compiled into the
-        app's own stylesheet (Rask.Old.Stylesheet, from Rask.Old's targets, which look at the app's Styles/app.css).
+        The ONE piece of the app's assembly metadata the browser half needs: which kit is compiled into the
+        app's own stylesheet (Rask.Old.Stylesheet, Rask.Ui.Stylesheet, from the kits' targets, which look at the app's Styles/app.css).
         The companion, inside obj\, has no such file, so without this its assembly says nothing and the booted
         client links /css/rask-ui.css, which such an app does not ship. Nothing else crosses: the server's other
         metadata holds build-machine paths (Rask.SpaDistDir and its kind) that must not reach a public bundle.
         The value is escaped for XML (& < > ") and for MSBuild (% ; $ @), as the prerender companion's are.
       -->
-      <_RaskClientMetadata Include="@(AssemblyMetadata)" Condition=" '%(Identity)' == 'Rask.Old.Stylesheet' ">
+      <_RaskClientMetadata Include="@(AssemblyMetadata)" Condition=" '%(Identity)' == 'Rask.Old.Stylesheet' OR '%(Identity)' == 'Rask.Ui.Stylesheet' ">
         <EscapedValue>$([System.String]::Copy('%(Value)').Replace('%25','%2525').Replace('%3B','%253B').Replace('%24','%2524').Replace('%40','%2540').Replace('&amp;','&amp;amp;').Replace('&lt;','&amp;lt;').Replace('&gt;','&amp;gt;').Replace('&quot;','&amp;quot;'))</EscapedValue>
       </_RaskClientMetadata>
     </ItemGroup>

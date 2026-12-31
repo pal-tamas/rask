@@ -19,6 +19,43 @@ public static partial class Ui
     }
 }
 
+/// <summary>A set of layered sections of content—known as tab panels—that are displayed one at a time.</summary>
+/// <remarks>
+///     <code source="TabsDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/tabs/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Tabs.Value("account").Class("w-[400px]")[
+///     Ui.TabsList[
+///         Ui.TabsTrigger.Value("account")["Account"],
+///         Ui.TabsTrigger.Value("password")["Password"]
+///     ],
+///     Ui.TabsContent.Value("account")["Make changes to your account here."],
+///     Ui.TabsContent.Value("password")["Change your password here."]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build <c>Tabs</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Tabs
+/// ├── TabsList
+/// │   ├── TabsTrigger
+/// │   └── TabsTrigger
+/// ├── TabsContent
+/// └── TabsContent
+///     ]]></code>
+///     <para><b>Line</b></para>
+///     <para>Use <c>.Line</c> on <c>TabsList</c> for a line style.</para>
+///     <code source="TabsLineExample.cs">https://rask.sh/ui/components/tabs/#line</code>
+///     <para><b>Vertical</b></para>
+///     <para>Use <c>.Vertical</c> for vertical tabs.</para>
+///     <code source="TabsVerticalExample.cs">https://rask.sh/ui/components/tabs/#vertical</code>
+///     <para><b>Disabled</b></para>
+///     <code source="TabsDisabledExample.cs">https://rask.sh/ui/components/tabs/#disabled</code>
+///     <para><b>Icons</b></para>
+///     <code source="TabsIconsExample.cs">https://rask.sh/ui/components/tabs/#icons</code>
+/// </remarks>
+/// <page address="/ui/components/tabs" title="Tabs" parts="Tabs TabsList TabsTrigger TabsContent" shares="UiBlock" search="Tabs component in C#, from shadcn/ui"
+///     description="A set of layered sections of content—known as tab panels—that are displayed one at a time. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiTabs
 {
     /// <summary>Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them. <c>horizontal</c> when unset.</summary>

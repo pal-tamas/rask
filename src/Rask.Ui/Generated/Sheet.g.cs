@@ -114,3 +114,41 @@ public sealed partial class UiSheetContent : UiModalContent
             ]
         );
 }
+
+/// <summary>Extends the Dialog component to display content that complements the main content of the screen.</summary>
+/// <remarks>
+///     <code source="SheetDemoExample.cs">https://rask.sh/ui/components/sheet/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Sheet[
+///     Ui.SheetTrigger["Open"],
+///     Ui.SheetContent[
+///         Ui.SheetHeader[
+///             Ui.SheetTitle["Are you absolutely sure?"],
+///             Ui.SheetDescription["This action cannot be undone."]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Sheet</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Sheet
+/// ├── SheetTrigger
+/// └── SheetContent
+///     ├── SheetHeader
+///     │   ├── SheetTitle
+///     │   └── SheetDescription
+///     └── SheetFooter
+///     ]]></code>
+///     <para><b>Side</b></para>
+///     <para>Use <c>.Side</c> on <c>SheetContent</c> to set the edge of the screen where the sheet appears. Values are <c>top</c>, <c>right</c>,
+///     <c>bottom</c>, or <c>left</c>.</para>
+///     <code source="SheetSideExample.cs">https://rask.sh/ui/components/sheet/#side</code>
+///     <para><b>No Close Button</b></para>
+///     <para>Use <c>.ShowCloseButton(false)</c> on <c>SheetContent</c> to hide the close button.</para>
+///     <code source="SheetNoCloseButtonExample.cs">https://rask.sh/ui/components/sheet/#no-close-button</code>
+/// </remarks>
+/// <page address="/ui/components/sheet" title="Sheet" parts="Sheet SheetTrigger SheetClose SheetOverlay SheetContent SheetHeader SheetFooter SheetTitle SheetDescription" shares="UiBlock" search="Sheet component in C#, from shadcn/ui"
+///     description="Extends the Dialog component to display content that complements the main content of the screen. In C#, with live examples of each use and every step it takes." />
+public partial class UiSheet;

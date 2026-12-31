@@ -21,9 +21,6 @@ public sealed partial class UiBoundSlider<T> : UiBound<T>
     /// <inheritdoc cref="UiSlider.Orientation" />
     public Ui.SliderOrientation? Orientation { get; set; }
 
-    /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
-    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
-
     /// <summary>Whether the member hears every step of a thumb on its way.</summary>
     public bool? Live { get; set; }
 
@@ -39,7 +36,11 @@ public sealed partial class UiBoundSlider<T> : UiBound<T>
     protected override Component? Render() =>
         new SliderDrawing(Track, Held())
         {
-            Id = Bind is null && Id is null ? null : ControlId, Class = Class, Names = Pairs.With(Aria, [.. Names().Select(static n => (n.Key, n.Value))]), Posts = DrawnDisabled.PostsUnder(null, Bind),
+            Data = Data,
+            Id = Bind is null && Id is null ? null : ControlId,
+            Class = Class,
+            Names = Pairs.With(Aria, [.. Names().Select(static n => (n.Key, n.Value))]),
+            Posts = DrawnDisabled.PostsUnder(null, Bind),
             Hears = (at, input) => Live == true ? input.OnInput((string text) => Move(at, text)) : input.OnChange((string text) => Move(at, text)),
         }.Drawn();
 

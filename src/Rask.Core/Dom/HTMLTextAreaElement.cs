@@ -127,7 +127,6 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
     private string? _content;
     private bool _saidInvalid;
     private bool _saidRequired;
-    private bool _saidMaxLength;
     private bool _saidMinLength;
     private bool _saidReadOnly;
     private bool _saidCase;
@@ -137,7 +136,6 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
     {
         SayInvalid(bindCtx, acc.Field, ref _saidInvalid);
         SayRequired(acc, ref _saidRequired);
-        MaxLength = SaidMaxLength(acc, MaxLength, applies: true, ref _saidMaxLength);
         MinLength = SaidMinLength(acc, MinLength, applies: true, ref _saidMinLength);
         ReadOnly = SaidReadOnly(acc, ReadOnly, applies: true, ref _saidReadOnly);
         Style = SaidCase(acc, applies: true, ref _saidCase);
@@ -195,7 +193,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
                 // keystroke write: it is written, like a choice, only when it is chosen.
                 WriteChosenBind(
                     sb, ctx, !_timing.WaitsForAction,
-                    BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc.Field);
+                    BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind), bindCtx, acc);
                 return;
             }
 

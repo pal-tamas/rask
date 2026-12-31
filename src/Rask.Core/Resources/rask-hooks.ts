@@ -14,6 +14,7 @@
 // (rask-hook-table.ts says how one is added).
 
 import * as bound from "./rask-bound.js";
+import * as came from "./rask-came.js";
 import * as focus from "./rask-focus.js";
 import * as menuKeys from "./rask-menu-keys.js";
 import * as owned from "./rask-owned.js";
@@ -41,7 +42,7 @@ import "./rask-menu-keys.js"; // role="menu": the keys, the pick, focus followin
 // What the scripts of rask-hooks/ import from this folder: these copies, for each keeps state of its own (the listeners,
 // the bound fields and their echoes), and a second one would keep it apart.
 const shared: {[module: string]: unknown} = {
-    "rask-bound": bound, "rask-focus": focus, "rask-menu-keys": menuKeys, "rask-owned": owned,
+    "rask-bound": bound, "rask-came": came, "rask-focus": focus, "rask-menu-keys": menuKeys, "rask-owned": owned,
 };
 owned.seam.need = function (path) { return shared[path.replace(/^.*\/|\.js$/g, "")]; };
 owned.seam.ran = owned.replayMissed;

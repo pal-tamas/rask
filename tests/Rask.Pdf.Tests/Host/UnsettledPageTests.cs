@@ -92,4 +92,18 @@ public sealed class UnsettledPageTests
 
         Assert.Contains("Betöltött sorok", Assert.Single(PrintedPdf.Pages(pdf)).Text, StringComparison.Ordinal);
     }
+
+    // The page is drawn twice, before its rows and with them, and its hook wants a browser a print has not: neither fails it.
+    [Fact]
+    public async Task A_page_whose_hook_asks_for_a_browser_prints_its_data_all_the_same()
+    {
+        TestChromium.Require();
+        var gate = new PrintGate();
+        await using var host = await PrintHost.Start(settle: TimeSpan.FromSeconds(10), gate: gate);
+        gate.OpenWhenReached();
+
+        var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.PaintedReportPage()));
+
+        Assert.Contains("Betöltött sorok", Assert.Single(PrintedPdf.Pages(pdf)).Text, StringComparison.Ordinal);
+    }
 }

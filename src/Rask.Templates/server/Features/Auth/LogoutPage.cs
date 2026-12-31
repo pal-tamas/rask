@@ -17,12 +17,12 @@ public sealed partial class LogoutPage(IUserProvider users) : AuthPage
         users.Current.Identity?.IsAuthenticated == true
             ? [
                 Title("Sign out"),
-                Ui.Text[$"You are signed in as {users.Current.Identity.Name}."],
-                Ui.Button.Primary.Id("logout-submit").Class("w-full").OnClick(SignOut)["Sign out"]
+                Ui.FieldDescription[$"You are signed in as {users.Current.Identity.Name}."],
+                Ui.Button.Id("logout-submit").Class("w-full").OnClick(SignOut)["Sign out"]
             ]
             : [
                 Title("Signed out"),
-                Ui.Text["You are not signed in. ", Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+                Ui.FieldDescription["You are not signed in. ", A.Href(Routes.LoginPage())["Sign in"], "."]
             ];
 
     private Task SignOut() => User.SignOut(ReturnUrl);

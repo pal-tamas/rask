@@ -38,6 +38,11 @@
   <ItemGroup>
     <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+    <!-- The list whose filters are its address (AddressListTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\AddressListPage.cs" Link="AddressListPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyImagePage.cs" Link="EarlyImagePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\ToastActionPage.cs" Link="ToastActionPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\DeletedRowPage.cs" Link="DeletedRowPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>
@@ -57,6 +62,7 @@
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Auth.Client\Rask.Auth.Client.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

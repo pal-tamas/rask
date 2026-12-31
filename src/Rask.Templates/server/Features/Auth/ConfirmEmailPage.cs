@@ -31,35 +31,35 @@ public sealed partial class ConfirmEmailPage : AuthPage
     private Component Ready =>
         [
             Title("Confirm your email"),
-            Ui.Text["Press the button to finish confirming this address."],
-            Ui.Button.Primary.Id("confirm-submit").Class("w-full").OnClick(Confirm)["Confirm my email"]
+            Ui.FieldDescription["Press the button to finish confirming this address."],
+            Ui.Button.Id("confirm-submit").Class("w-full").OnClick(Confirm)["Confirm my email"]
         ];
 
     private Component AlreadyConfirmed =>
         [
             Title("Already confirmed"),
             Ok("confirm-already", AuthMessages.For(_error)),
-            Ui.Text[Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+            Ui.FieldDescription[A.Href(Routes.LoginPage())["Sign in"], "."]
         ];
 
     private static Component Confirmed =>
         [
             Title("Email confirmed"),
             Ok("confirm-ok", "Your email address is confirmed."),
-            Ui.Text[Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+            Ui.FieldDescription[A.Href(Routes.LoginPage())["Sign in"], "."]
         ];
 
     private Component Failed =>
         [
             Title("That link did not work"),
             Error("confirm-error", AuthMessages.For(_error)),
-            Ui.Text[Ui.Link.Href(Routes.LoginPage())["Back to sign in"], "."]
+            Ui.FieldDescription[A.Href(Routes.LoginPage())["Back to sign in"], "."]
         ];
 
     private static Component Working =>
         [
             Title("Confirming…"),
-            Ui.Icon.Name(Ui.IconName.Loading).Class("text-zinc-500 dark:text-zinc-400")
+            Ui.Spinner
         ];
 
     protected override Task OnUpdated()

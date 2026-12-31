@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace Rask.Core.Forms;
 
 // A control that draws itself from several elements and commits its value from a handler of its own — a
@@ -10,4 +12,7 @@ internal interface IDeferredBind
 {
     /// <summary>Whether the value is written as it is chosen. Unset, it waits for the next action.</summary>
     bool? Live { get; }
+
+    /// <summary>The member it is bound to; <c>null</c> for one the page keeps the value of.</summary>
+    LambdaExpression? Bound => (this as IFormControl)?.Bound;
 }
