@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.JSInterop;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
@@ -88,4 +89,18 @@ public sealed partial class HeldQueryPage(PrintGate gate) : Component
     private Query<string> Rows => Query(() => gate.Rows());
 
     protected override Component? Render() => P[Rows.Data ?? "Betöltés…"];
+}
+
+/// <summary>A report that loads its rows, and asks the browser for something once it is painted.</summary>
+[Route("/print/painted")]
+[AllowAnonymous]
+public sealed partial class PaintedReportPage(PrintGate gate, IJSRuntime js) : Component
+{
+    private string? _rows;
+
+    protected override async Task OnMount() => _rows = await gate.Rows();
+
+    protected override async Task OnFirstRender() => await js.InvokeVoidAsync("print");
+
+    protected override Component? Render() => P[_rows ?? "Betöltés…"];
 }

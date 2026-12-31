@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -114,9 +115,10 @@ public sealed class DuplicateChainCallAnalyzer : DiagnosticAnalyzer
             if ((current.Instance is not null || current.TargetMethod.IsExtensionMethod)
                 && !AddsARule(current.TargetMethod)
                 && !AddsAClass(current.TargetMethod)
-                && !seen.Add(current.TargetMethod.Name))
+                && Written(current) is { } written
+                && !seen.Add(written))
             {
-                duplicates.Add(current.TargetMethod.Name);
+                duplicates.Add(written);
             }
         }
 
@@ -124,6 +126,35 @@ public sealed class DuplicateChainCallAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask044, operation.Syntax.GetLocation(), name));
         }
+    }
+
+    // What the step writes over. `.Aria("label", "Bold").Aria("pressed", "true")` adds its names (BuilderRuntime.JoinBag), so
+    // only a name said twice is a stale one: null where the names are not there to read.
+    private static string? Written(IInvocationOperation step)
+    {
+        var method = step.TargetMethod;
+        if (!WritesABag(method))
+        {
+            return method.Name;
+        }
+
+        var name = step.Arguments.FirstOrDefault(static argument => argument.Parameter is { Type.SpecialType: SpecialType.System_String, Name: "name" });
+        return name?.Value.ConstantValue is { HasValue: true, Value: string said } ? $"{method.Name}(\"{said}\")" : null;
+    }
+
+    // The call's own method, so a shared step's `T` is already the component it was called on.
+    private static bool WritesABag(IMethodSymbol step)
+    {
+        for (var type = step.ReturnType; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers(step.Name).OfType<IPropertySymbol>().FirstOrDefault() is { } property)
+            {
+                return property.Type is INamedTypeSymbol { MetadataName: "IReadOnlyDictionary`2" } bag
+                       && bag.TypeArguments.All(static argument => argument.SpecialType == SpecialType.System_String);
+            }
+        }
+
+        return false;
     }
 
     // `.Validate(a).Validate(b)` is the one step that adds to what the chain wrote instead of replacing it:
