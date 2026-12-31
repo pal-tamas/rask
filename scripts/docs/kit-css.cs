@@ -17,13 +17,17 @@ foreach (var (head, body) in Rules(File.ReadAllText(args[0])))
         case "@layer theme":
             foreach (var (selector, says) in Rules(body!))
             {
-                // Tailwind's theme goes by the names Rask.Old's has.
-                _ = selector == ":root, :host" ? inside.Append($"& {{{says}}}\n") : whole.Append($"@layer theme {{ {selector} {{{says}}} }}\n");
+                _ = selector.Replace(" ", "", StringComparison.Ordinal) switch
+                {
+                    ":root,:host" => inside.Append($"& {{{says}}}\n"), // Tailwind's theme goes by the names Rask.Old's has
+                    ":root" or ".dark" => whole.Append($"@layer theme {{ {selector} {{{says}}} }}\n"),
+                    _ => throw new NotSupportedException($"kit-css.cs has no line for {selector} in the theme: is it the page's or the kit's?"),
+                };
             }
 
             break;
         case "@layer base" or "@layer components" or "@layer utilities":
-        case var _ when head[0] != '@' || head.StartsWith("@media ", StringComparison.Ordinal) || head.StartsWith("@supports ", StringComparison.Ordinal):
+        case var _ when head[0] != '@' || head.StartsWith("@media", StringComparison.Ordinal) || head.StartsWith("@supports", StringComparison.Ordinal):
             inside.Append($"{head} {{{body}}}\n");
             break;
         case var _ when head == "@layer properties" || head.StartsWith("@property ", StringComparison.Ordinal) || head.StartsWith("@keyframes ", StringComparison.Ordinal):
