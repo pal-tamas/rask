@@ -37,7 +37,6 @@ internal sealed class ModelQueryBinder(DbContext context) : ExpressionVisitor
     protected override Expression VisitExtension(Expression node) => node switch
     {
         ModelQueryRootExpression root => VisitQuery(root.Provider.SourceIn(context)),
-        KeyOrderExpression ordered => ordered.Bound(this),
         _ => base.VisitExtension(node),
     };
 

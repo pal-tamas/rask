@@ -5321,6 +5321,7 @@ Rask.Core.Virtualization.VirtualizationState.VisiblePlaceholders.get -> System.C
 Rask.Core.Virtualization.VirtualizationState.VisibleValues.get -> System.Collections.Generic.IReadOnlyList<object?>!
 Rask.Core.Virtualization.VirtualScroller
 Rask.Core.Virtualization.VirtualScroller.ScrollTo(int index) -> System.Threading.Tasks.Task!
+Rask.RowListExtensions
 Rask.Values.Country
 Rask.Values.Country.<Clone>$() -> Rask.Values.Country!
 Rask.Values.Country.Code.get -> string!
@@ -9600,6 +9601,8 @@ static Rask.Markup.AppearanceScript.get -> Rask.Core.Components.AppearanceScript
 static Rask.Markup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
 static Rask.Markup.Fragment.get -> Rask.Core.Components.Fragment!
 static Rask.Markup.Lazy.get -> Rask.Core.Components.Lazy!
+static Rask.RowListExtensions.OrderBy<T>(this System.Collections.Generic.IEnumerable<T>! rows, string? name, Rask.SortDirection direction) -> System.Linq.IOrderedEnumerable<T>!
+static Rask.RowListExtensions.Paginate<T>(this System.Collections.Generic.IEnumerable<T>! rows, int number, int size) -> Rask.RowPage<T>!
 static Rask.Values.Country.AC.get -> Rask.Values.Country!
 static Rask.Values.Country.AD.get -> Rask.Values.Country!
 static Rask.Values.Country.AE.get -> Rask.Values.Country!

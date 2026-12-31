@@ -108,138 +108,117 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.Empty(page.Rows);
     }
 
-    // ---- FilterBetween ------------------------------------------------------------------------------------------------
+    // ---- Select(Row).OrderBy(Sort, Dir) ------------------------------------------------------------------------------
 
-    [Fact]
-    public async Task FilterBetween_two_days_holds_the_moments_of_both_days_and_those_between()
+    private static readonly System.Linq.Expressions.Expression<Func<RigRead, RigRow>> Row =
+        r => new RigRow(r.Id, r.Driver.Value, r.Axles.Value, Spelled(r.Axles.Value)) { Metres = r.Yard.Value };
+
+    [Theory]
+    [InlineData("driver", SortDirection.Descending, new[] { "Eve", "Dan", "Cid", "Bea", "Ada" })]
+    [InlineData("Driver", SortDirection.Ascending, new[] { "Ada", "Bea", "Cid", "Dan", "Eve" })]
+    [InlineData("metres", SortDirection.Descending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })] // set beside the constructor
+    [InlineData("axles", SortDirection.Descending, new[] { "Dan", "Eve", "Ada", "Bea", "Cid" })] // ties by the key
+    [InlineData("axles", SortDirection.Ascending, new[] { "Ada", "Bea", "Cid", "Dan", "Eve" })]
+    [InlineData(null, SortDirection.Ascending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })] // the query's own, by the yard
+    [InlineData("nothing-of-it", SortDirection.Ascending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })]
+    [InlineData("driver; DROP TABLE rigs", SortDirection.Ascending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })]
+    [InlineData("plate", SortDirection.Descending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })] // a column the row does not show
+    [InlineData("spelled", SortDirection.Ascending, new[] { "Eve", "Cid", "Dan", "Bea", "Ada" })] // a method of the app's
+    public async Task A_list_is_ordered_by_the_member_of_its_row_the_address_names(string? sort, SortDirection direction, string[] drivers)
+    {
+        await using var database = await StartWithRigsAsync();
+        var rows = Rig.OrderByDescending(r => r.Yard).Select(Row).OrderBy(sort, direction);
+
+        var all = await rows;
+        var pages = new[] { await rows.Paginate(1, 2, Token), await rows.Paginate(2, 2, Token), await rows.Paginate(3, 2, Token) };
+
+        Assert.Equal(drivers, all.Select(r => r.Driver));
+        Assert.Equal(drivers, pages.SelectMany(p => p.Rows).Select(r => r.Driver));
+        Assert.All(pages, p => Assert.Equal(5, p.Total));
+    }
+
+    // Three axles: Ada, Bea, Cid; four: Dan, Eve.
+    [Theory]
+    [InlineData("axles", new[] { "Cid", "Bea", "Ada", "Eve", "Dan" })] // between equal ones, ahead of the key
+    [InlineData(null, new[] { "Eve", "Dan", "Cid", "Bea", "Ada" })] // no name and no order before: the first
+    [InlineData("nothing-of-it", new[] { "Eve", "Dan", "Cid", "Bea", "Ada" })]
+    [InlineData("spelled", new[] { "Eve", "Dan", "Cid", "Bea", "Ada" })]
+    public async Task What_follows_the_named_order_decides_between_equal_rows_or_is_the_order(string? sort, string[] drivers)
     {
         await using var database = await StartWithRigsAsync();
 
-        var between = await Rig.FilterBetween(r => r.Packed, new DateOnly(2024, 1, 2), new DateOnly(2024, 1, 4)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var since = await Rig.FilterBetween(r => r.Packed, new DateOnly(2024, 1, 4), null).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var until = await Rig.FilterBetween(r => r.Packed, null, new DateOnly(2024, 1, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var open = await Rig.FilterBetween(r => r.Packed, null, null).Count(Token);
+        var rows = await Rig.Select(Row).OrderBy(sort, SortDirection.Ascending).ThenByDescending(r => r.Driver);
 
-        Assert.Equal(["Bea", "Cid", "Dan"], between);
-        Assert.Equal(["Dan", "Eve"], since);
-        Assert.Equal(["Ada"], until);
-        Assert.Equal(5, open);
+        Assert.Equal(drivers, rows.Select(r => r.Driver));
     }
 
     [Fact]
-    public async Task FilterBetween_two_days_of_a_day_column_holds_both_days()
+    public async Task A_query_that_had_an_order_keeps_it_where_the_address_names_none_and_the_next_decides_between_equal_rows()
     {
         await using var database = await StartWithRigsAsync();
 
-        var inspected = await Rig.FilterBetween(r => r.Inspected, new DateOnly(2024, 2, 1), new DateOnly(2024, 5, 1)).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var later = await Rig.FilterBetween(r => r.Inspected, new DateOnly(2024, 2, 2), null).Select(r => r.Driver.Value);
+        var unnamed = await Rig.OrderByDescending(r => r.Axles).Where(r => r.Yard.Value > 0).Select(Row).OrderBy(null, SortDirection.Ascending)
+            .ThenBy(r => r.Driver, SortDirection.Descending);
 
-        Assert.Equal(["Cid", "Dan"], inspected);
-        Assert.Equal(["Cid"], later);
+        Assert.Equal(["Eve", "Dan", "Cid", "Bea", "Ada"], unnamed.Select(r => r.Driver));
     }
 
     [Fact]
-    public void FilterBetween_refuses_a_column_that_is_neither_a_moment_nor_a_day()
+    public async Task A_projected_list_is_filtered_and_ordered_by_what_its_row_is_made_of()
     {
-        var day = new DateOnly(2024, 1, 1);
+        await using var database = await StartWithRigsAsync();
+        string? typed = " b ";
 
-        var refused = Record.Exception(() => Rig.FilterBetween(r => r.Driver, day, day));
+        var written = await Rig.Select(Row).Where(r => r.Metres > 15).OrderByDescending(r => r.Axles).ThenBy(r => r.Driver);
+        var direction = await Rig.Select(Row).OrderBy(r => r.Driver, SortDirection.Descending).Paginate(1, 2, Token);
+        var given = await Rig.Select(Row).Where(typed, (r, name) => r.Driver.ToLower().Contains(name)).Where((long?)3, (r, axles) => r.Axles == axles);
+        var leftOut = await Rig.Select(Row).Where("  ", (r, name) => r.Driver == name).Where((RigPlate?)null, (r, _) => r.Id == 0).Count(Token);
 
-        Assert.Contains("FilterBetween reads a moment", Assert.IsType<ArgumentException>(refused).Message, StringComparison.Ordinal);
+        Assert.Equal(["Dan", "Eve", "Bea", "Cid"], written.Select(r => r.Driver));
+        Assert.Equal(["Eve", "Dan"], direction.Rows.Select(r => r.Driver));
+        Assert.Equal(["Bea"], given.Select(r => r.Driver));
+        Assert.Equal(5, leftOut);
     }
 
-    // ---- FilterIn --------------------------------------------------------------------------------------------------
-
     [Fact]
-    public async Task Any_of_the_chosen_values_narrows_and_no_values_narrow_nothing()
+    public void A_second_order_with_none_before_it_is_refused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => Rig.Select(Row).ThenBy(r => r.Driver));
+
+        Assert.Contains("OrderBy", refused.Message, StringComparison.Ordinal);
+    }
+
+    // One order in the database, not the rows sorted after they are read, and by the column itself.
+    [Fact]
+    public async Task The_order_is_the_databases_by_the_column_the_row_is_made_of()
+    {
+        var statements = new System.Collections.Concurrent.ConcurrentBag<string>();
+        await using var database = await WithRigs(TestDatabase.Start(o => o
+            .UseSqlite(_sqlite.ConnectionString).LogTo(statements.Add, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted]), cancellationToken: Token));
+
+        await Rig.OrderBy(r => r.Yard).Select(Row).OrderBy("axles", SortDirection.Descending).ThenBy(r => r.Driver).Paginate(1, 2, Token);
+
+        Assert.Contains(statements, sql => Regex.IsMatch(sql, @"ORDER BY ""r""\.""axles"" DESC, ""r""\.""driver"", ""r""\.""id""\s+LIMIT"));
+    }
+
+    // A filter written after the order stands between the two in the query, and in no way of the second.
+    [Fact]
+    public async Task A_second_order_follows_the_first_over_a_filter_and_not_over_a_cut()
     {
         await using var database = await StartWithRigsAsync();
 
-        var four = await Rig.FilterIn(r => r.Axles.Value, [4L]).OrderBy(r => r.Id).Select(r => r.Driver.Value);
-        var plates = await Rig.FilterIn(r => r.Plate, [RigPlate.Create("ABC-123"), RigPlate.Create("ABC-125")]).Count(Token);
-        var none = await Rig.FilterIn(r => r.Axles.Value, []).Count(Token);
-        var unset = await Rig.FilterIn(r => r.Axles.Value, (IEnumerable<long>?)null).Count(Token);
+        var rows = await Rig.OrderBy(r => r.Axles).Where(r => r.Yard.Value > 0).ThenByDescending(r => r.Driver).Select(r => r.Driver.Value);
+        var cut = await Record.ExceptionAsync(async () => await Rig.OrderBy(r => r.Axles).Take(2).ThenBy(r => r.Driver));
 
-        Assert.Equal(["Dan", "Eve"], four);
-        Assert.Equal((2, 5, 5), (plates, none, unset));
+        Assert.Equal(["Cid", "Bea", "Ada", "Eve", "Dan"], rows);
+        Assert.Contains("Take", Assert.IsType<InvalidOperationException>(cut).Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Any_of_the_chosen_values_is_an_in_list_in_the_sql()
+    private static string Spelled(long number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private sealed record RigRow(int Id, string Driver, long Axles, string Spelled)
     {
-        await using var database = await StartDatabaseAsync();
-
-        var sql = await Sql(Rig.FilterIn(r => r.Axles.Value, [3L, 4L]));
-
-        Assert.Matches(@"""r""\.""axles"" IN \(", sql);
-    }
-
-    // ---- SortBy -------------------------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task A_sort_orders_by_its_column_the_way_it_says()
-    {
-        await using var database = await StartWithRigsAsync();
-
-        var down = await Rig.All.SortBy(RigSort.Driver, SortDirection.Descending, Columns).Take(2).Select(r => r.Driver.Value);
-        var up = await Rig.All.SortBy(RigSort.Yard, SortDirection.Ascending, Columns).Take(2).Select(r => r.Driver.Value);
-
-        Assert.Equal(["Eve", "Dan"], down);
-        Assert.Equal(["Ada", "Bea"], up);
-    }
-
-    [Fact]
-    public async Task Rows_that_tie_keep_the_order_of_their_key()
-    {
-        await using var database = await StartWithRigsAsync();
-
-        var down = await Rig.All.SortBy(RigSort.Axles, SortDirection.Descending, Columns).Select(r => r.Id);
-        var up = await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, Columns).Select(r => r.Id);
-
-        Assert.Equal([4, 5, 1, 2, 3], down);
-        Assert.Equal([1, 2, 3, 4, 5], up);
-    }
-
-    [Fact]
-    public async Task A_queryables_sort_is_total_by_the_key_as_the_model_querys_is()
-    {
-        await using var database = await StartWithRigsAsync();
-        await using var context = database.OpenRead();
-        var rows = Rig.All.AsQueryable();
-
-        var byModel = rows.SortBy(RigSort.Axles, SortDirection.Descending, Columns).Where(r => r.Yard.Value > 0);
-        var bySet = context.Set<RigRead>().SortBy(RigSort.Axles, SortDirection.Descending, Columns);
-        var selected = rows.Select(r => new { r.Id, Axles = r.Axles.Value }).SortBy(RigSort.Axles, SortDirection.Ascending,
-            (RigSort.Driver, r => r.Id), (RigSort.Yard, r => r.Id), (RigSort.Axles, r => r.Axles));
-
-        Assert.Equal([4, 5, 1, 2, 3], await byModel.Select(r => r.Id).ToListAsync(Token));
-        Assert.Contains(@"DESC, ""r"".""id""", bySet.ToQueryString(), StringComparison.Ordinal);
-        Assert.Equal(5, await selected.CountAsync(Token));
-        Assert.Equal([2, 3], await rows.SortBy(RigSort.Axles, SortDirection.Ascending, Columns).Skip(1).Take(2).Select(r => r.Id).ToListAsync(Token));
-    }
-
-    [Fact]
-    public async Task A_sort_given_no_column_says_so()
-    {
-        await using var database = await StartWithRigsAsync();
-
-        // Handed over as an array, as RASK245 cannot read it at build: the list says it as it is read.
-        (RigSort, System.Linq.Expressions.Expression<Func<RigRead, object?>>)[] onlyTheDriver = [(RigSort.Driver, r => r.Driver)];
-
-        var error = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, onlyTheDriver).Select(r => r.Id));
-
-        Assert.Contains("RigSort.Axles", error.Message, StringComparison.Ordinal);
-    }
-
-    private static readonly (RigSort, System.Linq.Expressions.Expression<Func<RigRead, object?>>)[] Columns =
-        [(RigSort.Driver, r => r.Driver), (RigSort.Yard, r => r.Yard), (RigSort.Axles, r => r.Axles)];
-
-    private enum RigSort
-    {
-        Driver,
-        Yard,
-        Axles,
+        public decimal Metres { get; init; }
     }
 
     // ---- Paginate with a sum ----------------------------------------------------------------------------------------
@@ -248,7 +227,7 @@ public sealed class ModelQueryListTests : IDisposable
     public async Task A_summed_page_holds_its_rows_the_count_and_the_sum_over_every_page()
     {
         await using var database = await StartWithRigsAsync();
-        var shown = Rig.All.SortBy(RigSort.Driver, SortDirection.Ascending, Columns);
+        var shown = Rig.OrderBy(r => r.Driver);
 
         var page = await shown.Paginate(2, 2, sum: r => r.Yard.Value, Token);
         var past = await shown.Paginate(9, 2, sum: r => r.Axles.Value, Token);
@@ -268,7 +247,7 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartWithRigsAsync();
 
         var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Paginate(1, 2, sum: r => r.Yard.Value, Token));
-        var occurring = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Distinct(r => r.Axles.Value, Token));
+        var occurring = Record.Exception(() => Rig.All.ForUpdate().Select(r => r.Axles.Value).Distinct());
 
         Assert.Contains("ForUpdate().Paginate()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
         Assert.Contains("ForUpdate().Distinct()", Assert.IsType<InvalidOperationException>(occurring).Message, StringComparison.Ordinal);
@@ -277,17 +256,25 @@ public sealed class ModelQueryListTests : IDisposable
     // ---- Distinct -----------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task The_values_occurring_are_each_there_once_and_none_is_left_out()
+    public async Task The_values_occurring_are_each_there_once_and_none_is_one_of_them()
     {
         await using var database = await StartWithRigsAsync();
 
-        var axles = await Rig.All.Distinct(r => r.Axles.Value, Token);
-        var chips = await Rig.All.Distinct(r => r.Chip, Token);
-        var bigYards = await Rig.Where(r => r.Yard.Value > 25).Distinct(r => r.Axles.Value, Token);
+        var axles = await Rig.Select(r => r.Axles.Value).Distinct();
+        var chips = await Rig.Select(r => r.Chip).Distinct();
+        var bigYards = await Rig.Where(r => r.Yard.Value > 25).Select(r => r.Axles.Value).Distinct().OrderByDescending(a => a);
+        var filtered = await Rig.Select(r => r.Axles.Value).Distinct().Where(a => a > 3).Count(Token);
+        var page = await Rig.Select(r => r.Axles.Value).Distinct().OrderBy(a => a).Paginate(2, 1, Token);
+        var unordered = Record.Exception(() => { _ = Rig.Select(r => r.Axles.Value).Distinct().Paginate(1, 1, Token); });
+        var named = Record.Exception(() => Rig.Select(Row).Distinct().OrderBy("driver", SortDirection.Ascending));
 
         Assert.Equal([3L, 4L], axles.Order());
-        Assert.Equal(["C-1"], chips.Select(c => c!.Value));
-        Assert.Equal([3L, 4L], bigYards.Order());
+        Assert.Equal([null, "C-1"], chips.Select(c => c?.Value).Order(StringComparer.Ordinal));
+        Assert.Equal([4L, 3L], bigYards);
+        Assert.Equal(1, filtered);
+        Assert.Equal(([4L], 2), (page.Rows, page.Total));
+        Assert.Contains("OrderBy", Assert.IsType<InvalidOperationException>(unordered).Message, StringComparison.Ordinal);
+        Assert.Contains("Distinct()", Assert.IsType<InvalidOperationException>(named).Message, StringComparison.Ordinal);
     }
 
     // ---- OrderBy / ThenBy with a direction -----------------------------------------------------------------------
@@ -306,37 +293,64 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.Equal(["Cid", "Bea"], then);
     }
 
-    // ---- When ---------------------------------------------------------------------------------------------------
+    // ---- Where(value, …) ----------------------------------------------------------------------------------------
 
     [Fact]
     public async Task A_filter_applies_only_when_its_value_was_given_and_gets_text_trimmed()
     {
         await using var database = await StartWithRigsAsync();
-        string? handed = null;
 
-        var blank = await Rig.All.When("   ", (q, name) => q.Where(r => r.Driver.Value == name)).Count(Token);
-        var none = await Rig.All.When((string?)null, (q, name) => q.Where(r => r.Driver.Value == name)).Count(Token);
-        var named = await Rig.All.When(" Bea ", (q, name) => { handed = name; return q.Where(r => r.Driver.Value == name); }).Count(Token);
+        var blank = await Rig.All.Where("   ", (r, name) => r.Driver.Value == name).Count(Token);
+        var none = await Rig.Where((string?)null, (r, name) => r.Driver.Value == name).Count(Token);
+        var named = await Rig.All.Where(" Bea ", (r, name) => r.Driver.Value == name).Select(r => r.Driver.Value);
 
-        Assert.Equal((5, 5, 1), (blank, none, named));
-        Assert.Equal("Bea", handed);
+        Assert.Equal((5, 5), (blank, none));
+        Assert.Equal(["Bea"], named);
     }
 
     [Fact]
-    public async Task A_filter_of_a_number_or_a_value_object_applies_only_when_it_has_one()
+    public async Task A_filter_of_a_number_a_value_object_or_a_list_applies_only_when_it_has_one()
     {
         await using var database = await StartWithRigsAsync();
         long? noAxles = null;
         long? fourAxles = 4;
         RigPlate? noPlate = null;
         var plate = RigPlate.Create("ABC-124");
+        List<long> chosen = [4L];
+        List<long> nothingChosen = [];
 
-        var everyAxle = await Rig.All.When(noAxles, (q, a) => q.Where(r => r.Axles.Value == a)).Count(Token);
-        var four = await Rig.All.When(fourAxles, (q, a) => q.Where(r => r.Axles.Value == a)).Count(Token);
-        var everyPlate = await Rig.All.When(noPlate, (q, p) => q.Where(r => r.Plate == p)).Count(Token);
-        var one = await Rig.When(plate, (q, p) => q.Where(r => r.Plate == p)).Count(Token);
+        var everyAxle = await Rig.Where(noAxles, (r, a) => r.Axles.Value == a).Count(Token);
+        var four = await Rig.All.Where(fourAxles, (r, a) => r.Axles.Value == a).Count(Token);
+        var everyPlate = await Rig.All.Where(noPlate, (r, p) => r.Plate == p).Count(Token);
+        var one = await Rig.Where(plate, (r, p) => r.Plate == p).Count(Token);
+        var every = await Rig.Where(nothingChosen, (r, a) => a.Contains(r.Axles.Value)).Count(Token);
+        var listed = await Rig.Where(chosen, (r, a) => a.Contains(r.Axles.Value)).Count(Token);
 
-        Assert.Equal((5, 2, 5, 1), (everyAxle, four, everyPlate, one));
+        Assert.Equal((5, 2, 5, 1, 5, 2), (everyAxle, four, everyPlate, one, every, listed));
+    }
+
+    [Fact]
+    public async Task A_queryable_takes_the_same_filter_and_a_page()
+    {
+        await using var database = await StartWithRigsAsync();
+        long? four = 4;
+
+        var rows = Rig.All.AsQueryable().Where(four, (r, a) => r.Axles.Value == a).Where("", (r, name) => r.Driver.Value == name)
+            .Where((List<long>?)null, (r, a) => a.Contains(r.Axles.Value));
+        var page = await rows.OrderBy(r => r.Axles).Paginate(2, 1, Token);
+
+        Assert.Equal((2, 2, "Eve"), (page.Total, page.Number, Assert.Single(page.Rows).Driver.Value));
+    }
+
+    // The value is the statement's parameter, not written into it: one plan for every value.
+    [Fact]
+    public async Task What_was_given_is_a_parameter_of_the_statement()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var sql = await Sql(Rig.Where("Bea", (r, name) => r.Driver.Value == name));
+
+        Assert.Matches(@"""r""\.""driver"" = @\w+", sql);
     }
 
     // ---- ToDictionary -------------------------------------------------------------------------------------------

@@ -93,13 +93,20 @@ internal static class RowPaging
     }
 
     /// <summary>
-    ///     <see cref="Stable{T}" /> for rows a caller goes on composing. A model query's rows know their table only once
-    ///     they are bound to a context, so there the key is put in by <see cref="ModelQueryBinder" />.
+    ///     <paramref name="rows" /> with <paramref name="key" /> as the next thing they are ordered by, after the order they have, wherever a filter
+    ///     put on since stands; null where nothing orders them.
     /// </summary>
-    internal static IOrderedQueryable<T> ThenByKey<T>(IOrderedQueryable<T> rows) =>
-        (IOrderedQueryable<T>)(rows.Provider is IModelQueryProvider
-            ? rows.Provider.CreateQuery<T>(new KeyOrderExpression<T>(rows.Expression))
-            : Stable(rows));
+    internal static IQueryable<T>? Continued<T, TKey>(IQueryable<T> rows, Expression<Func<T, TKey>> key, bool descending)
+    {
+        if (LastOrdering(rows.Expression) is not { } last)
+        {
+            return null;
+        }
+
+        var ordered = (IOrderedQueryable<T>)rows.Provider.CreateQuery<T>(last);
+        var then = (descending ? ordered.ThenByDescending(key) : ordered.ThenBy(key)).Expression;
+        return rows.Provider.CreateQuery<T>(ReferenceEquals(last, rows.Expression) ? then : new Replacing(last, then).Visit(rows.Expression)!);
+    }
 
     // The key of the table the query reads, found at the foot of its chain of operators; null for a keyless one, and
     // where a projection made the rows something else than the table's.

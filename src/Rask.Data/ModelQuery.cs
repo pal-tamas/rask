@@ -32,9 +32,10 @@ namespace Rask.Data;
 ///     <para><b>A list with filters</b></para>
 ///     <list type="table">
 ///         <listheader><term>Step</term><description>What it does</description></listheader>
-///         <item><term><c>.When(value, (q, v) => …)</c></term><description>applies the step only when there is a value; a text is trimmed first</description></item>
-///         <item><term><c>.FilterBetween(o => o.Placed, from, to)</c></term><description>the days from one to the other, both included; either may be missing</description></item>
-///         <item><term><c>.FilterIn(o => o.ProductId, ids)</c></term><description>one of these; an empty list filters nothing</description></item>
+///         <item><term><c>.Where(value, (o, v) => …)</c></term><description>every row when there is no value: null, a blank text, an empty list; a text is trimmed first</description></item>
+///         <item><term><c>.Where(to, (o, to) => o.Placed.Day &lt;= to)</c></term><description>up to a day, all of it, on the app's clock</description></item>
+///         <item><term><c>.Where(ids, (o, ids) => ids.Contains(o.ProductId))</c></term><description>one of these</description></item>
+///         <item><term><c>.Select(Row).OrderBy(Sort, Dir)</c></term><description>the column of the row the address names; <c>ThenBy</c> decides between equal ones</description></item>
 ///         <item><term><c>.OrderBy(p => p.Name, direction)</c></term><description>the way the page's <c>SortDirection</c> says</description></item>
 ///         <item><term><c>.Paginate(page, 20)</c></term><description>one page of <c>Rows</c> with the <c>Total</c>; past the last it is the last</description></item>
 ///         <item><term><c>.Archived()</c>, <c>.WithArchived()</c></term><description>only the archived rows, or those as well; without either they are left out</description></item>
@@ -93,7 +94,7 @@ namespace Rask.Data;
 ///     [QueryParam] public int? Page { get; set; }
 ///
 ///     private Query<RowPage<ProductRead>> Listed => Query(() => Product.All
-///         .When(Name, (q, name) => q.Where(p => p.Name.Contains(name)))
+///         .Where(Name, (p, name) => p.Name.Contains(name))
 ///         .OrderBy(p => p.Name)
 ///         .Paginate(Page ?? 1, 20));
 ///
@@ -189,7 +190,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         }
 
         RequireOrdering(nameof(ThenBy));
-        return Then(q => ((IOrderedQueryable<TEntity>)q).ThenBy(keySelector), ordered: true);
+        return Then(q => RowPaging.Continued(q, keySelector, descending: false) ?? throw Cut(nameof(ThenBy)), ordered: true);
     }
 
     /// <summary>Adds a secondary descending ordering.</summary>
@@ -203,7 +204,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         }
 
         RequireOrdering(nameof(ThenByDescending));
-        return Then(q => ((IOrderedQueryable<TEntity>)q).ThenByDescending(keySelector), ordered: true);
+        return Then(q => RowPaging.Continued(q, keySelector, descending: true) ?? throw Cut(nameof(ThenByDescending)), ordered: true);
     }
 
     /// <summary>Skips <paramref name="count" /> rows.</summary>
@@ -317,7 +318,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     public Projection<TEntity, TResult> Select<TResult>(Expression<Func<TEntity, TResult>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return new Projection<TEntity, TResult>(Apply, selector, _forUpdate ? Subject : null);
+        return new Projection<TEntity, TResult>(Apply, selector, _forUpdate ? Subject : null, _ordered || _unrankedSearch);
     }
 
     /// <summary>
@@ -618,6 +619,9 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         var previous = _compose;
         return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived);
     }
+
+    private static InvalidOperationException Cut(string member) =>
+        new($"{member} adds to the order of a query whose Skip or Take came after it — order it first, then cut it.");
 
     private void RequireOrdering(string member)
     {

@@ -1,4 +1,5 @@
 #nullable enable
+const Rask.Data.ListQueryableExtensions.SelectFirst = "The address could name any column here, one the page never shows too, and its order gives hidden values away. Select the row the page shows first: Product.Select(p => new ProductRow(…)).OrderBy(Sort, Dir)." -> string!
 override Rask.Data.Entity<TId>.Equals(object? obj) -> bool
 override Rask.Data.Entity<TId>.GetHashCode() -> int
 override Rask.Data.RecordedTransaction.Equals(object? obj) -> bool
@@ -69,8 +70,24 @@ Rask.Data.MissingTenantException
 Rask.Data.MissingTenantException.MissingTenantException() -> void
 Rask.Data.MissingTenantException.MissingTenantException(string! message) -> void
 Rask.Data.MissingTenantException.MissingTenantException(string! message, System.Exception? innerException) -> void
+Rask.Data.ModelQuery<TEntity>.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.ModelQuery<TEntity>.Where(string? value, System.Linq.Expressions.Expression<System.Func<TEntity!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.ModelQuery<TEntity>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.ModelQuery<TEntity>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.MoneyBuilderExtensions
 Rask.Data.PricingColumns
+Rask.Data.Projection<TEntity, TResult>.Distinct() -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.ThenBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.ThenBy<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.ThenByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<TResult, TKey>!>! keySelector) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.Where(string? value, System.Linq.Expressions.Expression<System.Func<TResult, string!, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.Where(System.Linq.Expressions.Expression<System.Func<TResult, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TResult, TValue!, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.Projection<TEntity, TResult>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TResult, TValue, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
 Rask.Data.RaskDataOptions
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy?
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.set -> void
@@ -234,6 +251,11 @@ static Rask.Data.GeneratedOperations.Run<TAggregate>(string! operation, Microsof
 static Rask.Data.GeneratedReadQuery.Of<TRead>() -> Rask.Data.ModelQuery<TRead!>!
 static Rask.Data.GeneratedReadQuery.Single<TRead>(System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>! sameId, object! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TRead!>!
 static Rask.Data.JsonIndexBuilderExtensions.HasJsonIndex<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! path) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static Rask.Data.ListQueryableExtensions.OrderBy<T>(this System.Linq.IQueryable<T>! rows, string? name, Rask.SortDirection direction) -> System.Linq.IOrderedQueryable<T>!
+static Rask.Data.ListQueryableExtensions.Paginate<T>(this System.Linq.IQueryable<T>! rows, int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<T>!>!
+static Rask.Data.ListQueryableExtensions.Where<T, TValue>(this System.Linq.IQueryable<T>! rows, TValue? value, System.Linq.Expressions.Expression<System.Func<T, TValue!, bool>!>! predicate) -> System.Linq.IQueryable<T>!
+static Rask.Data.ListQueryableExtensions.Where<T, TValue>(this System.Linq.IQueryable<T>! rows, TValue? value, System.Linq.Expressions.Expression<System.Func<T, TValue, bool>!>! predicate) -> System.Linq.IQueryable<T>!
+static Rask.Data.ListQueryableExtensions.Where<T>(this System.Linq.IQueryable<T>! rows, string? value, System.Linq.Expressions.Expression<System.Func<T, string!, bool>!>! predicate) -> System.Linq.IQueryable<T>!
 static Rask.Data.ModelBuilderExtensions.ApplyRaskConventions(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rask.Data.ModelBuilderExtensions.ApplyRaskConventions(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, Microsoft.EntityFrameworkCore.DbContext! context) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static Rask.Data.ModelRegistry.Apply(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
@@ -555,9 +577,6 @@ Rask.Data.ModelQuery<TEntity>.Sum(System.Linq.Expressions.Expression<System.Func
 Rask.Data.ModelQuery<TEntity>.Sum(System.Linq.Expressions.Expression<System.Func<TEntity!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Data.ModelQuery<TEntity>.Sum(System.Linq.Expressions.Expression<System.Func<TEntity!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
 Rask.Data.ModelQuery<TEntity>.ThenBy<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.When(string? value, System.Func<Rask.Data.ModelQuery<TEntity!>!, string!, Rask.Data.ModelQuery<TEntity!>!>! apply) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<TEntity!>!, TValue!, Rask.Data.ModelQuery<TEntity!>!>! apply) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<TEntity!>!, TValue, Rask.Data.ModelQuery<TEntity!>!>! apply) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
 static Rask.Data.CurrentUser.extension(Rask.Current!).MayChooseTenant.get -> bool
 static Rask.Data.CurrentUser.get_MayChooseTenant() -> bool
@@ -616,22 +635,10 @@ static Rask.Data.ConventionRegistry.DeclareGetter<TEntity, TValue>(string! prope
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!>!>!
 Rask.Data.Projection<TEntity, TResult>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ListQueryableExtensions
-static Rask.Data.ListQueryableExtensions.FilterIn<T, TKey>(this System.Linq.IQueryable<T>! rows, System.Linq.Expressions.Expression<System.Func<T, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> System.Linq.IQueryable<T>!
-static Rask.Data.ListQueryableExtensions.FilterIn<T, TKey>(this System.Linq.IQueryable<T>! rows, System.Linq.Expressions.Expression<System.Func<T, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> System.Linq.IQueryable<T>!
-static Rask.Data.ListQueryableExtensions.FilterBetween<T, TWhen>(this System.Linq.IQueryable<T>! rows, System.Linq.Expressions.Expression<System.Func<T, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> System.Linq.IQueryable<T>!
-static Rask.Data.ListQueryableExtensions.FilterBetween<T, TWhen>(this System.Linq.IQueryable<T>! rows, System.Linq.Expressions.Expression<System.Func<T, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> System.Linq.IQueryable<T>!
-static Rask.Data.ListQueryableExtensions.SortBy<T, TSort>(this System.Linq.IQueryable<T>! rows, TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<T, object?>!>! Key)[]! columns) -> System.Linq.IOrderedQueryable<T>!
-Rask.Data.ModelQuery<TEntity>.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.FilterIn<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey?>!>! key, System.Collections.Generic.IEnumerable<TKey>? values) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<TEntity!, TWhen>!>! when, System.DateOnly? from, System.DateOnly? to) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.FilterBetween<TWhen>(System.Linq.Expressions.Expression<System.Func<TEntity!, TWhen>!>! when, System.DateOnly? from, System.TimeOnly? fromTime, System.DateOnly? to, System.TimeOnly? toTime) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.SortBy<TSort>(TSort sort, Rask.SortDirection direction, params (TSort Column, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! Key)[]! columns) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<TEntity!, decimal?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!, decimal>!>!
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<TEntity!, double?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!, double>!>!
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<TEntity!, int?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!, int>!>!
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Linq.Expressions.Expression<System.Func<TEntity!, long?>!>! sum, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!, long>!>!
-Rask.Data.ModelQuery<TEntity>.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
-Rask.Data.ModelQuery<TEntity>.Distinct<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey?>!>! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlySet<TKey>!>!
 static Rask.Data.GeneratedOperations.Refused(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures) -> Rask.UnprocessableContent!
 static Rask.Data.GeneratedOperations.Missing<TAggregate>(object! key) -> Rask.NotFound!
 static Rask.Data.GeneratedOperations.Run<TAggregate, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Values.RowVersion? version, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
