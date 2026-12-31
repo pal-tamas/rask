@@ -25,7 +25,7 @@ public sealed class ReadyDatabaseTests : IDisposable
 
         FirstRows.WriteTo(kept);
 
-        Assert.Equal(Read(made, "select sql from sqlite_master order by name"), Read(kept, "select sql from sqlite_master order by name"));
+        Assert.Equal(Read(made, "select sql from sqlite_master where sql is not null order by name"), Read(kept, "select sql from sqlite_master where sql is not null order by name"));
         Assert.Equal(["Water the plants|1", "Call grandma|0"], Read(kept, "select title || '|' || done from todos order by id"));
     }
 
