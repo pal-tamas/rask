@@ -21,6 +21,9 @@ namespace Rask.Tests.Playwright;
 /// </remarks>
 public sealed class Journey : IAsyncDisposable
 {
+    // A call into the page has no timeout of its own: one that waits for what never comes ends here, by name, and not with its whole run. No step is near it.
+    private static readonly TimeSpan HangCeiling = TimeSpan.FromMinutes(5);
+
     private readonly string _suite;
     private readonly string _name;
     private readonly List<string> _console = [];
@@ -81,9 +84,9 @@ public sealed class Journey : IAsyncDisposable
 
     /// <summary>
     ///     Runs one step. A step that throws ends the journey there: its failure names the step and where the
-    ///     trace was kept, and the steps after it do not run.
+    ///     trace was kept, and the steps after it do not run. One that never ends fails after <paramref name="ceiling" />.
     /// </summary>
-    public async Task StepAsync(string step, Func<Task> body)
+    public async Task StepAsync(string step, Func<Task> body, TimeSpan? ceiling = null)
     {
         ArgumentNullException.ThrowIfNull(body);
         if (_failed)
@@ -94,7 +97,14 @@ public sealed class Journey : IAsyncDisposable
         _step++;
         try
         {
-            await body();
+            var limit = ceiling ?? HangCeiling;
+            var running = body();
+            if (await Task.WhenAny(running, Task.Delay(limit)) != running)
+            {
+                throw new TimeoutException($"The step was still waiting after {limit}: for something the page never did.");
+            }
+
+            await running;
         }
         catch (Exception error)
         {
@@ -150,7 +160,10 @@ public sealed class Journey : IAsyncDisposable
     {
         try
         {
-            await keep();
+            await keep().WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        catch (TimeoutException)
+        {
         }
         catch (PlaywrightException)
         {

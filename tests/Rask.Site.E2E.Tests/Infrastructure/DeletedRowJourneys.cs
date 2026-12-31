@@ -106,16 +106,17 @@ internal static class DeletedRowJourneys
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.Locator("#redrawn-close-a")).ToBeVisibleAsync();
         await page.FocusAsync("#steps-next-1");
-        var moved = page.EvaluateAsync<string>("""
-            () => new Promise(done => {
+        // Listening before the key is pressed, so awaited: a call left running is overtaken by the press, and would then wait for a change that has been.
+        await page.EvaluateAsync("""
+            () => { window.moved = new Promise(done => {
                 document.addEventListener('focusin', e => done(e.target.id), {once: true});
                 new MutationObserver(() => setTimeout(() => setTimeout(() => done('nothing'), 0), 0)).observe(document.querySelector('#steps'), {childList: true});
-            })
+            }); }
             """);
         await page.Keyboard.PressAsync("Enter");
 
         await Expect(page.Locator("#steps-next-2")).ToBeVisibleAsync();
-        Assert.Equal("nothing", await moved);
+        Assert.Equal("nothing", await page.EvaluateAsync<string>("() => window.moved"));
     }
 
     /// <summary>All of it, each part on the page loaded again.</summary>
