@@ -262,7 +262,13 @@ public partial class Rendered
     private readonly List<(string Label, string Payload)> _waiting = [];
 
     // What the browser opened and closed by itself: a reader sees what is open, and the markup holds what is closed too.
-    private readonly OpenParts _parts = new();
+    private readonly OpenParts _parts = new() { SeesClosed = ReadsMarkup };
+
+    /// <summary>Whether every page of this test run finds what is closed too: a suite that tests the markup itself says so once.</summary>
+    internal static bool ReadsMarkup { get; set; }
+
+    /// <summary>This page finds what is closed too.</summary>
+    internal void SeeClosed() => _parts.SeesClosed = true;
 
     private static bool WaitsForAction(HtmlNode field) =>
         string.Equals(field.Attribute("data-rask-bind-on"), "action", StringComparison.Ordinal);

@@ -432,6 +432,11 @@ public partial class Rendered : IRenderHandle
                 page.MustReach(page.Find(selector), $"'{selector}'");
             }
 
+            if (domEvent is "input")
+            {
+                page._parts.Typed(page.Root, page.Find(selector));
+            }
+
             if (domEvent is "click" && await page.Pressed(page.Find(selector)).ConfigureAwait(false))
             {
                 return page.Html;

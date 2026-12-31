@@ -13,9 +13,17 @@ internal sealed class OpenParts
     // Whether it is open, and what the page said of it when the browser moved it.
     private readonly Dictionary<string, (bool IsOpen, string? Said)> _moved = new(StringComparer.Ordinal);
 
+    /// <summary>Whether what is closed counts as seen: for this repository's tests of the markup a component writes, never for an app's.</summary>
+    internal bool SeesClosed { get; set; }
+
     /// <summary>The closed part <paramref name="node" /> stands in or is, null when a reader sees it.</summary>
     internal HtmlNode? ClosedAround(HtmlNode node)
     {
+        if (SeesClosed)
+        {
+            return null;
+        }
+
         HtmlNode? closed = null;
         HtmlNode? inner = null;
         for (var at = node; at is not null; inner = at, at = at.Parent)
@@ -35,7 +43,7 @@ internal sealed class OpenParts
     private IEnumerable<HtmlNode> Within(HtmlNode node)
     {
         yield return node;
-        foreach (var seen in node.Children.Where(child => Shows(node, child) && Shows(child, null)).SelectMany(Within))
+        foreach (var seen in node.Children.Where(child => SeesClosed || (Shows(node, child) && Shows(child, null))).SelectMany(Within))
         {
             yield return seen;
         }
@@ -104,6 +112,11 @@ internal sealed class OpenParts
     /// <summary>The open window <paramref name="node" /> waits behind, null when a reader can use it: what stands in any open window, one behind another too, is let through.</summary>
     internal HtmlNode? WindowBefore(HtmlNode root, HtmlNode node)
     {
+        if (SeesClosed)
+        {
+            return null;
+        }
+
         var open = Seen(root).Where(at => at.Tag is "dialog" && (at.Attributes.ContainsKey("data-rask-modal") || (_moved.Count > 0 && _moved.ContainsKey(Key(at))))).ToList();
         return Around(node).Any(at => open.Contains(at) || at.Attributes.ContainsKey("data-rask-toaster")) ? null : open.LastOrDefault();
     }
