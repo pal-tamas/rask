@@ -2303,10 +2303,7 @@ public sealed partial class CodeBlockHeaderExample : Component
 {
     protected override Component? Render()
     {
-        var output = $"$ {"pnpm add ai @ai-sdk/react zod"}
-        Packages: +14
-        Progress: resolved 412, reused 398, downloaded 14, added 14, done
-        Done in 2.8s using pnpm v10.18.0";
+        var output = $"$ pnpm add ai @ai-sdk/react zod\nPackages: +14\nProgress: resolved 412, reused 398, downloaded 14, added 14, done\nDone in 2.8s using pnpm v10.18.0";
 
         return Div.Class("w-full max-w-md")[
             Ui.CodeBlock[

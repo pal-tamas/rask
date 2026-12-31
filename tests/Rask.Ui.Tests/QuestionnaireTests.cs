@@ -14,7 +14,7 @@ public sealed partial class QuestionnaireTests : ComponentTest
 
     private string? _now;
     private Ui.QuestionnaireItemStatus? _status;
-    private string[]? _posted;
+    private string?[] _posted = [];
 
     private static Component Asked(string name, bool required = false, bool multiple = false) =>
         Ui.QuestionnaireItem.Name(name).Required(required).Multiple(multiple)[
