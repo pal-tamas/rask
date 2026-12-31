@@ -181,6 +181,7 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 shadcn/ui's components in C#, one page each: its examples as they compile, and every step of its parts.
 
 - [Dark Mode](https://rask.sh/ui/components/dark-mode.md): Adding dark mode to your site.
+- [Direction](https://rask.sh/ui/components/direction.md): Sets the text direction for your application.
 - [Theming](https://rask.sh/ui/components/theming.md): Using CSS variables and theme tokens.
 - [Accordion](https://rask.sh/ui/components/accordion.md): A vertically stacked set of interactive headings that each reveal a section of content.
 - [Alert](https://rask.sh/ui/components/alert.md): Displays a callout for user attention.
@@ -197,6 +198,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
 - [Carousel](https://rask.sh/ui/components/carousel.md): A carousel with motion and swipe.
 - [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
+- [Code Block](https://rask.sh/ui/components/code-block.md): Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
 - [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
 - [Combobox](https://rask.sh/ui/components/combobox.md): Autocomplete input with a list of suggestions.
 - [Command](https://rask.sh/ui/components/command.md): Command menu for search and quick actions.
@@ -218,11 +220,13 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Marker](https://rask.sh/ui/components/marker.md): Displays an inline status, system note, bordered row, or labeled separator in a conversation.
 - [Menubar](https://rask.sh/ui/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
 - [Message](https://rask.sh/ui/components/message.md): Displays a message in a conversation, with optional avatar, header, footer, and alignment.
+- [Message Scroller](https://rask.sh/ui/components/message-scroller.md): A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message.
 - [Native Select](https://rask.sh/ui/components/native-select.md): A styled native HTML select element with consistent design system integration.
 - [Navigation Menu](https://rask.sh/ui/components/navigation-menu.md): A collection of links for navigating websites.
 - [Pagination](https://rask.sh/ui/components/pagination.md): Pagination with page navigation, next and previous links.
 - [Popover](https://rask.sh/ui/components/popover.md): Displays rich content in a portal, triggered by a button.
 - [Progress](https://rask.sh/ui/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
+- [Questionnaire](https://rask.sh/ui/components/questionnaire.md): A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions.
 - [Radio Group](https://rask.sh/ui/components/radio-group.md): A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.
 - [Resizable](https://rask.sh/ui/components/resizable.md): Accessible resizable panel groups and layouts with keyboard support.
 - [Scroll Area](https://rask.sh/ui/components/scroll-area.md): Augments native scroll functionality for custom, cross-browser styling.
@@ -241,4 +245,5 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Toggle](https://rask.sh/ui/components/toggle.md): A two-state button that can be either on or off.
 - [Toggle Group](https://rask.sh/ui/components/toggle-group.md): A set of two-state buttons that can be toggled on or off.
 - [Tooltip](https://rask.sh/ui/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
+- [Trace](https://rask.sh/ui/components/trace.md): The building block for reasoning, tool calls, sources and more.
 - [Typography](https://rask.sh/ui/components/typography.md): Styles for headings, paragraphs, lists, etc.

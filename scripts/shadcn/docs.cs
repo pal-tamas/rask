@@ -23,7 +23,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
         "",
     ];
 
-    private static readonly string[] GuideEndings = [" shadcn/ui's {0} guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui."];
+    private static readonly string[] GuideEndings = [" shadcn/ui's {0} guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui.", " shadcn/ui's {0} guide for C# apps, drawn with Rask.Ui."];
 
     private readonly HashSet<string> _steps = [.. parts.SelectMany(p => code.Steps(p, [])).Select(static s => s.Name)];
 
@@ -120,6 +120,11 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
     // An example by its class, and where it runs, for whoever reads this in an IDE.
     private string Preview(string name, bool isBlock, string room, string at)
     {
+        if (name.EndsWith("-rtl", StringComparison.Ordinal))
+        {
+            return ""; // the same example in Arabic: left out on every page
+        }
+
         if (!examples.Contains(name))
         {
             Missing.Add(name);

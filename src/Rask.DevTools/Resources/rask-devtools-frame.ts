@@ -55,6 +55,7 @@ import "../../Rask.Core/Resources/rask-hooks/indeterminate.js";
 import "../../Rask.Core/Resources/rask-hooks/resizable.js";
 import "../../Rask.Core/Resources/rask-hooks/slides.js";
 import "../../Rask.Core/Resources/rask-hooks/messages.js";
+import "../../Rask.Core/Resources/rask-hooks/questionnaire.js";
 
 const decoder = new TextDecoder();
 

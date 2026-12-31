@@ -417,27 +417,27 @@
   },
   "MessageScroller": {
     "original": "e6c1697aee55ad932728756eb93d68a63fc4f93dfa0eb1d1fa41564e82668196",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "MessageScrollerButton": {
     "original": "6ac4c0f973b96477ed0d9c7d76d6171e91348a45fade6bced271a778736a6063",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "MessageScrollerContent": {
     "original": "3109fd40d735a8f4a697ace560b9ecf9909f0c3aa3cdcc913536a370f9d195d4",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "MessageScrollerItem": {
     "original": "e774ff758873412afc7a693e7aa6dff67138db08c6a2f10752c47f32a360c862",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "MessageScrollerProvider": {
     "original": "0388f8d80f6ce0ba0d9c30bbd5cf2b133e5ea05aae68d547f5d7ed15baa999d4",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "MessageScrollerViewport": {
     "original": "4690324006fd4e8158b879bf7f8ff64a2326529c566f296a97a58676b0ff25dd",
-    "why": ""
+    "why": "what it says to shadcn's own hook in the browser"
   },
   "NativeSelect": {
     "original": "8a64a88196c80d9974d21c5a6791444741dcc6cb9900706eb3e1d51d42cbc233",
@@ -510,6 +510,58 @@
   "ProgressValue": {
     "original": "f9a330bade023fe26a88460260e79dbe5603c1c9169a11861b0321d300f5e082",
     "why": "the per cent, where no words are written"
+  },
+  "Questionnaire": {
+    "original": "bf3cff167a8f267e012668d0fa9930436afeb1679193e6d86d65eb021f7dcd3e",
+    "why": "which question is shown at first, what the page hears and is handed; the rest is shadcn's own components, run in the browser"
+  },
+  "QuestionnaireChoice": {
+    "original": "46ccde5339bfb3786f62d9e8c303136f792567fdb8b9d82383e15dbfb54bfe69",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireChoices": {
+    "original": "309115e666558595a8039e357fca406cdd2b780ecd92dd61a806396d83464ae3",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireDescription": {
+    "original": "1f5e4b6421cd9d8861b66011a83d330bbdf0a23e70cbde81d1acff49f87cde61",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireError": {
+    "original": "35caf0fe01faa84eb7ef83796282948eb5127b15b8da8bc777cd85215e4b0231",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireInput": {
+    "original": "07ea957b024a12ba48c82d792567118c2cc8fb3cbb56661699a29886bf65f9fa",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireItem": {
+    "original": "25a9f3431b62ba6b59efa43e6838b1591014f3295a6519bc4494a9ac39f0c104",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireNext": {
+    "original": "b9899ad9f63acb803105d2a2d6d90fbd74cf3ff772b305074923acfca70fac3b",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnairePrevious": {
+    "original": "937fd2d6e95a687c965ad264d137770a6a46089dfbacc8a7ab74d2988358c6c7",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireProgress": {
+    "original": "58faa0d7a85ca13b147c8072608d37ac8b599cd09dc1d085766a7aac107e482f",
+    "why": "the line in the reader's language, and a template drawn again as the browser goes on"
+  },
+  "QuestionnaireSkip": {
+    "original": "997838ccdeb3e812bb79a650d2c4e30bf6ddbbfec10007d9c209293db0bf246a",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireSubmit": {
+    "original": "e6f39f56c6e661ea2aa04156d1ddb33593eb68c1be1190470e4378cb8185e610",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
+  },
+  "QuestionnaireTitle": {
+    "original": "23831661bd34e18b5a4c8a87de75f66a6321896500375983fbe34429c883ae5f",
+    "why": "what it says to shadcn's own component in the browser, and how it stands at first"
   },
   "RadioGroup": {
     "original": "8b6c226291667e8e0403606c79f7c6ad046bc15a128409fed7b49960aad43abb",

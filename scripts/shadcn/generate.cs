@@ -39,17 +39,20 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
-    "bubble", "marker", "message", "attachment", "code-block", "trace", "message-scroller",
+    "bubble", "marker", "message", "attachment", "code-block", "trace", "message-scroller", "questionnaire",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "chart", "direction", "questionnaire",
+    "chart",
 ];
 
+// Of shadcn's, and no part here: two functions of React's that hand the page's direction down. A page of Rask's says it itself (DirectionGuide).
+string[] guided = ["direction"];
+
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
-string[] guides = ["theming", "dark-mode"]; // what holds for all of them, first in the menu; each stands on a class of the site's kit, ThemingGuide
+string[] guides = ["theming", "dark-mode", .. guided]; // what holds for all of them, first in the menu; each stands on a class of the site's kit, ThemingGuide
 string[] looks = ["nova", "vega"];
 string[] widths = ["sm", "md", "lg", "xl", "2xl"];
 
@@ -106,6 +109,7 @@ string[] hand =
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
     "MessageScrollerProvider", "MessageScroller", "MessageScrollerViewport", "MessageScrollerContent", "MessageScrollerItem", "MessageScrollerButton",
+    "Questionnaire", "QuestionnaireProgress", "QuestionnaireItem", "QuestionnaireTitle", "QuestionnaireDescription", "QuestionnaireChoices", "QuestionnaireChoice", "QuestionnaireInput", "QuestionnaireError", "QuestionnairePrevious", "QuestionnaireSkip", "QuestionnaireNext", "QuestionnaireSubmit",
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
@@ -137,6 +141,7 @@ string[] drawn =
     "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
     "MessageScroller", "MessageScrollerViewport", "MessageScrollerContent", "MessageScrollerItem", "MessageScrollerButton",
+    "Questionnaire", "QuestionnaireProgress", "QuestionnaireItem", "QuestionnaireTitle", "QuestionnaireDescription", "QuestionnaireChoices", "QuestionnaireChoice", "QuestionnaireInput", "QuestionnaireError", "QuestionnairePrevious", "QuestionnaireSkip", "QuestionnaireNext", "QuestionnaireSubmit",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
@@ -170,6 +175,9 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["ToastPrimitive.Viewport"] = new("div", "region"),
     ["MessageScrollerPrimitive.Root"] = new("div"), ["MessageScrollerPrimitive.Viewport"] = new("div", "region"), ["MessageScrollerPrimitive.Content"] = new("div", "log"), ["MessageScrollerPrimitive.Item"] = new("div"),
     ["MessageScrollerPrimitive.Button"] = new("button"),
+    ["QuestionnairePrimitive.Root"] = new("form"), ["QuestionnairePrimitive.Progress"] = new("div", "progressbar"), ["QuestionnairePrimitive.Item"] = new("fieldset"), ["QuestionnairePrimitive.Title"] = new("render", Around: "Markup.Legend"),
+    ["QuestionnairePrimitive.Description"] = new("render", Around: "Markup.P"), ["QuestionnairePrimitive.Choices"] = new("div"), ["QuestionnairePrimitive.Choice"] = new("label"), ["QuestionnairePrimitive.ChoiceInput"] = new("input"),
+    ["QuestionnairePrimitive.ChoiceLabel"] = new("span"), ["QuestionnairePrimitive.ChoiceShortcut"] = new("span"), ["QuestionnairePrimitive.Input"] = new("input"), ["QuestionnairePrimitive.Error"] = new("p"),
     ["NavigationMenuPrimitive.Root"] = new("nav"), ["NavigationMenuPrimitive.Item"] = new("li"), ["NavigationMenuPrimitive.Trigger"] = new("button"), ["NavigationMenuPrimitive.Content"] = new("div"),
     ["NavigationMenuPrimitive.Positioner"] = new("div"), ["NavigationMenuPrimitive.Popup"] = new("nav"), ["NavigationMenuPrimitive.Viewport"] = new("div"), ["NavigationMenuPrimitive.Link"] = new("a", null, "UiLinkPart"),
     ["DrawerPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DrawerPrimitive.Close"] = new("render", null, "UiModalClose"), ["DrawerPrimitive.Backdrop"] = new("div", "presentation"),
@@ -316,7 +324,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Copy"] = "CodeBlockCopy", ["Scroll to end"] = "MessagesToEnd", ["Scroll to start"] = "MessagesToStart", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Copy"] = "CodeBlockCopy", ["Scroll to end"] = "MessagesToEnd", ["Scroll to start"] = "MessagesToStart", ["Search for a command to run..."] = "CommandDescription", ["Skip"] = "QuestionnaireSkip", ["Submit"] = "QuestionnaireSubmit", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -334,7 +342,8 @@ string[] plain =
     "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "Command", "CommandInput", "CommandGroup", "CommandItem", "HoverCardContent", "ContextMenuTrigger",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarInput",
     "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
-    "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
+    "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress",
+    "Questionnaire", "QuestionnaireProgress", "QuestionnaireItem", "QuestionnaireTitle", "QuestionnaireDescription", "QuestionnaireChoices", "QuestionnaireChoice", "QuestionnaireInput", "QuestionnaireError", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
 // Icon names lucide-react keeps under another name than lucide-static's file.
@@ -375,14 +384,16 @@ foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
     stops.Add($"{stale} has a line in the table and is no longer a part of shadcn's.");
 }
 
-stops.AddRange(Directory.EnumerateFiles($"{Snapshot}/shadcn/ui", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal).Where(name => !components.Contains(name) && !waiting.Contains(name)).Select(static name => $"shadcn has a component more, {name}: put it in components."));
+stops.AddRange(Directory.EnumerateFiles($"{Snapshot}/shadcn/ui", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal).Where(name => !components.Contains(name) && !waiting.Contains(name) && !guided.Contains(name)).Select(static name => $"shadcn has a component more, {name}: put it in components."));
 CrossCheck();
 CheckHands();
 WriteCss();
 WriteParts();
 WriteLook();
 WriteIcons();
-output["src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts"] = Behaviour.Of($"{Snapshot}/shadcn/react/message-scroller", "USER_SCROLL_KEYS", "useMessageScrollerController");
+output["src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts"] = Behaviour.Of($"{Snapshot}/shadcn/react/message-scroller", Behaviour.MessageScroller, "react-hooks", "USER_SCROLL_KEYS", "useMessageScrollerController");
+output["src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx"] = Behaviour.Of($"{Snapshot}/shadcn/react/questionnaire", Behaviour.Questionnaire, "react-components",
+    [.. new[] { "Root", "Progress", "Item", "Title", "Description", "Choices", "Choice", "ChoiceInput", "ChoiceLabel", "ChoiceShortcut", "Input", "Error", "Previous", "Skip", "Next", "Submit" }.Select(static part => "Questionnaire" + part)]);
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
 var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon);
@@ -574,6 +585,8 @@ Acornima.Ast.Module ParseUi(string source)
     read = Regex.Replace(read, @"\brender=\{render \?\? (<\w+[^>]*/>)\}", "render={$1}");
     // `function ToastClose({ render = <Button />, … }) { … render={render} … }`: what it is made of, said once.
     read = Regex.Replace(read, @"\brender = (<\w+[^>]*/>),(.*?)\brender=\{render\}", static m => m.Groups[2].Value.Contains("\nfunction ", StringComparison.Ordinal) ? m.Value : $"{m.Groups[2].Value}render={{{m.Groups[1].Value}}}", RegexOptions.Singleline);
+    // `<QuestionnairePrimitive.Next className={cn(buttonVariants({ size, variant }), "…")}>`: a button of the kit, which does what that piece does.
+    read = Regex.Replace(read, @"<(\w+Primitive\.\w+)(\s(?:(?!>\n)[\s\S])*?className=\{cn\(\s*)buttonVariants\(\{ size, variant \}\),([\s\S]*?)</\1>", "<Button size={size} variant={variant}$2$3</Button>");
     if (read.Contains("useRender({", StringComparison.Ordinal))
     {
         stops.Add("useRender is written in a way that isn't known: " + Regex.Match(read, @"function (\w+)\((?:(?!function ).)*?useRender\(\{", RegexOptions.Singleline).Groups[1].Value);

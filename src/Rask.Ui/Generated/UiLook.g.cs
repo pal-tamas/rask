@@ -319,4 +319,24 @@ internal static class UiLook
     internal const string MessageScrollerItem = "ui-message-scroller-item";
     internal const string MessageScrollerButton = "ui-message-scroller-button";
     internal const string MessageScrollerButtonSpan = "ui-message-scroller-button-span";
+    internal const string Questionnaire = "ui-questionnaire";
+    internal const string QuestionnaireProgress = "ui-questionnaire-progress";
+    internal const string QuestionnaireItem = "ui-questionnaire-item";
+    internal const string QuestionnaireTitle = "ui-questionnaire-title";
+    internal const string QuestionnaireDescription = "ui-questionnaire-description";
+    internal const string QuestionnaireChoices = "ui-questionnaire-choices group/questionnaire-choices";
+    internal const string QuestionnaireChoice = "ui-questionnaire-choice group/questionnaire-choice";
+    internal const string QuestionnaireChoiceInput = "ui-questionnaire-choice-input";
+    internal const string QuestionnaireChoiceIndicator = "ui-questionnaire-choice-indicator";
+    internal const string QuestionnaireChoiceIndicatorDot = "ui-questionnaire-choice-indicator-dot";
+    internal const string QuestionnaireChoiceIndicatorCheck = "ui-questionnaire-choice-indicator-check ui-size-own";
+    internal const string QuestionnaireChoiceLabel = "ui-questionnaire-choice-label";
+    internal const string QuestionnaireChoiceShortcut = "ui-questionnaire-choice-shortcut";
+    internal const string QuestionnaireInputWrapper = "ui-questionnaire-input-wrapper group/questionnaire-input";
+    internal const string QuestionnaireInput = "ui-questionnaire-input";
+    internal const string QuestionnaireError = "ui-questionnaire-error";
+    internal const string QuestionnairePrevious = "ui-questionnaire-previous";
+    internal const string QuestionnaireSkip = "ui-questionnaire-skip";
+    internal const string QuestionnaireNext = "ui-questionnaire-next";
+    internal const string QuestionnaireSubmit = "ui-questionnaire-submit";
 }

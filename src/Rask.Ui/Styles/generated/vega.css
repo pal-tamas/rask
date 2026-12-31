@@ -1460,6 +1460,72 @@
     .ui-message-scroller-button-span {
       @apply sr-only;
     }
+    .ui-questionnaire {
+      @apply gap-6 flex w-full min-w-0 flex-col;
+    }
+    .ui-questionnaire-progress {
+      @apply text-xs min-h-[1lh] w-fit min-w-[14ch] font-medium text-muted-foreground tabular-nums;
+    }
+    .ui-questionnaire-item {
+      @apply flex flex-col gap-5 min-w-0 border-0 p-0 outline-none;
+    }
+    .ui-questionnaire-title {
+      @apply text-base font-semibold font-heading text-pretty;
+    }
+    .ui-questionnaire-description {
+      @apply text-sm text-pretty text-muted-foreground;
+    }
+    .ui-questionnaire-choices {
+      @apply gap-3 grid min-w-0;
+    }
+    .ui-questionnaire-choice {
+      @apply border-input gap-3 rounded-md border bg-transparent px-4 py-3.5 text-sm shadow-xs relative flex min-h-11 cursor-pointer items-start text-start transition-colors outline-none select-none;
+    }
+    .ui-questionnaire-choice-input {
+      @apply absolute inset-0 z-10 size-full cursor-pointer opacity-0;
+    }
+    .ui-questionnaire-choice-indicator {
+      @apply border-input size-4 translate-y-[--spacing(0.45)] rounded-[4px] pointer-events-none relative flex shrink-0 items-center justify-center border;
+    }
+    .ui-questionnaire-choice-indicator-dot {
+      @apply bg-primary-foreground size-2 hidden rounded-full;
+    }
+    .ui-questionnaire-choice-indicator-check {
+      @apply size-3.5 hidden;
+    }
+    .ui-questionnaire-choice-label {
+      @apply gap-1 flex min-w-0 flex-1 flex-col leading-snug;
+    }
+    .ui-questionnaire-choice-shortcut {
+      @apply border-input bg-background text-muted-foreground size-5 translate-y-[--spacing(0.45)] items-center justify-center rounded-md border font-mono text-[0.625rem] leading-[inherit] font-medium leading-none shadow-xs pointer-events-none ms-auto hidden shrink-0;
+    }
+    .ui-questionnaire-choice-description {
+      @apply text-muted-foreground;
+    }
+    .ui-questionnaire-input-wrapper {
+      @apply w-full relative min-w-0;
+    }
+    .ui-questionnaire-input {
+      @apply border-input h-9 rounded-md border bg-transparent px-2.5 py-1 text-base shadow-xs min-h-11 w-full min-w-0 transition-[color,box-shadow,background-color] outline-none;
+    }
+    .ui-questionnaire-error {
+      @apply text-sm text-destructive;
+    }
+    .ui-questionnaire-actions {
+      @apply gap-2 grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center;
+    }
+    .ui-questionnaire-previous {
+      @apply col-start-1 row-start-1 min-h-11 justify-self-start;
+    }
+    .ui-questionnaire-skip {
+      @apply col-start-2 row-start-1 min-h-11 justify-self-end;
+    }
+    .ui-questionnaire-next {
+      @apply col-start-3 row-start-1 min-h-11 justify-self-end;
+    }
+    .ui-questionnaire-submit {
+      @apply col-start-3 row-start-1 min-h-11 justify-self-end;
+    }
   }
 }
 
@@ -1907,6 +1973,36 @@
   }
   .ui-message-scroller-button {
     @apply rtl:translate-x-1/2;
+  }
+  .ui-questionnaire-choice {
+    @apply own-data-checked:border-primary/40 own-data-checked:bg-muted own-data-disabled:pointer-events-none own-data-disabled:cursor-not-allowed own-data-disabled:opacity-50;
+  }
+  .ui-questionnaire-choice-indicator {
+    @apply group-own-data-checked/questionnaire-choice:bg-primary group-own-data-checked/questionnaire-choice:text-primary-foreground group-own-data-checked/questionnaire-choice:border-primary;
+  }
+  .ui-questionnaire-choice-indicator-dot {
+    @apply group-own-data-checked/questionnaire-choice:block;
+  }
+  .ui-questionnaire-choice-indicator-check {
+    @apply group-own-data-checked/questionnaire-choice:block;
+  }
+  .ui-questionnaire-input {
+    @apply own-md:text-sm own-sm:min-h-0 selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground;
+  }
+  .ui-questionnaire-actions {
+    @apply own-sm:min-h-9;
+  }
+  .ui-questionnaire-previous {
+    @apply own-sm:min-h-0;
+  }
+  .ui-questionnaire-skip {
+    @apply own-sm:min-h-0;
+  }
+  .ui-questionnaire-next {
+    @apply own-sm:min-h-0;
+  }
+  .ui-questionnaire-submit {
+    @apply own-sm:min-h-0;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2714,5 +2810,26 @@
   }
   :where(.ui-message-scroller-button):not(ui ui) {
     @apply hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full data-[direction=start]:[&_svg]:rotate-180;
+  }
+  :where(.ui-questionnaire-title):not(ui ui) {
+    @apply [&:not(:has(~[data-slot=questionnaire-description]))]:mb-5;
+  }
+  :where(.ui-questionnaire-choice):not(ui ui) {
+    @apply dark:bg-input/20 hover:bg-muted/50 dark:own-data-checked:bg-muted data-invalid:border-destructive has-[>input:focus-visible]:border-ring has-[>input:focus-visible]:ring-ring/50 has-[>input:focus-visible]:ring-3;
+  }
+  :where(.ui-questionnaire-choice-indicator):not(ui ui) {
+    @apply dark:bg-input/30 dark:group-own-data-checked/questionnaire-choice:bg-primary group-has-data-[slot=questionnaire-choice-description]/questionnaire-choice:translate-y-0.5 group-data-[type=radio]/questionnaire-choice:rounded-full;
+  }
+  :where(.ui-questionnaire-choice-indicator-dot):not(ui ui) {
+    @apply group-data-[type=checkbox]/questionnaire-choice:hidden;
+  }
+  :where(.ui-questionnaire-choice-indicator-check):not(ui ui) {
+    @apply group-data-[type=radio]/questionnaire-choice:hidden;
+  }
+  :where(.ui-questionnaire-choice-shortcut):not(ui ui) {
+    @apply group-has-data-[slot=questionnaire-choice-description]/questionnaire-choice:translate-y-0.5 group-data-[shortcut]/questionnaire-choice:inline-flex;
+  }
+  :where(.ui-questionnaire-input):not(ui ui) {
+    @apply dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:ring-3 aria-invalid:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50;
   }
 }

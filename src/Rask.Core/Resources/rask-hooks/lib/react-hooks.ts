@@ -6,7 +6,7 @@ type Effect = () => void | (() => void);
 
 interface Slot {value: unknown; deps?: unknown[]; undo?: void | (() => void)}
 
-interface Hook<P, T> {render(props: P): T; settle(): void; stop(): void}
+export interface Hook<P, T> {render(props: P): T; settle(): void; stop(): void}
 
 let slots: Slot[] = [];
 let waiting: {slot: Slot; effect: Effect}[] = [];

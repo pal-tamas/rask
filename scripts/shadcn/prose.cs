@@ -29,6 +29,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("props handed on to Base UI", new(@"passed through|accepts all|accepts the props of|Base UI")),
         ("React's theme provider: in Rask the page's head begins with the script that knows the theme", new(@"[Tt]heme ?[Pp]rovider")),
         ("what a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it", new(@"`actionProps`|`type` option|`success`, `info`")),
+        ("React's direction provider: in Rask the page says its direction, and every part reads it", new(@"[Dd]irection ?[Pp]rovider|RTL (?:mode|section)|useDirection|language selector")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
     ];
 
@@ -93,6 +94,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         // A link goes to our page, or is its words; <Spinner /> is Spinner; variant="outline" is .Outline; `size` is .Size where a part has it.
         var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?|utils/)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
         plain = Regex.Replace(plain, @" for React(?=\.)", "");
+        plain = Regex.Replace(plain, @"\AA provider component that (\w)", static m => m.Groups[1].Value.ToUpperInvariant()); // the page itself does
         plain = Regex.Replace(plain, @"\bbehavior props\b", "steps");
         plain = Regex.Replace(plain, @"`toast\.(\w+)`", static m => $"`Toast.{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: ?/)?>`", "`$1`");

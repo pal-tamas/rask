@@ -7383,6 +7383,405 @@ public sealed partial class ProgressLabelExample : Component
         ];
 }
 
+public sealed partial class QuestionnaireAnimatedExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("task", Required: true),
+        new("review", Required: true),
+        new("delivery", Required: true),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("task").Items(Items).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireProgress,
+            Ui.QuestionnaireItem.Class("data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-2 data-active:duration-300 motion-reduce:animate-none").Name("task").Required()[
+                Ui.QuestionnaireTitle["What should the agent do?"],
+                Ui.QuestionnaireDescription["Choose the task for this run."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("implement")["Implement the requested change"],
+                    Ui.QuestionnaireChoice.Value("debug")["Debug the current behavior"],
+                    Ui.QuestionnaireChoice.Value("review")["Review the implementation"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Class("data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-2 data-active:duration-300 motion-reduce:animate-none").Name("review").Required()[
+                Ui.QuestionnaireTitle["How should the work be reviewed?"],
+                Ui.QuestionnaireDescription["Select the verification depth."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("targeted")["Targeted checks"],
+                    Ui.QuestionnaireChoice.Value("complete")["Complete test suite"],
+                    Ui.QuestionnaireChoice.Value("manual")["Tests and manual QA"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Class("data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-2 data-active:duration-300 motion-reduce:animate-none").Name("delivery").Required()[
+                Ui.QuestionnaireTitle["How should the result be delivered?"],
+                Ui.QuestionnaireDescription["Choose the final handoff format."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("summary")["Concise summary"],
+                    Ui.QuestionnaireChoice.Value("diff")["Summary and changed files"],
+                    Ui.QuestionnaireChoice.Value("handoff")["Detailed review handoff"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireActions[
+                Ui.QuestionnairePrevious,
+                Ui.QuestionnaireNext["Next"],
+                Ui.QuestionnaireSubmit["Save workflow"]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Task: {answers.GetValueOrDefault("task", "None")} · Review: {answers.GetValueOrDefault("review", "None")} · Delivery: {answers.GetValueOrDefault("delivery", "None")}").Heading("Agent workflow saved");
+    }
+}
+
+public sealed partial class QuestionnaireCardExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("task", Required: true, Choices: [new("fix"), new("refactor"), new("docs")]),
+        new("output", Required: true, Choices: [new("summary"), new("files"), new("review")]),
+    ];
+    private readonly string _taskTitleId = ElementRef.New().Id;
+    private readonly string _outputTitleId = ElementRef.New().Id;
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("task").Items(Items).Shortcuts(Ui.QuestionnaireShortcutMode.Numbers).OnSubmit(HandleSubmit)[
+            Ui.Card[
+                Ui.QuestionnaireItem.Name("task").Required().Aria(("labelledby", _taskTitleId ? "true" : "false"))[
+                    Ui.CardHeader[
+                        Ui.QuestionnaireTitle[Ui.CardTitle.Id(_taskTitleId)["What should the agent work on?"]],
+                        Ui.QuestionnaireDescription[Ui.CardDescription["Choose the task that should be handled next."]],
+                        Ui.CardAction[Ui.QuestionnaireProgress]
+                    ],
+                    Ui.CardContent[
+                        Ui.QuestionnaireChoices[
+                            Ui.QuestionnaireChoice.Value("fix")["Fix the failing tests"],
+                            Ui.QuestionnaireChoice.Value("refactor")["Refactor the data layer"],
+                            Ui.QuestionnaireChoice.Value("docs")["Update the integration guide"]
+                        ],
+                        Ui.QuestionnaireError
+                    ]
+                ],
+                Ui.QuestionnaireItem.Name("output").Required().Aria(("labelledby", _outputTitleId ? "true" : "false"))[
+                    Ui.CardHeader[
+                        Ui.QuestionnaireTitle[Ui.CardTitle.Id(_outputTitleId)["What should the final handoff include?"]],
+                        Ui.QuestionnaireDescription[Ui.CardDescription["Pick the level of detail needed for review."]],
+                        Ui.CardAction[Ui.QuestionnaireProgress]
+                    ],
+                    Ui.CardContent[
+                        Ui.QuestionnaireChoices[
+                            Ui.QuestionnaireChoice.Value("summary")["Summary only"],
+                            Ui.QuestionnaireChoice.Value("files")["Summary and changed files"],
+                            Ui.QuestionnaireChoice.Value("review")["Full review handoff"]
+                        ],
+                        Ui.QuestionnaireError
+                    ]
+                ],
+                Ui.CardFooter[
+                    Ui.QuestionnaireActions.Class("w-full")[
+                        Ui.QuestionnairePrevious,
+                        Ui.QuestionnaireNext["Next"],
+                        Ui.QuestionnaireSubmit["Create task"]
+                    ]
+                ]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Task: {answers.GetValueOrDefault("task", "None")} · Handoff: {answers.GetValueOrDefault("output", "None")}").Heading("Agent task created");
+    }
+}
+
+public sealed partial class QuestionnaireConditionalExample : Component
+{
+    private string Runtime { get; set; } = "local";
+    private Ui.QuestionnaireItemDefinition[] Items =>
+    [
+        new("runtime", Required: true),
+        new("environment", Required: true, Disabled: Runtime != "cloud"),
+        new("approval", Required: true),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("runtime").Items(Items).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireProgress,
+            Ui.QuestionnaireItem.Name("runtime").Required()[
+                Ui.QuestionnaireTitle["Where should the agent run?"],
+                Ui.QuestionnaireDescription["Cloud runs add an environment question to this flow."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("local").Checked(Runtime == "local").OnChange(() => { Runtime = "local"; })[
+                        "Local workspace"
+                    ],
+                    Ui.QuestionnaireChoice.Value("cloud").Checked(Runtime == "cloud").OnChange(() => { Runtime = "cloud"; })[
+                        "Cloud workspace"
+                    ]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Disabled(Runtime != "cloud").Name("environment").Required()[
+                Ui.QuestionnaireTitle["Which cloud environment should it use?"],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("preview")["Preview"],
+                    Ui.QuestionnaireChoice.Value("staging")["Staging"],
+                    Ui.QuestionnaireChoice.Value("isolated")["Isolated sandbox"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Name("approval").Required()[
+                Ui.QuestionnaireTitle["When should the agent request approval?"],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("writes")["Before writing files"],
+                    Ui.QuestionnaireChoice.Value("commands")["Before running commands"],
+                    Ui.QuestionnaireChoice.Value("sensitive")["Only for sensitive actions"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireActions[
+                Ui.QuestionnairePrevious,
+                Ui.QuestionnaireNext["Next"],
+                Ui.QuestionnaireSubmit["Save execution plan"]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Runtime: {answers.GetValueOrDefault("runtime", "None")} · Environment: {answers.GetValueOrDefault("environment", "Not applicable")} · Approval: {answers.GetValueOrDefault("approval", "None")}").Heading("Execution plan saved");
+    }
+}
+
+public sealed partial class QuestionnaireDialogExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("scope", Required: true),
+        new("tests", Required: true),
+    ];
+    private bool Open { get; set; }
+
+    protected override Component? Render() =>
+        Ui.Dialog.Open(Open).OnOpenChange(open => { Open = open; })[
+            Ui.DialogTrigger[Ui.Button.Outline["Open clarification"]],
+            Ui.DialogContent[
+                Ui.Questionnaire.DefaultItem("scope").Items(Items).OnSubmit(HandleSubmit)[
+                    Ui.QuestionnaireItem.Name("scope").Required()[
+                        Ui.DialogHeader[
+                            Ui.QuestionnaireProgress,
+                            Ui.QuestionnaireTitle[Ui.DialogTitle["Which files are in scope?"]],
+                            Ui.QuestionnaireDescription[Ui.DialogDescription["Choose how broadly the agent can update the workspace."]]
+                        ],
+                        Ui.QuestionnaireChoices[
+                            Ui.QuestionnaireChoice.Value("component")["Component only"],
+                            Ui.QuestionnaireChoice.Value("feature")["Complete feature directory"],
+                            Ui.QuestionnaireChoice.Value("workspace")["Any related workspace file"]
+                        ],
+                        Ui.QuestionnaireError
+                    ],
+                    Ui.QuestionnaireItem.Name("tests").Required()[
+                        Ui.DialogHeader[
+                            Ui.QuestionnaireProgress,
+                            Ui.QuestionnaireTitle[Ui.DialogTitle["How much verification is needed?"]],
+                            Ui.QuestionnaireDescription[Ui.DialogDescription["Choose the checks the agent should run before handoff."]]
+                        ],
+                        Ui.QuestionnaireChoices[
+                            Ui.QuestionnaireChoice.Value("targeted")["Targeted tests"],
+                            Ui.QuestionnaireChoice.Value("package")["Package tests"],
+                            Ui.QuestionnaireChoice.Value("full")["Full workspace verification"]
+                        ],
+                        Ui.QuestionnaireError
+                    ],
+                    Ui.DialogFooter[
+                        Ui.DialogClose[Ui.Button.Outline["Cancel"]],
+                        Ui.QuestionnaireActions[
+                            Ui.QuestionnairePrevious,
+                            Ui.QuestionnaireNext["Next"],
+                            Ui.QuestionnaireSubmit["Send answer"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+    private void HandleSubmit(FormData answers)
+    {
+        Open = false;
+        Toast.Show($"Scope: {answers.GetValueOrDefault("scope", "None")} · Verification: {answers.GetValueOrDefault("tests", "None")}").Heading("Clarification sent");
+    }
+}
+
+public sealed partial class QuestionnaireFreeformExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("approach", Required: true, Choices: [new("incremental"), new("module"), new("rewrite")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").Items(Items).Shortcuts(Ui.QuestionnaireShortcutMode.Letters).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireItem.Name("approach").Required()[
+                Ui.QuestionnaireTitle["How should the agent approach this refactor?"],
+                Ui.QuestionnaireDescription["Choose a strategy or write a more specific instruction."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("incremental")["Make the smallest safe change"],
+                    Ui.QuestionnaireChoice.Value("module")["Refactor one module at a time"],
+                    Ui.QuestionnaireChoice.Value("rewrite")["Replace the implementation completely"],
+                    Ui.QuestionnaireInput.Placeholder("Describe another approach…").Aria(("label", "Another refactoring approach"))
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireActions[
+                Ui.QuestionnaireSubmit["Use this approach"]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Approach: {answers.GetValueOrDefault("approach", "None")}").Heading("Approach selected");
+    }
+}
+
+public sealed partial class QuestionnaireMultipleExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("context", Required: true, Choices: [new("source"), new("tests"), new("docs"), new("history")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").Items(Items).Shortcuts(Ui.QuestionnaireShortcutMode.Letters).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireItem.Name("context").Multiple().Required()[
+                Ui.QuestionnaireTitle["What context should the agent inspect?"],
+                Ui.QuestionnaireDescription["Select every source that may affect the implementation."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("source")["Relevant source files"],
+                    Ui.QuestionnaireChoice.Value("tests")["Existing tests"],
+                    Ui.QuestionnaireChoice.Value("docs")["Architecture documentation"],
+                    Ui.QuestionnaireChoice.Value("history")["Recent commit history"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireActions[
+                Ui.QuestionnaireSubmit["Share context"]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Context: {string.Join(", ", answers.GetAll("context").DefaultIfEmpty("None"))}").Heading("Context selected");
+    }
+}
+
+public sealed partial class QuestionnaireResumeExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("change", Required: true),
+        new("verification", Required: true),
+        new("notes"),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("verification").Items(Items).OnReset(() => { Toast.Show("Saved answers restored"); }).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireProgress,
+            Ui.QuestionnaireItem.Name("change").Required()[
+                Ui.QuestionnaireTitle["What kind of migration is this?"],
+                Ui.QuestionnaireDescription["This answer was saved during the previous session."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("incremental").DefaultChecked()["Incremental migration"],
+                    Ui.QuestionnaireChoice.Value("cutover")["Single cutover"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Name("verification").Multiple().Required()[
+                Ui.QuestionnaireTitle["How should the migration be verified?"],
+                Ui.QuestionnaireDescription["These checks were selected during the previous session."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("tests").DefaultChecked()["Run migration tests"],
+                    Ui.QuestionnaireChoice.Value("typecheck").DefaultChecked()["Run the typecheck"],
+                    Ui.QuestionnaireChoice.Value("manual")["Perform a manual smoke test"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Name("notes")[
+                Ui.QuestionnaireTitle["Anything else the agent should remember?"],
+                Ui.QuestionnaireDescription["This note was saved with the draft."],
+                Ui.QuestionnaireInput.DefaultValue("Keep the existing public API stable.").Aria(("label", "Saved migration note"))
+            ],
+            Ui.QuestionnaireActions[
+                Ui.Button.Outline.Reset["Reset changes"],
+                Ui.QuestionnairePrevious,
+                Ui.QuestionnaireNext["Next"],
+                Ui.QuestionnaireSubmit["Update draft"]
+            ]
+        ];
+
+    private static void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Migration: {answers.GetValueOrDefault("change", "None")} · Verification: {string.Join(", ", answers.GetAll("verification").DefaultIfEmpty("None"))} · Notes: {answers.GetValueOrDefault("notes", "None")}").Heading("Draft updated");
+    }
+}
+
+public sealed partial class QuestionnaireSkipExample : Component
+{
+    private static readonly Ui.QuestionnaireItemDefinition[] Items =
+    [
+        new("task", Required: true),
+        new("constraints"),
+        new("review", Required: true),
+    ];
+    private Ui.QuestionnaireItemStatus ConstraintStatus { get; set; }
+
+    protected override Component? Render() =>
+        Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("task").Items(Items).OnSubmit(HandleSubmit)[
+            Ui.QuestionnaireProgress,
+            Ui.QuestionnaireItem.Name("task").Required()[
+                Ui.QuestionnaireTitle["What kind of change is this?"],
+                Ui.QuestionnaireDescription["Choose the category that best describes the work."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("feature")["New feature"],
+                    Ui.QuestionnaireChoice.Value("fix")["Bug fix"],
+                    Ui.QuestionnaireChoice.Value("refactor")["Refactor"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireItem.Name("constraints").OnStatusChange(constraintStatus => { ConstraintStatus = constraintStatus; })[
+                Ui.QuestionnaireTitle["Are there any implementation constraints?"],
+                Ui.QuestionnaireDescription["Answer if needed, or intentionally skip this question."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("no-dependencies")["Do not add dependencies"],
+                    Ui.QuestionnaireChoice.Value("no-migrations")["Do not change the database"],
+                    Ui.QuestionnaireChoice.Value("preserve-api")["Preserve the public API"],
+                    Ui.QuestionnaireInput.Placeholder("Describe another constraint…").Aria(("label", "Another implementation constraint"))
+                ]
+            ],
+            Ui.QuestionnaireItem.Name("review").Required()[
+                Ui.QuestionnaireTitle["How should the work be reviewed?"],
+                Ui.QuestionnaireDescription["Choose the checks the agent should complete before handoff."],
+                Ui.QuestionnaireChoices[
+                    Ui.QuestionnaireChoice.Value("tests")["Run the test suite"],
+                    Ui.QuestionnaireChoice.Value("diff")["Review the final diff"],
+                    Ui.QuestionnaireChoice.Value("both")["Tests and diff review"]
+                ],
+                Ui.QuestionnaireError
+            ],
+            Ui.QuestionnaireActions[
+                Ui.QuestionnairePrevious,
+                Ui.QuestionnaireSkip,
+                Ui.QuestionnaireNext["Next"],
+                Ui.QuestionnaireSubmit["Submit brief"]
+            ]
+        ];
+
+    private void HandleSubmit(FormData answers)
+    {
+        Toast.Show($"Task: {answers.GetValueOrDefault("task", "None")} · Constraints: {(ConstraintStatus == Ui.QuestionnaireItemStatus.Skipped ? "Skipped" : answers.GetValueOrDefault("constraints", "None"))} · Review: {answers.GetValueOrDefault("review", "None")}").Heading("Agent brief submitted");
+    }
+}
+
 public sealed partial class RadioGroupChoiceCardExample : Component
 {
     protected override Component? Render() =>
@@ -10057,6 +10456,20 @@ public sealed partial class KitExampleOf : Component
         "progress-controlled" => ProgressControlledExample,
         "progress-demo" => ProgressDemoExample,
         "progress-label" => ProgressLabelExample,
+        "questionnaire-animated" => QuestionnaireAnimatedExample,
+        "questionnaire-card" => QuestionnaireCardExample,
+        "questionnaire-conditional" => QuestionnaireConditionalExample,
+        "questionnaire-controlled" => QuestionnaireControlledExample,
+        "questionnaire-demo" => QuestionnaireDemoExample,
+        "questionnaire-dialog" => QuestionnaireDialogExample,
+        "questionnaire-freeform" => QuestionnaireFreeformExample,
+        "questionnaire-multiple" => QuestionnaireMultipleExample,
+        "questionnaire-navigation-state" => QuestionnaireNavigationStateExample,
+        "questionnaire-progress" => QuestionnaireProgressExample,
+        "questionnaire-resume" => QuestionnaireResumeExample,
+        "questionnaire-shortcuts" => QuestionnaireShortcutsExample,
+        "questionnaire-skip" => QuestionnaireSkipExample,
+        "questionnaire-validation" => QuestionnaireValidationExample,
         "radio-group-choice-card" => RadioGroupChoiceCardExample,
         "radio-group-demo" => RadioGroupDemoExample,
         "radio-group-description" => RadioGroupDescriptionExample,

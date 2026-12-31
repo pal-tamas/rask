@@ -69,10 +69,15 @@ await Take("shadcn/docs/dark-mode.mdx", raw + "apps/v4/content/docs/dark-mode/in
 await Take("shadcn/docs/dark-mode-vite.mdx", raw + "apps/v4/content/docs/dark-mode/vite.mdx");
 
 // What shadcn wrote for a component's behaviour, in its own package @shadcn/react: the browser's half is made from it (behaviour.cs).
-foreach (var file in new[] { "components.tsx", "geometry.ts", "stores.ts", "types.ts", "use-message-scroller-commands.ts", "use-message-scroller-controller.ts", "use-message-scroller-refs.ts" })
+foreach (var package in new[] { "message-scroller", "questionnaire" })
 {
-    await Take($"shadcn/react/message-scroller/{file}", raw + $"packages/react/src/message-scroller/{file}");
+    foreach (var file in (await In($"packages/react/src/{package}")).Where(static name => name != "index.ts" && !name.Contains(".test.", StringComparison.Ordinal) && !name.EndsWith(".md", StringComparison.Ordinal)))
+    {
+        await Take($"shadcn/react/{package}/{file}", raw + $"packages/react/src/{package}/{file}");
+    }
 }
+
+await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
 // The data table's own parts, which its page shows from the Tasks example.
 foreach (var part in new[] { "column-header", "pagination", "view-options" })
@@ -113,8 +118,10 @@ File.WriteAllText(Path.Combine(folder, "snapshot.json"), manifest.ToJsonString(n
 Console.WriteLine($"{files.Count} files, {files.Values.Sum(static file => file.Bytes.Length) / 1024} KB");
 return 0;
 
-async Task<string[]> Listed(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/apps/v4/{path}?ref={commit}"))!.AsArray()
-    .Select(static entry => (string)entry!["name"]!)];
+Task<string[]> Listed(string path) => In("apps/v4/" + path);
+
+async Task<string[]> In(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/{path}?ref={commit}"))!.AsArray()
+    .Where(static entry => (string)entry!["type"]! == "file").Select(static entry => (string)entry!["name"]!)];
 
 // The icons a file names: lucide="XIcon" in a component, an import from lucide-react in an example.
 void Icons(string source)

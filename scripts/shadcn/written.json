@@ -230,5 +230,29 @@
   "message-scroller-visibility": {
     "original": "4d34bc0cf216d9bf9423c0254d7a3de565655ef82fffa33bfed7d7ac63286720",
     "why": "reads the turn in sight in a hook of React's; the provider tells a page of Rask's"
+  },
+  "questionnaire-demo": {
+    "original": "02c1ac5242c4baf6b76817d0b9f24bdb36ee0bed068567dd82ec471deee63c57",
+    "why": "maps one list of objects both to the questions and to what is drawn; a list of records here"
+  },
+  "questionnaire-controlled": {
+    "original": "1cc6f78b7fbd7c0e9b145cf7859c4f1ef2e5608bf6c26a1b4266a9f28466c9f9",
+    "why": "looks its words up in an object of React's"
+  },
+  "questionnaire-navigation-state": {
+    "original": "780a7464ac9378cc394e53dd69b81a81e3dbcefb3a0f2c33318f5a8d5107e8f1",
+    "why": "keeps an object of every question's status"
+  },
+  "questionnaire-progress": {
+    "original": "fe8dfd59ed102662a234918754f0a6f6fe99cf4dc000fc9129b3dd8160a3fbc7",
+    "why": "is handed the state in a function that draws; the progress has `Template`"
+  },
+  "questionnaire-shortcuts": {
+    "original": "af0961479c728b14b8f5dd60014ce4947c32fe7fee8a712eb33063ae1442ed25",
+    "why": "keeps a mode that may be none"
+  },
+  "questionnaire-validation": {
+    "original": "27da778854dd9a9c507ff208e03c8d984a5cbbb2fbf0b534ae26175b3c7e56a0",
+    "why": "checks its answers with Zod, a library for JavaScript"
   }
 }

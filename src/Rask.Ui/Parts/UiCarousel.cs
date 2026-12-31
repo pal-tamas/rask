@@ -44,11 +44,11 @@ public sealed partial class UiCarousel : UiBlock
     private Component Scoped(Component drawn) => Context.Provide(new CarouselScope(Way))[drawn];
 
     private IEnumerable<Component?> Inside(IEnumerable<Component?> children) => OnSelect.HasValue
-        ? children.Append(Input.Value(string.Empty).Type(InputType.Hidden).Data(("rask-slides-said", ""), ("rask-unguarded", "")).OnChange(new Callback<string>(Said)))
+        ? children.Append(Kit.Hears("rask-slides-said", Said))
         : children;
 
     // "<which> <of how many>", if that is what a browser sends.
-    private async Task Said(string said)
+    private async ValueTask Said(string said)
     {
         if (said.Split(' ') is [var which, var many] && int.TryParse(which, CultureInfo.InvariantCulture, out var at) && int.TryParse(many, CultureInfo.InvariantCulture, out var count) && at >= 0 && at < count)
         {

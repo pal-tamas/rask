@@ -401,6 +401,12 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("Messages", 0),
         ("MessagesToEnd", 0),
         ("MessagesToStart", 0),
+        ("QuestionnaireProgress", 2),
+        ("QuestionnaireProgressName", 0),
+        ("QuestionnaireRequired", 0),
+        ("QuestionnaireOptional", 0),
+        ("QuestionnaireSkip", 0),
+        ("QuestionnaireSubmit", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

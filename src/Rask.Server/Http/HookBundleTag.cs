@@ -82,6 +82,7 @@ internal static class HookBundleTag
         ("drawer", ["data-rask-drawer"]),
         ("navigation", ["data-rask-navigation"]),
         ("messages", ["data-rask-messages"]),
+        ("questionnaire", ["data-rask-questionnaire"]),
     ];
 
     private const int All = -1;

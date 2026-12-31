@@ -516,8 +516,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             }
 
             _place.Clear();
-            // An input begins with what it holds, so by hand.
-            made = $"{call}({string.Join(", ", made.StartsWith("Markup.Input.", StringComparison.Ordinal) ? own : own.Prepend(made))})";
+            // An input begins with what it holds and a form with what it is over, so by hand.
+            made = $"{call}({string.Join(", ", made is "Markup.Input" or "Markup.Form" || made.StartsWith("Markup.Input.", StringComparison.Ordinal) ? own : own.Prepend(made))})";
         }
 
         var (spread, classed) = (Spreads(element) || (Attribute(element, "render") is JsxElement r && Spreads(r)), IsClassed(element) || (Spreads(element) && !part.Defaults.ContainsKey("className")));

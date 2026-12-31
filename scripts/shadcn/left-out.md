@@ -1,5 +1,12 @@
 What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.
 
+## React's direction provider: in Rask the page says its direction, and every part reads it
+
+- direction: The `DirectionProvider` component is used to set the text direction (`ltr` or `rtl`) for your application.
+- direction: Here's a preview of the component in RTL mode.
+- direction: Use the language selector to switch the language.
+- direction: To see more examples, look for the RTL section on components pages.
+
 ## React's theme provider: in Rask the page's head begins with the script that knows the theme
 
 - theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
@@ -173,6 +180,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
+## A block of code that holds items
+
+- questionnaire: <Questionnaire items={items} onSubmit={handleSubmit}>   <QuestionnaireProgress />   {items.map((question) => (     <QuestionnaireItem       key={question.name}       name={question.name}       required={question.required}     >       <QuestionnaireTitle>{question.prompt}</QuestionnaireTitle>       <QuestionnaireDescription>         {question.description}       </QuestionnaireDescription>       <QuestionnaireChoices>         {question.choices.map((choice) => (           <QuestionnaireChoice key={choice.value} value={choice.value}>             <span className="font-medium">{choice.label}</span>             {"description" in choice ? (               <span className="text-muted-foreground">                 {choice.description}               </span>             ) : null}           </QuestionnaireChoice>         ))}         {"input" in question ? (           <QuestionnaireInput             aria-label={question.input.label}             placeholder={question.input.placeholder}           />         ) : null}       </QuestionnaireChoices>       <QuestionnaireError />     </QuestionnaireItem>   ))}   <QuestionnaireActions>     <QuestionnairePrevious />     <QuestionnaireSkip />     <QuestionnaireNext />     <QuestionnaireSubmit />   </QuestionnaireActions> </Questionnaire>
+
 ## A block of code that holds messages
 
 - message-scroller: <MessageScrollerProvider>   <MessageScroller>     <MessageScrollerViewport>       <MessageScrollerContent>         {messages.map((message) => (           <MessageScrollerItem             key={message.id}             messageId={message.id}             scrollAnchor={message.role === "user"}           >             <Message />           </MessageScrollerItem>         ))}       </MessageScrollerContent>     </MessageScrollerViewport>     <MessageScrollerButton />   </MessageScroller> </MessageScrollerProvider>
@@ -188,6 +199,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that holds url
 
 - attachment: <AttachmentTrigger   render={     <a       href={url}       target="_blank"       rel="noreferrer"       aria-label="Open workspace.png"     />   } />
+
+## A block of code that html takes dir
+
+- direction: <html dir="rtl">   <body>     <DirectionProvider direction="rtl">       {/* Your app content */}     </DirectionProvider>   </body> </html>
 
 ## A block of code that keeps UnaryExpression
 
@@ -213,6 +228,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - message-scroller: const { scrollToMessage, scrollToEnd, scrollToStart } = useMessageScroller()
 - message-scroller: const { currentAnchorId, visibleMessageIds } = useMessageScrollerVisibility()
 - message-scroller: const { start, end } = useMessageScrollerScrollable()
+- questionnaire: const items = [   {     name: "direction",     required: true,     prompt: "What should we prototype next?",     description: "Choose a direction or write your own.",     choices: [       {         value: "delegation",         label: "Delegation",         description: "Show how work moves to a specialist.",       },       {         value: "questions",         label: "Question prompts",         description: "Show choices while the interface waits.",       },       { value: "both", label: "Both together" },     ],     input: { label: "Another answer", placeholder: "Type another answer…" },   },   {     name: "detail",     required: false,     prompt: "How much detail should it include?",     description: "Skip this if you are not sure yet.",     choices: [       { value: "focused", label: "Focused" },       { value: "complete", label: "Complete flow" },     ],   }, ] as const
 - sidebar: const SIDEBAR_WIDTH = "16rem" const SIDEBAR_WIDTH_MOBILE = "18rem"
 - sidebar: const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function AppSidebar() {   const {     state,     open,     setOpen,     openMobile,     setOpenMobile,     isMobile,     toggleSidebar,   } = useSidebar() }
@@ -222,11 +238,14 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A block of code that shows more than one function
 
 - dark-mode: import { ThemeProvider } from "@/components/theme-provider"  function App() {   return (     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">       {children}     </ThemeProvider>   ) }  export default App
+- direction: import { useDirection } from "@/components/ui/direction"  function MyComponent() {   const direction = useDirection()   return <div>Current direction: {direction}</div> }
 - message-scroller: import * as React from "react" import { useVirtualizer } from "@tanstack/react-virtual"  function VirtualizedTranscript({   messages, }: {   messages: Array<{ id: string; content: React.ReactNode }> }) {   const viewportRef = React.useRef<HTMLDivElement>(null)    const virtualizer = useVirtualizer({     count: messages.length,     getScrollElement: () => viewportRef.current,     estimateSize: () => 86,     getItemKey: (index) => messages[index]?.id ?? index,     overscan: 8,   })    return (     <MessageScrollerProvider>       <MessageScroller>         <MessageScrollerViewport ref={viewportRef}>           <MessageScrollerContent className="block min-h-full">             <div               className="relative w-full"               style={{ height: virtualizer.getTotalSize() }}             >               {virtualizer.getVirtualItems().map((virtualItem) => {                 const message = messages[virtualItem.index]                  if (!message) {                   return null                 }                  return (                   <div                     key={virtualItem.key}                     ref={virtualizer.measureElement}                     data-index={virtualItem.index}                     className="absolute start-0 top-0 w-full"                     style={{                       transform: `translateY(${virtualItem.start}px)`,                     }}                   >                     <Message>{message.content}</Message>                   </div>                 )               })}             </div>           </MessageScrollerContent>         </MessageScrollerViewport>         <MessageScrollerButton />       </MessageScroller>     </MessageScrollerProvider>   ) }
+- questionnaire: function handleSubmit(event: React.FormEvent<HTMLFormElement>) {   event.preventDefault()   const answers = new FormData(event.currentTarget)   // answers.get("direction"), answers.getAll(...) for multiple items. }
 - spinner: import { cn } from "cn" import { LoaderIcon } from "lucide-react"  function Spinner({ className, ...props }: React.ComponentProps<"svg">) {   return (     <LoaderIcon       role="status"       aria-label="Loading"       className={cn("size-4 animate-spin", className)}       {...props}     />   ) }  export { Spinner }
 
 ## A hook of React's
 
+- direction: The `useDirection` hook is used to get the current direction of the application.
 - calendar: The timezone is detected using `Intl.DateTimeFormat().resolvedOptions().timeZone` inside a `useEffect` to ensure compatibility with server-side rendering.
 - message-scroller: Use `useMessageScroller` for those controls.
 - message-scroller: Use `useMessageScrollerVisibility` to track the reader's position in the conversation.
@@ -296,6 +315,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - theming: Want to build your theme visually?
 - theming: This is the default.
+- direction: This is essential for supporting right-to-left languages like Arabic, Hebrew, and Persian.
 - code-block: Use it to disable the copy button while the code is incomplete.
 
 ## A slot shadcn's CSS looks for
@@ -465,6 +485,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - message-scroller: The behavior in `MessageScroller` comes from the `@shadcn/react` package.
 - message-scroller: To use it directly with your own markup and styles, see [Message Scroller](/docs/react/message-scroller) under @shadcn/react.
+- questionnaire: See the [headless Questionnaire](/docs/react/questionnaire) for the complete behavior.
+- questionnaire: See the [Questionnaire accessibility guide](/docs/react/questionnaire#accessibility) for labeling custom compositions and the complete keyboard behavior.
+- questionnaire: The behavior in `Questionnaire` comes from the `@shadcn/react` package.
+- questionnaire: To use it directly with your own markup and styles, see [Questionnaire](/docs/react/questionnaire) under @shadcn/react.
 
 ## State kept in a pair of props: in Rask a member is bound
 
@@ -547,6 +571,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - input: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
 - input-otp: Use `aria-invalid` on the slots to show an error state.
 - native-select: Use `aria-invalid` to show validation errors and the `data-invalid` attribute to the `Field` component for styling.
+- questionnaire: Descriptions and active errors are associated with the current item, and invalid items and answer controls expose `aria-invalid`.
 - radio-group: Use `aria-invalid` on `RadioGroupItem` and `data-invalid` on `Field` to show validation errors.
 - select: Add the `data-invalid` attribute to the `Field` component and the `aria-invalid` attribute to the `SelectTrigger` component to show an error state.
 - switch: Add the `data-disabled` prop to the `Field` component for styling.

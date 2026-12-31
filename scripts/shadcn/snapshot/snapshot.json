@@ -3989,6 +3989,61 @@
       "sha256": "595a267fe6de1c92bddd1381709115e439c6ee2c16cd7663690eef4cdb9c594a"
     },
     {
+      "path": "shadcn/react/message-scroller/utils.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/message-scroller/utils.ts",
+      "sha256": "b2979c481307eec66110ce30910ea92a649edc012a0a007b2f38846a6f05a373"
+    },
+    {
+      "path": "shadcn/react/questionnaire/collection.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/collection.ts",
+      "sha256": "0f1b7a7fd5dc210e8509494ff3e9d0f3dfab485a03d3c170f41da7ec69c98279"
+    },
+    {
+      "path": "shadcn/react/questionnaire/components.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/components.tsx",
+      "sha256": "6da384c9dc5fc01bb8158f6ff677426b813a67593ca4e60d2fa5e63745866b79"
+    },
+    {
+      "path": "shadcn/react/questionnaire/context.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/context.ts",
+      "sha256": "0e088235471f6786c494c6201ab5fef382801a87aa0152cdacad44ecb3e6cdcf"
+    },
+    {
+      "path": "shadcn/react/questionnaire/types.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/types.ts",
+      "sha256": "839f92c6d9f4d3a82f8d7b2304c1b753ba5e2936f5427aac3ac98595b3b19e14"
+    },
+    {
+      "path": "shadcn/react/questionnaire/use-questionnaire-choice.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/use-questionnaire-choice.ts",
+      "sha256": "74ec3ed837230ef7f0ad645448f83c627584d1a588af1685d1769a8f9fe35275"
+    },
+    {
+      "path": "shadcn/react/questionnaire/use-questionnaire-input.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/use-questionnaire-input.ts",
+      "sha256": "2740ce09fee5e78655443a877fbabb54714ba062926d7ca6073d205d4d8ef7f5"
+    },
+    {
+      "path": "shadcn/react/questionnaire/use-questionnaire-item.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/use-questionnaire-item.ts",
+      "sha256": "8c0070e384e10ac8730b046ccfb2a5ee6655524680e6a58eb807213936b92e3f"
+    },
+    {
+      "path": "shadcn/react/questionnaire/use-questionnaire-root.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/use-questionnaire-root.ts",
+      "sha256": "17e520e71d23ddb25d227ba705a8ae6fd109bb1397077bf5155bfca06ccb33ae"
+    },
+    {
+      "path": "shadcn/react/questionnaire/utils.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/questionnaire/utils.ts",
+      "sha256": "2f2724de79d34652fb1fd89989f2adab5371902d832b093684ce1b1b93936901"
+    },
+    {
+      "path": "shadcn/react/use-render/index.ts",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/packages/react/src/use-render/index.ts",
+      "sha256": "f864ce3a3e42ee84be9383fde817472bff593040ef4221e97c723217bf701c60"
+    },
+    {
       "path": "shadcn/styles/nova.css",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/styles/style-nova.css",
       "sha256": "980a427d441a2503d05f22f7809e60f6d88cc1754e4a1f88df970fd6ffb07ceb"

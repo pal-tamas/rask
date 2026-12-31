@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("questionnaire", Questions), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -69,6 +69,63 @@ async Task CodeBlocks()
         await Live(page);
         await Shot(page, "code-block-" + name);
     }
+}
+
+async Task Questions()
+{
+    const string Shown = "[...document.querySelectorAll('fieldset')].filter(f => !f.hidden && !f.inert).map(f => f.querySelector('[data-slot=questionnaire-title]').textContent).join()";
+    const string Buttons = "[...document.querySelectorAll('[data-slot=questionnaire-actions] button')].filter(b => !b.hidden).map(b => b.textContent.trim()).join()";
+    const string Line = "document.querySelector('[role=progressbar]').textContent.trim()";
+    const string Focus = "document.activeElement";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/questionnaire-demo");
+    Holds("the first drawing has the first question", await page.EvaluateAsync<bool>($"() => {Shown} === 'What should the agent build next?' && {Line} === 'Question 1 of 3' && {Buttons} === 'Next'"));
+    await Live(page);
+    await Until(page, "each answer has its key", "() => [...document.querySelectorAll('fieldset:not([hidden]) [data-slot=questionnaire-choice-shortcut]')].map(k => k.textContent).join('') === 'ABC' && document.querySelector('fieldset').dataset.status === 'unanswered'");
+    await Shot(page, "questionnaire");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "it asks for an answer, and is at the first", $"() => {Shown}.startsWith('What should the agent') && !document.querySelector('[data-slot=questionnaire-error]').hidden && {Focus}.value === 'tool-calls'");
+    await page.Keyboard.PressAsync("b");
+    await Until(page, "a key chooses", $"() => {Focus}.value === 'approvals' && {Focus}.checked && document.querySelector('[data-slot=questionnaire-error]').hidden");
+    await page.Keyboard.PressAsync("Enter");
+    await Until(page, "Enter goes on", $"() => {Shown}.startsWith('What should every') && {Line} === 'Question 2 of 3' && {Buttons} === 'Previous,Skip,Next' && {Focus}.tagName === 'FIELDSET'");
+    await page.GetByText("Decisions").ClickAsync();
+    await page.GetByText("Risks").ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Previous" }).ClickAsync();
+    await Until(page, "and back", $"() => {Line} === 'Question 1 of 3'");
+    await page.GetByPlaceholder("Describe another feature…").FillAsync("Memory");
+    await Until(page, "own words take the place of the answer chosen", "() => !document.querySelector('input[value=approvals]').checked");
+    await page.Keyboard.PressAsync("Control+Enter");
+    await Until(page, "what was chosen there is kept", $"() => {Line} === 'Question 2 of 3' && [...document.querySelectorAll('fieldset:not([hidden]) input:checked')].map(i => i.value).join() === 'decisions,risks'");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "the arrows go too, and the last one can be sent", $"() => {Line} === 'Question 3 of 3' && {Buttons} === 'Previous,Save plan'");
+    await page.GetByText("Start now").ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Save plan" }).ClickAsync();
+    await Until(page, "the page is handed the answers", "() => document.body.textContent.includes('Direction: Memory · Progress signals: decisions, risks · Timing: now')");
+
+    await page.GotoAsync(url + "/view/questionnaire-conditional");
+    await Live(page);
+    await page.GetByText("Cloud workspace").ClickAsync();
+    await Until(page, "an answer brings a question in", $"() => {Line} === 'Question 1 of 3'");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "which comes next", $"() => {Shown} === 'Which cloud environment should it use?'");
+
+    await page.GotoAsync(url + "/view/questionnaire-validation");
+    await Live(page);
+    await page.GetByText("Concise summary").ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "the page draws the line itself", "() => document.querySelector('fieldset:not([hidden]) [role=progressbar]').textContent.trim() === '2 / 2'");
+    await page.GetByText("Public audience").ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Validate answers" }).ClickAsync();
+    await Until(page, "what the page refuses is shown at its question", $"() => {Shown}.startsWith('How much detail') && document.querySelector('[role=alert]').textContent.startsWith('Public answers need')");
+
+    await page.GotoAsync(url + "/view/questionnaire-resume");
+    await Live(page);
+    await Until(page, "saved answers are there", $"() => {Line} === 'Question 2 of 3' && document.querySelectorAll('fieldset:not([hidden]) input:checked').length === 2");
+    await page.GetByText("Run the typecheck").ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Reset changes" }).ClickAsync();
+    await Until(page, "and are put back", $"() => {Line} === 'Question 2 of 3' && document.querySelectorAll('fieldset:not([hidden]) input:checked').length === 2");
 }
 
 async Task Messages()

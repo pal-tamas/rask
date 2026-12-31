@@ -44,8 +44,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 @shadcn/react 0.3.1
 https://github.com/shadcn-ui/ui, packages/react
 
-Used for: how a list of messages scrolls, src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts, which
-scripts/shadcn/generate.cs puts together from its source.
+Used for: how a list of messages scrolls and how a questionnaire goes on, message-scroller.ts and questionnaire.tsx in
+src/Rask.Core/Resources/rask-hooks/lib, which scripts/shadcn/generate.cs puts together from its source.
 -------------------------------------------------------------------------------
 
 MIT License
