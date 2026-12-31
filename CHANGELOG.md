@@ -84,6 +84,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The reconnect overlay waits 700 ms before it shows, in production too: a deploy or a blip of the network that is over by then shows nothing.
 - `rask new` of a nightly pins the packages published with it: it pinned the release before, and did not build.
 - `rask new`'s "Your devices" lists no device that was signed out. In an app you have, add `&& s.ExpiresAt > now` to its `Session.Where(…)`.
 - The built-in 404 and error pages are read on a dark page: they take the page's own colours.
