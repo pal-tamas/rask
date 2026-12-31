@@ -374,7 +374,7 @@ WriteLook();
 WriteIcons();
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
-var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon);
+var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon, documented);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
 WriteComments();
