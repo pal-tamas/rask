@@ -55,6 +55,26 @@
     "original": "50f22f4cf2f0c0b50ddc45381495df88808ae1b954ca8516710de69c9b520c18",
     "why": ""
   },
+  "Carousel": {
+    "original": "597fd463a95b4c78f04cb1e4cceca32306708f396ea196a1873131515911c67c",
+    "why": ""
+  },
+  "CarouselContent": {
+    "original": "98f1bc6d28ccbf47ce6c44ea230522a88863aa8e1b63ef460ab8d33f278f2e41",
+    "why": ""
+  },
+  "CarouselItem": {
+    "original": "fd3532025c3f1345bcb0d4d3ad6710dc957e1be9e76601cb9eb901dfe78bf231",
+    "why": ""
+  },
+  "CarouselNext": {
+    "original": "6b4cecd0b23c75a6af146fc9ac2bd05036eddb03f02e720717128da5a2cc0a44",
+    "why": ""
+  },
+  "CarouselPrevious": {
+    "original": "189882d795c07e90285b5021c2e50766b0c3fd9cde738674fd8a6a2f9798bdbe",
+    "why": ""
+  },
   "Checkbox": {
     "original": "304b43b7d23206c11ce2135854fb88382feb2daf5a94ba4c1adfe72d6ef2ac5d",
     "why": "binding, and the browser's own control under the drawing"

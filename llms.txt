@@ -193,6 +193,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Button Group](https://rask.sh/ui/components/button-group.md): A container that groups related buttons together with consistent styling.
 - [Calendar](https://rask.sh/ui/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
 - [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
+- [Carousel](https://rask.sh/ui/components/carousel.md): A carousel with motion and swipe.
 - [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
 - [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
 - [Combobox](https://rask.sh/ui/components/combobox.md): Autocomplete input with a list of suggestions.

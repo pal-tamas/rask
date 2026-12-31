@@ -1216,6 +1216,54 @@
     .ui-navigation-menu-trigger-style {
       @apply rounded-md px-4 py-2 text-sm font-medium transition-all inline-flex h-9 w-max items-center justify-center outline-none;
     }
+    .ui-carousel {
+      @apply relative;
+    }
+    .ui-carousel-content {
+      @apply overflow-hidden;
+    }
+    .ui-carousel-content-2 {
+      @apply flex;
+    }
+    .ui-carousel-content-when {
+      @apply -ml-4;
+    }
+    .ui-carousel-content-else {
+      @apply -mt-4 flex-col;
+    }
+    .ui-carousel-item {
+      @apply min-w-0 shrink-0 grow-0 basis-full;
+    }
+    .ui-carousel-item-when {
+      @apply pl-4;
+    }
+    .ui-carousel-item-else {
+      @apply pt-4;
+    }
+    .ui-carousel-previous {
+      @apply rounded-full absolute touch-manipulation;
+    }
+    .ui-carousel-previous-when {
+      @apply inset-y-0 -left-12 my-auto;
+    }
+    .ui-carousel-previous-else {
+      @apply -top-12 left-1/2 -translate-x-1/2 rotate-90;
+    }
+    .ui-carousel-previous-span {
+      @apply sr-only;
+    }
+    .ui-carousel-next {
+      @apply rounded-full absolute touch-manipulation;
+    }
+    .ui-carousel-next-when {
+      @apply inset-y-0 -right-12 my-auto;
+    }
+    .ui-carousel-next-else {
+      @apply -bottom-12 left-1/2 -translate-x-1/2 rotate-90;
+    }
+    .ui-carousel-next-span {
+      @apply sr-only;
+    }
   }
 }
 

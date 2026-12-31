@@ -37,13 +37,13 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
-    "sidebar", "resizable", "toast", "drawer", "navigation-menu",
+    "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "marker", "message", "message-scroller", "questionnaire", "trace",
+    "attachment", "bubble", "chart", "code-block", "direction", "marker", "message", "message-scroller", "questionnaire", "trace",
 ];
 
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
@@ -104,6 +104,7 @@ string[] hand =
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
+    "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
 
 // Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
@@ -131,6 +132,7 @@ string[] drawn =
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
+    "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -210,6 +212,7 @@ var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
     ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+    ["Carousel"] = ["opts", "setApi", "plugins", "onKeyDownCapture"], // steps by hand: Align, Loop, OnSelect, Autoplay; the keys are the runtime's
     ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
     // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
     ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
@@ -242,7 +245,7 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
 };
 
 // Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
-string[] forks = ["Sidebar", "SidebarMenuAction"];
+string[] forks = ["Sidebar", "SidebarMenuAction", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext"];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
 string[] nothing =
@@ -301,7 +304,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.

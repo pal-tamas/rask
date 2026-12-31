@@ -1360,6 +1360,106 @@ public sealed partial class CardSpacingExample : Component
     }
 }
 
+public sealed partial class CarouselDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Class("w-full max-w-[12rem] sm:max-w-xs")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i)[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-4xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselOrientationExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Align(Ui.Align.Start).Vertical.Class("w-full max-w-xs")[
+            Ui.CarouselContent.Class("-mt-1 h-[270px]")[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 pt-1")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex items-center justify-center p-6")[
+                                Span.Class("text-3xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselPluginExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Autoplay(2000).Class("w-full max-w-[10rem] sm:max-w-xs")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i)[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-4xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselSizeExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Align(Ui.Align.Start).Class("w-full max-w-[12rem] sm:max-w-xs md:max-w-sm")[
+            Ui.CarouselContent[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 lg:basis-1/3")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-3xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
+public sealed partial class CarouselSpacingExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Carousel.Class("w-full max-w-[12rem] sm:max-w-xs md:max-w-sm")[
+            Ui.CarouselContent.Class("-ml-1")[
+                Enumerable.Range(0, 5).Select(i => Ui.CarouselItem.Key(i).Class("basis-1/2 pl-1 lg:basis-1/3")[
+                    Div.Class("p-1")[
+                        Ui.Card[
+                            Ui.CardContent.Class("flex aspect-square items-center justify-center p-6")[
+                                Span.Class("text-2xl font-semibold")[$"{i + 1}"]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.CarouselPrevious,
+            Ui.CarouselNext
+        ];
+}
+
 public sealed partial class CheckboxBasicExample : Component
 {
     protected override Component? Render() =>
@@ -7678,6 +7778,12 @@ public sealed partial class KitExampleOf : Component
         "card-image" => CardImageExample,
         "card-small" => CardSmallExample,
         "card-spacing" => CardSpacingExample,
+        "carousel-api" => CarouselApiExample,
+        "carousel-demo" => CarouselDemoExample,
+        "carousel-orientation" => CarouselOrientationExample,
+        "carousel-plugin" => CarouselPluginExample,
+        "carousel-size" => CarouselSizeExample,
+        "carousel-spacing" => CarouselSpacingExample,
         "checkbox-basic" => CheckboxBasicExample,
         "checkbox-demo" => CheckboxDemoExample,
         "checkbox-description" => CheckboxDescriptionExample,

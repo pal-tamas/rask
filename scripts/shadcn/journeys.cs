@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -39,6 +39,50 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
 }
 
 return failed;
+
+async Task Carousels()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/carousel-api");
+    await Live(page);
+    const string At = "(() => { const v = document.querySelector('[data-rask-slides-view]'), b = v.getBoundingClientRect(); return [...document.querySelectorAll('[data-slot=carousel-item] > *')].findIndex(s => Math.abs(s.getBoundingClientRect().left - b.left) < 3); })()";
+    var (previous, next) = (page.Locator("[data-slot=carousel-previous]"), page.Locator("[data-slot=carousel-next]"));
+    await Until(page, "it begins at the first, and there is nothing before it", $"() => {At} === 0 && document.querySelector('[data-slot=carousel-previous]').disabled && !document.querySelector('[data-slot=carousel-next]').disabled");
+    await Until(page, "the page knows how many there are", "() => document.body.textContent.includes('Slide 1 of 5')");
+    await Shot(page, "carousel");
+    await next.ClickAsync();
+    await Until(page, "the button goes to the next", $"() => {At} === 1 && document.body.textContent.includes('Slide 2 of 5')");
+    await next.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "an arrow key does too", $"() => {At} === 2");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Until(page, "and back", $"() => {At} === 0 && document.body.textContent.includes('Slide 1 of 5')");
+
+    var box = (await page.Locator("[data-rask-slides-view]").BoundingBoxAsync())!;
+    await page.Mouse.MoveAsync(box.X + box.Width - 20, box.Y + 40);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X + 20, box.Y + 40, new() { Steps = 5 });
+    await page.Mouse.UpAsync();
+    await Until(page, "the mouse pulls the next one in", $"() => {At} === 1 && document.body.textContent.includes('Slide 2 of 5')");
+    for (var i = 0; i < 3; i++)
+    {
+        await next.ClickAsync();
+    }
+
+    await Until(page, "there is nothing after the last", $"() => {At} === 4 && document.querySelector('[data-slot=carousel-next]').disabled");
+
+    // One under another, two at a time: five slides have four places, and the row rests on a slide.
+    await page.GotoAsync(url + "/view/carousel-orientation");
+    await Live(page);
+    await Shot(page, "carousel-vertical");
+    for (var i = 0; i < 3; i++)
+    {
+        await page.Locator("[data-slot=carousel-next]").ClickAsync();
+    }
+
+    await Until(page, "it goes down to the last two", "() => document.querySelector('[data-slot=carousel-next]').disabled && (() => { const v = document.querySelector('[data-rask-slides-view]'); return v.scrollTop > 0 && v.scrollLeft === 0; })()");
+}
 
 async Task Resizable()
 {

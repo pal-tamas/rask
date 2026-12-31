@@ -74,7 +74,7 @@
     </ItemGroup>
   </Target>
 
-  <!-- Kept to what stands inside [data-kit], for src/Rask.Site/Styles/app.css to take in. -->
+  <!-- Kept to what stands inside [data-kit], for src/Rask.Site/Styles/app.css to take in. Goes with Rask.Old (Styles/kit.css says how). -->
   <Target Name="RaskKitSheet" AfterTargets="_RaskTailwindBuild" Condition=" '$(DesignTimeBuild)' != 'true' And '$(TargetFramework)' != '' "
           Inputs="$(RaskTailwindOutput);..\..\scripts\docs\kit-css.cs" Outputs="Styles\vendor\kit.css">
     <PropertyGroup>

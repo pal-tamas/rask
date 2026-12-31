@@ -12,6 +12,6 @@ public sealed partial class KitDocsLayout : Component
     protected override Component? Render() =>
     [
         SiteHeader.FullBleed(true).UiTabCurrent(true),
-        Div.Data("kit", "")[Main.Class("bg-background text-foreground").Id("main")[KitFrame.Address(KitDocs.Page)[Outlet]]]
+        Div.Data("kit", "")[Main.Class("min-h-[calc(100svh-var(--nav-h))] bg-background text-foreground").Id("main")[KitFrame.Address(KitDocs.Page)[Outlet]]]
     ];
 }

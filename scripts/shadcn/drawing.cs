@@ -84,7 +84,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     // A prop that is not said by a type of the kit's own: what it is called in Base UI, and its type here.
     private static readonly Dictionary<string, string> Places = new(StringComparer.Ordinal) { ["side"] = "Ui.Side", ["align"] = "Ui.Align" };
 
-    private static readonly string[] Written = ["className", "children", "render", "key", "style", "nativeButton", "thumbAlignment"];
+    private static readonly string[] Written = ["ref", "className", "children", "render", "key", "style", "nativeButton", "thumbAlignment"];
 
     private readonly string _type = tables.DrawnIn.GetValueOrDefault(own.Name) ?? "Ui" + own.Name + (tables.Open.Contains(own.Name) ? "Base" : "");
     private string? _stands;
@@ -484,7 +484,9 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         }
 
         // A control is handed over with all it does.
-        var call = _control && Spreads(element) ? null : self ?? (!_earlier && char.IsLower(name[0]) && Spreads(element) && Hooked("Root") ? "Root" : null) ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
+        var call = _control && Spreads(element) ? null : self ?? (!_earlier && char.IsLower(name[0]) && Spreads(element) && Hooked("Root") ? "Root" : null)
+            // `ref={carouselRef}`: what React's library is handed the element for, by hand under the ref's name.
+            ?? (char.IsLower(name[0]) && Attribute(element, "ref") is Identifier { Name: var handle } && Hooked(Pascal(handle)) ? Pascal(handle) : null) ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
         var look = part.ClassOf.GetValueOrDefault(element) ?? (Attribute(element, "render") is JsxElement drawn ? part.ClassOf.GetValueOrDefault(drawn) : null);
         var looks = look is null ? null : Looks(element, look);
         var (slot, marks) = (Slot(written), Marks(written).ToList());

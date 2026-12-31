@@ -177,6 +177,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: var starts } }] }:
                 State(state, starts.Count == 0 ? null : starts[0], scope);
                 return;
+            // const plugin = React.useRef(Autoplay(…)): said where the carousel is handed it.
+            case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useRef" } }, Arguments: [CallExpression { Callee: Identifier { Name: "Autoplay" } }] } }] }:
+                return;
+
             // React.useEffect(() => { const timer = setTimeout(() => …, 500) … }, []): once, some time after it is drawn.
             case ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useEffect" } }, Arguments: [ArrowFunctionExpression { Body: BlockStatement { Body: [VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "setTimeout" }, Arguments: [ArrowFunctionExpression { Body: Expression late }, NumericLiteral { Raw: var after }] } }] }, ReturnStatement] } }, ArrayExpression { Elements: [] }] } }:
                 methods.Add($"protected override async Task OnMount()\n{{\n    await Task.Delay({after});\n{Statements([new NonSpecialExpressionStatement(late)], scope, 4)}\n}}");
@@ -991,6 +995,29 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             }
 
             return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";
+        }
+
+        // What shadcn hands on to Embla: opts={{ align: "start", loop: true }}, plugins={[Autoplay({ delay: 2000 })]}, the plugin written there or kept in a ref.
+        if (element == "Carousel" && name == "opts" && value is ObjectExpression { Properties: var options })
+        {
+            return string.Concat(options.OfType<Property>().Select(o => (Key(o), o.Value) switch
+            {
+                ("align", _) when Text(o.Value) is "start" or "center" or "end" => Text(o.Value) == "center" ? "" : $".Align(Ui.Align.{Pascal(Text(o.Value)!)})",
+                ("loop", BooleanLiteral { Value: var loops }) => loops ? ".Loop()" : "",
+                var (option, _) => throw new NotSupportedException($"asks Embla for {option}"),
+            }));
+        }
+
+        if (element == "Carousel" && name == "plugins")
+        {
+            return Regex.Match(source, @"Autoplay\(\{\s*delay: (\d+)(?:,\s*stopOnInteraction: true)?,?\s*\}\)") is { Success: true } plays && Regex.Count(source, @"\bAutoplay\(") == 1
+                ? $".Autoplay({plays.Groups[1].Value})" : throw new NotSupportedException("has a plugin of Embla's that is not Autoplay");
+        }
+
+        // It waits under the pointer by itself.
+        if (element == "Carousel" && name is "onMouseEnter" or "onMouseLeave" && value is MemberExpression { Property: Identifier { Name: "stop" or "reset" } })
+        {
+            return "";
         }
 
         // defaultValue={countries[0]}: a row's own value, which is what the rows of the list are told apart by.

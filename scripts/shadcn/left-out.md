@@ -145,6 +145,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - calendar: export function CalendarWithTimezone() {   const [date, setDate] = React.useState<Date | undefined>(undefined)   const [timeZone, setTimeZone] = React.useState<string | undefined>(undefined)    React.useEffect(() => {     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)   }, [])    return (     <Calendar       mode="single"       selected={date}       onSelect={setDate}       timeZone={timeZone}     />   ) }
 
+## A block of code that keeps nothing known
+
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()   const [current, setCurrent] = React.useState(0)   const [count, setCount] = React.useState(0)    React.useEffect(() => {     if (!api) {       return     }      setCount(api.scrollSnapList().length)     setCurrent(api.selectedScrollSnap() + 1)      api.on("select", () => {       setCurrent(api.selectedScrollSnap() + 1)     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()    React.useEffect(() => {     if (!api) {       return     }      api.on("select", () => {       // Do something on select.     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+
 ## A block of code that needs AppSidebar
 
 - sidebar: import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar" import { AppSidebar } from "@/components/app-sidebar"  export default function Layout({ children }: { children: React.ReactNode }) {   return (     <SidebarProvider>       <AppSidebar />       <main>         <SidebarTrigger />         {children}       </main>     </SidebarProvider>   ) }
@@ -184,6 +189,9 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - button-group: Control the size of buttons using the `size` prop on individual buttons.
 - calendar: Use the `mode="range"` prop to enable range selection.
+- carousel: You can pass options to the carousel using the `opts` prop.
+- carousel: Use a state and the `setApi` prop to get an instance of the carousel API.
+- carousel: You can use the `plugins` prop to add plugins to the carousel.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
 
 ## A question whose answer is about React

@@ -4,6 +4,10 @@
   The site's other pages are drawn with Rask.Old, whose theme says something else under the same names: `rounded-lg`, `bg-accent`, `dark:`,
   `data-selected:`. One Tailwind build has one meaning for each, so each kit has a build of its own, and scripts/docs/kit-css.cs keeps this one to what
   stands inside an element with `data-kit`. src/Rask.Site/Styles/app.css takes the result in.
+
+  ONLY WHILE BOTH KITS STAND HERE. An app has one, so nothing of this is in Rask.Ui, in an example or in the documentation. It goes with Rask.Old:
+  delete this file, scripts/docs/kit-css.cs, the target RaskKitSheet of Rask.Site.Kit.csproj and the two `data-kit`s of src/Rask.Site/Features/Components,
+  and let app.css import src/Rask.Ui/Styles/nova.css as any app does.
 */
 @import "tailwindcss" source(none) theme(inline);
 @import "../../Rask.Ui/Styles/generated/theme.css";

@@ -8,6 +8,10 @@
     "why": "the Persian calendar of another package; a DateOnly is a day of the Gregorian one",
     "missing": true
   },
+  "carousel-api": {
+    "original": "a72fcf98e4117e2eed0b859d45f56ba6ec7eddcd5eeb997dc335b7f252ea8ba8",
+    "why": "keeps Embla's object and asks it in an effect; Rask's carousel tells the page"
+  },
   "data-table-demo": {
     "original": "0c866650c361ca0ebc6745ccb2993eef6fb88520abb772a41e631d1ef3505e4e",
     "why": "written with TanStack Table, a library of React's; the app's own DataTable does the same"
