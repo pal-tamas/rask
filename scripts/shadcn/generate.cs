@@ -1029,7 +1029,7 @@ void WriteCss()
             + "  utilities: Ui.Button.Class(\"w-full\") wins. What holds in a state is among them, after a plain class and before one of the same state:\n"
             + "  hover:bg-muted at the call site wins over the button's own hover, bg-muted does not. A state weighs as much as its own selector does,\n"
             + "  and one that weighs nothing (`sm:`, `data-open:`) as much as a plain class: the names with own- are the part's side of it (theme.css).\n*/\n"
-            + "@layer components {\n  @layer ui-look {\n" + plain + "  }\n}\n\n@layer utilities {\n" + light + states + "}\n";
+            + "@layer components {\n  @layer ui-look {\n    /* A row of a long list, of which only those in sight are drawn. */\n    :root {\n      --list-row-height: " + RowOf(look) + ";\n    }\n" + plain + "  }\n}\n\n@layer utilities {\n" + light + states + "}\n";
     }
 
     void Rule(StringBuilder into, string name, IEnumerable<string> words, bool always = false, bool weighs = true)
@@ -1041,6 +1041,19 @@ void WriteCss()
             into.Append(always ? $"    {selector} {{\n      @apply {list};\n    }}\n" : $"  {(weighs ? $":where({selector}):not(ui ui)" : selector)} {{\n    @apply {list};\n  }}\n");
         }
     }
+}
+
+// How tall a row of a list is: a line of its text and the room over and under it. A list of a select and of a combobox have the same.
+string RowOf(string look)
+{
+    var heights = new[] { "combobox-item", "select-item" }.Select(item => (Text: styles[look][item].Contains("text-sm"), Room: styles[look][item].Select(static w => Regex.Match(w, @"^py-([\d.]+)$")).FirstOrDefault(static m => m.Success)?.Groups[1].Value)).Distinct().ToList();
+    if (heights is [(true, { } room)])
+    {
+        return $"calc(1.25rem + 2 * {room} * var(--spacing))";
+    }
+
+    stops.Add($"{look}: the rows of a list are not a line of small text and the room around it, or not the same in a select and a combobox.");
+    return "";
 }
 
 // A screen's width and shadcn's own states add nothing to a selector's weight, so nothing would tell a class at the call site for the same state from

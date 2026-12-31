@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -25,7 +25,7 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
     catch (Exception why) when (why is PlaywrightException or TimeoutException or InvalidOperationException)
     {
         failed++;
-        Console.WriteLine($"RESULT {look}-{name} FAILS: {string.Join(" | ", why.Message.Split('\n').Take(6))}");
+        Console.WriteLine($"RESULT {look}-{name} FAILS: {string.Join(" | ", why.Message.Split('\n').Take(40))}");
         foreach (var (page, at) in browser.Contexts.SelectMany(static c => c.Pages).Select(static (p, i) => (p, i)))
         {
             await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-{name}-failed-{at}.png" });
@@ -244,7 +244,7 @@ async Task Navigation()
         await Until(page, "the pointer opens it", $"() => {Open_}.length === 1 && {Still} && {Open_}[0].textContent.startsWith('Introduction')");
         await second.HoverAsync();
         await Until(page, "the next one takes over from where it stood", $"() => {{ const p = {Open_}; return p.length === 1 && p[0].textContent.startsWith('Alert Dialog') && p[0].querySelector('[data-rask-managed]') !== null; }}");
-        await Until(page, "and comes to rest under its own trigger, with nothing left of the last", $"() => {{ const p = {Open_}[0], t = document.querySelector('[popovertarget=' + p.id + ']'); return {Still} && !p.querySelector('[data-rask-managed]') && Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1 && p.offsetWidth === 608 && p.getBoundingClientRect().top - t.getBoundingClientRect().bottom === 8; }}");
+        await Until(page, "and comes to rest under its own trigger, with nothing left of the last", $"() => {{ const p = {Open_}[0], t = document.querySelector('[popovertarget=' + p.id + ']'); return {Still} && !p.querySelector('[data-rask-managed]') && Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1 && p.style.getPropertyValue('--positioner-width') === '' && p.getBoundingClientRect().top - t.getBoundingClientRect().bottom === 8; }}");
         await Shot(page, "navigation" + shade);
         await page.Mouse.MoveAsync(1200, 700);
         await Until(page, "away from it, it closes", $"() => {Open_}.length === 0");
@@ -268,6 +268,48 @@ async Task Navigation()
         await Until(page, "the arrows go from link to link", "() => document.activeElement.textContent.startsWith('Hover Card')");
         await page.Keyboard.PressAsync("Escape");
         await Until(page, "Escape closes it and is back at its trigger", $"() => {Open_}.length === 0 && document.activeElement.textContent.trim() === 'Components'");
+    }
+}
+
+// Every example on a screen of 390 px: nothing makes the page wider than the screen, and what its first trigger opens is on the screen.
+async Task EveryExampleOnAPhone()
+{
+    var names = Regex.Matches(File.ReadAllText("src/Rask.Site.Kit/Generated/Examples.g.cs"), @"^\s+""([\w-]+)"" => ", RegexOptions.Multiline).Select(static m => m.Groups[1].Value).Distinct().ToList();
+    var page = await Open(390, false);
+    var wrong = new List<string>();
+    foreach (var name in names)
+    {
+        await page.GotoAsync($"{url}/view/{name}");
+        // The room a page has around what it holds: shadcn's own hit areas and margins reach a few pixels past a part.
+        await page.AddStyleTagAsync(new() { Content = "body { padding: 16px }" });
+        // An example that asks for more pixels than a phone has is as wide on shadcn's site.
+        var asks = await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[data-example] *')].some(e => [...e.classList].some(c => /^(min-)?w-\\[(\\d+)px\\]$/.test(c) && parseInt(c.match(/\\d+/)[0]) > 358 || c === 'w-96'))");
+        if (!asks && await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth") is > 390 and var wide)
+        {
+            wrong.Add($"{name} is {wide} px wide");
+        }
+
+        var trigger = page.Locator("[popovertarget]:visible, [commandfor][command=show-modal]:visible, [aria-haspopup]:visible").First;
+        if (await trigger.CountAsync() == 0 || await trigger.IsDisabledAsync())
+        {
+            continue;
+        }
+
+        await Quiet(page);
+        await trigger.ClickAsync();
+        await page.WaitForTimeoutAsync(500);
+        // The window of a dialog, or the popover itself: a drawer's, a menu's box is around the panel.
+        var out_ = await page.EvaluateAsync<string[]>("""
+            () => [...document.querySelectorAll(':popover-open, dialog[open] > :not(button)')].map(p => p.matches('.ui-modal') ? p.firstElementChild : p).map(p => p.dataset.slot === 'drawer-viewport' ? p.firstElementChild : p)
+                .filter(p => p.dataset.slot !== 'toast-viewport' && !p.matches('[data-slot$=overlay]') && !p.closest('[data-rask-drawer-snaps]') && p.checkVisibility()).map(p => [p.dataset.slot ?? p.className, p.getBoundingClientRect()])
+                .filter(([, b]) => b.width > 0 && (b.left < 0 || b.right > 390.5 || b.top < -0.5 || b.bottom > 844.5)).map(([n, b]) => `${n} at ${Math.round(b.left)},${Math.round(b.top)} to ${Math.round(b.right)},${Math.round(b.bottom)}`)
+            """);
+        wrong.AddRange(out_.Select(o => $"{name}: {o}"));
+    }
+
+    if (wrong.Count > 0)
+    {
+        throw new InvalidOperationException($"{wrong.Count} of {names.Count}\n" + string.Join('\n', wrong));
     }
 }
 

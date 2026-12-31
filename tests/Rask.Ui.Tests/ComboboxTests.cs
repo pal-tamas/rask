@@ -31,7 +31,7 @@ public sealed partial class ComboboxTests : ComponentTest
     private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => row.Attribute("data-rask-list-text") ?? "")];
 
     private static Task Scroll(Rendered page, int row) =>
-        page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (row * 28).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":64000}}");
+        page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (row * 28).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":" + (28 * int.Parse(page.FindAll("[role=\"option\"]")[0].Attribute("aria-setsize")!, CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture) + "}}");
 
     private static Task Type(Rendered page, string text) => page.On(Field).Raise("pause", "{\"value\":" + JsonSerializer.Serialize(text) + "}");
 

@@ -331,10 +331,11 @@ function windowOf(root: Element): HTMLElement | null {
     return popup.hasAttribute(WINDOW) ? popup : popup.querySelector<HTMLElement>("[" + WINDOW + "]");
 }
 
-/** What `data-rask-list-window` says: each row's height, which set of rows this is, and how many there are. */
+/** What `data-rask-list-window` says: each row's height, which a row that is drawn says better, which set of rows this is, and how many there are. */
 function windowSays(box: Element): {height: number; set: string; rows: number} {
     const words = (box.getAttribute(WINDOW) || "").split(" ");
-    return {height: Number(words[0]) || 32, set: words[1] || "", rows: Number(words[2]) || 0};
+    const drawn = box.querySelector<HTMLElement>("[aria-posinset]");
+    return {height: drawn && drawn.offsetHeight || Number(words[0]) || 32, set: words[1] || "", rows: Number(words[2]) || 0};
 }
 
 /** A row's place among the rows on offer, from 0; -1 for a row that says none (the create row). */

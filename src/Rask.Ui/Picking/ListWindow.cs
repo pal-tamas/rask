@@ -6,8 +6,11 @@ internal static class ListWindow
     /// <summary>A list of more rows than this draws only the ones its scroll shows.</summary>
     internal const int Above = 100;
 
-    /// <summary>A row's height in pixels: a line of small text (20) and the item's padding (4 above, 4 below) in nova. A windowed row is held to it whatever the look.</summary>
+    /// <summary>A row's height in pixels until the browser has said it: nova's. A windowed row is held to its look's own height, <c>--list-row-height</c>.</summary>
     internal const int Row = 28;
+
+    /// <summary>The tallest row a browser is believed to have.</summary>
+    internal const int TallestRow = 96;
 
     /// <summary>The list's height before the browser has said it: shadcn's 72 less 9 quarters of a rem.</summary>
     internal const int Height = 252;

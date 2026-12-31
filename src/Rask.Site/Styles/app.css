@@ -2,9 +2,8 @@
   The showcase's stylesheet, compiled by Rask.Tailwind by scanning THIS project's own source — which
   is where every utility name in the demos lives, as C# string literals.
 */
-/* The kit of today comes last, and only over what stands inside [data-kit]: the UI tab, the code panes. */
-@layer properties, theme, base, components, rask, utilities, kit;
 @import "./vendor/rask-ui.css";
+/* The kit of today: its layer comes last, and is only over what stands inside [data-kit], the UI tab. */
 @import "../../Rask.Site.Kit/Styles/vendor/kit.css";
 
 /*
