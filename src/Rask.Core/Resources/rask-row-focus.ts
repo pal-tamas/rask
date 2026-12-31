@@ -41,7 +41,8 @@ if (typeof document !== "undefined" && typeof MutationObserver === "function") {
         if (rows.last && !rows.last.contains(e.target as Node)) rows.last = null;
     }, {capture: true, passive: true});
     new MutationObserver(function (records) {
-        if (rows.places().some(function (place) { return !place.isConnected && place.closest("[data-rask-key]"); })) {
+        // Another page's rows are none that went (rask-route-focus.ts).
+        if (rows.on === location.pathname && rows.places().some(function (place) { return !place.isConnected && place.closest("[data-rask-key]"); })) {
             rows.gone.push(...records);
             if (rows.heard) rows.heard(); else seam.fetch?.("rows");
         }
