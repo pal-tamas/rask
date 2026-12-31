@@ -7,7 +7,7 @@ namespace Rask.Generators.Tests;
 
 /// <summary>
 ///     <c>RaskEntries</c>: <c>All</c> (the default) gives every class every chain entry exactly as it always was; <c>Used</c>
-///     gives a class the entries its own code names; anything else is RASK394.
+///     gives a class the entries its own code names; anything else is RASK396.
 /// </summary>
 public class EntriesSwitchTests
 {
@@ -29,7 +29,7 @@ public class EntriesSwitchTests
         Assert.Contains("private static global::Demo.Card Card =>", all, StringComparison.Ordinal);
         Assert.Contains("private static global::Demo.Sidebar Sidebar =>", all, StringComparison.Ordinal);
         Assert.DoesNotContain(run.Sources, static s => s.HintName.StartsWith("RaskBuilderConsumerEntries.Demo", StringComparison.Ordinal));
-        Assert.Empty(run.WithId("RASK394"));
+        Assert.Empty(run.WithId("RASK396"));
     }
 
     [Fact]
@@ -50,15 +50,15 @@ public class EntriesSwitchTests
         var names = run.Sources.Select(static s => s.HintName).Where(static n => n.StartsWith("RaskBuilderConsumerEntries", StringComparison.Ordinal));
 
         Assert.Equal(["RaskBuilderConsumerEntries.Demo.Page.g.cs"], names);
-        Assert.Empty(run.WithId("RASK394"));
+        Assert.Empty(run.WithId("RASK396"));
     }
 
     [Fact]
-    public void A_value_that_is_neither_is_RASK394_naming_the_two_and_every_class_is_given_every_entry()
+    public void A_value_that_is_neither_is_RASK396_naming_the_two_and_every_class_is_given_every_entry()
     {
         var run = BuilderGeneratorHarness.Run(Source, null, entries: "Few");
 
-        var error = Assert.Single(run.WithId("RASK394"));
+        var error = Assert.Single(run.WithId("RASK396"));
 
         Assert.Equal(DiagnosticSeverity.Error, error.Severity);
         Assert.Contains("All", error.GetMessage(), StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public class EntriesSwitchTests
     }
 
     [Fact]
-    public async Task A_chain_in_code_another_generator_wrote_is_RASK395_when_the_class_does_not_name_the_component()
+    public async Task A_chain_in_code_another_generator_wrote_is_RASK397_when_the_class_does_not_name_the_component()
     {
         const string page = """
             using Rask.Core;
@@ -79,11 +79,11 @@ public class EntriesSwitchTests
 
         var found = await Analyze(compilation, "Used");
 
-        Assert.Contains(found, static d => d.Id == "RASK395" && d.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(found, static d => d.Id == "RASK397" && d.Severity == DiagnosticSeverity.Error);
     }
 
     [Fact]
-    public async Task The_same_chain_is_not_RASK395_once_the_class_names_the_component_itself()
+    public async Task The_same_chain_is_not_RASK397_once_the_class_names_the_component_itself()
     {
         const string page = """
             using Rask.Core;
@@ -95,11 +95,11 @@ public class EntriesSwitchTests
 
         var found = await Analyze(compilation, "Used");
 
-        Assert.DoesNotContain(found, static d => d.Id == "RASK395");
+        Assert.DoesNotContain(found, static d => d.Id == "RASK397");
     }
 
     [Fact]
-    public async Task Without_the_Used_switch_no_chain_is_reported_as_RASK395()
+    public async Task Without_the_Used_switch_no_chain_is_reported_as_RASK397()
     {
         const string page = """
             using Rask.Core;
@@ -111,7 +111,7 @@ public class EntriesSwitchTests
 
         var found = await Analyze(compilation, null);
 
-        Assert.DoesNotContain(found, static d => d.Id == "RASK395");
+        Assert.DoesNotContain(found, static d => d.Id == "RASK397");
     }
 
     private static async Task<ImmutableArray<Diagnostic>> Analyze(Compilation compilation, string? entries) =>

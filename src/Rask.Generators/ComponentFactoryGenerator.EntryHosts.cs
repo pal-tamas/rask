@@ -41,7 +41,7 @@ public sealed partial class ComponentFactoryGenerator
     {
         if (options.IsUnknown)
         {
-            spc.ReportDiagnostic(Diagnostic.Create(Rask394, Location.None, options.Entries));
+            spc.ReportDiagnostic(Diagnostic.Create(Rask396, Location.None, options.Entries));
         }
 
         var injectEntries = options.InjectEntries;
@@ -1085,7 +1085,7 @@ public sealed partial class ComponentFactoryGenerator
         /// <summary>RaskEntries=Used: a component is given only the entries its own code names.</summary>
         public bool IsUsed => string.Equals(Entries, EntriesUsed, StringComparison.Ordinal);
 
-        /// <summary>RaskEntries is set to something that is neither of the two (RASK394).</summary>
+        /// <summary>RaskEntries is set to something that is neither of the two (RASK396).</summary>
         public bool IsUnknown => Entries.Length != 0 && !IsUsed && !string.Equals(Entries, EntriesAll, StringComparison.Ordinal);
     }
 

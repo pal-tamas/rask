@@ -7,20 +7,20 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Rask.Generators.Analyzers;
 
-// RASK395 — with <RaskEntries>Used</RaskEntries> a component is given the entries its own code names, read from the code
+// RASK397 — with <RaskEntries>Used</RaskEntries> a component is given the entries its own code names, read from the code
 // as written. Code another generator adds to the component is not read, so `Card.Note("x")` in it finds the type, not the
 // entry, and the compiler says only that the type has no such member. This says why, in generated code and in written
 // code alike, and what to write.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntryNotGivenAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>RASK395: A name is the component's type here, not its chain entry, because the entry was not given.</summary>
+    /// <summary>RASK397: A name is the component's type here, not its chain entry, because the entry was not given.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// <RaskEntries>Used</RaskEntries>
     ///
     /// // Page.Generated.g.cs, written by another generator:
-    /// public partial class Page { private Component Row() => Card.Title("x"); }   // RASK395
+    /// public partial class Page { private Component Row() => Card.Title("x"); }   // RASK397
     ///     ]]></code>
     ///     <code lang="text"><![CDATA[
     /// <RaskEntries>Used</RaskEntries>
@@ -29,8 +29,8 @@ public sealed class EntryNotGivenAnalyzer : DiagnosticAnalyzer
     /// public partial class Page { private static readonly string[] Uses = [nameof(Card)]; }
     ///     ]]></code>
     /// </example>
-    private static readonly DiagnosticDescriptor Rask395 = new(
-        "RASK395",
+    private static readonly DiagnosticDescriptor Rask397 = new(
+        "RASK397",
         "A component's chain entry was not given to this class",
         "'{0}' is the component's type here, not its chain entry. With <RaskEntries>Used</RaskEntries> a class is given the entries its own code names, "
         + "and another generator wrote the code that names '{0}'. Write the name in the class's own code too, such as nameof({0}), or set <RaskEntries>All</RaskEntries>.",
@@ -41,9 +41,9 @@ public sealed class EntryNotGivenAnalyzer : DiagnosticAnalyzer
                      + "adds to the component is not read, so a chain such as Card.Title(\"x\") in it binds to the type Card, "
                      + "which has no such member. Name the component anywhere in the class's own code (nameof(Card) is enough), "
                      + "or leave RaskEntries off so every class has every entry.",
-        helpLinkUri: DiagnosticHelp.Link("RASK395"));
+        helpLinkUri: DiagnosticHelp.Link("RASK397"));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask395);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask397);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -84,7 +84,7 @@ public sealed class EntryNotGivenAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rask395, name.GetLocation(), type.Name));
+        context.ReportDiagnostic(Diagnostic.Create(Rask397, name.GetLocation(), type.Name));
     }
 
     private static bool DerivesFromMarkup(INamedTypeSymbol type)

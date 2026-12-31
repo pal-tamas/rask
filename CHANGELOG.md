@@ -55,7 +55,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
-- `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK395); any other value is RASK394.
+- `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK397); any other value is RASK396.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
