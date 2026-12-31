@@ -48,7 +48,7 @@ internal static class RouteChainRenderer
             && route.Chain[route.Cursor] != route.Forbidden)
         {
             var over = Bound(route, route.Cursor++, ctx);
-            return new Fragment(page, Context.Provide(new OverRoute(over.GetType()))[over]);
+            return new Fragment(Context.Provide(new ListRoute(over.GetType()))[page], Context.Provide(new OverRoute(over.GetType()))[over]);
         }
 
         return page;

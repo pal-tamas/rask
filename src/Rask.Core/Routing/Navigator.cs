@@ -253,14 +253,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(key);
             var dict = ToDictionary(routeState.Query);
-            if (value is null)
-            {
-                dict.Remove(key);
-            }
-            else
-            {
-                dict[key] = value;
-            }
+            QueryList.SetOne(dict, key, value);
 
             routeState.Query = new QueryCollection(dict);
             MovedTheQuery();
@@ -288,14 +281,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             var dict = ToDictionary(routeState.Query);
             foreach (var kv in values)
             {
-                if (kv.Value is null)
-                {
-                    dict.Remove(kv.Key);
-                }
-                else
-                {
-                    dict[kv.Key] = kv.Value;
-                }
+                QueryList.SetOne(dict, kv.Key, kv.Value);
             }
 
             routeState.Query = new QueryCollection(dict);
@@ -345,7 +331,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(key);
             var dict = ToDictionary(routeState.Query);
-            dict.Remove(key);
+            QueryList.Remove(dict, key);
             routeState.Query = new QueryCollection(dict);
             MovedTheQuery();
             Navigated();
