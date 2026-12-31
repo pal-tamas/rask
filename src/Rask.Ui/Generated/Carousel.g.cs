@@ -76,7 +76,7 @@ namespace Rask;
 ///     <para>Use <c>.Orientation</c> to set the orientation of the carousel.</para>
 ///     <code source="CarouselOrientationExample.cs" room="min-h-[32rem]">https://rask.sh/ui/components/carousel/#orientation</code>
 ///     <code><![CDATA[
-/// Ui.Carousel.Vertical | horizontal[
+/// Ui.Carousel.Vertical[
 ///     Ui.CarouselContent[
 ///         Ui.CarouselItem["..."],
 ///         Ui.CarouselItem["..."],

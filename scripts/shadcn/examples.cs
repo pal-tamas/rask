@@ -1127,6 +1127,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "className" => $".Class({Classes(quoted)})",
             "variant" or "size" or "orientation" when tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
             "variant" or "size" or "orientation" when tables.Parts.GetValueOrDefault(element)?.Defaults.GetValueOrDefault(name) == text => "",
+            "orientation" when text!.Contains('|', StringComparison.Ordinal) => text.Contains("vertical", StringComparison.Ordinal) ? ".Vertical" : "", // a line that names both
             "variant" when text!.Contains('|', StringComparison.Ordinal) => "." + Pascal(text.Split('|')[1].Trim()), // a block of the text that names every choice
             "variant" or "size" or "orientation" => "." + Pascal(text!),
             "align" when tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),

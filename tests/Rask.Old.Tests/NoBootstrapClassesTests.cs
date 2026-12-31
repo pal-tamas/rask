@@ -85,9 +85,12 @@ public sealed class NoBootstrapClassesTests
     // A class name Bootstrap also defines is not always Bootstrap's: Tailwind generates `text-muted`
     // wherever a project's @theme declares `--color-muted`, which the landing page used to do. Entries
     // are keyed by FILE as well as token, so an exemption cannot quietly spread to a project that has
-    // no such token. Empty today — the site's theme no longer declares one — and kept because the next
-    // @theme token that collides with Bootstrap needs somewhere to go that is not "delete the check".
-    private static readonly HashSet<string> ThemeGenerated = new(StringComparer.Ordinal);
+    // no such token.
+    private static readonly HashSet<string> ThemeGenerated = new(StringComparer.Ordinal)
+    {
+        // Tailwind's own `container`, as the page of shadcn's Data Table writes it. Rask.Old's sheet has none.
+        "src/Rask.Site.Kit/Examples/DataTablePageExample.cs:container",
+    };
 
     // A name a measured fixture writes as a bare hook, where changing it would move the bytes a benchmark or a
     // corpus counts. Keyed by file, like the set above.
