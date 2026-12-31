@@ -4,7 +4,7 @@ namespace UiTests;
 
 public sealed partial class MessageScrollerTests : ComponentTest
 {
-    private readonly Ui.MessageScrollerApi _scroller = new();
+    private readonly Ui.MessageScrollerRef _scroller = new();
     private Ui.MessageScrollerVisibility? _seen;
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed partial class MessageScrollerTests : ComponentTest
     [Fact]
     public async Task Each_wish_of_the_page_is_a_new_one()
     {
-        var page = Render(() => Ui.MessageScrollerProvider.Api(_scroller)[Ui.Button.OnClick(() => _scroller.ScrollToMessage("b", Ui.MessageScrollerAlign.Center, smooth: true))["Go"], Ui.MessageScroller]);
+        var page = Render(() => Ui.MessageScrollerProvider.Ref(_scroller)[Ui.Button.OnClick(() => _scroller.ScrollToMessage("b", Ui.MessageScrollerAlign.Center, smooth: true))["Go"], Ui.MessageScroller]);
 
         await page.On("button").Click();
         var first = page.Find("[data-slot=\"message-scroller\"]").Attribute("data-rask-messages-go");

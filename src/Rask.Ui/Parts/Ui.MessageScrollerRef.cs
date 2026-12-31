@@ -2,18 +2,18 @@ namespace Rask;
 
 public static partial class Ui
 {
-    /// <summary>Scrolls a list of messages from the page: shadcn's <c>useMessageScroller</c>. Keep one in the page and hand it to the provider.</summary>
+    /// <summary>Scrolls a list of messages from the page: shadcn's <c>useMessageScroller</c>. Make it in a field, as an <c>ElementRef</c>, and hand it to the provider with <c>.Ref(…)</c>.</summary>
     /// <example>
     ///     <code>
-    /// private readonly Ui.MessageScrollerApi _scroller = new();
+    /// private readonly Ui.MessageScrollerRef _scroller = new();
     ///
-    /// Ui.MessageScrollerProvider.Api(_scroller)[
+    /// Ui.MessageScrollerProvider.Ref(_scroller)[
     ///     Ui.Button.OnClick(() =&gt; _scroller.ScrollToMessage("question-2"))["Jump to the question"],
     ///     Ui.MessageScroller[…]
     /// ]
     ///     </code>
     /// </example>
-    public sealed class MessageScrollerApi
+    public sealed class MessageScrollerRef
     {
         private int _turn;
 

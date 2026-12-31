@@ -19,7 +19,7 @@ public sealed partial class UiMessageScrollerProvider : Component
     public int? ScrollMargin { get; set; }
 
     /// <summary>What the page scrolls the list with.</summary>
-    public Ui.MessageScrollerApi? Api { get; set; }
+    public Ui.MessageScrollerRef? Ref { get; set; }
 
     /// <summary>Runs when the list can be scrolled another way than before.</summary>
     public Callback<Ui.MessageScrollerScrollable> OnScrollableChange { get; set; }
@@ -55,5 +55,5 @@ public sealed partial class UiMessageScrollerProvider : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Context.Provide(new MessageScrollerScope(Settings, DefaultScrollPosition != Ui.MessageScrollerPosition.Start, Api?.Asked, OnScrollableChange, OnVisibilityChange))[Children ?? []];
+        Context.Provide(new MessageScrollerScope(Settings, DefaultScrollPosition != Ui.MessageScrollerPosition.Start, Ref?.Asked, OnScrollableChange, OnVisibilityChange))[Children ?? []];
 }

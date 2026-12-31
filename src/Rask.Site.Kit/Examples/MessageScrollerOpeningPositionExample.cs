@@ -10,7 +10,7 @@ public sealed partial class MessageScrollerOpeningPositionExample : Component
         new("open-4", false, "Start with the invite step. Teams are creating workspaces but waiting to add collaborators.\n\nRecommended follow-up:\n\n1. Compare invite drop-off by account size.\n2. Check whether users who skip invites still return within 24 hours.\n3. Review the empty-state copy on the first project screen.\n4. Segment activation by template, since template users may not need invites right away.\n\nIf that pattern holds, the next experiment should make collaboration useful earlier instead of prompting for invites harder."),
     ];
 
-    private readonly Ui.MessageScrollerApi _scroller = new();
+    private readonly Ui.MessageScrollerRef _scroller = new();
 
     private string Position { get; set; } = "last-anchor";
 
@@ -22,7 +22,7 @@ public sealed partial class MessageScrollerOpeningPositionExample : Component
                     Ui.CardDescription["Choose where a saved transcript opens."]
                 ],
                 Ui.CardContent.Class("flex-1 overflow-hidden p-0")[
-                    Ui.MessageScrollerProvider.Api(_scroller).DefaultScrollPosition(Ui.MessageScrollerPosition.LastAnchor)[
+                    Ui.MessageScrollerProvider.Ref(_scroller).DefaultScrollPosition(Ui.MessageScrollerPosition.LastAnchor)[
                         Ui.MessageScroller[
                             Ui.MessageScrollerViewport[
                                 Ui.MessageScrollerContent.Class("p-(--card-spacing)")[
