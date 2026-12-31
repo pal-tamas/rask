@@ -17,7 +17,7 @@ namespace Rask;
 ///     <para>
 ///         <c>Ui.Badge.Filter(Company, Companies)["Company"]</c> shows a filter the list is narrowed by and lets it go at a press: a link to the page's own address
 ///         without that member, and without the page. Its words are the label, then the member's value: a number, a day, a period, an enum's name, or, over the
-///         field's own choices, the name of the row an id stands for (one id or many). Nothing is drawn while the member holds nothing, so a row of them draws
+///         field's own choices, the name of the row an id stands for (one id or many). While the member holds nothing the badge is hidden and empty, so a row of them shows
 ///         only the filters in force. The member's name in the address is the name written (<c>Company</c>); another is <c>key: "from-distributed"</c>.
 ///         <c>Ui.FilterChips[…]</c> holds them and adds a link that lets every one go, from two in force.
 ///     </para>
@@ -80,7 +80,7 @@ public sealed partial class UiBadge
         _absent = held is null or false or "" or ICollection { Count: 0 };
         if (_absent)
         {
-            return this;
+            return this.Hidden(true);
         }
 
         var member = _member = key ?? said[(said.LastIndexOf('.') + 1)..];
@@ -103,9 +103,6 @@ public sealed partial class UiBadge
         null => null,
         var other => other.ToString(),
     };
-
-    /// <inheritdoc />
-    protected override string? TagName => _absent ? null : base.TagName;
 
     /// <inheritdoc />
     internal override Component?[]? ChildrenArray => _letGo || _absent ? null : base.ChildrenArray; // what is written is not all it draws
