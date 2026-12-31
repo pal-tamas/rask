@@ -69,8 +69,6 @@ domEvents.forEach(function (row) {
         var opens = name === "toggle" || name === "close" || name === "beforetoggle";
         var ours = opens && isOurs(target, e);
         if (ours && name !== "close") { return; }
-        // Open again by the time its close is raised: a navigation closed it, and the next page has its own dialog in its place.
-        if (name === "close" && (target as HTMLDialogElement).open) { return; }
         if (prevent) { e.preventDefault(); }
         if (name === "error" && target instanceof HTMLImageElement) { toldImages.set(target, target.currentSrc); }
         var msg = raskDomPayload(e, name);

@@ -30,7 +30,7 @@
 //
 // All of it is delegated to the document; the two observers are filtered to the two attributes.
 
-import {converges, disown, drive, forget, isShown, listen, near, openedAs, own, page, seam, setShown, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
+import {converges, disown, drive, isShown, listen, near, own, page, seam, setShown, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
 
 type Dialog = HTMLDialogElement & { requestClose?: (value?: string) => void; closedBy?: string };
 
@@ -190,7 +190,6 @@ function mark(dialog: Element, open: boolean): void {
         dialog.setAttribute("data-open", "");
         if (!was) {
             openedAt.set(dialog, ++opens);
-            openedAs.set(dialog, dialog.id);
             focusFirst(dialog);
             report(dialog, true);
         }
@@ -342,12 +341,7 @@ function installModal(doc: Document): void {
         new MutationObserver(function (records) {
             for (const record of records) {
                 if (record.type === "attributes") {
-                    const el = record.target as Element;
-                    if (record.attributeName === "id") {
-                        if (!el.hasAttribute(MODAL_OPEN)) continue;
-                        forget(el); // another page's dialog, made out of the one a Back closed: that close was not its
-                    }
-                    reconcile(el);
+                    reconcile(record.target as Element);
                     continue;
                 }
                 record.addedNodes.forEach(function (n) {
@@ -355,7 +349,7 @@ function installModal(doc: Document): void {
                 });
             }
             sweepSoon();
-        }).observe(doc.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: [MODAL_OPEN, "id"]});
+        }).observe(doc.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: [MODAL_OPEN]});
         scan(doc.documentElement);
         converges(function () { sweep(doc); });
     }
@@ -370,7 +364,7 @@ function installModal(doc: Document): void {
     }, true);
     listen("close", function (e) {
         if (e.target instanceof HTMLDialogElement) {
-            mark(e.target, e.target.open);
+            mark(e.target, false);
         }
     }, true);
 

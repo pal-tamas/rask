@@ -150,10 +150,6 @@ listeners.close({type: "close", target: dialog});
 const runtimeClose = taken();
 listeners.close({type: "close", target: dialog});
 const readerClose = taken();
-// Closed by a navigation and open again as the next page's dialog before the browser raised it: the next page is not told.
-dialog.showPopover();
-listeners.close({type: "close", target: dialog});
-const closeOfTheLast = taken();
 
 // ----- The server's last word, carried out in the end (rask-owned.ts, `converges`) -----
 // Whatever the scenarios above left behind is swept first, so each below starts from a page that agrees.
@@ -233,5 +229,5 @@ report({
     refusedOpeningLetsGo,
     silentIsDriven,
     details: {keptOpen, shutOnceAnswered, sent: detailsSent, writtenWhenNothingIsOwed, untouchedAttribute},
-    dialog: {runtimeClose, readerClose, closeOfTheLast},
+    dialog: {runtimeClose, readerClose},
 });
