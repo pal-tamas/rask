@@ -1,6 +1,9 @@
 // The home page's light. Without this script a step is a link to its line and the browser lights it; with it the light glides, the page keeps its place,
 // and the file a line stands in comes forward. It is there before the app, and begins again when the app has drawn over the page.
 (() => {
+  // Once: the app loads the script again where its address differs from the one in the prerendered page, by its version.
+  if (window.homeFollows) return;
+  window.homeFollows = true;
   // What was followed: `key` of the line and `step`, which step it was, -1 for a line pressed in the code. The app's first frame may put another element in
   // the page's place, so it is kept beside the page, until the page is left.
   const followed = {now: null};
