@@ -109,7 +109,7 @@ public sealed class DataChangesTests : IDisposable
         Assert.Equal((2, 2), (reads, (int)fresh.Value!));
     }
 
-    // One statement over many rows (UpdateWhere, DeleteWhere) is one write.
+    // One statement over many rows (ExecuteUpdate, ExecuteDelete) is one write.
     [Fact]
     public async Task A_page_that_reads_entities_on_their_own_is_told_once_of_a_set_write()
     {

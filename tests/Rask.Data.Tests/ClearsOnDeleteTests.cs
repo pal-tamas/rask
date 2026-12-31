@@ -199,7 +199,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_on_a_target_of_a_clearing_reference_is_refused_up_front()
+    public async Task ExecuteDelete_on_a_target_of_a_clearing_reference_is_refused_up_front()
     {
         await using var database = await Start();
         await Seed(database, CdBerth.Named("north"));

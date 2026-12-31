@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     A <see cref="BelongsTo{TTarget}" /> wherever an app names one — a column default, a projection's watch, a query's
-///     projection, <c>Contains</c>, join and comparison, an <c>UpdateWhere</c>'s setters and predicate — read as its column,
+///     projection, <c>Contains</c>, join and comparison, an <c>ExecuteUpdate</c>'s setters and predicate — read as its column,
 ///     with no <c>EF.Property</c> in the app.
 /// </summary>
 public sealed class BelongsToQueryTests : IDisposable

@@ -71,7 +71,7 @@ public sealed class TenderDbContext(DbContextOptions<TenderDbContext> options) :
 /// <summary>
 ///     A tenant's write never points a reference at another tenant's row, on each provider: a save that sets a
 ///     <see cref="BelongsTo{TTarget}" /> or a child's reference to one is refused under its field, and so is an
-///     <c>UpdateWhere</c>, whose statement is rolled back — while the tenant's own rows are named freely.
+///     <c>ExecuteUpdate</c>, whose statement is rolled back — while the tenant's own rows are named freely.
 /// </summary>
 public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<TenderDbContext>(leg)
 {

@@ -112,7 +112,7 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_refuses_an_aggregate_whose_ValidateDelete_holds_it_and_deletes_nothing()
+    public async Task ExecuteDelete_refuses_an_aggregate_whose_ValidateDelete_holds_it_and_deletes_nothing()
     {
         await using var database = await StartDatabaseAsync();
         await HeldAsync(30m);
@@ -124,7 +124,7 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_an_aggregate_whose_Validate_holds_it_and_changes_nothing()
+    public async Task ExecuteUpdate_refuses_an_aggregate_whose_Validate_holds_it_and_changes_nothing()
     {
         await using var database = await StartDatabaseAsync();
         var fill = await HeldAsync(30m);

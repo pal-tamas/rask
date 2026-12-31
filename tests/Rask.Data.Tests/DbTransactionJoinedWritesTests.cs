@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     Inside a <c>Db.Transaction</c>, an aggregate's generated entries (<c>HayLoad.Deliver(…)</c>) and its set writes
-///     (<c>HayBale.DeleteWhere(…)</c>, <c>UpdateWhere(…)</c>) join that transaction — beside what the app saves on its
+///     (<c>HayBale.ExecuteDelete(…)</c>, <c>ExecuteUpdate(…)</c>) join that transaction — beside what the app saves on its
 ///     own context — so a load of several writes commits once or not at all. Outside one, each commits on its own.
 /// </summary>
 public sealed class DbTransactionJoinedWritesTests : IDisposable
@@ -118,7 +118,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_then_rows_saved_on_the_apps_context_commit_together_under_serializable()
+    public async Task ExecuteDelete_then_rows_saved_on_the_apps_context_commit_together_under_serializable()
     {
         await using var database = await StartAsync();
         var load = (await HayLoad.Deliver("North", 2, Token)).Id;
@@ -137,7 +137,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_then_rows_saved_on_the_apps_context_roll_back_together_when_the_body_throws()
+    public async Task ExecuteDelete_then_rows_saved_on_the_apps_context_roll_back_together_when_the_body_throws()
     {
         await using var database = await StartAsync();
         var load = (await HayLoad.Deliver("North", 2, Token)).Id;
@@ -156,7 +156,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_inside_a_transaction_bumps_the_version_and_rolls_back_with_it()
+    public async Task ExecuteUpdate_inside_a_transaction_bumps_the_version_and_rolls_back_with_it()
     {
         await using var database = await StartAsync();
         var load = (await HayLoad.Deliver("North", 2, Token)).Id;

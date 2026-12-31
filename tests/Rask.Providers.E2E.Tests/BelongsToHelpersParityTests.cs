@@ -182,7 +182,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
     }
 
     [Fact]
-    public async Task UpdateWhere_and_DeleteWhere_take_a_reference_in_their_predicate_and_setters()
+    public async Task ExecuteUpdate_and_ExecuteDelete_take_a_reference_in_their_predicate_and_setters()
     {
         RequireServer();
         var (a, b) = (Tapline.Named("a"), Tapline.Named("b"));
@@ -217,7 +217,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
     }
 }
 
-// Db.Configure is process-wide (UpdateWhere), so the SQLite leg runs in a collection that runs alone, as the servers' do.
+// Db.Configure is process-wide (ExecuteUpdate), so the SQLite leg runs in a collection that runs alone, as the servers' do.
 [Collection(SqlServerCollection.Name)]
 public sealed class SqliteBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.Sqlite("belongs-helpers"));
 
