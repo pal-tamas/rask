@@ -832,9 +832,20 @@ rask-hooks/time-list.js,2910
 rask-hooks/toaster.js,10371
 rask-hooks/virtual.js,4092
 #
-# 2026-12-31, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
+# 2026-12-31, the parts of a chat: messages.js keeps a chat where its reader is, questionnaire.js is shadcn's own code over a form, and
+# disclosure.js measures a part before it opens, so that it glides (+888). The other rows stand as they were.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462
+rask-hooks/disclosure.js,2415
+rask-hooks/messages.js,20058
+rask-hooks/questionnaire.js,29146
+#
+# 2027-01-01, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
 # times), WebRTC comes with the first call to it (rtc.js), and the developer's panel only to a page in development (dev.js). The two rows
-# are the sizes measured after it, so that the room is not eaten unseen. The other rows stand as they were.
+# are the sizes measured after it, so that the room is not eaten unseen; dated a day on, since of two rows of one day the larger counts.
+# The other rows stand as they were.
 bundle,bytes
 rask.js,115320
 rask.wasm.js,99900
