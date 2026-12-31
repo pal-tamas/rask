@@ -33,7 +33,7 @@ public sealed partial class UiQuestionnaireProgress : UiBlock
     {
         try
         {
-            if (JsonDocument.Parse(said).RootElement is { ValueKind: JsonValueKind.Object } state)
+            if (JsonElement.Parse(said) is { ValueKind: JsonValueKind.Object } state)
             {
                 _told = new(state.GetProperty("current").GetInt32(), state.GetProperty("total").GetInt32(), state.GetProperty("first").GetBoolean(), state.GetProperty("last").GetBoolean());
                 StateHasChanged();

@@ -46,35 +46,38 @@ public sealed partial class MessageScrollerDemoExample : Component
                                 Ui.MessageScrollerButton
                             ]
                     ],
-                    Ui.CardFooter.Class("flex-col gap-2")[
-                        Ui.InputGroup[
-                            Div.Class("h-14 w-full px-3 py-2.5")[
-                                Span.Class("line-clamp-2 opacity-60 data-[status=ready]:opacity-100").Data("status", _chat.IsBusy ? "streaming" : "ready")[
-                                    _chat.Next is { } next ? next.Text : Span.Class("text-muted-foreground")["No messages queued. Reset the conversation."]
-                                ]
-                            ],
-                            Ui.InputGroupAddon.BlockEnd.Class("pt-1")[
-                                Ui.DropdownMenu[
-                                    Ui.DropdownMenuTrigger[
-                                        Ui.InputGroupButton.Outline.IconSm.Aria("label", "Add files")[Lucide.Plus]
-                                    ],
-                                    Ui.DropdownMenuContent.Align(Ui.Align.Start).Side(Ui.Side.Top).Class("w-44")[
-                                        Ui.DropdownMenuItem[Lucide.Paperclip, "Add Photos & Files"],
-                                        Ui.DropdownMenuSeparator,
-                                        Ui.DropdownMenuItem[Lucide.Image, "Create Image"],
-                                        Ui.DropdownMenuItem[Lucide.Telescope, "Deep Research"],
-                                        Ui.DropdownMenuItem[Lucide.Globe, "Web Search"]
-                                    ]
-                                ],
-                                Ui.InputGroupButton.Default.IconSm.Class("ml-auto").Disabled(_chat.Next is null || _chat.IsBusy).OnClick(Send)[
-                                    Lucide.ArrowUp,
-                                    Span.Class("sr-only")["Send"]
-                                ]
-                            ]
-                        ]
-                    ]
+                    Composer()
                 ],
                 Div.Class("px-0.5 text-center text-xs text-muted-foreground")["Demo is read only. Press send to send messages."]
+            ]
+        ];
+
+    private Component Composer() =>
+        Ui.CardFooter.Class("flex-col gap-2")[
+            Ui.InputGroup[
+                Div.Class("h-14 w-full px-3 py-2.5")[
+                    Span.Class("line-clamp-2 opacity-60 data-[status=ready]:opacity-100").Data("status", _chat.IsBusy ? "streaming" : "ready")[
+                        _chat.Next is { } next ? next.Text : Span.Class("text-muted-foreground")["No messages queued. Reset the conversation."]
+                    ]
+                ],
+                Ui.InputGroupAddon.BlockEnd.Class("pt-1")[
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[
+                            Ui.InputGroupButton.Outline.IconSm.Aria("label", "Add files")[Lucide.Plus]
+                        ],
+                        Ui.DropdownMenuContent.Align(Ui.Align.Start).Side(Ui.Side.Top).Class("w-44")[
+                            Ui.DropdownMenuItem[Lucide.Paperclip, "Add Photos & Files"],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem[Lucide.Image, "Create Image"],
+                            Ui.DropdownMenuItem[Lucide.Telescope, "Deep Research"],
+                            Ui.DropdownMenuItem[Lucide.Globe, "Web Search"]
+                        ]
+                    ],
+                    Ui.InputGroupButton.Default.IconSm.Class("ml-auto").Disabled(_chat.Next is null || _chat.IsBusy).OnClick(Send)[
+                        Lucide.ArrowUp,
+                        Span.Class("sr-only")["Send"]
+                    ]
+                ]
             ]
         ];
 

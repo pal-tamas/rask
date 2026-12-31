@@ -12,6 +12,8 @@ public sealed partial class MessageScrollerOpeningPositionExample : Component
 
     private readonly Ui.MessageScrollerRef _scroller = new();
 
+    private static readonly string[] Positions = ["start", "end", "last-anchor"];
+
     private string Position { get; set; } = "last-anchor";
 
     protected override Component? Render() =>
@@ -36,7 +38,7 @@ public sealed partial class MessageScrollerOpeningPositionExample : Component
                 Ui.CardFooter.Class("flex items-center justify-center border-t")[
                     Ui.Tabs.Bind(() => Position).OnChange(_ => Open()).Class("w-full")[
                         Ui.TabsList.Class("w-full")[
-                            new[] { "start", "end", "last-anchor" }.Select(static position => Ui.TabsTrigger.Key(position).Value(position)[position])
+                            Positions.Select(static position => Ui.TabsTrigger.Key(position).Value(position)[position])
                         ]
                     ]
                 ]
