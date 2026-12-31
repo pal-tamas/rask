@@ -77,7 +77,7 @@ internal static class DisplayNames
 
     private static DisplayAttribute? Declared(LambdaExpression? bound) =>
         Unwrapped(bound?.Body) is MemberExpression { Member: PropertyInfo or FieldInfo } member
-            ? _declared.GetOrAdd(member.Member, Read)
+            ? _declared.GetOrAdd(ExpressionAccessor.OwnMember(member), Read)
             : null;
 
     private static DisplayAttribute? Read(MemberInfo member) => member.GetCustomAttribute<DisplayAttribute>(inherit: true);

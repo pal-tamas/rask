@@ -70,13 +70,34 @@ export function maskPattern(text: string, pattern: string, caret: number = text.
 }
 
 /**
+ * An amount as it stands once the reader has left it. `marks` ends with `=` for as many decimals as there may be, 10 000,50, and
+ * with `-` for no zero at the end; without either it stays as typed. Never while it is typed: a zero may be on its way to 0,05.
+ */
+export function settleMoney(text: string, marks: string): string {
+    const rule = marks[marks.length - 1];
+    const precision = parseInt(marks.slice(2), 10) || 0;
+    if ((rule !== "=" && rule !== "-") || !/[0-9]/.test(text)) {
+        return text;
+    }
+    const at = text.indexOf(marks[0]);
+    const whole = at < 0 ? text : text.slice(0, at);
+    let fraction = at < 0 ? "" : text.slice(at + 1);
+    if (rule === "-") {
+        fraction = fraction.replace(/0+$/, "");
+    } else {
+        while (fraction.length < precision) fraction += "0";
+    }
+    return fraction ? whole + marks[0] + fraction : whole;
+}
+
+/**
  * Groups `text` as an amount: digits, one decimal mark, `precision` decimals, a leading minus. `marks` is
  * the decimal mark, the thousands mark and the number of decimals in one string — ".,2" when empty.
  */
 export function maskMoney(text: string, marks: string, caret: number = text.length): {value: string; caret: number} {
     const decimal = marks[0] || ".";
     const thousands = marks.length > 1 ? marks[1] : ",";
-    const precision = marks.length > 2 ? Number(marks.slice(2)) || 0 : 2;
+    const precision = marks.length > 2 ? parseInt(marks.slice(2), 10) || 0 : 2;
 
     let whole = "";
     let fraction = "";
@@ -241,6 +262,11 @@ if (page) {
     listen("change", function (e) {
         if (e.target instanceof Element) {
             reshaped.delete(e.target);
+        }
+        // Ahead of what sends it, so that the page and the browser hold one text.
+        const marks = isField(e.target as Element) ? (e.target as Field).getAttribute("data-rask-mask-money") : null;
+        if (marks !== null) {
+            (e.target as Field).value = settleMoney((e.target as Field).value, marks);
         }
     }, true);
     listen("focusout", function (e) { changed(e.target); }, true);

@@ -27,6 +27,11 @@ public sealed partial class UiBoundField<T> : UiBlock
         }
 
         Component?[] written = [.. Children ?? []];
+        if (FlagsEnum.Is(typeof(T)) && !written.Any(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl))
+        {
+            return Flags(bound, written);
+        }
+
         var own = written.FirstOrDefault(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl);
         var control = own switch
         {
@@ -52,6 +57,27 @@ public sealed partial class UiBoundField<T> : UiBlock
     }
 
     private UiField Said(UiField field) => field.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);
+
+    // Several boxes under one name, as shadcn lays them out: a fieldset, its legend, the help, the boxes and what the form refuses.
+    private Component Flags(ExpressionAccessor.Accessor bound, Component?[] written)
+    {
+        Validator<T>? atLeastOne = FlagsEnum.HasNone(typeof(T)) ? null : new Validator<T>(static value => FlagsEnum.Bits(value) == 0 ? [Rules.Required] : []);
+        var boxes = FlagsGroup.Bind(Bind).Validate(atLeastOne);
+        var text = DisplayNames.DescriptionOf(Bind);
+        var described = written.OfType<UiFieldDescription>().Any() || text is not null;
+        IFieldControl group = boxes;
+        var scope = new FieldScope(group.ControlId, Bind, locked: false, described);
+        var rest = written.Where(static c => c is not (UiFieldLegend or UiFieldDescription or UiFieldError));
+        return Context.Provide(scope)[
+            Ui.FieldSet.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes)[
+                written.OfType<UiFieldLegend>().FirstOrDefault() ?? Ui.FieldLegend.Label[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)],
+                written.OfType<UiFieldDescription>().FirstOrDefault() ?? (text is null ? null : Ui.FieldDescription[text]),
+                boxes,
+                rest,
+                written.OfType<UiFieldError>().FirstOrDefault() ?? Ui.FieldError
+            ]
+        ];
+    }
 
     private Component Drawn(ExpressionAccessor.Accessor bound)
     {

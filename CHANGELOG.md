@@ -10,6 +10,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
+- `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
+- `.Attributes(…)` on every part and control of `Rask.Ui`, and on what is typed into `Autocapitalize`, `Autocorrect`, `Spellcheck`, `InputMode`, `EnterKeyHint`, `MinLength`, `Debounce`, `Defer`, `Ref`, `OnKeyDown`, `OnFocus` and `OnBlur`; on an input `Min`, `Max`, `Step` and `List` too.
 - `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Pistols.Add()`, which returns the new row, and `r.Pistols.Remove(row)`.
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
@@ -46,6 +49,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
@@ -89,6 +93,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A control of `Rask.Ui` written plainly in its field, `Ui.Field.Bind(…)[Ui.Input.Aria(…)]`, keeps its `Aria`, `Data` and `Attributes`; `Ui.Textarea.Autofocus()` takes the focus; a handler may be the first step of a chain, `Ui.Input.OnFiles(files => …)`, `Ui.Checkbox.OnCheckedChange(on => …)`.
 - A computed property of an aggregate may read a constant of an enum: `public Autos Autos => All & ~AutoOff;` with `const Autos All = …`. Its read model didn't build.
 - A delete or a step is told of a colleague's save since also where a page's query hands over a record around its list: the version shown was looked for only three members deep, and a list and a page of rows counted as one each. A page that reads such rows and shows no version of the one it writes says so in development, as a warning.
 - What a component is told by a step written by hand, a method or an indexer that keeps it in a field, holds in a keyed row as a property does. A table made twice in one render was drawn empty, and a kept row's `Ui.Select.Items(…)`, `Ui.Combobox.Items(…)`, `Ui.Calendar.DayButton(…)` or `Cached` could show what the page had said before. RASK393 (warning) names a step whose field the component writes elsewhere too, or only adds to: that one can't go along.

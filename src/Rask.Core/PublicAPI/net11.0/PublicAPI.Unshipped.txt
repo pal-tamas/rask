@@ -3956,6 +3956,10 @@ Rask.Core.Forms.FieldIdentifier.FieldIdentifier() -> void
 Rask.Core.Forms.FieldIdentifier.FieldIdentifier(object! model, string! fieldName) -> void
 Rask.Core.Forms.FieldIdentifier.FieldName.get -> string!
 Rask.Core.Forms.FieldIdentifier.Model.get -> object!
+Rask.Core.Forms.FieldOption.Deconstruct(out object! Value, out string! Label, out string? Description) -> void
+Rask.Core.Forms.FieldOption.Description.get -> string?
+Rask.Core.Forms.FieldOption.Description.init -> void
+Rask.Core.Forms.FieldOption.FieldOption(object! Value, string! Label, string? Description = null) -> void
 Rask.Core.Forms.FieldShape.Pattern.get -> string?
 Rask.Core.Forms.FieldShape.Pattern.init -> void
 Rask.Core.Forms.FormOverAttribute
@@ -20741,9 +20745,7 @@ Rask.Core.Forms.FieldKind.Text = 0 -> Rask.Core.Forms.FieldKind
 Rask.Core.Forms.FieldKind.Integer = 2 -> Rask.Core.Forms.FieldKind
 Rask.Core.Forms.FieldOption
 Rask.Core.Forms.FieldOption.<Clone>$() -> Rask.Core.Forms.FieldOption!
-Rask.Core.Forms.FieldOption.Deconstruct(out object! Value, out string! Label) -> void
 Rask.Core.Forms.FieldOption.Equals(Rask.Core.Forms.FieldOption? other) -> bool
-Rask.Core.Forms.FieldOption.FieldOption(object! Value, string! Label) -> void
 Rask.Core.Forms.FieldOption.Label.get -> string!
 Rask.Core.Forms.FieldOption.Label.init -> void
 Rask.Core.Forms.FieldOption.Value.get -> object!

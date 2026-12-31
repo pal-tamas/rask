@@ -175,6 +175,12 @@ public static partial class ExpressionAccessor
             ? own
             : member;
 
+    /// <summary>The member <paramref name="read" /> ends in, the object's own where it is read through an interface: what is said of it is said there.</summary>
+    internal static MemberInfo OwnMember(MemberExpression read) =>
+        read is { Member: PropertyInfo { DeclaringType.IsInterface: true } member, Expression: { } holder } && TryEvaluate(holder, out var target) && target is not null
+            ? OfTheObject(target, member)
+            : read.Member;
+
     // Evaluates the target sub-expression (everything left of the terminal property) with plain
     // reflection — no Expression.Compile(). Parse runs on every render of every bound control
     // (Input/Select/Textarea/Bs*), so compiling a throwaway lambda per render was pure overhead, and
