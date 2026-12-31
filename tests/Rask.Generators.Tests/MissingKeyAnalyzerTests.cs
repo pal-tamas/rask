@@ -41,6 +41,20 @@ public class MissingKeyAnalyzerTests
         Assert.Empty(await Diagnostics(App(
             "return Ul[ _items.Select(i => Li.Key(i)[i.ToString()]) ];")));
 
+    // A row made by a method of the page's or of another class: the method says whether it has a key, and only the method can.
+    [Theory]
+    [InlineData("Row(i)")]
+    [InlineData("Rows.Of(i)")]
+    [InlineData("Rows.Of(i).Class(\"even\")")]
+    [InlineData("(Component)Rows.Of(i)")]
+    [InlineData("Tr(i)")]
+    [InlineData("Rows.Li(i)")]
+    public async Task A_row_a_method_makes_is_the_methods_to_key(string made) =>
+        Assert.Empty(await Diagnostics(App($"return Ul[ _items.Select(i => {made}) ];").Replace(
+            "private readonly int[] _items",
+            "private static HTMLLIElement Row(int i) => Markup.Li.Key(i)[i.ToString()]; private static new HTMLLIElement Tr(int i) => Row(i); private readonly int[] _items",
+            StringComparison.Ordinal) + "public static class Rows { public static HTMLLIElement Of(int i) => Markup.Li.Key(i); public static HTMLLIElement Li(int i) => Markup.Li.Key(i); }"));
+
     // A chain that ends at a STEP rather than at the children indexer is typed Build<T> — a struct,
     // which inherits from nothing, so the Component-derived check saw nothing and the key check never
     // ran. The shape was unreachable until the children indexer gained its `params object?[]`

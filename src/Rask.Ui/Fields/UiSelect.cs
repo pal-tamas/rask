@@ -41,6 +41,9 @@ public sealed partial class UiSelect : Component, IFieldControl
     /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
     public IReadOnlyDictionary<string, string?>? Aria { get; set; }
 
+    /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
+
     /// <summary>The rows.</summary>
     /// <param name="rows">Each row's value and words.</param>
     /// <typeparam name="TKey">The type of a row's value.</typeparam>
@@ -67,7 +70,7 @@ public sealed partial class UiSelect : Component, IFieldControl
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind)
     {
-        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Name(Name).Class(Class).Data(Data).Aria(Aria).Offer(_items);
+        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Name(Name).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Offer(_items);
         return Children is { } written ? bound[written] : bound;
     }
 
@@ -100,6 +103,7 @@ public sealed partial class UiSelect : Component, IFieldControl
             Look = Class,
             Names = Aria,
             Marks = Data,
+            Attributes = Attributes,
             Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;

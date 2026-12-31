@@ -99,7 +99,8 @@ public class RequestGeneratorTests
         Assert.Contains("shown.Add(this.Name);", forms, StringComparison.Ordinal);
         Assert.Contains("shown.Add(this.__Guns);", forms, StringComparison.Ordinal);
         Assert.Contains("shown.Add(this.Tonnage);", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("class CreateRequest : global::Rask.Core.Forms.IUnsetMembers, ", forms, StringComparison.Ordinal);
+        Assert.DoesNotMatch("class CreateRequest : [^\n]*IStoredFields", forms);
+        Assert.Contains("class CreateRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
     }
 
     [Fact]

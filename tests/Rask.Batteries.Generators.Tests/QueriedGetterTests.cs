@@ -61,6 +61,30 @@ public class QueriedGetterTests
         Assert.Contains("DeclareGetter<global::Fleet.ParcelRead, bool>(\"Big\", __row => (__row.Counts && (__row.Litres > 100m)));", face, StringComparison.Ordinal);
     }
 
+    // `Autos => All & ~AutoOff`: the constant went out as its number, and the read face did not build.
+    [Fact]
+    public void A_constant_of_an_enum_goes_out_as_a_value_of_it_private_or_not()
+    {
+        var run = Run("""
+            using System;
+            using Rask.Data;
+            namespace Fleet;
+            [Flags] public enum Auto : byte { None = 0, Clock = 1, Status = 2, Chips = 4 }
+            public sealed class Pump : Aggregate<Guid>
+            {
+                private const Auto All = Auto.Clock | Auto.Status | Auto.Chips;
+                public const Auto Quiet = Auto.None;
+                private Pump() { }
+                public Auto AutoOff { get; private set; }
+                public Auto Autos => All & ~AutoOff;
+                public bool Rests => Autos == Quiet;
+            }
+            """);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("((global::Fleet.Auto)(7))", run.GeneratedSource("Fleet_PumpRead"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_getter_that_makes_a_value_object_through_its_own_Create_keeps_the_type_the_source_names()
     {

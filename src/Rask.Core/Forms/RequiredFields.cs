@@ -73,7 +73,7 @@ internal sealed class RequiredFields
             switch (at)
             {
                 case MemberExpression { Member: PropertyInfo { DeclaringType: { } owner } slot } member:
-                    if (IsOptional(owner, slot.Name))
+                    if (IsOptional(owner.IsInterface ? ExpressionAccessor.OwnMember(member).DeclaringType ?? owner : owner, slot.Name))
                     {
                         return true;
                     }

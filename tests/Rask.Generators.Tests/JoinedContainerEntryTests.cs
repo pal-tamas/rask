@@ -32,6 +32,8 @@ public sealed class JoinedContainerEntryTests
             public bool? Wide { get; set; }
 
             public System.Collections.Generic.IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+            public Callback<string> OnMove { get; set; }
         }
 
         [RaskChainEntry("UiField")]
@@ -49,6 +51,30 @@ public sealed class JoinedContainerEntryTests
             public int Age { get; set; }
         }
         """;
+
+    [Fact]
+    public void A_handler_of_the_container_opens_the_chain_as_a_lambda()
+    {
+        var compilation = BuilderGeneratorHarness.Compile(Library +
+            """
+
+            public sealed partial class Page : Component
+            {
+                private string _to = "";
+
+                protected override Component? Render() =>
+                    Div[
+                        Ui.Field.OnMove(to => _to = to),
+                        Ui.Field.OnMove(() => _to = ""),
+                        Ui.Field.OnMove(async to => { await System.Threading.Tasks.Task.Yield(); _to = to; }),
+                        Ui.Field.OnMove(null)
+                    ];
+            }
+            """);
+
+        Assert.Empty(Errors(compilation));
+        Assert.Equal("Kit.UiField", TypeOf(compilation, "Ui.Field.OnMove(null)"));
+    }
 
     [Fact]
     public void The_container_keeps_its_children_and_its_steps_on_the_joined_entry()

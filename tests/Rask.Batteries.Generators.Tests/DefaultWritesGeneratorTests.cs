@@ -63,6 +63,34 @@ public class DefaultWritesGeneratorTests
         Assert.DoesNotContain("shown", generated, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void What_create_and_update_both_take_is_an_interface_both_implement_and_a_row_too()
+    {
+        var run = Run(Fleet);
+
+        var generated = run.GeneratedSource("Fleet.Truck.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public interface IRequest", generated, StringComparison.Ordinal);
+        Assert.Contains("string? Note { get; set; }", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Core.Forms.IRequestRows<IRequest.IWheelsRow> Wheels { get; }", generated, StringComparison.Ordinal);
+        Assert.Contains("public interface IWheelsRow", generated, StringComparison.Ordinal);
+        // Only a create writes what has no setter.
+        Assert.DoesNotContain("            int Axles { get; set; }", generated, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public interface IRequest { }", "")]
+    [InlineData("public sealed record UpdateRequest(string Plate);", "public void Update(UpdateRequest r) => base.Update(r);")]
+    public void With_one_request_alone_or_the_name_taken_there_is_none(string declared, string gone)
+    {
+        var fleet = gone.Length == 0 ? Fleet : Fleet.Replace(gone, "", StringComparison.Ordinal);
+        var run = Run(fleet.Replace("private Truck() { }", "private Truck() { } " + declared, StringComparison.Ordinal));
+
+        Assert.DoesNotContain("IWheelsRow", run.GeneratedSource("Fleet.Truck.OperationForms"), StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
     // `new()` names no type wherever one request is asked for: past the many form, the aggregate in hand and `x => …`.
     [Theory]
     [InlineData("await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]

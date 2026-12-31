@@ -6,6 +6,25 @@ namespace UiTests;
 
 public enum Kind { Letter, Box }
 
+/// <summary>What a new parcel and a changed one both have, as generated code writes it.</summary>
+public interface IParcel
+{
+    string? Label { get; set; }
+    Kind? Kind { get; set; }
+}
+
+public sealed class NewParcel : IParcel
+{
+    [Display(Name = "Its label", Description = "On the box")] public string? Label { get; set; }
+    [Display(Name = "Sort")] public Kind? Kind { get; set; }
+}
+
+public sealed class ChangedParcel : IParcel
+{
+    [Display(Name = "Its label")] public string? Label { get; set; }
+    [Display(Name = "Sort")] public Kind? Kind { get; set; }
+}
+
 public sealed class Order
 {
     [Display(Name = "Full name")] public string Name { get; set; } = "";
@@ -63,6 +82,26 @@ public sealed partial class FieldTests : ComponentTest
     private const string Days = "input[type=\"hidden\"]";
 
     private readonly Order _order = new();
+
+    // One method draws both windows; each field says what its own request says of it.
+    [Fact]
+    public async Task A_field_bound_through_an_interface_goes_by_the_object_behind_it()
+    {
+        RaskValidation.RegisterRequiredFields(typeof(NewParcel), static _ => true);
+        IParcel created = new NewParcel(), changed = new ChangedParcel();
+        static Component Fields(IParcel p) => Div[Ui.Field.Bind(() => p.Label), Ui.Field.Bind(() => p.Kind)[Ui.NativeSelect]];
+
+        var one = Render(() => Form.Model((NewParcel)created)[Fields(created)]);
+        var other = Render(() => Form.Model((ChangedParcel)changed)[Fields(changed)]);
+        await one.On("select").Change("Box");
+
+        Assert.Equal(["Its label", "Sort"], one.FindAll("label").Select(static l => l.TextContent));
+        Assert.Contains("On the box", one.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("On the box", other.Html, StringComparison.Ordinal);
+        Assert.Equal((2, 0), (one.FindAll("label[data-required]").Count, other.FindAll("label[data-required]").Count));
+        Assert.Contains("Letter", one.TextOf("select"), StringComparison.Ordinal);
+        Assert.Equal(Kind.Box, created.Kind);
+    }
 
     [Fact]
     public void A_bound_field_draws_the_label_and_a_control_that_the_label_names()

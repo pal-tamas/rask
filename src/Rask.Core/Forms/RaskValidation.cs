@@ -213,7 +213,7 @@ public static class RaskValidation
     ///     it was registered (<see cref="RegisterRequiredFields" />), unless the expression walks
     ///     through an object that may be left wholly empty (<see cref="RegisterOptionalFields" />). The
     ///     question a control that draws itself asks with the expression it was bound with; nothing is
-    ///     evaluated and nothing is built, so it is cheap enough to ask on every render.
+    ///     built, and an object is only asked for where the expression reads it through an interface, so it is cheap enough to ask on every render.
     /// </summary>
     /// <param name="bound">The control's bind expression: <c>() =&gt; model.Billing.Street</c>.</param>
     /// <returns>
@@ -232,7 +232,7 @@ public static class RaskValidation
 
         var fields = _requiredFields;
         return body is MemberExpression { Expression: { } holder } member
-               && fields.IsRequired(holder.Type, member.Member.Name)
+               && fields.IsRequired(ExpressionAccessor.OwnMember(member) is { DeclaringType: { IsInterface: false } own } && holder.Type.IsInterface ? own : holder.Type, member.Member.Name)
                && !fields.IsUnderOptional(holder);
     }
 
