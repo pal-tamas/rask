@@ -265,7 +265,7 @@ public sealed class BelongsToManyTests : IDisposable
         var (first, second) = (await QuayMast.Create([red.Id, green.Id]), await QuayMast.Create([blue.Id]));
         QuayLampId[] asked = [red.Id, blue.Id];
 
-        var pairs = await QuayLamp.FilterIn(l => l.Id, asked).Select(l => new { l.Id, Mast = l.QuayMasts.Select(m => m.Id).Single() });
+        var pairs = await QuayLamp.Where(asked, (l, ids) => ids.Contains(l.Id)).Select(l => new { l.Id, Mast = l.QuayMasts.Select(m => m.Id).Single() });
 
         Assert.Equal(
             new Dictionary<QuayLampId, QuayMastId> { [red.Id] = first.Id, [blue.Id] = second.Id },

@@ -1,6 +1,5 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Rask.Core.Globalization;
 using Rask.Data;
 
 namespace Rask.Providers.E2E.Tests;
@@ -116,7 +115,7 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
     {
         RequireServer();
         await Seed([.. new[] { "HU", "DE", "AT", "GB", "CZ" }.Select(code => new Pour { Code = code, From = Country.Of(code) }), new Pour { Code = "none" }]);
-        using var reader = RaskCultureScope.Push(CultureInfo.GetCultureInfo(culture), CultureInfo.GetCultureInfo(culture));
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture); // the reader's, for this test's flow
         await using var db = Open();
 
         var bare = await db.Pours.OrderBy(p => p.From).Select(p => p.Code).ToListAsync(Ct);
@@ -134,15 +133,15 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
     public async Task Currencies_come_by_their_names_in_each_readers_own_language()
     {
         RequireServer();
-        await Seed([.. new[] { "HUF", "EUR", "USD" }.Select(code => new Pour { Code = code, Paid = Currency.Of(code) })]);
+        await Seed([.. new[] { "HUF", "EUR", "PLN" }.Select(code => new Pour { Code = code, Paid = Currency.Of(code) })]);
 
-        Assert.Equal(["USD", "EUR", "HUF"], await In("hu")); // amerikai dollár, euró, magyar forint
-        Assert.Equal(["EUR", "HUF", "USD"], await In("en")); // Euro, Hungarian Forint, US Dollar
-        Assert.Equal(["USD", "EUR", "HUF"], await In("hu"));
+        Assert.Equal(["EUR", "PLN", "HUF"], await In("hu")); // euró, lengyel zloty, magyar forint
+        Assert.Equal(["EUR", "HUF", "PLN"], await In("en")); // Euro, Hungarian Forint, Polish Zloty
+        Assert.Equal(["EUR", "PLN", "HUF"], await In("hu"));
 
         async Task<List<string>> In(string culture)
         {
-            using var reader = RaskCultureScope.Push(CultureInfo.GetCultureInfo(culture), CultureInfo.GetCultureInfo(culture));
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture); // the reader's, for this test's flow
             await using var db = Open();
             return await db.Pours.OrderBy(p => p.Paid).Select(p => p.Code).ToListAsync(Ct);
         }
