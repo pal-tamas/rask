@@ -234,8 +234,13 @@ if (page) {
     }, {capture: true, passive: true});
     listen("scrollend", function (e) {
         const root = e.target instanceof Element && e.target.matches(VIEW) ? e.target.closest(ROOT) : null;
-        if (root) { rowOf(root).going = false; sync(root); }
+        if (root) sync(root); // the end of a way a later press has left already is not where the row rests
     }, true);
+    listen("wheel", function (e) {
+        const view = near(e.target, VIEW);
+        const root = view && view.closest(ROOT);
+        if (root) rowOf(root).going = false; // the reader takes it elsewhere
+    }, {capture: true, passive: true});
 
     listen("mouseover", function (e) {
         const root = near(e.target, ROOT + "[data-rask-slides-autoplay]");

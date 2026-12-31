@@ -239,11 +239,11 @@ async Task Carousels()
 
     await Until(page, "there is nothing after the last", $"() => {At} === 4 && document.querySelector('[data-slot=carousel-next]').disabled");
 
-    // One under another, two at a time: five slides have four places, and the row rests on a slide.
+    // One under another, two at a time: five slides have four places in nova. Vega's cards are higher than half the view, so the last place is one of its own.
     await page.GotoAsync(url + "/view/carousel-orientation");
     await Live(page);
     await Shot(page, "carousel-vertical");
-    for (var i = 0; i < 3; i++)
+    for (var i = 0; i < (look == "vega" ? 4 : 3); i++)
     {
         await page.Locator("[data-slot=carousel-next]").ClickAsync();
     }
