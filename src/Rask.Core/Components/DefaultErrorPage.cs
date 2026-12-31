@@ -17,30 +17,31 @@ namespace Rask.Core.Components;
 [SkipFactory]
 public sealed class DefaultErrorPage : Component
 {
-    // Inline style constants — Core takes no styling dependency, so the page carries its own.
+    // Inline style constants — Core takes no styling dependency, so the page carries its own. Its text is the page's, on the
+    // page's ground with a breath of red over it: readable on a light page and a dark one, with a kit or none.
     private const string TypeStyle =
-        "margin:0 0 0.5rem;color:#4b5563;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.9rem;";
+        "margin:0 0 0.5rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.9rem;";
 
     private const string MessageStyle =
-        "margin:0;padding:0.75rem;background:#fbe9e9;border-radius:0.375rem;white-space:pre-wrap;"
-        + "font-size:0.9rem;color:#7f1d1d;";
+        "margin:0;padding:0.75rem;background:color-mix(in srgb,#dc2626 14%,transparent);border-radius:0.375rem;white-space:pre-wrap;"
+        + "font-size:0.9rem;";
 
     private const string FrameStyle =
-        "margin:0.5rem 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.78rem;color:#4b5563;"
+        "margin:0.5rem 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.78rem;"
         + "white-space:pre-wrap;word-break:break-word;";
 
     private const string ExcerptStyle =
-        "margin:0.25rem 0 0;padding:0.5rem 0.75rem;background:#f3f4f6;border-radius:0.375rem;"
-        + "white-space:pre;overflow:auto;font-size:0.75rem;color:#4b5563;line-height:1.5;";
+        "margin:0.25rem 0 0;padding:0.5rem 0.75rem;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:0.375rem;"
+        + "white-space:pre;overflow:auto;font-size:0.75rem;line-height:1.5;";
 
     private const string CausedByStyle =
-        "cursor:pointer;margin-top:1rem;font-size:0.85rem;color:#7f1d1d;font-weight:600;";
+        "cursor:pointer;margin-top:1rem;font-size:0.85rem;font-weight:600;";
 
     private const string ReloadButtonStyle =
         "margin:0.25rem 0 1rem;padding:0.5rem 1rem;border:1px solid #b42323;border-radius:0.375rem;"
         + "background:#b42323;color:#fff;font:inherit;font-size:0.9rem;cursor:pointer;";
 
-    private const string ReferenceStyle = "margin:0 0 1rem;font-size:0.9rem;color:#4b5563;";
+    private const string ReferenceStyle = "margin:0 0 1rem;font-size:0.9rem;";
 
     // How many source lines to show on each side of the throwing line.
     private const int SourceRadius = 5;
@@ -119,7 +120,7 @@ public sealed class DefaultErrorPage : Component
     {
         var children = new List<Component>
         {
-            H1.Style("margin:0 0 0.75rem;font-size:1.5rem;color:#b42323;")[
+            H1.Style("margin:0 0 0.75rem;font-size:1.5rem;")[
                 RaskStrings.Get(RaskString.ErrorHeading, "Something went wrong")]
         };
 
@@ -161,8 +162,8 @@ public sealed class DefaultErrorPage : Component
 
         return Div
             .Class("rask-error-boundary")
-            .Style("max-width:720px;margin:4rem auto;padding:1.5rem;font-family:system-ui,sans-serif;color:#1f2937;"
-                + "border:1px solid #f5c2c0;background:#fff5f5;border-radius:0.5rem;")
+            .Style("max-width:720px;margin:4rem auto;padding:1.5rem;font-family:system-ui,sans-serif;"
+                + "border:1px solid color-mix(in srgb,#dc2626 45%,transparent);background:color-mix(in srgb,#dc2626 6%,transparent);border-radius:0.5rem;")
             [children];
     }
 
@@ -180,7 +181,7 @@ public sealed class DefaultErrorPage : Component
             yield return Details.Open(true)[
                 Summary.Style(CausedByStyle)[
                     $"Caused by: {TypeName(chain[i])}"],
-                Div.Style("padding-left:0.75rem;border-left:2px solid #f5c2c0;margin-top:0.5rem;")[
+                Div.Style("padding-left:0.75rem;border-left:2px solid color-mix(in srgb,#dc2626 45%,transparent);margin-top:0.5rem;")[
                     RenderException(chain[i])]
             ];
         }
