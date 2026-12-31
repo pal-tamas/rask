@@ -11,6 +11,9 @@ public abstract partial class UiButtonBase : IFormControlElement
     /// <summary>Whether it can't be pressed.</summary>
     private protected virtual bool Off => Disabled == true;
 
+    /// <summary>What it does to its form, for a part made of it: that one's own where the call site doesn't say.</summary>
+    private protected virtual Ui.ButtonType? Does => Type;
+
     /// <summary>What it asks of the dialog it is written for.</summary>
     private protected virtual (string Name, string? Value)[] Asks => [];
 
@@ -35,7 +38,7 @@ public abstract partial class UiButtonBase : IFormControlElement
         base.WriteAttributes(sb);
         if (Goal is null)
         {
-            AppendAttr(sb, "type", Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => "button" });
+            AppendAttr(sb, "type", Does switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => "button" });
             if (Off)
             {
                 AppendAttr(sb, "disabled", null);

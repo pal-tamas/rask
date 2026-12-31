@@ -44,6 +44,18 @@ public partial class HookBundleContractTests
         ["data-rask-slides-view"] = "inside a data-rask-slides",
         ["data-rask-slides-go"] = "inside a data-rask-slides",
         ["data-rask-slides-said"] = "inside a data-rask-slides",
+        ["data-rask-messages-view"] = "inside a data-rask-messages",
+        ["data-rask-messages-content"] = "inside a data-rask-messages",
+        ["data-rask-messages-to"] = "inside a data-rask-messages",
+        ["data-rask-messages-behavior"] = "on a data-rask-messages-to button",
+        ["data-rask-messages-go"] = "on a data-rask-messages",
+        ["data-rask-messages-scrollable"] = "inside a data-rask-messages",
+        ["data-rask-messages-visible"] = "inside a data-rask-messages",
+        ["data-rask-questionnaire-now"] = "inside a data-rask-questionnaire",
+        ["data-rask-questionnaire-status"] = "inside a data-rask-questionnaire",
+        ["data-rask-questionnaire-state"] = "inside a data-rask-questionnaire",
+        ["data-rask-questionnaire-words"] = "on a data-rask-questionnaire",
+        ["data-rask-copied"] = "on a data-rask-copy button",
         ["data-rask-resize"] = "inside a data-rask-resizable",
         ["data-rask-sidebar-remembered"] = "on a data-rask-sidebar",
         ["data-rask-open-mark"] = "on a popover, which is what loads the hooks",
@@ -338,7 +350,8 @@ public partial class HookBundleContractTests
             foreach (Match import in ImportedModule().Matches(File.ReadAllText(file)))
             {
                 var relative = import.Groups[1].Value;
-                pending.Push(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, relative[..^".js".Length] + ".ts")));
+                var module = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, relative[..^".js".Length]));
+                pending.Push(module + (File.Exists(module + ".tsx") ? ".tsx" : ".ts"));
             }
         }
 

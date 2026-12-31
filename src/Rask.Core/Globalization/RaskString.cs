@@ -1397,4 +1397,37 @@ public enum RaskString
 
     /// <summary>What the place toasts are shown in is called to a screen reader. English: <c>Notifications</c></summary>
     ToastRegion = 420,
+
+    /// <summary>The accessible name of a code block's button that copies the code. English: <c>Copy</c></summary>
+    CodeBlockCopy = 430,
+
+    /// <summary>What that button is called, and a screen reader is told, once it has copied. English: <c>Copied</c></summary>
+    CodeBlockCopied = 431,
+
+    /// <summary>What a screen reader calls the messages of a chat. English: <c>Messages</c></summary>
+    Messages = 432,
+
+    /// <summary>The accessible name of the button that goes to the last message. English: <c>Scroll to end</c></summary>
+    MessagesToEnd = 433,
+
+    /// <summary>The accessible name of the button that goes to the first message. English: <c>Scroll to start</c></summary>
+    MessagesToStart = 434,
+
+    /// <summary>Which question of a questionnaire is shown, and of how many. English: <c>Question {0} of {1}</c></summary>
+    QuestionnaireProgress = 435,
+
+    /// <summary>What that line is called to a screen reader. English: <c>Questionnaire progress</c></summary>
+    QuestionnaireProgressName = 436,
+
+    /// <summary>What is said under a question that is left without the answer it needs. English: <c>Choose an answer to continue.</c></summary>
+    QuestionnaireRequired = 437,
+
+    /// <summary>What is said under a question that may be skipped and was neither answered nor skipped. English: <c>Choose an answer or skip this question.</c></summary>
+    QuestionnaireOptional = 438,
+
+    /// <summary>The button that goes on without an answer. English: <c>Skip</c></summary>
+    QuestionnaireSkip = 439,
+
+    /// <summary>The button that sends a questionnaire. English: <c>Submit</c></summary>
+    QuestionnaireSubmit = 440,
 }

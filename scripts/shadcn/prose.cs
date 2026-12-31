@@ -11,6 +11,10 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
     [
         ("a picture of shadcn's site", new(@"\A<Image\b")),
         ("the file shadcn's CLI copies into an app: Rask's parts come in a package", new(@"\.tsx\b|`SIDEBAR_\w+`|components\.json|`tailwind\.\w+`|npx |shadcn@latest")),
+        ("the library that colours shadcn's code: what does it in C# is shown under the same heading", new(@"[Ss]hiki|`highlightCode`|\bthe hook\b|React skips them|\AEach language loads|\AThe list ships with")),
+        ("a library of React's that reads Markdown", new(@"[Ss]treamdown|useIsCodeFenceIncomplete")),
+        ("shadcn's part without its look, a package for React", new(@"\]\(/docs/react/|@shadcn/react")),
+        ("how React draws a page again", new(@"React (?:state|rerenders)")),
         ("a hook of React's", new(@"`?\buse[A-Z]\w+")),
         ("a question whose answer is about React", new(@"\A\*\*[^*]+\?\*\*\z")),
         ("time zones and hydration: a day in Rask is a DateOnly", new(@"[Tt]ime ?[Zz]one|[Hh]ydrat")),
@@ -22,9 +26,10 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/(?:docs/(?:forms|ai-elements|rtl|installation|changelog)|(?!docs/))")),
         ("an element of React's, alone", new(@"\A`<[A-Z]\w* [^`]*/>`\z")),
         ("how TanStack Table is written", new(@"@tanstack|[Tt]an[Ss]tack|`table\.|`row\.|`header`|`cell`|`actions`|[Ff]eatures object|Table Features|`\w+Feature`|[Ff]lexRender|`useTable`|row model|columns definition|visibility API")),
-        ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
+        ("props handed on to Base UI", new(@"passed through|accepts all|accepts the props of|Base UI")),
         ("React's theme provider: in Rask the page's head begins with the script that knows the theme", new(@"[Tt]heme ?[Pp]rovider")),
         ("what a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it", new(@"`actionProps`|`type` option|`success`, `info`")),
+        ("React's direction provider: in Rask the page says its direction, and every part reads it", new(@"[Dd]irection ?[Pp]rovider|RTL (?:mode|section)|useDirection|language selector")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
     ];
 
@@ -60,7 +65,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         for (var i = 1; i < said.Count; i++)
         {
             // What speaks of a sentence that is not there: "This is the default.", or the question it answered.
-            if (said[i - 1].Length == 0 && said[i].Length > 0 && Regex.IsMatch(sentences[i], @"\A(?:This|It) is\b"))
+            if (said[i - 1].Length == 0 && said[i].Length > 0 && Regex.IsMatch(sentences[i], @"\A(?:(?:This|It) is|Use it)\b"))
             {
                 Drop(i);
                 said[i] = "";
@@ -87,8 +92,10 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         }
 
         // A link goes to our page, or is its words; <Spinner /> is Spinner; variant="outline" is .Outline; `size` is .Size where a part has it.
-        var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
+        var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?|utils/)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
         plain = Regex.Replace(plain, @" for React(?=\.)", "");
+        plain = Regex.Replace(plain, @"\AA provider component that (\w)", static m => m.Groups[1].Value.ToUpperInvariant()); // the page itself does
+        plain = Regex.Replace(plain, @"\bbehavior props\b", "steps");
         plain = Regex.Replace(plain, @"`toast\.(\w+)`", static m => $"`Toast.{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: ?/)?>`", "`$1`");
         plain = Regex.Replace(plain, @"(?:the )?`type=""(\w+)""`(?: prop)?", static m => $"`.Type(InputType.{Pascal(m.Groups[1].Value)})`");

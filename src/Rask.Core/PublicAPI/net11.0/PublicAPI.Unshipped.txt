@@ -4351,6 +4351,7 @@ Rask.Core.Live.FormData.Files(string! key) -> System.Collections.Generic.IReadOn
 Rask.Core.Live.FormData.FormData(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values) -> void
 Rask.Core.Live.FormData.FormData(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.IRaskFile!>!>! files) -> void
 Rask.Core.Live.FormData.Get(string! key) -> string!
+Rask.Core.Live.FormData.GetAll(string! key) -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Core.Live.FormData.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string!, string!>>!
 Rask.Core.Live.FormData.HasFiles(string! key) -> bool
 Rask.Core.Live.FormData.Keys.get -> System.Collections.Generic.IEnumerable<string!>!
@@ -21381,6 +21382,17 @@ Rask.Core.Globalization.RaskString.SidebarName = 410 -> Rask.Core.Globalization.
 Rask.Core.Globalization.RaskString.CommandName = 411 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.CommandDescription = 412 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ToastRegion = 420 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.CodeBlockCopy = 430 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.CodeBlockCopied = 431 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.Messages = 432 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MessagesToEnd = 433 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.MessagesToStart = 434 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireProgress = 435 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireProgressName = 436 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireRequired = 437 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireOptional = 438 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireSkip = 439 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.QuestionnaireSubmit = 440 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void

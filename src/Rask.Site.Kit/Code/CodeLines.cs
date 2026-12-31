@@ -63,11 +63,18 @@ internal static partial class CodeLines
             var code = line.TrimStart(' ');
             var indent = line.Length - code.Length;
             all.Append(CultureInfo.InvariantCulture, $"<span class=\"relative block pr-10 -indent-[2ch] whitespace-pre-wrap [overflow-wrap:anywhere]\" style=\"padding-left:calc(1rem + {indent + 2}ch)\">")
-                .Append(indent == 0 ? "" : $"<span class=\"absolute left-4 indent-0\">{new string(' ', indent)}</span>").Append(inside).Append(code).Append(string.Concat(open.Select(static _ => "</span>"))).Append("\n</span>");
+                .Append(indent == 0 ? "" : $"<span class=\"absolute left-4 indent-0\">{new string(' ', indent)}</span>").Append(inside).Append(Breakable(code)).Append(string.Concat(open.Select(static _ => "</span>"))).Append("\n</span>");
         }
 
         return all.ToString();
     }
+
+    // Where a line too long for a phone may go on in the next: after an opening bracket or a comma, and before a member. A name is cut only where
+    // nothing else fits (overflow-wrap). <wbr> is no text, so what is copied is the code as it was written.
+    private static string Breakable(string line) => string.Concat(Tag().Split(line).Zip([.. Tag().Matches(line).Select(static m => m.Value), ""], (text, tag) => Break().Replace(text, "<wbr>") + tag));
+
+    [GeneratedRegex(@"(?<=[(\[,])|(?<=[\w)\]>])(?=\.[A-Za-z])|(?<!^)(?=\.[A-Z])", RegexOptions.None, 1000)]
+    private static partial Regex Break();
 
     [GeneratedRegex("<span class=\"(?<kind>\\w+)\">", RegexOptions.None, 1000)]
     private static partial Regex Token();

@@ -215,3 +215,8 @@ public partial class ThemingGuide;
 /// <page address="/ui/components/dark-mode" title="Dark Mode" group="Get Started" search="Dark Mode in C#, from shadcn/ui"
 ///     description="Adding dark mode to your site. shadcn/ui's Dark Mode guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui." />
 public partial class DarkModeGuide;
+
+/// <summary>Sets the text direction for your application.</summary>
+/// <page address="/ui/components/direction" title="Direction" group="Get Started" search="Direction in C#, from shadcn/ui"
+///     description="Sets the text direction for your application. shadcn/ui's Direction guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui." />
+public partial class DirectionGuide;

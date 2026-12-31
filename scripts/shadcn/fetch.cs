@@ -65,6 +65,17 @@ await Take("shadcn/docs/theming.mdx", raw + "apps/v4/content/docs/(root)/theming
 await Take("shadcn/docs/dark-mode.mdx", raw + "apps/v4/content/docs/dark-mode/index.mdx");
 await Take("shadcn/docs/dark-mode-vite.mdx", raw + "apps/v4/content/docs/dark-mode/vite.mdx");
 
+// What shadcn wrote for a component's behaviour, in its own package @shadcn/react: the browser's half is made from it (behaviour.cs).
+foreach (var package in new[] { "message-scroller", "questionnaire" })
+{
+    foreach (var file in (await In($"packages/react/src/{package}")).Where(static name => name != "index.ts" && !name.Contains(".test.", StringComparison.Ordinal) && !name.EndsWith(".md", StringComparison.Ordinal)))
+    {
+        await Take($"shadcn/react/{package}/{file}", raw + $"packages/react/src/{package}/{file}");
+    }
+}
+
+await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
+
 // The data table's own parts, which its page shows from the Tasks example.
 foreach (var part in new[] { "column-header", "pagination", "view-options" })
 {
@@ -111,8 +122,10 @@ File.WriteAllText(Path.Combine(folder, "snapshot.json"), manifest.ToJsonString(n
 Console.WriteLine($"{files.Count} files, {files.Values.Sum(static file => file.Bytes.Length) / 1024} KB");
 return 0;
 
-async Task<string[]> Listed(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/apps/v4/{path}?ref={commit}"))!.AsArray()
-    .Select(static entry => (string)entry!["name"]!)];
+Task<string[]> Listed(string path) => In("apps/v4/" + path);
+
+async Task<string[]> In(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/{path}?ref={commit}"))!.AsArray()
+    .Where(static entry => (string)entry!["type"]! == "file").Select(static entry => (string)entry!["name"]!)];
 
 static string Paths(string svg) => Regex.Replace(svg[(svg.IndexOf('>', svg.IndexOf("<svg", StringComparison.Ordinal)) + 1)..svg.LastIndexOf("</svg>", StringComparison.Ordinal)], @"\s*\n\s*", "").Replace(" />", "/>", StringComparison.Ordinal);
 

@@ -231,7 +231,8 @@ public class ScopedTypeScriptTypeCheckTests
                 // The devtools' page script: shipped only in a Debug build, and held to the same standard.
                 Path.Combine(root, "src", "Rask.DevTools", "Resources"),
             }
-            .SelectMany(d => Directory.EnumerateFiles(d, "*.ts", SearchOption.AllDirectories))
+            // A .tsx is a component taken from shadcn, whose elements become calls of React.createElement.
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.ts", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(d, "*.tsx", SearchOption.AllDirectories)))
             .Where(f => !f.EndsWith(".d.ts", StringComparison.Ordinal))
             // The workers are checked by The_framework_service_workers_type_check, against the webworker lib
             // rather than dom: a file that asks for webworker here declares every DOM global a second time.
@@ -246,7 +247,7 @@ public class ScopedTypeScriptTypeCheckTests
 
         var arguments = string.Join(" ", sources.Select(f => $"\"{f}\""))
                         + " --noEmit --strict --noUnusedLocals --target es2020 --module esnext"
-                        + " --moduleResolution bundler --lib es2020,dom";
+                        + " --moduleResolution bundler --lib es2020,dom --jsx react";
 
         var (exitCode, output) = await PinnedTools.Run(tsgo, arguments);
 

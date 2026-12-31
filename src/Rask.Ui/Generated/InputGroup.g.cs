@@ -155,21 +155,13 @@ public sealed partial class UiInputGroupButton : UiButtonBase
         _ => "ui-input-group-button-size-xs",
     };
 
-    private string SizeName => Size switch
-    {
-        Ui.ButtonSize.Sm => "sm",
-        Ui.ButtonSize.IconXs => "icon-xs",
-        Ui.ButtonSize.IconSm => "icon-sm",
-        _ => "xs",
-    };
-
     private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? Ui.ButtonVariant.Ghost;
 
     private protected override Ui.ButtonSize? SizeDrawn => null; // its own say it
 
     private protected override string? Look => base.Look + " ui-input-group-button " + SizeLook;
 
-    private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeName)];
+    private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeDrawn switch { Ui.ButtonSize.Xs => "xs", Ui.ButtonSize.Sm => "sm", Ui.ButtonSize.Lg => "lg", Ui.ButtonSize.Icon => "icon", Ui.ButtonSize.IconXs => "icon-xs", Ui.ButtonSize.IconSm => "icon-sm", Ui.ButtonSize.IconLg => "icon-lg", _ => "default" })];
 }
 
 /// <remarks>
