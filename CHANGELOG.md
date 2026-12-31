@@ -10,6 +10,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Ui.Toggle.Pressed(_bold).OnPressedChange(on => _bold = on)`: a toggle the page keeps, bound to nothing.
 - `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
 - `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
 - `.Attributes(…)` on every part and control of `Rask.Ui`, and on what is typed into `Autocapitalize`, `Autocorrect`, `Spellcheck`, `InputMode`, `EnterKeyHint`, `MinLength`, `Debounce`, `Defer`, `Ref`, `OnKeyDown`, `OnFocus` and `OnBlur`; on an input `Min`, `Max`, `Step` and `List` too.
@@ -93,6 +94,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- RASK015 no longer asks for a component beside a stylesheet that the app's own one imports, `@import "../Features/Print/print.css"`.
 - A control of `Rask.Ui` written plainly in its field, `Ui.Field.Bind(…)[Ui.Input.Aria(…)]`, keeps its `Aria`, `Data` and `Attributes`; `Ui.Textarea.Autofocus()` takes the focus; a handler may be the first step of a chain, `Ui.Input.OnFiles(files => …)`, `Ui.Checkbox.OnCheckedChange(on => …)`.
 - A computed property of an aggregate may read a constant of an enum: `public Autos Autos => All & ~AutoOff;` with `const Autos All = …`. Its read model didn't build.
 - A delete or a step is told of a colleague's save since also where a page's query hands over a record around its list: the version shown was looked for only three members deep, and a list and a page of rows counted as one each. A page that reads such rows and shows no version of the one it writes says so in development, as a warning.

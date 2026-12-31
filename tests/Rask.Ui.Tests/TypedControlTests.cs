@@ -37,6 +37,17 @@ public sealed partial class TypedControlTests : ComponentTest
         Assert.All(said, attribute => Assert.Equal(attribute.Value, typed.Attribute(attribute.Name)));
     }
 
+    // A text shown to be read and copied: shadcn's <Input value={key} readOnly />.
+    [Fact]
+    public void An_input_shows_a_value_of_the_pages_own()
+    {
+        var page = Render(static () => Div[Ui.Input.Value("a-key").ReadOnly().Id("key"), Ui.Textarea.Value("two lines").ReadOnly().Id("note")]);
+
+        Assert.Equal("a-key", page.Find("#key").Attribute("value"));
+        Assert.True(page.Find("#key").Attributes.ContainsKey("readonly"));
+        Assert.Equal("two lines", page.TextOf("#note"));
+    }
+
     [Fact]
     public void An_input_of_a_number_takes_its_ends_and_its_step()
     {

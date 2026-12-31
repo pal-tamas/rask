@@ -870,6 +870,13 @@ Rask.RaskSeed_UiToggle.Key(object? key) -> Rask.RaskSeed_UiToggle
 Rask.RaskSeed_UiToggle.Lg.get -> Rask.UiToggle!
 Rask.RaskSeed_UiToggle.Name(string? value) -> Rask.UiToggle!
 Rask.RaskSeed_UiToggle.Of<T>() -> Rask.UiBoundToggle<T>!
+Rask.RaskSeed_UiToggle.OnPressedChange(Rask.Core.Callback<bool>? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Action<bool>? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Action? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Func<bool, System.Threading.Tasks.Task!>? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Func<bool, System.Threading.Tasks.ValueTask>? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiToggle!
+Rask.RaskSeed_UiToggle.OnPressedChange(System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiToggle!
 Rask.RaskSeed_UiToggle.Outline.get -> Rask.UiToggle!
 Rask.RaskSeed_UiToggle.Pressed() -> Rask.UiToggle!
 Rask.RaskSeed_UiToggle.Pressed(bool? value) -> Rask.UiToggle!
@@ -2836,6 +2843,8 @@ Rask.UiToastTitle.UiToastTitle() -> void
 Rask.UiToastViewport
 Rask.UiToastViewport.UiToastViewport() -> void
 Rask.UiToggle
+Rask.UiToggle.OnPressedChange.get -> Rask.Core.Callback<bool>
+Rask.UiToggle.OnPressedChange.set -> void
 Rask.UiToggle.Pressed.get -> bool?
 Rask.UiToggle.Pressed.set -> void
 Rask.UiToggle.Size.get -> Rask.Ui.ToggleSize?
@@ -11020,6 +11029,13 @@ static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiTraceCollapsible! __b,
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiTraceCollapsible! __b, System.Func<bool, System.Threading.Tasks.ValueTask>? value) -> Rask.UiTraceCollapsible!
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiTraceCollapsible! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiTraceCollapsible!
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiTraceCollapsible! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiTraceCollapsible!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, Rask.Core.Callback<bool>? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Action<bool>? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Action? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Func<bool, System.Threading.Tasks.Task!>? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Func<bool, System.Threading.Tasks.ValueTask>? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiToggle!
+static RaskBuilderSettersRask_Ui.OnPressedChange(this Rask.UiToggle! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiToggle!
 static RaskBuilderSettersRask_Ui.OnReset(this Rask.UiQuestionnaire! __b, Rask.Core.Callback? value) -> Rask.UiQuestionnaire!
 static RaskBuilderSettersRask_Ui.OnReset(this Rask.UiQuestionnaire! __b, System.Action? value) -> Rask.UiQuestionnaire!
 static RaskBuilderSettersRask_Ui.OnReset(this Rask.UiQuestionnaire! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiQuestionnaire!
