@@ -151,6 +151,7 @@ public partial class Rendered : IRenderHandle
             }
 
             _renderRequested = false;
+            _parts.Drawn(() => Root);
             return Html;
         }
     }
@@ -282,7 +283,7 @@ public partial class Rendered : IRenderHandle
         {
             1 => matches[0],
             0 => throw new InvalidOperationException(
-                $"No element matches '{selector}'.{NearMiss(selector)}\n\n{Html}"),
+                $"No element matches '{selector}'{Unseen(HtmlSelector.Select(Root, selector))}.{NearMiss(selector)}\n\n{Html}"),
             _ => throw new InvalidOperationException(
                 $"{matches.Count} elements match '{selector}', so Find cannot pick one — use FindAll, or "
                 + "narrow the selector:\n  "
@@ -295,7 +296,7 @@ public partial class Rendered : IRenderHandle
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="selector" /> is outside the supported subset.</exception>
     public IReadOnlyList<HtmlNode> FindAll(string selector) =>
-        HtmlSelector.Select(Root, selector);
+        [.. HtmlSelector.Select(Root, selector).Where(node => _parts.ClosedAround(node) is null)];
 
     /// <summary>True when at least one element matches <paramref name="selector" />.</summary>
     /// <exception cref="ArgumentException"><paramref name="selector" /> is outside the supported subset.</exception>
@@ -312,7 +313,7 @@ public partial class Rendered : IRenderHandle
     ///     runs of whitespace collapsed — what a reader would see, not what the serializer wrote.
     /// </summary>
     /// <exception cref="InvalidOperationException">There is not exactly one match.</exception>
-    public string TextOf(string selector) => Normalize(Find(selector).TextContent);
+    public string TextOf(string selector) => Normalize(SeenContent(Find(selector)));
 
     /// <summary>
     ///     The parsed tree for the current <see cref="Html" />. Reparsed whenever the markup changes, so it
@@ -424,6 +425,16 @@ public partial class Rendered : IRenderHandle
             if (domEvent is not ("input" or "change" or "edit"))
             {
                 await page.SendWhatWaits().ConfigureAwait(false);
+            }
+
+            if (domEvent is "click" or "input" or "change" or "submit" or "files")
+            {
+                page.MustReach(page.Find(selector), $"'{selector}'");
+            }
+
+            if (domEvent is "click" && await page.Pressed(page.Find(selector)).ConfigureAwait(false))
+            {
+                return page.Html;
             }
 
             return await page.Invoke(page.HandlerIdFor(selector, domEvent), jsonPayload).ConfigureAwait(false);
