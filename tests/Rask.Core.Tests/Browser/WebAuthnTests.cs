@@ -17,7 +17,7 @@ public sealed class WebAuthnTests
     public async Task A_device_that_already_holds_the_credential_is_an_exception_of_its_own()
     {
         var js = new TestJSRuntime();
-        js.SetException("__raskWebAuthn.create", new JSException(CredentialAlreadyRegisteredException.Said));
+        js.SetException("__raskWebAuthn.create", new JSException("InvalidStateError: The user attempted to register an authenticator"));
 
         await Assert.ThrowsAsync<CredentialAlreadyRegisteredException>(async () => await new WebAuthn(js).Create(Options));
     }
@@ -32,7 +32,7 @@ public sealed class WebAuthnTests
     }
 
     [Fact]
-    public void The_sentence_it_is_told_by_is_the_one_the_browser_half_says()
+    public void The_browser_half_puts_the_errors_name_in_front_of_its_words()
     {
         var dir = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(dir, "Rask.slnx")))
@@ -42,6 +42,6 @@ public sealed class WebAuthnTests
 
         var script = File.ReadAllText(Path.Combine(dir, "src", "Rask.Core", "Resources", "browser", "webAuthn.ts"));
 
-        Assert.Contains($"\"{CredentialAlreadyRegisteredException.Said}\"", script, StringComparison.Ordinal);
+        Assert.Contains("throw new Error(`${(e as Error).name}: ${(e as Error).message}`);", script, StringComparison.Ordinal);
     }
 }

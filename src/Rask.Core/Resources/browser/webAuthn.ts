@@ -160,11 +160,8 @@ export async function create(options: CreateOptions): Promise<CreatedCredential 
         if (isCancel(e)) {
             return null;
         }
-        // Told by this sentence in WebAuthn.cs (CredentialAlreadyRegisteredException).
-        if (e instanceof Error && e.name === "InvalidStateError") {
-            throw new Error("Rask: this authenticator already holds one of these credentials");
-        }
-        throw e;
+        // Only the message reaches C#, and each browser words it its own way: WebAuthn.cs goes by the name in front.
+        throw new Error(`${(e as Error).name}: ${(e as Error).message}`);
     }
     if (!cred) {
         return null;
