@@ -1632,9 +1632,45 @@ void WriteComments()
         }
     }
 
+    foreach (var (kind, shown) in Charts())
+    {
+        var file = $"{Site}/Generated/Examples.g.cs";
+        var name = kind + "-charts";
+        var comment = new KitComment(name, ChartPage(kind, shown), [], kit, prose, examples.Written, static _ => throw new InvalidOperationException(), static _ => null);
+        var there = Declared(output[file], Pascal(shown[0].Name) + "Example");
+        output[file] = output[file].Insert(there.Index, comment.Write(null, null, "Charts").Page);
+        missing += comment.Missing.Count;
+    }
+
     stops.AddRange(blocks.Where(b => !asked.Contains(b.Key)).Select(static b => $"written.json has the block {b.Value.Key}, which no page shows any more."));
     output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
         + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
+
+    // Which charts stand on one page of shadcn's site, in its order: export const charts = { area: [{ id: "chart-area-interactive", fullWidth: true }, …], … }
+    List<(string Kind, List<(string Name, bool IsWide)> Shown)> Charts()
+    {
+        var groups = Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/charts/pages/charts.tsx"), @"^  (\w+): \[\n(.*?)^  \],", RegexOptions.Multiline | RegexOptions.Singleline)
+            .Select(static g => (g.Groups[1].Value, Regex.Matches(g.Groups[2].Value, @"\{([^}]*)\}").Select(static c => (Regex.Match(c.Groups[1].Value, @"id: ""([\w-]+)""").Groups[1].Value, c.Groups[1].Value.Contains("fullWidth: true", StringComparison.Ordinal))).ToList())).ToList();
+        var grouped = groups.SelectMany(static g => g.Item2).Select(static c => c.Item1).ToHashSet(StringComparer.Ordinal);
+        stops.AddRange(Directory.EnumerateFiles($"{Snapshot}/shadcn/charts", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Where(chart => !grouped.Contains(chart)).Select(static chart => $"{chart} stands on none of shadcn's pages of charts (charts.tsx)."));
+        return groups.Count > 0 ? groups : throw new InvalidDataException("charts.tsx names its charts in a way that isn't known.");
+    }
+
+    // shadcn's site has no text for these pages: their title is its own, each chart is headed by what its card says after the kind ("Area Chart - Linear").
+    static string ChartPage(string kind, List<(string Name, bool IsWide)> shown)
+    {
+        var titled = shown.ConvertAll(static c => (c.Name, c.IsWide, Title: Regex.Match(File.ReadAllText($"{Snapshot}/shadcn/charts/{c.Name}.tsx"), "<CardTitle>([^<]*)</CardTitle>").Groups[1].Value));
+        var heads = titled.ConvertAll(static c => c.Title.Split(" - ", 2) is [_, var after] ? after : c.Title);
+        var named = heads.Where((_, i) => titled[i].Title.Contains(" - ", StringComparison.Ordinal)).Select(static h => h.ToLowerInvariant()).ToList();
+        var fits = named.Count;
+        while (string.Join(", ", named.Take(fits)).Length > 80)
+        {
+            fits--;
+        }
+
+        return $"---\ntitle: {Pascal(kind)} Charts\ndescription: Ready-to-use {kind} charts: {string.Join(", ", named.Take(fits))}{(fits < named.Count ? " and more" : "")}.\n---\n"
+            + string.Concat(titled.Select((c, i) => $"\n## {heads[i]}\n\n<ComponentPreview name=\"{c.Name}\" previewClassName=\"{(c.IsWide ? "*:w-full" : "*:w-full *:max-w-md")}\" />\n"));
+    }
 
     string[]? Block(string component, string text)
     {

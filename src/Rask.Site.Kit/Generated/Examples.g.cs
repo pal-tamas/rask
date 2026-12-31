@@ -2077,6 +2077,31 @@ public sealed partial class ChartAreaIconsExample : Component
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
 }
 
+/// <summary>Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more.</summary>
+/// <remarks>
+///     <para><b>Interactive</b></para>
+///     <code source="ChartAreaInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/area-charts/#interactive</code>
+///     <para><b>Area Chart</b></para>
+///     <code source="ChartAreaDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#area-chart</code>
+///     <para><b>Linear</b></para>
+///     <code source="ChartAreaLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#linear</code>
+///     <para><b>Step</b></para>
+///     <code source="ChartAreaStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#step</code>
+///     <para><b>Legend</b></para>
+///     <code source="ChartAreaLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#legend</code>
+///     <para><b>Stacked</b></para>
+///     <code source="ChartAreaStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#stacked</code>
+///     <para><b>Stacked Expanded</b></para>
+///     <code source="ChartAreaStackedExpandExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#stacked-expanded</code>
+///     <para><b>Icons</b></para>
+///     <code source="ChartAreaIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#icons</code>
+///     <para><b>Gradient</b></para>
+///     <code source="ChartAreaGradientExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#gradient</code>
+///     <para><b>Axes</b></para>
+///     <code source="ChartAreaAxesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#axes</code>
+/// </remarks>
+/// <page address="/ui/components/area-charts" title="Area Charts" group="Charts" search="Area Charts in C#, from shadcn/ui"
+///     description="Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more. In C#, with their code." />
 public sealed partial class ChartAreaInteractiveExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -2625,6 +2650,31 @@ public sealed partial class ChartBarHorizontalExample : Component
     private sealed record ChartRow(string Month, int Desktop);
 }
 
+/// <summary>Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more.</summary>
+/// <remarks>
+///     <para><b>Interactive</b></para>
+///     <code source="ChartBarInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/bar-charts/#interactive</code>
+///     <para><b>Bar Chart</b></para>
+///     <code source="ChartBarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#bar-chart</code>
+///     <para><b>Horizontal</b></para>
+///     <code source="ChartBarHorizontalExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#horizontal</code>
+///     <para><b>Multiple</b></para>
+///     <code source="ChartBarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#multiple</code>
+///     <para><b>Stacked + Legend</b></para>
+///     <code source="ChartBarStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#stacked--legend</code>
+///     <para><b>Label</b></para>
+///     <code source="ChartBarLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#label</code>
+///     <para><b>Custom Label</b></para>
+///     <code source="ChartBarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#custom-label</code>
+///     <para><b>Mixed</b></para>
+///     <code source="ChartBarMixedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#mixed</code>
+///     <para><b>Active</b></para>
+///     <code source="ChartBarActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#active</code>
+///     <para><b>Negative</b></para>
+///     <code source="ChartBarNegativeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#negative</code>
+/// </remarks>
+/// <page address="/ui/components/bar-charts" title="Bar Charts" group="Charts" search="Bar Charts in C#, from shadcn/ui"
+///     description="Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more. In C#, with their code." />
 public sealed partial class ChartBarInteractiveExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -3438,6 +3488,31 @@ public sealed partial class ChartLineDotsCustomExample : Component
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
 }
 
+/// <summary>Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more.</summary>
+/// <remarks>
+///     <para><b>Interactive</b></para>
+///     <code source="ChartLineInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/line-charts/#interactive</code>
+///     <para><b>Line Chart</b></para>
+///     <code source="ChartLineDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#line-chart</code>
+///     <para><b>Linear</b></para>
+///     <code source="ChartLineLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#linear</code>
+///     <para><b>Step</b></para>
+///     <code source="ChartLineStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#step</code>
+///     <para><b>Multiple</b></para>
+///     <code source="ChartLineMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#multiple</code>
+///     <para><b>Dots</b></para>
+///     <code source="ChartLineDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#dots</code>
+///     <para><b>Custom Dots</b></para>
+///     <code source="ChartLineDotsCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#custom-dots</code>
+///     <para><b>Dots Colors</b></para>
+///     <code source="ChartLineDotsColorsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#dots-colors</code>
+///     <para><b>Label</b></para>
+///     <code source="ChartLineLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#label</code>
+///     <para><b>Custom Label</b></para>
+///     <code source="ChartLineLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#custom-label</code>
+/// </remarks>
+/// <page address="/ui/components/line-charts" title="Line Charts" group="Charts" search="Line Charts in C#, from shadcn/ui"
+///     description="Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more. In C#, with their code." />
 public sealed partial class ChartLineInteractiveExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -4257,6 +4332,33 @@ public sealed partial class ChartPieSeparatorNoneExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+/// <summary>Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more.</summary>
+/// <remarks>
+///     <para><b>Pie Chart</b></para>
+///     <code source="ChartPieSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#pie-chart</code>
+///     <para><b>Separator None</b></para>
+///     <code source="ChartPieSeparatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#separator-none</code>
+///     <para><b>Label</b></para>
+///     <code source="ChartPieLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#label</code>
+///     <para><b>Custom Label</b></para>
+///     <code source="ChartPieLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#custom-label</code>
+///     <para><b>Label List</b></para>
+///     <code source="ChartPieLabelListExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#label-list</code>
+///     <para><b>Legend</b></para>
+///     <code source="ChartPieLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#legend</code>
+///     <para><b>Donut</b></para>
+///     <code source="ChartPieDonutExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut</code>
+///     <para><b>Donut Active</b></para>
+///     <code source="ChartPieDonutActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut-active</code>
+///     <para><b>Donut with Text</b></para>
+///     <code source="ChartPieDonutTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut-with-text</code>
+///     <para><b>Stacked</b></para>
+///     <code source="ChartPieStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#stacked</code>
+///     <para><b>Interactive</b></para>
+///     <code source="ChartPieInteractiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#interactive</code>
+/// </remarks>
+/// <page address="/ui/components/pie-charts" title="Pie Charts" group="Charts" search="Pie Charts in C#, from shadcn/ui"
+///     description="Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more. In C#, with their code." />
 public sealed partial class ChartPieSimpleExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -4362,6 +4464,39 @@ public sealed partial class ChartPieStackedExample : Component
     private sealed record MobileDataRow(string Month, int Mobile, string Fill);
 }
 
+/// <summary>Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more.</summary>
+/// <remarks>
+///     <para><b>Radar Chart</b></para>
+///     <code source="ChartRadarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#radar-chart</code>
+///     <para><b>Dots</b></para>
+///     <code source="ChartRadarDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#dots</code>
+///     <para><b>Lines Only</b></para>
+///     <code source="ChartRadarLinesOnlyExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#lines-only</code>
+///     <para><b>Custom Label</b></para>
+///     <code source="ChartRadarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#custom-label</code>
+///     <para><b>Grid Custom</b></para>
+///     <code source="ChartRadarGridCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-custom</code>
+///     <para><b>Grid None</b></para>
+///     <code source="ChartRadarGridNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-none</code>
+///     <para><b>Grid Circle</b></para>
+///     <code source="ChartRadarGridCircleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle</code>
+///     <para><b>Grid Circle - No lines</b></para>
+///     <code source="ChartRadarGridCircleNoLinesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle---no-lines</code>
+///     <para><b>Grid Circle Filled</b></para>
+///     <code source="ChartRadarGridCircleFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle-filled</code>
+///     <para><b>Grid Filled</b></para>
+///     <code source="ChartRadarGridFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-filled</code>
+///     <para><b>Multiple</b></para>
+///     <code source="ChartRadarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#multiple</code>
+///     <para><b>Legend</b></para>
+///     <code source="ChartRadarLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#legend</code>
+///     <para><b>Icons</b></para>
+///     <code source="ChartRadarIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#icons</code>
+///     <para><b>Radius Axis</b></para>
+///     <code source="ChartRadarRadiusExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#radius-axis</code>
+/// </remarks>
+/// <page address="/ui/components/radar-charts" title="Radar Charts" group="Charts" search="Radar Charts in C#, from shadcn/ui"
+///     description="Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more. In C#, with their code." />
 public sealed partial class ChartRadarDefaultExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -5143,6 +5278,23 @@ public sealed partial class ChartRadialShapeExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+/// <summary>Ready-to-use radial charts: label, grid, text, shape, stacked.</summary>
+/// <remarks>
+///     <para><b>Radial Chart</b></para>
+///     <code source="ChartRadialSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#radial-chart</code>
+///     <para><b>Label</b></para>
+///     <code source="ChartRadialLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#label</code>
+///     <para><b>Grid</b></para>
+///     <code source="ChartRadialGridExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#grid</code>
+///     <para><b>Text</b></para>
+///     <code source="ChartRadialTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#text</code>
+///     <para><b>Shape</b></para>
+///     <code source="ChartRadialShapeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#shape</code>
+///     <para><b>Stacked</b></para>
+///     <code source="ChartRadialStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#stacked</code>
+/// </remarks>
+/// <page address="/ui/components/radial-charts" title="Radial Charts" group="Charts" search="Radial Charts in C#, from shadcn/ui"
+///     description="Ready-to-use radial charts: label, grid, text, shape, stacked. shadcn/ui's Radial Charts in C# for ASP.NET Core and WebAssembly, live and with their code." />
 public sealed partial class ChartRadialSimpleExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -5336,6 +5488,29 @@ public sealed partial class ChartTooltipAdvancedExample : Component
     private sealed record ChartRow(DateOnly Date, int Running, int Swimming);
 }
 
+/// <summary>Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more.</summary>
+/// <remarks>
+///     <para><b>Default</b></para>
+///     <code source="ChartTooltipDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#default</code>
+///     <para><b>Line Indicator</b></para>
+///     <code source="ChartTooltipIndicatorLineExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#line-indicator</code>
+///     <para><b>No Indicator</b></para>
+///     <code source="ChartTooltipIndicatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#no-indicator</code>
+///     <para><b>Custom label</b></para>
+///     <code source="ChartTooltipLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#custom-label</code>
+///     <para><b>Label Formatter</b></para>
+///     <code source="ChartTooltipLabelFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#label-formatter</code>
+///     <para><b>No Label</b></para>
+///     <code source="ChartTooltipLabelNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#no-label</code>
+///     <para><b>Formatter</b></para>
+///     <code source="ChartTooltipFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#formatter</code>
+///     <para><b>Icons</b></para>
+///     <code source="ChartTooltipIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#icons</code>
+///     <para><b>Advanced</b></para>
+///     <code source="ChartTooltipAdvancedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#advanced</code>
+/// </remarks>
+/// <page address="/ui/components/tooltip-charts" title="Tooltip Charts" group="Charts" search="Tooltip Charts in C#, from shadcn/ui"
+///     description="Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more. In C#, with their code." />
 public sealed partial class ChartTooltipDefaultExample : Component
 {
     private static ChartRow[] ChartData =>

@@ -25,6 +25,9 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
     private static readonly string[] GuideEndings = [" shadcn/ui's {0} guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui.", " shadcn/ui's {0} guide for C# apps, drawn with Rask.Ui."];
 
+    // Of a page that is many of one thing: Area Charts.
+    private static readonly string[] ManyEndings = [" shadcn/ui's {0} in C# for ASP.NET Core and WebAssembly, live and with their code.", " shadcn/ui's {0} in C#, live and with their code.", " In C#, with their code.", ""];
+
     private readonly HashSet<string> _steps = [.. parts.SelectMany(p => code.Steps(p, [])).Select(static s => s.Name)];
 
     // The headings the halves by hand have something under: one shadcn's page has and says nothing for Rask under is written for them.
@@ -87,7 +90,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
             remarks.Append(Line("<para><b>API Reference</b></para>")).Append(itself is null ? "" : Line($"<para>{itself}</para>")).Append(about[page]);
         }
 
-        var said = (group is null ? Endings : GuideEndings).Select(ending => string.Format(System.Globalization.CultureInfo.InvariantCulture, ending, title)).First(ending => description.Length + ending.Length <= 160);
+        var said = (group switch { null => Endings, "Charts" => ManyEndings, _ => GuideEndings }).Select(ending => string.Format(System.Globalization.CultureInfo.InvariantCulture, ending, title)).First(ending => description.Length + ending.Length <= 160);
         var named = page is null ? "" : $" parts=\"{string.Join(' ', about.Keys)}\" shares=\"UiBlock\"";
         return ($"/// <summary>{Inline(description)}</summary>\n{Remarks(remarks.ToString())}/// <page address=\"/ui/components/{component}\" title=\"{Xml(title)}\"{named}{(group is null ? "" : $" group=\"{group}\"")} search=\"{Xml(title)}{(group is null ? " component" : "")} in C#, from shadcn/ui\"\n///     description=\"{Xml(description + said).Replace("\"", "&quot;", StringComparison.Ordinal)}\" />\n",
             about.Where(p => p.Key != page && p.Value.Length > 0).ToDictionary(static p => p.Key, static p => Remarks(p.Value), StringComparer.Ordinal));

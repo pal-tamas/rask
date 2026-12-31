@@ -1130,6 +1130,11 @@
       "sha256": "d2f97fe115418f06921e37fe5f5ba498ee9c58c6ef853e438f7d5841c87f3f01"
     },
     {
+      "path": "shadcn/charts/pages/charts.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/charts/charts.tsx",
+      "sha256": "0e0400b266f6626e98bd1bc67579ceacf645a91aac06212352c2e27066255fe0"
+    },
+    {
       "path": "shadcn/data-table/data-table-column-header.tsx",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/examples/tasks/components/data-table-column-header.tsx",
       "sha256": "d4080a3bae2c83f83e8439e8f10b4e5436afde749f9fc7e9e287d91f230b805f"

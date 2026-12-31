@@ -86,6 +86,9 @@ foreach (var chart in (await Listed("registry/new-york-v4/charts")).Where(static
     Icons(await Take($"shadcn/charts/{chart}", raw + $"apps/v4/registry/new-york-v4/charts/{chart}"));
 }
 
+// Which of them stand on one page, and in which order.
+await Take("shadcn/charts/pages/charts.tsx", raw + "apps/v4/app/(app)/charts/charts.tsx");
+
 await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
 // The data table's own parts, which its page shows from the Tasks example.
