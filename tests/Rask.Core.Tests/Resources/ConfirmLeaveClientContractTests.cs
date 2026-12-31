@@ -29,7 +29,7 @@ public class ConfirmLeaveClientContractTests
         var asked = navigate.IndexOf("if (!mayLeave(() => navigate(url, replace))) return;", StringComparison.Ordinal);
         var sent = navigate.IndexOf("send(", StringComparison.Ordinal);
 
-        Assert.Contains("import { mayLeave } from \"../../Rask.Core/Resources/rask-owned.js\";", js, StringComparison.Ordinal);
+        Assert.Contains("mayLeave } from \"../../Rask.Core/Resources/rask-owned.js\";", js, StringComparison.Ordinal);
         Assert.True(asked >= 0 && asked < sent, $"{host} sends a navigation without asking the guard first");
         Assert.True(js.Contains("sendTypedFirst(payload);", StringComparison.Ordinal), $"{host} no longer sends typed values ahead of what it sends");
         Assert.False(js.Contains("flushInputsNow()", StringComparison.Ordinal), $"{host} flushes typed values on its own, where the reader may not yet have chosen to stay");

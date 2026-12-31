@@ -11,7 +11,7 @@ public sealed partial class ListsInPanelsTests : ComponentTest
     private readonly Companies _companies = new(200);
     private readonly Freight _order = new();
 
-    private static int Rows(Rendered page) => page.FindAll("[role=\"option\"]").Count;
+    private static int Rows(Rendered page) => page.FindAll("[data-rask-list-text]").Count;
 
     // What the browser says once the panel around the list is open (rask-hooks/list.ts).
     private static Task Opened(Rendered page) => page.On(Shut).Raise("input", "{\"value\":\"1\"}");

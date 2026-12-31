@@ -62,7 +62,7 @@ public sealed class KitFormTests(PlaywrightFixture playwright) : IClassFixture<P
 
     [Theory]
     [InlineData("en-GB", "Unsaved changes", "Leave without saving?", "Stay", "Leave")]
-    [InlineData("hu-HU", "Mentetlen változások", "Elveti a módosításokat?", "Nem", "Igen")]
+    [InlineData("hu-HU", "Mentetlen változások", "Elveti a módosításokat?", "Mégse", "Elvetés")]
     public async Task Left_unsaved_it_asks_in_the_readers_language_and_untouched_or_saved_it_does_not(string locale, string heading, string question, string stay, string leave)
     {
         await using var app = await SampleApp.StartAsync();
@@ -82,7 +82,7 @@ public sealed class KitFormTests(PlaywrightFixture playwright) : IClassFixture<P
         {
             await Open();
             await text.FillAsync("By the gate");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
             await Expect(page.Locator("#saves")).ToHaveTextAsync("1 saved");
             await page.WaitForRask();
             await cancel.ClickAsync();

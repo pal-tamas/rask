@@ -50,7 +50,7 @@ internal sealed partial class Picker
 
     /// <inheritdoc />
     // A server page waits for it, so the first HTML already carries the rows and the chosen one's name.
-    // In a panel that is shut it asks nothing: nobody sees the rows, and most who open the page never do (WhenShown).
+    // In a panel that is shut it asks nothing: nobody sees the rows, and most who open the page never do (OpensField).
     protected override Task OnMount() => Asks && !ModalScope.InsideAShutOne ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
 
     /// <inheritdoc />
@@ -66,7 +66,6 @@ internal sealed partial class Picker
         return Asks && !Equals(Ask.Items!.Question, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
     }
 
-    /// <summary>What the list's input tells the page.</summary>
     private bool HasAskedNothing => _asked == 0;
 
     // The last change there had been as the rows were asked for: a save since leaves them old.
@@ -74,10 +73,16 @@ internal sealed partial class Picker
 
     // What the browser writes in as the list is opened (rask-hooks/list.ts). While the first rows wait for the panel around the picker it is written in once that
     // is open, and they are asked for then.
-    private HTMLInputElement<string>? OpensField() => Asks && LiveRenderContext.CurrentSync is { } live
-        ? Input.Key("opens").Value(string.Empty).Type(InputType.Hidden)
-            .Data((HasAskedNothing ? "rask-list-shut" : "rask-list-opens", null), ("rask-unguarded", ""), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Opened)))
-        : null;
+    private HTMLInputElement<string>? OpensField()
+    {
+        if (!Asks || LiveRenderContext.CurrentSync is not { } live)
+        {
+            return null;
+        }
+
+        var waits = HasAskedNothing ? "rask-list-shut" : "rask-list-opens";
+        return Input.Key("opens").Value(string.Empty).Type(InputType.Hidden).Data((waits, null), ("rask-unguarded", ""), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Opened)));
+    }
 
     // Rows a save has left old are read again as the list is opened, and by nobody who doesn't open it; the ones there stand until then.
     private Task Opened(string said)
@@ -95,6 +100,7 @@ internal sealed partial class Picker
         return _answered == _asked && LastSaves.Any(Ask.Items!.Tables, _readAt) ? Answer(_question, Asking(_question), again: true) : Task.CompletedTask;
     }
 
+    /// <summary>What the list's input tells the page.</summary>
     internal Dictionary<string, string?> HearingMarks() => SearchPause.Marks(Asks, NarrowsItself, Hear);
 
     private async Task Hear(string text)

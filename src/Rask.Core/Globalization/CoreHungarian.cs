@@ -82,15 +82,10 @@ internal sealed class CoreHungarian : IRaskStringSource
         _ => null,
     };
 
-    // A question before an action, a form that asks before it is left, that could not save, whose record changed meanwhile.
+    // A form that asks before it is left, that could not save, whose record changed meanwhile.
     private static string? Forms(RaskString key) => key switch
     {
-        RaskString.ConfirmHeading => "Megerősítés",
-        RaskString.ConfirmYes => "Igen",
-        RaskString.ConfirmNo => "Nem",
         RaskString.ConfirmLeaveHeading => "Mentetlen változások",
-        RaskString.ConfirmLeaveLeave => "Igen",
-        RaskString.ConfirmLeaveStay => "Nem",
         RaskString.ConfirmLeaveQuestion => "Elveti a módosításokat?",
         RaskString.FormChangedMeanwhile => "Közben valaki módosította.",
         RaskString.FormReload => "Újratöltés",
