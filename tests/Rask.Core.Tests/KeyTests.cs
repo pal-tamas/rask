@@ -61,12 +61,12 @@ public partial class KeyTests
     }
 
     [Fact]
-    public void A_key_on_a_fragment_is_every_childs_each_under_its_own_name()
+    public void A_key_on_a_fragment_forwards_to_the_first_element_only()
     {
         var sb = new StringBuilder();
         HtmlSerializer.Serialize(Fragment.Key("k1")[Div.Class("line")[Text.Value("x")], Div[Text.Value("y")]], sb);
 
-        Assert.Equal("<div class=\"line\" data-rask-key=\"k1\">x</div><div data-rask-key=\"k1~1\">y</div>", sb.ToString());
+        Assert.Equal("<div class=\"line\" data-rask-key=\"k1\">x</div><div>y</div>", sb.ToString());
     }
 
     [Fact]
