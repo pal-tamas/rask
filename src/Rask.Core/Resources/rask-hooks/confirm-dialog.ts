@@ -40,10 +40,10 @@ if (page) {
         return dialog.querySelector<T>("[" + PART + "=" + name + "]");
     };
 
-    // No holds its words; Yes (`go`) holds Flux's spinner and its words in the span after it.
+    // A button holds its words, or they stand in a span of its own beside a spinner.
     const label = function (dialog: Element, name: string, text: string | null): void {
         const el = part(dialog, name === "yes" ? "go" : name);
-        const into = el && el.hasAttribute(DEFAULT) ? (name === "yes" ? el.querySelector(":scope > span") : el) : null;
+        const into = el && el.hasAttribute(DEFAULT) ? (name === "yes" ? el.querySelector(":scope > span") || el : el) : null;
         if (into) into.textContent = text ?? el!.getAttribute(DEFAULT) ?? "";
     };
 
