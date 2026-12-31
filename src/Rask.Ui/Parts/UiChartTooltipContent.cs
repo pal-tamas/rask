@@ -40,11 +40,21 @@ public sealed partial class UiChartTooltipContent : UiBlock
                 return null;
             }
 
-            var words = LabelKey is null && row.Label is string named ? ChartScope.Here.Config.GetValueOrDefault(named)?.Label ?? named : ChartLine.Of(first, LabelKey, first.DataKey, null).ItemConfig?.Label;
+            var words = LabelKey is null && Named(row.Label) is { } named ? ChartScope.Here.Config.GetValueOrDefault(named)?.Label ?? named : ChartLine.Of(first, LabelKey, first.DataKey, null).ItemConfig?.Label;
             words = LabelFormatter is { } format ? format.Say(row, row.Index) : words;
             return words is null ? null : Div.Class(UiLook.ChartTooltipContentDiv, LabelClassName)[words];
         }
     }
+
+    // A row's own name, which a number is none of: then the series says what it is.
+    private static string? Named(object? label) => label switch
+    {
+        string word => word,
+        DateOnly day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), // as the axis writes it
+        null => null,
+        not Enum when Convert.GetTypeCode(label) is >= TypeCode.SByte and <= TypeCode.Decimal => null,
+        _ => Convert.ToString(label, CultureInfo.CurrentCulture),
+    };
 
     private Component Outlet(Func<Component?> drawn) => ChartTooltipRows.Each(row =>
     {

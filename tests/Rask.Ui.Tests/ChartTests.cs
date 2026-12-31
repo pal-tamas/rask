@@ -89,6 +89,28 @@ public sealed partial class ChartTests : ComponentTest
     }
 
     [Fact]
+    public void A_day_heads_its_tooltip_as_the_axis_writes_it_and_a_number_leaves_that_to_the_series()
+    {
+        Component Heading<T>(Func<Visit, T> names) => Ui.ChartContainer.Config(Config)[
+            Chart.BarChart.Data(Visits)[Chart.XAxis.DataKey(names), Ui.ChartTooltip.Content(Ui.ChartTooltipContent), Chart.Bar.DataKey((Visit v) => v.Desktop)]];
+
+        var days = Render(() => Heading(static visit => new DateOnly(2024, 7, visit.Month.Length)));
+        var numbers = Render(() => Heading(static visit => visit.Month.Length));
+
+        Assert.StartsWith("2024-07-07Desktop", days.FindAll("[data-rask-chart-tip]")[0].TextContent, StringComparison.Ordinal);
+        Assert.StartsWith("DesktopDesktop", numbers.FindAll("[data-rask-chart-tip]")[0].TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pies_legend_names_each_slice_by_its_row()
+    {
+        var page = Render(() => Ui.ChartContainer.Config(Config)[
+            Chart.PieChart[Chart.Pie.Data(Shares).DataKey((Share s) => s.Visitors).Fill((Share s) => s.Fill), Ui.ChartLegend.Content(Ui.ChartLegendContent.NameKey((Share s) => s.Browser))]]);
+
+        Assert.Equal("SafariChrome", page.Find(".recharts-legend-wrapper").TextContent);
+    }
+
+    [Fact]
     public void Its_colours_are_variables_in_the_light_and_in_the_dark()
     {
         var page = Render(() => Bars());

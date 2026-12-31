@@ -1201,6 +1201,12 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 var within = new List<JsxElement>();
                 Walk(element, within);
                 var pies = within.Where(static e => Name(e) == "Pie").ToList();
+                // The rows stand on the pies, and what else is in the chart reads them too.
+                if (!scope.ContainsKey("#row") && pies.Select(pie => Attribute(pie, "data") is Identifier { Name: var own } ? kinds.GetValueOrDefault(scope.GetValueOrDefault(own, ""))?.TrimEnd('[', ']') : null).Distinct().ToList() is [{ } slice])
+                {
+                    scope = new Dictionary<string, string>(scope, StringComparer.Ordinal) { ["#row"] = slice };
+                }
+
                 if (within.Find(static e => Name(e) == "ChartTooltipContent") is { } tells && Text(Attribute(tells, "nameKey")) is { } called && pies.Count > 0
                     && pies.TrueForAll(pie => Attribute(pie, "nameKey") is null && Attribute(pie, "data") is Identifier { Name: var own } && Held(kinds.GetValueOrDefault(scope.GetValueOrDefault(own, ""))?.TrimEnd('[', ']'), called) is not null))
                 {

@@ -4277,7 +4277,7 @@ public sealed partial class ChartPieLegendExample : Component
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[300px]")[
                     Chart.PieChart[
                         Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).Fill((ChartRow row) => row.Fill),
-                        Ui.ChartLegend.Content(Ui.ChartLegendContent.NameKey("browser")).Class("-translate-y-2 flex-wrap gap-2 *:basis-1/4 *:justify-center")
+                        Ui.ChartLegend.Content(Ui.ChartLegendContent.NameKey((ChartRow row) => row.Browser)).Class("-translate-y-2 flex-wrap gap-2 *:basis-1/4 *:justify-center")
                     ]
                 ]
             ]
