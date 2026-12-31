@@ -52,7 +52,7 @@ from pathlib import Path
 
 # gate key -> the projects (directory prefixes) whose being reached selects it.
 PROJECT_GATES = {
-    "site": ("src/Rask.Site/", "tests/Rask.Site.E2E.Tests/"),
+    "site": ("src/Rask.Site/", "src/Rask.Site.Home/", "tests/Rask.Site.E2E.Tests/"),
     "server": ("tests/Rask.Server.E2E.Tests/",),
     "devtools": ("tests/Rask.DevTools.E2E.Tests/", "tests/Rask.DevTools.Fixture.Wasm/"),
     "wasm": ("tests/Rask.Wasm.E2E.Tests/", "tests/Rask.Wasm.Fixture.Wasm/"),
@@ -117,7 +117,7 @@ FAST_LIGHT = ("code", "scripts")
 # shared project) waits for the train, which runs the whole push answer. "coverage" is the coverage job
 # (and the shards' measuring for it), not a gate in gates.yml's list: the plan reads it apart.
 FAST_OWN_INPUTS = {
-    "site": re.compile(r"^(src/Rask\.Site/|tests/Rask\.Site\.E2E\.Tests/|scripts/lib/e2e-shards\.txt$|scripts/run-e2e-local\.sh$)"),
+    "site": re.compile(r"^(src/Rask\.Site(\.Home|\.Frame)?/|tests/Rask\.Site\.E2E\.Tests/|scripts/lib/e2e-shards\.txt$|scripts/run-e2e-local\.sh$)"),
     "server": re.compile(r"^tests/Rask\.Server\.E2E\.Tests/"),
     "devtools": re.compile(r"^(tests/Rask\.DevTools\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-devtools-e2e-local\.sh$)"),
     "wasm": re.compile(r"^(tests/Rask\.Wasm\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-wasm-e2e-local\.sh$)"),

@@ -1,28 +1,14 @@
 #!/usr/bin/env bash
-# gate-inputs: README\.md$|NUGET\.md$|src/Rask\.Site/Features/Home/HomePage\.cs$
+# gate-inputs: README\.md$|NUGET\.md$
 # Table test for the Counter sample — the first Rask code almost anyone reads.
 #
-# It is written in three places, and each of them is somebody's front door:
-#   README.md                          the repository landing page
-#   NUGET.md                           packed into every published package, so the nuget.org page
-#   src/Rask.Site/Features/Home/HomePage.cs   the hero on the published site
+# It is written in two places, and each of them is somebody's front door:
+#   README.md    the repository landing page
+#   NUGET.md     packed into every published package, so the nuget.org page
 #
-# Nothing pinned them to each other, and they drifted exactly as you would expect. #924 cut the
-# sample to one button and left the other two on the old three-line version; worse, the hero had
-# been sitting on `Counter : Page` with a `protected override string Route`, an API deleted from the
-# tree long before, so the first Rask code a visitor read could not compile. Both were found by
-# reading them, not by a gate.
-#
-# So this asserts the three are the SAME CODE. The hero is syntax-highlighted HTML rather than
-# markdown, so it is normalised — tags stripped, entities decoded, indentation removed — and then
-# compared verbatim against the README. Drift in either direction fails, including a regression to
-# an API that no longer exists, because the README's copy is compiled for real by
-# tests/Rask.Generators.Tests/DocSnippetTests.cs. (It lived in the playground's test project until the
-# playground was removed; the gate is only worth anything with both halves, so it moved rather than went.)
-#
-# (There used to be a third front door here: ChainAnimation.cs, a generated SVG that typed this same
-# sample out character by character, and assets/rask-chain.svg baked from it. Both are gone — nothing
-# embedded the baked asset any more, and the landing page leads with the source in a code window.)
+# Nothing pinned them to each other, and they drifted. So this asserts the two are the SAME CODE; the README's copy is
+# compiled for real by tests/Rask.Generators.Tests/DocSnippetTests.cs. The site's home page shows the files it is
+# compiled from (src/Rask.Site.Home/Todos), so it has nothing to be held to.
 #
 # Usage:  scripts/tests/front-doors.test.sh   (run by scripts/run-unit-local.sh)
 set -euo pipefail
@@ -50,24 +36,8 @@ markdown_counter() {
     awk '/^\[Route\("\/counter"\)\]$/{f=1} f{print} f&&/^}$/{exit}' "$1"
 }
 
-# The hero: the raw-string body of CounterCodeHtml, normalised back to plain C#. The site stores it
-# pre-highlighted because the page renders it through Raw, so those tags are the only difference
-# that is allowed to exist between it and the README.
-hero_counter() {
-    awk '
-        /private const string CounterCodeHtml =/ { inconst = 1; next }
-        inconst && /^        """$/               { body = 1; next }
-        inconst && body && /^        """;$/      { exit }
-        inconst && body                          { print }
-    ' src/Rask.Site/Features/Home/HomePage.cs \
-    | sed -e 's/<[^>]*>//g' \
-          -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&amp;/\&/g' \
-          -e 's/^        //'
-}
-
 readme="$(markdown_counter README.md)"
 nuget="$(markdown_counter NUGET.md)"
-hero="$(hero_counter)"
 
 echo "==> the Counter sample is the same code on every front door"
 
@@ -75,19 +45,10 @@ echo "==> the Counter sample is the same code on every front door"
 # which is the failure mode this whole file exists to prevent.
 check "the README block was found"           yes "$([ -n "$readme" ] && printf yes || printf no)"
 check "the NUGET.md block was found"         yes "$([ -n "$nuget" ]  && printf yes || printf no)"
-check "the site hero block was found"        yes "$([ -n "$hero" ]   && printf yes || printf no)"
 check "the README block is a whole class"    yes \
     "$(grep -q '^}$' <<<"$readme" && printf yes || printf no)"
 
 check "NUGET.md matches the README"          "$readme" "$nuget"
-check "the site hero matches the README"     "$readme" "$hero"
-
-# The hero regressed to a deleted API once and nothing said so. These name the two symbols directly,
-# so that failure reads as what it is rather than as a wall of diff.
-check "the hero names no Page base class"    "" \
-    "$(printf '%s' "$hero" | grep -n ': *Page$' || true)"
-check "the hero has no 'override string Route'" "" \
-    "$(printf '%s' "$hero" | grep -n 'override string Route' || true)"
 
 # --- gate wiring ---------------------------------------------------------------------------------
 echo
@@ -106,9 +67,6 @@ matches_front_doors() {
 check "a README-only commit runs this guard"   yes "$(matches_front_doors README.md)"
 check "a NUGET.md-only commit runs this guard" yes "$(matches_front_doors NUGET.md)"
 
-# The hero is the third door and has no hook entry: a site commit is checked by CI, which runs every
-# scripts/tests/*.test.sh through run-unit-local.sh on every push, whatever the push touched. That is
-# only true while ci.yml has no path filter and gates.yml still names the script.
 check "CI runs the unit gate, and so this file" yes \
     "$(grep -q 'scripts/run-unit-local\.sh' .github/workflows/gates.yml && printf yes || printf no)"
 check "CI is not narrowed by a path filter" "" \
@@ -117,8 +75,8 @@ check "CI is not narrowed by a path filter" "" \
 echo
 if [ "$failures" -gt 0 ]; then
     echo "front-doors.test.sh: $failures of $checked checks FAILED." >&2
-    echo "The Counter sample differs between the README, NUGET.md and the site hero." >&2
-    echo "They are one sample in three places — update all three, or none." >&2
+    echo "The Counter sample differs between the README and NUGET.md." >&2
+    echo "They are one sample in two places — update both, or none." >&2
     exit 1
 fi
 

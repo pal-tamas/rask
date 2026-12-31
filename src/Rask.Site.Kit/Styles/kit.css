@@ -15,6 +15,7 @@
 @import "../../Rask.Ui/Styles/parts.css";
 @import "../../Rask.Ui/Styles/generated/nova.css";
 @source "..";
+@source "../../Rask.Site.Frame";
 
 /* The site's typeface, which Rask.Old serves. */
 @theme {

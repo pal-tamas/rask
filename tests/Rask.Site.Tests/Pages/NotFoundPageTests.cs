@@ -16,7 +16,9 @@ public sealed class NotFoundPageTests
 
         Assert.Contains("Page not found", html);
         Assert.Contains("/__unknown", html);
-        Assert.Contains(">Back to guides<", html);
+        Assert.Contains("href=\"/docs/\"", html, StringComparison.Ordinal);
+        Assert.Contains("<header", html, StringComparison.Ordinal);
+        Assert.Contains("<footer", html, StringComparison.Ordinal);
     }
 
     [Fact]

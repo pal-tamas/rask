@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What every page of rask.sh has around it, drawn with the kit of today: the bar's pieces, the switch between light and dark, the foot, the page that is not there; and
+    what a page tells a crawler. For both apps of the site: the home page (src/Rask.Site.Home) and the documentation (src/Rask.Site).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Each app, the same app built once more to draw its pages as it is published, and its tests. -->
+    <InternalsVisibleTo Include="Rask.Site"/>
+    <InternalsVisibleTo Include="Rask.Site.Prerender"/>
+    <InternalsVisibleTo Include="Rask.Site.Tests"/>
+    <InternalsVisibleTo Include="Rask.Site.Home"/>
+    <InternalsVisibleTo Include="Rask.Site.Home.Prerender"/>
+    <InternalsVisibleTo Include="Rask.Site.Home.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Components"/>
+    <Using Include="Rask.Core.Routing"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Not handed on to Rask.Site's compiler, which has the other kit. -->
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile"/>
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\Rask.Web\Rask.Web.csproj"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

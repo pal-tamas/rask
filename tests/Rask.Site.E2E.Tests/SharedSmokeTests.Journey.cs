@@ -1803,9 +1803,9 @@ public abstract partial class SharedSmokeTests
         await Expect(Page.Locator(".side-nav a.side-nav-link[aria-current='page']")).ToHaveCountAsync(0,
             new LocatorAssertionsToHaveCountOptions { Timeout = 5_000 });
 
-        // "Back to guides" is an in-session nav to "/" — returns us to a known page so the journey
+        // "Go to the docs" is an in-session nav — returns us to a known page so the journey
         // can continue, and proves recovery from the not-found state.
-        await Page.Locator("main button:has-text(\"Back to guides\")").ClickAsync();
+        await Page.Locator("main a:has-text(\"Go to the docs\")").ClickAsync();
         await Expect(Page.Locator("main h1")).ToHaveTextAsync("Guides",
             new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
     }

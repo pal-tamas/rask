@@ -24,189 +24,6 @@ public sealed partial class SiteExampleTests
         _pw = pw;
     }
 
-    [Fact]
-    public async Task Journey_renders_in_Rask_with_live_counter_and_tabs()
-    {
-        var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-        try
-        {
-            await page.GotoAsync("/index.html");
-
-            // PHASE ONE — the prerendered document, before the bundle has booted.
-            //
-            // The headline is in the HTML the server sent. It is asserted with no timeout extension
-            // because waiting would defeat the point: if this needs to wait, it was not prerendered.
-            await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
-            await Expect(page.Locator("h1")).ToContainTextAsync("C#");
-
-            // The hero's code is the one way an app is written — the model, the form over its operation and
-            // its test — and its first file is in the prerendered document, all three tabs with it.
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync(": Aggregate<ProductId>");
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Conflict.When(Discontinued, KeepsItsPrice);");
-            await Expect(page.Locator(".hero-code-tab")).ToHaveCountAsync(3);
-
-            // The three hosts are part of the prerendered document rather than something the bundle
-            // fills in later: a crawler has to see all of them. Asserted with no timeout extension, for
-            // the same reason as the headline above: waiting would mean it was not prerendered.
-            await Expect(page.Locator("#hosts a")).ToHaveCountAsync(3);
-            await Expect(page.Locator("#hosts")).ToContainTextAsync("WebAssembly host");
-
-            // The whole stack leads: the back end sits directly under the hero, the C# frontend follows
-            // it, and only then the hosts. Prerendered as well, so again no timeout extension.
-            await Expect(page.Locator("#whole-stack")).ToHaveCountAsync(1);
-            await Expect(page.Locator("#frontend")).ToHaveCountAsync(1);
-            Assert.True(
-                await page.EvaluateAsync<bool>(
-                    "() => !!(document.getElementById('whole-stack').compareDocumentPosition("
-                    + "document.getElementById('frontend')) & Node.DOCUMENT_POSITION_FOLLOWING)"
-                    + " && !!(document.getElementById('frontend').compareDocumentPosition("
-                    + "document.getElementById('hosts')) & Node.DOCUMENT_POSITION_FOLLOWING)"),
-                "the sections are not in whole-stack → frontend → hosts order.");
-            // The back end is the real one: its data and deploy cards are in the first paint.
-            await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/domain/']")).ToHaveCountAsync(1);
-            await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/data/']")).ToHaveCountAsync(1);
-            await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/deployment/']")).ToHaveCountAsync(1);
-            await Expect(page.GetByText("Rask vs Blazor")).ToHaveCountAsync(0);
-
-            // Note there is deliberately no "the marker is present" assertion here. It is true only
-            // until the runtime takes over, and the runtime may well have taken over by the time this
-            // line runs — asserting it in a live journey is a race that would pass on a slow machine and
-            // fail on a fast one. That the publish writes it is pinned where it is deterministic, in
-            // PrerenderShellTests; what this journey adds is the half no unit test can see. (#973)
-
-            // PHASE TWO — the bundle takes the page over.
-            //
-            // This wait is load-bearing, and it is new. It used to be enough to wait for the <h1>,
-            // because the <h1> did not exist until the app had rendered it; prerendering made that
-            // signal fire immediately and the clicks below started racing the runtime — the first one
-            // landed on markup whose handler was not attached yet and was silently lost, so a test that
-            // clicked three times saw two.
-            //
-            // That is a real property of a prerendered page, not a test artifact: it looks interactive
-            // before it is. The shell ships <body data-rask-root> with no value and the runtime stamps
-            // the session id onto it when it mounts, so this is the framework's own "I have taken over"
-            // signal rather than a sleep.
-            await Expect(page.Locator("body[data-rask-root='wasm']"))
-                .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-
-            // …and the prerendered marker is gone, because the page IS interactive now. The pair is the
-            // contract: an app styling `[data-rask-prerendered]` gets that styling removed at exactly the
-            // moment its controls start working. Asserting only that the attribute appears would pass
-            // just as well if nothing ever cleared it, which is the state this fixed. (#973)
-            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
-
-            // The live counter is a real stateful Rask component: each click ships a diff and re-renders.
-            // It leads the Frontend section now, beside its own source.
-            var count = page.Locator("#frontend .count");
-            await Expect(count).ToHaveTextAsync("0");
-            var button = page.Locator("#frontend button.count-btn");
-            await button.ClickAsync();
-            await button.ClickAsync();
-            await button.ClickAsync();
-            await Expect(count).ToHaveTextAsync("3");
-
-            // The hero's file tabs are Rask state too: the second is the form over the operation's request, the third its test.
-            await page.Locator(".hero-code-tab", new PageLocatorOptions { HasTextString = "PriceForm.cs" }).ClickAsync();
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))");
-            await Expect(page.Locator(".hero-grid pre")).Not.ToContainTextAsync(": Aggregate<");
-            await page.Locator(".hero-code-tab", new PageLocatorOptions { HasTextString = "ProductTests.cs" }).ClickAsync();
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("await using var db = await TestDatabase.Start();");
-            // The test makes its data as the app does, through the aggregate's own entry, the values written out.
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("Product.Create(ProductName.Create(\"Tea\"),");
-
-            // The install tabs are Rask state too — switching re-renders the selected terminal.
-            // Both terminals must lead with the one-line installer: the tabs pick a TEMPLATE, not an
-            // install method, so whichever one a visitor lands on has to show a command that works on a
-            // machine with no .NET SDK. This is the published front door — the page is served from
-            // GitHub Pages next to the very script it tells you to curl.
-            const string installer = "curl -sSL https://rask.sh/rask.sh | sh";
-
-            await Expect(page.Locator(".term")).ToContainTextAsync(installer);
-            await page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = "WASM" }).ClickAsync();
-            await Expect(page.Locator(".term")).ToContainTextAsync("rask new MyApp --template wasm");
-            await Expect(page.Locator(".term")).ToContainTextAsync(installer);
-            await page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = "Server" }).ClickAsync();
-            await Expect(page.Locator(".term")).ToContainTextAsync("rask new MyApp");
-            await Expect(page.Locator(".term")).ToContainTextAsync(installer);
-
-            // The prompt has a gap after it (#1032). Measured on the rendered page, because that is the
-            // only place this is decided and because the obvious reading of the stylesheet is wrong: a
-            // sheet that contains a correcting rule and a page that shows the gap are different claims.
-            //
-            // The gap is made of WIDTH, not margin: the prompt is an inline-block ::before wider than its one
-            // character, so the command starts clear of it. This asserts that box is wider than 2rem — which
-            // is exactly the difference between the prompt sitting on the command and clear of it.
-            var prompt = await page.Locator(".term pre[data-prefix]").First.EvaluateAsync<string>(
-                @"el => {
-                    const s = getComputedStyle(el, '::before');
-                    return JSON.stringify({ width: s.width, content: s.content, textAlign: s.textAlign });
-                }");
-
-            var width = System.Text.Json.JsonDocument.Parse(prompt).RootElement
-                .GetProperty("width").GetString() ?? "";
-
-            Assert.True(
-                double.TryParse(width.Replace("px", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out var widthPx)
-                && widthPx > 32,
-                $"the install command is flush against its prompt: computed ::before was {prompt}");
-
-            // Windows can't run a .sh, and rask.sh refuses under MINGW/MSYS and points here.
-            await Expect(page.Locator(".install-foot").First)
-                .ToContainTextAsync("irm https://rask.sh/rask.ps1 | iex");
-
-            // The hero leads with the headline and a feature's own source, where a 500-line generated
-            // SVG animation used to be. One <h1>, inside the hero grid.
-            await Expect(page.Locator(".hero-grid h1")).ToHaveCountAsync(1);
-
-            // Every feature card is the way into the guide about it. Asserted as a shape rather than by
-            // name — the exact set of cards is the page's editorial business — but a page that lost the
-            // links entirely, or grew one pointing somewhere other than the docs app, fails here.
-            // GuideLinkTests separately asserts each slug resolves to a doc that exists.
-            var guideLinks = page.Locator("a.guide-link");
-            Assert.True(await guideLinks.CountAsync() >= 20, "the feature cards no longer link into the docs");
-
-            // They navigate as an SPA, and the two halves of that are asserted separately because
-            // either one alone is a link that reloads the app.
-            //
-            // NO `target`: a target of any kind is what the runtime's link interception declines to
-            // touch, and these cards all carried target="_blank" — so every card on the front door
-            // opened a SECOND TAB and cold-booted the whole WASM bundle, boot screen and all.
-            //
-            // WITH `data-rask-nav`: that attribute IS the interception's selector, and NavLink
-            // writes it (so does a kit button or link given a generated route). A bare <a href> to an in-app route is a full document navigation no matter
-            // how internal the URL is, which is the other half of the same defect. (#1058)
-            await Expect(guideLinks.First).Not.ToHaveAttributeAsync("target", "_blank");
-            Assert.Equal(await guideLinks.CountAsync(), await page.Locator("a.guide-link[data-rask-nav]").CountAsync());
-
-            foreach (var href in await guideLinks.EvaluateAllAsync<string[]>(
-                         "els => els.map(e => e.getAttribute('href'))"))
-            {
-                Assert.StartsWith("/docs/guides/", href, StringComparison.Ordinal);
-            }
-
-            // The front door links to the showcase and names it for what it is — calling /docs "the
-            // live demo" left the docs themselves unnamed. An in-app route now (one app, two areas),
-            // where it used to be a relative link from one published app to another.
-            //
-            // With the trailing slash: that is the URL GitHub Pages serves /docs at, and a link to the bare
-            // form is a 301 for every crawler that follows it (#1057).
-            await Expect(page.Locator("#cta-docs")).ToHaveAttributeAsync("href", SharedSmokeTests.Docs + "/");
-            await Expect(page.Locator("#cta-docs")).ToHaveTextAsync("Docs");
-
-            // The nav "Docs" entry points at the on-site showcase (/docs/), and the old external
-            // GitHub-docs link is gone — no nav link targets the repo's markdown folder anymore.
-            await Expect(page.Locator("nav a", new PageLocatorOptions { HasTextString = "Docs" }).First)
-                .ToHaveAttributeAsync("href", SharedSmokeTests.Docs + "/");
-            await Expect(page.Locator("a[href*='tree/main/docs']")).ToHaveCountAsync(0);
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
-    }
-
     /// <summary>
     ///     Taking the page over must not move anything on it.
     /// </summary>
@@ -233,7 +50,7 @@ public sealed partial class SiteExampleTests
     // The front door, and the docs — the reflow was reported on both, and it would be: every
     // prerendered page is taken over by the same morph, so any page-shaped assumption here is one
     // page's luck. The docs page is also the one a reader lands on most often from outside.
-    [InlineData("/index.html", "The whole stack")]
+    [InlineData("/", "Touch the app.")]
     [InlineData("/docs/index.html", "Guides")]
     // A guide, because its chrome — the "On this page" rail beside the article — is SCOPED CSS, which the
     // two pages above do not use. The prerender companion did not carry an app's scoped stylesheets, so
@@ -310,85 +127,6 @@ public sealed partial class SiteExampleTests
     }
 
     /// <summary>
-    ///     The landing page's code windows — the hero's Product.cs and the Frontend section's Counter.cs — fit
-    ///     their code at every two-column width, in the web font AND in the fallback a cold load paints
-    ///     first — so there is nothing in them to scroll.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         The Counter.cs window was the hero until the page led with the whole stack; it moved to the
-    ///         Frontend section on the same 34rem track, and the hero's own sample keeps its lines inside it.
-    ///     </para>
-    ///     <para>
-    ///         Reported as "the counter example still flickers and shows the scrollbar later in Safari",
-    ///         after <see cref="Hydration_does_not_reflow_the_page" /> was already green. It was never the morph:
-    ///         the <c>&lt;pre&gt;</c> is untouched by hydration. At an even column split the window was 496px
-    ///         and its longest line 510px (525px in the fallback), so the <c>&lt;pre&gt;</c> was a horizontal
-    ///         scroller at every desktop width, and Safari reveals an overlay scrollbar when a scroller's
-    ///         content size changes — which the <c>font-display: swap</c> face arriving does, after first
-    ///         paint. Headless browsers draw no overlay scrollbar, so this measures the precondition instead:
-    ///         a scroller with no overflow has nothing to show.
-    ///     </para>
-    ///     <para>
-    ///         The fallback leg aborts the font requests rather than delaying them, because a delay would
-    ///         measure whichever face happened to be applied when the probe ran.
-    ///     </para>
-    /// </remarks>
-    [Theory]
-    [InlineData(1024, false)]
-    [InlineData(1280, false)]
-    [InlineData(1920, false)]
-    [InlineData(1024, true)]
-    [InlineData(1280, true)]
-    public async Task Code_samples_fit_their_windows_without_scrolling(int width, bool fallbackFont)
-    {
-        var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions
-        {
-            BaseURL = _app.BaseUrl,
-            ViewportSize = new ViewportSize { Width = width, Height = 900 },
-        });
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-        try
-        {
-            if (fallbackFont)
-            {
-                await page.RouteAsync("**/fonts/**", route => route.AbortAsync());
-            }
-
-            await page.GotoAsync("/index.html");
-            await Expect(page.Locator(".hero-grid pre")).ToContainTextAsync("class Product");
-            await Expect(page.Locator("#frontend pre")).ToContainTextAsync("class Counter");
-            await page.EvaluateAsync("() => document.fonts.ready");
-
-            foreach (var (name, selector) in new[] { ("Product.cs", ".hero-grid pre"), ("Counter.cs", "#frontend pre") })
-            {
-                var fit = await page.Locator(selector).EvaluateAsync<string>(
-                    @"pre => [pre.scrollWidth - pre.clientWidth, pre.clientWidth,
-                              getComputedStyle(pre).fontFamily.split(',')[0],
-                              [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family).join('|')].join(' ')");
-
-                Assert.True(fit.StartsWith("0 ", StringComparison.Ordinal),
-                    $"the {name} <pre> scrolls horizontally at {width}px (fallback font: {fallbackFont}): "
-                    + $"overflow, clientWidth, family, loaded faces = {fit}");
-            }
-
-            // The trade the wider code track makes must not cost the headline its two designed lines
-            // where the row has its full 1100px.
-            if (width >= 1100 && !fallbackFont)
-            {
-                var lines = await page.Locator(".hero-grid h1").EvaluateAsync<double>(
-                    "h1 => h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)");
-                Assert.True(lines < 2.5, $"the hero headline wraps to {lines:0.#} lines at {width}px");
-            }
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
-    }
-
-    /// <summary>
     ///     The faces are served from this origin, and nothing defers a stylesheet to get them.
     /// </summary>
     /// <remarks>
@@ -404,7 +142,7 @@ public sealed partial class SiteExampleTests
         await SlowMachine.ApplyAsync(page);
         try
         {
-            await page.GotoAsync("/index.html");
+            await page.GotoAsync("/docs/");
 
             await Expect(page.Locator("head link[href*='fonts.googleapis.com']")).ToHaveCountAsync(0);
             await Expect(page.Locator("head link[href*='fonts.gstatic.com']")).ToHaveCountAsync(0);
@@ -437,27 +175,26 @@ public sealed partial class SiteExampleTests
     ///     it: a document navigation of any kind takes that with it. (#1058)
     /// </remarks>
     [Fact]
-    public async Task Docs_link_navigates_in_place_without_reloading_the_app()
+    public async Task A_tab_of_the_bar_navigates_in_place_without_reloading_the_app()
     {
         var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
         var page = await context.NewPageAsync();
         await SlowMachine.ApplyAsync(page);
         try
         {
-            await page.GotoAsync("/index.html");
+            await page.GotoAsync("/docs/");
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
 
             await page.EvaluateAsync("() => { window.__spaWitness = 'alive'; }");
             var tabsBefore = context.Pages.Count;
 
-            await page.Locator("header a[data-rask-nav]", new PageLocatorOptions { HasTextString = "Docs" })
-                .First.ClickAsync();
+            await page.Locator("header a.ui-tab").ClickAsync();
 
-            await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
-            // /docs/, the URL GitHub Pages serves the docs at: the link carries the trailing slash so a
+            await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
+            // The URL GitHub Pages serves: the link carries the trailing slash so a
             // crawler following it is not redirected (#1057), and the in-place navigation keeps it.
-            Assert.EndsWith("/docs/", page.Url, StringComparison.Ordinal);
+            Assert.EndsWith("/ui/components/", page.Url, StringComparison.Ordinal);
             Assert.Equal(tabsBefore, context.Pages.Count);
             Assert.Equal("alive", await page.EvaluateAsync<string?>("() => window.__spaWitness"));
         }
@@ -504,7 +241,7 @@ public sealed partial class SiteExampleTests
                 })();
                 """);
 
-            await page.GotoAsync("/index.html");
+            await page.GotoAsync("/docs/");
 
             // Hydrated: the prerender marker is cleared by the runtime on its first frame.
             await Expect(page.Locator("html[data-rask-prerendered]"))
@@ -639,41 +376,19 @@ public sealed partial class SiteExampleTests
         var sitemap = await http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
         Assert.Contains("<loc>https://rask.sh/docs/guides/outbox/</loc><lastmod>", sitemap, StringComparison.Ordinal);
 
+        // The home page is another app's, with a sitemap of its own; robots.txt names both.
+        var robots = await http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken);
+        Assert.Contains("Sitemap: https://rask.sh/sitemap.xml\n", robots, StringComparison.Ordinal);
+        Assert.Contains("Sitemap: https://rask.sh/sitemap-home.xml\n", robots, StringComparison.Ordinal);
+        var home = await http.GetStringAsync("/sitemap-home.xml", TestContext.Current.CancellationToken);
+        Assert.Contains("<loc>https://rask.sh/</loc>", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("/todos", home, StringComparison.Ordinal);
+
         // The social card every page's og:image names is actually in the bundle, as a PNG.
         using var card = await http.GetAsync("/img/og-card.png", TestContext.Current.CancellationToken);
         Assert.True(card.IsSuccessStatusCode, $"/img/og-card.png answered {(int)card.StatusCode}");
         Assert.Equal("image/png", card.Content.Headers.ContentType?.MediaType);
         Assert.Contains("property=\"og:image\" content=\"https://rask.sh/img/og-card.png\"", guide, StringComparison.Ordinal);
-    }
-
-    /// <remarks>
-    ///     The landing page had no <c>&lt;main&gt;</c> at all: every section sat straight in the body, so a reader's
-    ///     "skip to content" had nowhere to go and the landmark Rask focuses after a navigation was missing on the
-    ///     one page every visit starts on. Asserted after hydration, because the runtime morphs the body.
-    /// </remarks>
-    [Fact]
-    public async Task The_landing_page_holds_its_sections_in_one_main_landmark()
-    {
-        var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
-        var page = await context.NewPageAsync();
-        await SlowMachine.ApplyAsync(page);
-
-        try
-        {
-            await page.GotoAsync("/index.html");
-            await Expect(page.Locator("html[data-rask-prerendered]"))
-                .ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-
-            var main = page.Locator("main");
-            await Expect(main).ToHaveCountAsync(1);
-            await Expect(main.Locator("h1")).ToContainTextAsync("The whole stack");
-            await Expect(main.Locator("section#hosts")).ToHaveCountAsync(1);
-            await Expect(page.Locator("main header, main footer")).ToHaveCountAsync(0);
-        }
-        finally
-        {
-            await context.CloseAsync();
-        }
     }
 
     /// <remarks>
@@ -715,7 +430,7 @@ public sealed partial class SiteExampleTests
     private static partial Regex LinkHref();
 
     [Theory]
-    [InlineData("/index.html")]
+    [InlineData("/")]
     [InlineData("/docs/guides/elements/index.html")]
     public async Task A_published_page_carries_no_comment(string path)
     {

@@ -168,6 +168,7 @@ src/Rask.Wasm/Browser/rask-worker.js
 # tree is a build artifact: committing it means a stale stylesheet can be served by a checkout that never
 # ran the build, and every build shows up as a diff.
 **/wwwroot/css/app.css
+**/wwwroot/css/home.css
 # Rask.Old writes its compiled stylesheet into the consuming app's wwwroot at build, for the same
 # reason: the file in the tree is build output, not source.
 **/wwwroot/css/rask-ui.css
