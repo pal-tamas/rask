@@ -92,7 +92,7 @@ public static class ReferenceBuilderExtensions
     ///     tenant or one written meanwhile, still refuses the delete. Without it, a delete of a row still named is refused
     ///     with the sentence naming who uses it. The delete's permission covers the cleared references: clearing does not
     ///     ask the referencing aggregate's own <c>[Authorize]</c>. Only a delete clears: archiving a row clears nothing.
-    ///     <c>DeleteWhere</c> of the type the reference names is refused, since one statement raises no event per row:
+    ///     <c>ExecuteDelete</c> of the type the reference names is refused, since one statement raises no event per row:
     ///     delete each through its own <c>Delete(id)</c>.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The reference cannot be empty.</exception>

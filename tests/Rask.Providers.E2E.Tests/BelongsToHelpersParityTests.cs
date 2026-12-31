@@ -191,8 +191,8 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         await SaveAsync([a, b], draws);
 
         var (moved, deleted) = await OnTheSurface(async () => (
-            await Draw.UpdateWhere(d => d.Tapline == a.Id && d.Fill == null, s => s.SetProperty(d => d.Tapline, b.Id), Ct),
-            await Draw.DeleteWhere(d => d.Fill != null && d.MergedInto == null, Ct)));
+            await Draw.Where(d => d.Tapline == a.Id && d.Fill == null).ExecuteUpdate(s => s.SetProperty(d => d.Tapline, b.Id), Ct),
+            await Draw.Where(d => d.Fill != null && d.MergedInto == null).ExecuteDelete(Ct)));
 
         Assert.Equal((2, 1), (moved, deleted));
         await using var db = Open();

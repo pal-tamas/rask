@@ -205,7 +205,7 @@ public sealed class ClearsOnDeleteTests : IDisposable
         await Seed(database, CdBerth.Named("north"));
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => CdBerth.DeleteWhere(b => b.Name == "north", Token));
+            () => CdBerth.Where(b => b.Name == "north").ExecuteDelete(Token));
 
         Assert.Contains("ClearsOnDelete()", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, await Count<CdBerth>(database));

@@ -127,7 +127,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
 
         await Db.Transaction(async () =>
         {
-            await HayBale.DeleteWhere(b => b.Load == load, Token);
+            await HayBale.Where(b => b.Load == load).ExecuteDelete(Token);
             database.Context.AddRange(HayBale.Of(load, "new-1"), HayBale.Of(load, "new-2"));
             await database.Context.SaveChangesAsync(Token);
         }, manyAggregates: OneLoad, IsolationLevel.Serializable, Token);
@@ -145,7 +145,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await HayBale.DeleteWhere(b => b.Load == load, Token);
+            await HayBale.Where(b => b.Load == load).ExecuteDelete(Token);
             database.Context.AddRange(HayBale.Of(load, "new-1"), HayBale.Of(load, "new-2"));
             await database.Context.SaveChangesAsync(Token);
             throw new InvalidOperationException("The file's last line failed.");
@@ -165,7 +165,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await HayBale.UpdateWhere(b => b.Load == load, s => s.SetProperty(b => b.Tag, "relabelled"), Token);
+            await HayBale.Where(b => b.Load == load).ExecuteUpdate(s => s.SetProperty(b => b.Tag, "relabelled"), Token);
             versionInside = await database.Context.Set<HayBale>().AsNoTracking().Select(b => b.Version).SingleAsync(Token);
             throw new InvalidOperationException("Something after the update failed.");
         }, cancellationToken: Token));
@@ -187,7 +187,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         await Db.Transaction(async () =>
         {
             await HayLoad.Deliver("South", 3, Token);
-            await HayBale.DeleteWhere(b => b.Load == load, Token);
+            await HayBale.Where(b => b.Load == load).ExecuteDelete(Token);
             heardInside = _saved.Count;
         }, manyAggregates: OneLoad, cancellationToken: Token);
 
@@ -206,7 +206,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
             await HayLoad.Deliver("South", 3, Token);
-            await HayBale.DeleteWhere(b => b.Load == load, Token);
+            await HayBale.Where(b => b.Load == load).ExecuteDelete(Token);
             throw new InvalidOperationException("Something after the writes failed.");
         }, manyAggregates: OneLoad, cancellationToken: Token));
 
@@ -222,7 +222,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
         var load = (await HayLoad.Deliver("North", 2, Token)).Id;
         var heardAfterEntry = _saved.Count;
         await BalesAsync(database, load, "old-1");
-        await HayBale.DeleteWhere(b => b.Load == load, Token);
+        await HayBale.Where(b => b.Load == load).ExecuteDelete(Token);
 
         // The plain save between them is no Db.Transaction, so the recording counts the entry's and the set write's own.
         Assert.Equal(1, heardAfterEntry);

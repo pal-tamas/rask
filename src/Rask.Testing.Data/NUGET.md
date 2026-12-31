@@ -37,7 +37,7 @@ await database.ArrangeGone<User>(u => u.Id == anna);
 ```
 
 Every tenant's rows, no filter, no lock, no `UpdatedAt`/`Version` stamp, no live notice — setup, never the write under
-test, which goes through the aggregate (`X.UpdateWhere`, `X.DeleteWhere`). RASK187 does not report them.
+test, which goes through the aggregate (`ExecuteUpdate`, `ExecuteDelete`). RASK187 does not report them.
 
 ## What the table holds: `X.IgnoreQueryFilters()`
 

@@ -182,6 +182,28 @@ internal static class BulkSetWrite
                 $"{write} runs over no filter that may be left out: with no value, Where(value, …) is every {name} there is. " +
                 $"Write what must be met: {name}.Where(x => …), or {name}.All for every one.");
         }
+
+        if (ReadsAcross(((IAskedQuery)query).Asked))
+        {
+            throw new InvalidOperationException(
+                $"{write} writes one tenant's rows, and this query reads every tenant's. Leave Across(…) out of it, or open the work itself: " +
+                "using (Tenant.Across()).");
+        }
+    }
+
+    private static bool ReadsAcross(Expression asked)
+    {
+        while (asked is MethodCallExpression { Arguments.Count: > 0 } step)
+        {
+            if (step.Method.Name is nameof(EntityFrameworkQueryableExtensions.IgnoreQueryFilters))
+            {
+                return true;
+            }
+
+            asked = step.Arguments[0];
+        }
+
+        return false;
     }
 
     // What the save would stamp on a change: UpdatedAt, and the Version bumped, so a form read before it is refused.

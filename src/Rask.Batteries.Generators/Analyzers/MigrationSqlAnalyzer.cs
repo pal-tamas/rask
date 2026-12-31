@@ -61,7 +61,7 @@ public sealed class MigrationSqlAnalyzer : DiagnosticAnalyzer
     /// {
     ///     protected override void Up(MigrationBuilder migrationBuilder)
     ///     {
-    ///         migrationBuilder.Data(() => Order.UpdateWhere(o => o.Quantity == 0, s => s.SetProperty(o => o.Quantity, 1)));
+    ///         migrationBuilder.Data(() => Order.Where(o => o.Quantity == 0).ExecuteUpdate(s => s.SetProperty(o => o.Quantity, 1)));
     ///     }
     /// }
     ///     ]]></code>

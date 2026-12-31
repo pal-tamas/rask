@@ -117,7 +117,7 @@ public sealed class HeldByTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await HeldAsync(30m);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => HeldFill.DeleteWhere(f => f.Litres > 0, Token));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => HeldFill.Where(f => f.Litres > 0).ExecuteDelete(Token));
 
         Assert.Contains("HeldFill.Delete(id)", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, await database.Context.Set<HeldFill>().CountAsync(Token));
@@ -130,7 +130,7 @@ public sealed class HeldByTests : IDisposable
         var fill = await HeldAsync(30m);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            HeldFill.UpdateWhere(f => f.Id == fill.Id, s => s.SetProperty(f => f.Litres, 45m), Token));
+            HeldFill.Where(f => f.Id == fill.Id).ExecuteUpdate(s => s.SetProperty(f => f.Litres, 45m), Token));
 
         Assert.Contains("HeldFill.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(30m, (await database.Load<HeldFill>(fill.Id, Token))!.Litres);

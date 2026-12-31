@@ -13,7 +13,7 @@ namespace Rask.Data;
 ///         <listheader><term>Write</term><description>What happens</description></listheader>
 ///         <item><term><c>.ForEach(p => p.Raise(3))</c></term><description>each is loaded, changed by its own method and saved, one after the other, however many there are</description></item>
 ///         <item><term><c>Product.Raise(ids, 3)</c>, <c>Product.Delete(ids)</c></term><description>a method of the aggregate on each of these, in one transaction: every one or none</description></item>
-///         <item><term><c>UpdateWhere</c>, <c>DeleteWhere</c></term><description>one statement; no method of the aggregate runs</description></item>
+///         <item><term><c>.ExecuteUpdate(…)</c>, <c>.ExecuteDelete()</c></term><description>one statement; no method of the aggregate runs</description></item>
 ///         <item><term><c>Product.Create(rows)</c></term><description>makes many in one save, each by its rules</description></item>
 ///         <item><term><c>Product.Import(lines, line => …)</c></term><description>a long file, a batch at a time, and what it set aside</description></item>
 ///         <item><term><c>FindOrCreate</c>, <c>CreateOrUpdate</c></term><description>the one with this key, or a new one, also when two ask at once</description></item>
@@ -71,7 +71,7 @@ namespace Rask.Data;
 ///     <code><![CDATA[
 /// await Product.Where(p => p.Active).ForEach(p => p.Raise(3));
 ///
-/// await Product.UpdateWhere(p => p.Price.Value == 0, s => s.SetProperty(p => p.Active, false));
+/// await Product.Where(p => p.Price.Value == 0).ExecuteUpdate(s => s.SetProperty(p => p.Active, false));
 ///     ]]></code>
 ///     <para>On the rows picked:</para>
 ///     <code><![CDATA[
@@ -96,46 +96,7 @@ public static class BulkWrites
     extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(T)
         where T : class, IAggregate
     {
-        /// <summary>
-        ///     Deletes every row <paramref name="where" /> matches, in one statement, and tells the pages showing them: <c>await Pairing.DeleteWhere(p =&gt; p.Stand == standId)</c>.
-        /// </summary>
-        /// <param name="where">Which rows, translated to the database's SQL; the tenant filter still applies.</param>
-        /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
-        /// <returns>How many rows were deleted.</returns>
-        /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or another row still refers to one.</exception>
-        /// <exception cref="InvalidOperationException">
-        ///     The aggregate declares no public Delete(), or it — or a child it holds — declares a rule a statement
-        ///     cannot ask (<c>Deleting()</c>, a child's <c>LockedBy</c>): delete those one by one through <c>X.Delete(id)</c>.
-        /// </exception>
 #pragma warning disable CA1000 // the aggregate's own static is the DX
-        public static Task<int> DeleteWhere(Expression<Func<T, bool>> where, CancellationToken cancellationToken = default) =>
-            BulkSetWrite.Delete(where, cancellationToken);
-
-        /// <summary>
-        ///     Changes every row <paramref name="where" /> matches, in one statement, stamping <c>UpdatedAt</c> and bumping
-        ///     <c>Version</c> as a save would: <c>await Period.UpdateWhere(p =&gt; p.Id == id, s =&gt; s.SetProperty(p =&gt; p.Closed, true))</c>.
-        /// </summary>
-        /// <param name="where">Which rows, translated to the database's SQL; the tenant filter still applies.</param>
-        /// <param name="set">The columns to set, as EF Core's <c>ExecuteUpdate</c> takes them.</param>
-        /// <param name="cancellationToken">Cancels the update; unset, the work this call belongs to does.</param>
-        /// <returns>How many rows were changed.</returns>
-        /// <remarks>
-        ///     No row is loaded, so no <c>Saving()</c> or <c>Updating(changed)</c> could be asked: an aggregate that overrides one is refused, and
-        ///     changes through <c>X.Where(…).ForEach(…)</c>, which loads each one. Its locks are asked — of the parent a row has, and the
-        ///     one it is moved to — and a reference it sets is asked, as a save asks it, to name a row of the tenant in flight.
-        /// </remarks>
-        /// <exception cref="UnprocessableContent">
-        ///     A row's parent is locked (<c>LockedBy</c>), a reference it sets names another tenant's row (or none), or a
-        ///     unique index refuses the change.
-        /// </exception>
-        /// <exception cref="InvalidOperationException">
-        ///     The aggregate overrides <c>Saving()</c> or <c>Updating(changed)</c> (change it through <c>X.Where(…).ForEach(…)</c>), or the setters set a tenant-scoped
-        ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.
-        /// </exception>
-        public static Task<int> UpdateWhere(
-            Expression<Func<T, bool>> where, Action<UpdateSettersBuilder<T>> set, CancellationToken cancellationToken = default) =>
-            BulkSetWrite.Update(where, set, cancellationToken);
-
         /// <summary>
         ///     The one aggregate <paramref name="match" /> finds, as it is stored — or, when none does, a new one
         ///     <paramref name="create" /> builds, saved through its rules:

@@ -934,7 +934,23 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
         s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
         s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
+        AppendSetWrites(s, aggregate, shape.FullyQualifiedName);
         s.AppendLine("    }");
+    }
+
+    // `Order.Where(…).ExecuteDelete()` and `.ExecuteUpdate(s => …)`, EF Core's own words: on a query alone, so every row is said, `Order.All`.
+    private static void AppendSetWrites(StringBuilder s, string aggregate, string read)
+    {
+        var writes = "global::Rask.Data.GeneratedSetWrites.";
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Deletes every row the query matches in one statement, and tells the pages showing them; an aggregate with a rule only code can ask is refused.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteDelete(").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(writes).Append("Delete<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Changes every row the query matches in one statement, stamping <c>UpdatedAt</c> and <c>Version</c> as a save would: <c>.ExecuteUpdate(s =&gt; s.SetProperty(x =&gt; x.Closed, true))</c>.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteUpdate(global::System.Action<global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<")
+            .Append(aggregate).Append(">> set, ").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(writes).Append("Update<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, set, cancellationToken);");
     }
 
     // One row by the read face's own Id: `await Driver.Single(id)` throws NotFound naming the id, `SingleOrDefault(id)`

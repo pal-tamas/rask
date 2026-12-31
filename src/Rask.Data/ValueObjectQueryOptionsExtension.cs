@@ -60,7 +60,7 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
             .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>()
             .TryAdd<IConventionSetPlugin, SqliteGuidTextConventionSetPlugin>()
             .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>()
-            // X.UpdateWhere moves each row's Version on in its statement: RowVersion.Next() is "Version" + 1.
+            // ExecuteUpdate moves each row's Version on in its statement: RowVersion.Next() is "Version" + 1.
             .TryAdd<IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>()
             .TryAdd<IMethodCallTranslatorPlugin, CodeNames.Translator>();
 

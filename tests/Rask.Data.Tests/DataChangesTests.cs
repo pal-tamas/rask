@@ -126,10 +126,10 @@ public sealed class DataChangesTests : IDisposable
         await database.Context.SaveChangesAsync(ct);
         using var entries = ListeningQuery.Reading(typeof(LedgerEntry));
 
-        await Ledger.UpdateWhere(l => l.Reference != "", s => s.SetProperty(l => l.Reference, "L-9"), ct);
+        await Ledger.Where(l => l.Reference != "").ExecuteUpdate(s => s.SetProperty(l => l.Reference, "L-9"), ct);
         Assert.Equal(1, entries.Outdates);
 
-        await Ledger.DeleteWhere(l => l.Reference == "L-9", ct);
+        await Ledger.Where(l => l.Reference == "L-9").ExecuteDelete(ct);
         Assert.Equal(2, entries.Outdates);
     }
 

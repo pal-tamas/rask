@@ -18,7 +18,8 @@ namespace Rask.Data;
 internal static class SetRows
 {
     /// <summary><paramref name="query" />'s filters on <typeparamref name="T" />, or null when one of them reads what the aggregate does not hold.</summary>
-    internal static IQueryable<T>? Of<T, TRead>(ModelQuery<TRead> query, DbContext context)
+    internal static IQueryable<T>? Of<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, [DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(
+        ModelQuery<TRead> query, DbContext context)
         where T : class
         where TRead : class
     {
@@ -88,26 +89,38 @@ internal static class SetRows
                 return null;
             }
 
-            var isNone = id is ConstantExpression { Value: null };
-            return type.FindProperty(property.Name + "Id") is { } key && (isNone || Bare(id.Type) == Bare(key.ClrType))
-                ? (StoredProperty.Of(row, key), isNone ? Expression.Constant(null, key.ClrType) : Visit(id))
-                : null;
+            if (type.FindProperty(property.Name + "Id") is not { } key)
+            {
+                return null;
+            }
+
+            if (id is ConstantExpression { Value: null })
+            {
+                return (StoredProperty.Of(row, key), Expression.Constant(null, key.ClrType));
+            }
+
+            return Bare(id.Type) == Bare(key.ClrType) ? (StoredProperty.Of(row, key), Visit(id)) : null;
         }
 
-        // The member as the aggregate holds it, or its column where it holds a reference or nothing of that name.
+        // The member as the aggregate holds it, or its column where the aggregate keeps a reference there, or nothing of that name.
         private Expression? Stored(string name, Type of)
         {
-            if (row.Type.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is { } own && own.PropertyType == of)
+            var member = type.FindProperty(name) ?? (IPropertyBase?)type.FindComplexProperty(name);
+            if (member?.PropertyInfo is { } own && own.PropertyType == of)
             {
                 return Expression.Property(row, own);
             }
 
-            return type.FindProperty(name) is { } column && Bare(column.ClrType) == Bare(of)
-                ? column.ClrType == of ? StoredProperty.Of(row, column) : Expression.Convert(StoredProperty.Of(row, column), of)
-                : null;
+            if (member is not IProperty column || Bare(column.ClrType) != Bare(of))
+            {
+                return null;
+            }
+
+            var stored = StoredProperty.Of(row, column);
+            return column.ClrType == of ? stored : Expression.Convert(stored, of);
         }
 
-        private Expression Past(Expression node)
+        private DefaultExpression Past(Expression node)
         {
             ReadsPast = true;
             return Expression.Default(node.Type);

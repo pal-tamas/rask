@@ -49,6 +49,7 @@ Rask.Data.FullTextTokenizer.Unicode = 0 -> Rask.Data.FullTextTokenizer
 Rask.Data.GeneratedLocks
 Rask.Data.GeneratedModelWrites
 Rask.Data.GeneratedReadQuery
+Rask.Data.GeneratedSetWrites
 Rask.Data.IAggregate
 Rask.Data.IEntity
 Rask.Data.IHasDomainEvents
@@ -251,6 +252,8 @@ static Rask.Data.GeneratedModelWrites.Update<TEntity>(object! key, Rask.Values.R
 static Rask.Data.GeneratedOperations.Run<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Values.RowVersion? version, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedReadQuery.Of<TRead>() -> Rask.Data.ModelQuery<TRead!>!
 static Rask.Data.GeneratedReadQuery.Single<TRead>(System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>! sameId, object! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TRead!>!
+static Rask.Data.GeneratedSetWrites.Delete<TAggregate, TRead>(Rask.Data.ModelQuery<TRead!>! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.GeneratedSetWrites.Update<TAggregate, TRead>(Rask.Data.ModelQuery<TRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<TAggregate!>!>! set, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.JsonIndexBuilderExtensions.HasJsonIndex<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! path) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.ListQueryableExtensions.OrderBy<T>(this System.Linq.IQueryable<T>! rows, string? name, Rask.SortDirection direction) -> System.Linq.IOrderedQueryable<T>!
 static Rask.Data.ListQueryableExtensions.Paginate<T>(this System.Linq.IQueryable<T>! rows, int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<T>!>!
@@ -487,12 +490,8 @@ Rask.Data.RefusedRow<TRow>.Refusal.init -> void
 Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.IRefusal! Refusal) -> void
 Rask.Data.RefusedRow<TRow>.Row.get -> TRow
 Rask.Data.RefusedRow<TRow>.Row.init -> void
-static Rask.Data.BulkWrites.DeleteWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.BulkWrites.extension<T>(T!).DeleteWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).Import<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
-static Rask.Data.BulkWrites.extension<T>(T!).UpdateWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.Import<T, TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
-static Rask.Data.BulkWrites.UpdateWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.RefusedRow<TRow>.operator !=(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
 static Rask.Data.RefusedRow<TRow>.operator ==(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
 static Rask.Data.DefaultValueBuilderExtensions.StoredDefault<TEntity, TProperty, TStored>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, TStored value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!

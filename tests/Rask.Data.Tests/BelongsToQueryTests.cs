@@ -131,17 +131,35 @@ public sealed class BelongsToQueryTests : IDisposable
         Assert.Equal(["opal", "pearl"], shared);
     }
 
+    // What only the query can read, the row another one points at: the ids it matches are read first, and the statement names them.
     [Fact]
-    public async Task UpdateWhere_sets_a_reference_to_an_id_or_another_reference_and_DeleteWhere_matches_none()
+    public async Task A_set_write_runs_over_what_a_query_finds_by_the_rows_referred_to()
+    {
+        await using var database = await StartAsync();
+        var (north, south) = await JettiesAsync(database);
+        database.Context.AddRange(Punt.Named("pearl", north), Punt.Named("opal", south), Punt.Named("jet"));
+        await database.Context.SaveChangesAsync(Token);
+        var named = (await Jetty.Where(j => j.Id == north.Id).Single(Token)).Name;
+
+        var changed = await Punt.Where(p => p.MooredAt!.Name == named).ExecuteUpdate(s => s.SetProperty(p => p.Name, "found"), Token);
+        var deleted = await Punt.Where(p => p.MooredAt == south.Id).ExecuteDelete(Token);
+
+        Assert.Equal((1, 1), (changed, deleted));
+        await using var read = Db.CreateOwnContext();
+        Assert.Equal(["found", "jet"], await read.Set<Punt>().OrderBy(p => p.Name).Select(p => p.Name).ToListAsync(Token));
+    }
+
+    [Fact]
+    public async Task ExecuteUpdate_sets_a_reference_to_an_id_or_another_reference_and_ExecuteDelete_matches_none()
     {
         await using var database = await StartAsync();
         var (north, south) = await JettiesAsync(database);
         database.Context.AddRange(Punt.Named("pearl", north), Punt.Named("opal"), Punt.Named("jet"));
         await database.Context.SaveChangesAsync(Token);
 
-        var moored = await Punt.UpdateWhere(p => p.MooredAt == null && p.Name == "opal", s => s.SetProperty(p => p.MooredAt, south.Id), Token);
-        var copied = await Punt.UpdateWhere(p => p.MooredAt != null, s => s.SetProperty(p => p.Previous, p => p.MooredAt), Token);
-        var deleted = await Punt.DeleteWhere(p => p.MooredAt == null, Token);
+        var moored = await Punt.Where(p => p.MooredAt == null && p.Name == "opal").ExecuteUpdate(s => s.SetProperty(p => p.MooredAt, south.Id), Token);
+        var copied = await Punt.Where(p => p.MooredAt != null).ExecuteUpdate(s => s.SetProperty(p => p.Previous, p => p.MooredAt), Token);
+        var deleted = await Punt.Where(p => p.MooredAt == null).ExecuteDelete(Token);
 
         Assert.Equal((1, 2, 1), (moored, copied, deleted));
         await using var read = Db.CreateOwnContext();

@@ -106,7 +106,7 @@ internal sealed class WrittenAggregates
     }
 
     /// <summary>
-    ///     Counts a set write (<c>UpdateWhere</c>, <c>DeleteWhere</c>) of <paramref name="type" />'s rows: one write of the
+    ///     Counts a set write (<c>ExecuteUpdate</c>, <c>ExecuteDelete</c>) of <paramref name="type" />'s rows: one write of the
     ///     set, named <c>Pairing (set)</c>, whatever rows it touched; a table of infrastructure not at all.
     /// </summary>
     /// <returns>True when it is a write not counted before.</returns>

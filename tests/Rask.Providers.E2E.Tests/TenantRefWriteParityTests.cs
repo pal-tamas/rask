@@ -126,7 +126,7 @@ public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<T
         {
             using var inAcme = TenantInFlight.Use(_acme);
             return await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-                Tender.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Berth, globexWharf.Id), Ct));
+                Tender.Where(t => t.Id == id).ExecuteUpdate(s => s.SetProperty(t => t.Berth, globexWharf.Id), Ct));
         });
 
         Assert.Equal(["Berth"], Assert.Single(refused.Failures).Fields);
@@ -144,7 +144,7 @@ public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<T
         var written = await OnTheSurface(async () =>
         {
             using var inAcme = TenantInFlight.Use(_acme);
-            return await Tender.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Berth, other.Id), Ct);
+            return await Tender.Where(t => t.Id == id).ExecuteUpdate(s => s.SetProperty(t => t.Berth, other.Id), Ct);
         });
 
         Assert.Equal(1, written);
