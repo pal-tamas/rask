@@ -45,7 +45,8 @@ function heard(rows: Rows): void {
         if (place.isConnected || homes.has(place)) continue;
         const row = place.getRootNode();
         const record = took.get(row);
-        if (!record || !place.closest("[" + KEY + "]")) continue;
+        // A notice whose time is up, or that was pressed away, is no row: where focus goes from it is the toasts' own matter.
+        if (!record || !place.closest("[" + KEY + "]") || place.closest("[data-rask-dismiss-after]")) continue;
 
         const key = keyOf(row);
         const beside = function (side: "nextSibling" | "previousSibling"): Node | null {
