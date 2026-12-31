@@ -149,6 +149,7 @@
     <RaskTestReads Include="..\..\docs\**" />
     <RaskTestReads Include="..\..\contributing\**" />
     <RaskTestReads Include="..\..\llms.txt" />
+    <RaskTestReads Include="..\..\scripts\shadcn\recharts\*.svg" />
     <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
     <RaskTestReads Include="..\..\README.md" />
     <RaskTestReads Include="..\..\NUGET.md" />
