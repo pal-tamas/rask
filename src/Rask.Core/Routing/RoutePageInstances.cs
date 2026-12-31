@@ -18,8 +18,8 @@ namespace Rask.Core.Routing;
 ///         breadcrumb goes away again. The page is remembered by its place in the chain instead.
 ///     </para>
 ///     <para>
-///         Each page is registered as a child of the page above it (the first one of the router), which is
-///         what keeps it mounted and what unmounts it before its layout when both go.
+///         Each page is registered as a child of the page above it (the first one of the router, a page over a list
+///         of whatever draws the list), which is what keeps it mounted and what unmounts it before its layout when both go.
 ///     </para>
 /// </remarks>
 internal sealed class RoutePageInstances(Router router)
@@ -48,8 +48,20 @@ internal sealed class RoutePageInstances(Router router)
         }
 
         // Again on every walk: a parent rebuilds its child map each time it renders.
-        var owner = index == 0 ? router : _pages[index - 1]!;
-        owner.AdoptChild(page, ctx.Handle);
+        OwnerOf(index).AdoptChild(page, ctx.Handle);
         return page;
+    }
+
+    // Whose child the page is: the one that draws it, and has begun to by now. That is the page above — but a page over a list is drawn beside
+    // the list, which has yet to render: put into the list's child map, it was gone from it as soon as the list drew itself, and a page nothing
+    // holds is unmounted. The next walk made another one, and what the reader had typed went with the first.
+    private Component OwnerOf(int index)
+    {
+        while (index > 0 && OverRoutes.ListOf(_pages[index]!.GetType()) == _pages[index - 1]!.GetType())
+        {
+            index--;
+        }
+
+        return index == 0 ? router : _pages[index - 1]!;
     }
 }
