@@ -845,3 +845,12 @@ rask-hooks/questionnaire.js,29146
 # 2026-12-31, shadcn's charts: chart.js says what a chart holds under the pointer or the arrow keys. The other rows stand as they were.
 bundle,bytes
 rask-hooks/chart.js,4924
+# 2026-12-31, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
+# times), WebRTC comes with the first call to it (rtc.js), and the developer's panel only to a page in development (dev.js). The two rows
+# are the sizes measured after it, so that the room is not eaten unseen.
+# The other rows stand as they were.
+bundle,bytes
+rask.js,115320
+rask.wasm.js,99900
+rask-hooks/rtc.js,3527
+rask-hooks/dev.js,2373

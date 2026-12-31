@@ -101,18 +101,40 @@ function load(doc: Document, script: string, url: string, nonce: string | undefi
             }
         }
     };
+    const el = tag(doc, script, url, nonce);
+    el.async = false; // the scripts run in the order they are added in: rask-hooks.js before what leans on it
+    el.onload = done;
+    el.onerror = done;
+    doc.head.appendChild(el);
+}
+
+function tag(doc: Document, script: string, url: string, nonce: string | undefined): HTMLScriptElement {
     const el = doc.createElement("script");
     el.src = script ? url.replace(/\.js(?=\?|$)/, "/" + script + ".js") : url;
-    el.async = false; // the scripts run in the order they are added in: rask-hooks.js before what leans on it
     el.setAttribute(TAG, script);
     // The morph owns <head>; this is how a node tells it "not yours" (rask-morph.ts).
     el.setAttribute("data-rask-managed", "");
     if (nonce) {
         el.nonce = nonce;
     }
-    el.onload = done;
-    el.onerror = done;
-    doc.head.appendChild(el);
+    return el;
+}
+
+// The scripts of rask-hooks/alone/ that were asked for, each until it ran: whoever asks meanwhile, or later, waits for the
+// same one, so what was asked first is still done first. One that could not be loaded is asked for again.
+const alone: {[script: string]: Promise<void> | undefined} = {};
+
+function fetchAlone(doc: Document, script: string, url: string, nonce: string | undefined): Promise<void> {
+    return alone[script] = alone[script] || new Promise<void>(function (ran, failed) {
+        const el = tag(doc, script, url, nonce);
+        el.onload = function () { ran(); };
+        el.onerror = function () {
+            alone[script] = undefined;
+            el.remove();
+            failed(new Error("Rask: " + el.src + " could not be loaded"));
+        };
+        doc.head.appendChild(el);
+    });
 }
 
 function asks(node: Node, selector: string): boolean {
@@ -129,6 +151,7 @@ export function loadHooksOnDemand(url: string, nonce?: string): void {
         return;
     }
     const doc = page;
+    seam.alone = function (script) { return fetchAlone(doc, script, url, nonce); };
     if (doc.readyState === "loading") {
         // The Server host's runtime runs while the page is still being read, and the tags the server wrote for
         // the hooks come AFTER the runtime's own: they are not in the document yet. Looking now would miss them

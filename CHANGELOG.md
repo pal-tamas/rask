@@ -43,6 +43,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
 - **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
@@ -85,6 +86,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The reconnect overlay waits 700 ms before it shows, in production too: a deploy or a blip of the network that is over by then shows nothing.
 - `rask new` of a nightly pins the packages published with it: it pinned the release before, and did not build.
 - `rask new`'s "Your devices" lists no device that was signed out. In an app you have, add `&& s.ExpiresAt > now` to its `Session.Where(…)`.
 - The built-in 404 and error pages are read on a dark page: they take the page's own colours.

@@ -1,21 +1,16 @@
 // Development error overlay — the panel that says what broke, *over* the running app (#607), in both runtimes
 // (rask.js, rask.wasm.js). Unlike the reconnect overlay it does not block: the app stays yours to poke at.
 //
+// Fetched in development only (rask-dev.ts, which holds the gate and the page's status URL).
+//
 // Its markup is rendered in C# (DevErrorPanel, src/Rask.Hosting.Shared/Dev) — heading, title, message, the stack
 // with its VS Code source links, buttons, styles — with every app string HTML-encoded there, which is what makes
-// inserting it here safe. This file keeps only what lives in the browser: the dev gate, placing the panel, the
-// count across faults, Stack and Dismiss, the console line, and the build-status poll. Two gates: the server sends
-// `devError` only in development (DevErrorInfo.From), and the document flag is checked here as well.
+// inserting it here safe. This file keeps only what lives in the browser: placing the panel, the count across faults,
+// Stack and Dismiss, the console line, and the build-status poll.
 
 var devErrorPanel: HTMLElement | null = null;
 var devErrorCount = 0;
 var devErrorLastLogged = "";
-
-// Read from the document so one source serves both runtimes: the Server stamps it per request, WASM at boot.
-export function devErrorEnabled() {
-    var b = document.body;
-    return !!(b && b.hasAttribute("data-rask-dev"));
-}
 
 function panelText(panel: HTMLElement, selector: string): string {
     var el = panel.querySelector(selector);
@@ -23,8 +18,7 @@ function panelText(panel: HTMLElement, selector: string): string {
 }
 
 // Shows (or replaces) the panel from its server-rendered markup: the payload's devError, or a failed build's.
-export function showDevError(html: unknown): void {
-    if (!devErrorEnabled() || typeof html !== "string" || !html) return;
+export function showDevError(html: string): void {
     var template = document.createElement("template");
     template.innerHTML = html;
     var panel = template.content.firstElementChild;
@@ -69,7 +63,7 @@ export function showDevError(html: unknown): void {
     }
 }
 
-export function hideDevError() {
+function hideDevError() {
     if (!devErrorPanel) return;
     devErrorPanel.hidden = true;
     devErrorCount = 0;
@@ -83,22 +77,12 @@ export function hideDevError() {
 /** What the dev-status endpoint reports: only `state` and the rendered panel are read here. */
 interface DevStatus { state?: string; html?: string; }
 
-var devStatusUrl: string | null = null;
 var devStatusPolling = false;
 var devStatusShowing = false;
 var devStatusShown = "";
 
-function devStatusEndpoint() {
-    if (devStatusUrl !== null) return devStatusUrl;
-    var b = document.body;
-    devStatusUrl = (b && b.getAttribute("data-rask-dev-status")) || "";
-    return devStatusUrl;
-}
-
-// Resolves to the status, or null when there is nobody to ask (production) or the endpoint is unreachable.
-function fetchDevStatus(): Promise<DevStatus | null> {
-    var url = devStatusEndpoint();
-    if (!url || typeof fetch !== "function") return Promise.resolve(null);
+// Resolves to the status, or null when the endpoint is unreachable.
+function fetchDevStatus(url: string): Promise<DevStatus | null> {
     return fetch(url, { cache: "no-store", mode: "cors" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
@@ -106,26 +90,26 @@ function fetchDevStatus(): Promise<DevStatus | null> {
 
 // Polls while the build is broken, showing its panel instead of the reconnect overlay; stops once it compiles
 // (`onResolved`) and the ordinary reconnect takes over. A `rask dev` too old to send the panel counts as not failing.
-export function pollDevStatus(onFailed: () => void, onResolved: (status: DevStatus | null) => void): void {
+export function pollDevStatus(url: string, onFailed: () => void, onResolved: () => void): void {
     if (devStatusPolling) return;
     devStatusPolling = true;
 
     var tick = function () {
-        fetchDevStatus().then(function (status) {
+        fetchDevStatus(url).then(function (status) {
             if (!status || status.state !== "failed" || typeof status.html !== "string") {
                 devStatusPolling = false;
                 devStatusShown = "";
                 if (devStatusShowing) {
                     devStatusShowing = false;
                     hideDevError();
+                    onResolved();
                 }
-                if (onResolved) onResolved(status);
                 return;
             }
 
             if (!devStatusShowing) {
                 devStatusShowing = true;
-                if (onFailed) onFailed();
+                onFailed();
             }
 
             // Only when the errors changed, so an opened stack stays open and a dismissed panel stays dismissed.

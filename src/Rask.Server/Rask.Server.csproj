@@ -191,6 +191,8 @@
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(IntermediateOutputPath)rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskAloneScriptsArguments) --outdir=&quot;$(IntermediateOutputPath)rask-hooks&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
   </Target>
 
   <!--

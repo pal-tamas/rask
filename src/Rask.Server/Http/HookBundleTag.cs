@@ -85,13 +85,16 @@ internal static class HookBundleTag
         ("questionnaire", ["data-rask-questionnaire"]),
         ("chart", ["data-rask-chart"]),
         ("rows", []),
+        // rask-hooks/alone/: no attribute's, and never written here. Named so that they are served.
+        ("rtc", []),
+        ("dev", []),
     ];
 
-    private const int All = -1;
+    private const long All = -1;
 
     // Which script, as its bit, each attribute asks for: its own, and the first, which every other leans on.
-    private static readonly FrozenDictionary<string, int>.AlternateLookup<ReadOnlySpan<char>> Asked = Scripts
-        .SelectMany((script, index) => script.Attributes.Select(name => KeyValuePair.Create(name, (1 << index) | 1)))
+    private static readonly FrozenDictionary<string, long>.AlternateLookup<ReadOnlySpan<char>> Asked = Scripts
+        .SelectMany((script, index) => script.Attributes.Select(name => KeyValuePair.Create(name, (1L << index) | 1)))
         .ToFrozenDictionary(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
     // An attribute follows a space. The search finds where one of the names STARTS; whether it is that name and
@@ -123,7 +126,7 @@ internal static class HookBundleTag
         var sent = new StringBuilder(html.Length + 256).Append(html, 0, bodyClose);
         for (var index = 0; index < Scripts.Length; index++)
         {
-            if ((asked & (1 << index)) != 0)
+            if ((asked & (1L << index)) != 0)
             {
                 sent.Append("<script src=\"").Append(System.Net.WebUtility.HtmlEncode(pathBase + urls[index]))
                     .Append("\" data-rask-hooks=\"").Append(Scripts[index].Name).Append("\" data-rask-managed></script>");
@@ -133,10 +136,10 @@ internal static class HookBundleTag
         return sent.Append(html, bodyClose, html.Length - bodyClose).ToString();
     }
 
-    private static int AskedFor(ReadOnlySpan<char> html)
+    private static long AskedFor(ReadOnlySpan<char> html)
     {
-        var asked = 0;
-        var every = All >>> (32 - Scripts.Length);
+        var asked = 0L;
+        var every = All >>> (64 - Scripts.Length);
         while (asked != every && html.IndexOfAny(asked == 0 ? AnyScript : AnotherScript) is >= 0 and var at)
         {
             var rest = html[(at + 1)..];

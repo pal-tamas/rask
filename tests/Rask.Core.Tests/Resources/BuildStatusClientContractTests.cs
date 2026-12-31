@@ -17,8 +17,11 @@ public class BuildStatusClientContractTests
 
     private static string ServerJs => Read("src", "Rask.Server", "Resources", "rask.ts");
 
-    /// <summary>The single implementation every transport imports.</summary>
-    private static string SharedJs => Read("src", "Rask.Core", "Resources", "rask-deverror.ts");
+    /// <summary>The runtime's half: the gates, and the page's status URL.</summary>
+    private static string GateJs => Read("src", "Rask.Core", "Resources", "rask-dev.ts");
+
+    /// <summary>The single implementation, which a page in development fetches.</summary>
+    private static string SharedJs => Read("src", "Rask.Core", "Resources", "rask-hooks", "alone", "lib", "dev-error.ts");
 
     [Fact]
     public void The_drop_handler_asks_whether_it_is_a_compile_problem_before_claiming_a_network_one()
@@ -59,19 +62,18 @@ public class BuildStatusClientContractTests
     {
         // `rask dev` binds an OS-assigned port, so there is no URL to hard-code — and reading it from the
         // last page the server served is what makes it survive that server's death.
-        Assert.Contains("""getAttribute("data-rask-dev-status")""", SharedJs, StringComparison.Ordinal);
+        Assert.Contains("""getAttribute("data-rask-dev-status")""", GateJs, StringComparison.Ordinal);
         Assert.DoesNotContain("http://127.0.0.1:", SharedJs, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_page_with_no_status_url_never_polls()
     {
-        // Production is exactly this case: no attribute, so `fetchDevStatus` resolves null without ever
-        // touching the network, and the reconnect overlay behaves as it always did.
-        var fn = SharedJs[SharedJs.IndexOf("function fetchDevStatus", StringComparison.Ordinal)..];
+        // Production is exactly this case: no attribute, so nothing is asked, nothing is fetched, and the overlay keeps its
+        // grace (DevHalfTests proves it in a browser).
+        var fn = GateJs[GateJs.IndexOf("function pollDevStatus", StringComparison.Ordinal)..];
 
-        Assert.Contains("if (!url", fn[..300], StringComparison.Ordinal);
-        Assert.Contains("Promise.resolve(null)", fn[..300], StringComparison.Ordinal);
+        Assert.Contains("if (url) dev(", fn, StringComparison.Ordinal);
     }
 
     [Fact]

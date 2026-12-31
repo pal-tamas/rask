@@ -15,7 +15,7 @@ namespace Rask.Hosting.Shared;
 ///         <c>devError</c>), and <c>rask dev</c>'s status endpoint renders it for a build that no longer compiles
 ///         — the case where no app is left to render anything. Source-linked (pure BCL) into both, so the two
 ///         panels cannot drift. The browser only inserts it, counts repeats, and wires Stack and Dismiss
-///         (<c>rask-deverror.ts</c>).
+///         (<c>rask-hooks/alone/lib/dev-error.ts</c>).
 ///     </para>
 ///     <para>
 ///         Every string from the app is HTML-encoded here: an exception message can carry anything a user typed,

@@ -100,6 +100,8 @@ interface Seam {
     focusOpened?: (dialog: Element) => void;
     /** Loads the script of rask-hooks/ no attribute asks for. Set by rask-hook-loader.ts. */
     fetch?: (script: string) => void;
+    /** Fetches a script of rask-hooks/alone/ once, and answers when it has run. Set by rask-hook-loader.ts. */
+    alone?: (script: string) => Promise<void>;
     /** Where focus is, for a row that goes with it. Set by rask-row-focus.ts, read by rask-hooks/rows.ts. */
     rows?: Rows;
 }

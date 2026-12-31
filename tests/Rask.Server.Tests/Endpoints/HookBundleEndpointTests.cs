@@ -57,7 +57,8 @@ public sealed class HookBundleEndpointTests
             served.Add(await host.Http.GetStringAsync($"/rask/rask-hooks/{script.Name}.js", TestContext.Current.CancellationToken));
         }
 
-        Assert.All(served, source => Assert.Contains("__raskHookSeam", source, StringComparison.Ordinal));
+        // A component's script answers to the seam; one that stands alone (rask-hooks/alone) leaves its part on the window.
+        Assert.All(served, source => Assert.Matches("__raskHookSeam|window\\.__rask(Rtc|Dev)", source));
         Assert.Equal(served.Count, served.Distinct(StringComparer.Ordinal).Count());
     }
 }

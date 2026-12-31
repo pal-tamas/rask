@@ -28,15 +28,8 @@ public class HotReloadClientContractTests
     private static string ServerJs => Read("src", "Rask.Server", "Resources", "rask.ts");
     private static string WasmJs => Read("src", "Rask.Wasm", "Resources", "rask.wasm.ts");
 
-    /// <summary>The single implementation every transport imports.</summary>
-    private static string SharedJs => Read("src", "Rask.Core", "Resources", "rask-hotreload.ts");
-
-    /// <summary>
-    ///     The BUILT WASM bundle, which esbuild writes from the TypeScript above. Read here rather
-    ///     than trusted: this is the file the browser actually loads, and asserting only on sources
-    ///     would prove the inputs agree while saying nothing about what shipped.
-    /// </summary>
-    private static string BuiltWasmJs => Read("src", "Rask.Wasm", "Browser", "rask.wasm.js");
+    /// <summary>The single implementation, which a page in development fetches.</summary>
+    private static string SharedJs => Read("src", "Rask.Core", "Resources", "rask-hooks", "alone", "lib", "hot-reload.ts");
 
     [Fact]
     public void The_server_client_handles_the_hotReload_frame_and_returns()
@@ -89,13 +82,12 @@ public class HotReloadClientContractTests
     }
 
     [Fact]
-    public void The_indicator_is_built_lazily_so_production_pays_nothing()
+    public void The_script_a_browser_loads_carries_the_indicator_and_the_runtime_does_not()
     {
-        // Guarded by `if (!hotReloadPill)`, so a production bundle constructs no DOM and injects no
-        // CSS for it — only the (unreachable) function body ships.
-        var fn = SharedJs[SharedJs.IndexOf("function showHotReloadPill", StringComparison.Ordinal)..];
-
-        Assert.Contains("if (!hotReloadPill)", fn[..400], StringComparison.Ordinal);
+        // Asserted on the SHIPPED bytes, not on the sources they were bundled from: a reader in production downloads the runtime,
+        // and only a page in development the other.
+        Assert.Contains("__raskHotReloadCount", Read("src", "Rask.Wasm", "Browser", "rask-hooks", "dev.js"), StringComparison.Ordinal);
+        Assert.DoesNotContain("__raskHotReloadCount", Read("src", "Rask.Wasm", "Browser", "rask.wasm.js"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -106,30 +98,11 @@ public class HotReloadClientContractTests
         foreach (var (name, js) in AllDialects())
         {
             Assert.True(
-                js.Contains("showHotReloadPill } from", StringComparison.Ordinal)
-                || js.Contains("showHotReloadPill,", StringComparison.Ordinal),
+                js.Contains("showHotReloadPill } from", StringComparison.Ordinal),
                 $"{name} does not import the shared hot-reload indicator.");
             Assert.False(
                 js.Contains("function showHotReloadPill", StringComparison.Ordinal),
                 $"{name} declares its own showHotReloadPill — it must import the shared module instead.");
-        }
-    }
-
-    [Fact]
-    public void The_built_bundles_carry_the_shared_indicator()
-    {
-        // Asserted on the SHIPPED bytes, not on the sources they were bundled from. A source-only
-        // check would pass on a bundler flag that dropped the module, or on a rename that left the
-        // import resolving to something else — neither of which any source assertion can see.
-        foreach (var (name, built) in BuiltArtifacts())
-        {
-            // The global, not the function name: a Release build minifies for real, so
-            // `showHotReloadPill` is a single letter in the shipped bytes. The property it is
-            // assigned to survives, and is the thing the E2E fixture reaches from the page.
-            Assert.True(
-                built.Contains("window.__raskHotReloadPill", StringComparison.Ordinal),
-                $"{name} does not install the shared hot-reload indicator. Rebuild the project; if that "
-                + "does not fix it, the bundle no longer reaches rask-hotreload.ts.");
         }
     }
 
@@ -143,24 +116,6 @@ public class HotReloadClientContractTests
 
         Assert.Contains("export function hotReloadApplied", WasmJs, StringComparison.Ordinal);
         Assert.DoesNotContain("data.type === \"hotReload\"", WasmJs, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_wasm_export_calls_the_imported_implementation_not_the_global()
-    {
-        // rask-hotreload.ts both exports showHotReloadPill and publishes it as
-        // window.__raskHotReloadPill (the E2E fixture can only reach it from the page). This export
-        // must call the IMPORT.
-        //
-        // Reading it off `window` here looked equivalent and was not. With nothing referencing the
-        // import, TypeScript elided it, esbuild judged rask-hotreload.ts unreachable and dropped the
-        // module from the bundle — side effect included — so the global was never assigned and the
-        // defensive `if (window.__raskHotReloadPill)` this replaces silently swallowed every hot
-        // reload. The guard did not merely fail to catch that; it is what caused it.
-        var fn = WasmJs[WasmJs.IndexOf("export function hotReloadApplied", StringComparison.Ordinal)..];
-
-        Assert.Contains("showHotReloadPill()", fn[..200], StringComparison.Ordinal);
-        Assert.DoesNotContain("window.__raskHotReloadPill", fn[..200], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -178,11 +133,6 @@ public class HotReloadClientContractTests
     {
         yield return ("rask.ts", ServerJs);
         yield return ("rask.wasm.ts", WasmJs);
-    }
-
-    private static IEnumerable<(string Name, string Js)> BuiltArtifacts()
-    {
-        yield return ("src/Rask.Wasm/Browser/rask.wasm.js", BuiltWasmJs);
     }
 
     private static int Occurrences(string haystack, string needle)
