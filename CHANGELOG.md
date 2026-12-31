@@ -6,6 +6,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- The package `Rask.Ui`: shadcn/ui's components as typed C#, in its nova and vega looks. `dotnet add package Rask.Ui`, and `@import "./vendor/rask-ui/nova.css";` in `Styles/app.css`.
 - A control of your own stands in a field as it is: `Ui.Field.Bind(() => r.Price)[MoneyField]`. RASK391 (error) names one that holds another type, RASK392 (error) one that has neither a `Bind` nor a `Value`. Its other steps may come first: `MoneyField.Class("w-40").Bind(…)`.
 - `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.
 - `b.Reference(m => m.Lamps)` says what Rask cannot know of that table: `.ToTable(…)` and `.KeepsRowId()` for one you have, with no migration, `.Unique()` for one owner a row, `.ClearsOnDelete()`, `.OnDelete("…")`. `HasOne<Mast> Mast { get; }` on a lamp then reads its one mast.
