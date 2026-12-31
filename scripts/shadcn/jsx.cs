@@ -10,8 +10,12 @@ internal static class Jsx
 {
     private static readonly Lazy<string> Binary = new(Esbuild);
 
-    // Words as a C# literal.
-    public static string Said(string text) => "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) + "\"";
+    // Words as a C# literal: several lines as they stand, one with a terminal's marks in it line by line.
+    public static string Said(string text) => text.Trim('\n').Contains('\n', StringComparison.Ordinal)
+        ? text.Contains('\e', StringComparison.Ordinal) ? string.Join(" +\n    ", Regex.Split(text, "(?<=\n)").Where(static l => l.Length > 0).Select(Quoted)) : $"\"\"\"\n    {Indented(text, 4)}\n    \"\"\""
+        : Quoted(text);
+
+    private static string Quoted(string text) => "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("\e", "\\e", StringComparison.Ordinal) + "\"";
 
     public static string Indented(string code, int by) => Regex.Replace(code, @"\n(?!\n|\z)", "\n" + new string(' ', by));
 

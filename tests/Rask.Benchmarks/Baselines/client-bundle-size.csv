@@ -869,3 +869,12 @@ rask-hooks/slides.js,7367
 rask-hooks/time-list.js,2910
 rask-hooks/toaster.js,10371
 rask-hooks/virtual.js,4092
+# 2026-12-31, the parts of a chat: messages.js keeps a chat where its reader is, questionnaire.js is shadcn's own code over a form, and
+# disclosure.js measures a part before it opens, so that it glides (+888). The other rows stand as they were.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462
+rask-hooks/disclosure.js,2415
+rask-hooks/messages.js,20058
+rask-hooks/questionnaire.js,29146

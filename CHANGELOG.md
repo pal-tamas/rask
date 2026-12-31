@@ -31,6 +31,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Toast.Show("…")`: a toast of no kind, with no icon.
 - `await Toast.Promise(work, "Creating…", o => $"{o.Number} is created", "Not created")`: one toast that says work is going on and then how it ended. A refusal says its own sentence.
 - `Toast.Info("…").Close()` takes a toast back.
+- `Rask.Ui` has the parts of a chat: `Ui.Bubble`, `Ui.Message`, `Ui.Marker`, `Ui.Attachment`, `Ui.CodeBlock`, `Ui.Trace`, `Ui.MessageScroller` and `Ui.Questionnaire`.
+- `data-rask-copied="Copied"` on a `data-rask-copy` button: what it is called, and a screen reader is told, once it has copied.
 - RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
@@ -41,6 +43,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
+- **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
 - **BREAKING** A second `.Aria(…)`, `.Data(…)` or `.Attributes(…)` adds its names, where it used to drop the ones before it: `.Aria("label", "Bold").Aria("pressed", "true")` says both. The same name again takes the later value.
 - `Routes.SuppliersPage().AsLeft()` is Core's, for an app with any kit or none: the same call, and every page a session shows is remembered.
 - `Rask.Testing.Playwright` drives `Rask.Ui`: `Listbox.Choose` a `Ui.Select` and a `Ui.Combobox`, `RowMenu.Choose` a `Ui.DropdownMenu` by an item's key, `Controls.Answer` a `Ui.AlertDialog`, `page.FormErrors()` a `Ui.FieldError`.

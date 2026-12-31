@@ -253,6 +253,17 @@
     [data-slot="accordion-content"] {
       --accordion-panel-height: auto;
     }
+
+    /* A part that glides open is as high as what is in it, but while it moves: the runtime says how high it is then. */
+    [data-slot="trace-collapsible-content"] {
+      --collapsible-panel-height: auto;
+    }
+
+    /* A button that copies: the browser marks it once it has. */
+    [data-copied] .ui-unless-copied,
+    :not([data-copied]) > .ui-when-copied {
+      display: none;
+    }
     [data-slot="accordion-item"] {
       interpolate-size: allow-keywords;
     }

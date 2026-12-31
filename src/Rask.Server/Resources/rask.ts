@@ -2047,7 +2047,7 @@ import {
 
     // Resolves with the payload it sent, once any files have uploaded and the frame has gone out.
     async function submitForm(form: HTMLFormElement): Promise<Record<string, unknown>> {
-        const obj: Record<string, unknown> = {};
+        const obj: Record<string, unknown> = Object.create(null); // a field may be called what every object has
         const fileInputs = form.querySelectorAll<HTMLInputElement>('input[type="file"][name]');
         const pending: Promise<void>[] = [];
         const fileFields: Record<string, unknown> = {};
@@ -2062,7 +2062,7 @@ import {
             fd.forEach((v, k) => {
                 // File parts are carried by fileFields above, under a ref rather than inline.
                 if (typeof v !== "string") return;
-                obj[k] = String(v);
+                obj[k] = k in obj ? ([] as unknown[]).concat(obj[k], v) : v; // several boxes ticked under one name
             });
             if (Object.keys(fileFields).length > 0) obj.__files = fileFields;
             const payload: Record<string, unknown> = {

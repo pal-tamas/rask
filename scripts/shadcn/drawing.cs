@@ -107,6 +107,12 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
         under = Over(under, tables);
         var whole = new Part(own.Name, own.Component) { Imports = under.Imports, Root = under.Root, Main = under.Main };
+        // `<CollapsibleTrigger …>{children}<TraceIcon /></CollapsibleTrigger>`: what the part writes in it is the part's.
+        if (ReferenceEquals(under.Root, under.Main) && root.Children.Any(static c => c is JsxElement))
+        {
+            whole.Root = whole.Main = new JsxElement(under.Main!.OpeningElement, root.Children, under.Main.ClosingElement);
+        }
+
         foreach (var from in new[] { under, own })
         {
             foreach (var (name, preset) in from.Defaults.Where(p => p.Value is not null || !whole.Defaults.ContainsKey(p.Key)))
@@ -135,16 +141,16 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             }
         }
 
-        foreach (var (element, look) in under.ClassOf)
+        foreach (var (element, look) in under.ClassOf.Concat(ReferenceEquals(whole.Main, under.Main) ? [] : own.ClassOf.Where(o => o.Key != root)))
         {
-            whole.ClassOf[element] = look;
+            whole.ClassOf[element == under.Main ? whole.Main! : element] = look;
         }
 
         whole.Source = tables.Source(under) + tables.Source(own);
         whole.Over = [.. under.Over, .. root.OpeningElement.Attributes.Where(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } && (n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal)))];
         if (own.ClassOf.GetValueOrDefault(root) is { } more)
         {
-            whole.ClassOf[under.Main!] = under.ClassOf.GetValueOrDefault(under.Main!) is { } less ? less + " " + more : more;
+            whole.ClassOf[whole.Main!] = under.ClassOf.GetValueOrDefault(under.Main!) is { } less ? less + " " + more : more;
         }
 
         return whole;
@@ -237,7 +243,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         foreach (var (name, preset) in part.Defaults)
         {
             var called = Pascal(name);
-            if (name is "className" or "children" or "render" || IsLeftOut(name) || (!all && Hooked(called)) || Has("UiPart", called))
+            if (name is "className" or "children" or "render" or "style" || IsLeftOut(name) || (!all && Hooked(called)) || Has("UiPart", called))
             {
                 continue;
             }
@@ -335,7 +341,12 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             body.Append(CultureInfo.InvariantCulture, $"    private protected override string? Look => {Joined((under is null ? "" : "base.Look + \" \" + ") + Looks(root, look))};\n\n");
         }
 
-        if (Marks(written).ToList() is { Count: > 0 } marks)
+        // `data-variant={variant}` of a button's own choice, whose words are the button's: by the name of what it is drawn as.
+        string? OfUnder(Node a) => under is not null && a is JsxAttribute { Name: JsxIdentifier { Name: var mark }, Value: JsxExpressionContainer { Expression: Identifier { Name: var prop } } } && mark == "data-" + prop && Chosen(under, prop) is { } from
+            ? $"(\"{prop}\", {Pascal(prop)}Drawn switch {{ {string.Join(", ", from.Axis.Values.Where(v => v.Value != from.Axis.Default).Select(v => $"Ui.{from.Of}{Pascal(prop)}.{Pascal(v.Value)} => \"{v.Value}\""))}, _ => \"{from.Axis.Default}\" }})" : null;
+        (string Of, Axis Axis)? Chosen(Part of, string prop) => of.Axes.Find(a => a.Name == prop) is { } axis ? (of.Name, axis) : of.Root is { } its && tables.Open.Contains(Name(its)) ? Chosen(tables.Parts[Name(its)], prop) : null;
+        var handed = written.Select(OfUnder).OfType<string>().ToList();
+        if (Marks(written.Where(a => OfUnder(a) is null)).Concat(handed).ToList() is { Count: > 0 } marks)
         {
             body.Append(CultureInfo.InvariantCulture, $"    private protected override (string Name, string? Value)[] Marks => [{(under is null ? "" : ".. base.Marks, ")}{string.Join(", ", marks)}];\n\n");
         }
@@ -359,6 +370,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Preset(of, axis, yes)} : {Preset(of, axis, no)}",
         Identifier { Name: var name } when part.Defaults.GetValueOrDefault(name) is { } preset => preset == axis.Default ? "null" : $"Ui.{of.Name}{Pascal(axis.Name)}.{Pascal(preset)}",
+        // `variant ?? "ghost"`: its own where the call site says nothing, as the step before it says already.
+        LogicalExpression { Operator: Acornima.Operator.NullishCoalescing, Left: Identifier, Right: var otherwise } => Preset(of, axis, otherwise),
         _ when Text(said) is { } word => word == axis.Default ? "null" : $"Ui.{of.Name}{Pascal(axis.Name)}.{Pascal(word)}",
         _ => throw new NotSupportedException($"is made of a {of.Name} in a way that isn't known"),
     };
@@ -503,8 +516,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             }
 
             _place.Clear();
-            // An input begins with what it holds, so by hand.
-            made = $"{call}({string.Join(", ", made.StartsWith("Markup.Input.", StringComparison.Ordinal) ? own : own.Prepend(made))})";
+            // An input begins with what it holds and a form with what it is over, so by hand.
+            made = $"{call}({string.Join(", ", made is "Markup.Input" or "Markup.Form" || made.StartsWith("Markup.Input.", StringComparison.Ordinal) ? own : own.Prepend(made))})";
         }
 
         var (spread, classed) = (Spreads(element) || (Attribute(element, "render") is JsxElement r && Spreads(r)), IsClassed(element) || (Spreads(element) && !part.Defaults.ContainsKey("className")));
@@ -646,11 +659,15 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private string? Pair(string name, Node? value) => value switch
     {
         null => $"(\"{name}\", \"true\")",
+        // `copied ? "Copied" : "Copy"`: what it says until the browser, which alone knows, says the other.
+        ConditionalExpression { Test: Identifier { Name: var browsers }, Alternate: var until } when IsLeftOut(browsers) => Pair(name, until),
         _ when Names(value).Any(IsLeftOut) => null,
         // `context.variant || variant`: what the parts around it say is handed over; `context.spacing` alone is said by hand.
         LogicalExpression { Operator: Acornima.Operator.LogicalOr, Left: MemberExpression { Object: Identifier { Name: "context" } }, Right: var fallback } => Pair(name, fallback),
         MemberExpression { Object: Identifier { Name: "context" } } => null,
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: Identifier { Name: "undefined" } or UnaryExpression { Operator: Acornima.Operator.Void } } => $"Pairs.When({Truth(test)}, \"{name}\", {Value(yes)})",
+        // `data-wrap={wrap || undefined}`: there or not.
+        LogicalExpression { Operator: Acornima.Operator.LogicalOr, Left: var there, Right: Identifier { Name: "undefined" } or UnaryExpression { Operator: Acornima.Operator.Void } } => $"Pairs.When({Truth(there)}, \"{name}\", \"true\")",
         Identifier { Name: var told } when IsTold(told) => $"(\"{name}\", {Pascal(told)} ? \"true\" : \"false\")",
         Identifier { Name: var prop } when IsTruth(value) && part.Truths.GetValueOrDefault(prop) is null => $"Pairs.When({Truth(value)}, \"{name}\", \"true\")",
         _ when IsTruth(value) => $"(\"{name}\", {Truth(value)} ? \"true\" : \"false\")",
@@ -709,6 +726,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private string? Kid(Node child, int indent) => child switch
     {
+        StringLiteral { Value: { Length: > 0 } alone } => tables.Spoken(alone),
         JsxText { Value: var words } => string.IsNullOrWhiteSpace(words) ? null : tables.Spoken(Regex.Replace(words, @"\s+", " ").Trim()),
         JsxExpressionContainer { Expression: JsxEmptyExpression } => null,
         JsxExpressionContainer { Expression: StringLiteral { Value: " " } } => "\" \"", // {" "}
@@ -716,6 +734,10 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         Identifier { Name: "children" } => Inside(),
         Identifier { Name: var given } when part.Given.ContainsKey(given) => Pascal(given),
         Identifier { Name: var left } when IsLeftOut(left) => null,
+        // `copied ? <Check /> : <Copy />`: both are drawn, and the browser shows one.
+        ConditionalExpression { Test: Identifier { Name: var browsers }, Consequent: JsxElement then, Alternate: JsxElement until } when IsLeftOut(browsers) && Hooked(Pascal(browsers)) => $".. {Pascal(browsers)}({Drawn(then, indent)}, {Drawn(until, indent)})",
+        // `empty ? "\n" : children`, `typeof children === "string" ? children.split("\n") : children`: what is made of the children is by hand.
+        ConditionalExpression { Alternate: Identifier { Name: "children" } } when Hooked("Inside") => Inside(),
         LogicalExpression { Left: Identifier { Name: var never } } when IsLeftOut(never) => null,
         // Array.from({ length: _values.length }, (_, index) => <Thumb key={index} />)
         CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" }, Property: Identifier { Name: "from" } },

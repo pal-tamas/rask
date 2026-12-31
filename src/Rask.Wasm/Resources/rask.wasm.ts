@@ -785,11 +785,11 @@ document.addEventListener("submit", (e) => {
 
     // A submit handler is only ever bound to a <form>, which is what makes FormData legal here.
     const fd = new FormData(t as HTMLFormElement);
-    const obj: Record<string, unknown> = {};
+    const obj: Record<string, unknown> = Object.create(null); // a field may be called what every object has
     fd.forEach((v, k) => {
         // File parts are carried by fileFields above, under a ref rather than inline.
         if (typeof v !== "string") return;
-        obj[k] = v;
+        obj[k] = k in obj ? ([] as unknown[]).concat(obj[k], v) : v; // several boxes ticked under one name
     });
     if (Object.keys(fileFields).length > 0) obj.__files = fileFields;
     const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t, true, true);

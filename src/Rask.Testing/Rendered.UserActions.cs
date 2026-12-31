@@ -400,7 +400,7 @@ public partial class Rendered
     // What a browser posts: every named control's current value; an unticked checkbox posts nothing.
     private static string FormPayload(HtmlNode form)
     {
-        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fields = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var control in form.DescendantsAndSelf().Where(IsField))
         {
             if (control.Attribute("name") is not { Length: > 0 } name)
@@ -413,22 +413,35 @@ public partial class Rendered
             {
                 if (control.Attributes.ContainsKey("checked"))
                 {
-                    fields[name] = control.Attribute("value") ?? "on";
+                    Post(name, control.Attribute("value") ?? "on");
                 }
 
                 continue;
             }
 
-            fields[name] = control.Tag switch
+            Post(name, control.Tag switch
             {
                 "textarea" => control.TextContent,
                 "select" => control.DescendantsAndSelf().FirstOrDefault(o => string.Equals(o.Tag, "option", StringComparison.Ordinal) && o.Attributes.ContainsKey("selected"))
                     is { } o ? o.Attribute("value") ?? Normalize(o.TextContent) : "",
                 _ => control.Attribute("value") ?? "",
-            };
+            });
         }
 
-        return JsonSerializer.Serialize(new Dictionary<string, object>(StringComparer.Ordinal) { ["form"] = fields });
+        return JsonSerializer.Serialize(new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            ["form"] = fields.ToDictionary(static f => f.Key, static f => f.Value is [var only] ? (object)only : f.Value, StringComparer.Ordinal),
+        });
+
+        void Post(string name, string value)
+        {
+            if (!fields.TryGetValue(name, out var posted))
+            {
+                fields[name] = posted = [];
+            }
+
+            posted.Add(value);
+        }
     }
 
     // ---- waiting ----------------------------------------------------------------------------------------------

@@ -57,6 +57,8 @@ export const HOOKS: {[script: string]: string} = {
     toaster: "toaster",
     drawer: "drawer",
     navigation: "navigation",
+    messages: "messages",
+    questionnaire: "questionnaire",
     rows: "", // no attribute's: rask-row-focus.ts asks for it when a row goes that held focus
 };
 

@@ -55,7 +55,8 @@ public sealed class AuthOptions
     /// Whether an account must confirm its email address before it can sign in. <b>Off by default.</b>
     /// </summary>
     /// <remarks>
-    /// Turn it on for production, in one line. It is off by default because a freshly scaffolded app has
+    /// Without it the register page tells whether an address has an account: turn it on once mail works.
+    /// It is off by default because a freshly scaffolded app has
     /// no SMTP configured — with the gate on, the first registration would succeed and then be unable to
     /// sign in, including yours, and the confirmation email needed to fix it is the one that cannot be
     /// sent. Off, the confirmation is still sent; it simply does not block the door.
