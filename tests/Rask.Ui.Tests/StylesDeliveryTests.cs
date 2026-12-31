@@ -20,6 +20,8 @@ public sealed class StylesDeliveryTests : IDisposable
 
         Assert.Equal(Sheets(Path.Combine(Kit(), "Styles")), Sheets(Path.Combine(_app, "Styles", "vendor", "rask-ui")));
         Assert.Contains("\"Rask.Ui.Stylesheet\"", said, StringComparison.Ordinal);
+        // …and the trimmer, so a browser app doesn't download the kit the host would draw with otherwise.
+        Assert.Contains("\"Rask.Old.IsDrawnByHost\"", said, StringComparison.Ordinal);
         // The app's own component keeps its sheet; the kit's are no component's.
         Assert.Contains("HomePage.css", said, StringComparison.Ordinal);
         Assert.DoesNotContain("nova.css", said, StringComparison.Ordinal);
@@ -36,6 +38,7 @@ public sealed class StylesDeliveryTests : IDisposable
 
         Assert.False(Directory.Exists(Path.Combine(_app, "Styles", "vendor", "rask-ui")));
         Assert.DoesNotContain("Rask.Ui.Stylesheet", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask.Old.IsDrawnByHost", said, StringComparison.Ordinal);
     }
 
     public void Dispose() => Directory.Delete(_app, recursive: true);
@@ -76,7 +79,7 @@ public sealed class StylesDeliveryTests : IDisposable
     private string Build()
     {
         using var process = Process.Start(new ProcessStartInfo(
-            "dotnet", ["msbuild", "App.proj", "-nologo", "-nodeReuse:false", "-t:Build", "-getItem:AssemblyMetadata", "-getItem:AdditionalFiles"])
+            "dotnet", ["msbuild", "App.proj", "-nologo", "-nodeReuse:false", "-t:Build", "-getItem:AssemblyMetadata", "-getItem:AdditionalFiles", "-getItem:RuntimeHostConfigurationOption"])
         {
             WorkingDirectory = _app,
             RedirectStandardOutput = true,

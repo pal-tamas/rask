@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    A published browser app downloads what the trimmer keeps, and SqliteDataReader.GetSchemaTable alone keeps DataTable, DataSet and System.Private.Xml:
+    780 KB compressed, for a method neither EF Core nor Rask calls. Its body is taken out, so a call throws NotSupportedException. An app that calls it (DataTable.Load
+    does) sets RaskSqliteSchemaTable=true and keeps the three.
+  -->
+  <PropertyGroup Condition=" '$(RuntimeIdentifier)' == 'browser-wasm' And '$(RaskSqliteSchemaTable)' != 'true' ">
+    <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --substitutions &quot;$(MSBuildThisFileDirectory)Rask.SQLite.Trim.xml&quot;</_ExtraTrimmerArgs>
+  </PropertyGroup>
+
+</Project>

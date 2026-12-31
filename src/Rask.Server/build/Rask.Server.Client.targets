@@ -226,6 +226,9 @@
                        Include="    &lt;RaskUiWriteFonts&gt;false&lt;/RaskUiWriteFonts&gt;"/>
       <_RaskClientLine Include="  &lt;/PropertyGroup&gt;"/>
       <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
+      <!-- What Rask.Ui's targets say to the trimmer beside that metadata, for the same missing stylesheet. -->
+      <_RaskClientLine Condition=" '@(_RaskClientMetadata->AnyHaveMetadataValue('Identity', 'Rask.Ui.Stylesheet'))' == 'true' "
+                       Include="    &lt;RuntimeHostConfigurationOption Include=&quot;Rask.Old.IsDrawnByHost&quot; Value=&quot;false&quot; Trim=&quot;true&quot; /&gt;"/>
       <_RaskClientLine Include="@(_RaskClientMetadata->'    &lt;AssemblyMetadata Include=&quot;%(Identity)&quot; Value=&quot;%(EscapedValue)&quot; /&gt;')"/>
       <_RaskClientLine Include="  &lt;/ItemGroup&gt;"/>
 

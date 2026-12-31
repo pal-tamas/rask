@@ -1,0 +1,38 @@
+using System.Text;
+using Rask.Wasm.E2E.Tests.Infrastructure;
+
+namespace Rask.Wasm.E2E.Tests;
+
+/// <summary>What a trimmed publish leaves out: libraries the app calls nothing of, which one reference inside Rask or SQLite once kept.</summary>
+public sealed class TrimmedLibrariesTests
+{
+    // The fixture stores its rows in SQLite, whose GetSchemaTable alone kept DataSet and the XML library.
+    [Fact]
+    public void An_app_with_SQLite_does_not_carry_the_XML_library()
+    {
+        var published = Published();
+
+        Assert.Contains(published, static file => file.Name.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal));
+        Assert.DoesNotContain(published, static file => file.Name.StartsWith("System.Private.Xml.", StringComparison.Ordinal));
+    }
+
+    // It remembers the reader's language in a cookie, and that write must not bring the wire format of every web type.
+    [Fact]
+    public void An_app_that_calls_no_web_API_does_not_carry_their_wire_format() =>
+        Assert.DoesNotContain(Published(), static file =>
+            file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal) && Holds(File.ReadAllBytes(file.FullName), "RaskWebJsonContext"));
+
+    // The files the runtime is told to load: an older publish's stay in the folder beside them.
+    private static List<FileInfo> Published()
+    {
+        var files = new DirectoryInfo(Path.Combine(SignInHost.Published, "_framework")).GetFiles();
+        var loader = files.Where(static file => file.Name.StartsWith("dotnet.", StringComparison.Ordinal) && file.Name.EndsWith(".js", StringComparison.Ordinal)
+                && !file.Name.Contains(".native.", StringComparison.Ordinal) && !file.Name.Contains(".runtime.", StringComparison.Ordinal))
+            .MaxBy(static file => file.LastWriteTimeUtc)!;
+        var told = File.ReadAllText(loader.FullName);
+        return [.. files.Where(file => file.Extension == ".wasm" && told.Contains(file.Name, StringComparison.Ordinal))];
+    }
+
+    // A type's name in the metadata is UTF-8.
+    private static bool Holds(byte[] assembly, string name) => assembly.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0;
+}

@@ -60,11 +60,6 @@
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
   </ItemGroup>
 
-
-  <ItemGroup Condition=" '$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == '' ">
-    <Compile Remove="Browser\**\*.cs"/>
-  </ItemGroup>
-
   <ItemGroup>
     <!-- The provider packages implement INoOverlapEnforcer, an internal marker: it is how the startup
          check tells a context that enforces NoOverlap from one that would silently ignore it,

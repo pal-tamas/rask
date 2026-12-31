@@ -24,6 +24,11 @@
     <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
 
+  <!-- What a published browser app needs not download. Transitively too: an app may name a library that names this package. -->
+  <ItemGroup>
+    <None Include="build\Rask.SQLite.EntityFrameworkCore.targets;build\Rask.SQLite.Trim.xml" Pack="true" PackagePath="build\;buildTransitive\" Visible="false"/>
+  </ItemGroup>
+
   <!-- UseRaskSqlite(services) binds Rask:Sqlite. The configuration binding source generator writes that bind at
        compile time, so no reflection binder runs. The helper it binds through is Rask.SQLite's own copy, reached
        through InternalsVisibleTo, so it is not linked here a second time. -->

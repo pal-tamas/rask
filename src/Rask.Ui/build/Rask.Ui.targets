@@ -66,4 +66,9 @@
     </ItemGroup>
   </Target>
 
+  <!-- The same for the trimmer, which reads no metadata: what the host would draw with Rask.Old is left out of a published browser app (OldKitFeature). -->
+  <ItemGroup Condition=" '$(_RaskUiImported)' == 'true' ">
+    <RuntimeHostConfigurationOption Include="Rask.Old.IsDrawnByHost" Value="false" Trim="true"/>
+  </ItemGroup>
+
 </Project>

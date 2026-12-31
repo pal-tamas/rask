@@ -37,7 +37,7 @@ public static class WasmPrerender
     ///     targets <c>net11.0</c> for its own tests, and those call <c>RunAsync</c> expecting a boot.
     ///     Prerendering has to be asked for, not inferred from the target framework.
     /// </remarks>
-    public const string OutputVariable = "RASK_PRERENDER_OUT";
+    public const string OutputVariable = RaskPrerender.BrowserAppVariable;
 
     internal static string? RequestedOutput => Environment.GetEnvironmentVariable(OutputVariable);
 
@@ -118,6 +118,9 @@ public static class WasmPrerender
         using var pinned = PinClock(Environment.GetEnvironmentVariable(ClockVariable));
         WasmCultureSeeder.PinWhenUnconfigured(services);
         WasmCultureSeeder.PinSessionCulture(services);
+
+        // As the live page does around its work: Rask.Data finds the app's database by it.
+        using var work = services.GetService<ISessionWorkScope>()?.Enter(services);
 
         var plan = RaskPrerender.PlanRoutes();
 

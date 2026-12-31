@@ -22,31 +22,44 @@ internal static class RaskDocument
     // appStylesheetVersion: the server's content hash of the app's sheet, for its ?v= (the WASM host has none — its
     // static files are the web server's).
     public static RaskDocumentDefaults For(Assembly app, bool kit, ToastOptions? toasts = null, Func<string?>? appStylesheetVersion = null) =>
-        Defaults(app, kit && Metadata(app, UiStylesheetMetadata) is null, toasts ?? new ToastOptions(), appStylesheetVersion);
+        OldKitFeature.IsDrawnByHost && kit && Metadata(app, UiStylesheetMetadata) is null
+            ? WithOldKit(app, toasts ?? new ToastOptions(), appStylesheetVersion)
+            : Plain(app, toasts ?? new ToastOptions(), appStylesheetVersion);
 
     /// <summary>Where the app's compiled stylesheet is served, relative to wwwroot; null when it has none.</summary>
     internal static string? StylesheetOf(Assembly app) => Metadata(app, StylesheetMetadata);
 
-    private static RaskDocumentDefaults Defaults(Assembly app, bool kit, ToastOptions toasts, Func<string?>? appStylesheetVersion) =>
+    // What Rask.Old draws stands in this method alone, so an app without it doesn't carry it (OldKitFeature).
+    private static RaskDocumentDefaults WithOldKit(Assembly app, ToastOptions toasts, Func<string?>? appStylesheetVersion) =>
         new(
-            kit && Metadata(app, KitStylesheetMetadata) is null ? UiStylesheet.Href : null,
+            Metadata(app, KitStylesheetMetadata) is null ? UiStylesheet.Href : null,
             StylesheetOf(app),
-            // Toasts are always built in: the kit's look with the kit on, Rask's own without it.
-            kit
-                ? (messages, dismiss) => UiToast.Messages(messages, dismiss, toasts)
-                : (messages, dismiss) => Rask.Core.Components.DefaultToasts.Render(
-                    messages, dismiss, Top(toasts.Position), Align(toasts.Position)),
+            (messages, dismiss) => UiToast.Messages(messages, dismiss, toasts),
             toasts.Duration,
             // The kit's toast counts down in the browser, where the countdown waits for the pointer.
-            toastsTimeThemselves: kit,
+            toastsTimeThemselves: true,
             // …and keeps its host on the page with no toast showing, so one arriving is a diff.
-            toastsKeepTheirPlace: kit,
+            toastsKeepTheirPlace: true,
             appStylesheetVersion: appStylesheetVersion,
-            // The built-in 404 and 403, inside the app's frame: the kit's callouts with the kit on, Rask's own without it.
-            notFound: kit ? () => Ui.NotFound : null,
-            forbidden: kit ? () => Ui.Forbidden : null,
+            // The built-in 404 and 403, inside the app's frame: the kit's callouts.
+            notFound: () => Ui.NotFound,
+            forbidden: () => Ui.Forbidden,
             // What a form refuses and none of its parts says, in the callout a refusal stands in.
-            formRefused: kit ? static messages => Ui.Callout.Danger.Class("mt-6")[messages.Select(static message => Ui.CalloutText.Key(message)[message])] : null);
+            formRefused: static messages => Ui.Callout.Danger.Class("mt-6")[messages.Select(static message => Ui.CalloutText.Key(message)[message])]);
+
+    // Rask's own toasts, 404 and 403.
+    private static RaskDocumentDefaults Plain(Assembly app, ToastOptions toasts, Func<string?>? appStylesheetVersion) =>
+        new(
+            null,
+            StylesheetOf(app),
+            (messages, dismiss) => Rask.Core.Components.DefaultToasts.Render(messages, dismiss, Top(toasts.Position), Align(toasts.Position)),
+            toasts.Duration,
+            toastsTimeThemselves: false,
+            toastsKeepTheirPlace: false,
+            appStylesheetVersion: appStylesheetVersion,
+            notFound: null,
+            forbidden: null,
+            formRefused: null);
 
     private static string? Metadata(Assembly app, string key) =>
         app.GetCustomAttributes<AssemblyMetadataAttribute>()
