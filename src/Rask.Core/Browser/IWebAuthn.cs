@@ -61,6 +61,7 @@ public interface IWebAuthn
     ///     Registers a new passkey (<c>navigator.credentials.create</c>) and returns the attestation to send
     ///     to your backend, or <c>null</c> if the user cancelled. Must be called from a user-gesture handler.
     /// </summary>
+    /// <exception cref="CredentialAlreadyRegisteredException">The device already holds one of the credentials to exclude.</exception>
     ValueTask<AttestationResult?> Create(PublicKeyCredentialCreationOptions options);
 
     /// <summary>

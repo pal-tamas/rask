@@ -392,6 +392,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("PaginationPreviousLabel", 0),
         ("PaginationNextLabel", 0),
         ("PaginationMore", 0),
+        ("PasskeyAlreadyAdded", 0),
         ("SidebarName", 0),
         ("CommandName", 0),
         ("CommandDescription", 0),

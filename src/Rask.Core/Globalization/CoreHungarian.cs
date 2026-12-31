@@ -124,6 +124,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
         RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
         RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
+        RaskString.PasskeyAlreadyAdded => "Ezen az eszközön már van azonosítókulcs.",
         RaskString.RangeOpenEnded => "{0} – határozatlan ideig",
         RaskString.HandlerChangedMeanwhile => "Közben megváltozott.",
         _ => ModelText(key),
