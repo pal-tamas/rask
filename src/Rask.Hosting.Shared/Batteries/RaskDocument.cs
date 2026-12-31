@@ -25,16 +25,15 @@ internal static class RaskDocument
     {
         toasts ??= new ToastOptions();
 
-        // An `if` of its own: `&&` with the parameter beside it compiles to a bitwise and, which the trimmer does not see through.
-        if (OldKitFeature.IsDrawnByHost)
+        // A return of its own: `&&` with the parameter beside it compiles to a bitwise and, which the trimmer does not see through.
+        if (!OldKitFeature.IsDrawnByHost)
         {
-            if (kit && Metadata(app, UiStylesheetMetadata) is null)
-            {
-                return WithOldKit(app, toasts, appStylesheetVersion);
-            }
+            return Plain(app, toasts, appStylesheetVersion);
         }
 
-        return Plain(app, toasts, appStylesheetVersion);
+        return kit && Metadata(app, UiStylesheetMetadata) is null
+            ? WithOldKit(app, toasts, appStylesheetVersion)
+            : Plain(app, toasts, appStylesheetVersion);
     }
 
     /// <summary>Where the app's compiled stylesheet is served, relative to wwwroot; null when it has none.</summary>
