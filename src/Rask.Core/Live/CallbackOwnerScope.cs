@@ -32,6 +32,13 @@ internal readonly struct CallbackOwnerScope : IDisposable
         _linked = linked;
     }
 
+    /// <summary><see cref="Enter(Component)" />, telling a test run's record that <paramref name="handler" /> runs in it.</summary>
+    public static CallbackOwnerScope Enter(Component owner, Delegate handler)
+    {
+        HandlerRecord.Ran(handler);
+        return Enter(owner);
+    }
+
     public static CallbackOwnerScope Enter(Component owner)
     {
         var host = DispatchEventTokenScope.Host;

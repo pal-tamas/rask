@@ -53,6 +53,8 @@ it did find.
 - **`Visit(url, services?)`** → a `Rendered` at that URL, routed. Its verbs: `Type(text).Into(field)`,
   `Pick(option).From(field)`, `Check(label)`/`Uncheck(label)`, `await Click(text)`, `Shows(text)`,
   `DoesNotShow(text)`, `IsAt(path)`.
+- **`Pressed.Never(typeof(App).Assembly)`** → what the whole run left untouched: the handlers a page drew and no test
+  pressed, by file and line, and the endpoints none asked for. Ask it in a test that runs after the others.
 - **`Render(component, services?)`** → a `Rendered<T>`. Renders the component with its
   event handlers wired; pass an `IServiceProvider` when the component constructor-injects services.
 - **`Render(factory, services?)`** → a `Rendered`; same, but the factory runs on **every** render, so the tree is

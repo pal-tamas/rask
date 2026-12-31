@@ -110,13 +110,17 @@ public readonly struct Callback
     ///     synchronous handler (which has run by the time this returns) and for an unset one, and the
     ///     handler's own task for an asynchronous one.
     /// </summary>
-    public ValueTask Invoke() => _handler switch
+    public ValueTask Invoke()
     {
-        Action syncHandler => Run(syncHandler),
-        Func<Task> asyncHandler => Await(asyncHandler()),
-        null => default,
-        _ => throw Unexpected(_handler),
-    };
+        HandlerRecord.Ran(_handler);
+        return _handler switch
+        {
+            Action syncHandler => Run(syncHandler),
+            Func<Task> asyncHandler => Await(asyncHandler()),
+            null => default,
+            _ => throw Unexpected(_handler),
+        };
+    }
 
     private static ValueTask Run(Action sync)
     {
@@ -174,15 +178,19 @@ public readonly struct Callback<T>
 
     /// <inheritdoc cref="Callback.Invoke" />
     /// <param name="arg">The argument the event carries.</param>
-    public ValueTask Invoke(T arg) => _handler switch
+    public ValueTask Invoke(T arg)
     {
-        Action<T> syncHandler => Run(syncHandler, arg),
-        Func<T, Task> asyncHandler => Callback.Await(asyncHandler(arg)),
-        Action ignoring => Run(ignoring),
-        Func<Task> ignoringAsync => Callback.Await(ignoringAsync()),
-        null => default,
-        _ => throw Callback.Unexpected(_handler),
-    };
+        HandlerRecord.Ran(_handler);
+        return _handler switch
+        {
+            Action<T> syncHandler => Run(syncHandler, arg),
+            Func<T, Task> asyncHandler => Callback.Await(asyncHandler(arg)),
+            Action ignoring => Run(ignoring),
+            Func<Task> ignoringAsync => Callback.Await(ignoringAsync()),
+            null => default,
+            _ => throw Callback.Unexpected(_handler),
+        };
+    }
 
     private static ValueTask Run(Action<T> sync, T arg)
     {
@@ -232,13 +240,17 @@ public readonly struct Callback<T1, T2>
     /// <inheritdoc cref="Callback.Invoke" />
     /// <param name="arg1">The first argument the event carries.</param>
     /// <param name="arg2">The second argument the event carries.</param>
-    public ValueTask Invoke(T1 arg1, T2 arg2) => _handler switch
+    public ValueTask Invoke(T1 arg1, T2 arg2)
     {
-        Action<T1, T2> syncHandler => Run(syncHandler, arg1, arg2),
-        Func<T1, T2, Task> asyncHandler => Callback.Await(asyncHandler(arg1, arg2)),
-        null => default,
-        _ => throw Callback.Unexpected(_handler),
-    };
+        HandlerRecord.Ran(_handler);
+        return _handler switch
+        {
+            Action<T1, T2> syncHandler => Run(syncHandler, arg1, arg2),
+            Func<T1, T2, Task> asyncHandler => Callback.Await(asyncHandler(arg1, arg2)),
+            null => default,
+            _ => throw Callback.Unexpected(_handler),
+        };
+    }
 
     private static ValueTask Run(Action<T1, T2> sync, T1 arg1, T2 arg2)
     {
