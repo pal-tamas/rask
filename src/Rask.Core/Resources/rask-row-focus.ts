@@ -43,11 +43,14 @@ if (typeof document !== "undefined" && typeof MutationObserver === "function") {
     }, {capture: true, passive: true});
     let rendered = 0;
     new MutationObserver(function (records) {
-        // What a script of the page takes away itself, a calendar's month say, is that script's to answer for.
         const render = patches() !== rendered;
         rendered = patches();
-        // Another page's rows are none that went (rask-route-focus.ts).
-        if (render && rows.on === location.pathname && rows.places().some(function (place) { return !place.isConnected && place.closest("[data-rask-key]"); })) {
+        const gone = rows.places().filter(function (place) { return !place.isConnected; });
+        if (!gone.length) return;
+        if (!render || rows.on !== location.pathname) {
+            // What a script of the page took away itself, a calendar's month say, or a page that was left: no row that went.
+            rows.last = null;
+        } else if (gone.some(function (place) { return place.closest("[data-rask-key]"); })) {
             rows.gone.push(...records);
             if (rows.heard) rows.heard(); else seam.fetch?.("rows");
         }
