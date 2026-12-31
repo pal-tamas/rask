@@ -196,12 +196,12 @@ function arrangeAll(): void {
     document.querySelectorAll(DRAWER).forEach(arrange);
 }
 
-const sizes = new ResizeObserver(function (entries) {
+const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(function (entries) {
     for (const entry of entries) {
         const root = entry.target.closest(DRAWER);
         if (root && !(drag && drag.root === root)) arrange(root);
     }
-});
+}) : null;
 
 /** Follows it from the moment it is open. */
 function begins(root: HTMLElement): void {
@@ -211,7 +211,7 @@ function begins(root: HTMLElement): void {
     drawer.told = null;
     drawer.active = null;
     rested(drawer);
-    sizes.observe(drawer.popup);
+    sizes?.observe(drawer.popup);
     root.addEventListener("touchstart", touched, {passive: true});
     root.addEventListener("touchmove", fingers, {passive: false});
     root.addEventListener("touchend", lifted);
@@ -223,7 +223,7 @@ function begins(root: HTMLElement): void {
 function ends(root: HTMLElement): void {
     const drawer = of(root);
     if (!drawer) return;
-    sizes.unobserve(drawer.popup);
+    sizes?.unobserve(drawer.popup);
     root.removeEventListener("touchstart", touched);
     root.removeEventListener("touchmove", fingers);
     root.removeEventListener("touchend", lifted);
