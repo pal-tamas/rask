@@ -14,6 +14,8 @@ internal sealed class FormLook
 
     public string? ConfirmLeave { get; set; }
 
+    public string? Saved { get; set; }
+
     public IReadOnlyDictionary<string, string?>? Data { get; set; }
 
     public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
@@ -32,5 +34,5 @@ internal sealed class FormLook
 
     public HTMLFormElement<TModel> Applied<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>(
         HTMLFormElement<TModel> form) =>
-        form.Id(Id).Class(Class).Style(Style).Data(Data).Attributes(Attributes).ConfirmLeave(ConfirmLeave);
+        form.Id(Id).Class(Class).Style(Style).Data(Data).Attributes(Attributes).ConfirmLeave(ConfirmLeave).Saved(Saved);
 }

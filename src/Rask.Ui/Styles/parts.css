@@ -494,6 +494,78 @@
       padding-inline-start: calc(var(--spacing) * 1.5);
     }
 
+    /*
+      A form in a sheet, a dialog or a drawer lays itself out: between the header and the foot it scrolls, whole, however many groups, tables and alerts it
+      has, and its footer stays at the foot. As wide as the panel, so that the bar stands at its edge; its parts keep the panel's inset, as in shadcn's example.
+    */
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="drawer-content"]) {
+      --ui-panel-inset: 1rem;
+      --ui-panel-foot-ground: var(--popover);
+    }
+    [data-slot="dialog-content"] {
+      --ui-panel-inset: var(--ui-dialog-inset);
+      --ui-panel-foot-ground: var(--ui-dialog-foot-ground);
+    }
+    [data-slot="dialog-content"]:has(> form) {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 2rem);
+    }
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="drawer-content"]) > form {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: inherit;
+      min-height: 0;
+      /* Room for the ring of a control that stands first. */
+      margin-top: -0.25rem;
+      padding: 0.25rem var(--ui-panel-inset) 0;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+    }
+    [data-slot="drawer-content"] > form {
+      gap: 1rem;
+      margin-top: 0;
+      padding-top: 1rem;
+    }
+    [data-slot="dialog-content"] > form {
+      margin-inline: calc(var(--ui-panel-inset) * -1);
+      margin-bottom: calc(var(--ui-panel-inset) * -1);
+      padding-bottom: var(--ui-panel-inset);
+      /* It ends where the dialog does, round corners and all. */
+      border-end-start-radius: inherit;
+      border-end-end-radius: inherit;
+    }
+    /* A sticky footer never leaves its form's padding: it stands on the edge, and has the inset in itself. */
+    [data-slot="dialog-content"] > form:has(> [data-slot="dialog-footer"]) {
+      padding-bottom: 0;
+    }
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="drawer-content"]) > form > * {
+      flex-shrink: 0;
+    }
+    /* What the keyboard goes to comes to rest above the footer, not under it. */
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="drawer-content"]) > form:has(> :is([data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-slot="drawer-footer"])) {
+      scroll-padding-bottom: 8rem;
+    }
+    :is([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="drawer-content"]) > form > :is([data-slot="sheet-footer"], [data-slot="dialog-footer"], [data-slot="drawer-footer"]) {
+      /* After what the form says of a refusal, which it draws last. */
+      order: 1;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      margin-inline: calc(var(--ui-panel-inset) * -1);
+      background-color: var(--ui-panel-foot-ground);
+    }
+    [data-slot="dialog-content"] > form > [data-slot="dialog-footer"] {
+      margin-block: calc(var(--ui-dialog-foot-lift) * -1) 0;
+      padding: 1rem var(--ui-panel-inset) var(--ui-panel-inset);
+    }
+    /* What scrolls ends a little before the buttons, and where nothing scrolls they stand where they did. */
+    [data-slot="drawer-content"] > form > [data-slot="drawer-footer"] {
+      margin-top: -1rem;
+      padding-top: 1rem;
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

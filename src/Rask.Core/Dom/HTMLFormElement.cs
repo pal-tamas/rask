@@ -284,6 +284,19 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     /// </example>
     public string? ConfirmLeave { get; set; }
 
+    /// <summary>
+    ///     What a toast says once a save went through: <c>Form.Model(Model).OnSubmit(r =&gt; Supplier.Update(Id, r)).Saved("The supplier is saved.")[ … ]</c>.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Said as the handler has returned, and never when a rule refused the form, when somebody had changed the record meanwhile, when the handler threw or
+    ///         when the reader said no to a question of its. It is shown on the page the reader is on by then: the list, where the form's window closes over one.
+    ///     </para>
+    ///     <para><b>The common mistake</b></para>
+    ///     <para>A handler that catches its own failure and returns: to the form that is a save. Let the exception go, and the form says what went wrong.</para>
+    /// </remarks>
+    public string? Saved { get; set; }
+
     // Set to nothing, by .ConfirmLeave(false), it asks nothing; unset, a form that saves a model asks in the framework's words.
     private bool AsksToLeave => ConfirmLeave is { } said ? said.Length > 0 : OnSubmit.HasValue && _model is not null and not Component;
 
@@ -506,6 +519,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
+                    if (Saved is { Length: > 0 } said)
+                    {
+                        // Ahead of the way back: a toast belongs to the visit, and is shown on the page that comes.
+                        Toast.TryShow(ToastLevel.Success, said);
+                    }
+
                     _over?.Close();
                 }
             }
