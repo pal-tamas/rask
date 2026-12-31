@@ -14,7 +14,8 @@ Ui.Card[
 ```
 
 - **A variant is a step.** `Ui.Button.Outline.Sm["Cancel"]`.
-- **An icon is a child.** `Ui.Button[Lucide.Plus, "New"]`: Lucide's icons, drawn where they stand.
+- **An icon is a child.** `Ui.Button[Lucide.Plus, "New"]`: all of Lucide's, drawn where they stand. A WebAssembly publish keeps the
+  ones you draw.
 - **A field is one line.** `Ui.Field.Bind(() => parcel.To)` takes its label, its control, the required mark and the message from the member.
   What you write inside takes that part's place: `Ui.Field.Bind(() => parcel.Depot)[Ui.Combobox.Items(Depot.Choices(d => d.Name))]`.
 - **The browser does its part.** A dialog is a real modal `<dialog>`, a menu a popover; the arrow keys, Escape and the way back of the focus
