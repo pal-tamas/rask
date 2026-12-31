@@ -1997,12 +1997,12 @@ public sealed partial class ChartAreaGradientExample : Component
                         Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent),
                         Defs[
                             LinearGradient.Id("fillDesktop").X1("0").Y1("0").X2("0").Y2("1")[
-                                Stop.Offset("5%").StopColor("var(--color-desktop)").StopOpacity("0.8"),
-                                Stop.Offset("95%").StopColor("var(--color-desktop)").StopOpacity("0.1")
+                                Stop.Offset("5%").StopColor("var(--color-desktop)").StopOpacity(0.8),
+                                Stop.Offset("95%").StopColor("var(--color-desktop)").StopOpacity(0.1)
                             ],
                             LinearGradient.Id("fillMobile").X1("0").Y1("0").X2("0").Y2("1")[
-                                Stop.Offset("5%").StopColor("var(--color-mobile)").StopOpacity("0.8"),
-                                Stop.Offset("95%").StopColor("var(--color-mobile)").StopOpacity("0.1")
+                                Stop.Offset("5%").StopColor("var(--color-mobile)").StopOpacity(0.8),
+                                Stop.Offset("95%").StopColor("var(--color-mobile)").StopOpacity(0.1)
                             ]
                         ],
                         Chart.Area.DataKey((ChartRow row) => row.Mobile).Natural.Fill("url(#fillMobile)").FillOpacity(0.4).Stroke("var(--color-mobile)").StackId("a"),
@@ -2075,6 +2075,175 @@ public sealed partial class ChartAreaIconsExample : Component
         ];
 
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartAreaInteractiveExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 4, 1), 222, 150),
+        new(new(2024, 4, 2), 97, 180),
+        new(new(2024, 4, 3), 167, 120),
+        new(new(2024, 4, 4), 242, 260),
+        new(new(2024, 4, 5), 373, 290),
+        new(new(2024, 4, 6), 301, 340),
+        new(new(2024, 4, 7), 245, 180),
+        new(new(2024, 4, 8), 409, 320),
+        new(new(2024, 4, 9), 59, 110),
+        new(new(2024, 4, 10), 261, 190),
+        new(new(2024, 4, 11), 327, 350),
+        new(new(2024, 4, 12), 292, 210),
+        new(new(2024, 4, 13), 342, 380),
+        new(new(2024, 4, 14), 137, 220),
+        new(new(2024, 4, 15), 120, 170),
+        new(new(2024, 4, 16), 138, 190),
+        new(new(2024, 4, 17), 446, 360),
+        new(new(2024, 4, 18), 364, 410),
+        new(new(2024, 4, 19), 243, 180),
+        new(new(2024, 4, 20), 89, 150),
+        new(new(2024, 4, 21), 137, 200),
+        new(new(2024, 4, 22), 224, 170),
+        new(new(2024, 4, 23), 138, 230),
+        new(new(2024, 4, 24), 387, 290),
+        new(new(2024, 4, 25), 215, 250),
+        new(new(2024, 4, 26), 75, 130),
+        new(new(2024, 4, 27), 383, 420),
+        new(new(2024, 4, 28), 122, 180),
+        new(new(2024, 4, 29), 315, 240),
+        new(new(2024, 4, 30), 454, 380),
+        new(new(2024, 5, 1), 165, 220),
+        new(new(2024, 5, 2), 293, 310),
+        new(new(2024, 5, 3), 247, 190),
+        new(new(2024, 5, 4), 385, 420),
+        new(new(2024, 5, 5), 481, 390),
+        new(new(2024, 5, 6), 498, 520),
+        new(new(2024, 5, 7), 388, 300),
+        new(new(2024, 5, 8), 149, 210),
+        new(new(2024, 5, 9), 227, 180),
+        new(new(2024, 5, 10), 293, 330),
+        new(new(2024, 5, 11), 335, 270),
+        new(new(2024, 5, 12), 197, 240),
+        new(new(2024, 5, 13), 197, 160),
+        new(new(2024, 5, 14), 448, 490),
+        new(new(2024, 5, 15), 473, 380),
+        new(new(2024, 5, 16), 338, 400),
+        new(new(2024, 5, 17), 499, 420),
+        new(new(2024, 5, 18), 315, 350),
+        new(new(2024, 5, 19), 235, 180),
+        new(new(2024, 5, 20), 177, 230),
+        new(new(2024, 5, 21), 82, 140),
+        new(new(2024, 5, 22), 81, 120),
+        new(new(2024, 5, 23), 252, 290),
+        new(new(2024, 5, 24), 294, 220),
+        new(new(2024, 5, 25), 201, 250),
+        new(new(2024, 5, 26), 213, 170),
+        new(new(2024, 5, 27), 420, 460),
+        new(new(2024, 5, 28), 233, 190),
+        new(new(2024, 5, 29), 78, 130),
+        new(new(2024, 5, 30), 340, 280),
+        new(new(2024, 5, 31), 178, 230),
+        new(new(2024, 6, 1), 178, 200),
+        new(new(2024, 6, 2), 470, 410),
+        new(new(2024, 6, 3), 103, 160),
+        new(new(2024, 6, 4), 439, 380),
+        new(new(2024, 6, 5), 88, 140),
+        new(new(2024, 6, 6), 294, 250),
+        new(new(2024, 6, 7), 323, 370),
+        new(new(2024, 6, 8), 385, 320),
+        new(new(2024, 6, 9), 438, 480),
+        new(new(2024, 6, 10), 155, 200),
+        new(new(2024, 6, 11), 92, 150),
+        new(new(2024, 6, 12), 492, 420),
+        new(new(2024, 6, 13), 81, 130),
+        new(new(2024, 6, 14), 426, 380),
+        new(new(2024, 6, 15), 307, 350),
+        new(new(2024, 6, 16), 371, 310),
+        new(new(2024, 6, 17), 475, 520),
+        new(new(2024, 6, 18), 107, 170),
+        new(new(2024, 6, 19), 341, 290),
+        new(new(2024, 6, 20), 408, 450),
+        new(new(2024, 6, 21), 169, 210),
+        new(new(2024, 6, 22), 317, 270),
+        new(new(2024, 6, 23), 480, 530),
+        new(new(2024, 6, 24), 132, 180),
+        new(new(2024, 6, 25), 141, 190),
+        new(new(2024, 6, 26), 434, 380),
+        new(new(2024, 6, 27), 448, 490),
+        new(new(2024, 6, 28), 149, 200),
+        new(new(2024, 6, 29), 103, 160),
+        new(new(2024, 6, 30), 446, 400),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-1)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-2)" },
+    };
+    private string TimeRange { get; set; } = "90d";
+
+    protected override Component? Render()
+    {
+        var filteredData = ChartData.Where(item =>
+        {
+            var date = item.Date;
+            var referenceDate = new DateOnly(2024, 6, 30);
+            var daysToSubtract = 90;
+            if (TimeRange == "30d")
+            {
+                daysToSubtract = 30;
+            }
+            else if (TimeRange == "7d")
+            {
+                daysToSubtract = 7;
+            }
+            var startDate = referenceDate;
+            startDate = startDate.AddDays(-daysToSubtract);
+            return date >= startDate;
+        });
+
+        return Ui.Card.Class("pt-0")[
+            Ui.CardHeader.Class("flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row")[
+                Div.Class("grid flex-1 gap-1")[
+                    Ui.CardTitle["Area Chart - Interactive"],
+                    Ui.CardDescription["Showing total visitors for the last 3 months"]
+                ],
+                Ui.Select.Bind(() => TimeRange)[
+                    Ui.SelectTrigger.Class("hidden w-[160px] rounded-lg sm:ml-auto sm:flex").Aria(("label", "Select a value"))[
+                        Ui.SelectValue.Placeholder("Last 3 months")
+                    ],
+                    Ui.SelectContent.Class("rounded-xl")[
+                        Ui.SelectItem.Value("90d").Class("rounded-lg")["Last 3 months"],
+                        Ui.SelectItem.Value("30d").Class("rounded-lg")["Last 30 days"],
+                        Ui.SelectItem.Value("7d").Class("rounded-lg")["Last 7 days"]
+                    ]
+                ]
+            ],
+            Ui.CardContent.Class("px-2 pt-4 sm:px-6 sm:pt-6")[
+                Ui.ChartContainer.Config(ChartConfig).Class("aspect-auto h-[250px] w-full")[
+                    Chart.AreaChart.Data(filteredData)[
+                        Defs[
+                            LinearGradient.Id("fillDesktop").X1("0").Y1("0").X2("0").Y2("1")[
+                                Stop.Offset("5%").StopColor("var(--color-desktop)").StopOpacity(0.8),
+                                Stop.Offset("95%").StopColor("var(--color-desktop)").StopOpacity(0.1)
+                            ],
+                            LinearGradient.Id("fillMobile").X1("0").Y1("0").X2("0").Y2("1")[
+                                Stop.Offset("5%").StopColor("var(--color-mobile)").StopOpacity(0.8),
+                                Stop.Offset("95%").StopColor("var(--color-mobile)").StopOpacity(0.1)
+                            ]
+                        ],
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).AxisLine(false).TickMargin(8).MinTickGap(32).TickFormatter((DateOnly value) => $"{value:MMM d}"),
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.LabelFormatter((DateOnly value) => $"{value:MMM d}")),
+                        Chart.Area.DataKey((ChartRow row) => row.Mobile).Natural.Fill("url(#fillMobile)").Stroke("var(--color-mobile)").StackId("a"),
+                        Chart.Area.DataKey((ChartRow row) => row.Desktop).Natural.Fill("url(#fillDesktop)").Stroke("var(--color-desktop)").StackId("a"),
+                        Ui.ChartLegend.Content(Ui.ChartLegendContent)
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(DateOnly Date, int Desktop, int Mobile);
 }
 
 public sealed partial class ChartAreaLegendExample : Component
@@ -2326,6 +2495,54 @@ public sealed partial class ChartAreaStepExample : Component
     private sealed record ChartRow(string Month, int Desktop);
 }
 
+public sealed partial class ChartBarActiveExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("chrome", 187, "var(--color-chrome)"),
+        new("safari", 200, "var(--color-safari)"),
+        new("firefox", 275, "var(--color-firefox)"),
+        new("edge", 173, "var(--color-edge)"),
+        new("other", 90, "var(--color-other)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["chrome"] = new() { Label = "Chrome", Color = "var(--chart-1)" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+        ["firefox"] = new() { Label = "Firefox", Color = "var(--chart-3)" },
+        ["edge"] = new() { Label = "Edge", Color = "var(--chart-4)" },
+        ["other"] = new() { Label = "Other", Color = "var(--chart-5)" },
+    };
+    private const int ActiveIndex = 2;
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader[
+                Ui.CardTitle["Bar Chart - Active"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent[
+                Ui.ChartContainer.Config(ChartConfig)[
+                    Chart.BarChart.Data(ChartData)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Browser).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((string value) => ChartConfig[value].Label!),
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Bar.DataKey((ChartRow row) => row.Visitors).StrokeWidth(2).Radius(8).Shape(bar => bar.Index == ActiveIndex
+                            ? Chart.Rectangle.Props(bar).FillOpacity(0.8).Stroke(bar.Payload<ChartRow>().Fill).StrokeDasharray("4").StrokeDashoffset(4)
+                            : Chart.Rectangle.Props(bar)).Fill((ChartRow row) => row.Fill)
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col items-start gap-2 text-sm")[
+                Div.Class("flex gap-2 leading-none font-medium")["Trending up by 5.2% this month ", Lucide.TrendingUp.Class("h-4 w-4")],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
 public sealed partial class ChartBarDefaultExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -2406,6 +2623,151 @@ public sealed partial class ChartBarHorizontalExample : Component
         ];
 
     private sealed record ChartRow(string Month, int Desktop);
+}
+
+public sealed partial class ChartBarInteractiveExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 4, 1), 222, 150),
+        new(new(2024, 4, 2), 97, 180),
+        new(new(2024, 4, 3), 167, 120),
+        new(new(2024, 4, 4), 242, 260),
+        new(new(2024, 4, 5), 373, 290),
+        new(new(2024, 4, 6), 301, 340),
+        new(new(2024, 4, 7), 245, 180),
+        new(new(2024, 4, 8), 409, 320),
+        new(new(2024, 4, 9), 59, 110),
+        new(new(2024, 4, 10), 261, 190),
+        new(new(2024, 4, 11), 327, 350),
+        new(new(2024, 4, 12), 292, 210),
+        new(new(2024, 4, 13), 342, 380),
+        new(new(2024, 4, 14), 137, 220),
+        new(new(2024, 4, 15), 120, 170),
+        new(new(2024, 4, 16), 138, 190),
+        new(new(2024, 4, 17), 446, 360),
+        new(new(2024, 4, 18), 364, 410),
+        new(new(2024, 4, 19), 243, 180),
+        new(new(2024, 4, 20), 89, 150),
+        new(new(2024, 4, 21), 137, 200),
+        new(new(2024, 4, 22), 224, 170),
+        new(new(2024, 4, 23), 138, 230),
+        new(new(2024, 4, 24), 387, 290),
+        new(new(2024, 4, 25), 215, 250),
+        new(new(2024, 4, 26), 75, 130),
+        new(new(2024, 4, 27), 383, 420),
+        new(new(2024, 4, 28), 122, 180),
+        new(new(2024, 4, 29), 315, 240),
+        new(new(2024, 4, 30), 454, 380),
+        new(new(2024, 5, 1), 165, 220),
+        new(new(2024, 5, 2), 293, 310),
+        new(new(2024, 5, 3), 247, 190),
+        new(new(2024, 5, 4), 385, 420),
+        new(new(2024, 5, 5), 481, 390),
+        new(new(2024, 5, 6), 498, 520),
+        new(new(2024, 5, 7), 388, 300),
+        new(new(2024, 5, 8), 149, 210),
+        new(new(2024, 5, 9), 227, 180),
+        new(new(2024, 5, 10), 293, 330),
+        new(new(2024, 5, 11), 335, 270),
+        new(new(2024, 5, 12), 197, 240),
+        new(new(2024, 5, 13), 197, 160),
+        new(new(2024, 5, 14), 448, 490),
+        new(new(2024, 5, 15), 473, 380),
+        new(new(2024, 5, 16), 338, 400),
+        new(new(2024, 5, 17), 499, 420),
+        new(new(2024, 5, 18), 315, 350),
+        new(new(2024, 5, 19), 235, 180),
+        new(new(2024, 5, 20), 177, 230),
+        new(new(2024, 5, 21), 82, 140),
+        new(new(2024, 5, 22), 81, 120),
+        new(new(2024, 5, 23), 252, 290),
+        new(new(2024, 5, 24), 294, 220),
+        new(new(2024, 5, 25), 201, 250),
+        new(new(2024, 5, 26), 213, 170),
+        new(new(2024, 5, 27), 420, 460),
+        new(new(2024, 5, 28), 233, 190),
+        new(new(2024, 5, 29), 78, 130),
+        new(new(2024, 5, 30), 340, 280),
+        new(new(2024, 5, 31), 178, 230),
+        new(new(2024, 6, 1), 178, 200),
+        new(new(2024, 6, 2), 470, 410),
+        new(new(2024, 6, 3), 103, 160),
+        new(new(2024, 6, 4), 439, 380),
+        new(new(2024, 6, 5), 88, 140),
+        new(new(2024, 6, 6), 294, 250),
+        new(new(2024, 6, 7), 323, 370),
+        new(new(2024, 6, 8), 385, 320),
+        new(new(2024, 6, 9), 438, 480),
+        new(new(2024, 6, 10), 155, 200),
+        new(new(2024, 6, 11), 92, 150),
+        new(new(2024, 6, 12), 492, 420),
+        new(new(2024, 6, 13), 81, 130),
+        new(new(2024, 6, 14), 426, 380),
+        new(new(2024, 6, 15), 307, 350),
+        new(new(2024, 6, 16), 371, 310),
+        new(new(2024, 6, 17), 475, 520),
+        new(new(2024, 6, 18), 107, 170),
+        new(new(2024, 6, 19), 341, 290),
+        new(new(2024, 6, 20), 408, 450),
+        new(new(2024, 6, 21), 169, 210),
+        new(new(2024, 6, 22), 317, 270),
+        new(new(2024, 6, 23), 480, 530),
+        new(new(2024, 6, 24), 132, 180),
+        new(new(2024, 6, 25), 141, 190),
+        new(new(2024, 6, 26), 434, 380),
+        new(new(2024, 6, 27), 448, 490),
+        new(new(2024, 6, 28), 149, 200),
+        new(new(2024, 6, 29), 103, 160),
+        new(new(2024, 6, 30), 446, 400),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["views"] = new() { Label = "Page Views" },
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-2)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-1)" },
+    };
+    private string ActiveChart { get; set; } = "desktop";
+
+    protected override Component? Render()
+    {
+        var total = new Dictionary<string, int>
+        {
+            ["desktop"] = ChartData.Sum(row => row.Desktop),
+            ["mobile"] = ChartData.Sum(row => row.Mobile),
+        };
+
+        return Ui.Card.Class("py-0")[
+            Ui.CardHeader.Class("flex flex-col items-stretch border-b p-0! sm:flex-row")[
+                Div.Class("flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:py-0!")[
+                    Ui.CardTitle["Bar Chart - Interactive"],
+                    Ui.CardDescription["Showing total visitors for the last 3 months"]
+                ],
+                Div.Class("flex")[
+                    new[] { "desktop", "mobile" }.Select(key => Button.Key(key).Class("relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6").OnClick(() => { ActiveChart = key; }).Data("active", (ActiveChart == key) ? "true" : "false")[
+                        Span.Class("text-xs text-muted-foreground")[
+                            ChartConfig[key].Label!
+                        ],
+                        Span.Class("text-lg leading-none font-bold sm:text-3xl")[
+                            $"{total[key]:N0}"
+                        ]
+                    ])
+                ]
+            ],
+            Ui.CardContent.Class("px-2 sm:p-6")[
+                Ui.ChartContainer.Config(ChartConfig).Class("aspect-auto h-[250px] w-full")[
+                    Chart.BarChart.Data(ChartData).Margin(left: 12, right: 12)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).AxisLine(false).TickMargin(8).MinTickGap(32).TickFormatter((DateOnly value) => $"{value:MMM d}"),
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.Class("w-[150px]").NameKey("views").LabelFormatter((DateOnly value) => $"{value:MMM d, yyyy}")),
+                        Chart.Bar.DataKey((ChartRow row) => ActiveChart switch { "desktop" => row.Desktop, _ => row.Mobile }, ActiveChart).Fill($"var(--color-{ActiveChart})")
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(DateOnly Date, int Desktop, int Mobile);
 }
 
 public sealed partial class ChartBarLabelExample : Component
@@ -2673,6 +3035,90 @@ public sealed partial class ChartBarStackedExample : Component
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
 }
 
+public sealed partial class ChartDemoExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 4, 1), 222, 150),
+        new(new(2024, 4, 2), 97, 180),
+        new(new(2024, 4, 3), 167, 120),
+        new(new(2024, 4, 4), 242, 260),
+        new(new(2024, 4, 5), 373, 290),
+        new(new(2024, 4, 6), 301, 340),
+        new(new(2024, 4, 7), 245, 180),
+        new(new(2024, 4, 8), 409, 320),
+        new(new(2024, 4, 9), 59, 110),
+        new(new(2024, 4, 10), 261, 190),
+        new(new(2024, 4, 11), 327, 350),
+        new(new(2024, 4, 12), 292, 210),
+        new(new(2024, 4, 13), 342, 380),
+        new(new(2024, 4, 14), 137, 220),
+        new(new(2024, 4, 15), 120, 170),
+        new(new(2024, 4, 16), 138, 190),
+        new(new(2024, 4, 17), 446, 360),
+        new(new(2024, 4, 18), 364, 410),
+        new(new(2024, 4, 19), 243, 180),
+        new(new(2024, 4, 20), 89, 150),
+        new(new(2024, 4, 21), 137, 200),
+        new(new(2024, 4, 22), 224, 170),
+        new(new(2024, 4, 23), 138, 230),
+        new(new(2024, 4, 24), 387, 290),
+        new(new(2024, 4, 25), 215, 250),
+        new(new(2024, 4, 26), 75, 130),
+        new(new(2024, 4, 27), 383, 420),
+        new(new(2024, 4, 28), 122, 180),
+        new(new(2024, 4, 29), 315, 240),
+        new(new(2024, 4, 30), 454, 380),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["views"] = new() { Label = "Page Views" },
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-2)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-1)" },
+    };
+    private string ActiveChart { get; set; } = "desktop";
+
+    protected override Component? Render()
+    {
+        var total = new Dictionary<string, int>
+        {
+            ["desktop"] = ChartData.Sum(row => row.Desktop),
+            ["mobile"] = ChartData.Sum(row => row.Mobile),
+        };
+
+        return Ui.Card.Class("py-0 pb-4")[
+            Ui.CardHeader.Class("flex flex-col items-stretch border-b p-0! sm:flex-row")[
+                Div.Class("flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:py-0!")[
+                    Ui.CardTitle["Bar Chart - Interactive"],
+                    Ui.CardDescription["Showing total visitors for the last 3 months"]
+                ],
+                Div.Class("flex")[
+                    new[] { "desktop", "mobile" }.Select(key => Button.Key(key).Class("relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6").OnClick(() => { ActiveChart = key; }).Data("active", (ActiveChart == key) ? "true" : "false")[
+                        Span.Class("text-xs text-muted-foreground")[
+                            ChartConfig[key].Label!
+                        ],
+                        Span.Class("text-lg leading-none font-bold sm:text-3xl")[
+                            $"{total[key]:N0}"
+                        ]
+                    ])
+                ]
+            ],
+            Ui.CardContent.Class("px-2 sm:p-6")[
+                Ui.ChartContainer.Config(ChartConfig).Class("aspect-auto h-[250px] w-full")[
+                    Chart.BarChart.Data(ChartData).Margin(left: 12, right: 12)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).AxisLine(false).TickMargin(8).MinTickGap(32).TickFormatter((DateOnly value) => $"{value:MMM d}"),
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.Class("w-[150px]").NameKey("views").LabelFormatter((DateOnly value) => $"{value:MMM d, yyyy}")),
+                        Chart.Bar.DataKey((ChartRow row) => ActiveChart switch { "desktop" => row.Desktop, _ => row.Mobile }, ActiveChart).Fill($"var(--color-{ActiveChart})")
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(DateOnly Date, int Desktop, int Mobile);
+}
+
 public sealed partial class ChartExampleExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -2904,6 +3350,237 @@ public sealed partial class ChartLineDotsExample : Component
         ];
 
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartLineDotsColorsExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("chrome", 275, "var(--color-chrome)"),
+        new("safari", 200, "var(--color-safari)"),
+        new("firefox", 187, "var(--color-firefox)"),
+        new("edge", 173, "var(--color-edge)"),
+        new("other", 90, "var(--color-other)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors", Color = "var(--chart-2)" },
+        ["chrome"] = new() { Label = "Chrome", Color = "var(--chart-1)" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+        ["firefox"] = new() { Label = "Firefox", Color = "var(--chart-3)" },
+        ["edge"] = new() { Label = "Edge", Color = "var(--chart-4)" },
+        ["other"] = new() { Label = "Other", Color = "var(--chart-5)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader[
+                Ui.CardTitle["Line Chart - Dots Colors"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent[
+                Ui.ChartContainer.Config(ChartConfig)[
+                    Chart.LineChart.Data(ChartData).Margin(top: 24, left: 24, right: 24)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.Indicator(Ui.ChartTooltipContentIndicator.Line).NameKey("visitors").HideLabel()),
+                        Chart.Line.DataKey((ChartRow row) => row.Visitors).Natural.Stroke("var(--color-visitors)").StrokeWidth(2).Dot(dot => Circle.Class("recharts-dot").Key(dot.Payload<ChartRow>().Browser).R(5).Cx(dot.Cx).Cy(dot.Cy).Fill(dot.Payload<ChartRow>().Fill).Stroke(dot.Payload<ChartRow>().Fill))
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col items-start gap-2 text-sm")[
+                Div.Class("flex gap-2 leading-none font-medium")["Trending up by 5.2% this month ", Lucide.TrendingUp.Class("h-4 w-4")],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
+public sealed partial class ChartLineDotsCustomExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-1)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader[
+                Ui.CardTitle["Line Chart - Custom Dots"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent[
+                Ui.ChartContainer.Config(ChartConfig)[
+                    Chart.LineChart.Data(ChartData).Margin(left: 12, right: 12)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Month).TickLine(false).AxisLine(false).TickMargin(8).TickFormatter((string value) => value[..3]),
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Line.DataKey((ChartRow row) => row.Desktop).Natural.Stroke("var(--color-desktop)").StrokeWidth(2).Dot(dot => Lucide.GitCommitVertical.Key(dot.Payload<ChartRow>().Month).X(dot.Cx - 24 / 2).Y(dot.Cy - 24 / 2).Width(24).Height(24).Fill("hsl(var(--background))").Stroke("var(--color-desktop)"))
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col items-start gap-2 text-sm")[
+                Div.Class("flex gap-2 leading-none font-medium")["Trending up by 5.2% this month ", Lucide.TrendingUp.Class("h-4 w-4")],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
+public sealed partial class ChartLineInteractiveExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 4, 1), 222, 150),
+        new(new(2024, 4, 2), 97, 180),
+        new(new(2024, 4, 3), 167, 120),
+        new(new(2024, 4, 4), 242, 260),
+        new(new(2024, 4, 5), 373, 290),
+        new(new(2024, 4, 6), 301, 340),
+        new(new(2024, 4, 7), 245, 180),
+        new(new(2024, 4, 8), 409, 320),
+        new(new(2024, 4, 9), 59, 110),
+        new(new(2024, 4, 10), 261, 190),
+        new(new(2024, 4, 11), 327, 350),
+        new(new(2024, 4, 12), 292, 210),
+        new(new(2024, 4, 13), 342, 380),
+        new(new(2024, 4, 14), 137, 220),
+        new(new(2024, 4, 15), 120, 170),
+        new(new(2024, 4, 16), 138, 190),
+        new(new(2024, 4, 17), 446, 360),
+        new(new(2024, 4, 18), 364, 410),
+        new(new(2024, 4, 19), 243, 180),
+        new(new(2024, 4, 20), 89, 150),
+        new(new(2024, 4, 21), 137, 200),
+        new(new(2024, 4, 22), 224, 170),
+        new(new(2024, 4, 23), 138, 230),
+        new(new(2024, 4, 24), 387, 290),
+        new(new(2024, 4, 25), 215, 250),
+        new(new(2024, 4, 26), 75, 130),
+        new(new(2024, 4, 27), 383, 420),
+        new(new(2024, 4, 28), 122, 180),
+        new(new(2024, 4, 29), 315, 240),
+        new(new(2024, 4, 30), 454, 380),
+        new(new(2024, 5, 1), 165, 220),
+        new(new(2024, 5, 2), 293, 310),
+        new(new(2024, 5, 3), 247, 190),
+        new(new(2024, 5, 4), 385, 420),
+        new(new(2024, 5, 5), 481, 390),
+        new(new(2024, 5, 6), 498, 520),
+        new(new(2024, 5, 7), 388, 300),
+        new(new(2024, 5, 8), 149, 210),
+        new(new(2024, 5, 9), 227, 180),
+        new(new(2024, 5, 10), 293, 330),
+        new(new(2024, 5, 11), 335, 270),
+        new(new(2024, 5, 12), 197, 240),
+        new(new(2024, 5, 13), 197, 160),
+        new(new(2024, 5, 14), 448, 490),
+        new(new(2024, 5, 15), 473, 380),
+        new(new(2024, 5, 16), 338, 400),
+        new(new(2024, 5, 17), 499, 420),
+        new(new(2024, 5, 18), 315, 350),
+        new(new(2024, 5, 19), 235, 180),
+        new(new(2024, 5, 20), 177, 230),
+        new(new(2024, 5, 21), 82, 140),
+        new(new(2024, 5, 22), 81, 120),
+        new(new(2024, 5, 23), 252, 290),
+        new(new(2024, 5, 24), 294, 220),
+        new(new(2024, 5, 25), 201, 250),
+        new(new(2024, 5, 26), 213, 170),
+        new(new(2024, 5, 27), 420, 460),
+        new(new(2024, 5, 28), 233, 190),
+        new(new(2024, 5, 29), 78, 130),
+        new(new(2024, 5, 30), 340, 280),
+        new(new(2024, 5, 31), 178, 230),
+        new(new(2024, 6, 1), 178, 200),
+        new(new(2024, 6, 2), 470, 410),
+        new(new(2024, 6, 3), 103, 160),
+        new(new(2024, 6, 4), 439, 380),
+        new(new(2024, 6, 5), 88, 140),
+        new(new(2024, 6, 6), 294, 250),
+        new(new(2024, 6, 7), 323, 370),
+        new(new(2024, 6, 8), 385, 320),
+        new(new(2024, 6, 9), 438, 480),
+        new(new(2024, 6, 10), 155, 200),
+        new(new(2024, 6, 11), 92, 150),
+        new(new(2024, 6, 12), 492, 420),
+        new(new(2024, 6, 13), 81, 130),
+        new(new(2024, 6, 14), 426, 380),
+        new(new(2024, 6, 15), 307, 350),
+        new(new(2024, 6, 16), 371, 310),
+        new(new(2024, 6, 17), 475, 520),
+        new(new(2024, 6, 18), 107, 170),
+        new(new(2024, 6, 19), 341, 290),
+        new(new(2024, 6, 20), 408, 450),
+        new(new(2024, 6, 21), 169, 210),
+        new(new(2024, 6, 22), 317, 270),
+        new(new(2024, 6, 23), 480, 530),
+        new(new(2024, 6, 24), 132, 180),
+        new(new(2024, 6, 25), 141, 190),
+        new(new(2024, 6, 26), 434, 380),
+        new(new(2024, 6, 27), 448, 490),
+        new(new(2024, 6, 28), 149, 200),
+        new(new(2024, 6, 29), 103, 160),
+        new(new(2024, 6, 30), 446, 400),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["views"] = new() { Label = "Page Views" },
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-1)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-2)" },
+    };
+    private string ActiveChart { get; set; } = "desktop";
+
+    protected override Component? Render()
+    {
+        var total = new Dictionary<string, int>
+        {
+            ["desktop"] = ChartData.Sum(row => row.Desktop),
+            ["mobile"] = ChartData.Sum(row => row.Mobile),
+        };
+
+        return Ui.Card.Class("py-4 sm:py-0")[
+            Ui.CardHeader.Class("flex flex-col items-stretch border-b p-0! sm:flex-row")[
+                Div.Class("flex flex-1 flex-col justify-center gap-1 px-6 pb-3 sm:pb-0")[
+                    Ui.CardTitle["Line Chart - Interactive"],
+                    Ui.CardDescription["Showing total visitors for the last 3 months"]
+                ],
+                Div.Class("flex")[
+                    new[] { "desktop", "mobile" }.Select(key => Button.Key(key).Class("flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6").OnClick(() => { ActiveChart = key; }).Data("active", (ActiveChart == key) ? "true" : "false")[
+                        Span.Class("text-xs text-muted-foreground")[
+                            ChartConfig[key].Label!
+                        ],
+                        Span.Class("text-lg leading-none font-bold sm:text-3xl")[
+                            $"{total[key]:N0}"
+                        ]
+                    ])
+                ]
+            ],
+            Ui.CardContent.Class("px-2 sm:p-6")[
+                Ui.ChartContainer.Config(ChartConfig).Class("aspect-auto h-[250px] w-full")[
+                    Chart.LineChart.Data(ChartData).Margin(left: 12, right: 12)[
+                        Chart.CartesianGrid.Vertical(false),
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).AxisLine(false).TickMargin(8).MinTickGap(32).TickFormatter((DateOnly value) => $"{value:MMM d}"),
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.Class("w-[150px]").NameKey("views").LabelFormatter((DateOnly value) => $"{value:MMM d, yyyy}")),
+                        Chart.Line.DataKey((ChartRow row) => ActiveChart switch { "desktop" => row.Desktop, _ => row.Mobile }, ActiveChart).Monotone.Stroke($"var(--color-{ActiveChart})").StrokeWidth(2).Dot(false)
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(DateOnly Date, int Desktop, int Mobile);
 }
 
 public sealed partial class ChartLineLabelExample : Component
@@ -3176,6 +3853,185 @@ public sealed partial class ChartPieDonutExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+public sealed partial class ChartPieDonutActiveExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("chrome", 275, "var(--color-chrome)"),
+        new("safari", 200, "var(--color-safari)"),
+        new("firefox", 187, "var(--color-firefox)"),
+        new("edge", 173, "var(--color-edge)"),
+        new("other", 90, "var(--color-other)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["chrome"] = new() { Label = "Chrome", Color = "var(--chart-1)" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+        ["firefox"] = new() { Label = "Firefox", Color = "var(--chart-3)" },
+        ["edge"] = new() { Label = "Edge", Color = "var(--chart-4)" },
+        ["other"] = new() { Label = "Other", Color = "var(--chart-5)" },
+    };
+    private const int ActiveIndex = 0;
+
+    protected override Component? Render() =>
+        Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Pie Chart - Donut Active"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.PieChart[
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).NameKey((ChartRow row) => row.Browser).InnerRadius(60).StrokeWidth(5).Shape(slice => slice.Index == ActiveIndex
+                            ? Chart.Sector.Props(slice).OuterRadius(slice.OuterRadius + 10)
+                            : Chart.Sector.Props(slice).OuterRadius(slice.OuterRadius)).Fill((ChartRow row) => row.Fill)
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
+public sealed partial class ChartPieDonutTextExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("chrome", 275, "var(--color-chrome)"),
+        new("safari", 200, "var(--color-safari)"),
+        new("firefox", 287, "var(--color-firefox)"),
+        new("edge", 173, "var(--color-edge)"),
+        new("other", 190, "var(--color-other)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["chrome"] = new() { Label = "Chrome", Color = "var(--chart-1)" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+        ["firefox"] = new() { Label = "Firefox", Color = "var(--chart-3)" },
+        ["edge"] = new() { Label = "Edge", Color = "var(--chart-4)" },
+        ["other"] = new() { Label = "Other", Color = "var(--chart-5)" },
+    };
+
+    protected override Component? Render()
+    {
+        var totalVisitors = ChartData.Sum(row => row.Visitors);
+
+        return Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Pie Chart - Donut with Text"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.PieChart[
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).NameKey((ChartRow row) => row.Browser).InnerRadius(60).StrokeWidth(5).Fill((ChartRow row) => row.Fill)[
+                            Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[
+                                Tspan.X(label.Cx).Y(label.Cy).Class("fill-foreground text-3xl font-bold")[$"{totalVisitors:N0}"],
+                                Tspan.X(label.Cx).Y(label.Cy + 24).Class("fill-muted-foreground")["Visitors"]
+                            ])
+                        ]
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
+public sealed partial class ChartPieInteractiveExample : Component
+{
+    private static DesktopDataRow[] DesktopData =>
+    [
+        new("january", 186, "var(--color-january)"),
+        new("february", 305, "var(--color-february)"),
+        new("march", 237, "var(--color-march)"),
+        new("april", 173, "var(--color-april)"),
+        new("may", 209, "var(--color-may)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["desktop"] = new() { Label = "Desktop" },
+        ["mobile"] = new() { Label = "Mobile" },
+        ["january"] = new() { Label = "January", Color = "var(--chart-1)" },
+        ["february"] = new() { Label = "February", Color = "var(--chart-2)" },
+        ["march"] = new() { Label = "March", Color = "var(--chart-3)" },
+        ["april"] = new() { Label = "April", Color = "var(--chart-4)" },
+        ["may"] = new() { Label = "May", Color = "var(--chart-5)" },
+    };
+    private string ActiveMonth { get; set; } = DesktopData[0].Month;
+
+    protected override Component? Render()
+    {
+        var activeIndex = Array.FindIndex(DesktopData, item => item.Month == ActiveMonth);
+        var months = DesktopData.Select(item => item.Month);
+
+        return Ui.Card.Class("flex flex-col").Data("chart", "pie-interactive")[
+            Ui.ChartStyle.Id("pie-interactive").Config(ChartConfig),
+            Ui.CardHeader.Class("flex-row items-start space-y-0 pb-0")[
+                Div.Class("grid gap-1")[
+                    Ui.CardTitle["Pie Chart - Interactive"],
+                    Ui.CardDescription["January - June 2024"]
+                ],
+                Ui.Select.Bind(() => ActiveMonth)[
+                    Ui.SelectTrigger.Class("ml-auto h-7 w-[130px] rounded-lg pl-2.5").Aria(("label", "Select a value"))[
+                        Ui.SelectValue.Placeholder("Select month")
+                    ],
+                    Ui.SelectContent.Align(Ui.Align.End).Class("rounded-xl")[
+                        months.Select(key => Ui.SelectItem.Key(key).Value(key).Class("rounded-lg [&_span]:flex")[
+                            Div.Class("flex items-center gap-2 text-xs")[
+                                Span.Class("flex h-3 w-3 shrink-0 rounded-xs").Style($"background-color:var(--color-{key})"),
+                                ChartConfig[key].Label
+                            ]
+                        ])
+                    ]
+                ]
+            ],
+            Ui.CardContent.Class("flex flex-1 justify-center pb-0")[
+                Ui.ChartContainer.Id("pie-interactive").Config(ChartConfig).Class("mx-auto aspect-square w-full max-w-[300px]")[
+                    Chart.PieChart[
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Pie.Data(DesktopData).DataKey((DesktopDataRow row) => row.Desktop).NameKey((DesktopDataRow row) => row.Month).InnerRadius(60).StrokeWidth(5).Shape(slice => slice.Index == activeIndex
+                            ? (Component)G[
+                                Chart.Sector.Props(slice).OuterRadius(slice.OuterRadius + 10),
+                                Chart.Sector.Props(slice).OuterRadius(slice.OuterRadius + 25).InnerRadius(slice.OuterRadius + 12)
+                            ]
+                            : Chart.Sector.Props(slice).OuterRadius(slice.OuterRadius)).Fill((DesktopDataRow row) => row.Fill)[
+                            Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[
+                                Tspan.X(label.Cx).Y(label.Cy).Class("fill-foreground text-3xl font-bold")[
+                                    $"{DesktopData[activeIndex].Desktop:N0}"
+                                ],
+                                Tspan.X(label.Cx).Y(label.Cy + 24).Class("fill-muted-foreground")["Visitors"]
+                            ])
+                        ]
+                    ]
+                ]
+            ]
+        ];
+    }
+
+    private sealed record DesktopDataRow(string Month, int Desktop, string Fill);
+}
+
 public sealed partial class ChartPieLabelExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -3222,6 +4078,52 @@ public sealed partial class ChartPieLabelExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+public sealed partial class ChartPieLabelCustomExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("chrome", 275, "var(--color-chrome)"),
+        new("safari", 200, "var(--color-safari)"),
+        new("firefox", 187, "var(--color-firefox)"),
+        new("edge", 173, "var(--color-edge)"),
+        new("other", 90, "var(--color-other)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["chrome"] = new() { Label = "Chrome", Color = "var(--chart-1)" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+        ["firefox"] = new() { Label = "Firefox", Color = "var(--chart-3)" },
+        ["edge"] = new() { Label = "Edge", Color = "var(--chart-4)" },
+        ["other"] = new() { Label = "Other", Color = "var(--chart-5)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Pie Chart - Custom Label"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px] px-0")[
+                    Chart.PieChart[
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.NameKey("visitors").HideLabel()),
+                        Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).LabelLine(false).Label(label => SvgText.X(label.X).Y(label.Y).TextAnchor(label.TextAnchor).Fill("var(--foreground)")[$"{label.Payload<ChartRow>().Visitors}"]).NameKey((ChartRow row) => row.Browser).Fill((ChartRow row) => row.Fill)
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
 public sealed partial class ChartPieLabelListExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -3251,8 +4153,8 @@ public sealed partial class ChartPieLabelListExample : Component
             Ui.CardContent.Class("flex-1 pb-0")[
                 Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px] [&_.recharts-text]:fill-background")[
                     Chart.PieChart[
-                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.NameKey("visitors").HideLabel()),
-                        Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).Fill((ChartRow row) => row.Fill)[
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.Pie.Data(ChartData).DataKey((ChartRow row) => row.Visitors).NameKey((ChartRow row) => row.Visitors).Fill((ChartRow row) => row.Fill)[
                             Chart.LabelList.DataKey((ChartRow row) => row.Browser).Class("fill-background").Stroke("none").FontSize(12).Formatter((string value) => ChartConfig[value].Label!)
                         ]
                     ]
@@ -3399,6 +4301,65 @@ public sealed partial class ChartPieSimpleExample : Component
         ];
 
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
+public sealed partial class ChartPieStackedExample : Component
+{
+    private static DesktopDataRow[] DesktopData =>
+    [
+        new("january", 186, "var(--color-january)"),
+        new("february", 305, "var(--color-february)"),
+        new("march", 237, "var(--color-march)"),
+        new("april", 173, "var(--color-april)"),
+        new("may", 209, "var(--color-may)"),
+    ];
+    private static MobileDataRow[] MobileData =>
+    [
+        new("january", 80, "var(--color-january)"),
+        new("february", 200, "var(--color-february)"),
+        new("march", 120, "var(--color-march)"),
+        new("april", 190, "var(--color-april)"),
+        new("may", 130, "var(--color-may)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["desktop"] = new() { Label = "Desktop" },
+        ["mobile"] = new() { Label = "Mobile" },
+        ["january"] = new() { Label = "January", Color = "var(--chart-1)" },
+        ["february"] = new() { Label = "February", Color = "var(--chart-2)" },
+        ["march"] = new() { Label = "March", Color = "var(--chart-3)" },
+        ["april"] = new() { Label = "April", Color = "var(--chart-4)" },
+        ["may"] = new() { Label = "May", Color = "var(--chart-5)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Pie Chart - Stacked"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.PieChart[
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.LabelKey("visitors").Indicator(Ui.ChartTooltipContentIndicator.Line).LabelFormatter(row => ChartConfig[row.Payload[0].DataKey].Label!)),
+                        Chart.Pie.Data(DesktopData).DataKey((DesktopDataRow row) => row.Desktop).OuterRadius(60).NameKey((DesktopDataRow row) => row.Month).Fill((DesktopDataRow row) => row.Fill),
+                        Chart.Pie.Data(MobileData).DataKey((MobileDataRow row) => row.Mobile).InnerRadius(70).OuterRadius(90).NameKey((MobileDataRow row) => row.Month).Fill((MobileDataRow row) => row.Fill)
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record DesktopDataRow(string Month, int Desktop, string Fill);
+
+    private sealed record MobileDataRow(string Month, int Mobile, string Fill);
 }
 
 public sealed partial class ChartRadarDefaultExample : Component
@@ -3799,6 +4760,63 @@ public sealed partial class ChartRadarIconsExample : Component
     private sealed record ChartRow(string Month, int Desktop, int Mobile);
 }
 
+public sealed partial class ChartRadarLabelCustomExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("January", 186, 80),
+        new("February", 305, 200),
+        new("March", 237, 120),
+        new("April", 73, 190),
+        new("May", 209, 130),
+        new("June", 214, 140),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-1)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader.Class("items-center pb-4")[
+                Ui.CardTitle["Radar Chart - Custom Label"],
+                Ui.CardDescription["Showing total visitors for the last 6 months"]
+            ],
+            Ui.CardContent.Class("pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.RadarChart.Data(ChartData).Margin(top: 10, right: 10, bottom: 10, left: 10)[
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.Indicator(Ui.ChartTooltipContentIndicator.Line)),
+                        Chart.PolarAngleAxis.DataKey((ChartRow row) => row.Month).Tick(tick => SvgText.X(tick.X).Y(tick.Y + (tick.Index == 0 ? -10 : 0)).TextAnchor(tick.TextAnchor).FontSize(13).FontWeight(500)[
+                            Tspan[
+                                $"{ChartData[tick.Index].Desktop}"
+                            ],
+                            Tspan.Class("fill-muted-foreground")["/"],
+                            Tspan[
+                                $"{ChartData[tick.Index].Mobile}"
+                            ],
+                            Tspan.X(tick.X).Dy("1rem").FontSize(12).Class("fill-muted-foreground")[
+                                ChartData[tick.Index].Month
+                            ]
+                        ]),
+                        Chart.PolarGrid,
+                        Chart.Radar.DataKey((ChartRow row) => row.Desktop).Fill("var(--color-desktop)").FillOpacity(0.6),
+                        Chart.Radar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)")
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("flex items-center gap-2 leading-none text-muted-foreground")["January - June 2024"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Month, int Desktop, int Mobile);
+}
+
 public sealed partial class ChartRadarLegendExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -4079,6 +5097,52 @@ public sealed partial class ChartRadialLabelExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+public sealed partial class ChartRadialShapeExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("safari", 1260, "var(--color-safari)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Radial Chart - Shape"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.RadialBarChart.Data(ChartData).EndAngle(100).InnerRadius(65).OuterRadius(95)[
+                        Chart.PolarGrid.Circle.RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(86, 74),
+                        Chart.RadialBar.DataKey((ChartRow row) => row.Visitors).Background().Fill((ChartRow row) => row.Fill),
+                        Chart.PolarRadiusAxis.Tick(false).TickLine(false).AxisLine(false)[
+                            Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[
+                                Tspan.X(label.Cx).Y(label.Cy).Class("fill-foreground text-4xl font-bold")[
+                                    $"{ChartData[0].Visitors:N0}"
+                                ],
+                                Tspan.X(label.Cx).Y(label.Cy + 24).Class("fill-muted-foreground")["Visitors"]
+                            ])
+                        ]
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
 public sealed partial class ChartRadialSimpleExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -4125,6 +5189,153 @@ public sealed partial class ChartRadialSimpleExample : Component
     private sealed record ChartRow(string Browser, int Visitors, string Fill);
 }
 
+public sealed partial class ChartRadialStackedExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("january", 570, 1260),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["desktop"] = new() { Label = "Desktop", Color = "var(--chart-1)" },
+        ["mobile"] = new() { Label = "Mobile", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render()
+    {
+        var totalVisitors = ChartData[0].Desktop + ChartData[0].Mobile;
+
+        return Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Radial Chart - Stacked"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex flex-1 items-center pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square w-full max-w-[250px]")[
+                    Chart.RadialBarChart.Data(ChartData).EndAngle(180).InnerRadius(80).OuterRadius(110)[
+                        Chart.RadialBar.DataKey((ChartRow row) => row.Mobile).Fill("var(--color-mobile)").StackId("a").CornerRadius(5).Class("stroke-transparent stroke-2"),
+                        Chart.RadialBar.DataKey((ChartRow row) => row.Desktop).StackId("a").CornerRadius(5).Fill("var(--color-desktop)").Class("stroke-transparent stroke-2"),
+                        Ui.ChartTooltip.Cursor(false).Content(Ui.ChartTooltipContent.HideLabel()),
+                        Chart.PolarRadiusAxis.Tick(false).TickLine(false).AxisLine(false)[
+                            Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle")[
+                                Tspan.X(label.Cx).Y(label.Cy - 16).Class("fill-foreground text-2xl font-bold")[$"{totalVisitors:N0}"],
+                                Tspan.X(label.Cx).Y(label.Cy + 4).Class("fill-muted-foreground")["Visitors"]
+                            ])
+                        ]
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+    }
+
+    private sealed record ChartRow(string Month, int Mobile, int Desktop);
+}
+
+public sealed partial class ChartRadialTextExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new("safari", 200, "var(--color-safari)"),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["visitors"] = new() { Label = "Visitors" },
+        ["safari"] = new() { Label = "Safari", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card.Class("flex flex-col")[
+            Ui.CardHeader.Class("items-center pb-0")[
+                Ui.CardTitle["Radial Chart - Text"],
+                Ui.CardDescription["January - June 2024"]
+            ],
+            Ui.CardContent.Class("flex-1 pb-0")[
+                Ui.ChartContainer.Config(ChartConfig).Class("mx-auto aspect-square max-h-[250px]")[
+                    Chart.RadialBarChart.Data(ChartData).StartAngle(0).EndAngle(250).OuterRadius(90).InnerRadius(80)[
+                        Chart.PolarGrid.Circle.RadialLines(false).Stroke("none").Class("first:fill-muted last:fill-background").PolarRadius(90, 80),
+                        Chart.RadialBar.DataKey((ChartRow row) => row.Visitors).Background().CornerRadius(10).Fill((ChartRow row) => row.Fill),
+                        Chart.PolarRadiusAxis.Tick(false).TickLine(false).AxisLine(false)[
+                            Chart.Label.Content(label => SvgText.X(label.Cx).Y(label.Cy).TextAnchor("middle").DominantBaseline("middle")[
+                                Tspan.X(label.Cx).Y(label.Cy).Class("fill-foreground text-4xl font-bold")[
+                                    $"{ChartData[0].Visitors:N0}"
+                                ],
+                                Tspan.X(label.Cx).Y(label.Cy + 24).Class("fill-muted-foreground")["Visitors"]
+                            ])
+                        ]
+                    ]
+                ]
+            ],
+            Ui.CardFooter.Class("flex-col gap-2 text-sm")[
+                Div.Class("flex items-center gap-2 leading-none font-medium")[
+                    "Trending up by 5.2% this month ",
+                    Lucide.TrendingUp.Class("h-4 w-4")
+                ],
+                Div.Class("leading-none text-muted-foreground")["Showing total visitors for the last 6 months"]
+            ]
+        ];
+
+    private sealed record ChartRow(string Browser, int Visitors, string Fill);
+}
+
+public sealed partial class ChartTooltipAdvancedExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 7, 15), 450, 300),
+        new(new(2024, 7, 16), 380, 420),
+        new(new(2024, 7, 17), 520, 120),
+        new(new(2024, 7, 18), 140, 550),
+        new(new(2024, 7, 19), 600, 350),
+        new(new(2024, 7, 20), 480, 400),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["running"] = new() { Label = "Running", Color = "var(--chart-1)" },
+        ["swimming"] = new() { Label = "Swimming", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader[
+                Ui.CardTitle["Tooltip - Advanced"],
+                Ui.CardDescription["Tooltip with custom formatter and total."]
+            ],
+            Ui.CardContent[
+                Ui.ChartContainer.Config(ChartConfig)[
+                    Chart.BarChart.Data(ChartData)[
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((DateOnly value) => $"{value:ddd}"),
+                        Chart.Bar.DataKey((ChartRow row) => row.Running).StackId("a").Fill("var(--color-running)").Radius(0, 0, 4, 4),
+                        Chart.Bar.DataKey((ChartRow row) => row.Swimming).StackId("a").Fill("var(--color-swimming)").Radius(4, 4, 0, 0),
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.HideLabel().Class("w-[180px]").Formatter(item => (Component)([
+                            Div.Class("h-2.5 w-2.5 shrink-0 rounded-[2px] bg-(--color-bg)").Style($"--color-bg:var(--color-{item.Name})"),
+                            ChartConfig[item.Name].Label ?? item.Name,
+                            Div.Class("ml-auto flex items-baseline gap-0.5 font-mono font-medium text-foreground tabular-nums")[
+                                $"{item.Value}",
+                                Span.Class("font-normal text-muted-foreground")["kcal"]
+                            ],
+                            item.Index == 1 ? Div.Class("mt-1.5 flex basis-full items-center border-t pt-1.5 text-xs font-medium text-foreground")[
+                                "Total",
+                                Div.Class("ml-auto flex items-baseline gap-0.5 font-mono font-medium text-foreground tabular-nums")[
+                                    $"{item.Payload<ChartRow>().Running + item.Payload<ChartRow>().Swimming}",
+                                    Span.Class("font-normal text-muted-foreground")["kcal"]
+                                ]
+                            ] : null
+                        ]))).Cursor(false).DefaultIndex(1)
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed record ChartRow(DateOnly Date, int Running, int Swimming);
+}
+
 public sealed partial class ChartTooltipDefaultExample : Component
 {
     private static ChartRow[] ChartData =>
@@ -4155,6 +5366,50 @@ public sealed partial class ChartTooltipDefaultExample : Component
                         Chart.Bar.DataKey((ChartRow row) => row.Running).StackId("a").Fill("var(--color-running)").Radius(0, 0, 4, 4),
                         Chart.Bar.DataKey((ChartRow row) => row.Swimming).StackId("a").Fill("var(--color-swimming)").Radius(4, 4, 0, 0),
                         Ui.ChartTooltip.Content(Ui.ChartTooltipContent).Cursor(false).DefaultIndex(1)
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed record ChartRow(DateOnly Date, int Running, int Swimming);
+}
+
+public sealed partial class ChartTooltipFormatterExample : Component
+{
+    private static ChartRow[] ChartData =>
+    [
+        new(new(2024, 7, 15), 450, 300),
+        new(new(2024, 7, 16), 380, 420),
+        new(new(2024, 7, 17), 520, 120),
+        new(new(2024, 7, 18), 140, 550),
+        new(new(2024, 7, 19), 600, 350),
+        new(new(2024, 7, 20), 480, 400),
+    ];
+    private static readonly Ui.ChartConfig ChartConfig = new()
+    {
+        ["running"] = new() { Label = "Running", Color = "var(--chart-1)" },
+        ["swimming"] = new() { Label = "Swimming", Color = "var(--chart-2)" },
+    };
+
+    protected override Component? Render() =>
+        Ui.Card[
+            Ui.CardHeader[
+                Ui.CardTitle["Tooltip - Formatter"],
+                Ui.CardDescription["Tooltip with custom formatter ."]
+            ],
+            Ui.CardContent[
+                Ui.ChartContainer.Config(ChartConfig)[
+                    Chart.BarChart.Data(ChartData)[
+                        Chart.XAxis.DataKey((ChartRow row) => row.Date).TickLine(false).TickMargin(10).AxisLine(false).TickFormatter((DateOnly value) => $"{value:ddd}"),
+                        Chart.Bar.DataKey((ChartRow row) => row.Running).StackId("a").Fill("var(--color-running)").Radius(0, 0, 4, 4),
+                        Chart.Bar.DataKey((ChartRow row) => row.Swimming).StackId("a").Fill("var(--color-swimming)").Radius(4, 4, 0, 0),
+                        Ui.ChartTooltip.Content(Ui.ChartTooltipContent.HideLabel().Formatter(item => Div.Class("flex min-w-[130px] items-center text-xs text-muted-foreground")[
+                            ChartConfig[item.Name].Label ?? item.Name,
+                            Div.Class("ml-auto flex items-baseline gap-0.5 font-mono font-medium text-foreground tabular-nums")[
+                                $"{item.Value}",
+                                Span.Class("font-normal text-muted-foreground")["kcal"]
+                            ]
+                        ])).Cursor(false).DefaultIndex(1)
                     ]
                 ]
             ]
@@ -12772,13 +14027,16 @@ public sealed partial class KitExampleOf : Component
         "chart-area-default" => ChartAreaDefaultExample,
         "chart-area-gradient" => ChartAreaGradientExample,
         "chart-area-icons" => ChartAreaIconsExample,
+        "chart-area-interactive" => ChartAreaInteractiveExample,
         "chart-area-legend" => ChartAreaLegendExample,
         "chart-area-linear" => ChartAreaLinearExample,
         "chart-area-stacked" => ChartAreaStackedExample,
         "chart-area-stacked-expand" => ChartAreaStackedExpandExample,
         "chart-area-step" => ChartAreaStepExample,
+        "chart-bar-active" => ChartBarActiveExample,
         "chart-bar-default" => ChartBarDefaultExample,
         "chart-bar-horizontal" => ChartBarHorizontalExample,
+        "chart-bar-interactive" => ChartBarInteractiveExample,
         "chart-bar-label" => ChartBarLabelExample,
         "chart-bar-label-custom" => ChartBarLabelCustomExample,
         "chart-bar-mixed" => ChartBarMixedExample,
@@ -12793,17 +14051,25 @@ public sealed partial class KitExampleOf : Component
         "chart-example-tooltip" => ChartExampleTooltipExample,
         "chart-line-default" => ChartLineDefaultExample,
         "chart-line-dots" => ChartLineDotsExample,
+        "chart-line-dots-colors" => ChartLineDotsColorsExample,
+        "chart-line-dots-custom" => ChartLineDotsCustomExample,
+        "chart-line-interactive" => ChartLineInteractiveExample,
         "chart-line-label" => ChartLineLabelExample,
         "chart-line-label-custom" => ChartLineLabelCustomExample,
         "chart-line-linear" => ChartLineLinearExample,
         "chart-line-multiple" => ChartLineMultipleExample,
         "chart-line-step" => ChartLineStepExample,
         "chart-pie-donut" => ChartPieDonutExample,
+        "chart-pie-donut-active" => ChartPieDonutActiveExample,
+        "chart-pie-donut-text" => ChartPieDonutTextExample,
+        "chart-pie-interactive" => ChartPieInteractiveExample,
         "chart-pie-label" => ChartPieLabelExample,
+        "chart-pie-label-custom" => ChartPieLabelCustomExample,
         "chart-pie-label-list" => ChartPieLabelListExample,
         "chart-pie-legend" => ChartPieLegendExample,
         "chart-pie-separator-none" => ChartPieSeparatorNoneExample,
         "chart-pie-simple" => ChartPieSimpleExample,
+        "chart-pie-stacked" => ChartPieStackedExample,
         "chart-radar-default" => ChartRadarDefaultExample,
         "chart-radar-dots" => ChartRadarDotsExample,
         "chart-radar-grid-circle" => ChartRadarGridCircleExample,
@@ -12813,15 +14079,21 @@ public sealed partial class KitExampleOf : Component
         "chart-radar-grid-fill" => ChartRadarGridFillExample,
         "chart-radar-grid-none" => ChartRadarGridNoneExample,
         "chart-radar-icons" => ChartRadarIconsExample,
+        "chart-radar-label-custom" => ChartRadarLabelCustomExample,
         "chart-radar-legend" => ChartRadarLegendExample,
         "chart-radar-lines-only" => ChartRadarLinesOnlyExample,
         "chart-radar-multiple" => ChartRadarMultipleExample,
         "chart-radar-radius" => ChartRadarRadiusExample,
         "chart-radial-grid" => ChartRadialGridExample,
         "chart-radial-label" => ChartRadialLabelExample,
+        "chart-radial-shape" => ChartRadialShapeExample,
         "chart-radial-simple" => ChartRadialSimpleExample,
+        "chart-radial-stacked" => ChartRadialStackedExample,
+        "chart-radial-text" => ChartRadialTextExample,
         "chart-tooltip" => ChartTooltipExample,
+        "chart-tooltip-advanced" => ChartTooltipAdvancedExample,
         "chart-tooltip-default" => ChartTooltipDefaultExample,
+        "chart-tooltip-formatter" => ChartTooltipFormatterExample,
         "chart-tooltip-icons" => ChartTooltipIconsExample,
         "chart-tooltip-indicator-line" => ChartTooltipIndicatorLineExample,
         "chart-tooltip-indicator-none" => ChartTooltipIndicatorNoneExample,

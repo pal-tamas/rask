@@ -6,6 +6,24 @@ public abstract partial class UiDrawing : UiPart
     /// <summary>Set by a button or a badge: which side of its words the drawing stands on.</summary>
     internal string? Side { get; set; }
 
+    /// <summary>Where it stands in a drawing it is a part of: a dot of a chart.</summary>
+    public double? X { get; set; }
+
+    /// <summary>Where it stands in a drawing it is a part of.</summary>
+    public double? Y { get; set; }
+
+    /// <summary>How wide it is where no class says it. 24 when unset.</summary>
+    public double? Width { get; set; }
+
+    /// <summary>How high it is where no class says it. 24 when unset.</summary>
+    public double? Height { get; set; }
+
+    /// <summary>What it is filled with. Nothing when unset.</summary>
+    public string? Fill { get; set; }
+
+    /// <summary>The colour of its lines. That of the words around it when unset.</summary>
+    public string? Stroke { get; set; }
+
     /// <summary>What is inside the <c>&lt;svg&gt;</c>.</summary>
     private protected abstract string Drawing { get; }
 
@@ -47,13 +65,25 @@ public abstract partial class UiDrawing : UiPart
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
-        AppendAttr(sb, "width", "24");
-        AppendAttr(sb, "height", "24");
+        if (X is { } x)
+        {
+            AppendAttr(sb, "x", Number(x));
+        }
+
+        if (Y is { } y)
+        {
+            AppendAttr(sb, "y", Number(y));
+        }
+
+        AppendAttr(sb, "width", Number(Width ?? 24));
+        AppendAttr(sb, "height", Number(Height ?? 24));
         AppendAttr(sb, "viewBox", "0 0 24 24");
-        AppendAttr(sb, "fill", "none");
-        AppendAttr(sb, "stroke", "currentColor");
+        AppendAttr(sb, "fill", Fill ?? "none");
+        AppendAttr(sb, "stroke", Stroke ?? "currentColor");
         AppendAttr(sb, "stroke-width", "2");
         AppendAttr(sb, "stroke-linecap", "round");
         AppendAttr(sb, "stroke-linejoin", "round");
     }
+
+    private static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
 }
