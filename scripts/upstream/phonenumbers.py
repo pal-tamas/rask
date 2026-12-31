@@ -185,7 +185,7 @@ def budget():
 
 
 def note_growth(bullet):
-    """A bullet at the end of [Unreleased]'s '### Changed', the section added when it has none (KitBundle's Changelog)."""
+    """A bullet at the end of [Unreleased]'s '### Changed', the section added when it has none."""
     lines = CHANGELOG.read_text(encoding="utf-8").rstrip("\n").split("\n")
     if "## [Unreleased]" not in lines:
         raise ShapeChanged("CHANGELOG.md has no '## [Unreleased]' section")

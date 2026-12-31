@@ -64,9 +64,8 @@ updates:
           - "SQLitePCLRaw.*"
 
   # No npm entry: nothing in Rask runs on Node (scripts/tests/no-node.test.sh holds it there). The lockfiles beside
-  # Rask.Old's engines (src/Rask.Old/Resources/editor, phone) are integrity pins, not installs: the tiptap and
-  # intl-tel-input followers move them together with the committed bundles (scripts/upstream/followers.json),
-  # where a version PR here would move the lock alone.
+  # Rask.Old's engines (src/Rask.Old/Resources/editor, phone) are integrity pins, not installs, and
+  # held (scripts/upstream/followers.json, manual): a version PR here would move the lock and not the committed bundle.
 
   # The rename tool (scripts/tools/RaskRename): cut off from central package management on purpose, so
   # its references are its own csproj's.

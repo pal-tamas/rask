@@ -320,3 +320,23 @@ jobs:
             --target "$anchor" \
             --title "Nightly $VERSION ($SHA)" \
             --notes "$notes"
+
+  # The followers land upstream's releases with nobody watching (upstream.yml), so somebody has to notice when they do
+  # not run: here, because this workflow runs every hour and a stopped one is seen the same day. It opens one issue once
+  # a follower has come to no verdict for three days, a switched-off workflow included, and closes it when they run again.
+  followers-silent:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read     # upstream.yml's state, runs and jobs
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: dotnet run scripts/upstream/watch.cs -- silent 3

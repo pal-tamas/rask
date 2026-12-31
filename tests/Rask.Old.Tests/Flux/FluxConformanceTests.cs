@@ -10,9 +10,8 @@ namespace Rask.OldTests.Flux;
 /// <remarks>
 ///     <para>
 ///     <c>flux.snapshot.json</c> is Flux's reference — every component, its props, the values each accepts —
-///     read from fluxui.dev's docs by <c>flux refresh</c>. This holds each built component to it: a
+///     as the kit was built with it; it moves no more. This holds each built component to it: a
 ///     documented prop with no property of that name, or a documented value with no enum member, fails here.
-///     So does a refresh that brings a prop Flux added since.
 ///     </para>
 ///     <para>
 ///     What Flux says with a Livewire or Alpine attribute (<c>wire:model</c>, <c>x-on:click</c>) is said in

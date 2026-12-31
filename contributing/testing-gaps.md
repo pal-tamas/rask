@@ -36,7 +36,7 @@ Line and branch coverage of the unit shards; `scripts/coverage-baseline.json` ho
 | Generators and analyzers | `Rask.Generators.Tests`, `Rask.Batteries.Generators.Tests` (driver, contains-assertions, compile checks; no snapshots) | the generated code run for real in the data and server suites | none |
 | Rask.Server (live WS runtime, endpoints, auth wiring) | small | `Rask.Server.Tests` (TestServer, WebSocket frames), `Rask.Server.HotReload.Tests` | `Rask.Server.E2E.Tests` |
 | Rask.Wasm | `Rask.Wasm.Tests`, `Rask.Wasm.Invariant.Tests` | prerender runs in `Rask.Wasm.Tests` | `Rask.Wasm.E2E.Tests`, site journeys |
-| Rask.Old | `Rask.Old.Tests` (179 component tests) | live pages in `Rask.Old.Tests` | site journeys, Flux parity |
+| Rask.Old | `Rask.Old.Tests` (179 component tests) | live pages in `Rask.Old.Tests` | site journeys |
 | Rask.Auth / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
 | Rask.Cqrs | `Rask.Cqrs.Tests` | — | WASM journeys |
 | Rask.Outbox / Rask.Jobs | none | `Rask.Outbox.Tests`, `Rask.Jobs.Tests` (SQLite) | `PostgresClaimTests`, `JobStopProviderTests` |

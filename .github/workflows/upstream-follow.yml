@@ -3,16 +3,16 @@ name: upstream-follow
 # ONE source upstream.yml follows, from its regeneration to main. Each follower is a call of its own, so a
 # release one gate refuses holds back that source and nothing else.
 #
-#   follow   scripts/upstream/follow.sh <follower>; nothing moved ends the call here, green. What moved is
-#            one commit on upstream/<follower>/<run>, replacing whatever an earlier run left there. Upstream not
+#   follow   scripts/upstream/follow.sh <follower> on main as it is now; nothing moved ends the call here, green. What
+#            moved is one commit on upstream/<follower>/<run>, replacing whatever an earlier run left there. Upstream not
 #            answering (exit 75) is not "nothing moved": it ends the call green too, but touches no branch.
-#   gates    the gates that commit can reach (gates.yml, scope affected) — what ci.yml holds a push to.
-#   land     that commit onto main.
+#   gates    the whole push set, on exactly that commit.
+#   land     that commit onto main, and only it: main has to stand where the commit was generated from, or the follower
+#            waits and is generated and gated again. Never from a rerun, never while a ci/** run of ours is on its way.
 #   report   the follower's own issue (scripts/upstream/report.sh): closed when it lands (or has nothing to land),
-#            opened when it cannot, left open with a note when upstream did not answer.
+#            opened when it cannot, naming what a person has to do; left open with a note when upstream did not answer.
 #            A gate main is already red on is NOT upstream's (scripts/upstream/main-already-red.sh): the
-#            commit waits on upstream-waits/<follower>, and upstream.yml follows it again when main's ci
-#            passes on a push.
+#            commit waits on upstream-waits/<follower>, as one that found main moved or a car of ours on its way.
 #
 # Everything here that writes (an upstream/ branch, main, an issue) runs only when the caller's ref is main
 # (`github.ref` is the caller's in a reusable workflow): a dispatch from any other ref measures and never writes.
@@ -40,10 +40,14 @@ jobs:
       base: ${{ steps.commit.outputs.base }}
       branch: ${{ steps.commit.outputs.branch }}
       unanswered: ${{ steps.follow.outputs.unanswered }}
+      moved: ${{ steps.commit.outputs.moved }}
+      said: ${{ steps.follow.outputs.said }}
     steps:
+      # main as it is now, not as it was when this run started: the follower before this one may have landed.
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # the commit is rebased onto main before it is pushed
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || '' }}
+          fetch-depth: 0   # a follower that builds stamps the version, which counts the history
 
       # Only a follower that builds (`"setup": "dotnet"` in the registry) pays for .NET: MDN records the public
       # surface from a build of the new snapshot. Every follower is Python or .NET: none needs Node.
@@ -63,9 +67,7 @@ jobs:
         run: |
           set -eu
           run="$(jq -r --arg n "$FOLLOWER" '.followers[] | select(.name == $n and has("maxGrowthBytes")) | .run' scripts/upstream/followers.json)"
-          case "$run" in
-            ''|scripts/tools/KitBundle/*) exit 0 ;;
-          esac
+          [ -n "$run" ] || exit 0
           command -v brotli >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q brotli; }
           brotli --version
 
@@ -77,7 +79,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}   # GitHub's release API allows an anonymous caller 60 requests an hour
         run: |
           status=0
-          scripts/upstream/follow.sh "$FOLLOWER" || status=$?
+          scripts/upstream/follow.sh "$FOLLOWER" > "$RUNNER_TEMP/said" 2>&1 || status=$?
+          # Only the files the registry says are its own.
+          [ "$status" -ne 0 ] || scripts/upstream/follow.sh --kept "$FOLLOWER" >> "$RUNNER_TEMP/said" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/said"
+          # What it stopped on, for the issue: the last lines it said.
+          {
+            end="said_$(openssl rand -hex 12)"
+            echo "said<<$end"
+            tail -n 20 "$RUNNER_TEMP/said" | tail -c 2000
+            echo
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
           if [ "$status" -eq 75 ]; then
             echo "unanswered=true" >> "$GITHUB_OUTPUT"
             echo "::warning::upstream of $FOLLOWER did not answer; nothing is known about what moved, and the next run tries again."
@@ -107,15 +120,20 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "chore: follow upstream ($FOLLOWER)" -m "$(git diff --cached --stat)"
 
-          # Onto main as it is NOW: a branch whose workflows differ from main's is a workflow change to
-          # GitHub, which this token may not push — and main moves while the regeneration builds.
+          # main moved while this was generated: it is generated again from the new one, not carried over.
           git fetch -q origin main
-          git rebase -q origin/main
+          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD^)" ]; then
+            echo "main moved while $FOLLOWER was generated."
+            echo "moved=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git push -q origin "HEAD:refs/heads/$BRANCH"
 
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "base=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "base=$(git rev-parse HEAD^)"
+            echo "branch=$BRANCH"
+          } >> "$GITHUB_OUTPUT"
 
   gates:
     needs: follow
@@ -127,49 +145,54 @@ jobs:
     with:
       set: push
       ref: ${{ needs.follow.outputs.sha }}
-      scope: affected
-      base: ${{ needs.follow.outputs.base }}
-      parallel: 10   # several followers can be gating at once; a push's own ci run is the one waited for
+      scope: full
+      parallel: 14   # nothing of ours is going (upstream.yml, yield); main's own ci run keeps the rest
 
   land:
     needs: [follow, gates]
-    if: github.ref == 'refs/heads/main'
+    # A green gate is one that was green at the first try: a rerun of this run lands nothing.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     permissions:
       contents: write   # main, and removing the branch
-      actions: write    # start the ci run a push from here cannot start
+      actions: write    # is a ci/** run of ours on its way; start the ci run a push from here cannot start
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: ${{ needs.follow.outputs.branch }}
+      SHA: ${{ needs.follow.outputs.sha }}
+      BASE: ${{ needs.follow.outputs.base }}
+    outputs:
+      waits: ${{ steps.land.outputs.waits }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.follow.outputs.sha }}
-          fetch-depth: 0
+          fetch-depth: 2   # the commit and the main it stands on
 
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      # The commit the gates saw, or nothing. The push is a fast-forward from the main it was generated from, so one that
+      # moved in the last second is refused by GitHub as well. Whether a car is on its way is looked at last.
       - name: Land on main
+        id: land
         run: |
           set -eu
-          before=""
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # main moved while the gates ran — another follower may have landed a minute ago: carry the one
-          # commit over it. A conflict stops here and tomorrow's run starts from the new main.
-          for attempt in 1 2 3; do
-            git fetch -q origin main
-            before="$(git rev-parse origin/main)"
-            git rebase -q origin/main
-            git push -q origin HEAD:main && break
-            [ "$attempt" -lt 3 ] || exit 1
-          done
-          git push -q origin --delete "$BRANCH"
+          waits() { echo "::notice::$1"; echo "waits=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$(git rev-parse HEAD)" = "$SHA" ]
+          git fetch -q origin main
+          [ "$(git rev-parse origin/main)" = "$BASE" ] || waits "main moved since the gates saw this commit: it is generated and gated again"
+          dotnet run scripts/upstream/watch.cs -- quiet || waits "a ci/** run of ours is on its way, so nothing lands under it"
+          git push -q origin "$SHA:refs/heads/main" || waits "main did not take the commit"
 
           # A push made with the workflow's own token starts no workflow — not the push run of ci main is
           # owed (#1341). Ask ci for it, measured from the main this commit landed on, so it runs only what
           # the follower's change reaches: titled `main verdict` (ci.yml), it counts as main's push run, and
           # nightly, pages and the next push's scope follow it as usual.
-          gh workflow run ci.yml --ref main -f base="$before"
+          gh workflow run ci.yml --ref main -f base="$BASE"
+          git push -q origin --delete "$BRANCH"
 
   report:
     needs: [follow, gates, land]
@@ -178,6 +201,7 @@ jobs:
     permissions:
       contents: write   # the upstream-waits/ marker
       actions: read     # the jobs of this run and of main's ci
+      checks: read      # what a red gate said (its annotations)
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -189,8 +213,17 @@ jobs:
       FOLLOWED: ${{ needs.follow.result }}
       GATED: ${{ needs.gates.result }}
       LANDED: ${{ needs.land.result }}
+      WAITS: ${{ needs.follow.outputs.moved == 'true' || needs.land.outputs.waits == 'true' }}
+      SAID: ${{ needs.follow.outputs.said }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Report ${{ inputs.follower }}
+        id: report
         run: scripts/upstream/report.sh
+
+      # The follower came to a verdict: it landed, it had nothing to land, or its issue asks for a person. nightly.yml
+      # reads this step's name (scripts/upstream/watch.cs, silent) to tell a follower that has not run for days.
+      - name: Decided
+        if: steps.report.outputs.decided == 'true'
+        run: echo "$FOLLOWER came to a verdict."
