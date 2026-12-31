@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -306,6 +306,45 @@ async Task Drawers()
         await page.WaitForTimeoutAsync(120);
         await page.Mouse.UpAsync();
     }
+}
+
+async Task ToastsOverADialog()
+{
+    const string Seen = "[...document.querySelectorAll('[data-slot=toast]:not([data-rask-managed])')].filter(t => t.style.display !== 'none')";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/refusals");
+    await Live(page);
+    await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await page.GetByText("Another sender has this name.").First.WaitForAsync();
+    Holds("a screen reader hears it", await page.EvaluateAsync<bool>("() => document.querySelector('dialog[open]').contains(document.querySelector('[role=alert]'))"));
+    await Shot(page, "toast-dialog");
+    await page.Locator("[data-slot=toast-action]").ClickAsync();
+    await Until(page, "its button was pressed, and it is gone", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]')");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await page.Locator("[data-slot=toast-close]").ClickAsync();
+    await Until(page, "its cross closes it and not the dialog", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]')");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await Until(page, "it is there", $"() => {Seen}.length === 1");
+    await page.Keyboard.PressAsync("F6");
+    await page.Keyboard.PressAsync("Tab");
+    await Until(page, "the keyboard goes to it", "() => document.activeElement.dataset.slot === 'toast'");
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "Escape puts away the toast the reader is on, and no more", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]') && document.activeElement.textContent === 'Refused'");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "More" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Say" }).ClickAsync();
+    await Until(page, "over the one in front too", $"() => {Seen}.length === 1 && document.elementFromPoint({Seen}[0].getBoundingClientRect().left + 40, {Seen}[0].getBoundingClientRect().top + 20)?.closest('[data-slot=toast]')");
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "Escape in the dialog closes the dialog, and the toast stays", $"() => document.querySelectorAll('dialog[open]').length === 1 && {Seen}.length === 1");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+    await page.GetByText("Saved 2 times").WaitForAsync();
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "with no dialog the toasts are where the page drew them", $"() => !document.querySelector('dialog[open]') && {Seen}.length === 2 && !document.querySelector('[data-rask-toaster]').closest('dialog') && {Seen}.every(t => t.checkVisibility())");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+    await Until(page, "a dialog opened later has them too", $"() => document.querySelector('dialog[open]').contains({Seen}[0])");
 }
 
 async Task ToastSwiped()

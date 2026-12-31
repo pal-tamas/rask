@@ -11,6 +11,8 @@
 // On the global, like rask-owned.ts's seam: the runtime and the hooks are separate bundles, and two watches would
 // each count the other's patches as the page's.
 
+import {seam} from "./rask-owned.js";
+
 interface Written {
     /** What the page added to each element, by name. */
     added: WeakMap<Element, Set<string>>;
@@ -50,15 +52,17 @@ const written: Written = scope.__raskWritten
 
 /** A patch begins: what the page wrote up to now is the page's, and what the patch writes is the server's. */
 export function beginPatch(): void {
-    if (written.depth++ === 0 && written.watch) {
-        heard(written.watch.takeRecords());
+    if (written.depth++ === 0) {
+        if (written.watch) heard(written.watch.takeRecords());
+        seam.lent?.home();
     }
 }
 
 /** The patch is done: the attributes it wrote were the server's. */
 export function endPatch(): void {
-    if (--written.depth === 0 && written.watch) {
-        written.watch.takeRecords();
+    if (--written.depth === 0) {
+        written.watch?.takeRecords();
+        seam.lent?.away();
     }
 }
 
