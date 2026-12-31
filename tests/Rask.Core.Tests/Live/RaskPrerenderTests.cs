@@ -69,6 +69,23 @@ public class RaskPrerenderTests
     }
 
     [Fact]
+    public async Task What_a_page_does_once_it_is_painted_waits_for_a_browser()
+    {
+        // Drawn twice, because what it loads arrives later: an exception of the first drawing's hooks would be on the second.
+        var loads = new TaskCompletionSource();
+        var page = new BrowserPage(loads.Task);
+
+        var rendering = RaskPrerender.RenderDocument(
+            page, Services(), TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
+        loads.SetResult();
+        var result = await rendering;
+
+        Assert.False(result.Faulted, result.Error?.Message);
+        Assert.Contains("loaded", result.Html, StringComparison.Ordinal);
+        Assert.Equal(0, page.Painted);
+    }
+
+    [Fact]
     public async Task A_page_that_renders_carries_no_error()
     {
         // The other half, so Error cannot become "always populated" and quietly stop meaning anything.
@@ -228,6 +245,34 @@ public class RaskPrerenderTests
         }
 
         protected override Component? Render() => Div[_value ?? "loading"];
+    }
+
+    // A page with work for the browser: a redirect, an observer. With nobody there, asking throws.
+    private sealed class BrowserPage(Task loads) : Component
+    {
+        private string _value = "loading";
+
+        public int Painted { get; private set; }
+
+        protected override async Task OnMount()
+        {
+            await loads;
+            _value = "loaded";
+        }
+
+        protected override Task OnFirstRender()
+        {
+            Painted++;
+            return Task.FromException(new InvalidOperationException("no browser"));
+        }
+
+        protected override Task OnRendered()
+        {
+            Painted++;
+            return Task.CompletedTask;
+        }
+
+        protected override Component? Render() => Div[_value];
     }
 
     private sealed class ThrowingPage : Component
