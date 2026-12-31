@@ -54,6 +54,20 @@ public sealed class FirstUserIsAdminTests
     }
 
     [Fact]
+    public async Task What_the_reader_can_put_right_in_the_form_is_told_before_the_token()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<IAccountFlows>();
+
+        var address = await accounts.RegisterAsync("", "", firstRunToken: "", client: null, TestContext.Current.CancellationToken);
+        var password = await accounts.RegisterAsync("first@example.com", "short", firstRunToken: "", client: null, TestContext.Current.CancellationToken);
+
+        Assert.Equal((AuthError.InvalidEmail, AuthError.WeakPassword), (address.Result.Error, password.Result.Error));
+    }
+
+    [Fact]
     public async Task A_missing_token_and_a_wrong_token_are_the_same_answer()
     {
         await using var harness = new AuthHarness();

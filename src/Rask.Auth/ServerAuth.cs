@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Rask.Core.Authentication;
 using Rask.Core.Browser;
+using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.Data;
 using Rask.Hosting.Shared;
@@ -122,25 +123,33 @@ internal sealed class ServerAuth<TUser, TKey>(
             return AuthResult.Fail(await accounts.PasskeyRefusalAsync(userId).ConfigureAwait(false));
         }
 
-        var created = await webAuthn
-            .Create(new PublicKeyCredentialCreationOptions
-            {
-                Challenge = challenge.Challenge,
-                Rp = new RelyingParty(challenge.RelyingPartyName, challenge.RelyingPartyId),
-                User = new PublicKeyCredentialUser(challenge.UserId, challenge.UserName, challenge.UserDisplayName),
-                PubKeyCredParams = [new PubKeyCredParam(-7), new PubKeyCredParam(-257)],
-                TimeoutMs = challenge.TimeoutMs,
-                Attestation = "none",
-                AuthenticatorSelection = new AuthenticatorSelection
+        AttestationResult? created;
+        try
+        {
+            created = await webAuthn
+                .Create(new PublicKeyCredentialCreationOptions
                 {
-                    // Discoverable and verified, always: a passkey that cannot be found without an email is not what
-                    // "sign in with a passkey" promises, and one that skips the biometric is a single factor.
-                    ResidentKey = "required",
-                    UserVerification = "required",
-                },
-                ExcludeCredentials = [.. challenge.ExcludeCredentials.Select(id => new CredentialDescriptor(id))],
-            })
-            .ConfigureAwait(false);
+                    Challenge = challenge.Challenge,
+                    Rp = new RelyingParty(challenge.RelyingPartyName, challenge.RelyingPartyId),
+                    User = new PublicKeyCredentialUser(challenge.UserId, challenge.UserName, challenge.UserDisplayName),
+                    PubKeyCredParams = [new PubKeyCredParam(-7), new PubKeyCredParam(-257)],
+                    TimeoutMs = challenge.TimeoutMs,
+                    Attestation = "none",
+                    AuthenticatorSelection = new AuthenticatorSelection
+                    {
+                        // Discoverable and verified, always: a passkey that cannot be found without an email is not what
+                        // "sign in with a passkey" promises, and one that skips the biometric is a single factor.
+                        ResidentKey = "required",
+                        UserVerification = "required",
+                    },
+                    ExcludeCredentials = [.. challenge.ExcludeCredentials.Select(id => new CredentialDescriptor(id))],
+                })
+                .ConfigureAwait(false);
+        }
+        catch (CredentialAlreadyRegisteredException)
+        {
+            return AuthResult.Fail(AuthError.PasskeyAlreadyAdded, RaskStrings.Get(RaskString.PasskeyAlreadyAdded, "This device already has a passkey."));
+        }
 
         if (created is null)
         {

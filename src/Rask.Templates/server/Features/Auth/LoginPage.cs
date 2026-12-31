@@ -44,16 +44,19 @@ public sealed partial class LoginPage(IWebAuthn webAuthn) : AuthPage
             _error is AuthError.None ? null : Error("login-error", AuthMessages.For(_error)),
             Form.Model(_model).OnSubmit(Submit)[
                 Ui.FieldGroup[
-                    Ui.Field.Bind(() => _model.Email)[Ui.Input.Id("email").Type(InputType.Email).Autocomplete("username")],
+                    Ui.Field.Bind(() => _model.Email)[
+                        Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Autocomplete("username")
+                            .Validate(value => Filled(value, "Enter your email address."))],
                     Ui.Field.Bind(() => _model.Password)[
-                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("current-password")],
+                        Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Autocomplete("current-password")
+                            .Validate(value => Filled(value, "Enter your password."))],
                     Ui.Field.Bind(() => _model.Remember)[Ui.FieldLabel["Remember me"], Ui.Checkbox.Id("remember")],
                     Ui.Button.Submit.Id("login-submit")["Sign in"]
                 ]
             ],
             _passkeysSupported
                 ? Ui.FieldGroup[
-                    Ui.FieldSeparator["or"],
+                    Or("or"),
                     Ui.Button.Outline.Id("login-passkey").OnClick(Passkey)["Sign in with a passkey"]
                 ]
                 : null,

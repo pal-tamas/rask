@@ -160,6 +160,10 @@ export async function create(options: CreateOptions): Promise<CreatedCredential 
         if (isCancel(e)) {
             return null;
         }
+        // Told by this sentence in WebAuthn.cs (CredentialAlreadyRegisteredException).
+        if (e instanceof Error && e.name === "InvalidStateError") {
+            throw new Error("Rask: this authenticator already holds one of these credentials");
+        }
         throw e;
     }
     if (!cred) {

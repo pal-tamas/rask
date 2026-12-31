@@ -345,6 +345,10 @@ Rask.Core.Browser.AuthenticatorSelection.ResidentKey.get -> string?
 Rask.Core.Browser.AuthenticatorSelection.ResidentKey.init -> void
 Rask.Core.Browser.AuthenticatorSelection.UserVerification.get -> string?
 Rask.Core.Browser.AuthenticatorSelection.UserVerification.init -> void
+Rask.Core.Browser.CredentialAlreadyRegisteredException
+Rask.Core.Browser.CredentialAlreadyRegisteredException.CredentialAlreadyRegisteredException() -> void
+Rask.Core.Browser.CredentialAlreadyRegisteredException.CredentialAlreadyRegisteredException(string! message) -> void
+Rask.Core.Browser.CredentialAlreadyRegisteredException.CredentialAlreadyRegisteredException(string! message, System.Exception! innerException) -> void
 Rask.Core.Browser.CredentialDescriptor
 Rask.Core.Browser.CredentialDescriptor.<Clone>$() -> Rask.Core.Browser.CredentialDescriptor!
 Rask.Core.Browser.CredentialDescriptor.CredentialDescriptor(string! Id, string![]? Transports = null, string! Type = "public-key") -> void
@@ -1115,6 +1119,8 @@ Rask.Core.Components.EyeDropperTrigger.OnColor.get -> Rask.Core.Callback<string?
 Rask.Core.Components.EyeDropperTrigger.OnColor.set -> void
 Rask.Core.Components.EyeDropperTrigger.Template.get -> System.Func<System.Collections.Generic.IReadOnlyDictionary<string!, string?>!, Rask.Core.Component!>!
 Rask.Core.Components.EyeDropperTrigger.Template.set -> void
+Rask.Core.Components.Fragment
+Rask.Core.Components.Fragment.Fragment() -> void
 Rask.Core.Components.FullscreenTrigger
 Rask.Core.Components.FullscreenTrigger.For.get -> Rask.Core.ElementRef?
 Rask.Core.Components.FullscreenTrigger.For.set -> void
@@ -8350,6 +8356,7 @@ static Rask.Core.RaskMarkup.DefaultNotFoundPage.get -> Rask.Core.Components.Defa
 static Rask.Core.RaskMarkup.Doctype.get -> Rask.Core.Components.Doctype!
 static Rask.Core.RaskMarkup.DragDrop.get -> Rask.Core.Components.DragDrop!
 static Rask.Core.RaskMarkup.ErrorBoundary.get -> Rask.Core.Components.ErrorBoundary!
+static Rask.Core.RaskMarkup.Fragment.get -> Rask.Core.Components.Fragment!
 static Rask.Core.RaskMarkup.Lazy.get -> Rask.Core.Components.Lazy!
 static Rask.Core.RaskMarkup.NavLink.get -> Rask.Core.Components.NavLink!
 static Rask.Core.RaskMarkup.Outlet.get -> Rask.Core.Routing.Outlet!
@@ -9569,6 +9576,7 @@ static Rask.Core.Virtualization.VirtualItem<T>.operator ==(Rask.Core.Virtualizat
 static Rask.Core.Virtualization.VirtualScroller.New() -> Rask.Core.Virtualization.VirtualScroller!
 static Rask.Markup.AppearanceScript.get -> Rask.Core.Components.AppearanceScript!
 static Rask.Markup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
+static Rask.Markup.Fragment.get -> Rask.Core.Components.Fragment!
 static Rask.Markup.Lazy.get -> Rask.Core.Components.Lazy!
 static Rask.Values.Country.AC.get -> Rask.Values.Country!
 static Rask.Values.Country.AD.get -> Rask.Values.Country!
@@ -11021,6 +11029,7 @@ static RaskEntriesRask_Core.DefaultNotFoundPage.get -> Rask.Core.Components.Defa
 static RaskEntriesRask_Core.Doctype.get -> Rask.Core.Components.Doctype!
 static RaskEntriesRask_Core.DragDrop.get -> Rask.Core.Components.DragDrop!
 static RaskEntriesRask_Core.ErrorBoundary.get -> Rask.Core.Components.ErrorBoundary!
+static RaskEntriesRask_Core.Fragment.get -> Rask.Core.Components.Fragment!
 static RaskEntriesRask_Core.Lazy.get -> Rask.Core.Components.Lazy!
 static RaskEntriesRask_Core.NavLink.get -> Rask.Core.Components.NavLink!
 static RaskEntriesRask_Core.Outlet.get -> Rask.Core.Routing.Outlet!
@@ -23594,6 +23603,7 @@ Rask.Core.Globalization.RaskString.ComboboxChipRemove = 394 -> Rask.Core.Globali
 Rask.Core.Globalization.RaskString.BreadcrumbNavigation = 400 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.BreadcrumbMore = 401 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationMore = 407 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.PasskeyAlreadyAdded = 409 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNavigation = 402 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationPreviousText = 403 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNextText = 404 -> Rask.Core.Globalization.RaskString

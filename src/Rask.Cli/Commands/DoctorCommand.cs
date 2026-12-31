@@ -422,7 +422,7 @@ internal sealed class DoctorCommand(
         // The version this CLI would pin into a new project, so a mismatch with what the project already
         // references is visible before a package is added that disagrees with the rest.
         checks.Add(new DoctorCheck(
-            "rask packages", DoctorStatus.Ok, NewCommand.ResolvePackageVersion(CliMetadata.Version), null));
+            "rask packages", DoctorStatus.Ok, NewCommand.ResolvePackageVersion(CliMetadata.Version, CliMetadata.IsPublished), null));
 
         // The bug this command exists to make visible: the config loader catches JsonException and returns
         // defaults, so a typo'd file looked exactly like no file and the remembered host vanished with

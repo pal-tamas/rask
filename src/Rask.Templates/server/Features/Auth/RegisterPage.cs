@@ -45,11 +45,16 @@ public sealed partial class RegisterPage(FirstRunToken firstRun) : AuthPage
                     Ui.Field.Bind(() => _model.DisplayName)[
                         Ui.FieldLabel["Name"],
                         Ui.Input.Bind(() => _model.DisplayName).Id("display-name").Validate(UserDisplayName.Check)],
-                    Ui.Field.Bind(() => _model.Email)[Ui.Input.Id("email").Type(InputType.Email).Autocomplete("username")],
+                    Ui.Field.Bind(() => _model.Email)[
+                        Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Autocomplete("username")
+                            .Validate(value => Filled(value, "Enter your email address."))],
                     Ui.Field.Bind(() => _model.Password)[
-                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("new-password")],
+                        Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Autocomplete("new-password")
+                            .Validate(value => Filled(value, "Choose a password."))],
                     firstRun.IsPending
-                        ? Ui.Field.Bind(() => _model.FirstRunToken)[Ui.FieldLabel["First-run token"], Ui.Input.Id("first-run-token")]
+                        ? Ui.Field.Bind(() => _model.FirstRunToken)[
+                            Ui.FieldLabel["First-run token"],
+                            Ui.Input.Bind(() => _model.FirstRunToken).Id("first-run-token").Validate(value => Filled(value, "Enter the token from the startup log."))]
                         : null,
                     Ui.Button.Submit.Id("register-submit")[firstRun.IsPending ? "Claim it" : "Create account"]
                 ]

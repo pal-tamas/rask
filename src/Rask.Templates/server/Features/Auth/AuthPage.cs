@@ -16,6 +16,12 @@ public abstract partial class AuthPage : Component
 
     protected static Component Title(string text) => H1.Class("text-xl font-semibold tracking-tight")[text];
 
+    // A word on a line, on the card's ground.
+    protected static Component Or(string text) => Ui.FieldSeparator.Class("*:data-[slot=field-separator-content]:bg-card")[text];
+
+    // The rule of a field that must be filled, and what it says when it is not.
+    protected static string[] Filled(string? value, string message) => string.IsNullOrWhiteSpace(value) ? [message] : [];
+
     protected static Component Error(string id, Component? message) =>
         Ui.Alert.Destructive.Id(id)[Lucide.CircleAlert, Ui.AlertTitle[message]];
 

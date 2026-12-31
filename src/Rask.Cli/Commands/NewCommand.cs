@@ -210,18 +210,19 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
     /// The version to pin generated <c>PackageReference</c>s at.
     ///
     /// <para>A released CLI stamps a stable version and pins itself — the CLI and the packages ship under
-    /// one tag, so a project is pinned to the CLI that made it. A dev or CI build stamps a MinVer
+    /// one tag, so a project is pinned to the CLI that made it. A nightly does too: its packages went out with
+    /// it, and what it writes is written for them. A dev or CI build stamps a MinVer
     /// prerelease (<c>0.19.1-alpha.0.5+sha</c>) that was never published, and pinning that would produce a
     /// project which cannot restore.</para>
     ///
-    /// <para>So a prerelease is walked back to the release it came after. MinVer names a prerelease for the
+    /// <para>So such a prerelease is walked back to the release it came after. MinVer names a prerelease for the
     /// version it is <em>heading towards</em>, bumping the patch: the build after <c>v0.19.0</c> is
     /// <c>0.19.1-alpha.N</c>, whose last published predecessor is <c>0.19.0</c>. This used to be a
     /// hardcoded constant, which silently rotted two minor versions behind the repo.</para>
     /// </summary>
-    internal static string ResolvePackageVersion(string cliVersion)
+    internal static string ResolvePackageVersion(string cliVersion, bool isPublished)
     {
-        if (string.IsNullOrEmpty(cliVersion) || string.Equals(cliVersion, "0.0.0", StringComparison.Ordinal))
+        if (isPublished || string.IsNullOrEmpty(cliVersion) || string.Equals(cliVersion, "0.0.0", StringComparison.Ordinal))
         {
             return cliVersion;
         }

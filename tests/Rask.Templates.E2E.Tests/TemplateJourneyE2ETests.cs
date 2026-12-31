@@ -152,6 +152,58 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     }
 
     /// <summary>
+    ///     What a newcomer does first: an empty form says what each field wants, home greets who is signed in and leads to their
+    ///     devices, and a device that was signed out is no longer listed there.
+    /// </summary>
+    [Fact]
+    public async Task A_scaffolded_apps_accounts_say_what_is_true_on_the_screen()
+    {
+        Assert.SkipUnless(TemplateBuildE2ETests.Enabled, TemplateBuildE2ETests.SkipReason);
+        var (projectDirectory, name) = await ScaffoldAndBuildAsync("server", "New");
+        try
+        {
+            await using var site = new RaskSite(Path.Combine(projectDirectory, "bin", "Debug", "net11.0", name + ".dll"))
+            {
+                ContentRoot = projectDirectory,
+            };
+            // Two devices of one account.
+            var elsewhere = await site.SignedIn(site.Admin);
+            var page = await site.SignedOut();
+
+            await page.GotoAsync("/register");
+            await page.WaitForRask();
+            await page.Locator("#register-submit").ClickAsync();
+            await Assertions.Expect(page.GetByText("Choose a password.")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#email")).ToBeFocusedAsync();
+            await Assertions.Expect(page.Locator("#email")).ToHaveAttributeAsync("aria-invalid", "true");
+
+            await page.GotoAsync("/login");
+            await page.WaitForRask();
+            await page.Locator("#login-submit").ClickAsync();
+            await Assertions.Expect(page.GetByText("Enter your email address.")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#login-error")).ToHaveCountAsync(0);
+            await page.Locator("#email").FillAsync(site.Admin);
+            await page.Locator("#password").FillAsync(site.Password);
+            await page.Locator("#login-submit").ClickAsync();
+
+            await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign out" })).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = "Your devices" }).ClickAsync();
+            await Assertions.Expect(page.GetByText("Last seen").First).ToBeVisibleAsync();
+            await page.Locator("#devices-sign-out-others").ClickAsync();
+
+            await Assertions.Expect(page.GetByText("Every other device is signed out.")).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByText("This device", new() { Exact = true })).ToHaveCountAsync(1);
+            await Assertions.Expect(page.GetByText("Last seen")).ToHaveCountAsync(0);
+            await Assertions.Expect(page.Locator("#devices-sign-out-others")).ToHaveCountAsync(0);
+            await elsewhere.CloseAsync();
+        }
+        finally
+        {
+            CliBuildE2E.TryDeleteDirectory(Path.GetDirectoryName(projectDirectory)!);
+        }
+    }
+
+    /// <summary>
     ///     A scaffolded app with a database applies the first migration <c>rask new</c> made for it when it first starts.
     /// </summary>
     /// <remarks>
