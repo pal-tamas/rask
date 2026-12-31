@@ -240,7 +240,8 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.Equal([null, "C-1"], chips.Select(c => c?.Value).Order(StringComparer.Ordinal));
         Assert.Equal([4L, 3L], bigYards);
         Assert.Equal(1, filtered);
-        Assert.Equal(([4L], 2), (page.Rows, page.Total));
+        Assert.Equal(2, page.Total);
+        Assert.Equal([4L], page.Rows);
         Assert.Contains("OrderBy", Assert.IsType<InvalidOperationException>(unordered).Message, StringComparison.Ordinal);
         Assert.Contains("Distinct()", Assert.IsType<InvalidOperationException>(named).Message, StringComparison.Ordinal);
     }
@@ -302,7 +303,7 @@ public sealed class ModelQueryListTests : IDisposable
         long? noAxles = null;
         long? fourAxles = 4;
         RigPlate? noPlate = null;
-        var plate = RigPlate.Create("ABC-124");
+        var plate = Chosen("ABC-124");
         List<long> chosen = [4L];
         List<long> nothingChosen = [];
 
@@ -315,6 +316,9 @@ public sealed class ModelQueryListTests : IDisposable
 
         Assert.Equal((5, 2, 5, 1, 5, 2), (everyAxle, four, everyPlate, one, every, listed));
     }
+
+    // As a page has it: a plate, or none.
+    private static RigPlate? Chosen(string? plate) => plate is null ? null : RigPlate.Create(plate);
 
     [Fact]
     public async Task A_queryable_takes_the_same_filter_and_a_page()
