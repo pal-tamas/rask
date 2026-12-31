@@ -71,3 +71,10 @@ public sealed partial class ToastPage : Component
 {
     protected override Component? Render() => ToastActionPage;
 }
+
+/// <summary>Lists whose rows are deleted with the keyboard, which the Server host draws too (<c>DeletedRowPage</c>).</summary>
+[Route("/deleted-row")]
+public sealed partial class RowsPage : Component
+{
+    protected override Component? Render() => DeletedRowPage;
+}

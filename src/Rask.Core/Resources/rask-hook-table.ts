@@ -47,6 +47,7 @@ export const HOOKS: {[script: string]: string} = {
     "scroll-edges": "scroll-edges",
     "nav-spy": "nav-spy",
     virtual: "virtual",
+    rows: "", // no attribute's: rask-row-focus.ts asks for it when a row goes that held focus
 };
 
 /**

@@ -71,6 +71,7 @@ internal static class HookBundleTag
         ("scroll-edges", ["data-rask-scroll-edges"]),
         ("nav-spy", ["data-rask-nav-spy"]),
         ("virtual", ["data-rask-virtual"]),
+        ("rows", []),
     ];
 
     private const int All = -1;

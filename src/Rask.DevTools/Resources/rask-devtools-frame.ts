@@ -44,6 +44,7 @@ import "../../Rask.Core/Resources/rask-hooks/skeleton.js";
 import "../../Rask.Core/Resources/rask-hooks/scroll-edges.js";
 import "../../Rask.Core/Resources/rask-hooks/nav-spy.js";
 import "../../Rask.Core/Resources/rask-hooks/virtual.js";
+import "../../Rask.Core/Resources/rask-hooks/rows.js";
 
 const decoder = new TextDecoder();
 
