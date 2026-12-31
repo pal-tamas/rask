@@ -71,6 +71,14 @@ internal static class HookBundleTag
         ("scroll-edges", ["data-rask-scroll-edges"]),
         ("nav-spy", ["data-rask-nav-spy"]),
         ("virtual", ["data-rask-virtual"]),
+        ("bar", ["data-rask-bar"]),
+        ("pressed", ["data-rask-pressed"]),
+        ("slider", ["data-rask-slider"]),
+        ("sidebar", ["data-rask-sidebar"]),
+        ("indeterminate", ["data-rask-indeterminate"]),
+        ("toaster", ["data-rask-toaster"]),
+        ("drawer", ["data-rask-drawer"]),
+        ("navigation", ["data-rask-navigation"]),
         ("rows", []),
     ];
 

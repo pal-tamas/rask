@@ -4,9 +4,7 @@ namespace Rask;
 /// <typeparam name="T">The member's type.</typeparam>
 public abstract partial class UiBoundTextBox<T> : UiBound<T>
 {
-    private protected virtual string Slot => "textarea";
-
-    private protected virtual string Drawn => UiLook.Textarea;
+    private protected abstract HTMLTextAreaElement<T> Shown(HTMLTextAreaElement<T> area);
 
     /// <inheritdoc cref="UiTextInput.Placeholder" />
     public string? Placeholder { get; set; }
@@ -33,7 +31,7 @@ public abstract partial class UiBoundTextBox<T> : UiBound<T>
     protected override Component? Render()
     {
         var area = Bind is { } bind ? Textarea.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Textarea.Value(Value).OnChange(OnChange);
-        return area.Id(ControlId).Class(Drawn, Class).Data("slot", Slot).Placeholder(Placeholder).Rows(Rows)
-            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        return Shown(Said(area.Id(ControlId).Placeholder(Placeholder).Rows(Rows)
+            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)));
     }
 }

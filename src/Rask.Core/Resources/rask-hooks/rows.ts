@@ -46,7 +46,8 @@ function heard(rows: Rows): void {
         const row = place.getRootNode();
         const record = took.get(row);
         // A notice whose time is up, or that was pressed away, is no row: where focus goes from it is the toasts' own matter.
-        if (!record || !place.closest("[" + KEY + "]") || place.closest("[data-rask-dismiss-after]")) continue;
+        if (!record || !place.closest("[" + KEY + "]") || place.closest("[data-rask-dismiss-after]")
+            || (record.target as Element).closest("[data-rask-toaster]")) continue;
 
         const key = keyOf(row);
         const beside = function (side: "nextSibling" | "previousSibling"): Node | null {

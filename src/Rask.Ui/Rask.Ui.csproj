@@ -20,6 +20,8 @@
     <IsPackable>false</IsPackable>
     <!-- Its names still move from one component to the next: the API is tracked from the day it is packed. -->
     <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <!-- Resources/RaskStrings.hu.json: the kit's own Hungarian for the words it says by itself, a layer under an app's catalog. -->
+    <RaskStringsLibrary>true</RaskStringsLibrary>
     <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
   </PropertyGroup>
 

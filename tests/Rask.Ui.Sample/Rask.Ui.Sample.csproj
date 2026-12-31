@@ -21,8 +21,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Markdig"/>
+    <!-- The kit's pages (scripts/shadcn/generate.cs), as the site draws them too. -->
+    <EmbeddedResource Include="Docs/Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
+    <!-- Written by hand: what scripts/shadcn/written.json lists, with why the generator can't. -->
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
+    <Using Include="Rask.Web"/>
     <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Routing"/>
   </ItemGroup>
@@ -39,6 +47,7 @@
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
   </ItemGroup>
 
 </Project>

@@ -7,10 +7,12 @@ public abstract partial class UiPopup : Component
 
     private protected abstract string Kind { get; }
 
+    private protected virtual PopupScope Scope(string id) => new(id);
+
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var scope = new PopupScope(_own ??= "ui-popup-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
+        var scope = Scope(_own ??= "ui-popup-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
         Component?[] children = [.. Children ?? []];
         if (children.OfType<UiOverlayTrigger>().FirstOrDefault() is { } trigger)
         {

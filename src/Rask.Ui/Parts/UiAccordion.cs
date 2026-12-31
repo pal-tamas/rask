@@ -22,9 +22,5 @@ public sealed partial class UiAccordion : UiBlock
         return this;
     }
 
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        Box("accordion", UiLook.Accordion)[
-            Context.Provide(new AccordionScope(_open, Multiple == true ? null : _own ??= "ui-accordion-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)))[Children ?? []]
-        ];
+    private Component Scoped(Component drawn) => Context.Provide(new AccordionScope(_open, Multiple == true ? null : _own ??= "ui-accordion-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)))[drawn];
 }

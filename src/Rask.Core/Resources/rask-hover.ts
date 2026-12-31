@@ -166,6 +166,22 @@ function showUnfocused(panel: HTMLElement | null): void {
 
 // The roots — a tooltip's or a hover panel's — the pointer has been over and not yet been seen to leave, each with when a move was last
 // looked at for it and the move that brought the pointer in — which is the one move not looked at.
+
+// A root that says `data-rask-hover-delay="<open> <close>"` (milliseconds) waits: a pointer on its way elsewhere opens
+// nothing, and one that slips off for a moment closes nothing. Keyboard focus on what it is about opens it at once.
+const DELAY = "data-rask-hover-delay";
+const waitingFor = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+function after(root: Element, which: 0 | 1, act: () => void): void {
+    clearTimeout(waitingFor.get(root));
+    const wait = Number((root.getAttribute(DELAY) || "").split(" ")[which]) || 0;
+    if (wait) {
+        waitingFor.set(root, setTimeout(act, wait));
+    } else {
+        act();
+    }
+}
+
 interface Watch { looked: number; x: number; y: number; entered: boolean; }
 const LOOK_EVERY = 100;
 const watched = new Map<Element, Watch>();
@@ -205,10 +221,15 @@ function leave(root: Element): void {
         return;
     }
     const panel = named(root, HOVER);
-    if (panel && hoverable(root) && isShown(panel)) {
-        walkedFrom.add(panel);
-        setShown(panel, false);
+    if (!panel || !hoverable(root)) {
+        return;
     }
+    after(root, 1, function () {
+        if (isShown(panel)) {
+            walkedFrom.add(panel);
+            setShown(panel, false);
+        }
+    });
 }
 
 // A leave the hooks missed while their bundle was on its way (isReplayed): the moves after it were not kept, so no
@@ -256,7 +277,7 @@ if (page) {
         }
         const hover = near(e.target, "[" + HOVER + "]");
         if (hover && crosses(hover, e) && hoverable(hover)) {
-            showUnfocused(named(hover, HOVER));
+            after(hover, 0, function () { showUnfocused(named(hover, HOVER)); });
             watch(hover, e as PointerEvent);
         }
     }, {capture: true, passive: true});
@@ -277,6 +298,11 @@ if (page) {
         if (tooltip && crosses(tooltip, e) && (e as PointerEvent).pointerType !== "touch") {
             dismissed.delete(tooltip);
         }
+        // One that waits before it closes needs no second move to say the pointer is gone: the wait is for coming back.
+        const card = near(e.target, "[" + HOVER + "][" + DELAY + "]");
+        if (card && crosses(card, e) && (e as PointerEvent).pointerType !== "touch") {
+            leave(card);
+        }
         if (isReplayed()) {
             leftWhileAway(e);
         }
@@ -292,6 +318,20 @@ if (page) {
             && !handedBack(e.target as Node, from instanceof Element ? from : null, lastInput)) {
             keyed.add(tooltip);
             tip(tooltip, true);
+        }
+    }, true);
+
+    listen("focusin", function (e) {
+        const root = near(e.target, "[" + DELAY + "]");
+        const from = (e as FocusEvent).relatedTarget;
+        if (root && focusVisibleIn(root) && !handedBack(e.target as Node, from instanceof Element ? from : null, lastInput)) {
+            showUnfocused(named(root, HOVER));
+        }
+    }, true);
+    listen("focusout", function (e) {
+        const root = near(e.target, "[" + DELAY + "]");
+        if (root && crosses(root, e) && !root.matches(":hover")) {
+            leave(root);
         }
     }, true);
 

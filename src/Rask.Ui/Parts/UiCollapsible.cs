@@ -63,15 +63,13 @@ public sealed partial class UiCollapsible : UiBlock
 
     private static string Word(bool open) => open ? "open" : "closed";
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var open = IsOpen;
-        var heard = Bind is not null || OnOpenChange.HasValue;
-        _own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        return Box("collapsible", null, (Word(open), ""), ("rask-disclosure", Says(open)), Pairs.When(Disabled == true, "disabled", ""))[
-            heard ? Input.Value(Word(open)).Type(InputType.Hidden).Data("rask-unguarded", "").Disabled(Disabled == true).OnChange(new Callback<string>(Told)) : null,
-            Context.Provide(new CollapsibleScope(_own, open, Disabled == true))[Children ?? []]
-        ];
-    }
+    private HTMLDivElement Root(HTMLDivElement box) =>
+        box.Data(Pairs.Of((Word(IsOpen), ""), ("rask-disclosure", Says(IsOpen)), Pairs.When(Disabled == true, "disabled", "")));
+
+    private IEnumerable<Component?> Inside(IEnumerable<Component?> children) => Bind is null && !OnOpenChange.HasValue
+        ? children
+        : [Input.Value(Word(IsOpen)).Type(InputType.Hidden).Data("rask-unguarded", "").Disabled(Disabled == true).OnChange(new Callback<string>(Told)), .. children];
+
+    private Component Scoped(Component drawn) =>
+        Context.Provide(new CollapsibleScope(_own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture), IsOpen, Disabled == true))[drawn];
 }

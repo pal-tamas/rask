@@ -19,8 +19,14 @@
 //   text      a date picker button's words; presets the list of preset ranges, each `[role=radio]` row with its
 //             key as `value` and its range as `data-rask-calendar-range`; preset-select the phone's; confirm the
 //             box around the button that confirms; clear the slot of the button that empties the picker
+//   days      what the page draws in its days (below); turned the hidden field that asks it for other months
 // The JSON says what to draw: the mode, today, the limits, the week, the culture's names and patterns, and the
 // classes the page draws each state with.
+//
+// DAYS OF THE PAGE'S OWN. A page that draws more in a day than its number, a price, renders it for the months shown in a
+// box nobody sees: an element for each day, `data-day`, whose content and class are the button's. The box says which
+// months it has and changes with every render, `data-rask-calendar-days="<turn> <first day of a month>…"`. Turned to a
+// month it lacks, the days are numbers until the page has answered `turned`, which is told that month's first day.
 //
 // THE RULES, measured on Flux's live calendar and date picker (2026-10-15):
 //   * a step, a select and the paging keys page the month and announce nothing; Home / End / PageUp / PageDown
@@ -49,7 +55,7 @@
 
 import {announce, bind, boundOf} from "../rask-bound.js";
 import {formatTime, hhmm, minutesOf, nowMinutes, startMinute, TimeConfig, timeOff, twelveHour, unperiod} from "./lib/datetime.js";
-import {isShown, listen, near, own, page, seam, setShown} from "../rask-owned.js";
+import {isAwaiting, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "../rask-owned.js";
 
 const ROOT = "[data-rask-calendar]";
 // A typed date: a group of parts (rask-hooks/segments.ts), or the browser's own date field.
@@ -57,6 +63,7 @@ const TYPED = "[data-rask-segments], input[data-rask-date]";
 // The calendar's own inputs over its months (`with-inputs`), which the reader types the choice into.
 const INPUTS = "[data-rask-calendar-part=inputs]";
 const PART = "data-rask-calendar-part";
+const DAYS = "data-rask-calendar-days";
 // A datetime picker's time field, and which end it is.
 const TIME = "[data-rask-calendar-part=time]";
 const SLOT = "data-rask-calendar-slot";
@@ -75,6 +82,15 @@ interface Culture {
     days: string[]; daysAbbreviated: string[]; long: string; yearMonth: string; medium: string;
 }
 
+// The classes of shadcn's parts, by react-day-picker's names for them.
+interface PlainLook {
+    /** The box around a week\'s number. */
+    weekNumberBox?: string;
+    month: string; caption: string; label: string; dropdowns: string; dropdownRoot: string; dropdown: string; dropdownLabel: string; arrow: string;
+    grid: string; week: string; weekNumber: string; day: string; start: string; middle: string; end: string; today: string; outside: string;
+    disabled: string; hidden: string; button: string; outsideDays: boolean; years?: [number, number]; monthName: string; yearName: string;
+}
+
 interface Config {
     mode: "single" | "multiple" | "range";
     today: string;
@@ -82,8 +98,12 @@ interface Config {
     openTo?: string; forceOpenTo?: boolean;
     startDay: number; months: number; fixedWeeks?: boolean; weekNumbers?: boolean; static?: boolean;
     selectableHeader?: boolean; picker?: boolean; confirms?: boolean;
+    /** The chosen day pressed again stays chosen: nothing is no answer here. */
+    required?: boolean;
     culture: Culture; look: Look;
     placeholder?: string; previous: string; next: string; separator?: string;
+    /** Drawn as shadcn/ui's calendar: a cell holds its button and nothing more, and says its state as `data-*="true"`. */
+    plain?: PlainLook;
     time?: TimeConfig;
 }
 
@@ -103,6 +123,8 @@ interface State {
     hover: number | null;
     /** The tab stop does not ask for the focus: a paging key let it fall. */
     dropped: boolean;
+    /** The month the page was last asked its days of. */
+    asked: number | null;
 }
 
 const states = new WeakMap<Element, State>();
@@ -296,7 +318,7 @@ function stateOf(root: Element): State | null {
         if (!config) return null;
         const bound = boundOf(root);
         const value = readValue(bound ? bound.getAttribute("value") || "" : "", config);
-        states.set(root, state = {config, value, pending: null, view: null, cursor: null, anchor: null, hover: null, dropped: false});
+        states.set(root, state = {config, value, pending: null, view: null, cursor: null, anchor: null, hover: null, dropped: false, asked: null});
     }
     return state;
 }
@@ -478,6 +500,10 @@ function set(e: Element, name: string, value: string | null): void {
 // unless it starts or ends there (UiCalendarGrid.Last).
 function paintDay(state: State, td: HTMLElement, month: number, day: number, slot: number, stop: number | null, lastRow: boolean): void {
     const c = state.config, look = c.look;
+    if (c.plain) {
+        paintPlainDay(state, c.plain, td, month, day, stop);
+        return;
+    }
     const marks = marksOf(state, day);
     const outside = parts(day).m !== parts(month).m;
     const off = unavailable(c, day);
@@ -506,6 +532,103 @@ function paintDay(state: State, td: HTMLElement, month: number, day: number, slo
         button.disabled = isBlocked;
         set(button, "tabindex", day === stop ? "0" : "-1");
     }
+}
+
+// shadcn's day: the cell says selected, today, outside, disabled; the button which part of a range it is.
+function paintPlainDay(state: State, look: PlainLook, td: HTMLElement, month: number, day: number, stop: number | null): void {
+    const c = state.config, marks = marksOf(state, day);
+    const outside = parts(day).m !== parts(month).m;
+    const off = blocked(state, day), today = day === dayOf(c.today);
+    // A range still waiting for its last day is drawn to the day the pointer or the arrows are on.
+    const end = marks.end || marks.endPreview && marks.inRange;
+    const start = marks.start && c.mode === "range", middle = marks.inRange && !start && !end;
+    const chosen = marks.selected || marks.inRange;
+    td.className = join(look.day, start && look.start, middle && look.middle, end && look.end, today && look.today,
+        outside && look.outside, off && look.disabled, outside && !look.outsideDays && look.hidden);
+    const truth: [Element | null, string, boolean][] = [[td, "data-selected", chosen], [td, "data-today", today], [td, "data-outside", outside], [td, "data-disabled", off]];
+    const button = td.querySelector<HTMLButtonElement>("button");
+    truth.push([button, "data-selected-single", chosen && !start && !middle && !end], [button, "data-range-start", start],
+        [button, "data-range-middle", middle], [button, "data-range-end", end]);
+    for (const [on, name, is] of truth) if (on) set(on, name, is ? "true" : null);
+    set(td, "aria-selected", chosen ? "true" : "false");
+    set(td, "aria-disabled", off ? "true" : null);
+    if (button) {
+        button.disabled = off;
+        set(button, "tabindex", day === stop && !(outside && !look.outsideDays) ? "0" : "-1");
+    }
+}
+
+function plainDay(state: State, look: PlainLook, month: number, day: number, stop: number | null): HTMLElement {
+    const td = el("td"), button = el("button", look.button) as HTMLButtonElement;
+    td.setAttribute("role", "gridcell");
+    td.setAttribute("data-date", isoOf(day));
+    button.type = "button";
+    button.setAttribute("data-slot", "button");
+    button.setAttribute("data-day", isoOf(day));
+    button.setAttribute("aria-label", formatDay(day, state.config.culture.long, state.config.culture));
+    button.textContent = String(parts(day).d);
+    td.appendChild(button);
+    paintPlainDay(state, look, td, month, day, stop);
+    return td;
+}
+
+// A month under its caption: its name, or lists to choose the month and the year from. The lists are the browser's own, over the words.
+function plainMonth(state: State, look: PlainLook, month: number, first: boolean, head: Element | null, stop: number | null): HTMLElement {
+    const c = state.config, box = el("div", look.month), title = formatDay(month, c.culture.yearMonth, c.culture);
+    const caption = el("div", look.caption);
+    if (look.years && first) {
+        const lists = el("div", look.dropdowns), at = parts(month), years: [string, string][] = [];
+        for (let y = look.years[0]; y <= look.years[1]; y++) years.push([String(y), String(y)]);
+        const months = c.culture.monthsAbbreviated.slice(0, 12).map(function (name, i): [string, string] { return [String(i + 1), name]; });
+        lists.appendChild(plainList(look, "month", months, String(at.m + 1)));
+        lists.appendChild(plainList(look, "year", years, String(at.y)));
+        caption.appendChild(lists);
+    } else {
+        const label = el("span", look.label);
+        label.setAttribute("role", "status");
+        label.setAttribute("aria-live", "polite");
+        label.textContent = title;
+        caption.appendChild(label);
+    }
+    box.appendChild(caption);
+    const table = el("table", look.grid), body = el("tbody");
+    table.setAttribute("role", "grid");
+    table.setAttribute("aria-label", title);
+    if (head) table.appendChild(head.cloneNode(true));
+    for (const week of weeksOf(month, c.startDay, !!c.fixedWeeks)) {
+        const tr = el("tr", look.week);
+        if (c.weekNumbers) {
+            const number = el("td", look.weekNumber), inner = el("div", look.weekNumberBox);
+            inner.textContent = String(isoWeek(week));
+            number.appendChild(inner);
+            tr.appendChild(number);
+        }
+        for (const day of week) tr.appendChild(plainDay(state, look, month, day, stop));
+        body.appendChild(tr);
+    }
+    table.appendChild(body);
+    box.appendChild(table);
+    return box;
+}
+
+function plainList(look: PlainLook, name: string, choices: [string, string][], chosen: string): HTMLElement {
+    const root = el("span", look.dropdownRoot), list = el("select", look.dropdown) as HTMLSelectElement, label = el("span", look.dropdownLabel);
+    root.setAttribute("data-disabled", "false");
+    list.setAttribute(PART, name);
+    list.setAttribute("aria-label", name === "month" ? look.monthName : look.yearName);
+    for (const [value, words] of choices) {
+        const option = el("option") as HTMLOptionElement;
+        option.value = value;
+        option.textContent = words;
+        list.appendChild(option);
+        if (value === chosen) label.textContent = words;
+    }
+    list.value = chosen;
+    label.setAttribute("aria-hidden", "true");
+    label.insertAdjacentHTML("beforeend", look.arrow);
+    root.appendChild(list);
+    root.appendChild(label);
+    return root;
 }
 
 // The dot under today's number: in the button's text box, or in a static day's box.
@@ -623,16 +746,47 @@ function draw(root: Element, focus: boolean = false): void {
             });
         });
     } else {
-        const fresh = months.map(function (m, i) { return monthGrid(root, state, m, i > 0, head, m === host ? stop : null); });
+        const plain = state.config.plain;
+        const fresh = months.map(function (m, i) { return plain ? plainMonth(state, plain, m, i === 0, head, m === host ? stop : null) : monthGrid(root, state, m, i > 0, head, m === host ? stop : null); });
+        // A list the reader is on is drawn anew with its month: the focus goes to the new one.
+        const on = root.ownerDocument.activeElement;
+        const list = plain && on instanceof HTMLSelectElement && grids.contains(on) ? on.getAttribute(PART) : null;
         while (grids.firstChild) grids.removeChild(grids.firstChild);
         fresh.forEach(function (g) { grids.appendChild(g); });
+        const again = list ? part(root, list) : null;
+        if (again) again.focus();
     }
+    dress(root, state, months);
     drawHeader(root, state, months);
     drawInputs(root, state);
     drawTimes(root, state);
     if (focus) {
         const button = grids.querySelector<HTMLElement>("button[tabindex='0']");
         if (button) button.focus();
+    }
+}
+
+// What the page draws in the days, put in them; a month it has not drawn is asked for.
+function dress(root: Element, state: State, months: number[]): void {
+    const own = part(root, "days"), grids = part(root, "months"), look = state.config.plain;
+    if (!own || !grids || !look) return;
+    const has = (own.getAttribute(DAYS) || "").split(" ").slice(1).map(dayOf);
+    grids.querySelectorAll<HTMLElement>("td[data-date]").forEach(function (td) {
+        const button = td.querySelector("button");
+        const drawn = td.hasAttribute("data-outside") ? null : own.querySelector("[data-day='" + td.getAttribute("data-date") + "']");
+        if (!button) return;
+        const content = drawn ? drawn.innerHTML : String(parts(dayOf(td.getAttribute("data-date")!)).d);
+        if (button.innerHTML !== content) button.innerHTML = content;
+        set(button, "class", drawn ? drawn.className : look.button);
+    });
+    const turned = part(root, "turned") as HTMLInputElement | null;
+    if (turned && state.asked !== months[0] && months.some(function (m) { return has.indexOf(m) < 0; })) {
+        state.asked = months[0];
+        turned.value = isoOf(months[0]);
+        turned.dispatchEvent(new Event("input", {bubbles: true}));
+        turned.dispatchEvent(new Event("change", {bubbles: true}));
+    } else if (months.every(function (m) { return has.indexOf(m) >= 0; })) {
+        state.asked = null;
     }
 }
 
@@ -828,7 +982,7 @@ function pick(root: Element, state: State, day: number): void {
         state.anchor = state.hover = null;
         choose(root, state, {days: [start, day], preset: "", times: endTimes(v, time)}, true);
     } else if (mode === "single") {
-        const again = v.days[0] === day;
+        const again = v.days[0] === day && !state.config.required;
         choose(root, state, {days: again ? [] : [day], preset: ""}, !again);
     } else if (mode === "multiple") {
         const next = v.days.filter(function (d) { return d !== day; });
@@ -1012,6 +1166,12 @@ function nextDay(state: State, from: number, by: number): number | null {
     return null;
 }
 
+// The same day `by` months on, or that month's last where it has no such day.
+function sameDay(day: number, by: number): number {
+    const month = addMonths(day, by);
+    return month + Math.min(parts(day).d, daysIn(month)) - 1;
+}
+
 function key(root: Element, state: State, e: KeyboardEvent): void {
     const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" ? -7 : e.key === "ArrowDown" ? 7 : 0;
     const months = monthsShown(root, state);
@@ -1022,10 +1182,26 @@ function key(root: Element, state: State, e: KeyboardEvent): void {
         if (to === null) return;
         state.cursor = to;
         if (state.anchor !== null) state.hover = to;
-        if (days.indexOf(to) < 0) {
+        if (state.config.plain ? months.indexOf(addMonths(to, 0)) < 0 : days.indexOf(to) < 0) {
             // Out of the drawn weeks: the view follows the day, by as little as shows it.
             state.view = to < months[0] ? addMonths(to, 0) : addMonths(to, 1 - months.length);
         }
+        draw(root, true);
+        return;
+    }
+    if (state.config.plain) {
+        // shadcn's: Home and End go to the ends of the week, the paging keys to the same day of another month, of another year with Shift.
+        const from = tabStop(state, months, drawnDays(state, months));
+        const inWeek = (parts(from).w - state.config.startDay + 7) % 7;
+        const by = e.shiftKey ? 12 : 1;
+        const to = e.key === "Home" ? from - inWeek : e.key === "End" ? from + 6 - inWeek
+            : e.key === "PageUp" || e.key === "PageDown" ? sameDay(from, e.key === "PageUp" ? -by : by) : null;
+        if (to === null) return;
+        const lands = blocked(state, to) ? nextDay(state, to, to < from ? 1 : -1) : to;
+        if (lands === null) return;
+        state.cursor = lands;
+        if (state.anchor !== null) state.hover = lands;
+        if (months.indexOf(addMonths(lands, 0)) < 0) state.view = addMonths(lands, 0);
         draw(root, true);
         return;
     }
@@ -1045,6 +1221,15 @@ function rootOf(target: EventTarget | null): HTMLElement | null {
 
 function partOf(target: EventTarget | null): HTMLElement | null {
     return near(target, "[" + PART + "]");
+}
+
+if (page && typeof MutationObserver === "function") {
+    new MutationObserver(function (records) {
+        for (const record of records) {
+            const root = (record.target as Element).closest(ROOT), state = root ? stateOf(root) : null;
+            if (root && state) dress(root, state, monthsShown(root, state));
+        }
+    }).observe(page.documentElement, {subtree: true, attributes: true, attributeFilter: [DAYS]});
 }
 
 bind(ROOT, function (root) {
@@ -1227,5 +1412,32 @@ if (page) {
         draw(root);
         drawPresets(root, state);
         scrollTimes(root);
+    }, true);
+
+    // A DAY TYPED BESIDE A CALENDAR (`data-rask-day-typed` on a text field, in one group with the button that opens it):
+    // the down arrow opens the calendar with the focus on the day typed. The page reads the text, in the reader's own
+    // form, so what was typed is sent first — the field is left for its button — and the calendar opens once the page
+    // has answered and the calendar is on that day.
+    let opens: (() => void) | null = null;
+    whenQuiet(function () {
+        const open = opens;
+        opens = null;
+        if (open) open();
+    });
+    listen("keydown", function (e) {
+        opens = null;
+        const field = near(e.target, "[data-rask-day-typed]");
+        const button = field && field.closest("[role=group]")?.querySelector<HTMLElement>("button[popovertarget]:not(:disabled)");
+        const panel = button && page!.getElementById(button.getAttribute("popovertarget") || "");
+        if (e.key !== "ArrowDown" || e.ctrlKey || e.metaKey || e.shiftKey || !panel || isShown(panel)) return;
+        e.preventDefault();
+        const open = function (): void {
+            setShown(panel, true);
+            const day = panel.querySelector<HTMLElement>(ROOT + " button[tabindex='0']");
+            if (day) day.focus();
+        };
+        button!.focus();
+        // The change leaves at the end of this task.
+        setTimeout(function () { if (isAwaiting()) opens = open; else open(); }, 0);
     }, true);
 }

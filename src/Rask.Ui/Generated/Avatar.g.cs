@@ -25,7 +25,7 @@ public sealed partial class UiAvatar : UiPart
 
     private protected override string Slot => "avatar";
 
-    private protected override (string Name, string Value)[] Marks => [("size", Size switch { Ui.AvatarSize.Sm => "sm", Ui.AvatarSize.Lg => "lg", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("size", Size switch { Ui.AvatarSize.Sm => "sm", Ui.AvatarSize.Lg => "lg", _ => "default" })];
 
     private protected override string? Look => "ui-avatar group/avatar";
 }
@@ -72,4 +72,11 @@ public sealed partial class UiAvatarGroupCount : UiPart
     private protected override string Slot => "avatar-group-count";
 
     private protected override string? Look => "ui-avatar-group-count";
+}
+
+public sealed partial class UiAvatarImage
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        !IsDrawn ? null : Box(Image(Markup.Img), "avatar-image", "ui-avatar-image");
 }

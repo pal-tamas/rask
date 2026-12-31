@@ -66,3 +66,53 @@ public sealed partial class UiAlertDialogDescription : UiPart
 
     private protected override string? Look => "ui-alert-dialog-description";
 }
+
+/// <summary>shadcn's <c>AlertDialogTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiAlertDialogTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "alert-dialog-trigger");
+}
+
+/// <summary>shadcn's <c>AlertDialogOverlay</c>.</summary>
+public sealed partial class UiAlertDialogOverlay : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(AlertDialogPrimitive.Backdrop(Markup.Button), "alert-dialog-overlay", "ui-alert-dialog-overlay")[Children ?? []];
+}
+
+/// <summary>shadcn's <c>AlertDialogContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
+public sealed partial class UiAlertDialogContent : UiModalContent
+{
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.AlertDialogContentSize? Size { get; set; }
+
+    private string SizeName => Size switch { Ui.AlertDialogContentSize.Sm => "sm", _ => "default" };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(
+            Ui.AlertDialogOverlay,
+            Box(Popup(Markup.Div), "alert-dialog-content", "ui-alert-dialog-content group/alert-dialog-content", ("size", SizeName))[Children ?? []]
+        );
+}
+
+public sealed partial class UiAlertDialogAction
+{
+    private protected override string Slot => "alert-dialog-action";
+
+    private protected override string? Look => base.Look + " ui-alert-dialog-action";
+}
+
+public sealed partial class UiAlertDialogCancel
+{
+    private protected override string Slot => "alert-dialog-cancel";
+
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? Ui.ButtonVariant.Outline;
+
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
+
+    private protected override string? Look => base.Look + " ui-alert-dialog-cancel";
+}

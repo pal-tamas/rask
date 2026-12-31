@@ -30,6 +30,9 @@ public sealed class Reader
     /// <summary>The cookie the runtime keeps the browser's IANA zone in.</summary>
     internal const string ZoneCookie = "rask-tz";
 
+    // Whether this browser left the kit's sidebar open: shadcn's own cookie, written by the sidebar's script.
+    internal const string SidebarCookie = "sidebar_state";
+
     // Zones are read from a cookie anyone can write: only a well-formed IANA id is looked up, and what is found is kept,
     // since a lookup reads the zone database from disk. The set of real zones is a few hundred.
     private static readonly ConcurrentDictionary<string, TimeZoneInfo> Zones = new(StringComparer.Ordinal);
@@ -68,6 +71,12 @@ public sealed class Reader
     /// <param name="address">An address, or null.</param>
     /// <returns>The address, its <c>/64</c>, or <c>"unknown"</c>.</returns>
     public static string NetworkOf(IPAddress? address) => ClientNetwork.Of(address);
+
+    /// <summary>Whether this browser left the kit's sidebar open; null when it never closed or opened one.</summary>
+    internal bool? SidebarOpen { get; private set; }
+
+    /// <summary>What the request's sidebar cookie says: "true" or "false", and anything else is nothing.</summary>
+    internal void SawSidebar(string? state) => SidebarOpen = bool.TryParse(state, out var open) ? open : SidebarOpen;
 
     /// <summary>Records what the host saw of the reader: the zone their browser named (an unknown id keeps the one before) and their address.</summary>
     internal void Saw(string? zoneId, IPAddress? address)

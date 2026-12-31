@@ -1,23 +1,16 @@
 namespace Rask.Core.Components;
 
-// The constructors serve the framework's own `new Fragment(children)`: a collection expression, an error boundary, a message.
+// Tagless container: renders its Children with no wrapping element. Internal — authors express
+// multi-root / grouped content with a `[a, b]` collection expression (built here via
+// Component.Create), not by naming Fragment. The constructors serve `new Fragment(children)` call
+// sites inside the framework (ErrorBoundary, Validation.Message, the collection builder, etc.).
 /// <summary>
-///     Several children under one key, with no element around them: the two parts of an entry in a <c>dl</c>, two rows of a table that go together.
+///     A tagless container: renders its children with no wrapping element. Internal — express grouped or
+///     multi-root content with a <c>[a, b]</c> collection expression rather than by naming this.
 /// </summary>
-/// <remarks>
-///     <code>
-///     Dl[terms.Select(t => Fragment.Key(t.Id)[Dt[t.Name], Dd[t.Meaning]])]
-///     </code>
-///     <para>The pair moves, comes and goes as one. Children that need no key need no <c>Fragment</c>: <c>[a, b]</c> is enough.</para>
-/// </remarks>
-public sealed partial class Fragment : Component
+internal sealed class Fragment : Component
 {
-    /// <summary>A fragment with no children yet.</summary>
     public Fragment() => Children = [];
-
-    internal Fragment(IEnumerable<Component?>? children) => Children = children ?? [];
-
-    internal Fragment(params Component?[] children) : this((IEnumerable<Component?>)children)
-    {
-    }
+    public Fragment(IEnumerable<Component?>? children) => Children = children ?? [];
+    public Fragment(params Component?[] children) : this((IEnumerable<Component?>)children) { }
 }

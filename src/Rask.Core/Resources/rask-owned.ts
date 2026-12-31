@@ -57,6 +57,12 @@ interface Seam {
      * rask-hooks/confirm-dialog.ts.
      */
     confirm?: (el: Element, question: string, expect: string | null, again: () => void) => boolean | null;
+    /**
+     * Something of the page's that stands elsewhere for a while: the toasts, in the dialog that is open over them, since nothing outside a modal
+     * dialog can be pressed. `home` puts it where the page drew it, `away` back again. A patch finds its nodes by where they were drawn, so it runs
+     * between the two. Set by rask-hooks/toaster.ts.
+     */
+    lent?: { home(): void; away(): void };
     /** What the reader last opened or shut, until the page has answered it. */
     said: WeakMap<Element, Word>;
     /** The elements in `said`: a WeakMap cannot be walked. */

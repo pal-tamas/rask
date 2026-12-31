@@ -160,26 +160,23 @@ public sealed partial class NavLink : Element
         }
     }
 
-    private bool IsActive()
-    {
-        // Match overrides Href for the active comparison (link one place, light up for a section).
-        var target = Match ?? Href;
-        if (target is null)
-        {
-            return false;
-        }
+    // Match overrides Href for the active comparison (link one place, light up for a section).
+    private bool IsActive() => (Match ?? Href) is { } target && Shows(target, ActiveMatch ?? NavLinkMatch.Exact);
 
+    /// <summary>Whether the page on screen is the one <paramref name="target" /> leads to, or, by prefix, one beneath it.</summary>
+    internal static bool Shows(RouteUrl target, NavLinkMatch match)
+    {
         var route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
         if (route is null)
         {
             return false;
         }
 
-        return (ActiveMatch ?? NavLinkMatch.Exact) switch
+        return match switch
         {
             // The address, which carries the language prefix RouteState.Path does when the app puts languages in its URLs.
-            NavLinkMatch.Exact => MatchExact(route, target.Value.AddressIn(route), target.Value.QueryString),
-            NavLinkMatch.Prefix => MatchPrefix(route.Path, target.Value.AddressIn(route)),
+            NavLinkMatch.Exact => MatchExact(route, target.AddressIn(route), target.QueryString),
+            NavLinkMatch.Prefix => MatchPrefix(route.Path, target.AddressIn(route)),
             _ => false
         };
     }

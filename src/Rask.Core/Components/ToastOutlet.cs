@@ -169,6 +169,11 @@ public sealed partial class ToastOutlet : Component
             }
 
             Refresh();
+            if (_messages.Count == 0 && !TemplateKeepsItsPlace)
+            {
+                return null;
+            }
+
             snapshot = [.. _messages];
         }
 
@@ -192,7 +197,8 @@ public sealed partial class ToastOutlet : Component
                 continue;
             }
 
-            if (latest.Duration != _messages[i].Duration)
+            // Work that has ended is news now, and stays as long as news does.
+            if (latest.Duration != _messages[i].Duration || latest.Level != _messages[i].Level)
             {
                 if (_timers.Remove(latest.Id, out var old))
                 {
@@ -204,11 +210,16 @@ public sealed partial class ToastOutlet : Component
 
             _messages[i] = latest;
         }
+
+        foreach (var closed in _messages.Where(static message => message.IsClosed).ToArray())
+        {
+            Forget(closed.Id);
+        }
     }
 
     private void Schedule(ToastMessage message)
     {
-        if (TemplateTimes)
+        if (TemplateTimes || message.Level is ToastLevel.Loading)
         {
             return;
         }
@@ -240,14 +251,15 @@ public sealed partial class ToastOutlet : Component
         }
 
         _path = path;
-        if (KeepsAcrossNavigation || StepsAside)
+        if (StepsAside)
         {
             return;
         }
 
         lock (_gate)
         {
-            var left = _messages.Where(message => !StaysOnTheNextPage(message)).ToArray();
+            // Work of the page that was left is no news on the next one, whatever the outlet keeps.
+            var left = _messages.Where(message => (!KeepsAcrossNavigation || message.Level is ToastLevel.Loading) && !StaysOnTheNextPage(message)).ToArray();
             if (left.Length == 0)
             {
                 return;
@@ -273,8 +285,8 @@ public sealed partial class ToastOutlet : Component
             return;
         }
 
-        var incoming = _toaster!.Consume();
-        if (incoming.Count == 0)
+        ToastMessage[] incoming = [.. _toaster!.Consume().Where(static message => !message.IsClosed)];
+        if (incoming.Length == 0)
         {
             return;
         }

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace UiTests;
 
-/// <summary>A class written where a part is used wins over the part's own look: held over every rule of the kit's sheets and every class its code writes.</summary>
+/// <summary>A class written where a part is used stands to the part's own look as in shadcn: held over every rule of the kit's sheets and every class its code writes.</summary>
 public sealed partial class CallSiteClassTests
 {
     private static readonly string[] Sheets =
@@ -15,12 +15,13 @@ public sealed partial class CallSiteClassTests
     private const string LessMotion = "@media (prefers-reduced-motion: reduce)";
 
     [Fact]
-    public void Every_rule_of_the_kit_stands_in_a_layer_below_the_utilities()
+    public void What_always_holds_stands_below_the_utilities_and_what_holds_in_a_state_among_them()
     {
         var blocks = Sheets.SelectMany(static sheet => OutermostOf(Sheet(sheet)).Select(block => (sheet, block))).ToArray();
 
         var above = blocks.Where(static b => !DrawNothing.Any(word => b.block.StartsWith(word, StringComparison.Ordinal))
-                                             && b.block is not ("@layer components" or "@layer base" or "@layer theme" or LessMotion)).ToArray();
+                                             && b.block is not ("@layer components" or "@layer base" or "@layer theme" or LessMotion)
+                                             && !(b.block is "@layer utilities" && b.sheet.StartsWith("generated/", StringComparison.Ordinal))).ToArray();
 
         Assert.True(blocks.Length > 60, $"{blocks.Length} blocks were read.");
         Assert.True(above.Length == 0, "These win over a class at the call site: " + string.Join(" | ", above.Select(static b => b.sheet + ": " + b.block)));
@@ -43,10 +44,11 @@ public sealed partial class CallSiteClassTests
         var styled = Sheets.SelectMany(static sheet => Styled().Matches(Sheet(sheet)).Select(static m => m.Groups[1].Value)).ToHashSet(StringComparer.Ordinal);
         var written = Directory.EnumerateFiles(Path.Combine(Root(), "src/Rask.Ui"), "*.cs", SearchOption.AllDirectories)
             .Where(static file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !file.EndsWith("UiLook.g.cs", StringComparison.Ordinal))
-            .SelectMany(static file => ClassesOf(Doc().Replace(File.ReadAllText(file), "")).Select(name => (file: Path.GetFileName(file), name))).ToArray();
+            .SelectMany(static file => ClassesOf(Remark().Replace(File.ReadAllText(file), "")).Select(name => (file: Path.GetFileName(file), name))).ToArray();
 
         // An app's Tailwind reads the app's files: a utility written here is styled only while the app happens to write the same one.
-        var lost = written.Where(w => !styled.Contains(w.name)).Select(static w => w.file + ": " + w.name).Distinct().ToArray();
+        // `group/field` styles nothing: it is a name the classes of what is inside look for. So is `ui-size-own`, for the button around an icon.
+        var lost = written.Where(w => !styled.Contains(w.name) && !w.name.StartsWith("group/", StringComparison.Ordinal) && !w.name.StartsWith("peer/", StringComparison.Ordinal) && w.name is not "ui-size-own").Select(static w => w.file + ": " + w.name).Distinct().ToArray();
 
         Assert.True(written.Length > 20, $"{written.Length} classes were read.");
         Assert.True(lost.Length == 0, "In no sheet of the kit: " + string.Join(", ", lost));
@@ -115,6 +117,9 @@ public sealed partial class CallSiteClassTests
     [GeneratedRegex(@"\.Class\(")]
     private static partial Regex ClassCall();
 
+    [GeneratedRegex(@"^\s*//.*$", RegexOptions.Multiline)]
+    private static partial Regex Remark();
+
     [GeneratedRegex("\"([^\"]*)\"")]
     private static partial Regex Quoted();
 
@@ -123,10 +128,6 @@ public sealed partial class CallSiteClassTests
 
     [GeneratedRegex(@"!\s*important|@apply[^;]*(\s!|:!|\w!)")]
     private static partial Regex Important();
-
-    // An example in a comment is a call site's.
-    [GeneratedRegex("^ *///.*$", RegexOptions.Multiline)]
-    private static partial Regex Doc();
 
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();

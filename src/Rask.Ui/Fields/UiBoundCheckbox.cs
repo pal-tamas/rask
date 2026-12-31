@@ -6,5 +6,5 @@ namespace Rask;
 public sealed partial class UiBoundCheckbox<T> : UiToggled<T>
 {
     /// <inheritdoc />
-    protected override Component? Render() => Box("checkbox", UiLook.Checkbox).Role("checkbox"); // said though it is one: shadcn's classes read it
+    protected override Component? Render() => UiCheckbox.Drawn(Box(), Class);
 }

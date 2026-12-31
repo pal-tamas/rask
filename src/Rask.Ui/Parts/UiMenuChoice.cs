@@ -5,7 +5,9 @@ public abstract partial class UiMenuChoice : UiMenuRow
 {
     private protected abstract bool IsChecked { get; }
 
-    private protected abstract string Indicator { get; }
+    private protected bool ShowsCheckboxItemIndicator => IsChecked;
+
+    private protected bool ShowsRadioItemIndicator => IsChecked;
 
     /// <summary>What pressing it does.</summary>
     private protected abstract Func<Task> Chosen { get; }
@@ -22,14 +24,4 @@ public abstract partial class UiMenuChoice : UiMenuRow
             OnClick = new Callback<PointerEvent>(_ => chosen());
         }
     }
-
-    /// <inheritdoc />
-    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
-
-    /// <inheritdoc />
-    protected override IEnumerable<Component?> RenderChildren() =>
-    [
-        Span.Class(UiLook.DropdownMenuItemIndicator).Data("slot", Indicator)[IsChecked ? Lucide.Check : null],
-        .. base.RenderChildren(),
-    ];
 }

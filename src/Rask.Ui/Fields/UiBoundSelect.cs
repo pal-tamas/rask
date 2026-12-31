@@ -1,35 +1,46 @@
-using Rask.Core.Virtualization;
-
 namespace Rask;
 
 /// <summary>shadcn's <c>Select</c> over a member: an enum or a code offers its own values.</summary>
+/// <remarks>A member that may be left empty has a first item that chooses nothing.</remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiSelect")]
-public sealed partial class UiBoundSelect<T> : UiBound<T>
+public sealed partial class UiBoundSelect<T> : UiBoundPick<T>
 {
-    /// <inheritdoc cref="UiSelect.Placeholder" />
-    public string? Placeholder { get; set; }
+    private protected override string Called => "Ui.Select";
+
+    /// <inheritdoc cref="UiSelect.Items{TKey}(IEnumerable{ChoiceRow{TKey}})" />
+    public UiBoundSelect<T> Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows, null));
+
+    /// <inheritdoc cref="UiSelect.Items{TKey}(IEnumerable{ChoiceRow{TKey}}, Func{ChoiceRow{TKey}, IEnumerable{Component?}})" />
+    public UiBoundSelect<T> Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>> draw) => Offer(UiCombobox.Held(rows, draw));
+
+    /// <inheritdoc cref="UiSelect.Items{TItem}(IEnumerable{TItem}, Func{TItem, string}?, Func{TItem, IEnumerable{Component?}}?)" />
+    public UiBoundSelect<T> Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null, Func<TItem, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(items, text, draw));
+
+    internal UiBoundSelect<T> Offer(IOffered? items)
+    {
+        Take(items);
+        return this;
+    }
+
+    private string Prompt => Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
+
+    // The rows handed over, or the member's own values; before them the one that chooses nothing, where nothing is an answer.
+    private HeldRows<T> Rows()
+    {
+        var rows = Offered?.Whole ?? [.. OwnValues.Of(Bind, typeof(T), Answers.In(Current(), Several)).Select(static option => new PickRow(option.Value, option.Label))];
+        if (Offered is null && rows.Count == 0)
+        {
+            throw new InvalidOperationException("Ui.Select has no rows to pick from, and its member no values of its own: write .Items(years), or its items inside.");
+        }
+
+        return new HeldRows<T>(!Several && Answers.MayBeNone(typeof(T), Bind) ? [new PickRow(null, Prompt), .. rows] : rows);
+    }
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var options = (Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))?.Options : null) ?? EnumOptions.Of(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
-        var held = Current();
-        var list = ControlId + "-list";
-        var chosen = options.FirstOrDefault(o => Equals(o.Value, held));
-        return Div.Data("rask-list", "").Class("ui-no-box")[
-            Button.Id(ControlId).Type(Rask.Core.ButtonType.Button).Role("combobox").Disabled(IsLocked).Class(UiLook.SelectTrigger, "ui-select-whole", Class)
-                .Style("anchor-name:--" + list).Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false")))
-                .Data(Pairs.Of(("slot", "select-trigger"), ("size", "default"), Pairs.When(chosen is null, "placeholder", "")))
-                .Attributes(("popovertarget", list))[
-                Span.Class(UiLook.SelectValue).Data("slot", "select-value")[chosen?.Label ?? Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")],
-                Lucide.ChevronDown.Class(UiLook.SelectTriggerIcon)
-            ],
-            Div.Id(list).Popover(Rask.Core.Popover.Auto).Role("listbox").TabIndex(-1).Class("ui-popup", UiLook.SelectContent, "ui-popup-list").Style(new PopupScope(list).Hangs("start"))
-                .Data(("slot", "select-content"), ("open", ""), ("side", "bottom"), ("rask-place", "bottom start 4 0"), ("rask-lock", ""))[
-                options.Select((option, i) => Row.Of(list + "-" + i, option.Label, ReferenceEquals(option, chosen), UiLook.SelectItem, "select-item", () => Commit((T)option.Value))[
-                    Row.Words(option.Label, null, ReferenceEquals(option, chosen), UiLook.SelectItemIndicator)])
-            ]
-        ];
+        var picker = Picker.Ask(Asking(Children is null || Offered is not null ? Rows() : null) with { Select = true, Placeholder = Prompt });
+        return Children is { } written ? picker[written] : picker;
     }
 }

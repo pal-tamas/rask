@@ -256,4 +256,55 @@ public sealed partial class PartsTests : ComponentTest
         Assert.Contains("ui-input-group-input", page.Html, StringComparison.Ordinal);
         Assert.Equal("0", page.Find("input").Attribute("placeholder"));
     }
+
+    [Fact]
+    public async Task A_menubars_menus_are_the_dropdowns_with_a_word_for_a_button()
+    {
+        var page = Render(() => Ui.Menubar[
+            Ui.MenubarMenu[
+                Ui.MenubarTrigger["View"],
+                Ui.MenubarContent[Ui.MenubarCheckboxItem.Bind(() => _wishes.Panel)["Panel"], Ui.MenubarItem.Disabled()["Reload"]]]]);
+
+        await page.On("[role=\"menuitemcheckbox\"]").Click();
+
+        Assert.True(_wishes.Panel);
+        Assert.Equal(page.Find("[role=\"menu\"]").Attribute("id"), page.Find("button").Attribute("popovertarget"));
+        Assert.Equal("menuitem", page.Find("[role=\"menubar\"] > button").Attribute("role"));
+        Assert.Equal("bottom start 8 -4", page.Find("[role=\"menu\"]").Attribute("data-rask-place"));
+    }
+
+    [Fact]
+    public void A_context_menu_opens_where_its_area_is_pressed()
+    {
+        var page = Render(Ui.ContextMenu[Ui.ContextMenuTrigger["Here"], Ui.ContextMenuContent[Ui.ContextMenuItem.Destructive["Delete"]]]);
+
+        Assert.Equal(page.Find("[role=\"menu\"]").Attribute("id"), page.Find("[data-slot=\"context-menu-trigger\"]").Attribute("data-rask-contextmenu"));
+        Assert.Equal("destructive", page.Find("[role=\"menuitem\"]").Attribute("data-variant"));
+    }
+
+    [Fact]
+    public void A_hover_card_waits_as_long_as_its_trigger_says()
+    {
+        var plain = Render(Ui.HoverCard[Ui.HoverCardTrigger["Rask"], Ui.HoverCardContent["A framework."]]);
+        var quick = Render(Ui.HoverCard[Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Href("#")["Rask"]], Ui.HoverCardContent["A framework."]]);
+
+        Assert.Equal("600 300", plain.Find("[data-slot=\"hover-card\"]").Attribute("data-rask-hover-delay"));
+        Assert.Equal("0", plain.Find("[data-slot=\"hover-card-trigger\"]").Attribute("tabindex"));
+        Assert.Equal("10 100", quick.Find("[data-slot=\"hover-card\"]").Attribute("data-rask-hover-delay"));
+        Assert.Equal("a", quick.Find("[data-slot=\"hover-card-trigger\"]").Tag);
+    }
+
+    [Fact]
+    public async Task A_page_is_turned_where_it_stands_or_by_an_address_and_one_with_neither_can_not_be()
+    {
+        var at = 1;
+        var page = Render(() => Ui.Pagination[Ui.PaginationPrevious, Ui.PaginationLink.IsActive().OnClick(() => at = 2)["2"], Ui.PaginationLink.Href("/3")["3"]]);
+
+        await page.On("button[data-active=\"true\"]").Click();
+
+        Assert.Equal(2, at);
+        Assert.NotNull(page.FindAll("button")[0].Attribute("disabled"));
+        Assert.Equal("page", page.Find("[data-active=\"true\"]").Attribute("aria-current"));
+        Assert.Null(page.Find("a").Attribute("aria-current"));
+    }
 }

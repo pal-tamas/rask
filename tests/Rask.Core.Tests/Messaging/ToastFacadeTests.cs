@@ -30,6 +30,19 @@ public partial class ToastFacadeTests
     }
 
     [Fact]
+    public void News_of_no_kind_says_so()
+    {
+        var toaster = new Toaster();
+        var services = new ServiceCollection().AddSingleton<IToaster>(toaster).BuildServiceProvider();
+        using var work = Ambient.Enter(services);
+
+        Toast.Show("Sunday, 9 o'clock").Heading("Event created");
+
+        var toast = Assert.Single(toaster.Consume());
+        Assert.Equal((ToastLevel.Plain, "Event created"), (toast.Level, toast.Title));
+    }
+
+    [Fact]
     public void A_link_and_a_link_action_say_where_they_go()
     {
         var toaster = new Toaster();

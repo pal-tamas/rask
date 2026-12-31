@@ -7,12 +7,6 @@ public sealed partial class UiBoundRadioGroup<T> : UiBound<T>
 {
     private string? _own;
 
-    /// <summary>Its <c>aria-*</c>.</summary>
-    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
-
-    /// <summary>Its <c>data-*</c>.</summary>
-    public IReadOnlyDictionary<string, string?>? Data { get; set; }
-
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
@@ -23,7 +17,7 @@ public sealed partial class UiBoundRadioGroup<T> : UiBound<T>
         var name = id ?? (_own ??= "ui-radio-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
         var names = Names();
         var scope = new RadioScope(name, Current(), IsLocked, names.ContainsKey("invalid"), value => Commit((T)value!));
-        return Div.Id(id).Role("radiogroup").Class(UiLook.RadioGroup, Class).Data(Pairs.With(Data, ("slot", "radio-group"))).Aria(Pairs.With(Aria, [.. names.Select(static n => (n.Key, n.Value))]))[
+        return UiRadioGroup.Drawn(Said(Div.Id(id).Aria(names)), Class)[
             Context.Provide(scope)[Children ?? Own(name)]
         ];
     }

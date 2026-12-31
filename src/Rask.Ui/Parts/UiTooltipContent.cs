@@ -3,25 +3,14 @@ namespace Rask;
 /// <summary>shadcn's <c>TooltipContent</c>: the words.</summary>
 public sealed partial class UiTooltipContent : UiBlock
 {
-    /// <summary>The side of the trigger it opens on; above when unset.</summary>
-    public Ui.Side? Side { get; set; }
+    private static Component Portal(Component popup) => PopupScope.Aside(popup);
 
-    /// <summary>Which edge of the trigger it lines up with; centred when unset.</summary>
-    public Ui.Align? Align { get; set; }
-
-    /// <summary>How many pixels it keeps from the trigger; 4 when unset.</summary>
-    public int? SideOffset { get; set; }
-
-    /// <inheritdoc />
-    protected override Component? Render()
+    private static HTMLDivElement Popup(HTMLDivElement popup, Ui.Side side, Ui.Align align, int sideOffset, int alignOffset)
     {
-        var (side, align, gap) = (Side ?? Ui.Side.Top, Align ?? Ui.Align.Center, SideOffset ?? 4);
         var place = TooltipScope.Here?.Place;
-        Id ??= place?.Id;
-        return PopupScope.Aside(Box("tooltip-content", "ui-popup " + UiLook.TooltipContent, ("open", ""), ("side", PopupScope.Name(side)), ("align", PopupScope.Name(align)), ("rask-place", PopupScope.Told(side, align, gap)))
-            .Popover(Rask.Core.Popover.Manual).Role("tooltip").Style(place?.Hangs(side, align, gap) + (Style is null ? "" : ";" + Style))[
-            Children ?? [],
-            Div.Class("ui-tooltip-point", UiLook.TooltipArrow).Data("side", PopupScope.Name(side)).Aria("hidden", "true")
-        ]);
+        return popup.Id(place?.Id).Popover(Rask.Core.Popover.Manual).Class("ui-popup").Style(place?.Hangs(side, align, sideOffset, alignOffset))
+            .Data(("open", ""), ("side", PopupScope.Name(side)), ("align", PopupScope.Name(align)), ("rask-place", PopupScope.Told(side, align, sideOffset, alignOffset)));
     }
+
+    private HTMLDivElement Arrow(HTMLDivElement arrow) => arrow.Class("ui-tooltip-point").Data("side", PopupScope.Name(Side ?? Ui.Side.Top)).Aria("hidden", "true");
 }

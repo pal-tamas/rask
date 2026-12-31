@@ -54,12 +54,14 @@ public sealed partial class DayPage : Component
     protected override Component? Render()
     {
         Drawn++;
-        return Div[Ui.DatePicker.Bind(() => Day), P.Id("said")[Day?.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)]];
+        return Div[Ui.Calendar.Bind(() => Day), P.Id("said")[Day?.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)]];
     }
 }
 
 public sealed partial class FieldTests : ComponentTest
 {
+    private const string Days = "input[type=\"hidden\"]";
+
     private readonly Order _order = new();
 
     [Fact]
@@ -102,8 +104,8 @@ public sealed partial class FieldTests : ComponentTest
 
     [Theory]
     [InlineData("select-trigger", 0)]
-    [InlineData("popover-trigger", 1)]
-    [InlineData("type=\"time\"", 2)]
+    [InlineData("type=\"date\"", 1)]
+    [InlineData("type=\"datetime-local\"", 2)]
     [InlineData("type=\"checkbox\"", 3)]
     public void The_control_follows_the_members_type(string drawn, int member)
     {
@@ -145,6 +147,31 @@ public sealed partial class FieldTests : ComponentTest
     }
 
     [Fact]
+    public async Task What_no_row_has_is_no_row_of_the_list_and_can_be_cleared()
+    {
+        _order.Company = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        var page = Render(Ui.Combobox.Bind(() => _order.Company).Items(new Depots()));
+        var before = page.FindAll("[role=\"option\"]").Select(static row => row.TextContent.Trim()).ToArray();
+
+        await page.On("[data-slot=\"combobox-clear\"]").Click();
+
+        Assert.Equal(["North"], before);
+        Assert.Equal(Guid.Empty, _order.Company);
+        Assert.Contains("value=\"\"", page.Html, StringComparison.Ordinal);
+        Assert.False(page.Exists("[data-slot=\"combobox-clear\"]"));
+    }
+
+    [Fact]
+    public void A_select_says_it_too()
+    {
+        _order.Depot = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+        var page = Render(Ui.Select.Bind(() => _order.Depot).Items(new[] { new ChoiceRow<Guid>(Guid.Parse("11111111-1111-1111-1111-111111111111"), "North") }));
+
+        Assert.Equal("No such depot.", page.TextOf("[data-slot=\"select-value\"]"));
+    }
+
+    [Fact]
     public async Task A_refused_field_is_marked_and_its_message_stands_under_the_control_once()
     {
         var page = Render(Form.Model(_order).OnSubmit(_ => { })[
@@ -162,15 +189,15 @@ public sealed partial class FieldTests : ComponentTest
     {
         _order.Day = new DateOnly(2026, 3, 4);
         var page = Render(Form.Model(_order).OnSubmit(_ => { })[
-            Ui.Field[Ui.FieldLabel["Day"], Ui.DatePicker.Bind(() => _order.Day).Validate(day => day?.Day == 4 ? ["Closed that day."] : [])], Ui.Button.Submit["Save"]]);
+            Ui.Field[Ui.FieldLabel["Day"], Ui.Calendar.Bind(() => _order.Day).Validate(day => day?.Day == 4 ? ["Closed that day."] : [])], Ui.Button.Submit["Save"]]);
         await page.On("form").Submit();
         var refused = page.Html;
 
-        await page.On("[data-day=\"2026-03-05\"]").Click();
+        await page.On(Days).Change("2026-03-05");
         await page.On("form").Submit();
-        await page.On("[data-day=\"2026-03-04\"]").Click();
+        await page.On(Days).Change("2026-03-04");
         var pickedAgain = page.Html;
-        await page.On("[data-day=\"2026-03-05\"]").Click();
+        await page.On(Days).Change("2026-03-05");
 
         Assert.Contains("Closed that day.", refused, StringComparison.Ordinal);
         Assert.Contains("Closed that day.", pickedAgain, StringComparison.Ordinal);
@@ -186,7 +213,7 @@ public sealed partial class FieldTests : ComponentTest
         var shown = Render(page);
         var before = page.Drawn;
 
-        await shown.On("[data-day=\"2026-03-05\"]").Click();
+        await shown.On(Days).Change("2026-03-05");
 
         Assert.Equal("5", shown.Find("#said").TextContent);
         Assert.Equal(1, page.Drawn - before);

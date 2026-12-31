@@ -1357,6 +1357,11 @@ public enum RaskString
     /// </summary>
     DeletedMeanwhile = 393,
 
+    /// <summary>
+    ///     The accessible name of the cross that takes one answer off a combobox of several. English: <c>Remove {0}</c>
+    /// </summary>
+    ComboboxChipRemove = 394,
+
     /// <summary>What a breadcrumb's landmark is called to assistive tech. English: <c>breadcrumb</c></summary>
     BreadcrumbNavigation = 400,
 
@@ -1377,4 +1382,19 @@ public enum RaskString
 
     /// <summary>The step forward's accessible name in a row of pages. English: <c>Go to next page</c></summary>
     PaginationNextLabel = 406,
+
+    /// <summary>What the dots of a row of pages stand for. English: <c>More pages</c></summary>
+    PaginationMore = 407,
+
+    /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
+    SidebarName = 410,
+
+    /// <summary>What a list of commands over the page is called to a screen reader. English: <c>Command Palette</c></summary>
+    CommandName = 411,
+
+    /// <summary>What a list of commands over the page is for, to a screen reader. English: <c>Search for a command to run...</c></summary>
+    CommandDescription = 412,
+
+    /// <summary>What the place toasts are shown in is called to a screen reader. English: <c>Notifications</c></summary>
+    ToastRegion = 420,
 }

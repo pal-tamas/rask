@@ -19,4 +19,7 @@ public sealed record ToastMessage(int Id, ToastLevel Level, string Message, stri
 
     /// <summary>A link under the message — <c>Toast.Success("Invoice created.").Link("View invoice", url)</c> — or <c>null</c>.</summary>
     public ToastLink? Link { get; init; }
+
+    /// <summary>Taken back by who said it (<c>ShowingToast.Close</c>): no outlet draws it any more.</summary>
+    internal bool IsClosed { get; init; }
 }

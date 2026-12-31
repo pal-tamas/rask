@@ -3,15 +3,9 @@ namespace Rask;
 /// <summary>shadcn's <c>TabsList</c>: the row, or the column, of tabs.</summary>
 public sealed partial class UiTabsList : UiBlock
 {
-    /// <summary><c>.Line</c> underlines the chosen tab in place of a filled one.</summary>
-    public Ui.TabsListVariant? Variant { get; set; }
+    private static HTMLDivElement List(HTMLDivElement list) =>
+        list.Data("rask-tabs", TabsScope.Here?.Says).Aria(Pairs.Of(Pairs.When(TabsScope.Here?.Vertical == true, "orientation", "vertical")));
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var scope = TabsScope.Here;
-        var (name, look) = Variant == Ui.TabsListVariant.Line ? ("line", UiLook.TabsListVariantLine) : ("default", UiLook.TabsListVariantDefault);
-        return Box("tabs-list", UiLook.TabsList + " " + look, ("variant", name), ("rask-tabs", scope?.Says)).Role("tablist")
-            .Aria(Pairs.With(Aria, Pairs.When(scope?.Vertical == true, "orientation", "vertical")))[scope?.Field, Children ?? []];
-    }
+    // The field a chosen tab is told by stands with the tabs.
+    private static Component Inside(IEnumerable<Component?> children) => Markup.Fragment[TabsScope.Here?.Field, children];
 }
