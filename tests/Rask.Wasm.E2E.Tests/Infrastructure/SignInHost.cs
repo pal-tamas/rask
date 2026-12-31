@@ -53,11 +53,14 @@ internal sealed class SignInHost : IAsyncDisposable
     /// <summary>Every path the browser asked for, mount included, in the order the requests arrived.</summary>
     public ConcurrentQueue<string> Requests { get; } = new();
 
+    /// <summary>The folder the fixture is published into.</summary>
+    internal static string Published => Path.Combine(
+        Repository.Root, "tests", "Rask.Wasm.Fixture.Wasm", "bin", Configuration, "net11.0-browser", "publish", "wwwroot");
+
     /// <param name="mountPath">The sub-path the app is served under, such as <c>/app</c>; empty serves it at the root.</param>
     public static async Task<SignInHost> StartAsync(string mountPath = "")
     {
-        var wwwroot = Path.Combine(Repository.Root, "tests", "Rask.Wasm.Fixture.Wasm", "bin", Configuration,
-            "net11.0-browser", "publish", "wwwroot");
+        var wwwroot = Published;
         if (!File.Exists(Path.Combine(wwwroot, "index.html")))
         {
             throw new InvalidOperationException(
