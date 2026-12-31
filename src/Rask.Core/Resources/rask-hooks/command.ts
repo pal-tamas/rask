@@ -29,6 +29,7 @@
 // The lit command is `data-active` on it and `aria-activedescendant` on the box. All of it is held against the morph
 // (rask-owned.ts).
 
+import {came, firstMove} from "../rask-came.js";
 import {listen, near, own, page} from "../rask-owned.js";
 
 const PALETTE = "[data-rask-command]";
@@ -189,14 +190,17 @@ if (page) {
         }
     });
 
-    listen("mouseover", function (e) {
+    const over = function (e: MouseEvent): void {
         const option = near(e.target, OPTION);
         const palette = option ? near(option, PALETTE) : null;
         if (palette && option && !option.hasAttribute("data-active") && (!held(palette) || shown(option))) {
             light(palette, option);
             pointed.add(option);
         }
-    });
+    };
+    // Not a command that came under a pointer at rest, as typing moves the others up: Enter would run it.
+    listen("mouseover", function (e) { if (came(e)) over(e); });
+    firstMove(over);
 
     // Only the command the POINTER lit goes out with it: one an arrow has lit since stays.
     listen("mouseout", function (e) {

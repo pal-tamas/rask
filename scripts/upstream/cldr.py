@@ -112,7 +112,7 @@ def source(version, joins, own):
 
 #nullable enable
 
-namespace Rask;
+namespace Rask.Old;
 
 internal static partial class UiDatetimePickerJoins
 {{

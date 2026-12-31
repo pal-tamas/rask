@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Parcels;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rask.Site.Kit;

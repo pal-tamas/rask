@@ -31,7 +31,7 @@ IMAGES = {
     "alpine": "library/alpine",
     "postgres": "library/postgres",
 }
-SCANNED = re.compile(r"(\.(cs|sh|ps1|ya?ml)|/Dockerfile)$")
+SCANNED = re.compile(r"^/(?!scripts/tests/).*(\.(cs|sh|ps1|ya?ml)|/Dockerfile)$")  # the gate scripts' tests name made-up tags
 # .github is Dependabot's, and the workflow token may not push a change to a workflow anyway.
 PRUNED = {".git", ".github", ".claude", ".agents", "bin", "obj", "node_modules", "artifacts", "TestResults"}
 

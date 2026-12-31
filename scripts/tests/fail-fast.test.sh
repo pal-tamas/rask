@@ -64,12 +64,14 @@ expect "artifact file" "$(cat "$RUNNER_TEMP/red-gate/red-gate.txt")" 'error RS00
 
 echo "red: a failed test"
 runner
-printf '%s\n' '  Passed A.B [3 ms]' \
+printf '%s\n' '  Passed A.B(line: "/src/C.cs(12,3): error CS0103:"···) [3 ms]' \
   '  Failed Rask.Core.Tests.Thing.Renders_the_title [12 ms]' \
   '  Error Message:' \
   '   Assert.Equal() Failure: Strings differ' \
   'Failed!  - Failed: 1, Passed: 9' > "$RUNNER_TEMP/gate.log"
-out="$(bash "$script" red 'unit 2/4')"
+printf 'a line with a null \000 byte\n' >> "$RUNNER_TEMP/gate.log"
+out="$(bash "$script" red 'unit 2/4' 2>/dev/null)"
+refute "a passed test is not the red" "$out" 'CS0103'
 expect "the failed test" "$out" 'Failed Rask.Core.Tests.Thing.Renders_the_title [12 ms]'
 expect "its message" "$out" 'Assert.Equal() Failure: Strings differ'
 expect "the run's command without a job id" "$out" 'gh run view 42 --repo owner/repo --log-failed'

@@ -9,8 +9,8 @@ using static Rask.Markup;
 /// </summary>
 /// <remarks>
 ///     <para>
-///     the flux harness (<c>scripts/flux/Flux</c>) presses whatever carries <c>data-parity-open</c> before it measures an example. The mark is
-///     the measurer's and no prop of the picker, so the example puts it on: on the picker itself where its
+///     <c>data-parity-open</c> marks what a reader presses to open an example. The mark is
+///     the example's and no prop of the picker, so the example puts it on: on the picker itself where its
 ///     button fills it, and on the chevron of a typed field, where a press on a segment only puts the caret in it.
 ///     </para>
 ///     <para>

@@ -249,7 +249,7 @@ public static class RaskValidation
     /// <summary>
     ///     Registers what each field of one model type is — its <see cref="FieldShape" />: the kind of value it holds
     ///     and the rules its value object declares (<c>Text(Value, MaxLength: 1000)</c>) — so a control bound to one is
-    ///     told them up front: a text input its <c>maxlength</c> and <c>minlength</c>, instead of found out on submit.
+    ///     told them up front: a text input its <c>minlength</c>, instead of found out on submit.
     ///     The seam a data layer's generator plugs into; call it once per model type, from a <c>[ModuleInitializer]</c>.
     ///     Registering a type again replaces what it had.
     /// </summary>
@@ -373,7 +373,7 @@ public static class RaskValidation
         ?? DraftShapes.Of(owner, property)
         ?? AnnotatedShapes.Of(property);
 
-    // The most characters the field a control is bound to may hold, or null: what its maxlength says.
+    // The most characters the field a control is bound to may hold, or null: what a one-time code's maxlength says.
     internal static int? MaxLengthOf(ExpressionAccessor.Accessor bound) => ShapeOf(bound)?.MaxLength;
 
     // The fewest characters the field a control is bound to may hold, or null: what its minlength says.
