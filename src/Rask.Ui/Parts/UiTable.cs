@@ -6,4 +6,8 @@ namespace Rask;
 ///     <para><b>Data Table</b></para>
 ///     <para>Sorting, paging and choosing rows are your app's: a component over these parts, written once.</para>
 /// </remarks>
-public sealed partial class UiTable : UiBlock;
+public sealed partial class UiTable : UiBlock
+{
+    /// <inheritdoc />
+    protected override IDisposable? EnterChildrenScope() => ContextStack.Push(typeof(TableColumns), null, new TableColumns(TableColumns.Of(Children)));
+}

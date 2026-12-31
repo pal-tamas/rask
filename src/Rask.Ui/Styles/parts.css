@@ -486,3 +486,66 @@
     }
   }
 }
+
+/* A heading the list is ordered by: a ghost button, drawn flush with the column, whose words may wrap. */
+.ui-sort-button {
+  margin-inline: -0.625rem;
+  height: auto;
+  min-height: 1.75rem;
+  white-space: normal;
+}
+
+/* A table's one-cell row: the list reading failed, nothing found, nothing yet. */
+.ui-table-note {
+  padding-block: 1.5rem;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.ui-table-skeleton {
+  height: 1rem;
+  width: 100%;
+}
+
+/* A page's summary beside its controls. */
+.ui-pagination:has(> .ui-pagination-summary) {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ui-pagination-summary {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+/* A badge that says how something stands, in shadcn's "Custom Colors" of green, amber and red. */
+.ui-badge-tone-good {
+  @apply bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300;
+}
+
+.ui-badge-tone-warning {
+  @apply bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-50;
+}
+
+.ui-badge-tone-bad {
+  @apply bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300;
+}
+
+/* The filters in force, side by side. */
+.ui-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ui-filter-chips:empty {
+  display: none;
+}
+
+/* What a question asks about may be a long name with no place to break. */
+[data-rask-confirm-dialog="message"] {
+  overflow-wrap: anywhere;
+}

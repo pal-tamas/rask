@@ -11916,3 +11916,52 @@ static RaskBuilderSettersRask_Ui.X(this Rask.UiSpinner! __b, double? value) -> R
 static RaskBuilderSettersRask_Ui.Y(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
 static RaskBuilderSettersRask_Ui.Y(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
 ~override Rask.Ui.SnapPoint.Equals(object obj) -> bool
+Rask.Ui.BadgeTone
+Rask.Ui.BadgeTone.Bad = 2 -> Rask.Ui.BadgeTone
+Rask.Ui.BadgeTone.Good = 0 -> Rask.Ui.BadgeTone
+Rask.Ui.BadgeTone.Warning = 1 -> Rask.Ui.BadgeTone
+Rask.UiBadge.Filter(object? held, string? key = null, string! said = "") -> Rask.UiBadge!
+Rask.UiBadge.Filter<TKey>(object? held, Rask.IChoiceSource<TKey>! choices, string? key = null, string! said = "") -> Rask.UiBadge!
+Rask.UiBadge.Filter<TKey>(object? held, System.Collections.Generic.IReadOnlyList<Rask.ChoiceRow<TKey>>! choices, string? key = null, string! said = "") -> Rask.UiBadge!
+Rask.UiBadge.Tone.get -> Rask.Ui.BadgeTone?
+Rask.UiBadge.Tone.set -> void
+Rask.UiDropdownMenuItem.Delete(System.Action! remove, string! name) -> Rask.UiDropdownMenuItem!
+Rask.UiDropdownMenuItem.Delete(System.Func<System.Threading.Tasks.Task!>! remove, string! name) -> Rask.UiDropdownMenuItem!
+Rask.UiFilterChips
+Rask.UiFilterChips.UiFilterChips() -> void
+Rask.UiPagination.For<T>(Rask.Core.Query<Rask.RowPage<T>!>! rows) -> Rask.UiPagination!
+Rask.UiPagination.For<T>(Rask.RowPage<T>? page) -> Rask.UiPagination!
+Rask.UiTableBody.Rows<T>(Rask.Core.Query<Rask.RowPage<T>!>! rows, System.Func<T, Rask.Core.Component?>! line, string? empty = null) -> Rask.UiTableBody!
+Rask.UiTableBody.Rows<T>(Rask.Core.Query<System.Collections.Generic.List<T>!>! rows, System.Func<T, Rask.Core.Component?>! line, string? empty = null) -> Rask.UiTableBody!
+Rask.UiTableHead.Default() -> Rask.UiTableHead!
+Rask.UiTableHead.Default(Rask.SortDirection direction) -> Rask.UiTableHead!
+Rask.UiTableHead.SortBy.get -> string?
+Rask.UiTableHead.SortBy.set -> void
+RaskBuilderSettersRask_Ui.extension(Rask.UiBadge!).Bad.get -> Rask.UiBadge!
+RaskBuilderSettersRask_Ui.extension(Rask.UiBadge!).Good.get -> Rask.UiBadge!
+RaskBuilderSettersRask_Ui.extension(Rask.UiBadge!).Warning.get -> Rask.UiBadge!
+static Rask.Ui.FilterChips.get -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiFilterChips! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiFilterChips! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiFilterChips! __b, string! name) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiFilterChips! __b, string! name, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiFilterChips! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiFilterChips! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiFilterChips! __b, string! name) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiFilterChips! __b, string! name, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiFilterChips! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiFilterChips! __b, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiFilterChips! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiFilterChips! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiFilterChips! __b, string! name) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiFilterChips! __b, string! name, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiFilterChips! __b, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.SortBy(this Rask.UiTableHead! __b, string? value) -> Rask.UiTableHead!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiFilterChips! __b, string? value) -> Rask.UiFilterChips!
+static RaskBuilderSettersRask_Ui.Tone(this Rask.UiBadge! __b, Rask.Ui.BadgeTone? value) -> Rask.UiBadge!
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiFilterChips(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiFilterChips(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiFilterChips(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.get_Bad(Rask.UiBadge! __b) -> Rask.UiBadge!
+static RaskBuilderSettersRask_Ui.get_Good(Rask.UiBadge! __b) -> Rask.UiBadge!
+static RaskBuilderSettersRask_Ui.get_Warning(Rask.UiBadge! __b) -> Rask.UiBadge!

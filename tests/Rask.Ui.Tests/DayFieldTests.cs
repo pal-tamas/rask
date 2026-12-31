@@ -44,9 +44,9 @@ public sealed partial class DayFieldTests : ComponentTest
     private static Task Say(Rendered page, string field, string text) => page.On(field).Raise("change", "{\"value\":" + JsonSerializer.Serialize(text) + "}");
 
     [Fact]
-    public async Task A_day_a_moment_and_a_time_are_the_browsers_own_inputs()
+    public async Task A_day_in_the_browsers_own_input_a_moment_and_a_time_are_inputs_of_its_own()
     {
-        var page = Render(() => Div[Ui.Field.Bind(() => _parcel.Day), Ui.Field.Bind(() => _parcel.Handed), Ui.Field.Bind(() => _parcel.Opens)]);
+        var page = Render(() => Div[Ui.Field.Bind(() => _parcel.Day)[Ui.Input.Type(InputType.Date)], Ui.Field.Bind(() => _parcel.Handed), Ui.Field.Bind(() => _parcel.Opens)]);
 
         await Say(page, "input[type=\"date\"]", "2027-01-05");
         await Say(page, "input[type=\"datetime-local\"]", "2027-01-05T10:30");

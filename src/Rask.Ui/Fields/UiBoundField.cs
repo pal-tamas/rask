@@ -8,7 +8,8 @@ namespace Rask;
 ///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
 ///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
 ///     A control of your own, an <c>IFormControl&lt;T&gt;</c>, stands there as it is: <c>Ui.Field.Bind(() =&gt; order.Price)[MoneyField]</c>.
-///     Money and a range of days have no input of the browser's: <c>[Ui.Calendar]</c> takes the range, and money such a control of your own.
+///     A day is a field the reader types as they write one, with a calendar beside it, and a range of days a button with a calendar of two months and the usual periods; the browser's own
+///     input is <c>[Ui.Input.Type(InputType.Date)]</c>. Money has no input of the browser's: such a control of your own takes it.
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
@@ -93,7 +94,8 @@ public sealed partial class UiBoundField<T> : UiBlock
             _ when shape?.Kind == FieldKind.Choice || type.IsEnum || Rask.Values.CodeKinds.Is(type) => Ui.Select.Bind(Bind),
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
             _ when type == typeof(Rask.Values.Upload) => Ui.Input.Bind(Bind),
-            _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => throw NoControl("[Ui.Calendar.NumberOfMonths(2)]"),
+            _ when type == typeof(DateOnly) => BoundDay.Bind(Bind),
+            _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => BoundPeriod.Bind(Bind),
             _ when type == typeof(Rask.Values.Money) => throw NoControl("[MoneyField.Bind(…)], a control of your own"),
             _ when ReaderDays.Are(type) || ReaderDays.AreMoments(type) || type == typeof(TimeOnly) => Ui.Input.Bind(Bind),
             _ when string.Equals(shape?.Hint, FieldHints.MultilineText, StringComparison.Ordinal) => Ui.Textarea.Bind(Bind),

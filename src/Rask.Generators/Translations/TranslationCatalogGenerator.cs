@@ -408,6 +408,23 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("QuestionnaireOptional", 0),
         ("QuestionnaireSkip", 0),
         ("QuestionnaireSubmit", 0),
+        ("TableReading", 0),
+        ("TableFailed", 0),
+        ("TableRetry", 0),
+        ("TableNoMatch", 0),
+        ("PaginationFirstLabel", 0),
+        ("PaginationLastLabel", 0),
+        ("FilterLetGo", 0),
+        ("ActionDelete", 0),
+        ("DeleteQuestion", 1),
+        ("DateOpen", 0),
+        ("DateRangePlaceholder", 0),
+        ("DateToday", 0),
+        ("DateYesterday", 0),
+        ("DateThisWeek", 0),
+        ("DateThisMonth", 0),
+        ("DateLastMonth", 0),
+        ("DateClear", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

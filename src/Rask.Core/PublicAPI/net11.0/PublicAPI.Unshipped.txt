@@ -24742,3 +24742,20 @@ Rask.Core.Forms.IFormControl.Locked.get -> bool
 static Rask.Core.QuerySites.AddPaged(System.Type! component, string![]! paging, string![]! others) -> void
 static Rask.Core.QuerySites.MemberOf(object? holder, string! member) -> object?
 static Rask.Core.QuerySites.RowsOf(object? query) -> object?
+Rask.Core.Globalization.RaskString.TableReading = 441 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TableFailed = 442 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TableRetry = 443 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TableNoMatch = 444 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.PaginationFirstLabel = 445 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.PaginationLastLabel = 446 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterLetGo = 447 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ActionDelete = 449 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DeleteQuestion = 450 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateOpen = 451 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateRangePlaceholder = 452 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateToday = 453 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateYesterday = 454 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateThisWeek = 455 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateThisMonth = 456 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateLastMonth = 457 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DateClear = 458 -> Rask.Core.Globalization.RaskString

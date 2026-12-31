@@ -1433,4 +1433,55 @@ public enum RaskString
 
     /// <summary>The button that sends a questionnaire. English: <c>Submit</c></summary>
     QuestionnaireSubmit = 440,
+
+    /// <summary>The words a screen reader says while a list's rows are read. English: <c>Loading…</c></summary>
+    TableReading = 441,
+
+    /// <summary>What stands in a list that could not be read. English: <c>The list could not be read.</c></summary>
+    TableFailed = 442,
+
+    /// <summary>The button that reads a list again after it failed. English: <c>Try again</c></summary>
+    TableRetry = 443,
+
+    /// <summary>What stands in a list that is empty while a filter is in force. English: <c>Nothing matches the filters.</c></summary>
+    TableNoMatch = 444,
+
+    /// <summary>The first-page control's accessible name in a row of pages. English: <c>Go to first page</c></summary>
+    PaginationFirstLabel = 445,
+
+    /// <summary>The last-page control's accessible name in a row of pages. English: <c>Go to last page</c></summary>
+    PaginationLastLabel = 446,
+
+    /// <summary>What a screen reader calls the press that lets a filter go. English: <c>Remove filter</c></summary>
+    FilterLetGo = 447,
+
+    /// <summary>A row's delete item in its menu. English: <c>Delete</c></summary>
+    ActionDelete = 449,
+
+    /// <summary>The question asked before a row is deleted, naming the row. English: <c>Delete {0}?</c></summary>
+    DeleteQuestion = 450,
+
+    /// <summary>The button that opens a day field's calendar. English: <c>Calendar</c></summary>
+    DateOpen = 451,
+
+    /// <summary>What a period field says while it holds none. English: <c>Choose a period…</c></summary>
+    DateRangePlaceholder = 452,
+
+    /// <summary>A period preset. English: <c>Today</c></summary>
+    DateToday = 453,
+
+    /// <summary>A period preset. English: <c>Yesterday</c></summary>
+    DateYesterday = 454,
+
+    /// <summary>A period preset. English: <c>This week</c></summary>
+    DateThisWeek = 455,
+
+    /// <summary>A period preset. English: <c>This month</c></summary>
+    DateThisMonth = 456,
+
+    /// <summary>A period preset. English: <c>Last month</c></summary>
+    DateLastMonth = 457,
+
+    /// <summary>The button that empties a period. English: <c>Clear</c></summary>
+    DateClear = 458,
 }
