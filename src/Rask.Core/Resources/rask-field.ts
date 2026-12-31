@@ -23,7 +23,6 @@
 // Delegated to the document throughout. The shaping functions are exported for the script fixture.
 
 import {disown, listen, named, near, own, page} from "./rask-owned.js";
-import {announce} from "./rask-route-focus.js";
 
 // The field of the box `el` stands in, unless the press was on a control of `el`'s own.
 function fieldBeside(el: Element, pressed: EventTarget | null): HTMLElement | null {
@@ -176,6 +175,16 @@ function fire(el: Element, type: string): void {
 
 const copied = new WeakMap<Element, number>();
 
+// Says `words` to a screen reader, in the live region the runtime has on the page (rask-route-focus.ts), which is asked for and
+// not imported: a second copy of that module here would put a second region beside it. Emptied first, as there.
+function tell(words: string): void {
+    const region = document.querySelector(".rask-route-announcer");
+    if (region) {
+        region.textContent = "";
+        window.setTimeout(function () { region.textContent = words; }, 50);
+    }
+}
+
 function copy(button: HTMLElement): void {
     const isOwn = button instanceof HTMLButtonElement && button.getAttribute("data-rask-copy") === "";
     const source = isOwn ? button : named(button, "data-rask-copy");
@@ -194,7 +203,7 @@ function copy(button: HTMLElement): void {
             own(button, "data-copied-from");
             button.setAttribute("data-copied-from", called || "");
             button.setAttribute("aria-label", words);
-            announce(words);
+            tell(words);
         }
         window.clearTimeout(copied.get(button));
         copied.set(button, window.setTimeout(function () {

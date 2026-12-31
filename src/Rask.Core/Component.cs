@@ -289,6 +289,10 @@ public abstract partial class Component : RaskMarkup
     ///         as one insert.
     ///     </para>
     ///     <para>
+    ///         A keyed row that goes hands the keyboard on: focus moves from its control to the same one in the next row, else in the row before, else
+    ///         to the list, also when a menu or a confirm dialog was open over it.
+    ///     </para>
+    ///     <para>
     ///         It is an identity, not a prop: changing it does not re-render anything, it tells the
     ///         reconciler this is a <em>different</em> item. Keys only need to be unique among siblings.
     ///     </para>

@@ -60,6 +60,7 @@ export const HOOKS: {[script: string]: string} = {
     messages: "messages",
     questionnaire: "questionnaire",
     chart: "chart",
+    rows: "", // no attribute's: rask-row-focus.ts asks for it when a row goes that held focus
 };
 
 /**

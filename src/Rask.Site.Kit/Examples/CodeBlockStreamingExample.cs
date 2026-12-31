@@ -94,5 +94,5 @@ public sealed partial class CodeBlockStreamingExample : Component
         _ => block.Highlighted is { } lines && line >= lines.Start.Value && line < lines.End.Value ? Ui.CodeBlockLineVariant.Highlighted : null,
     };
 
-    private sealed record StreamedBlock(string? Title, string Language, string Code, bool LineNumbers = false, bool IsDiff = false, Range? Highlighted = null);
+    private sealed record StreamedBlock(string? Title, string Language, string Code, bool LineNumbers = false, bool IsDiff = false, System.Range? Highlighted = null);
 }

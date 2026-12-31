@@ -25,6 +25,8 @@ import { beginUpload } from "../../Rask.Core/Resources/rask-upload.js";
 import { waitOn } from "../../Rask.Core/Resources/rask-progress.js";
 import { backOrForward, installRouteAnnouncer, navigationShown } from "../../Rask.Core/Resources/rask-route-focus.js";
 import { submitAnswered, watchSubmit } from "../../Rask.Core/Resources/rask-first-invalid.js";
+// A deleted row hands its focus to the one beside it (rask-row-focus.ts).
+import "../../Rask.Core/Resources/rask-row-focus.js";
 import { showDevError } from "../../Rask.Core/Resources/rask-deverror.js";
 import { showHotReloadPill } from "../../Rask.Core/Resources/rask-hotreload.js";
 import { createInvokeGate } from "../../Rask.Core/Resources/rask-head-assets.js";

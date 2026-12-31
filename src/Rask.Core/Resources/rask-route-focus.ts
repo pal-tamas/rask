@@ -45,18 +45,18 @@ export function backOrForward(): void {
     poppedState = true;
 }
 
-// The words still to be written: a navigation that follows inside the pause replaces it, so an older page's
+// The title still to be written: a navigation that follows inside the pause replaces it, so an older page's
 // title is never written over a newer one's.
 let announcing: ReturnType<typeof setTimeout> | null = null;
 
-/** Tells a screen reader `words`, through the one live region; without any, the page's title. */
-export function announce(words: string = document.title || location.pathname): void {
+function announce(): void {
     const region = installRouteAnnouncer();
     region.textContent = "";
+    const title = document.title || location.pathname;
     if (announcing !== null) clearTimeout(announcing);
     announcing = setTimeout(function () {
         announcing = null;
-        region.textContent = words;
+        region.textContent = title;
     }, ANNOUNCE_AFTER_MS);
 }
 
