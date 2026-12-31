@@ -11,6 +11,7 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
 {
     // The toasts the page has, the newest first; a copy on its way out is the browser's.
     private const string Toasts = "[...document.querySelectorAll('[data-slot=toast]:not([data-rask-managed])')].filter(t => t.style.display !== 'none')";
+    private const string CannotMove = "delete Element.prototype.moveBefore; delete Document.prototype.moveBefore; delete DocumentFragment.prototype.moveBefore;";
     private const string Still = "[...document.querySelectorAll('[data-slot=toast]')].every(t => t.getAnimations().length === 0)";
 
     [Fact]
@@ -107,7 +108,7 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
     public async Task Over_a_dialog_a_toast_can_be_pressed_closed_and_reached_by_the_keyboard(bool canMove)
     {
         await using var app = await SampleApp.StartAsync();
-        await using var journey = await Open(app, "/refusals", 1280, canMove ? null : "delete Element.prototype.moveBefore; delete Document.prototype.moveBefore; delete DocumentFragment.prototype.moveBefore;");
+        await using var journey = await Open(app, "/refusals", 1280, canMove ? null : CannotMove);
         var page = journey.Page;
         await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
         var refused = page.GetByRole(AriaRole.Button, new() { Name = "Refused" });
@@ -144,6 +145,60 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
 
             await Until(page, $"!document.querySelector('dialog[open]') && {Toasts}.length === 1 && {Toasts}[0].checkVisibility() && !{Toasts}[0].closest('dialog')");
         });
+    }
+
+    [Fact]
+    public async Task The_toasts_are_back_where_the_page_drew_them_when_a_script_takes_out_the_dialog_they_stand_in()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Open(app, "/refusals", 1280);
+        var page = journey.Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+        await Hold(page);
+        await Until(page, "document.querySelector('dialog[open]').contains(document.querySelector('[data-rask-toaster]'))");
+
+        await page.EvaluateAsync("() => document.querySelector('dialog[open]').remove()");
+
+        await Until(page, $"{Toasts}.length === 1 && {Toasts}[0].checkVisibility() && !{Toasts}[0].closest('dialog')");
+    }
+
+    [Fact]
+    public async Task A_page_whose_toasts_cannot_be_brought_home_is_drawn_all_the_same_and_so_are_the_ones_after_it()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Open(app, "/refusals", 1280);
+        var page = journey.Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+        await page.EvaluateAsync("() => { __raskHookSeam.lent.home = () => { throw new Error('not to be moved'); }; }");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await page.GetByText("Saved 1 times").WaitForAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await page.GetByText("Saved 2 times").WaitForAsync();
+
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => __raskWritten.depth"));
+    }
+
+    [Fact]
+    public async Task The_focus_a_toast_gets_back_after_a_render_is_nobodys_action()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Open(app, "/refusals", 1280, CannotMove);
+        var page = journey.Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+        await Hold(page);
+        await page.Keyboard.PressAsync("F6");
+        await page.Keyboard.PressAsync("Tab");
+        await Until(page, "document.activeElement.dataset.slot === 'toast'");
+        await page.EvaluateAsync("() => { window.focused = []; addEventListener('focusin', e => focused.push([e.target.dataset.slot, __raskHookSeam.unasked].join()), true); }");
+
+        await page.EvaluateAsync("() => [...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Save').click()");
+        await page.GetByText("Saved 1 times").WaitForAsync();
+
+        await Until(page, "focused.length > 0 && document.activeElement.dataset.slot === 'toast'");
+        Assert.All(await page.EvaluateAsync<string[]>("() => focused"), focus => Assert.Equal("toast,1", focus));
     }
 
     private async Task<Journey> Open(SampleApp app, string path, int width, string? script = null)
