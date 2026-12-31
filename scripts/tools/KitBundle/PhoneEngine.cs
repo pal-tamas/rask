@@ -12,11 +12,11 @@ namespace KitBundle;
 ///     script at all.
 /// </summary>
 /// <remarks>
-///     intl-tel-input is pinned to the release fluxui.dev serves (read off its phone.min.js), not npm's latest:
-///     Ui.Phone's formatting is held to Flux's key by key. The English names are Unicode CLDR's
+///     intl-tel-input stays at the release Ui.Phone's formatting is tested against (UiPhoneTests), and is not followed: moving it
+///     is a person's step. The English names are Unicode CLDR's
 ///     (<c>cldr-localenames-full</c>, bundle.json's data), which is what a browser's <c>Intl.DisplayNames</c> answers.
 /// </remarks>
-internal sealed partial class PhoneEngine : Engine
+internal sealed class PhoneEngine : Engine
 {
     private const string Library = "intl-tel-input";
     private const string Names = "cldr-localenames-full";
@@ -27,25 +27,6 @@ internal sealed partial class PhoneEngine : Engine
 
     protected override string Entry => "ui-phone.ts";
 
-    /// <summary>The intl-tel-input release fluxui.dev's phone field runs: its phone.min.js names it, once.</summary>
-    internal override async Task<string?> Follows(string dependency)
-    {
-        if (!string.Equals(dependency, Library, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        var page = Encoding.UTF8.GetString(await Upstream.Get("https://fluxui.dev/components/phone"));
-        var script = FluxScript().Match(page) is { Success: true } found
-            ? found.Value
-            : throw new KitBundleException("fluxui.dev/components/phone loads no /flux/phone.min.js");
-        var code = Encoding.UTF8.GetString(await Upstream.Get("https://fluxui.dev" + script));
-        var versions = FluxVersion().Matches(code).Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        return code.Contains(Library, StringComparison.Ordinal) && versions.Count == 1
-            ? versions.Single()
-            : throw new KitBundleException($"fluxui.dev{script} does not name one {Library} release");
-    }
-
     protected override async Task Bundle(string tree, IReadOnlyList<LockedPackage> locked)
     {
         var library = Path.Combine(tree, "node_modules", Library);
@@ -53,7 +34,7 @@ internal sealed partial class PhoneEngine : Engine
         var release = manifest.RootElement.GetProperty("version").GetString()!;
         var license = manifest.RootElement.GetProperty("license").ToString();
 
-        // The utils, as the library ships them: the file fluxui.dev serves is this one.
+        // The utils, as the library ships them.
         var utils = await File.ReadAllBytesAsync(Path.Combine(library, "dist", "js", "utils.js"));
         await File.WriteAllBytesAsync(Path.Combine(Repository.Resources, "ui-phone-utils.js"), utils);
         var utilsVersion = Hash(utils);
@@ -129,7 +110,7 @@ internal sealed partial class PhoneEngine : Engine
 
             #nullable enable
 
-            namespace Rask;
+            namespace Rask.Old;
 
             /// <summary>Every country Ui.Phone knows: its calling code and its English name, in English alphabetical order.</summary>
             internal static partial class UiPhoneCountries
@@ -143,10 +124,4 @@ internal sealed partial class PhoneEngine : Engine
 
             """;
     }
-
-    [GeneratedRegex(@"/flux/phone\.min\.js\?id=[\w-]+")]
-    private static partial Regex FluxScript();
-
-    [GeneratedRegex(@"\bversion:""(\d+\.\d+\.\d+)""")]
-    private static partial Regex FluxVersion();
 }

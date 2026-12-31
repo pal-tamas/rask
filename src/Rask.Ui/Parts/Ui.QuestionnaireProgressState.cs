@@ -8,4 +8,12 @@ public static partial class Ui
     /// <param name="First">Whether it is the first.</param>
     /// <param name="Last">Whether it is the last.</param>
     public sealed record QuestionnaireProgressState(int Current, int Total, bool First, bool Last);
+
+    /// <summary>What the page draws in a questionnaire's progress.</summary>
+    public sealed class QuestionnaireProgressTemplate
+    {
+        internal QuestionnaireProgressTemplate(Func<QuestionnaireProgressState, Component?> draw) => Draw = draw;
+
+        internal Func<QuestionnaireProgressState, Component?> Draw { get; }
+    }
 }

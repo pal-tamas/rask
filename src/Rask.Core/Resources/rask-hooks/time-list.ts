@@ -22,6 +22,7 @@
 //     ArrowDown lands on the first and ArrowUp on the last — and bring it into view; Enter presses the lit
 //     row; Tab closes; Home, End, the page keys and letters do nothing.
 
+import {came, firstMove} from "../rask-came.js";
 import {stepFrom} from "../rask-menu-keys.js";
 import {scrollBy} from "../rask-focus.js";
 import {isShown, listen, near, own, page, setShown} from "../rask-owned.js";
@@ -156,8 +157,7 @@ if (page) {
         }
     }, true);
 
-    // The mouse's events: a row the list scrolled under a pointer at rest is told as a mouseover too.
-    listen("mouseover", function (e) {
+    const over = function (e: MouseEvent): void {
         const row = near(e.target, OPTION);
         const root = row ? row.closest(ROOT) : null;
         const list = root ? listOf(root) : null;
@@ -165,7 +165,10 @@ if (page) {
             return;
         }
         light(root, row, true);
-    }, {capture: true, passive: true});
+    };
+    // Not a row the list opened or scrolled under a pointer at rest: the keys go on from their own.
+    listen("mouseover", function (e) { if (came(e)) over(e); }, {capture: true, passive: true});
+    firstMove(over);
 
     listen("mouseout", function (e) {
         const list = near(e.target, "[popover]");

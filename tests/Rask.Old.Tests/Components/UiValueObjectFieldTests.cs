@@ -52,7 +52,7 @@ public sealed partial class UiValueObjectFieldTests
         Assert.Equal("2000", size.Attribute("value"));
         Assert.Equal("100", size.Attribute("min"));
         Assert.Equal("50000", size.Attribute("max"));
-        Assert.Equal("20", page.Find("input[name=\"Name\"]").Attribute("maxlength"));
+        Assert.Null(page.Find("input[name=\"Name\"]").Attribute("maxlength"));
         Assert.Equal("Main", page.Find("input[name=\"Name\"]").Attribute("value"));
     }
 

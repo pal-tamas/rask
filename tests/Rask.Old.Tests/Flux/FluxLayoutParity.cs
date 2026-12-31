@@ -10,9 +10,8 @@ using static Rask.Markup;
 /// <remarks>
 ///     <para>
 ///     A layout cannot sit in a preview box, so Flux's page links to a full-screen demo under each heading
-///     (<c>fluxui.dev/demo/sidebar-inset</c>). <see cref="FluxParityPages" /> writes one document per demo and
-///     <c>flux parity layouts/sidebar</c> measures both sides whole: at desktop and phone widths,
-///     in light and dark, with the sidebar as it loads, narrowed to its rail and slid over the page.
+///     (<c>fluxui.dev/demo/sidebar-inset</c>). Each is drawn here whole, for the tests that read every layout
+///     (<c>OnePositionPerElementTests</c>).
 ///     </para>
 ///     <para>
 ///     A demo is named by the id of the <c>&lt;h2&gt;</c> it is under, and the first by the page's slug. Other

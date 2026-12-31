@@ -39,7 +39,7 @@ public partial class ShapedInputAttributesTests
 
         Assert.Contains("autocomplete=\"email\"", html, StringComparison.Ordinal);
         Assert.Contains("type=\"email\"", html, StringComparison.Ordinal);
-        Assert.Contains("maxlength=\"254\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", html, StringComparison.Ordinal);
     }
 
     [Fact]

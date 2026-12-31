@@ -952,12 +952,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         BinaryExpression { Left: var left, Right: var right } sum when Sign(sum) is { } sign => $"{Value(left, scope)} {sign} {Value(right, scope)}",
         NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var minus } } => "-" + minus,
         CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
-        TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
+        TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => Filled(w.Value.Cooked!) + (i < given.Count ? Text(given[i]) is null && Value(given[i], scope) is var said && !(Literal(said) && said[0] != '$') ? "{" + said + "}" : Filled(Regex.Unescape(Value(given[i], scope)[1..^1])) : ""))) + "\"",
         CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
         CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(a => Text(a) is not null || (a is Identifier { Name: "className" } && !scope.ContainsKey("className"))) => Said(string.Join(' ', all.Select(static a => Text(a)).OfType<string>())),
         Identifier { Name: var unsaid } when loose && Unsaid.TryGetValue(unsaid, out var left) => Left(left),
         _ => throw new NotSupportedException("holds " + (node is Identifier { Name: var unknown } ? unknown : node.Type.ToString())),
     };
+
+    // Words as they stand in $"…".
+    private static string Filled(string words) => words.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal);
 
     private static string? Posted(Node node, Dictionary<string, string> scope) => node switch
     {

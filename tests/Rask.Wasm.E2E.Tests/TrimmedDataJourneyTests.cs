@@ -16,6 +16,34 @@ public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : ICla
     private static readonly LocatorAssertionsToHaveTextOptions Boot = new() { Timeout = 90_000 };
     private static readonly LocatorAssertionsToHaveCountOptions Count = new() { Timeout = 30_000 };
 
+    // The converter of a typed id is made by EF Core from its type alone; so is the value object a column is read into.
+    [Fact]
+    public async Task An_aggregate_with_a_typed_id_and_a_value_object_is_stored_read_and_changed_in_the_trimmed_bundle()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(
+            playwright.Browser, "wasm", nameof(TrimmedDataJourneyTests) + "-ids", new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        var page = journey.Page;
+        var parcels = page.Locator("#parcels li");
+
+        await journey.StepAsync("the page boots and its table is there", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/parcels");
+            await Expect(page.Locator("#parcel-count, #parcels-error").Last).ToHaveTextAsync("parcels=0", Boot);
+        });
+
+        await journey.StepAsync("a parcel is stored, read back and changed by its id", async () =>
+        {
+            await page.Locator("#f-label").FillAsync("Books");
+            await page.ClickAsync("#add-parcel");
+            await Expect(parcels).ToHaveCountAsync(1, Count);
+            await Expect(parcels.First).ToContainTextAsync("Books");
+
+            await parcels.First.GetByRole(AriaRole.Button).ClickAsync();
+            await Expect(parcels.First).ToContainTextAsync("Books!", new() { Timeout = 30_000 });
+        });
+    }
+
     [Fact]
     public async Task A_note_is_written_and_read_back_by_Rask_Data_in_the_trimmed_bundle_and_a_blank_title_is_refused()
     {

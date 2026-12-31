@@ -335,6 +335,10 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         _shapedStep = ShapedNumber.Step(numbered);
     }
 
+    // A code sent to the reader has one length, which is its form. Any other text may be longer than its field takes: it stays
+    // as it was typed or pasted, with the field's own message, and is not cut by the browser without a word.
+    private bool IsOneTimeCode => string.Equals(Autocomplete, "one-time-code", StringComparison.Ordinal);
+
     // The input types the HTML spec gives maxlength and minlength to: the text-like ones (no type at all is text).
     private static bool TakesLength(string? type) =>
         type is null or "text" or "search" or "url" or "tel" or "email" or "password";
@@ -380,7 +384,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (acc is not null)
         {
             var takesLength = TakesLength(resolvedType);
-            MaxLength = SaidMaxLength(acc, MaxLength, takesLength, ref _saidMaxLength);
+            MaxLength = SaidMaxLength(acc, MaxLength, takesLength && IsOneTimeCode, ref _saidMaxLength);
             MinLength = SaidMinLength(acc, MinLength, takesLength, ref _saidMinLength);
             ReadOnly = SaidReadOnly(acc, ReadOnly, BoundFieldHandlers.IsTypedInto(resolvedType), ref _saidReadOnly);
             Style = SaidCase(acc, takesLength, ref _saidCase);

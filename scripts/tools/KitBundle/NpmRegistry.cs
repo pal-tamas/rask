@@ -5,7 +5,7 @@ using Semver;
 
 namespace KitBundle;
 
-/// <summary>One release of an npm package, as much of it as installing and following it needs.</summary>
+/// <summary>One release of an npm package, as much of it as installing it needs.</summary>
 internal sealed record NpmRelease(
     string Name,
     SemVersion Version,

@@ -35,6 +35,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
+- **BREAKING** A text over its value object's length is no longer cut: a bound input or textarea has no `maxlength`, the whole text stays with the value object's message under it, and nothing is saved until it fits. Write `.MaxLength(100)` where the browser is to stop; a one-time code keeps it.
 - **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
 - A day or a time in an address is written as ISO: `?day=2026-03-05`, was `03/05/2026`, which is still read.
 - A picker over an id no row has says so: "No such depot."
@@ -66,6 +67,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Fixed
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
+- A select, a command palette and a menu used by the keys took the row that opened or moved under a mouse at rest: a letter and Enter chose the wrong one. Only a mouse that moves lights a row.
+- Two quick picks on a slow link: the answer to the first no longer writes its words over the second, and a list opened again starts on what was just picked.
+- A trimmed browser app stores aggregates with typed ids and secrets: "Cannot create an instance of value converter type" was what each save and read said.
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
 - `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.
 - **BREAKING** A step handed a list named as a member it cannot be read off has no request: RASK383 where one is written. Its form opened empty, and a save cleared the member. Call the step with its parameters, or name the list otherwise.

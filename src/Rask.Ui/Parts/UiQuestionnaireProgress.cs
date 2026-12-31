@@ -8,7 +8,7 @@ public sealed partial class UiQuestionnaireProgress : UiBlock
     private Ui.QuestionnaireProgressState? _told;
 
     /// <summary>What is drawn in it, given where the questionnaire stands.</summary>
-    public Func<Ui.QuestionnaireProgressState, Component?>? Template { get; set; }
+    public Ui.QuestionnaireProgressTemplate? Template { get; set; }
 
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
@@ -26,7 +26,7 @@ public sealed partial class UiQuestionnaireProgress : UiBlock
             Pairs.When(Line is not null, "valuenow", State.Current.ToString(CultureInfo.InvariantCulture)), Pairs.When(Line is not null, "valuetext", Line)));
 
     private IEnumerable<Component?> Inside(IEnumerable<Component?> children) =>
-        Template is null ? [Line, .. children] : [Template(State), Kit.Hears("rask-questionnaire-state", Hear)];
+        Template is null ? [Line, .. children] : [Template.Draw(State), Kit.Hears("rask-questionnaire-state", Hear)];
 
     // {"current":2,"first":false,"last":false,"total":3}, if that is what a browser sends.
     private ValueTask Hear(string said)

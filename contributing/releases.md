@@ -49,14 +49,19 @@ The rule is the latest release: .NET and every tool a build fetches. Nothing nee
   `dependabot-merge.yml` merges a pull request once `ci` passed it. A red one waits for a person: check the branch out, fix
   it, drop the `Signed-off-by:` line (`git commit --amend --reset-author`), push it yourself.
 - **Followers**, daily (`upstream.yml`, `scripts/upstream/`): everything Dependabot cannot read. One list,
-  `scripts/upstream/followers.json`; `upstream-registry.test.sh` fails a generated file on neither of its lists. A
-  follower's commit is gated, then landed; a release the gates refuse holds back that source only and opens its one issue.
-  A refusal for a gate `main` is already red on waits on `upstream-waits/<follower>`. An upstream that does not answer
-  (exit 75) writes nothing. A KitBundle engine may grow by its `maxGrowthBytes`.
+  `scripts/upstream/followers.json`; `upstream-registry.test.sh` fails a generated file on neither of its lists.
+  - One after the other: regenerated on `main` as it is, gated by the whole push set, and landed when green at the first try.
+    Exactly the commit the gates saw lands; when `main` has moved, it is generated and gated again.
+  - Never beside a `ci/**` run, nor under a car that passed and has not landed (`scripts/upstream/watch.cs`): the follower
+    waits on `upstream-waits/<follower>` until `main`'s `ci` passes, or up to three hours. So does one whose red gates are
+    red on `main` too.
+  - What cannot land opens that source's one issue, which names the red gate, what it said and what to do. The other
+    sources go on. An upstream that does not answer (exit 75) writes nothing. One that ships data into
+    the assemblies may grow by its `maxGrowthBytes`.
+  - No verdict for three days, or a switched-off workflow, is an issue of its own (`nightly.yml`).
 - **By hand**: the runner image (`runs-on`), Roslyn, and `dotnet list Rask.slnx package --vulnerable --include-transitive`,
   which no workflow runs.
 - A new pin comes with its follower or its Dependabot entry (`upstream-follower`, `check-dependency-updates`).
-- The Flux lock is relocked on its runner: `gh workflow run upstream.yml -f relock=true`.
 
 | Follower | Pins | Upstream |
 | --- | --- | --- |
