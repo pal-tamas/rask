@@ -22,6 +22,7 @@ import {
     raskShouldSuppressValue,
     reviveScript,
 } from "./rask-morph.js";
+import {noteRewritten} from "./rask-anew.js";
 import {_relevantNodeTypes, invisibleToFrameWalk, isElement, relevantChild, resolvePath} from "./rask-dom-path.js";
 import {converges, drive, keepsOpen, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
 import {noteAttributeSet} from "./rask-submitting.js";
@@ -225,6 +226,7 @@ function applyOps(ops: DiffOp[], names?: string[]): void {
                     const rawVal = op[3];
                     const newVal = rawVal == null ? "" : rawVal;
                     if (keepsOpen(el, name1, true)) break;
+                    noteRewritten(el, name1, newVal);
                     el.setAttribute(name1, newVal);
                     serverWrote(el, name1);
                     // A field a submit holds is handed back when the render asks for its correction (rask-submitting.ts).

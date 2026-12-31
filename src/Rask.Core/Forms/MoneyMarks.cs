@@ -5,7 +5,7 @@ namespace Rask.Core.Forms;
 
 // An amount as a field shows it while it is typed into: digits in groups of three, one decimal mark and at most
 // so many decimals — Alpine's $money, which the runtime's data-rask-mask-money shapes as the reader types
-// (rask-field.ts, maskMoney). This is the same shape for the value the server writes into the field, and the
+// (rask-hooks/mask.ts, maskMoney). This is the same shape for the value the server writes into the field, and the
 // way back: the text read with these marks, whatever the reader's culture says a comma is.
 // Equal to the same marks made by another render: a field's handler closes over them, and an event that arrives from the page
 // before is matched by what its handler reads (HandlerSameness).
@@ -45,8 +45,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
         _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
     };
 
-    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
-    // rask-field.ts writes the same when the field is left (settleMoney).
+    // rask-hooks/mask.ts writes the same when the field is left (settleMoney).
     private string Written(decimal amount) => Zeros switch
     {
         MoneyZeros.Full => amount.ToString("F" + Math.Max(Precision, amount.Scale).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
@@ -54,6 +53,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
         _ => amount.ToString(CultureInfo.InvariantCulture),
     };
 
+    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
     public string? Read(string raw) => NumberText.Invariant(raw, _format);
 
     // A double the invariant culture writes with an exponent, written out.

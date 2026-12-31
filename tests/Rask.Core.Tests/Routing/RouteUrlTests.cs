@@ -101,4 +101,17 @@ public class RouteUrlTests
 
         Assert.Equal("/drivers?edit=a%20b%26c", editing.ToString());
     }
+
+    // `companies` is one key to the page, a value or a list: taken out as `companies`, the list stood in the address.
+    [Theory]
+    [InlineData("?companies[]=1&companies[]=2&tab=a", null, "?tab=a")]
+    [InlineData("?companies[0]=1&companies=3&tab=a", null, "?tab=a")]
+    [InlineData("?companies[]=1&companies[]=2", "7", "?companies=7")]
+    [InlineData("?companiesOf[]=1", null, "?companiesOf%5B%5D=1")]
+    public void A_key_is_written_over_or_taken_out_in_every_form_it_has(string query, string? value, string expected)
+    {
+        var url = new RouteUrl("/list", query).With("companies", value);
+
+        Assert.Equal("/list" + expected, url.ToString());
+    }
 }

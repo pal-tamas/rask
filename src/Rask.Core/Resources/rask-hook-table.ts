@@ -18,7 +18,7 @@ export const HOOKS: {[script: string]: string} = {
         + " modal modal-open"                                      // rask-overlay
         + " lock"                                                  // rask-lock
         + " menu-pointer safe-area"                                // rask-menu
-        + " copy clear clear-keys focus view mask mask-money big-step" // rask-field
+        + " copy clear clear-keys focus view big-step"               // rask-field
         + " contain-keys listbox-button roving"                    // rask-keys
         + " focus-follows press-keeps-focus reveal-focus"          // rask-focus
         + " toggle"                                                // rask-toggle
@@ -54,6 +54,7 @@ export const HOOKS: {[script: string]: string} = {
     indeterminate: "indeterminate",
     resizable: "resizable",
     slides: "slides",
+    mask: "mask mask-money",
     toaster: "toaster",
     drawer: "drawer",
     navigation: "navigation",
