@@ -54,7 +54,7 @@ internal static class NumberText
     ///     thousands. The number pad has a dot, and 12.5 is not 125.
     /// </summary>
     /// <remarks>So 1.234 is 1,234 there, one and a bit; 1.234,56 and 1.234.567 are as a German writes them, and keep their dots.</remarks>
-    // rask-field.ts does the same as it is typed or pasted (maskMoney).
+    // rask-hooks/mask.ts does the same as it is typed or pasted (maskMoney).
     internal static string Pointed(string text, string mark, string thousands) =>
         mark is not "." && thousands is not "." && !text.Contains(mark, StringComparison.Ordinal) && text.AsSpan().Count('.') == 1
             ? text.Replace(".", mark, StringComparison.Ordinal)
