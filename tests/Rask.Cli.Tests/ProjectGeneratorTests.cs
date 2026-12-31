@@ -263,7 +263,7 @@ public sealed class ProjectGeneratorTests
         // whether it runs on the server or in WebAssembly.
         var page = Generate().Files["Features/Home/HomePage.cs"];
         Assert.Contains("Ui.Card", page, StringComparison.Ordinal);
-        Assert.Contains("Ui.Button.Primary", page, StringComparison.Ordinal);
+        Assert.Contains("Ui.Button.Href(", page, StringComparison.Ordinal);
     }
 
     [Fact]
