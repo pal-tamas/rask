@@ -30,10 +30,10 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class SignupPage : Component
     /// {
-    ///     private readonly Signup Model = new();
+    ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
-    ///         Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)];   // RASK385
+    ///         Form.Model(Model)[Ui.Input.Bind(() => Model.Data!.Name)];   // RASK385
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
@@ -44,10 +44,10 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class SignupPage : Component
     /// {
-    ///     private readonly Signup Model = new();
+    ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
-    ///         Ui.Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name)]];
+    ///         Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name)]];
     /// }
     ///     ]]></code>
     /// </example>
@@ -77,7 +77,7 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class SignupPage : Component
     /// {
-    ///     private readonly Signup Model = new();
+    ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
     ///         Form.Model(Model)[r => [Input.Bind(() => r.Name), Button.Disabled(r.Submitting)["Save"]]];   // RASK387
@@ -91,7 +91,7 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class SignupPage : Component
     /// {
-    ///     private readonly Signup Model = new();
+    ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
     ///         Form.Model(Model)[(r, submit) => [Input.Bind(() => r.Name), Button.Disabled(submit.Submitting)["Save"]]];

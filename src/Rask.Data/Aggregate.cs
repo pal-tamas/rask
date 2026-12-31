@@ -93,8 +93,8 @@ namespace Rask.Data;
 ///     private Query<Product.RepriceRequest> Model => Query(() => Product.RepriceRequest.Of(Id));
 ///
 ///     protected override Component? Render() =>
-///         Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
-///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///         Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
+///             Ui.Field.Bind(() => r.Price),
 ///             Ui.Button.Submit["Save"]
 ///         ]];
 /// }

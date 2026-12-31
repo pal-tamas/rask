@@ -61,9 +61,9 @@ namespace Rask.Data;
 ///     private readonly Product.CreateRequest _new = new();
 ///
 ///     protected override Component? Render() =>
-///         Ui.Form.Model(_new).OnSubmit(r => Product.Create(r))[r => [
-///             Ui.Field.Bind(() => r.Name).Label("Name"),
-///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///         Form.Model(_new).OnSubmit(r => Product.Create(r))[r => [
+///             Ui.Field.Bind(() => r.Name),
+///             Ui.Field.Bind(() => r.Price),
 ///             Ui.Button.Submit["Save"]
 ///         ]];
 /// }
@@ -76,9 +76,9 @@ namespace Rask.Data;
 ///     private Query<Product.UpdateRequest> Model => Query(() => Product.UpdateRequest.Of(Id));
 ///
 ///     protected override Component? Render() =>
-///         Ui.Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
-///             Ui.Field.Bind(() => r.Name).Label("Name"),
-///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///         Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
+///             Ui.Field.Bind(() => r.Name),
+///             Ui.Field.Bind(() => r.Price),
 ///             Ui.Button.Submit["Save"]
 ///         ]];
 /// }

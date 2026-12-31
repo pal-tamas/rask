@@ -59,9 +59,9 @@ namespace Rask.Core;
 ///
 ///     protected override Component? Render() =>
 ///     [
-///         Ui.Form.Model(Model).OnSubmit(Save)[r => [
-///             Ui.Field.Bind(() => r.Text).Label("Note"),
-///             Ui.Button.Primary.Submit["Add"]
+///         Form.Model(Model).OnSubmit(Save)[r => [
+///             Ui.Field.Bind(() => r.Text)[Ui.FieldLabel["Note"]],
+///             Ui.Button.Submit["Add"]
 ///         ]],
 ///         Remove.State is Refused no ? P[no.Sentence] : null,
 ///         Ul[(Notes.Data ?? []).Select(n => Li.Key(n.Id)[
