@@ -8,12 +8,13 @@ public abstract partial class Component
     [EditorBrowsable(EditorBrowsableState.Never)]
     protected virtual HandSteps? HandSteps => null;
 
-    /// <summary>Reads the fields the handwritten steps write, a base's first. Generated.</summary>
+    /// <summary>Reads the fields the handwritten steps write, a base's first, and says how many there are. Generated.</summary>
+    /// <param name="said">Where they go; an empty one is only told how long it has to be.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    protected virtual object?[] ReadHandSteps() => [];
+    protected virtual int ReadHandSteps(object?[] said) => 0;
 
     /// <summary>Writes them back, and says how many were a base's. Generated.</summary>
-    /// <param name="said">What <see cref="ReadHandSteps" /> read.</param>
+    /// <param name="said">What <see cref="ReadHandSteps(object[])" /> read.</param>
     [EditorBrowsable(EditorBrowsableState.Never)]
     protected virtual int WriteHandSteps(object?[] said) => 0;
 
@@ -25,8 +26,8 @@ public abstract partial class Component
             return;
         }
 
-        steps.Began(ReadHandSteps());
-        WriteHandSteps(steps.First!);
+        ReadHandSteps(steps.Began(steps.First.Length > 0 ? steps.First.Length : ReadHandSteps([])));
+        WriteHandSteps(steps.First);
     }
 
     // A key keeps another instance: what this render's chain said here goes there, over what the last one said there. What this one had been
@@ -39,19 +40,22 @@ public abstract partial class Component
         }
 
         kept.HandStepsBeganInternal();
-        kept.WriteHandSteps(ReadHandSteps());
+        ReadHandSteps(steps.Now);
+        kept.WriteHandSteps(steps.Now);
         WriteHandSteps(steps.Last);
     }
 
     // The chain has ended. What it says otherwise than the last one is drawn.
     internal void HandStepsEndedInternal()
     {
-        if (HandSteps is not { } steps)
+        // An instance's first chain has nothing to differ from: it is drawn because it is new.
+        if (HandSteps is not { IsNew: false } steps)
         {
             return;
         }
 
-        var now = ReadHandSteps();
+        var now = steps.Now;
+        ReadHandSteps(now);
         for (var i = 0; i < now.Length; i++)
         {
             if (!Equals(now[i], steps.Last[i]))

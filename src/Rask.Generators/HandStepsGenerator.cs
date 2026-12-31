@@ -269,13 +269,16 @@ public sealed class HandStepsGenerator : IIncrementalGenerator
 
         s.Append("private readonly global::Rask.Core.HandSteps __handSteps = new();\n\n");
         s.Append("/// <inheritdoc />\n").Append(Hidden).Append("\nprotected override global::Rask.Core.HandSteps? HandSteps => __handSteps;\n\n");
-        s.Append("/// <inheritdoc />\n").Append(Hidden).Append("\nprotected override object?[] ReadHandSteps() => [.. base.ReadHandSteps()");
+        s.Append("/// <inheritdoc />\n").Append(Hidden).Append("\nprotected override int ReadHandSteps(object?[] said)\n{\nvar at = base.ReadHandSteps(said);\n");
+
+        // Asked with an empty one, it only says how many there are.
+        s.Append("if (at + ").Append(component.Fields.Count).Append(" > said.Length)\n{\nreturn at + ").Append(component.Fields.Count).Append(";\n}\n\n");
         foreach (var field in component.Fields)
         {
-            s.Append(", this.").Append(field);
+            s.Append("said[at++] = this.").Append(field).Append(";\n");
         }
 
-        s.Append("];\n\n/// <inheritdoc />\n").Append(Hidden).Append("\nprotected override int WriteHandSteps(object?[] said)\n{\nvar at = base.WriteHandSteps(said);\n");
+        s.Append("return at;\n}\n\n/// <inheritdoc />\n").Append(Hidden).Append("\nprotected override int WriteHandSteps(object?[] said)\n{\nvar at = base.WriteHandSteps(said);\n");
         foreach (var field in component.Fields)
         {
             s.Append("this.").Append(field).Append(" = global::Rask.Core.HandSteps.As(this.").Append(field).Append(", said[at++]);\n");

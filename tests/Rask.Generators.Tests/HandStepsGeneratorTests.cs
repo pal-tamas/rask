@@ -28,7 +28,8 @@ public sealed class HandStepsGeneratorTests
             """);
 
         var generated = Assert.Single(Sources(run), static s => s.HintName.EndsWith(".HandSteps.g.cs", StringComparison.Ordinal)).SourceText.ToString();
-        Assert.Contains("ReadHandSteps() => [.. base.ReadHandSteps(), this._cell, this._heading, this._most];", generated, StringComparison.Ordinal);
+        Assert.Contains("var at = base.ReadHandSteps(said);", generated, StringComparison.Ordinal);
+        Assert.Contains("said[at++] = this._cell;\nsaid[at++] = this._heading;\nsaid[at++] = this._most;\nreturn at;", generated, StringComparison.Ordinal);
         Assert.Empty(run.Diagnostics);
     }
 

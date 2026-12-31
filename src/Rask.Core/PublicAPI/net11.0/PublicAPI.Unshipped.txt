@@ -8850,7 +8850,7 @@ virtual Rask.Core.Component.HeadAssets.get -> Rask.Core.Component?
 virtual Rask.Core.Component.HtmlLang.get -> string?
 virtual Rask.Core.Component.OpaqueSubtree.get -> bool
 virtual Rask.Core.Component.PageTitle.get -> string?
-virtual Rask.Core.Component.ReadHandSteps() -> object?[]!
+virtual Rask.Core.Component.ReadHandSteps(object?[]! said) -> int
 virtual Rask.Core.Component.Render() -> Rask.Core.Component?
 virtual Rask.Core.Component.RenderChildren() -> System.Collections.Generic.IEnumerable<Rask.Core.Component?>!
 virtual Rask.Core.Component.SelfClosing.get -> bool
