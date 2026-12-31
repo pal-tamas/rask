@@ -41,7 +41,11 @@ internal sealed class ChartNode(string tag, string? look = null)
 
     internal ChartNode Called(string? look)
     {
-        Class = look is null ? Class : Class is null ? look : Class + " " + look;
+        if (look is not null)
+        {
+            Class = Class is null ? look : Class + " " + look;
+        }
+
         return this;
     }
 

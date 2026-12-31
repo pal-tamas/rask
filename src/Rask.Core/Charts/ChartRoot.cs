@@ -1,4 +1,3 @@
-
 namespace Rask.Core.Components;
 
 /// <summary>A chart: the rows it draws, and in it the parts that say how.</summary>
@@ -90,52 +89,4 @@ public abstract partial class ChartRoot : Component
         ];
 
     private void Measured(string size) => _legend = ChartResponsiveContainer.Size(size) ?? _legend;
-}
-
-/// <summary>A chart over two axes.</summary>
-public abstract partial class ChartCartesian : ChartRoot
-{
-    /// <summary>Which way its rows go. Beside each other when unset.</summary>
-    public Chart.Layout? Layout { get; set; }
-
-    /// <summary>How the series of one stack stand on each other.</summary>
-    public Chart.StackOffset? StackOffset { get; set; }
-
-    private protected override ChartItem Shaped(ChartItem chart) => chart with { IsOnItsSide = Layout == Chart.Layout.Vertical, Expands = StackOffset == Chart.StackOffset.Expand };
-}
-
-/// <summary>Bars beside each other: recharts' <c>BarChart</c>.</summary>
-public sealed partial class ChartBarChart : ChartCartesian
-{
-    private protected override ChartItem Shaped(ChartItem chart) => base.Shaped(chart) with { IsBarChart = true };
-}
-
-/// <summary>Lines from row to row: recharts' <c>LineChart</c>.</summary>
-public sealed partial class ChartLineChart : ChartCartesian;
-
-/// <summary>Areas from row to row: recharts' <c>AreaChart</c>.</summary>
-public sealed partial class ChartAreaChart : ChartCartesian;
-
-/// <summary>Slices of a whole: recharts' <c>PieChart</c>.</summary>
-public sealed partial class ChartPieChart : ChartRoot;
-
-/// <summary>Rows around a middle: recharts' <c>RadarChart</c>.</summary>
-public sealed partial class ChartRadarChart : ChartRoot;
-
-/// <summary>Bars around a middle: recharts' <c>RadialBarChart</c>.</summary>
-public sealed partial class ChartRadialBarChart : ChartRoot
-{
-    /// <summary>Where the innermost bar begins, from the middle: pixels, or a share of the room, <c>40%</c>.</summary>
-    public string? InnerRadius { get; set; }
-
-    /// <summary>Where the outermost bar ends. <c>80%</c> when unset.</summary>
-    public string? OuterRadius { get; set; }
-
-    /// <summary>The angle its bars begin at, in degrees against the clock from the right.</summary>
-    public double? StartAngle { get; set; }
-
-    /// <summary>The angle the longest one ends at.</summary>
-    public double? EndAngle { get; set; }
-
-    private protected override ChartItem Shaped(ChartItem chart) => chart with { Inner = InnerRadius, Outer = OuterRadius, From = StartAngle ?? 0, To = EndAngle ?? 360 };
 }

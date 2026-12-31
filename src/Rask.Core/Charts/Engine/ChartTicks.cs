@@ -16,8 +16,10 @@ internal static class ChartTicks
             return [.. Enumerable.Range(0, count).Select(i => (double)(middle + ((i - ((count - 1) / 2)) * step)))];
         }
 
-        for (var correction = 0; ; correction++)
+        var correction = -1;
+        while (true)
         {
+            correction++;
             var step = Step((high - low) / (count - 1), correction);
             var middle = low <= 0 && high >= 0 ? 0 : ((low + high) / 2) - ((low + high) / 2 % step);
             var (below, above) = ((int)decimal.Ceiling((middle - low) / step), (int)decimal.Ceiling((high - middle) / step));

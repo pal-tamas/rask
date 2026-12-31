@@ -131,9 +131,6 @@ public static class ChartSteps
     /// <summary>What is drawn at each point, told where it stands and which row it is.</summary>
     public static ChartLine Dot(this ChartLine line, Func<ChartDotProps, Component?> drawn) => line.Dot(new ChartDotLook { Draw = drawn });
 
-    /// <summary>How the point under the pointer looks. What isn't said is as it was.</summary>
-    public static ChartLine ActiveDot(this ChartLine line, double? r = null, string? fill = null, double? fillOpacity = null, string? stroke = null, double? strokeWidth = null) => line.ActiveDot(Look(r, fill, fillOpacity, stroke, strokeWidth));
-
     /// <summary>Whether it has points.</summary>
     public static ChartArea Dot(this ChartArea area, bool shown) => area.Dot(Look(shown));
 
@@ -145,6 +142,9 @@ public static class ChartSteps
 
     /// <summary>How its points look. What isn't said is as it was.</summary>
     public static ChartRadar Dot(this ChartRadar radar, double? r = null, string? fill = null, double? fillOpacity = null, string? stroke = null, double? strokeWidth = null) => radar.Dot(Look(r, fill, fillOpacity, stroke, strokeWidth));
+
+    /// <summary>How the point under the pointer looks. What isn't said is as it was.</summary>
+    public static ChartLine ActiveDot(this ChartLine line, double? r = null, string? fill = null, double? fillOpacity = null, string? stroke = null, double? strokeWidth = null) => line.ActiveDot(Look(r, fill, fillOpacity, stroke, strokeWidth));
 
     /// <summary>What is drawn in place of a bar, told where it stands.</summary>
     public static ChartBar Shape(this ChartBar bar, Func<ChartShapeProps, Component?> drawn) => bar.Shape(new ChartDrawn<ChartShapeProps>(drawn));
@@ -161,11 +161,11 @@ public static class ChartSteps
     /// <summary>Where a slice begins, in pixels from the middle.</summary>
     public static ChartPie InnerRadius(this ChartPie pie, double pixels) => pie.InnerRadius(ChartNode.Number(pixels));
 
-    /// <summary>Where a slice ends, in pixels from the middle.</summary>
-    public static ChartPie OuterRadius(this ChartPie pie, double pixels) => pie.OuterRadius(ChartNode.Number(pixels));
-
     /// <summary>Where the innermost bar begins, in pixels from the middle.</summary>
     public static ChartRadialBarChart InnerRadius(this ChartRadialBarChart chart, double pixels) => chart.InnerRadius(ChartNode.Number(pixels));
+
+    /// <summary>Where a slice ends, in pixels from the middle.</summary>
+    public static ChartPie OuterRadius(this ChartPie pie, double pixels) => pie.OuterRadius(ChartNode.Number(pixels));
 
     /// <summary>Where the outermost bar ends, in pixels from the middle.</summary>
     public static ChartRadialBarChart OuterRadius(this ChartRadialBarChart chart, double pixels) => chart.OuterRadius(ChartNode.Number(pixels));

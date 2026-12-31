@@ -15,7 +15,7 @@ internal static class ChartPaths
     internal static string Rectangle(double x, double y, double width, double height, IReadOnlyList<double> radius)
     {
         var most = Math.Min(Math.Abs(width) / 2, Math.Abs(height) / 2);
-        double[] r = [.. Enumerable.Range(0, 4).Select(i => Math.Min(radius.Count == 0 ? 0 : radius.Count == 1 ? radius[0] : radius.ElementAtOrDefault(i), most))];
+        double[] r = [.. Enumerable.Range(0, 4).Select(i => Math.Min(radius is [var all] ? all : radius.ElementAtOrDefault(i), most))];
         if (r.All(static one => one <= 0))
         {
             return $"M {N(x)},{N(y)} h {N(width)} v {N(height)} h {N(-width)} Z";
@@ -108,8 +108,6 @@ internal static class ChartPaths
 
         return path.ToString();
 
-        static string Point((double X, double Y) p) => $"{N(p.X, 3)},{N(p.Y, 3)}";
-
         void Along(IReadOnlyList<(double X, double Y)> on, int way)
         {
             if (on.Count == 2 && curve is not (Chart.CurveType.Step or Chart.CurveType.StepBefore or Chart.CurveType.StepAfter))
@@ -121,14 +119,7 @@ internal static class ChartPaths
             switch (curve)
             {
                 case Chart.CurveType.Step or Chart.CurveType.StepBefore or Chart.CurveType.StepAfter:
-                    var share = curve switch { Chart.CurveType.Step => 0.5, Chart.CurveType.StepBefore => way > 0 ? 0 : 1, _ => way > 0 ? 1 : 0 };
-                    for (var i = 1; i < on.Count; i++)
-                    {
-                        var x = (on[i - 1].X * (1 - share)) + (on[i].X * share);
-                        _ = path.Append('L').Append(Point((x, on[i - 1].Y))).Append('L').Append(Point((x, on[i].Y)));
-                    }
-
-                    _ = path.Append('L').Append(Point(on[^1]));
+                    Stairs(path, on, curve == Chart.CurveType.Step ? 0.5 : Convert.ToDouble((curve == Chart.CurveType.StepAfter) == (way > 0)));
                     break;
                 case Chart.CurveType.Natural:
                     var (one, two) = (Controls([.. on.Select(static p => p.X)]), Controls([.. on.Select(static p => p.Y)]));
@@ -158,6 +149,20 @@ internal static class ChartPaths
         }
 
         void Bend((double X, double Y) first, (double X, double Y) second, (double X, double Y) to) => path.Append('C').Append(Point(first)).Append(',').Append(Point(second)).Append(',').Append(Point(to));
+    }
+
+    private static string Point((double X, double Y) p) => $"{N(p.X, 3)},{N(p.Y, 3)}";
+
+    // Up or down at this share of the way to the next.
+    private static void Stairs(StringBuilder path, IReadOnlyList<(double X, double Y)> on, double share)
+    {
+        for (var i = 1; i < on.Count; i++)
+        {
+            var x = (on[i - 1].X * (1 - share)) + (on[i].X * share);
+            _ = path.Append('L').Append(Point((x, on[i - 1].Y))).Append('L').Append(Point((x, on[i].Y)));
+        }
+
+        _ = path.Append('L').Append(Point(on[^1]));
     }
 
     // d3's natural spline: no bend at either end.
@@ -213,6 +218,6 @@ internal static class ChartPaths
 
         static int Way(double slope) => slope < 0 ? -1 : 1;
 
-        static double End((double X, double Y) from, (double X, double Y) to, double next) => to.X == from.X ? next : ((3 * (to.Y - from.Y) / (to.X - from.X)) - next) / 2;
+        static double End((double X, double Y) from, (double X, double Y) to, double next) => Math.Abs(to.X - from.X) < 1e-9 ? next : ((3 * (to.Y - from.Y) / (to.X - from.X)) - next) / 2;
     }
 }

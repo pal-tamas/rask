@@ -17,8 +17,10 @@ public static partial class Ui
     /// <summary>What one series is called and drawn in.</summary>
     public sealed record ChartConfigItem
     {
+#pragma warning disable S3218 // shadcn's name for it, beside Ui.Label, which is a part
         /// <summary>What the tooltip and the legend call it.</summary>
         public string? Label { get; init; }
+#pragma warning restore S3218
 
         /// <summary>The icon that stands for it, in place of a square of its colour.</summary>
         public LucideIcon? Icon { get => field?.Again(); init; }

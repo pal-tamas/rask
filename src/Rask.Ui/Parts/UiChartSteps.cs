@@ -11,6 +11,12 @@ public static class UiChartSteps
     /// <summary>The word of the config each series is named by.</summary>
     public static UiChartTooltipContent NameKey(this UiChartTooltipContent content, string key) => content.NameKey(ChartKey.Word(key));
 
+    /// <summary>The member whose word the config names a series by.</summary>
+    public static UiChartLegendContent NameKey<TRow, TValue>(this UiChartLegendContent content, Func<TRow, TValue> key, [CallerArgumentExpression(nameof(key))] string? said = null) => content.NameKey(ChartKey.Of(key, said));
+
+    /// <summary>The word of the config each series is named by.</summary>
+    public static UiChartLegendContent NameKey(this UiChartLegendContent content, string key) => content.NameKey(ChartKey.Word(key));
+
     /// <summary>The member whose word the config has the heading under.</summary>
     public static UiChartTooltipContent LabelKey<TRow, TValue>(this UiChartTooltipContent content, Func<TRow, TValue> key, [CallerArgumentExpression(nameof(key))] string? said = null) => content.LabelKey(ChartKey.Of(key, said));
 
@@ -27,10 +33,4 @@ public static class UiChartSteps
 
     /// <summary>What stands in a line: <c>.Formatter(item =&gt; Span[$"{item.Value} kcal"])</c>.</summary>
     public static UiChartTooltipContent Formatter(this UiChartTooltipContent content, Func<ChartTooltipItem, Component?> drawn) => content.Formatter(new ChartDrawn<ChartTooltipItem>(drawn));
-
-    /// <summary>The member whose word the config names a series by.</summary>
-    public static UiChartLegendContent NameKey<TRow, TValue>(this UiChartLegendContent content, Func<TRow, TValue> key, [CallerArgumentExpression(nameof(key))] string? said = null) => content.NameKey(ChartKey.Of(key, said));
-
-    /// <summary>The word of the config each series is named by.</summary>
-    public static UiChartLegendContent NameKey(this UiChartLegendContent content, string key) => content.NameKey(ChartKey.Word(key));
 }

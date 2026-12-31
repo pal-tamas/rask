@@ -2,16 +2,24 @@
 #:property PublishAot=false
 #:property AllowUnsafeBlocks=true
 #:include ../../src/Rask.Core/Charts/Engine/Chart.Words.cs
-#:include ../../src/Rask.Core/Charts/Engine/ChartDrawing.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartAxisItem.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartDotProps.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartDrawing.Round.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartDrawing.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartGridItem.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartHover.cs
-#:include ../../src/Rask.Core/Charts/Engine/ChartItems.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartItem.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartKey.cs
-#:include ../../src/Rask.Core/Charts/Engine/ChartLetters.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartLabelItem.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartLabelProps.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartLetters.Metrics.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartLetters.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartMark.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartNode.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartPaths.cs
-#:include ../../src/Rask.Core/Charts/Engine/ChartProps.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartSeriesItem.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartShapeProps.cs
+#:include ../../src/Rask.Core/Charts/Engine/ChartTickProps.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartTicks.cs
 // Holds the chart engine of Rask.Core to recharts, mark by mark: each chart here is one of shadcn's registry, and scripts/shadcn/recharts has what
 // recharts itself drew of it in a browser (320 by 200, Inter at 12 px, a legend 28 high), with its version in VERSION.

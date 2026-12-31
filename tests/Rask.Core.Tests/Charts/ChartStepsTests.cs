@@ -7,11 +7,13 @@ public sealed class ChartStepsTests
 {
     private static readonly int[] Rows = [3, 1, 2];
 
+#pragma warning disable RASK014 // Parts with no page around them: what is asked is the steps alone.
     private static readonly ChartRoot[] Roots = [new ChartBarChart(), new ChartLineChart(), new ChartAreaChart(), new ChartPieChart(), new ChartRadarChart(), new ChartRadialBarChart()];
 
     private static readonly ChartSeries[] Series = [new ChartBar(), new ChartArea(), new ChartLine(), new ChartRadar(), new ChartRadialBar(), new ChartPie()];
 
     private static readonly ChartAxis[] Axes = [new ChartXAxis(), new ChartYAxis(), new ChartPolarAngleAxis(), new ChartPolarRadiusAxis()];
+#pragma warning restore RASK014
 
     [Fact]
     public void Every_chart_takes_its_rows_and_the_room_around_it()

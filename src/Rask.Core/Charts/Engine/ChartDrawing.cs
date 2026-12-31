@@ -76,6 +76,8 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
 
     private const double Above = 0, Middle = 0.355, Below = 0.71;
 
+    private static string Said(Func<object?, string?>? format, object? value) => format is null ? Said(value) : format(value) ?? "";
+
     private static string Said(object? value) => value switch
     {
         null => "",
@@ -93,8 +95,13 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
         var isBanded = chart.Series.Any(static s => s.Mark == ChartMark.Bar);
         var (start, length) = chart.IsOnItsSide ? (plot.Y, plot.Height) : (plot.X, plot.Width);
         var count = chart.Rows.Count;
-        var band = count == 0 ? 0 : isBanded ? length / count : 0;
-        double[] places = [.. Enumerable.Range(0, count).Select(i => isBanded ? start + ((i + 0.5) * band) : count == 1 ? start + (length / 2) : start + (length * i / (count - 1)))];
+        var band = isBanded && count > 0 ? length / count : 0;
+        double[] places = [.. Enumerable.Range(0, count).Select(i => start + (isBanded, count) switch
+        {
+            (true, _) => (i + 0.5) * band,
+            (_, 1) => length / 2,
+            _ => length * i / (count - 1),
+        })];
         var values = Stacked();
         var numbers = values.SelectMany(static v => v).OfType<(double From, double To)>().SelectMany(static v => new[] { v.From, v.To }).Append(0).ToList();
         var ticks = chart.Expands ? ChartTicks.Nice(0, 1, across?.TickCount ?? 5) : ChartTicks.Nice(numbers.Min(), numbers.Max(), across?.TickCount ?? 5);
@@ -140,7 +147,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
     // Each series as a from and a to for each row: from 0, or from where the one under it in its stack ends.
     private List<(double From, double To)?[]> Stacked()
     {
-        var totals = chart.Rows.Select(row => chart.Series.GroupBy(static s => s.Stack).Where(static g => g.Key is not null).ToDictionary(static g => g.Key!, g => g.Sum(s => s.Key.Number(row) ?? 0), StringComparer.Ordinal)).ToList();
+        var totals = chart.Rows.Select(row => chart.Series.GroupBy(static s => s.Stack, StringComparer.Ordinal).Where(static g => g.Key is not null).ToDictionary(static g => g.Key!, g => g.Sum(s => s.Key.Number(row) ?? 0), StringComparer.Ordinal)).ToList();
         var reached = new Dictionary<(string, int), double>();
         return [.. chart.Series.Select(series => chart.Rows.Select((row, i) =>
         {
@@ -183,22 +190,23 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
         var plot = Plot;
         var edge = isY ? plot.X : plot.Y + plot.Height;
         var stroke = axis.Stroke ?? "#666";
-        string Name(int i) => axis.Format is { } format ? format(values[i]) : Said(values[i]);
-        var shown = axis.HasTicks ? ChartTicks.Shown(places, i => isY ? LineHeight : measure(Name(i)), 0, isY ? height : width, axis.Gap) : [];
+        string Name(int i) => Said(axis.Format, values[i]);
+        double Length(int i) => isY ? LineHeight : measure(Name(i));
+        var room = isY ? height : width;
+        var shown = axis.HasTicks ? ChartTicks.Shown(places, Length, 0, room, axis.Gap) : [];
         var name = isY ? "yAxis" : "xAxis";
-        ChartNode Line(string look) => new ChartNode("line", look).With("stroke", stroke).With("fill", "none");
+        ChartNode Line(string look, double x1, double y1, double x2, double y2) => new ChartNode("line", look).With("stroke", stroke).With("fill", "none").With("x1", x1).With("y1", y1).With("x2", x2).With("y2", y2);
+        ChartNode Whole() => isY ? Line("recharts-cartesian-axis-line", edge, plot.Y, edge, plot.Y + plot.Height) : Line("recharts-cartesian-axis-line", plot.X, edge, plot.X + plot.Width, edge);
+        ChartNode Mark(double at) => isY ? Line("recharts-cartesian-axis-tick-line", edge - 6, at, edge, at) : Line("recharts-cartesian-axis-tick-line", at, edge + 6, at, edge);
+        var (anchor, rise) = isY ? ("end", Middle) : ("middle", Below);
         Put(Axes, Group($"recharts-layer recharts-cartesian-axis recharts-{name} {name}",
-            axis.HasLine ? isY
-                ? Line("recharts-cartesian-axis-line").With("x1", edge).With("y1", plot.Y).With("x2", edge).With("y2", plot.Y + plot.Height)
-                : Line("recharts-cartesian-axis-line").With("x1", plot.X).With("y1", edge).With("x2", plot.X + plot.Width).With("y2", edge) : null,
-            axis.HasTickLines && shown.Count > 0 ? Group($"recharts-cartesian-axis-tick-lines recharts-{name}-tick-lines", [.. shown.Select(tick => isY
-                ? Line("recharts-cartesian-axis-tick-line").With("x1", edge - 6).With("y1", places[tick.Index]).With("x2", edge).With("y2", places[tick.Index])
-                : Line("recharts-cartesian-axis-tick-line").With("x1", places[tick.Index]).With("y1", edge + 6).With("x2", places[tick.Index]).With("y2", edge))]) : null));
+            axis.HasLine ? Whole() : null,
+            axis.HasTickLines && shown.Count > 0 ? Group($"recharts-cartesian-axis-tick-lines recharts-{name}-tick-lines", [.. shown.Select(tick => Mark(places[tick.Index]))]) : null));
         Put(Labels, Group($"recharts-cartesian-axis-tick-labels recharts-{name}-tick-labels", [.. shown.Select(tick =>
         {
             var (x, y) = isY ? (edge - 6 - axis.TickMargin, tick.At) : (tick.At, edge + 6 + axis.TickMargin);
-            return Group("recharts-layer recharts-cartesian-axis-tick recharts-cartesian-axis-tick-label", axis.Tick is { } drawn ? drawn(new(x, y, isY ? "end" : "middle", values[tick.Index], tick.Index))
-                : Words(Name(tick.Index), x, y, isY ? "end" : "middle", isY ? Middle : Below, "recharts-cartesian-axis-tick-value").With("fill", stroke));
+            return Group("recharts-layer recharts-cartesian-axis-tick recharts-cartesian-axis-tick-label", axis.Tick is { } drawn ? drawn(new(x, y, anchor, values[tick.Index], tick.Index))
+                : Words(Name(tick.Index), x, y, anchor, rise, "recharts-cartesian-axis-tick-value").With("fill", stroke));
         })]));
     }
 
@@ -290,7 +298,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
         IEnumerable<string?> Each(Func<(double X, double Y), double> of) => values.Select((v, i) => v is null ? null : ChartNode.Number(of(Point(v.Value.To, i))));
     }
 
-    private object? Label(ChartLabelItem list, int index, object? row, ChartSeriesItem series, (double X, double Y, double Width, double Height) box)
+    private static object? Label(ChartLabelItem list, int index, object? row, ChartSeriesItem series, (double X, double Y, double Width, double Height) box)
     {
         var (down, right) = (box.Height >= 0 ? 1 : -1, box.Width >= 0 ? 1 : -1);
         var (middleX, middleY) = (box.X + (box.Width / 2), box.Y + (box.Height / 2));
@@ -314,7 +322,11 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
     private static object? Written(ChartLabelItem list, int index, object? row, ChartSeriesItem series, double x, double y, string anchor, double rise, string? fill, double cx, double cy)
     {
         var value = (list.Key ?? series.Key).Read(row);
-        return list.Content is { } drawn ? drawn(new(x, y, anchor, row, value, index, cx, cy))
-            : (list.Format is { } format ? format(value) : Said(value)) is { Length: > 0 } words ? Words(words, x, y, anchor, rise, list.Class ?? "").With("fill", fill).With(list.Svg) : null;
+        if (list.Content is { } drawn)
+        {
+            return drawn(new(x, y, anchor, row, value, index, cx, cy));
+        }
+
+        return Said(list.Format, value) is { Length: > 0 } words ? Words(words, x, y, anchor, rise, list.Class ?? "").With("fill", fill).With(list.Svg) : null;
     }
 }

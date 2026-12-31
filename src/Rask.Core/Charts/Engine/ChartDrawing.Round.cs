@@ -5,9 +5,19 @@ namespace Rask.Core;
 // Round charts: slices, radars and radial bars.
 internal sealed partial class ChartDrawing
 {
+    // Which end of a word stands at a point right of the middle, left of it, or above.
+    private static string Beside(int side) => side switch { > 0 => "start", < 0 => "end", _ => "middle" };
+
+    private static double Outside(double sin) => sin > 0 ? Below : Above;
+
     // `80%` of the most, or pixels.
     private static double Share(string? said, double most, double otherwise) =>
-        said is null ? otherwise : said.EndsWith('%') ? double.Parse(said[..^1], CultureInfo.InvariantCulture) / 100 * most : double.Parse(said, CultureInfo.InvariantCulture);
+        said switch
+        {
+            null => otherwise,
+            [.. var share, '%'] => double.Parse(share, CultureInfo.InvariantCulture) / 100 * most,
+            _ => double.Parse(said, CultureInfo.InvariantCulture),
+        };
 
     private void Round()
     {
@@ -69,7 +79,7 @@ internal sealed partial class ChartDrawing
             at = end;
         }
 
-        Put(Areas, Group("recharts-layer recharts-pie" + (pie.Class is null ? "" : " " + pie.Class), [.. slices.Select(s => s.StartAngle == s.EndAngle && slices.Count > 1 ? null
+        Put(Areas, Group("recharts-layer recharts-pie" + (pie.Class is null ? "" : " " + pie.Class), [.. slices.Select(s => Math.Abs(s.EndAngle - s.StartAngle) < 1e-9 && slices.Count > 1 ? null
             : Group("recharts-layer recharts-pie-sector", Shape(pie with { Stroke = pie.Stroke ?? "#fff" }, s)).With("data-rask-chart-row", first + s.Index)),
             .. pie.Labels.Where(static l => l.Content is not null && l.Key is null).Select(l => l.Content!(new(cx, cy, "middle", null, null, 0, cx, cy)))]));
         if (pie.HasLabel)
@@ -78,7 +88,7 @@ internal sealed partial class ChartDrawing
             {
                 var middle = (s.StartAngle + s.EndAngle) / 2;
                 var (from, to) = (ChartPaths.Polar(cx, cy, outer, middle), ChartPaths.Polar(cx, cy, outer + 20, middle));
-                var anchor = to.X > cx ? "start" : to.X < cx ? "end" : "middle";
+                var anchor = Beside(to.X.CompareTo(cx));
                 return Group("recharts-layer", pie.HasLabelLine ? new ChartNode("path", "recharts-curve recharts-pie-label-line").With("fill", "none").With("stroke", s.Fill).With("d", ChartPaths.Curve([from, to], Chart.CurveType.Linear)) : null,
                     pie.Label is { } drawn ? drawn(new(to.X, to.Y, anchor, s.Row, values[s.Index], s.Index, cx, cy))
                         : Words(Said(values[s.Index]), to.X, to.Y, anchor, Above, "recharts-pie-label-text").With("fill", s.Fill).With("stroke", "none").With("alignment-baseline", "middle"));
@@ -128,10 +138,11 @@ internal sealed partial class ChartDrawing
                 {
                     var (x, y) = ChartPaths.Polar(cx, cy, outer + 8, angle);
                     var (cos, sin) = (Math.Cos(-angle * Math.PI / 180), Math.Sin(-angle * Math.PI / 180));
-                    var anchor = cos > 1e-5 ? "start" : cos < -1e-5 ? "end" : "middle";
+                    var anchor = Beside(Math.Abs(cos) > 1e-5 ? Math.Sign(cos) : 0);
+                    var rise = Math.Abs(cos) > Math.Sqrt(0.5) ? Middle : Outside(sin);
                     var value = axis.Key is { } key ? key.Read(chart.Rows[i]) : i;
                     return Group("recharts-layer recharts-polar-angle-axis-tick", axis.Tick is { } drawn ? drawn(new(x, y, anchor, value, i))
-                        : Words(axis.Format is { } format ? format(value) : Said(value), x, y, anchor, Math.Abs(cos) <= Math.Sqrt(0.5) ? sin > 0 ? Below : Above : Middle, "recharts-polar-angle-axis-tick-value").With("fill", axis.Stroke ?? "#808080"));
+                        : Words(Said(axis.Format, value), x, y, anchor, rise, "recharts-polar-angle-axis-tick-value").With("fill", axis.Stroke ?? "#808080"));
                 })]) : null));
         }
 
@@ -234,7 +245,7 @@ internal sealed partial class ChartDrawing
         var turns = sign <= 0 ? isBack : !isBack;
         var (from, to) = (ChartPaths.Polar(slice.Cx, slice.Cy, radius, angle), ChartPaths.Polar(slice.Cx, slice.Cy, radius, angle + ((turns ? 1 : -1) * 359)));
         var path = $"{id}-arc-{number.ToString(CultureInfo.InvariantCulture)}-{slice.Index.ToString(CultureInfo.InvariantCulture)}";
-        string N(double value) => ChartNode.Number(value);
+        static string N(double value) => ChartNode.Number(value);
         var value = (list.Key ?? series.Key).Read(slice.Row);
         return new ChartNode("text", "recharts-radial-bar-label" + (list.Class is null ? "" : " " + list.Class)).With("dominant-baseline", "central").With("fill", slice.Fill).With(list.Svg)
             .Add(new ChartNode("defs").Add(new ChartNode("path").With("id", path).With("d", $"M{N(from.X)},{N(from.Y)} A{N(radius)},{N(radius)},0,1,{(turns ? 0 : 1)}, {N(to.X)},{N(to.Y)}")),
@@ -251,7 +262,13 @@ internal sealed partial class ChartDrawing
 
         var power = Math.Pow(10, Math.Floor(Math.Log10(most / 10)));
         var error = most / 10 / power;
-        var step = power * (error >= Math.Sqrt(50) ? 10 : error >= Math.Sqrt(10) ? 5 : error >= Math.Sqrt(2) ? 2 : 1);
+        var step = power * error switch
+        {
+            >= 7.0710678118654755 => 10, // the roots of 50, 10 and 2
+            >= 3.1622776601683795 => 5,
+            >= 1.4142135623730951 => 2,
+            _ => 1,
+        };
         return Enumerable.Range(0, (int)Math.Floor(most / step) + 1).Select(i => i * step);
     }
 }
