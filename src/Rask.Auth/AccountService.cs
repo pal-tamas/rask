@@ -92,14 +92,9 @@ internal sealed partial class AccountService<TUser, TKey>(
         }
 
         // What the reader can put right in the fields first, and the token last: told of the token, they look in a log.
-        if (AccountChecks.NameProblem<TUser, TKey>(email) is { } badName)
+        if (FieldProblem(email, password) is { } fields)
         {
-            return new AccountOutcome(badName, null);
-        }
-
-        if (PasswordProblem(password) is { } problem)
-        {
-            return new AccountOutcome(AuthResult.Fail(AuthError.WeakPassword, problem), null);
+            return new AccountOutcome(fields, null);
         }
 
         if (await IsWithoutItsTokenAsync(firstRunToken, attempt, cancellationToken).ConfigureAwait(false))
@@ -226,6 +221,11 @@ internal sealed partial class AccountService<TUser, TKey>(
 
         return true;
     }
+
+    // What the name and the password are refused with, asked of nothing but what was typed.
+    private AuthResult? FieldProblem(string email, string password) =>
+        AccountChecks.NameProblem<TUser, TKey>(email)
+        ?? (PasswordProblem(password) is { } problem ? AuthResult.Fail(AuthError.WeakPassword, problem) : null);
 
     // Nobody registers into an unclaimed instance without its token.
     private async Task<bool> IsWithoutItsTokenAsync(
