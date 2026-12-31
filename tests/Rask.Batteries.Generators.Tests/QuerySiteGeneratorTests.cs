@@ -251,6 +251,176 @@ public class QuerySiteGeneratorTests
         Assert.DoesNotContain("_page", registration, StringComparison.Ordinal);
     }
 
+    // State of a type the generated code cannot write, a component's own nested one or one the build makes, was left out of the key without a word: the
+    // query then went on showing the rows of the values before.
+    [Fact]
+    public void State_of_a_type_the_generated_code_cannot_name_is_keyed()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask.Core;
+            using Rask;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public sealed class Board : Component
+            {
+                private Kind? _kind;
+                private readonly List<Kind> _kinds = [];
+                private readonly Filter _filter = new();
+
+                public NoteRead? Chosen { get; set; }
+
+                private Query<List<Kind>> Kinds => Query(() => Task.FromResult(new List<Kind>()));
+
+                private Query<int> Rows => Query(async () => (await Note.Where(n => n.Title == _kind!.Letter)).Count + _kinds.Count + _filter.Name!.Length + _filter.Tags.Count
+                    + (Kinds.Data?.Count ?? 0) + (Chosen is null ? 0 : 1));
+
+                public void Turn() { _kind = new("A"); _kinds.Add(_kind); _filter.Name = "a"; }
+
+                protected override Component? Render() => null;
+
+                private sealed record Kind(string Letter);
+
+                private sealed class Filter
+                {
+                    public string? Name { get; set; }
+
+                    public List<string> Tags { get; set; } = [];
+                }
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Board.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        foreach (var part in new[]
+                 {
+                     "__Raw_Board__kind.GetValue(c)", "__Items.Of(__Raw_Board__kinds.GetValue(c) as global::System.Collections.IEnumerable)",
+                     "QuerySites.MemberOf(__Raw_Board__filter.GetValue(c), \"Name\")", "__Items.Of(global::Rask.Core.QuerySites.MemberOf(__Raw_Board__filter.GetValue(c), \"Tags\")",
+                     "\"Notes.Board+Filter\"", "QuerySites.RowsOf(__Raw_Board_Kinds.GetValue(c))", "c.Chosen",
+                 })
+        {
+            Assert.Contains(part, registration, StringComparison.Ordinal);
+        }
+    }
+
+    // The build makes `Note.Count(…)`, so what it returns has no type here, and a call handed it does not bind: the component's own method is run on the
+    // component all the same, and what it reads is the query's.
+    [Theory]
+    [InlineData("Rows(total)")]
+    [InlineData("this.Rows((total + 1) / 2)")]
+    public void State_read_by_a_method_of_the_component_is_keyed_though_the_call_to_it_does_not_bind(string call)
+    {
+        var run = GeneratorHarness.Run(
+            $$"""
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Core;
+            using Rask;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public sealed class Board : Component
+            {
+                public string Sort { get; set; } = "";
+
+                private bool _down;
+
+                private Query<int> Listed => Query(() => Read());
+
+                public void Turn() => _down = !_down;
+
+                private async Task<int> Read()
+                {
+                    var total = await Note.Count(n => n.Title != "");
+                    return await {{call}};
+                }
+
+                private Task<int> Rows(int skip) => Task.FromResult(skip + Sort.Length + (_down ? 1 : 0));
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Board.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("c.Sort", registration, StringComparison.Ordinal);
+        Assert.Contains("_down", registration, StringComparison.Ordinal);
+    }
+
+    // Handed on, a method is run by the call: what it reads and what it is keyed by are the query's. Whether the call binds here or not.
+    [Theory]
+    [InlineData("Page(Task.FromResult(1), WithReaders)")]
+    [InlineData("Page(Note.Where(n => n.Title != \"\"), WithReaders)")]
+    [InlineData("Page(Note.Where(n => n.Title != \"\"), this.WithReaders)")]
+    public void What_a_method_handed_on_as_an_argument_reads_is_followed(string read)
+    {
+        var run = GeneratorHarness.Run(
+            $$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask.Core;
+            using Rask;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public sealed class Reader : Aggregate<Guid>
+            {
+                public string Name { get; private set; } = "";
+            }
+
+            public sealed class Board : Component
+            {
+                private string _search = "";
+
+                private Query<int> Rows => Query(() => {{read}});
+
+                public void Type(string text) => _search = text;
+
+                private static async Task<int> Page<T>(T rows, Func<Task<int>> with) => await with();
+
+                private async Task<int> WithReaders() => _search.Length + (await Reader.Where(r => r.Name == "")).Count;
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Board.Queries");
+
+        Assert.Contains("typeof(global::Notes.Reader)", registration, StringComparison.Ordinal);
+        Assert.Contains("_search", registration, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void State_a_method_of_the_component_reads_is_keyed()
     {
@@ -563,7 +733,7 @@ public class QuerySiteGeneratorTests
         Assert.Contains("__Get_Ledger_Total(c).Data", registration, StringComparison.Ordinal);
         Assert.Contains("__Field_Ledger__page(c)", registration, StringComparison.Ordinal);
         Assert.DoesNotContain("_depot", registration, StringComparison.Ordinal);
-        Assert.DoesNotContain("_pick", registration, StringComparison.Ordinal);
+        Assert.Contains("__Raw_Ledger__pick.GetValue(c)", registration, StringComparison.Ordinal);
         Assert.DoesNotContain("get_Save", registration, StringComparison.Ordinal);
         Assert.DoesNotContain("get_Shown", registration, StringComparison.Ordinal);
         Assert.Matches(@"""Counted"", \d+, \[\], null\);", registration);

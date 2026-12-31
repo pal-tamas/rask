@@ -88,8 +88,8 @@ public sealed partial class QuerySiteGenerator
                     case IInvocationOperation call:
                         Follow(call, depth, own);
                         break;
-                    case IMethodReferenceOperation { Method: var method }:
-                        Enter(method, depth, own && InComponent(method) && method.IsStatic);
+                    case IMethodReferenceOperation { Method: var method, Instance: var on }:
+                        Enter(method, depth, own && InComponent(method) && (method.IsStatic || on is IInstanceReferenceOperation));
                         break;
                     case IObjectCreationOperation { Constructor: { } constructor }:
                         Enter(constructor, depth, own: false);
@@ -216,11 +216,10 @@ public sealed partial class QuerySiteGenerator
             if (QueryCalls.IsQueryType(property.Type))
             {
                 // Another query's rows: this one reads again when they land.
-                if (IsNameable(property.Type))
-                {
-                    var rows = ((INamedTypeSymbol)property.Type).TypeArguments[0];
-                    AddKey(Wrap(Access(property) + ".Data", rows));
-                }
+                var rows = ((INamedTypeSymbol)property.Type).TypeArguments[0];
+                AddKey(IsNameable(property.Type)
+                    ? Wrap(Access(property) + ".Data", rows)
+                    : Wrap("global::Rask.Core.QuerySites.RowsOf(" + Reflected(property) + ")", rows, isObject: true));
 
                 return;
             }
@@ -247,9 +246,14 @@ public sealed partial class QuerySiteGenerator
             }
 
             if (parameter.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } constructor ||
-                !InComponent(constructor) || !IsPrimary(constructor) || !IsValueLike(parameter.Type) || IsCollection(parameter.Type) ||
-                !IsNameable(parameter.Type))
+                !InComponent(constructor) || !IsPrimary(constructor) || !IsValueLike(parameter.Type) || IsCollection(parameter.Type))
             {
+                return;
+            }
+
+            if (!IsNameable(parameter.Type))
+            {
+                AddKey(Reflected(constructor.ContainingType, "<" + parameter.Name + ">P", isField: true));
                 return;
             }
 
@@ -368,11 +372,13 @@ public sealed partial class QuerySiteGenerator
         // `Current` on anything but the tenant is the session's own row, and a name that binds to nothing is not known.
         private void Unbound(IOperation invalid, int depth, bool own)
         {
+            Handed(invalid.Syntax, depth, own);
+
             // A call of a method that is there, handed a value whose type the build generates (`Twice(notes.Count)`):
             // what runs is one of the methods the name finds, each read through as if the call had bound.
             if (invalid.Syntax is InvocationExpressionSyntax unbound && Candidates(unbound) is { Length: > 0 } candidates)
             {
-                EnterCandidates(candidates, depth, own);
+                EnterCandidates(candidates, depth, own, IsOnThis(unbound.Expression));
                 return;
             }
 
@@ -396,7 +402,40 @@ public sealed partial class QuerySiteGenerator
             }
         }
 
-        private void EnterCandidates(IMethodSymbol[] candidates, int depth, bool own)
+        // `Page(Company.Where(…), WithPistols)`: a method handed on is run by the call. In one that binds to nothing here it is no reference
+        // either, so it is found by its name.
+        private void Handed(SyntaxNode code, int depth, bool own)
+        {
+            if (code is not InvocationExpressionSyntax { ArgumentList.Arguments: { Count: > 0 } handed })
+            {
+                return;
+            }
+
+            var model = compilation.GetSemanticModel(code.SyntaxTree);
+            foreach (var name in handed.Select(static argument => argument.Expression))
+            {
+                if (name is not (SimpleNameSyntax or MemberAccessExpressionSyntax))
+                {
+                    continue;
+                }
+
+                foreach (var method in model.GetMemberGroup(name, token).OfType<IMethodSymbol>().Where(static method => method.DeclaringSyntaxReferences.Length > 0))
+                {
+                    var isOwn = own && InComponent(method) && (method.IsStatic || IsOnThis(name));
+                    if (isOwn && !method.IsStatic)
+                    {
+                        Unproven();
+                    }
+
+                    Enter(method, depth, isOwn);
+                }
+            }
+        }
+
+        // Named bare or off `this`: a call on the component itself.
+        private static bool IsOnThis(ExpressionSyntax name) => name is SimpleNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax };
+
+        private void EnterCandidates(IMethodSymbol[] candidates, int depth, bool own, bool isOnThis)
         {
             foreach (var candidate in candidates)
             {
@@ -405,7 +444,7 @@ public sealed partial class QuerySiteGenerator
                     Unproven();
                 }
 
-                Enter(candidate, depth, own && InComponent(candidate) && candidate.IsStatic);
+                Enter(candidate, depth, own && InComponent(candidate) && (candidate.IsStatic || isOnThis));
             }
         }
 
@@ -494,6 +533,7 @@ public sealed partial class QuerySiteGenerator
         {
             if (!IsNameable(type))
             {
+                Unnameable(member, type);
                 return;
             }
 
@@ -506,10 +546,55 @@ public sealed partial class QuerySiteGenerator
             }
 
             // A mutable class — a filter a handler sets in place — is keyed by what it holds, not by which one it is.
-            foreach (var settable in Settable((INamedTypeSymbol)type).Where(p => IsNameable(p.Type)))
+            foreach (var settable in Settable((INamedTypeSymbol)type))
             {
                 AddKey(Wrap(read + "?." + settable.Name, settable.Type));
             }
+        }
+
+        // A type no code outside the component can write, a class nested in it for itself, or one the build generates beside this: state all the same.
+        private void Unnameable(ISymbol member, ITypeSymbol type)
+        {
+            var read = compilation.IsSymbolAccessibleWithin(member, compilation.Assembly) ? "c." + member.Name : Reflected(member);
+            if (!IsMutable(type))
+            {
+                AddKey(Wrap(read, type, isObject: true));
+                return;
+            }
+
+            // Kept by the trimmer by name: the generated code cannot write typeof of it.
+            Accessors.Add(
+                "    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, "
+                + CodeText.Literal(MetadataNameOf((INamedTypeSymbol)type)) + ", " + CodeText.Literal(compilation.AssemblyName ?? "") + ")]\n    [global::System.Runtime.CompilerServices.ModuleInitializer]\n    internal static void __Keep_"
+                + Safe(type.ToDisplayString()) + "()\n    {\n    }");
+            foreach (var settable in Settable((INamedTypeSymbol)type))
+            {
+                AddKey(Wrap("global::Rask.Core.QuerySites.MemberOf(" + read + ", " + CodeText.Literal(settable.Name) + ")", settable.Type, isObject: true));
+            }
+        }
+
+        private static string MetadataNameOf(INamedTypeSymbol type)
+        {
+            if (type.ContainingType is { } outer)
+            {
+                return MetadataNameOf(outer) + "+" + type.MetadataName;
+            }
+
+            var ns = type.ContainingNamespace is { IsGlobalNamespace: false } named ? named.ToDisplayString() + "." : "";
+            return ns + type.MetadataName;
+        }
+
+        private string Reflected(ISymbol member) => Reflected(member.ContainingType, member.Name, member is IFieldSymbol);
+
+        private string Reflected(INamedTypeSymbol owner, string name, bool isField)
+        {
+            var holder = "__Raw_" + Safe(owner.Name) + "_" + Safe(name);
+            var kind = isField ? "Field" : "Property";
+            Accessors.Add(
+                "    private static readonly global::System.Reflection." + kind + "Info " + holder + " = typeof(" + owner.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                + ").Get" + kind + "(" + CodeText.Literal(name)
+                + ", global::System.Reflection.BindingFlags.Instance | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic)!;");
+            return holder + ".GetValue(c)";
         }
 
         private void AddKey(string read)
@@ -520,7 +605,7 @@ public sealed partial class QuerySiteGenerator
             }
         }
 
-        private string Wrap(string read, ITypeSymbol type)
+        private string Wrap(string read, ITypeSymbol type, bool isObject = false)
         {
             if (!IsCollection(type))
             {
@@ -528,7 +613,7 @@ public sealed partial class QuerySiteGenerator
             }
 
             UsesItems = true;
-            return "__Items.Of(" + read + ")";
+            return "__Items.Of(" + read + (isObject ? " as global::System.Collections.IEnumerable" : "") + ")";
         }
 
         // `c.Page` when a file class beside the component can read it; an [UnsafeAccessor] when it is private.

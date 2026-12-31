@@ -31,6 +31,10 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
 {
     private static readonly ConditionalWeakTable<IEntityType, TypeRoots> Roots = [];
 
+    // The entities under each aggregate of a model. A page may read their rows on their own, `RefundLine.Where(…)`, and is told of a save as one
+    // that reads the aggregate is: what it shows beside them may be the aggregate's too.
+    private static readonly ConditionalWeakTable<IModel, Dictionary<Type, Type[]>> Under = [];
+
     private readonly ConditionalWeakTable<DbContext, HashSet<Type>> _collected = new();
     private readonly ConditionalWeakTable<DbContext, HashSet<Type>> _deferred = new();
     private readonly ISavedTypeWatcher[] _watchers;
@@ -134,8 +138,18 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
     }
 
-    // The aggregates a written row touches: its own root.
-    private static IEnumerable<Type> Touched(EntityEntry entry) => RootsOf(entry);
+    // What a written row touches: the aggregate it belongs to, and the entities under that.
+    private static IEnumerable<Type> Touched(EntityEntry entry) => WithEntities(entry.Context.Model, RootsOf(entry));
+
+    private static IEnumerable<Type> WithEntities(IModel model, IEnumerable<Type> roots)
+    {
+        var under = Under.GetValue(model, static model => model.GetEntityTypes()
+            .Where(static type => type.FindOwnership() is null && !typeof(IAggregate).IsAssignableFrom(type.ClrType))
+            .SelectMany(static type => RootsOf(type).All.Where(root => root != type.ClrType).Select(root => (Root: root, Entity: type.ClrType)))
+            .GroupBy(static held => held.Root)
+            .ToDictionary(static held => held.Key, static held => held.Select(static one => one.Entity).Distinct().ToArray()));
+        return roots.SelectMany(root => under.TryGetValue(root, out var entities) ? entities.Prepend(root) : [root]);
+    }
 
     private void Saved(DbContext? context)
     {
@@ -169,7 +183,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     /// </summary>
     internal void SetWritten(DbContext context, IEntityType type)
     {
-        HashSet<Type> types = [.. RootsOf(type).All];
+        HashSet<Type> types = [.. WithEntities(context.Model, RootsOf(type).All)];
         if (AmbientTransaction.Of(context) is { } ambient)
         {
             ambient.AfterCommit(() => Notify(types));
@@ -195,8 +209,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         // What Tenant.Current and User.Current hold, before anybody can read it again as it was.
         CurrentRows.Saved(types);
 
-        // What the host keeps across sessions, as surely.
-        TellWatchers(types);
+        // What the host keeps across sessions, as surely: it watches aggregates, and the entities under them are the pages' to know.
+        TellWatchers([.. types.Where(static type => typeof(IAggregate).IsAssignableFrom(type) || !typeof(IEntity).IsAssignableFrom(type))]);
 
         // Every open page of this database reading what the save wrote reads again, in its own session: the one that
         // saved, and every other. Another host in the process, and another test, reads another database.
