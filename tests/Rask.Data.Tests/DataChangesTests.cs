@@ -93,7 +93,8 @@ public sealed class DataChangesTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var shared = Core.Querying.QuerySite.SharedBy([typeof(LedgerEntry)]).Shared!;
         var key = Core.Querying.SharedQueries.KeyNow(shared.Reads)!.Value;
-        var (reads, open, opened) = (0, new object(), new object());
+        using var open = ListeningQuery.Reading(typeof(LedgerEntry)); // the page that was there, holding what it read
+        var (reads, opened) = (0, new object());
         Task<object?> Read(CancellationToken _) => Task.FromResult<object?>(++reads);
         await shared.Hold(key, open).Get(Read, again: false, ct);
         await shared.Hold(key, opened).Get(Read, again: false, ct);
@@ -106,7 +107,6 @@ public sealed class DataChangesTests : IDisposable
         var fresh = await shared.Hold(key, opened).Get(Read, again: false, ct);
 
         Assert.Equal((2, 2), (reads, (int)fresh.Value!));
-        GC.KeepAlive(open);
     }
 
     // One statement over many rows (UpdateWhere, DeleteWhere) is one write.
