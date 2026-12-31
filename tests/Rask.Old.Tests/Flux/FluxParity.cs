@@ -9,10 +9,8 @@ using static Rask.Markup;
 /// </summary>
 /// <remarks>
 ///     <para>
-///     Rask.Old has to look and behave exactly as Flux does, and "exactly" is measured: <c>flux parity</c>
-///     opens Flux's live page and the page <see cref="FluxParityPages" /> writes from these examples, and
-///     compares what the browser computed for each — boxes, colours, borders, shadows, and what hover, press
-///     and keyboard focus change — in light and in dark.
+///     Every component of the kit in every state its docs show: what the tests that read the whole kit draw
+///     (<c>OnePositionPerElementTests</c>, <c>KitStringsTests</c>).
 ///     </para>
 ///     <para>
 ///     So an example here is a TRANSLATION of the one on Flux's page, not a new one: the same components

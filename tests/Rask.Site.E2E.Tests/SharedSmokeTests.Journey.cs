@@ -1335,7 +1335,12 @@ public abstract partial class SharedSmokeTests
         await destination.Locator("button[type=submit]").ClickAsync();
         await Expect(destination.GetByText("A name starts with a letter."))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
-        await Expect(destination.Locator("#v-vo-name")).ToHaveAttributeAsync("maxlength", "255");
+        // A name too long stays whole with its message: the browser cuts nothing.
+        await destination.Locator("#v-vo-name").FillAsync(new string('x', 256));
+        await destination.Locator("button[type=submit]").ClickAsync();
+        await Expect(destination.GetByText("A name starts with a letter."))
+            .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
+        await Expect(destination.Locator("#v-vo-name")).ToHaveValueAsync(new string('x', 256));
         await destination.Locator("#v-vo-name").FillAsync("Lisbon");
         await Expect(destination.GetByText("A name starts with a letter."))
             .ToBeHiddenAsync(new LocatorAssertionsToBeHiddenOptions { Timeout = 10_000 });

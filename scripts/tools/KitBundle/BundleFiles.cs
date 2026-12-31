@@ -7,19 +7,13 @@ namespace KitBundle;
 /// <summary>
 ///     An engine's <c>bundle.json</c>: what a person pins. <c>dependencies</c> are bundled (their trees resolved
 ///     and installed), <c>overrides</c> hold one package at one release wherever the tree asks for it — a hold a
-///     person made, which no follower moves — and <c>data</c> are packages read, never bundled or installed.
+///     person made — and <c>data</c> are packages read, never bundled or installed.
 /// </summary>
 internal sealed class BundleManifest
 {
     private readonly JsonObject _json;
 
-    private BundleManifest(string path, JsonObject json)
-    {
-        FilePath = path;
-        _json = json;
-    }
-
-    internal string FilePath { get; }
+    private BundleManifest(JsonObject json) => _json = json;
 
     internal IReadOnlyDictionary<string, string> Dependencies => Section("dependencies");
 
@@ -27,27 +21,11 @@ internal sealed class BundleManifest
 
     internal IReadOnlyDictionary<string, string> Data => Section("data");
 
-    /// <summary>Every pin a follower moves: what is bundled, then what is read.</summary>
-    internal IEnumerable<string> Followed => Dependencies.Keys.Concat(Data.Keys);
-
     internal static BundleManifest Read(string path) =>
-        new(path, JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new KitBundleException($"{path} is not a JSON object"));
+        new(JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new KitBundleException($"{path} is not a JSON object"));
 
     internal string? Pin(string name) =>
         Dependencies.TryGetValue(name, out var pin) || Data.TryGetValue(name, out pin) ? pin : null;
-
-    internal void Move(string name, string version)
-    {
-        foreach (var section in new[] { "dependencies", "data" })
-        {
-            if (_json[section] is JsonObject map && map.ContainsKey(name))
-            {
-                map[name] = version;
-            }
-        }
-    }
-
-    internal void Write() => File.WriteAllText(FilePath, Json.Write(_json));
 
     private Dictionary<string, string> Section(string name) =>
         _json[name] is JsonObject map

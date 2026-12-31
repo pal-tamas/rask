@@ -78,10 +78,12 @@ rask_dotnet_test() {
     ${coverage[@]+"${coverage[@]}"} \
     -- xUnit.DiagnosticMessages=true xUnit.LongRunningTestSeconds=60 || status=$?
 
+  local red=()
+  [ "$status" -eq 0 ] || red=(--already-red)
   if [ -n "$exempt" ]; then
-    python3 "$lib/test_verdict.py" "$results" --count-exempt "$exempt" || [ "$status" -ne 0 ] || status=1
+    python3 "$lib/test_verdict.py" "$results" ${red[@]+"${red[@]}"} --count-exempt "$exempt" || [ "$status" -ne 0 ] || status=1
   else
-    python3 "$lib/test_verdict.py" "$results" || [ "$status" -ne 0 ] || status=1
+    python3 "$lib/test_verdict.py" "$results" ${red[@]+"${red[@]}"} || [ "$status" -ne 0 ] || status=1
   fi
   if [ "${#split[@]}" -gt 0 ] && [ "$status" -eq 0 ]; then
     python3 "$lib/unit_split.py" check "${split[0]}" "${split[1]}" "$results" "${split[2]}" || status=1

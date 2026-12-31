@@ -45,6 +45,23 @@ public class SecretGeneratorTests
     private static GeneratorRun Run(IIncrementalGenerator generator) =>
         GeneratorHarness.Run(Partner, generator, "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
+    // EF Core makes each from its type alone, which the trimmer cannot see: a browser app would lose the constructors.
+    [Theory]
+    [InlineData("__PartnerIdConverter")]
+    [InlineData("global::Rask.Data.SecretConverter<global::Shop.ApiKey>")]
+    [InlineData("global::Rask.Data.PasswordConverter<global::Shop.PartnerPassword>")]
+    public void The_trimmer_keeps_the_constructor_of_every_converter_named_by_its_type(string converter)
+    {
+        var run = GeneratorHarness.Run(
+            Partner.Replace("Aggregate<Guid>", "Aggregate<PartnerId>", StringComparison.Ordinal) + "\npublic readonly record struct PartnerId(Guid Value);",
+            new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
+
+        var registry = run.GeneratedSource("__RaskModelRegistry");
+
+        Assert.Contains($".HaveConversion<{converter}>()", registry, StringComparison.Ordinal);
+        Assert.Contains($"DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof({converter}))]", registry, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Each_secret_and_password_type_the_model_holds_however_deep_is_converted_once()
     {

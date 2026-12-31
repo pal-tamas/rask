@@ -12,7 +12,7 @@
 // UNDER A DIALOG. While a modal dialog is open the browser lets nobody press, focus or hear what is outside it, a popover over it too. So the corner
 // stands in the dialog on top for as long as that is open, and is back where the page drew it while a render is carried out (`seam.lent`).
 
-import {disown, listen, near, own, seam, setShown, isShown} from "../rask-owned.js";
+import {disown, listen, near, own, seam, setShown, isShown, unasked} from "../rask-owned.js";
 import {along, damped, settled, transformOf, turned, type Direction, type Point} from "./lib/swipe.js";
 
 const TOASTER = "[data-rask-toaster]";
@@ -41,6 +41,8 @@ interface Corner {
 }
 
 const corners = new WeakMap<Element, Corner>();
+/** The corners that stand in a dialog now: one a script took out of the page has to be found too. */
+const lent = new Set<HTMLElement>();
 /** Toasts pressed away, until the page takes them. */
 const going = new WeakMap<Element, number>();
 let away = false; // the window is not the one in use
@@ -133,7 +135,8 @@ function topmost(): HTMLDialogElement | null {
 /** Moves the corner as it is, shown and focused, in one step. */
 function carry(corner: HTMLElement, to: Node, before: Node | null): void {
     const into = to as Node & {moveBefore?: (node: Node, before: Node | null) => void};
-    if (into.moveBefore) {
+    // It moves within one document only: a script may have taken the dialog out that the corner stood in.
+    if (into.moveBefore && corner.isConnected && to.isConnected) {
         into.moveBefore(corner, before);
         return;
     }
@@ -142,13 +145,14 @@ function carry(corner: HTMLElement, to: Node, before: Node | null): void {
     const wasShown = isShown(corner);
     to.insertBefore(corner, before);
     if (wasShown) still(corner, function () { setShown(corner, true); });
-    if (active instanceof HTMLElement && corner.contains(active)) active.focus({preventScroll: true});
+    if (active instanceof HTMLElement && corner.contains(active)) unasked(function () { active.focus({preventScroll: true}); });
 }
 
 function home(corner: HTMLElement): void {
     const stood = of(corner).home;
     if (!stood) return;
     of(corner).home = null;
+    lent.delete(corner);
     if (stood.parentNode) carry(corner, stood.parentNode, stood);
     stood.remove();
 }
@@ -163,6 +167,7 @@ function stage(corner: HTMLElement): void {
         const stood = document.createComment("");
         corner.parentNode.insertBefore(stood, corner);
         of(corner).home = stood;
+        lent.add(corner);
         carry(corner, dialog, null);
     }
 }
@@ -176,9 +181,21 @@ function still(corner: HTMLElement, act: () => void): void {
     held.forEach(function (one) { one.style.transition = ""; });
 }
 
+/** What has the focus in a corner that is brought home for a render: there, outside the open dialog, nothing can have it. */
+let focused: HTMLElement | null = null;
+
 seam.lent = {
-    home() { every(home); },
-    away() { every(stage); },
+    home() {
+        const active = document.activeElement;
+        focused = active instanceof HTMLElement && near(active, TOASTER) ? active : null;
+        lent.forEach(home);
+    },
+    away() {
+        const back = focused;
+        focused = null;
+        every(stage);
+        if (back && back.isConnected && document.activeElement !== back) unasked(function () { back.focus({preventScroll: true}); });
+    },
 };
 
 /** Over everything there is: a dialog opened since is over it, until it is shown again. */
@@ -508,6 +525,7 @@ new MutationObserver(function (records) {
             added.querySelectorAll<HTMLElement>(TOASTER).forEach(function (one) { changed.add(one); });
         });
     }
+    lent.forEach(function (corner) { if (!corner.isConnected) changed.add(corner); });
     changed.forEach(arrange);
 }).observe(document.documentElement, {subtree: true, childList: true, characterData: true});
 

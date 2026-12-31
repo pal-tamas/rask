@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Rask.Flux.Commands;
+namespace KitBundle;
 
 /// <summary>
 ///     Generates Rask.Old's icon set from Heroicons — the collection Flux UI's <c>flux:icon.*</c> is.
@@ -15,16 +15,15 @@ namespace Rask.Flux.Commands;
 ///     that adds or drops an icon moves Ui.IconName, and the run records that in src/Rask.Old/PublicAPI
 ///     (scripts/public-api/record.py, which builds the kit).
 ///     <code>
-///     flux icons            # regenerate from the latest release
-///     flux icons --check    # exit 1 when the committed files are not that release's
+///     KitBundle icons            # regenerate from the latest release
+///     KitBundle icons --check    # exit 1 when the committed files are not that release's
 ///     </code>
 ///     The upstream follower runs it every day.
 /// </remarks>
-[FluxCommand("icons", "Rask.Old's icons from npm's latest heroicons")]
-public sealed partial class Icons : IFluxCommand
+internal static partial class Icons
 {
-    private const string Label = "flux icons";
-    private const string Generator = "scripts/flux/Flux (flux icons)";
+    private const string Label = "kit bundle icons";
+    private const string Generator = "scripts/tools/KitBundle (icons)";
 
     private sealed record Variant(string Name, string Folder, Dictionary<string, string> Svg);
 
@@ -46,11 +45,11 @@ public sealed partial class Icons : IFluxCommand
         "arrow-small-right", "arrow-small-up", "minus-small", "plus-small",
     ];
 
-    /// <inheritdoc />
-    public async Task<int> Run(string[] args)
+    /// <summary>Writes the files of npm's latest release; with <paramref name="check" />, only fails when the committed ones are not that release's.</summary>
+    internal static async Task<int> Run(bool check)
     {
-        var release = await Npm.Latest("heroicons", Label);
-        var files = Npm.Untar(await Npm.Tarball(release, Label));
+        var release = await NpmRegistry.Release("heroicons", "latest");
+        var files = Installer.Texts(await NpmRegistry.Tarball(release.Tarball, release.Integrity));
         var sets = Variants.Select(variant => (variant, icons: Read(files, variant))).ToList();
         var names = sets[0].icons.Keys.Where(name => !Deprecated.Contains(name)).Order(StringComparer.Ordinal).ToList();
         foreach (var (variant, icons) in sets)
@@ -59,17 +58,16 @@ public sealed partial class Icons : IFluxCommand
                 .Concat(icons.Keys.Where(name => !names.Contains(name) && !Deprecated.Contains(name))).ToList();
             if (odd.Count > 0)
             {
-                throw Npm.Fail(Label, $"{variant.Folder} does not hold the same icons as {sets[0].variant.Folder}: {string.Join(", ", odd)}");
+                throw new KitBundleException($"{variant.Folder} does not hold the same icons as {sets[0].variant.Folder}: {string.Join(", ", odd)}");
             }
         }
 
         var outputs = new[]
         {
-            (path: Repo.Path("src", "Rask.Old", "Ui.IconName.cs"), text: EnumSource(release, names)),
-            (path: Repo.Path("src", "Rask.Old", "UiIconPaths.g.cs"), text: PathsSource(release, names, sets)),
+            (path: Path.Combine(Repository.Kit, "Ui.IconName.cs"), text: EnumSource(release, names)),
+            (path: Path.Combine(Repository.Kit, "UiIconPaths.g.cs"), text: PathsSource(release, names, sets)),
         };
 
-        var check = args.Contains("--check");
         var (stale, surface) = (0, false);
         foreach (var (path, text) in outputs)
         {
@@ -90,24 +88,24 @@ public sealed partial class Icons : IFluxCommand
 
         if (check && stale > 0)
         {
-            throw Npm.Fail(Label, $"{stale} generated file(s) are stale — run: dotnet run --project scripts/flux/Flux -- icons");
+            throw new KitBundleException($"{stale} generated file(s) are stale — run: dotnet run --project scripts/tools/KitBundle -- icons");
         }
 
         if (!check && surface)
         {
-            var record = new ProcessStartInfo("python3") { WorkingDirectory = Repo.Root, UseShellExecute = false };
-            record.ArgumentList.Add(Repo.Path("scripts", "public-api", "record.py"));
+            var record = new ProcessStartInfo("python3") { WorkingDirectory = Repository.Root, UseShellExecute = false };
+            record.ArgumentList.Add(Path.Combine(Repository.Root, "scripts", "public-api", "record.py"));
             record.ArgumentList.Add("src/Rask.Old");
             using var recorded = Process.Start(record)!;
             await recorded.WaitForExitAsync();
             if (recorded.ExitCode != 0)
             {
-                throw Npm.Fail(Label, "the icons that moved could not be recorded in src/Rask.Old/PublicAPI");
+                throw new KitBundleException("the icons that moved could not be recorded in src/Rask.Old/PublicAPI");
             }
         }
 
         var bytes = sets.Sum(set => Blob(names, set.icons).Length);
-        Console.WriteLine($"flux icons: heroicons {release.Version} — {names.Count} icons x {sets.Count} variants, {bytes} bytes of path data.");
+        Console.WriteLine($"{Label}: heroicons {release.Version} — {names.Count} icons x {sets.Count} variants, {bytes} bytes of path data.");
         return 0;
     }
 
@@ -115,7 +113,7 @@ public sealed partial class Icons : IFluxCommand
     private static Dictionary<string, List<string>> Read(Dictionary<string, string> files, Variant variant)
     {
         var icons = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var prefix = $"package/{variant.Folder}/";
+        var prefix = $"{variant.Folder}/";
         foreach (var (path, svg) in files)
         {
             if (!path.StartsWith(prefix, StringComparison.Ordinal) || !path.EndsWith(".svg", StringComparison.Ordinal))
@@ -127,7 +125,7 @@ public sealed partial class Icons : IFluxCommand
             var root = OneSvg().Match(svg);
             if (!root.Success)
             {
-                throw Npm.Fail(Label, $"{path}: not one <svg>");
+                throw new KitBundleException($"{path}: not one <svg>");
             }
 
             var expected = new Dictionary<string, string>(StringComparer.Ordinal) { ["xmlns"] = "http://www.w3.org/2000/svg" };
@@ -140,7 +138,7 @@ public sealed partial class Icons : IFluxCommand
             expected["data-slot"] = "icon";
             if (!Same(Attributes(root.Groups[1].Value), expected))
             {
-                throw Npm.Fail(Label, $"{path}: unexpected root attributes {root.Groups[1].Value}");
+                throw new KitBundleException($"{path}: unexpected root attributes {root.Groups[1].Value}");
             }
 
             var paths = new List<string>();
@@ -151,13 +149,13 @@ public sealed partial class Icons : IFluxCommand
             });
             if (rest.Trim().Length > 0 || paths.Count == 0)
             {
-                throw Npm.Fail(Label, $"{path}: something other than <path> elements: {rest.Trim()}");
+                throw new KitBundleException($"{path}: something other than <path> elements: {rest.Trim()}");
             }
 
             icons[name] = paths;
         }
 
-        return icons.Count > 0 ? icons : throw Npm.Fail(Label, $"{variant.Folder}: no icons in the tarball");
+        return icons.Count > 0 ? icons : throw new KitBundleException($"{variant.Folder}: no icons in the tarball");
     }
 
     // A <path>, with the one mark its attributes amount to: an outline path is stroked with round caps and
@@ -173,12 +171,12 @@ public sealed partial class Icons : IFluxCommand
         var mark = marks.Where(m => Same(others, m.Item2)).Select(m => m.Item1).FirstOrDefault();
         if (string.IsNullOrEmpty(d) || mark is null)
         {
-            throw Npm.Fail(Label, $"{file}: unexpected <path> attributes {Js.Stringify(Js.ToNode(others))}");
+            throw new KitBundleException($"{file}: unexpected <path> attributes {System.Text.Json.JsonSerializer.Serialize(others)}");
         }
 
         if (!PathData().IsMatch(d) || ReservedMark().IsMatch(d))
         {
-            throw Npm.Fail(Label, $"{file}: path data outside the encoding: {d}");
+            throw new KitBundleException($"{file}: path data outside the encoding: {d}");
         }
 
         return mark + d;
@@ -191,7 +189,7 @@ public sealed partial class Icons : IFluxCommand
         var numbers = keys.Select(k => attributes.GetValueOrDefault(k)).ToList();
         if (attributes.Keys.Any(k => !keys.Contains(k)) || numbers.Any(n => !Decimal().IsMatch(n ?? "")))
         {
-            throw Npm.Fail(Label, $"{file}: unexpected <rect>");
+            throw new KitBundleException($"{file}: unexpected <rect>");
         }
 
         return $"R{string.Join(' ', numbers)}";
@@ -219,7 +217,7 @@ public sealed partial class Icons : IFluxCommand
 
     private static string Blob(List<string> names, Dictionary<string, List<string>> icons) => string.Concat(names.Select(name => Encode(icons[name])));
 
-    private static List<string> Header(Npm.Release release) =>
+    private static List<string> Header(NpmRelease release) =>
     [
         "// <auto-generated />",
         $"// Generated by {Generator} from heroicons {release.Version} ({release.Tarball},",
@@ -230,12 +228,12 @@ public sealed partial class Icons : IFluxCommand
         "",
     ];
 
-    private static string EnumSource(Npm.Release release, List<string> names)
+    private static string EnumSource(NpmRelease release, List<string> names)
     {
         var lines = Header(release);
         lines.AddRange(
         [
-            "namespace Rask;",
+            "namespace Rask.Old;",
             "",
             "public static partial class Ui",
             "{",
@@ -263,12 +261,12 @@ public sealed partial class Icons : IFluxCommand
         return string.Join('\n', lines);
     }
 
-    private static string PathsSource(Npm.Release release, List<string> names, List<(Variant variant, Dictionary<string, List<string>> icons)> sets)
+    private static string PathsSource(NpmRelease release, List<string> names, List<(Variant variant, Dictionary<string, List<string>> icons)> sets)
     {
         var lines = Header(release);
         lines.AddRange(
         [
-            "namespace Rask;",
+            "namespace Rask.Old;",
             "",
             "/// <summary>",
             "///     The path data behind every <see cref=\"Ui.IconName\" />, one table per <see cref=\"Ui.IconVariant\" />.",

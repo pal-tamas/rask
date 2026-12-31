@@ -36,6 +36,7 @@
 //   * an open flyout is `data-open` on the element that holds a submenu's row and its flyout.
 // Everything is forgotten when the popover the menu sits in closes.
 
+import {came, firstMove} from "./rask-came.js";
 import {disown, listen, named, near, own, page} from "./rask-owned.js";
 
 const POINTER = "[role=menu][data-rask-menu-pointer]";
@@ -338,7 +339,7 @@ function place(row: HTMLElement, flyout: Element, x: number, y: number): void {
 }
 
 if (page) {
-    listen("pointerover", function (e) {
+    const over = function (e: MouseEvent): void {
         const row = near(e.target, ROW);
         const menu = row ? row.closest("[role=menu]") : null;
         const from = (e as PointerEvent).relatedTarget;
@@ -361,7 +362,14 @@ if (page) {
             enter(e.target);
         }
         armed = near(e.target, "[" + SAFE + "]");
+    };
+    // Not a row the menu opened or scrolled under a pointer at rest: the arrows would go on from there. One the pointer
+    // is over since what lay on it was taken out (a safe area that went with its flyout) is entered.
+    listen("pointerover", function (e) {
+        const from = e.relatedTarget;
+        if (came(e) || (from instanceof Node && !from.isConnected)) over(e);
     }, {capture: true, passive: true});
+    firstMove(over);
 
     listen("pointerout", function (e) {
         const menu = near(e.target, POINTER);

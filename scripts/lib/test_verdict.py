@@ -89,10 +89,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("results", type=Path)
     parser.add_argument("--count-exempt", default="")
+    parser.add_argument("--already-red", action="store_true", help="the run failed: what it did not live to write is no news")
     args = parser.parse_args()
     exempt = re.compile(args.count_exempt) if args.count_exempt else None
 
     trx_files = sorted(args.results.rglob("*.trx")) if args.results.is_dir() else []
+    if not trx_files and args.already_red:
+        return 1   # stopped at its first failing test (test_watch.py), which is named above
+
     if not trx_files:
         print(f"test verdict: no TRX file under {args.results} — the run wrote no results, so it proved nothing.",
               file=sys.stderr)
