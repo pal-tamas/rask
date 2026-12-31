@@ -8,6 +8,45 @@ namespace Rask;
 ///         span the table's columns, which the table counts from its header. The query is a <c>Query&lt;RowPage&lt;T&gt;&gt;</c> or a <c>Query&lt;List&lt;T&gt;&gt;</c>.
 ///     </para>
 ///     <para>It draws the whole body: anything written in <c>[…]</c> after it is refused, and a sum belongs in <c>Ui.TableFooter</c>. A <c>Line</c> is a <c>Ui.TableRow</c> with its own <c>Key</c>.</para>
+///     <para><b>A list, whole</b></para>
+///     <para>
+///         The sort headings (<c>Ui.TableHead.SortBy</c>), the rows, the filters in force with their link to clear them (<c>Ui.FilterChips</c>), the page (<c>Ui.Pagination.For</c>)
+///         and a row that deletes (<c>Ui.DropdownMenuItem.Delete</c>) are links and steps on the page's own address, which the page reads as <c>[QueryParam]</c> members.
+///     </para>
+///     <code><![CDATA[
+/// public sealed record Invoice(int Id, string Company, int Number);
+///
+/// [Route("/invoices")]
+/// public sealed partial class InvoicesPage : Component
+/// {
+///     [QueryParam] public string? Company { get; set; }
+///
+///     [QueryParam] public int? Page { get; set; }
+///
+///     private Query<RowPage<Invoice>> Rows => Query(() => Read(Company, Page ?? 1));
+///
+///     protected override Component? Render() => Div.Class("grid gap-4")[
+///         Ui.FilterChips[Ui.Badge.Filter(Company)["Company"]],
+///         Ui.Table[
+///             Ui.TableHeader[Ui.TableRow[
+///                 Ui.TableHead.SortBy(nameof(Invoice.Company))["Company"],
+///                 Ui.TableHead.SortBy(nameof(Invoice.Number)).Default(SortDirection.Descending)["Number"],
+///                 Ui.TableHead[Span.Class("sr-only")["Actions"]]]],
+///             Ui.TableBody.Rows(Rows, Line, empty: "No invoice yet.")],
+///         Ui.Pagination.For(Rows)];
+///
+///     private static Component Line(Invoice invoice) => Ui.TableRow.Key(invoice.Id)[
+///         Ui.TableCell[invoice.Company],
+///         Ui.TableCell[invoice.Number.ToString()],
+///         Ui.TableCell[Ui.DropdownMenu[
+///             Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Aria("label", "Row menu")[Lucide.Ellipsis]],
+///             Ui.DropdownMenuContent[Ui.DropdownMenuItem.Key("delete").Delete(() => { }, invoice.Company)]]]];
+///
+///     // Your app reads one page here, ordered and filtered by the address.
+///     private static Task<RowPage<Invoice>> Read(string? company, int page) =>
+///         Task.FromResult(new RowPage<Invoice>([new(1, "Acme Ltd", 120)], 1, page, 15));
+/// }
+///     ]]></code>
 /// </remarks>
 public sealed partial class UiTableBody
 {

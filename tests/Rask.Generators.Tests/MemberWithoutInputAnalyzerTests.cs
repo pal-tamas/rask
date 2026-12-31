@@ -8,8 +8,7 @@ public sealed class MemberWithoutInputAnalyzerTests
 {
     [Theory]
     [InlineData("Ui.Field.Bind(() => r.Price)", "Price is an amount and a currency")]
-    [InlineData("Ui.Field.Bind(() => r.Stay).Class(\"wide\")", "Stay is two days")]
-    [InlineData("Ui.Field.Bind(() => r.Season)[Ui.FieldLabel[\"When\"]]", "Season is two days")]
+    [InlineData("Ui.Input.Bind(() => r.Stay)", "Stay is two days")]
     [InlineData("Ui.Input.Bind(() => r.Price)", "Price is an amount and a currency")]
     public async Task One_input_for_two_parts_is_an_error_that_says_what_to_write(string rendered, string said)
     {
@@ -25,6 +24,8 @@ public sealed class MemberWithoutInputAnalyzerTests
     [Theory]
     [InlineData("Ui.Field.Bind(() => r.Price)[MoneyField.Bind(() => r.Price)]")]
     [InlineData("Ui.Field.Bind(() => r.Stay)[Ui.FieldLabel[\"When\"], Ui.Calendar]")]
+    [InlineData("Ui.Field.Bind(() => r.Stay).Class(\"wide\")")]
+    [InlineData("Ui.Field.Bind(() => r.Season)")]
     [InlineData("Ui.Field.Bind(() => r.Name)")]
     [InlineData("Ui.Input.Bind(() => r.Name)")]
     public async Task A_control_of_its_own_and_any_other_member_are_left_alone(string rendered)

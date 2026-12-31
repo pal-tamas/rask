@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -7,8 +8,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Rask.Generators.Analyzers;
 
 /// <summary>
-///     RASK390 — a <c>Money</c> or a <c>DateRange</c> is bound where one input of the browser's would have to hold it:
-///     <c>Ui.Field.Bind(() =&gt; r.Price)</c> with no control inside, <c>Ui.Input.Bind(() =&gt; r.Price)</c>.
+///     RASK390 — a <c>Money</c> is bound where one input of the browser's would have to hold it, or a <c>DateRange</c> to an input:
+///     <c>Ui.Field.Bind(() =&gt; r.Price)</c> with no control inside, <c>Ui.Input.Bind(() =&gt; r.Stay)</c>.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MemberWithoutInputAnalyzer : DiagnosticAnalyzer
@@ -17,11 +18,11 @@ public sealed class MemberWithoutInputAnalyzer : DiagnosticAnalyzer
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Ui.Field.Bind(() => r.Price)   // RASK390: a Money is an amount and a currency
-    /// Ui.Field.Bind(() => r.Stay)    // RASK390: a DateRange is two days
+    /// Ui.Input.Bind(() => r.Stay)    // RASK390: a DateRange is two days
     ///     ]]></code>
     ///     <code lang="text"><![CDATA[
     /// Ui.Field.Bind(() => r.Price)[MoneyField.Bind(() => r.Price)]    // a control of the app's own: an IFormControl<Money>
-    /// Ui.Field.Bind(() => r.Stay)[Ui.Calendar.NumberOfMonths(2)]
+    /// Ui.Field.Bind(() => r.Stay)    // a calendar of two months, with the usual periods
     ///     ]]></code>
     /// </example>
     private static readonly DiagnosticDescriptor Rask390 = new(
@@ -31,8 +32,8 @@ public sealed class MemberWithoutInputAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        "A field draws the browser's own input for its member's type, and the browser has none for an amount with its currency or for two days. "
-        + "What stands there is the page's to say: the kit's calendar for the days, a control of the app's own for the money.",
+        "A field draws the browser's own input for its member's type, and the browser has none for an amount with its currency, and no one input holds two days. "
+        + "What stands there is the page's to say: a control of the app's own for the money, and for the days a field, which draws a calendar of two months.",
         DiagnosticHelp.Link("RASK390"));
 
     private const string Field = "Rask.UiBoundField`1";
@@ -67,6 +68,13 @@ public sealed class MemberWithoutInputAnalyzer : DiagnosticAnalyzer
         }
 
         var isField = SymbolEqualityComparer.Default.Equals(control.OriginalDefinition, field);
+
+        // A field draws the days of a range itself, a calendar of two months with the usual periods: only an input is refused them.
+        if (isField && string.Equals(said.What, "two days", StringComparison.Ordinal))
+        {
+            return;
+        }
+
         if (isField ? KitChain.HoldsControl(KitChain.Rest(bind).Children) : !SymbolEqualityComparer.Default.Equals(control.BaseType?.OriginalDefinition, inputs))
         {
             return;

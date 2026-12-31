@@ -68,7 +68,7 @@ public sealed partial class ListStepsTests : ComponentTest
         Assert.Equal("none", heads[0].Attribute("aria-sort"));
         Assert.Equal("descending", heads[1].Attribute("aria-sort"));
         Assert.Equal("/ui-tests/billing?sort=Name", page.Find("th a").Attribute("href"));
-        Assert.Equal("/ui-tests/billing?dir=ascending", heads[1].Find("a").Attribute("href"));
+        Assert.Equal("/ui-tests/billing?dir=ascending", page.FindAll("th a")[1].Attribute("href"));
     }
 
     [Fact]
