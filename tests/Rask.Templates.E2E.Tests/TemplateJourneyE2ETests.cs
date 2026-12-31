@@ -192,7 +192,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
             await page.Locator("#devices-sign-out-others").ClickAsync();
 
             await Assertions.Expect(page.GetByText("Every other device is signed out.")).ToBeVisibleAsync();
-            await Assertions.Expect(page.GetByText("This device")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.GetByText("This device", new() { Exact = true })).ToHaveCountAsync(1);
             await Assertions.Expect(page.GetByText("Last seen")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#devices-sign-out-others")).ToHaveCountAsync(0);
             await elsewhere.CloseAsync();
