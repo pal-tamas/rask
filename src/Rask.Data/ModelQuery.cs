@@ -488,27 +488,6 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     Runs <paramref name="query" /> against the live <see cref="IQueryable{T}" />, for the shapes this
-    ///     type does not wrap — a group-by, a join, an aggregate.
-    /// </summary>
-    /// <remarks>
-    ///     The escape hatch, and it is a real one: the operators composed so far are applied first, and the
-    ///     context is opened for the call and disposed after it. Do not let the <see cref="IQueryable{T}" />
-    ///     escape the callback — it dies with the context; <see cref="AsQueryable" /> is the one that
-    ///     outlives a call.
-    /// </remarks>
-    public async Task<TResult> Query<TResult>(
-        Func<IQueryable<TEntity>, CancellationToken, Task<TResult>> query,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-
-        var context = ReadDb.OpenFor<TEntity>();
-        await using var contextScope = context.ConfigureAwait(false);
-        return await query(Open(context), Ambient.Or(cancellationToken)).ConfigureAwait(false);
-    }
-
-    /// <summary>
     ///     The rows as a picker's choices: a page at a time for what was typed — searched case and accents aside, in the
     ///     app's text order, then by <paramref name="id" /> — and one row by its id, through the tenant in flight.
     /// </summary>

@@ -56,10 +56,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
             "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Paginate(int number, int size, " + Token + ")",
             "Paginate(number, size, cancellationToken)"),
-        SummedPage("decimal"),
-        SummedPage("int"),
-        SummedPage("long"),
-        SummedPage("double"),
         ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
             "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "
@@ -145,17 +141,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         .. TotalForwarders,
         ("Streams every row.", "global::System.Collections.Generic.IAsyncEnumerable<{R}> AsAsyncEnumerable(" + Token + ")",
             "AsAsyncEnumerable(cancellationToken)"),
-        ("Runs <paramref name=\"query\" /> over the rows, in a context opened and disposed around it.",
-            "global::System.Threading.Tasks.Task<TResult> Query<TResult>(global::System.Func<global::System.Linq.IQueryable<{R}>, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<TResult>> query, " + Token + ")",
-            "Query(query, cancellationToken)"),
     ];
-
-    // `Task<RowPage<ProductRead, decimal>> Paginate(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
-    private static (string Summary, string Signature, string Call) SummedPage(string number) =>
-        ("Page <paramref name=\"number\" /> of the rows, how many there are in all, and what <paramref name=\"sum\" /> adds up to over every page.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Paginate(int number, int size, "
-            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, " + number + "?>> sum, " + Token + ")",
-            "Paginate(number, size, sum, cancellationToken)");
 
     // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
     private static (string Summary, string Signature, string Call) Total(

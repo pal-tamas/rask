@@ -221,38 +221,6 @@ public sealed class ModelQueryListTests : IDisposable
         public decimal Metres { get; init; }
     }
 
-    // ---- Paginate with a sum ----------------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task A_summed_page_holds_its_rows_the_count_and_the_sum_over_every_page()
-    {
-        await using var database = await StartWithRigsAsync();
-        var shown = Rig.OrderBy(r => r.Driver);
-
-        var page = await shown.Paginate(2, 2, sum: r => r.Yard.Value, Token);
-        var past = await shown.Paginate(9, 2, sum: r => r.Axles.Value, Token);
-        var none = await shown.Where(r => r.Yard.Value > 1000).Paginate(3, 2, sum: r => r.Yard.Value, Token);
-
-        Assert.Equal(["Cid", "Dan"], page.Rows.Select(r => r.Driver.Value));
-        Assert.Equal((5, 2, 2, 120.5m), (page.Total, page.Number, page.Size, page.Sum));
-        Assert.Equal((3, 17L), (past.Number, past.Sum));
-        Assert.Equal(["Eve"], past.Rows.Select(r => r.Driver.Value));
-        Assert.Equal((1, 0, 0m), (none.Number, none.Total, none.Sum));
-        Assert.Empty(none.Rows);
-    }
-
-    [Fact]
-    public async Task A_summed_page_of_a_locked_read_is_refused()
-    {
-        await using var database = await StartWithRigsAsync();
-
-        var locked = await Record.ExceptionAsync(() => Rig.All.ForUpdate().Paginate(1, 2, sum: r => r.Yard.Value, Token));
-        var occurring = Record.Exception(() => Rig.All.ForUpdate().Select(r => r.Axles.Value).Distinct());
-
-        Assert.Contains("ForUpdate().Paginate()", Assert.IsType<InvalidOperationException>(locked).Message, StringComparison.Ordinal);
-        Assert.Contains("ForUpdate().Distinct()", Assert.IsType<InvalidOperationException>(occurring).Message, StringComparison.Ordinal);
-    }
-
     // ---- Distinct -----------------------------------------------------------------------------------------------
 
     [Fact]
@@ -275,6 +243,25 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.Equal(([4L], 2), (page.Rows, page.Total));
         Assert.Contains("OrderBy", Assert.IsType<InvalidOperationException>(unordered).Message, StringComparison.Ordinal);
         Assert.Contains("Distinct()", Assert.IsType<InvalidOperationException>(named).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_values_occurring_in_locked_rows_are_refused()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => Rig.All.ForUpdate().Select(r => r.Axles.Value).Distinct());
+
+        Assert.Contains("ForUpdate().Distinct()", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_made_into_other_rows_keeps_its_total_and_its_place()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var page = (await Rig.OrderBy(r => r.Driver).Paginate(2, 2, Token)).Select(r => r.Driver.Value.Length + r.Driver.Value);
+
+        Assert.Equal(["3Cid", "3Dan"], page.Rows);
+        Assert.Equal((5, 2, 2), (page.Total, page.Number, page.Size));
     }
 
     // ---- OrderBy / ThenBy with a direction -----------------------------------------------------------------------
@@ -372,7 +359,7 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var pair = ModelQuery<RigRead>.Pair(r => r.Id, r => r.Driver);
 
-        var sql = await Rig.All.Query((q, _) => Task.FromResult(q.Select(pair).ToQueryString()), Token);
+        var sql = await Rig.All.Read((_, q, _) => Task.FromResult(q.Select(pair).ToQueryString()), Token);
 
         Assert.Matches(@"^SELECT ""r""\.""id"", ""r""\.""driver""\s+FROM", sql);
     }
@@ -436,7 +423,7 @@ public sealed class ModelQueryListTests : IDisposable
     // The SQL a query writes, through the read context it runs on.
     private static Task<string> Sql<TRow>(ModelQuery<TRow> query)
         where TRow : class =>
-        query.Query((q, _) => Task.FromResult(Regex.Replace(q.ToQueryString(), @"^\.param.*\n", "", RegexOptions.Multiline)), Token);
+        query.Read((_, q, _) => Task.FromResult(Regex.Replace(q.ToQueryString(), @"^\.param.*\n", "", RegexOptions.Multiline)), Token);
 
     // Not async: a TestDatabase binds the flow that starts it, and a binding made inside an async helper ends when the
     // helper returns — so the database is started here, in the test's flow, and only the seeding awaits.

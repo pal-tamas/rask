@@ -37,8 +37,8 @@ public sealed class PourDbContext(DbContextOptions<PourDbContext> options) : DbC
 
 /// <summary>
 ///     A list page's filters, order and totals as every database runs them: the days a reader gave, whole on Budapest's wall clock on
-///     both nights the clocks change in 2031, a list of values as an <c>IN</c> over a nullable column, pages of rows that tie, and the
-///     count and sum under the table in one read over sorted rows.
+///     both nights the clocks change in 2031, a list of values as an <c>IN</c> over a nullable column, and pages
+///     of rows that tie.
 /// </summary>
 public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourDbContext>(leg)
 {
@@ -98,22 +98,6 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
 
         Assert.Equal(ids.Order(), ids);
         Assert.Equal(60, ids.Distinct().Count());
-    }
-
-    [Fact]
-    public async Task The_count_and_the_sum_of_sorted_rows_are_one_read()
-    {
-        RequireServer();
-        await SeedGroups();
-        await using var db = Open();
-        var sorted = db.Pours.OrderByDescending(p => p.Litres).Where(p => p.Group != null);
-        var sum = new Func<IEnumerable<Pour>, Func<Pour, decimal?>, decimal?>(Enumerable.Sum).Method;
-
-        var totals = await ListQueries.Totals<Pour, decimal>(sorted, p => p.Litres, sum).FirstOrDefaultAsync(Ct);
-        var nothing = await ListQueries.Totals<Pour, decimal>(sorted.Where(p => p.Litres > 1000), p => p.Litres, sum).FirstOrDefaultAsync(Ct);
-
-        Assert.Equal((3, (decimal?)60.5m), (totals.Key, totals.Value));
-        Assert.Equal((0, (decimal?)null), (nothing.Key, nothing.Value));
     }
 
     // What an address with no groups in it reads: a list of none, typed as the page's own property is.
