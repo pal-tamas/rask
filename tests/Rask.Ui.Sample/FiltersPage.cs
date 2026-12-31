@@ -36,7 +36,7 @@ public sealed partial class FiltersPage : Component
     /// <summary>What has been read, by the name of the table: the page before the last question of the journey.</summary>
     internal static List<string> Read { get; } = [];
 
-    private sealed class Rows(string kind) : IChoiceSource<int>
+    internal sealed class Rows(string kind) : IChoiceSource<int>
     {
         public object? Question => null;
 

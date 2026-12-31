@@ -6,7 +6,8 @@
 // Rask.Server.E2E.Tests. The C# test (RuntimeHookShapingTests) runs this on Jint and asserts what it reports.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {maskMoney, maskPattern, settleMoney, COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
+import {COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
+import {maskMoney, maskPattern, settleMoney} from "../../../src/Rask.Core/Resources/rask-hooks/mask.js";
 import {otpChars} from "../../../src/Rask.Core/Resources/rask-hooks/otp.js";
 import {safeArea} from "../../../src/Rask.Core/Resources/rask-menu.js";
 import {disown, own, ownsAttr, ownsChecked} from "../../../src/Rask.Core/Resources/rask-owned.js";

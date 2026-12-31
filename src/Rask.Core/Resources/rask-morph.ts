@@ -69,12 +69,13 @@ function srcPath(script: HTMLScriptElement): string {
     return (script.getAttribute("src") || "").split("?")[0];
 }
 
+import {noteRewritten} from "./rask-anew.js";
 import {busyOwnsAttr} from "./rask-busy.js";
 import {ignoresFormattingText, isElement, isFormattingText} from "./rask-dom-path.js";
 import {runtimeOwnsAttr} from "./rask-loading.js";
 import {keepsOpen, ownsAttr, ownsChecked} from "./rask-owned.js";
 import {noteRendered} from "./rask-submitting.js";
-import {beginPatch, endPatch, pageAdded, serverWrote} from "./rask-written.js";
+import {beginPatch, endPatch, pageAdded, patches, serverWrote} from "./rask-written.js";
 
 // An attribute the BROWSER wrote, and a render never will, so a render that does not carry it says nothing
 // about it. `open` on a dialog shown with showModal() — an invoker command, Ui.Modal's popover path — is the
@@ -679,6 +680,8 @@ function morphNode(fromNode: Node, toNode: Node): void {
     for (const a of ta) {
         serverWrote(from, a.name);
         if (from.getAttribute(a.name) !== a.value && !ownsAttr(from, a.name) && !keepsOpen(from, a.name, true)) {
+            // A session made again numbers its handlers from the start, and the page's first frame is the one it was served with.
+            if (!catchingUp && patches()) noteRewritten(from, a.name, a.value);
             from.setAttribute(a.name, a.value);
         }
     }
