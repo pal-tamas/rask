@@ -149,4 +149,19 @@ public partial class BuilderAttrBagTests
 
         Assert.Equal(bare, empty);
     }
+
+    [Fact]
+    public void A_second_step_adds_its_names() =>
+        Assert.Equal(
+            "<button data-a=\"1\" data-b=\"2\" aria-label=\"Bold\" aria-pressed=\"true\" lang=\"hu\" slot=\"x\"></button>",
+            Button.Aria("label", "Bold").Data("a", "1").Aria("pressed", "true").Data(new Dictionary<string, string?> { ["b"] = "2" })
+                .Attributes("lang", "hu").Attributes("slot", "x").ToHtml());
+
+    [Fact]
+    public void The_same_name_again_takes_the_later_value_in_its_place() =>
+        Assert.Equal("<div data-a=\"3\" data-b=\"2\"></div>", Div.Data(("a", "1"), ("b", "2")).Data("a", "3").ToHtml());
+
+    [Fact]
+    public void A_step_with_nothing_in_it_takes_nothing_away() =>
+        Assert.Equal(Div.Data("a", "1").ToHtml(), Div.Data("a", "1").Data([]).Data((IReadOnlyDictionary<string, string?>?)null).ToHtml());
 }

@@ -101,6 +101,36 @@ public class DuplicateChainCallAnalyzerTests
             }
             """));
 
+    // A second `.Aria(…)` or `.Data(…)` adds its names.
+    [Fact]
+    public async Task A_chain_that_adds_other_names_is_not_reported() =>
+        Assert.Empty(await AnalyzeAsync("""
+            namespace Demo
+            {
+                public sealed partial class Page : Rask.Core.Component
+                {
+                    protected override Rask.Core.Component? Render() =>
+                        Button.Aria("label", "Bold").Data("a", "1").Aria("pressed", "true").Data(("b", "2"), ("c", "3")).Data("d");
+                }
+            }
+            """));
+
+    [Fact]
+    public async Task A_name_said_twice_is_reported()
+    {
+        var d = Assert.Single(await AnalyzeAsync("""
+            namespace Demo
+            {
+                public sealed partial class Page : Rask.Core.Component
+                {
+                    protected override Rask.Core.Component? Render() => Button.Aria("label", "Bold").Id("x").Aria("label", "Italic");
+                }
+            }
+            """));
+
+        Assert.Contains("'Aria(\"label\")'", d.GetMessage(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_property_written_twice_beside_two_rules_is_still_reported()
     {
