@@ -27,7 +27,12 @@ public sealed class NewCommandTests
     [InlineData("0.20.0-alpha.0.1", "0.19.0")]       // a minor bump: .0 of the previous minor was published
     [InlineData("1.0.0-alpha.1", "1.0.0-alpha.1")]   // nothing published under this major to walk back to
     public void The_package_version_walks_a_prerelease_back_to_its_release(string cliVersion, string expected) =>
-        Assert.Equal(expected, NewCommand.ResolvePackageVersion(cliVersion));
+        Assert.Equal(expected, NewCommand.ResolvePackageVersion(cliVersion, isPublished: false));
+
+    // What a nightly writes is written for its own packages: pinned to the release before, a new template met an old kit.
+    [Fact]
+    public void A_published_prerelease_pins_itself() =>
+        Assert.Equal("0.24.1-alpha.0.4353", NewCommand.ResolvePackageVersion("0.24.1-alpha.0.4353", isPublished: true));
 
     [Fact]
     public async Task Server_template_is_generated_directly_without_dotnet_new()

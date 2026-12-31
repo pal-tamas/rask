@@ -123,6 +123,8 @@
            Text="Microsoft.EntityFrameworkCore is not pinned in Directory.Packages.props; Rask.Cli stamps that pin into every scaffold." />
     <ItemGroup>
       <AssemblyMetadata Include="RaskEfCoreVersion" Value="@(_RaskEfCorePin->'%(Version)')" />
+      <!-- Said by the nightly's pack: this prerelease is on nuget.org with its packages, so what it scaffolds pins them. -->
+      <AssemblyMetadata Include="RaskPublished" Value="true" Condition=" '$(RaskPublished)' == 'true' " />
     </ItemGroup>
   </Target>
 
