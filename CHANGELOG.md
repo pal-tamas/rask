@@ -34,6 +34,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- `Rask.Testing.Playwright` drives `Rask.Ui`: `Listbox.Choose` a `Ui.Select` and a `Ui.Combobox`, `RowMenu.Choose` a `Ui.DropdownMenu` by an item's key, `Controls.Answer` a `Ui.AlertDialog`, `page.FormErrors()` a `Ui.FieldError`.
 - `rask new` draws its pages with shadcn/ui's components, `Rask.Ui`, in the nova look. An app you have stays as it is.
 - A deleted row hands keyboard focus to the same control of the next row, else of the one before, else to the list, where it used to fall to the top of the page. Rows need a `Key`; nothing to write.
 - **BREAKING** `Ui.AppearanceScript` is `AppearanceScript`: dark mode is Core's, on every page of a Rask host, with a kit or without. `Rask.appearance` and `Rask.dark` stay.
