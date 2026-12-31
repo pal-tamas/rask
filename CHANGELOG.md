@@ -27,6 +27,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Toast.Info("…").Close()` takes a toast back.
 - `Rask.Ui` has the parts of a chat: `Ui.Bubble`, `Ui.Message`, `Ui.Marker`, `Ui.Attachment`, `Ui.CodeBlock`, `Ui.Trace`, `Ui.MessageScroller` and `Ui.Questionnaire`.
 - `Rask.Ui` has shadcn's chart: `Ui.ChartContainer`, `Ui.ChartTooltip`, `Ui.ChartLegend` and their contents. What is drawn in it is written with the parts of `Chart`, under recharts' names: `Chart.BarChart.Data(rows)[Chart.Bar.DataKey((Row r) => r.Desktop)]`.
+- SVG attributes that are numbers take one: `Circle.Cx(5).Cy(2.5).StrokeWidth(1.5)`, with a decimal point in every language. Write it instead of `$"{x}"`; the text `.Cx("50%")` stays.
 - `data-rask-copied="Copied"` on a `data-rask-copy` button: what it is called, and a screen reader is told, once it has copied.
 - RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.

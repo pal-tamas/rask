@@ -164,6 +164,7 @@ internal static class DomEmitter
         // BCD files per shape) is not declared again.
         var props = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var globals = new Dictionary<string, List<(string Attr, string Prop, string Type, string Write)>>(StringComparer.Ordinal);
+        var numbers = new SvgNumberEmitter(root);
         foreach (var name in dom)
         {
             var iface = Get(interfaces, name);
@@ -181,6 +182,8 @@ internal static class DomEmitter
             {
                 globals[name] = type.Generated;
             }
+
+            numbers.Add(type);
         }
 
         // What a typed ref may not write: every property a type renders, and what Element itself renders.
@@ -191,6 +194,7 @@ internal static class DomEmitter
         DomRefEmitter.Emit(root, dom, rendered, files, types, wasm);
 
         files.Add(new KeyValuePair<string, string>("Keywords.g.cs", keywords.File()));
+        files.Add(new KeyValuePair<string, string>("SVGNumbers.g.cs", numbers.File()));
         files.Add(new KeyValuePair<string, string>("GlobalAttrs.g.cs", GlobalFields(
             globals.TryGetValue(HtmlRoot, out var html) ? html : new(), globals.TryGetValue(SvgRoot, out var svg) ? svg : new())));
         DomEventEmitter.Emit(root, files);
@@ -198,7 +202,7 @@ internal static class DomEmitter
         return files;
     }
 
-    private enum Root
+    internal enum Root
     {
         None,
         Html,
@@ -206,7 +210,7 @@ internal static class DomEmitter
     }
 
     // One interface's facts, as TypeFile writes them.
-    private sealed class DomType(string name, JsonNode iface, List<JsonNode> tags, Root root)
+    internal sealed class DomType(string name, JsonNode iface, List<JsonNode> tags, Root root)
     {
         public string Name { get; } = name;
 
