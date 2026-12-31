@@ -187,12 +187,25 @@ public partial class HookBundleContractTests
         Assert.Equal(files.Order(StringComparer.Ordinal), Table().Keys.Where(name => name.Length > 0).Order(StringComparer.Ordinal));
     }
 
+    // A part of the runtime few pages ask for: it leans on nothing, so it comes without rask-hooks.js.
+    [Fact]
+    public void Every_script_that_stands_alone_is_named_and_imports_nothing_of_the_runtimes()
+    {
+        var folder = Path.Combine(_resources, "rask-hooks", "alone");
+        var files = Directory.EnumerateFiles(folder, "*.ts").ToList();
+
+        var above = files.SelectMany(file => Reachable(file)).Where(file => !file.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+
+        Assert.Equal(files.Select(file => Path.GetFileNameWithoutExtension(file)!).Order(StringComparer.Ordinal), Alone().Order(StringComparer.Ordinal));
+        Assert.Empty(above);
+    }
+
     [Fact]
     public void The_server_writes_the_same_scripts_for_the_same_attributes_in_the_same_order()
     {
         var server = HookBundleTag.Scripts.Select(script => $"{script.Name}: {string.Join(' ', script.Attributes.Order(StringComparer.Ordinal))}");
 
-        Assert.Equal(Table().Select(script => $"{script.Key}: {string.Join(' ', script.Value.Order(StringComparer.Ordinal))}"), server);
+        Assert.Equal(Table().Select(script => $"{script.Key}: {string.Join(' ', script.Value.Order(StringComparer.Ordinal))}").Concat(Alone().Select(name => $"{name}: ")), server);
     }
 
     // What stands above the folder is rask-hooks.js's copy, answered by `need`; what stands in lib/ is built in. A script
@@ -223,7 +236,7 @@ public partial class HookBundleContractTests
         var kit = File.ReadAllText(Path.Combine(_repoRoot, "src", "Rask.Ui", "Rask.Ui.csproj"));
         var baseline = File.ReadAllLines(Path.Combine(_repoRoot, "tests", "Rask.Benchmarks", "Baselines", "client-bundle-size.csv"));
 
-        var unmeasured = Table().Keys.Where(name => name.Length > 0 && !baseline.Any(row => row.StartsWith($"rask-hooks/{name}.js,", StringComparison.Ordinal))).ToList();
+        var unmeasured = Table().Keys.Concat(Alone()).Where(name => name.Length > 0 && !baseline.Any(row => row.StartsWith($"rask-hooks/{name}.js,", StringComparison.Ordinal))).ToList();
 
         Assert.True(
             kit.Contains("<IsPackable>false</IsPackable>", StringComparison.Ordinal) || unmeasured.Count == 0,
@@ -314,6 +327,14 @@ public partial class HookBundleContractTests
 
         Assert.True(scripts.Count > 10 && scripts[""].Count > 25, "HOOKS is no longer written the way this test reads it.");
         return scripts;
+    }
+
+    // ALONE, the scripts of rask-hooks/alone/.
+    private static IEnumerable<string> Alone()
+    {
+        var source = File.ReadAllText(Path.Combine(_resources, "rask-hook-table.ts"));
+        var alone = source[source.IndexOf("export const ALONE", StringComparison.Ordinal)..];
+        return Words(alone[..alone.IndexOf(';', StringComparison.Ordinal)]);
     }
 
     private static IEnumerable<string> Words(string source) =>

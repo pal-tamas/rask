@@ -134,7 +134,8 @@ internal static partial class ClientBundleSizeReport
         var rows = ParseBaseline(BaselinePath);
         var folder = Path.Combine(root, "src", "Rask.Wasm", "Browser", "rask-hooks");
         var scripts = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.js") : [];
-        var sources = Directory.GetFiles(Path.Combine(root, "src", "Rask.Core", "Resources", "rask-hooks"), "*.ts");
+        var hooks = Path.Combine(root, "src", "Rask.Core", "Resources", "rask-hooks");
+        string[] sources = [.. Directory.GetFiles(hooks, "*.ts"), .. Directory.GetFiles(Path.Combine(hooks, "alone"), "*.ts")];
         if (scripts.Length != sources.Length)
         {
             Console.Error.WriteLine($"::error::{folder} holds {scripts.Length} scripts for {sources.Length} sources: build src/Rask.Wasm in Release first.");

@@ -11,6 +11,16 @@
 //
 // No DOM access at import: everything here runs per call.
 
+import {seam} from "./rask-owned.js";
+
+// The namespaces of ours that stand in a script of their own (rask-hooks/alone/), fetched by the first call to one.
+const LATE: {[namespace: string]: string} = {__raskRtc: "rtc"};
+
+function late(identifier: string): Promise<void> | undefined {
+    const script = LATE[identifier.split(".")[0]];
+    return script ? seam.alone ? seam.alone(script) : Promise.reject(new Error("Rask: " + identifier + " was called before the page was ready")) : undefined;
+}
+
 /** Ships an invoke's outcome back to .NET, by whatever means the host has. */
 export type JsInvokeReply = (success: boolean, result: unknown, error?: string) => void;
 
@@ -103,7 +113,7 @@ export function invokeJs(
     resultType: number,
     targetInstanceId: number,
     reply: JsInvokeReply): void {
-    Promise.resolve().then(() => {
+    Promise.resolve(targetInstanceId === 0 ? late(identifier) : undefined).then(() => {
         let args;
         try {
             args = JSON.parse(argsJson || "[]", jsonReviver);
