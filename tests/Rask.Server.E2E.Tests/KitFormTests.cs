@@ -34,8 +34,16 @@ public sealed class KitFormTests(PlaywrightFixture playwright) : IClassFixture<P
             await Expect(save).ToBeDisabledAsync();
             await Expect(save).ToHaveAttributeAsync("aria-busy", "true");
             await Expect(spinner).ToBeVisibleAsync();
-            var widths = await page.EvaluateAsync<double[]>("() => ['#as-shadcn', 'dialog button[type=submit]'].map(b => document.querySelector(b)).map(b => { b.style.width = 'max-content'; return b.offsetWidth; })");
-            Assert.Equal(widths[0], widths[1]);
+            // Its padding glides to the spinner's (shadcn's transition-all): measured once that has ended.
+            var widths = await page.EvaluateAsync<double[]>("""
+                async () => {
+                    const buttons = ['#as-shadcn', 'dialog button[type=submit]'].map(b => document.querySelector(b));
+                    buttons.forEach(b => { b.style.width = 'max-content'; });
+                    await Promise.all(buttons.flatMap(b => b.getAnimations()).map(a => a.finished));
+                    return buttons.map(b => b.getBoundingClientRect().width);
+                }
+                """);
+            Assert.Equal(widths[0], widths[1], 0.01);
         });
         await journey.StepAsync("a second press saves nothing", async () =>
         {
