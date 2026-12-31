@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/shadcn/|scripts/docs/parts\.cs|src/Rask\.Ui/|src/Rask\.Site\.Kit/
-# scripts/shadcn/generate.cs over the committed snapshot: the parts with their comments, the stylesheets, the icons and the
+# gate-inputs: scripts/shadcn/|scripts/docs/parts\.cs|src/Rask\.Core/Resources/rask-hooks/lib/|src/Rask\.Ui/|src/Rask\.Site\.Kit/
+# scripts/shadcn/generate.cs over the committed snapshot: the parts with their comments, the stylesheets, the icons, the scripts and the
 # examples in the tree
 # are what it writes, byte for byte, and a snapshot somebody edited by hand stops it before it writes anything.
 #
@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # A copy of what the generator reads and writes: other tests read the tree meanwhile. It works on the folder it is run in.
 mkdir "$tmp/tree"
-git ls-files -z --cached --others --exclude-standard scripts/shadcn src/Rask.Ui src/Rask.Site.Kit | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' "$f"; done \
+git ls-files -z --cached --others --exclude-standard scripts/shadcn src/Rask.Ui src/Rask.Site.Kit src/Rask.Core/Resources/rask-hooks/lib | while IFS= read -r -d '' f; do [ ! -f "$f" ] || printf '%s\0' "$f"; done \
   | tar -c --null -T - -f - | tar -x -C "$tmp/tree" -f -
 probe="scripts/shadcn/snapshot/shadcn/ui/label.tsx"
 
