@@ -149,7 +149,7 @@ public static partial class Ui
 ///     (Component)([
 ///         Ui.CodeBlockContent.Id(_id).Class((Expanded ? null : "max-h-64 overflow-y-hidden scroll-fade-y"))[Snippet],
 ///         Ui.CodeBlockFooter.Class("justify-center")[
-///             Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id ? "true" : "false")[
+///             Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id)[
 ///                 (Expanded ? "Show less" : "Show more")
 ///             ]
 ///         ]

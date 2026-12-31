@@ -8,12 +8,12 @@ public sealed partial class QuestionnaireProgressExample : Component
 
     protected override Component? Render() =>
         Ui.Questionnaire.Items(Items).DefaultItem("scope").OnSubmit(Save).Class("mx-auto max-w-md")[
-            Ui.QuestionnaireProgress.Class("w-full").Template(static state => Fragment[
+            Ui.QuestionnaireProgress.Class("w-full").Template(static state => (Component)([
                 Div.Class("mb-2 flex gap-1.5").Aria("hidden", "true")[
                     Enumerable.Range(0, state.Total).Select(index => Span.Key(index).Class("h-1.5 flex-1 rounded-full", index < state.Current ? "bg-primary" : "bg-muted"))
                 ],
                 Span[$"Checkpoint {state.Current} of {state.Total}"]
-            ]),
+            ])),
             Ask("scope", "How large is the change?", ("small", "Small patch"), ("medium", "Feature-sized change"), ("large", "Cross-package change")),
             Ask("strategy", "How should commits be organized?", ("single", "Single commit"), ("logical", "Logical commits"), ("squash", "Squash before review")),
             Ask("tests", "Which tests should run?", ("targeted", "Targeted tests"), ("package", "Package suite"), ("workspace", "Full workspace")),

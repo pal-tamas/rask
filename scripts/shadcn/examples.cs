@@ -249,6 +249,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } made }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useId" } } } }] }:
                 fields.Add($"private readonly string _{made} = ElementRef.New().Id;");
                 scope[made] = "_" + made;
+                kinds[made] = "string";
                 return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } word }, Init: { } text }] } when Text(text) is not null:
                 scope[word] = Value(text, scope);
@@ -441,7 +442,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             BlockStatement { Body: var all } => Statements(all, scope, indent),
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set }, Arguments: [var to] } } when setters.TryGetValue(set, out var state) && scope.TryGetValue(state, out var field) => $"{pad}{field} = {Value(to, scope)};",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set } } } when setters.TryGetValue(set, out var state) && !scope.ContainsKey(state) => "", // state no control of Rask's needs
-            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Navigator.Download({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Download.File({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "copyToClipboard" }, Arguments: [var copied] } } => $"{pad}await Navigator.Clipboard.WriteText({Value(copied, scope)});\n{pad}IsCopied = true;",
             ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: "add" or "delete" } does }, Arguments: [var which] } } when scope.ContainsKey(of) =>
                 $"{pad}{scope[of]}.{(does.Name == "add" ? "Add" : "Remove")}({Value(which, scope)});",
