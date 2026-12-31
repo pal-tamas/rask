@@ -1,4 +1,4 @@
-<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="300" height="300" viewBox="0 0 300 300" style="width: 100%; height: 100%; display: block;">
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
 <title>
 </title>
 <desc>
@@ -7,29 +7,29 @@
 </g>
 <g tabindex="-1" class="recharts-zIndex-layer_-50">
 <g class="recharts-layer recharts-shape">
-<path fill="#eee" cx="150" cy="150" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 150,193.6 A 43.6,43.6,0, 1,0, 149.9992,193.6 L 149.9994,181.6 A 31.6,31.6,0, 1,1, 150,181.6 Z">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 160,143.6 A 43.6,43.6,0, 1,0, 159.9992,143.6 L 159.9994,131.6 A 31.6,31.6,0, 1,1, 160,131.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="#eee" cx="150" cy="150" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 150,209.6 A 59.6,59.6,0, 1,0, 149.999,209.6 L 149.9992,197.6 A 47.6,47.6,0, 1,1, 150,197.6 Z">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 160,159.6 A 59.6,59.6,0, 1,0, 159.999,159.6 L 159.9992,147.6 A 47.6,47.6,0, 1,1, 160,147.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="#eee" cx="150" cy="150" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 150,225.6 A 75.6,75.6,0, 1,0, 149.9987,225.6 L 149.9989,213.6 A 63.6,63.6,0, 1,1, 150,213.6 Z">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 160,175.6 A 75.6,75.6,0, 1,0, 159.9987,175.6 L 159.9989,163.6 A 63.6,63.6,0, 1,1, 160,163.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="#eee" cx="150" cy="150" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 150,241.6 A 91.6,91.6,0, 1,0, 149.9984,241.6 L 149.9986,229.6 A 79.6,79.6,0, 1,1, 150,229.6 Z">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 160,191.6 A 91.6,91.6,0, 1,0, 159.9984,191.6 L 159.9986,179.6 A 79.6,79.6,0, 1,1, 160,179.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="#eee" cx="150" cy="150" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 150,257.6 A 107.6,107.6,0, 1,0, 149.9981,257.6 L 149.9983,245.6 A 95.6,95.6,0, 1,1, 150,245.6 Z">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 160,207.6 A 107.6,107.6,0, 1,0, 159.9981,207.6 L 159.9983,195.6 A 95.6,95.6,0, 1,1, 160,195.6 Z">
 </path>
 </g>
 </g>
 <defs>
 <clipPath id="recharts1-clip">
-<rect x="5" y="5" height="290" width="290">
+<rect x="5" y="5" height="190" width="310">
 </rect>
 </clipPath>
 </defs>
@@ -43,23 +43,23 @@
 </g>
 <g class="recharts-layer recharts-radial-bar-sectors">
 <g class="recharts-layer recharts-shape">
-<path fill="var(--color-chrome)" cx="150" cy="150" class="recharts-sector recharts-radial-bar-sector undefined" d="M 150,193.6 A 43.6,43.6,0, 1,0, 149.9992,193.6 L 149.9994,181.6 A 31.6,31.6,0, 1,1, 150,181.6 Z">
+<path fill="var(--color-chrome)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 160,143.6 A 43.6,43.6,0, 1,0, 159.9992,143.6 L 159.9994,131.6 A 31.6,31.6,0, 1,1, 160,131.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="var(--color-safari)" cx="150" cy="150" class="recharts-sector recharts-radial-bar-sector undefined" d="M 150,209.6 A 59.6,59.6,0, 1,0, 131.4028,206.6242 L 135.1472,195.2234 A 47.6,47.6,0, 1,1, 150,197.6 Z">
+<path fill="var(--color-safari)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 160,159.6 A 59.6,59.6,0, 1,0, 141.4028,156.6242 L 145.1472,145.2234 A 47.6,47.6,0, 1,1, 160,147.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="var(--color-firefox)" cx="150" cy="150" class="recharts-sector recharts-radial-bar-sector undefined" d="M 150,225.6 A 75.6,75.6,0, 1,0, 101.0021,207.5723 L 108.7796,198.4338 A 63.6,63.6,0, 1,1, 150,213.6 Z">
+<path fill="var(--color-firefox)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 160,175.6 A 75.6,75.6,0, 1,0, 111.0021,157.5723 L 118.7796,148.4338 A 63.6,63.6,0, 1,1, 160,163.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="var(--color-edge)" cx="150" cy="150" class="recharts-sector recharts-radial-bar-sector undefined" d="M 150,241.6 A 91.6,91.6,0, 1,0, 67.4424,189.6839 L 78.2578,184.4851 A 79.6,79.6,0, 1,1, 150,229.6 Z">
+<path fill="var(--color-edge)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 160,191.6 A 91.6,91.6,0, 1,0, 77.4424,139.6839 L 88.2578,134.4851 A 79.6,79.6,0, 1,1, 160,179.6 Z">
 </path>
 </g>
 <g class="recharts-layer recharts-shape">
-<path fill="var(--color-other)" cx="150" cy="150" class="recharts-sector recharts-radial-bar-sector undefined" d="M 150,257.6 A 107.6,107.6,0, 0,0, 197.4754,53.4399 L 192.1807,64.2087 A 95.6,95.6,0, 0,1, 150,245.6 Z">
+<path fill="var(--color-other)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 160,207.6 A 107.6,107.6,0, 0,0, 207.4754,3.4399 L 202.1807,14.2087 A 95.6,95.6,0, 0,1, 160,195.6 Z">
 </path>
 </g>
 </g>
@@ -81,38 +81,38 @@
 <g class="recharts-layer recharts-label-list">
 <text fill="var(--color-chrome)" class="recharts-radial-bar-label fill-white capitalize mix-blend-luminosity" font-size="11" angle="0" offset="5" dominant-baseline="central">
 <defs>
-<path id="recharts-radial-line-4" d="M153.27705592731195,187.45692064824965 A37.6,37.6,0,1,0, 152.6228434127791,187.5084082897694">
+<path id="recharts-radial-line-3" d="M163.27705592731195,137.45692064824965 A37.6,37.6,0,1,0, 162.6228434127791,137.5084082897694">
 </path>
 </defs>
-<textPath xlink:href="#recharts-radial-line-4">chrome</textPath>
+<textPath xlink:href="#recharts-radial-line-3">chrome</textPath>
 </text>
 <text fill="var(--color-safari)" class="recharts-radial-bar-label fill-white capitalize mix-blend-luminosity" font-size="11" angle="0" offset="5" dominant-baseline="central">
 <defs>
-<path id="recharts-radial-line-5" d="M154.67154781127448,203.39603581771757 A53.6,53.6,0,1,0, 153.7389469926851,203.46943309392657">
+<path id="recharts-radial-line-4" d="M164.67154781127448,153.39603581771757 A53.6,53.6,0,1,0, 163.7389469926851,153.46943309392657">
 </path>
 </defs>
-<textPath xlink:href="#recharts-radial-line-5">safari</textPath>
+<textPath xlink:href="#recharts-radial-line-4">safari</textPath>
 </text>
 <text fill="var(--color-firefox)" class="recharts-radial-bar-label fill-white capitalize mix-blend-luminosity" font-size="11" angle="0" offset="5" dominant-baseline="central">
 <defs>
-<path id="recharts-radial-line-6" d="M156.066039695237,219.3351509871855 A69.6,69.6,0,1,0, 154.85505057259113,219.43045789808377">
+<path id="recharts-radial-line-5" d="M166.066039695237,169.3351509871855 A69.6,69.6,0,1,0, 164.85505057259113,169.43045789808377">
 </path>
 </defs>
-<textPath xlink:href="#recharts-radial-line-6">firefox</textPath>
+<textPath xlink:href="#recharts-radial-line-5">firefox</textPath>
 </text>
 <text fill="var(--color-edge)" class="recharts-radial-bar-label fill-white capitalize mix-blend-luminosity" font-size="11" angle="0" offset="5" dominant-baseline="central">
 <defs>
-<path id="recharts-radial-line-7" d="M157.46053157919954,235.27426615665343 A85.6,85.6,0,1,0, 155.97115415249712,235.39148270224095">
+<path id="recharts-radial-line-6" d="M167.46053157919954,185.27426615665343 A85.6,85.6,0,1,0, 165.97115415249712,185.39148270224095">
 </path>
 </defs>
-<textPath xlink:href="#recharts-radial-line-7">edge</textPath>
+<textPath xlink:href="#recharts-radial-line-6">edge</textPath>
 </text>
 <text fill="var(--color-other)" class="recharts-radial-bar-label fill-white capitalize mix-blend-luminosity" font-size="11" angle="0" offset="5" dominant-baseline="central">
 <defs>
-<path id="recharts-radial-line-8" d="M158.85502346316207,251.21338132612135 A101.6,101.6,0,1,0, 157.08725773240312,251.35250750639813">
+<path id="recharts-radial-line-7" d="M168.85502346316207,201.21338132612135 A101.6,101.6,0,1,0, 167.08725773240312,201.35250750639813">
 </path>
 </defs>
-<textPath xlink:href="#recharts-radial-line-8">other</textPath>
+<textPath xlink:href="#recharts-radial-line-7">other</textPath>
 </text>
 </g>
 </g>

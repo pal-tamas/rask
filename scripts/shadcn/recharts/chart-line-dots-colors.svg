@@ -1,0 +1,68 @@
+<svg role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-cartesian-grid">
+<g class="recharts-cartesian-grid-horizontal">
+<line stroke="#ccc" fill="none" x="24" y="24" width="272" height="176" x1="24" y1="156" x2="296" y2="156">
+</line>
+<line stroke="#ccc" fill="none" x="24" y="24" width="272" height="176" x1="24" y1="112" x2="296" y2="112">
+</line>
+<line stroke="#ccc" fill="none" x="24" y="24" width="272" height="176" x1="24" y1="68" x2="296" y2="68">
+</line>
+<line stroke="#ccc" fill="none" x="24" y="24" width="272" height="176" x1="24" y1="24" x2="296" y2="24">
+</line>
+<line stroke="#ccc" fill="none" x="24" y="24" width="272" height="176" x1="24" y1="200" x2="296" y2="200">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="24" y="24" height="176" width="272">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+<g class="recharts-layer recharts-line">
+<g class="recharts-layer recharts-shape">
+<path stroke="var(--color-visitors)" stroke-width="2" fill="none" id="recharts-line-_r_1_" height="176" width="272" class="recharts-curve recharts-line-curve" stroke-dasharray="0px 0px" d="M24,27.143C46.667,46.094,69.333,65.044,92,74.286C114.667,83.527,137.333,83.06,160,82.457C182.667,81.855,205.333,81.118,228,91.257C250.667,101.397,273.333,122.413,296,143.429">
+</path>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+<g class="recharts-layer recharts-line-dots">
+<circle r="5" cx="24" cy="27.14285714285715" fill="var(--color-chrome)" stroke="var(--color-chrome)" class="recharts-dot">
+</circle>
+<circle r="5" cx="92" cy="74.28571428571428" fill="var(--color-safari)" stroke="var(--color-safari)" class="recharts-dot">
+</circle>
+<circle r="5" cx="160" cy="82.45714285714286" fill="var(--color-firefox)" stroke="var(--color-firefox)" class="recharts-dot">
+</circle>
+<circle r="5" cx="228" cy="91.25714285714284" fill="var(--color-edge)" stroke="var(--color-edge)" class="recharts-dot">
+</circle>
+<circle r="5" cx="296" cy="143.42857142857144" fill="var(--color-other)" stroke="var(--color-other)" class="recharts-dot">
+</circle>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

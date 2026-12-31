@@ -14,7 +14,7 @@
 #:include ../../src/Rask.Core/Charts/Engine/ChartProps.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartTicks.cs
 // Holds the chart engine of Rask.Core to recharts, mark by mark: each chart here is one of shadcn's registry, and scripts/shadcn/recharts has what
-// recharts itself drew of it in a browser (480 by 270, a round one 300 by 300, Inter at 12 px), with its version in VERSION.
+// recharts itself drew of it in a browser (320 by 200, Inter at 12 px, a legend 28 high), with its version in VERSION.
 //   dotnet run scripts/shadcn/charts.cs            every chart; exit 1 when a mark is not where recharts has it, to a fiftieth of a pixel
 //   dotnet run scripts/shadcn/charts.cs -- <name>  one, with every mark that differs
 // It includes the engine's files as they stand and builds nothing else.
@@ -25,7 +25,7 @@ using System.Globalization;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 static ChartKey K(string name) => new(name, row => ((Dictionary<string, object?>)row!).GetValueOrDefault(name));
 static object?[] Rows(string file) { // const chartData = [ {…}, … ]
-    var s = File.ReadAllText($"scripts/shadcn/recharts/charts/{file}.tsx"); if (!s.Contains("chartData = [")) return [];
+    var s = File.ReadAllText($"scripts/shadcn/snapshot/shadcn/charts/{file}.tsx"); if (!s.Contains("chartData = [")) return [];
     var body = s[s.IndexOf("chartData = [")..]; body = Regex.Match(body, @"^[\s\S]*?\n\]|^.*").Value;
     return [.. Regex.Matches(body, @"\{([^}]*)\}").Select(m => (object?)Regex.Matches(m.Groups[1].Value, @"(\w+):\s*(?:""([^""]*)""|(-?[\d.]+))").ToDictionary(p => p.Groups[1].Value, p => p.Groups[2].Success ? (object?)p.Groups[2].Value : double.Parse(p.Groups[3].Value)))];
 }
@@ -75,10 +75,8 @@ var all = new Dictionary<string, ChartItem>
 var only = args.FirstOrDefault(); var bad = 0;
 foreach (var (name, chart) in all.Where(c => only is null || c.Key == only))
 {
-    var square = Regex.IsMatch(name, "pie|radial|radar");
     var theirs = File.ReadAllText($"scripts/shadcn/recharts/{name}.svg");
-    var legend = name is "chart-bar-stacked" ? 32 : 0;
-    var drawing = new ChartDrawing(chart with { Rows = Rows(name), LegendHeight = legend }, square ? 300 : 480, square ? 300 : 270, t => ChartLetters.Measure(t, false), "c");
+    var drawing = new ChartDrawing(chart with { Rows = Rows(name), LegendHeight = name is "chart-bar-stacked" ? 28 : 0 }, 320, 200, t => ChartLetters.Measure(t, false), "c");
     var ours = string.Concat(drawing.Write().Select(o => Text((ChartNode)o)));
     string[] a = [.. Shapes(theirs)], b = [.. Shapes(ours)];
     var missing = Less(a, b); var more = Less(b, a);

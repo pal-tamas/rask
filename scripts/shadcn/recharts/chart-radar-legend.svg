@@ -1,0 +1,124 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-polar-grid">
+<g class="recharts-polar-grid-concentric">
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="0" class="recharts-polar-grid-concentric-polygon" d="M 160,100L 160,100L 160,100L 160,100L 160,100L 160,100Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="22.2" class="recharts-polar-grid-concentric-polygon" d="M 160,77.8L 179.22576396401453,88.9L 179.22576396401453,111.1L 160,122.2L 140.77423603598547,111.1L 140.77423603598547,88.9Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="44.4" class="recharts-polar-grid-concentric-polygon" d="M 160,55.6L 198.45152792802907,77.80000000000001L 198.45152792802907,122.19999999999999L 160,144.4L 121.54847207197092,122.19999999999999L 121.54847207197093,77.8Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="66.6" class="recharts-polar-grid-concentric-polygon" d="M 160,33.400000000000006L 217.67729189204363,66.70000000000002L 217.67729189204363,133.29999999999998L 160,166.6L 102.32270810795639,133.29999999999998L 102.3227081079564,66.69999999999999Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="88.8" class="recharts-polar-grid-concentric-polygon" d="M 160,11.200000000000003L 236.90305585605816,55.60000000000001L 236.90305585605816,144.39999999999998L 160,188.8L 83.09694414394184,144.39999999999998L 83.09694414394185,55.599999999999994Z">
+</path>
+</g>
+<g class="recharts-polar-grid-angle">
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="160" y2="11.200000000000003">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="236.90305585605816" y2="55.60000000000001">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="236.90305585605816" y2="144.39999999999998">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="160" y2="188.8">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="83.09694414394184" y2="144.39999999999998">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="83.09694414394185" y2="55.599999999999994">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="0" y="-40" height="222" width="320">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+<g class="recharts-layer recharts-radar">
+<g class="recharts-layer recharts-radar-polygon">
+<path fill="var(--color-desktop)" fill-opacity="0.6" id="recharts-radar-_r_1_" class="recharts-polygon" d="M160,48.385L233.2982,57.6813L216.9563,132.8838L160,120.2575L109.7727,128.9988L108.5711,70.3075L160,48.385Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-radar">
+<g class="recharts-layer recharts-radar-polygon">
+<path fill="var(--color-mobile)" id="recharts-radar-_r_2_" class="recharts-polygon" d="M160,77.8L208.0644,72.25L188.8386,116.65L160,152.725L128.7581,118.0375L126.3549,80.575L160,77.8Z">
+</path>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-polar-angle-axis angleAxis">
+<path angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" class="recharts-polygon recharts-polar-angle-axis-line" d="M160,11.2L236.9031,55.6L236.9031,144.4L160,188.8L83.0969,144.4L83.0969,55.6L160,11.2Z">
+</path>
+<g class="recharts-layer recharts-polar-angle-axis-ticks">
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="160" y1="11.200000000000003" x2="160" y2="3.200000000000003">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="160" y="3.200000000000003" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="middle" fill="#808080">
+<tspan x="160" dy="0em">January</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="236.90305585605816" y1="55.60000000000001" x2="243.83125908633366" y2="51.60000000000001">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="243.83125908633366" y="51.60000000000001" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="start" fill="#808080">
+<tspan x="243.83125908633366" dy="0.355em">February</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="236.90305585605816" y1="144.39999999999998" x2="243.83125908633366" y2="148.39999999999998">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="243.83125908633366" y="148.39999999999998" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="start" fill="#808080">
+<tspan x="243.83125908633366" dy="0.355em">March</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="160" y1="188.8" x2="160" y2="196.8">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="160" y="196.8" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="middle" fill="#808080">
+<tspan x="160" dy="0.71em">April</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="83.09694414394184" y1="144.39999999999998" x2="76.16874091366634" y2="148.39999999999998">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="76.16874091366634" y="148.39999999999998" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="end" fill="#808080">
+<tspan x="76.16874091366634" dy="0.355em">May</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-angle-axis-tick">
+<line class="recharts-polar-angle-axis-tick-line" angle="0" cx="160" cy="100" orientation="outer" radius="88.8" fill="none" x1="83.09694414394185" y1="55.599999999999994" x2="76.16874091366634" y2="51.59999999999999">
+</line>
+<text cx="160" cy="100" orientation="outer" radius="88.8" stroke="none" x="76.16874091366634" y="51.59999999999999" class="recharts-text recharts-polar-angle-axis-tick-value" text-anchor="end" fill="#808080">
+<tspan x="76.16874091366634" dy="0.355em">June</tspan>
+</text>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

@@ -1,7 +1,7 @@
 #:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
-// Asks recharts itself: draws each chart of scripts/shadcn/recharts/charts with it, in a browser, and keeps its <svg> beside them. charts.cs holds
-// the engine of Rask.Core to these.
+// Asks recharts itself: draws every chart of shadcn's registry with it, in a browser, and keeps its <svg> in scripts/shadcn/recharts. charts.cs holds
+// the engine of Rask.Core to these, and ChartsAsRechartsTests every example of the documentation.
 //   dotnet run scripts/shadcn/recharts.cs            with the version the snapshot names
 // It reaches the network: recharts, React and what they stand on, from npm, each held to the integrity the registry gives, into a folder of its own
 // under the system's temporary files. They run in the browser's sandbox only. esbuild is the one Rask's build has fetched (~/.rask/typescript).
@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 const string Answers = "scripts/shadcn/recharts";
+const string Charts = "scripts/shadcn/snapshot/shadcn/charts";
 var version = (string)JsonNode.Parse(File.ReadAllText("scripts/shadcn/snapshot/snapshot.json"))!["recharts"]!;
 var work = Directory.CreateTempSubdirectory("recharts-").FullName;
 using var http = new HttpClient();
@@ -80,11 +81,11 @@ Write("cn.ts", "import {clsx} from 'clsx'; import {twMerge} from 'tailwind-merge
 Write("chart.tsx", File.ReadAllText("scripts/shadcn/snapshot/shadcn/ui/chart.tsx").Replace("from \"cn\"", "from \"./cn\"", StringComparison.Ordinal));
 // What stands around a chart is not asked about: plain boxes.
 Write("around.tsx", "const D = () => ({children}: any) => <div>{children}</div>;\n" + string.Concat(new[] { "Card", "CardContent", "CardDescription", "CardFooter", "CardHeader", "CardTitle", "CardAction", "Select", "SelectContent", "SelectItem", "SelectTrigger", "SelectValue" }.Select(static n => $"export const {n} = D();\n")));
-string[] charts = [.. Directory.EnumerateFiles($"{Answers}/charts", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)!).Order(StringComparer.Ordinal)];
+string[] charts = [.. Directory.EnumerateFiles(Charts, "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)!).Order(StringComparer.Ordinal)];
 var main = "import {createRoot} from 'react-dom/client'; import {createElement} from 'react';\n";
 for (var i = 0; i < charts.Length; i++)
 {
-    var source = File.ReadAllText($"{Answers}/charts/{charts[i]}.tsx");
+    var source = File.ReadAllText($"{Charts}/{charts[i]}.tsx");
     source = Regex.Replace(source, @"""@/[^""]*/ui/chart""", "\"./chart\"");
     source = Regex.Replace(source, @"""@/[^""]*/ui/\w+""", "\"./around\"");
     Write(charts[i] + ".tsx", source);
@@ -108,13 +109,13 @@ var letters = Convert.ToBase64String(File.ReadAllBytes("src/Rask.Old/Fonts/inter
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
+// The box shadcn draws a chart for before it is measured (initialDimension), and a legend of one line: what Rask draws first, too.
 foreach (var chart in charts)
 {
-    var (width, height) = Regex.IsMatch(chart, "pie|radar|radial") ? (300, 300) : (480, 270);
     // Less motion: recharts then draws at once what it would else grow into.
     var page = await browser.NewPageAsync(new() { ReducedMotion = ReducedMotion.Reduce });
     page.PageError += (_, error) => { failed++; Console.WriteLine($"{chart}: {error}"); };
-    await page.SetContentAsync($"<!doctype html><style>@font-face{{font-family:Inter;src:url(data:font/woff2;base64,{letters});font-weight:100 900}}body{{font-family:Inter;margin:0}}[data-slot=chart]{{width:{width}px;height:{height}px;font-size:12px;line-height:16px}}</style><div id=root></div>");
+    await page.SetContentAsync($"<!doctype html><style>@font-face{{font-family:Inter;src:url(data:font/woff2;base64,{letters});font-weight:100 900}}body{{font-family:Inter;margin:0}}[data-slot=chart]{{width:320px;height:200px;font-size:12px;line-height:16px}}.recharts-legend-wrapper{{height:28px!important}}</style><div id=root></div>");
     await page.EvaluateAsync("() => document.fonts.load('12px Inter')");
     await page.AddScriptTagAsync(new() { Path = Path.Combine(work, "out.js") });
     await page.EvaluateAsync("name => window.show(name)", chart);
@@ -122,6 +123,11 @@ foreach (var chart in charts)
     var svg = await page.EvaluateAsync<string>("async () => { let was = '', same = 0; while (same < 5) { await new Promise(r => setTimeout(r, 200)); const now = document.querySelector('svg.recharts-surface')?.outerHTML ?? ''; same = now && now === was ? same + 1 : 0; was = now; } return was; }");
     File.WriteAllText($"{Answers}/{chart}.svg", Regex.Replace(svg, @"\s*\n\s*", " ").Replace("><", ">\n<", StringComparison.Ordinal) + "\n");
     await page.CloseAsync();
+}
+
+foreach (var gone in Directory.EnumerateFiles(Answers, "*.svg").Where(f => !charts.Contains(Path.GetFileNameWithoutExtension(f))))
+{
+    File.Delete(gone);
 }
 
 File.WriteAllText($"{Answers}/VERSION", version + "\n");

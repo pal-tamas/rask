@@ -139,6 +139,22 @@
         "src/Rask.Old/Flags/LICENSE.txt",
         "src/Rask.Old/Flags/*.svg"
       ]
+    },
+    {
+      "name": "shadcn",
+      "run": "dotnet run scripts/shadcn/follow.cs",
+      "setup": "dotnet",
+      "outputs": [
+        "scripts/shadcn/snapshot/*",
+        "scripts/shadcn/recharts/*",
+        "scripts/shadcn/left-out.md",
+        "src/Rask.Ui/Generated/*.g.cs",
+        "src/Rask.Ui/Styles/generated/*.css",
+        "src/Rask.Site.Kit/Generated/*.g.cs",
+        "src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts",
+        "src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx",
+        "llms.txt"
+      ]
     }
   ],
   "manual": [
@@ -191,16 +207,6 @@
         "src/Rask.Old/UiEditorIcons.cs"
       ],
       "why": "Held at 0.300.0: the drawings Rask.Old's editor was built with. Rask.Old leaves with the last page built on it."
-    },
-    {
-      "name": "shadcn",
-      "generator": "dotnet run scripts/shadcn/fetch.cs && dotnet run scripts/shadcn/generate.cs",
-      "outputs": [
-        "scripts/shadcn/snapshot/snapshot.json",
-        "src/Rask.Ui/Generated/*.g.cs",
-        "src/Rask.Ui/Styles/generated/*.css"
-      ],
-      "why": "The kit is not finished: a new part or a new class of shadcn's asks for a person until every component is here. Then it follows by itself."
     }
   ]
 }
