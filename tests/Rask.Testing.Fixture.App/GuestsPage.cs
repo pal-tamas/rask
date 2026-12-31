@@ -3,6 +3,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The guestbook as a list and a form — a row's ⋯ that deletes after asking, a listbox by its label and one by its bound member, a row's own grouped menu, a checkbox, a field that must be
 ///     filled — for Rask.Testing.Playwright's journey helpers to drive (GuestbookJourneyTests).

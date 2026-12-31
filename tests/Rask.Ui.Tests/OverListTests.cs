@@ -15,7 +15,7 @@ public sealed partial class CrewPage(RouteState route) : Component
 public sealed partial class CrewCreate : Component
 {
     protected override Component? Render() =>
-        [Ui.Sheet[Ui.SheetHeader[Ui.SheetTitle["New"]]], Ui.AlertDialog.Id("sure").Open(true)[Ui.AlertDialogTitle["Sure?"]]];
+        [Ui.Sheet.Id("window")[Ui.SheetHeader[Ui.SheetTitle["New"]]], Ui.AlertDialog.Id("sure").Open(true)[Ui.AlertDialogTitle["Sure?"]]];
 }
 
 /// <summary>A window over the list that says itself where closing goes.</summary>
@@ -41,7 +41,7 @@ public sealed partial class OverListTests : ComponentTest
     {
         var page = Rendered.Visit("/crew/create?page=3&q=ada");
 
-        await page.On("dialog").Raise("close");
+        await page.On("#window").Raise("close");
 
         Assert.Equal("/crew?page=3&q=ada", page.TextOf("#at"));
         Assert.False(page.Exists("dialog"));
@@ -63,7 +63,7 @@ public sealed partial class OverListTests : ComponentTest
         var page = Rendered.Visit("/crew/create");
 
         Assert.False(page.Find("#sure").Attributes.ContainsKey("data-rask-on-close"));
-        Assert.True(page.Find("dialog:not(#sure)").Attributes.ContainsKey("data-rask-on-close"));
+        Assert.True(page.Find("#window").Attributes.ContainsKey("data-rask-on-close"));
     }
 
     [Fact]

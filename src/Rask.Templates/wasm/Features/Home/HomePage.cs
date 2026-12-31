@@ -6,7 +6,7 @@ public sealed partial class HomePage : Component
     protected override Component? Render() =>
         // A column so the footer sits at the bottom of a short page rather than under the fold.
         Div.Class("flex min-h-svh flex-col")[
-            Header.Class("border-b")[
+            Header.Class("border-b pt-[env(safe-area-inset-top)]")[
                 Div.Class("mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4")[
                     Span.Class("font-semibold")["Company.RaskServer"],
                     Ui.Button.Ghost.Href("https://rask.sh/docs")["Docs"]
@@ -30,7 +30,7 @@ public sealed partial class HomePage : Component
                     ]
                 ]
             ],
-            Footer.Class("border-t p-4 text-center text-sm text-muted-foreground")["Built with Rask."]
+            Footer.Class("border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-sm text-muted-foreground")["Built with Rask."]
         ];
 
     // A file name or a command, set apart from the sentence around it.

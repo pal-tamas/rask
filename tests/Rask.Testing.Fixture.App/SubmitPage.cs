@@ -3,6 +3,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     One form, its save ending a way of its own per <see cref="How" />, for <c>page.Submit()</c> to wait on
 ///     (SubmitTests): <c>said</c> only redraws a line, <c>moves</c> goes to another page, <c>closes</c> closes the dialog

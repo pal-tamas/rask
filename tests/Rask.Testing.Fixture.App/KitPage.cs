@@ -2,7 +2,6 @@ using Rask.Core;
 using Rask.Core.Components;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Ui = Rask.Ui;
 
 namespace Rask.Testing.Fixture.App;
 

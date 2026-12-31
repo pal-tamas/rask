@@ -1,7 +1,9 @@
 using Microsoft.Playwright;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Testing;
 using static Microsoft.Playwright.Assertions;
+using Journey = Rask.Tests.Playwright.Journey;
 
 namespace Rask.Server.E2E.Tests;
 

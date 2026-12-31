@@ -60,7 +60,7 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Every_template_mounts_the_confirm_an_editors_delete_asks_in()
+    public void Every_template_mounts_the_corner_its_toasts_stand_in()
     {
         var apps = new[]
         {
@@ -68,7 +68,7 @@ public sealed class ProjectGeneratorTests
             Index(ProjectGenerator.GenerateWasm(Root, "App", pwa: true, docker: false, Version))["Features/Shared/App.cs"],
         };
 
-        Assert.All(apps, app => Assert.Contains("Render() => [Router, Ui.Confirm];", app, StringComparison.Ordinal));
+        Assert.All(apps, app => Assert.Contains("Render() => [Router, Ui.Toaster];", app, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class ProjectGeneratorTests
         // The shell is the Features/Shared bucket; it hosts the Router but not the welcome page.
         var shell = files["Features/Shared/App.cs"];
         Assert.Contains("public sealed partial class App(RouteState route) : Component", shell, StringComparison.Ordinal);
-        Assert.Contains("Render() => [Router, Ui.Confirm];", shell, StringComparison.Ordinal);
+        Assert.Contains("Render() => [Router, Ui.Toaster];", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("public sealed partial class HomePage", shell, StringComparison.Ordinal);
 
         // The welcome page is its own Features/Home slice (no scoped .css to pair with).
