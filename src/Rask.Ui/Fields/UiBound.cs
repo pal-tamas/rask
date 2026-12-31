@@ -81,6 +81,15 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     // The form it was drawn in: a press is heard outside any walk, where nobody says which form that was.
     private EditContext? _form;
 
+    /// <summary>Says under the field why what the reader gave was not taken; the member keeps what it held.</summary>
+    private protected void Refuse(string said)
+    {
+        if (Bind is { } bind)
+        {
+            _form?.NoteUnread(ExpressionAccessor.Parse(bind).Field, said);
+        }
+    }
+
     private protected T? Current()
     {
         var (_, form, current) = FormCommit.Resolve(this);

@@ -83,9 +83,9 @@ Rask.Testing.RaskSite.Database<TContext>() -> System.Threading.Tasks.Task<Rask.D
 Rask.Testing.RaskSite.Journey(string! name) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
 Rask.Testing.RaskSite.Journey(string! name, string! user) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
 Rask.Testing.RowMenu
-const Rask.Testing.RowMenu.Edit = "[data-ui-row-actions] [data-rask-key=edit]" -> string!
-const Rask.Testing.RowMenu.Opener = "[data-ui-row-actions] button[data-rask-key=more]" -> string!
-const Rask.Testing.RowMenu.Remove = "[data-ui-row-actions] [data-rask-key=remove]" -> string!
+const Rask.Testing.RowMenu.Edit = ":is([data-ui-row-actions], [data-slot=table-cell]) [data-rask-key=edit]" -> string!
+const Rask.Testing.RowMenu.Opener = "[data-ui-row-actions] button[data-rask-key=more], [data-slot=table-cell] [data-slot=dropdown-menu-trigger]" -> string!
+const Rask.Testing.RowMenu.Remove = ":is([data-ui-row-actions], [data-slot=table-cell]) [data-rask-key=remove]" -> string!
 static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
 static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page, string! answer) -> System.Threading.Tasks.Task!
 static Rask.Testing.Controls.Download(Microsoft.Playwright.IPage! page, System.Func<System.Threading.Tasks.Task!>! press) -> System.Threading.Tasks.Task<(string! Name, byte[]! Bytes)>!

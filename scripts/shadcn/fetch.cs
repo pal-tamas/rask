@@ -19,9 +19,6 @@ if (args is not [var commit, var animate, var lucide])
 string[] styles = ["nova", "vega"];
 
 var folder = Path.Combine(Directory.GetCurrentDirectory(), "scripts/shadcn/snapshot");
-var icons = File.ReadAllLines(Path.Combine(folder, "../icons.txt")).Where(static line => line.Length > 0 && line[0] != '#').ToHashSet(StringComparer.Ordinal);
-// shadcn's own names for what lucide-static files under another one.
-var iconAliases = File.ReadAllLines(Path.Combine(folder, "../icon-aliases.txt")).Where(static line => line.Length > 0 && line[0] != '#').Select(static line => line.Split(' ')).ToDictionary(static p => p[0], static p => p[1], StringComparer.Ordinal);
 using var http = new HttpClient();
 http.DefaultRequestHeaders.UserAgent.ParseAdd("rask-shadcn-snapshot");
 var files = new SortedDictionary<string, (string From, byte[] Bytes)>(StringComparer.Ordinal);
@@ -38,7 +35,7 @@ foreach (var style in styles)
 // Every component of the Base UI set. Sonner is the one shadcn's own Toast replaced.
 foreach (var component in (await Listed("registry/bases/base/ui")).Where(static name => name.EndsWith(".tsx", StringComparison.Ordinal) && name[0] != '_' && name != "sonner.tsx").Select(static name => name[..^4]))
 {
-    Icons(await Take($"shadcn/ui/{component}.tsx", raw + $"apps/v4/registry/bases/base/ui/{component}.tsx"));
+    await Take($"shadcn/ui/{component}.tsx", raw + $"apps/v4/registry/bases/base/ui/{component}.tsx");
     foreach (var style in styles)
     {
         // What the site serves to an app: the yardstick generate.cs holds its own reading against.
@@ -59,7 +56,7 @@ foreach (var document in (await Listed("content/docs/components/base")).Where(st
             continue;
         }
 
-        Icons(await Take($"shadcn/examples/{example}.tsx", raw + $"apps/v4/examples/base/{example}.tsx"));
+        await Take($"shadcn/examples/{example}.tsx", raw + $"apps/v4/examples/base/{example}.tsx");
     }
 }
 
@@ -82,15 +79,22 @@ await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-ren
 // The data table's own parts, which its page shows from the Tasks example.
 foreach (var part in new[] { "column-header", "pagination", "view-options" })
 {
-    Icons(await Take($"shadcn/data-table/data-table-{part}.tsx", raw + $"apps/v4/app/(app)/examples/tasks/components/data-table-{part}.tsx"));
+    await Take($"shadcn/data-table/data-table-{part}.tsx", raw + $"apps/v4/app/(app)/examples/tasks/components/data-table-{part}.tsx");
 }
 
-await Package("tw-animate-css", animate, static path => path is "LICENSE" or "dist/tw-animate.css");
-await Package("lucide-static", lucide, path => path == "LICENSE" || (path.StartsWith("icons/", StringComparison.Ordinal) && path.EndsWith(".svg", StringComparison.Ordinal) && icons.Contains(path[6..^4])));
-foreach (var missing in icons.Where(icon => !files.ContainsKey($"lucide-static/icons/{icon}.svg")).Order(StringComparer.Ordinal))
+await Package("tw-animate-css", animate, static (path, _) => path is "LICENSE" or "dist/tw-animate.css");
+// All of Lucide, in one file: a line an icon, its name and what its <svg> holds.
+var drawings = new SortedDictionary<string, string>(StringComparer.Ordinal);
+await Package("lucide-static", lucide, (path, bytes) =>
 {
-    Console.WriteLine($"lucide-static has no {missing}: give it a line in icon-aliases.txt.");
-}
+    if (path.StartsWith("icons/", StringComparison.Ordinal) && path.EndsWith(".svg", StringComparison.Ordinal))
+    {
+        drawings[path[6..^4]] = Paths(System.Text.Encoding.UTF8.GetString(bytes));
+    }
+
+    return path == "LICENSE";
+});
+files["lucide-static/icons.txt"] = (files["lucide-static/LICENSE"].From, System.Text.Encoding.UTF8.GetBytes(string.Concat(drawings.Select(static icon => $"{icon.Key} {icon.Value}\n"))));
 
 if (Directory.Exists(folder))
 {
@@ -123,17 +127,7 @@ Task<string[]> Listed(string path) => In("apps/v4/" + path);
 async Task<string[]> In(string path) => [.. JsonNode.Parse(await http.GetStringAsync($"https://api.github.com/repos/shadcn-ui/ui/contents/{path}?ref={commit}"))!.AsArray()
     .Where(static entry => (string)entry!["type"]! == "file").Select(static entry => (string)entry!["name"]!)];
 
-// The icons a file names: lucide="XIcon" in a component, an import from lucide-react in an example.
-void Icons(string source)
-{
-    var names = Regex.Matches(source, @"\blucide=""(\w+)""").Select(static m => m.Groups[1].Value)
-        .Concat(Regex.Matches(source, @"import \{([^}]*)\} from ""lucide-react""").SelectMany(static m => m.Groups[1].Value.Split(',')).Select(static n => n.Trim().Split(' ')[0]));
-    foreach (var name in names.Where(static n => n.Length > 0 && n is not ("LucideIcon" or "type")))
-    {
-        var bare = name.EndsWith("Icon", StringComparison.Ordinal) ? name[..^4] : name;
-        icons.Add(iconAliases.GetValueOrDefault(bare) ?? Regex.Replace(bare, "(?<=[a-z0-9])(?=[A-Z])|(?<=[a-zA-Z])(?=[0-9])|(?<=[A-Z])(?=[A-Z][a-z])", "-").ToLowerInvariant());
-    }
-}
+static string Paths(string svg) => Regex.Replace(svg[(svg.IndexOf('>', svg.IndexOf("<svg", StringComparison.Ordinal)) + 1)..svg.LastIndexOf("</svg>", StringComparison.Ordinal)], @"\s*\n\s*", "").Replace(" />", "/>", StringComparison.Ordinal);
 
 async Task<string> Take(string path, string url)
 {
@@ -142,8 +136,8 @@ async Task<string> Take(string path, string url)
     return System.Text.Encoding.UTF8.GetString(bytes);
 }
 
-// An npm package's files, its tarball held to the integrity the registry gives for that version.
-async Task Package(string name, string version, Func<string, bool> wanted)
+// An npm package's files, its tarball held to the integrity the registry gives for that version: each handed over by its path; the ones kept as they are say so.
+async Task Package(string name, string version, Func<string, byte[], bool> kept)
 {
     var about = JsonNode.Parse(await http.GetStringAsync($"https://registry.npmjs.org/{name}/{version}"))!["dist"]!;
     var url = (string)about["tarball"]!;
@@ -157,10 +151,15 @@ async Task Package(string name, string version, Func<string, bool> wanted)
     while (reader.GetNextEntry() is { } entry)
     {
         var path = entry.Name[(entry.Name.IndexOf('/') + 1)..];
-        if (entry.DataStream is { } data && wanted(path))
+        if (entry.DataStream is not { } data)
         {
-            var bytes = new MemoryStream();
-            data.CopyTo(bytes);
+            continue;
+        }
+
+        var bytes = new MemoryStream();
+        data.CopyTo(bytes);
+        if (kept(path, bytes.ToArray()))
+        {
             files[$"{name}/{path}"] = (url, bytes.ToArray());
         }
     }

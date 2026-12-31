@@ -17,10 +17,12 @@ public sealed partial class OrderShip : Component
 
     protected override Component? Render() =>
         Ui.Dialog[
-            Ui.Heading["Ship order"],
-            Ui.Form.Model(Model).OnSubmit(r => Order.Ship(Id, r))[r => [
-                Ui.Field.Bind(() => r.Tracking).Label("Tracking number"),
-                Ui.Button.Primary.Submit["Ship it"]
+            Ui.DialogHeader[Ui.DialogTitle["Ship order"]],
+            Form.Model(Model).OnSubmit(r => Order.Ship(Id, r))[r => [
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => r.Tracking)[Ui.FieldLabel["Tracking number"]],
+                    Ui.Button.Submit["Ship it"]
+                ]
             ]]
         ];
 }

@@ -18,15 +18,15 @@ public static class Controls
     }
 
     /// <summary>
-    ///     Says yes to the open question — the layout's <c>Ui.Confirm</c> a <c>.Confirm(…)</c> or a row's delete asks in, or
-    ///     a dialog of the page's own whose yes is keyed <c>yes</c>.
+    ///     Says yes to the open question: a <c>Ui.AlertDialog</c>'s <c>Ui.AlertDialogAction</c>, or the button keyed <c>yes</c>
+    ///     of a dialog of the page's own.
     /// </summary>
     /// <param name="page">The page.</param>
     /// <returns>A task that completes once yes is pressed.</returns>
     public static Task Answer(IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return page.Locator("dialog[open] [data-rask-key=yes]").Last.ClickAsync();
+        return page.Locator("dialog[open] :is([data-rask-key=yes], [data-slot=alert-dialog-action])").Last.ClickAsync();
     }
 
     /// <summary>Presses the open question's button saying <paramref name="answer" />: <c>await Controls.Answer(page, "No");</c>.</summary>

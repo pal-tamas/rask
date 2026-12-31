@@ -60,9 +60,9 @@ internal static class AppCompilation
         global using Rask.Server;
         """;
 
-    internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output, params MetadataReference[] more)
+    internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
     {
-        var (compilation, said) = Build(files, usings, output, more);
+        var (compilation, said) = Build(files, usings, output);
 
         return [.. compilation.GetDiagnostics().Concat(said).Where(d => d.Severity == DiagnosticSeverity.Error)];
     }
@@ -79,7 +79,7 @@ internal static class AppCompilation
         return [.. reports.Concat(said)];
     }
 
-    private static (Compilation Compilation, ImmutableArray<Diagnostic> Said) Build(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output, params MetadataReference[] more)
+    private static (Compilation Compilation, ImmutableArray<Diagnostic> Said) Build(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
     {
         // An app's own build lets Rask answer the calls it intercepts (src/Rask.Core/build/Rask.Core.targets).
         var parse = new CSharpParseOptions(LanguageVersion.Latest)
@@ -91,7 +91,7 @@ internal static class AppCompilation
         var compilation = CSharpCompilation.Create(
             "Shop",
             trees,
-            GeneratorDriverFixture.BuildReferences().Concat(more),
+            [.. GeneratorDriverFixture.BuildReferences(), GeneratorDriverFixture.AssemblyReference("Rask.Ui")],
             new CSharpCompilationOptions(output, nullableContextOptions: NullableContextOptions.Enable));
 
         CSharpGeneratorDriver.Create([.. Generators()])

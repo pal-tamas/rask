@@ -182,7 +182,7 @@ public sealed partial class UiTabs : Component
             return;
         }
 
-        foreach (var key in UiListAddresses.Of(navigator.Route).PagesHeld())
+        foreach (var key in ListAddresses.Of(navigator.Route).PagesHeld())
         {
             Go.Without(key);
         }

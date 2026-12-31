@@ -39,24 +39,30 @@ public sealed partial class ResetPasswordPage : AuthPage
         [
             Title("Password changed"),
             Ok("reset-done", "Your password has been changed, and every session for this account is signed out."),
-            Ui.Text[Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+            Ui.FieldDescription[A.Href(Routes.LoginPage())["Sign in"], "."]
         ];
 
     private static Component Incomplete =>
         [
             Title("That link is incomplete"),
             Error("reset-error", "Open the link from your email in full, or ask for a new one."),
-            Ui.Text[Ui.Link.Href(Routes.ForgotPasswordPage())["Send another link"], "."]
+            Ui.FieldDescription[A.Href(Routes.ForgotPasswordPage())["Send another link"], "."]
         ];
 
     private Component Ask =>
         [
             Title("Choose a new password"),
             Message is null ? null : Error("reset-error", Message),
-            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
-                Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Label("New password"),
-                Ui.Input.Bind(() => _model.Confirm).Id("confirm").Type(InputType.Password).Label("New password again"),
-                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("reset-submit").Class("w-full")["Change my password"]
+            Form.Model(_model).OnSubmit(Submit)[
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => _model.Password)[
+                        Ui.FieldLabel["New password"],
+                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("new-password")],
+                    Ui.Field.Bind(() => _model.Confirm)[
+                        Ui.FieldLabel["New password again"],
+                        Ui.Input.Id("confirm").Type(InputType.Password).Autocomplete("new-password")],
+                    Ui.Button.Submit.Id("reset-submit")["Change my password"]
+                ]
             ]
         ];
 

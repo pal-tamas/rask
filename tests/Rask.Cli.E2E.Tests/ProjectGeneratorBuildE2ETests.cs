@@ -626,19 +626,16 @@ public sealed class ProjectGeneratorBuildE2ETests
             // against a stylesheet that shipped all of Tailwind, which is the other way to get this wrong.
             Assert.DoesNotContain("skew-x-12", css, StringComparison.Ordinal);
 
-            // ONE sheet, with the kit in it: a class only a kit component writes is compiled HERE, from
-            // the list the kit ships, beside the starter page's own.
-            Assert.True(
-                Regex.IsMatch(css, @"\.dark\\:bg-white\\/10\b", RegexOptions.Multiline),
-                $"[wasm={wasm}] the kit's classes are not in the app's sheet, so every Ui* component "
-                + $"would render unstyled.{CliBuildE2E.Diagnostics(output)}");
+            // ONE sheet, with the kit in it: the classes its parts are drawn with are compiled HERE, from the sheets it ships, beside the page's own.
+            Assert.Contains(".ui-button", css, StringComparison.Ordinal);
+            Assert.Contains(".ui-card", css, StringComparison.Ordinal);
 
-            // The kit's Tailwind sources are copied into the tree by the build; they are not the author's.
-            foreach (var source in (string[])["rask-ui.css", "rask-ui.kit.css", "rask-ui.classes.txt"])
+            // The kit's sheets are copied into the tree by the build; they are not the author's.
+            foreach (var source in (string[])["nova.css", "parts.css", "generated/nova.css"])
             {
                 Assert.True(
-                    File.Exists(Path.Combine(projectDir, "Styles", "vendor", source)),
-                    $"[wasm={wasm}] Styles/vendor/{source} was not written, so the import in Styles/app.css "
+                    File.Exists(Path.Combine(projectDir, "Styles", "vendor", "rask-ui", source)),
+                    $"[wasm={wasm}] Styles/vendor/rask-ui/{source} was not written, so the import in Styles/app.css "
                     + $"resolved to a file that is not there.{CliBuildE2E.Diagnostics(output)}");
             }
 

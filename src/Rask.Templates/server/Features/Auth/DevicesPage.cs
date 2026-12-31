@@ -38,12 +38,12 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
         [
             Title("Your devices"),
             _signedOutOthers ? Ok("devices-signed-out", "Every other device is signed out.") : null,
-            Ul.Class(List)[
+            Ui.ItemGroup[
                 _sessions.Select(session =>
-                    Li.Key(session.Id).Class(Row)[
-                        Div.Class("min-w-0")[
-                            Ui.Heading.Class("truncate")[Describe(session.UserAgent)],
-                            Ui.Text.Sm[
+                    Ui.Item.Outline.Sm.Key(session.Id)[
+                        Ui.ItemContent[
+                            Ui.ItemTitle[Describe(session.UserAgent)],
+                            Ui.ItemDescription[
                                 session.Id == users.Current.SessionId()
                                     ? "This device"
                                     : "Last seen " + Format.Moment(session.LastSeenAt)]
@@ -51,7 +51,7 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
                     ])
             ],
             _sessions.Count > 1
-                ? Ui.Button.Id("devices-sign-out-others").Class("w-full").OnClick(SignOutOthers)["Sign out every other device"]
+                ? Ui.Button.Outline.Id("devices-sign-out-others").Class("w-full").OnClick(SignOutOthers)["Sign out every other device"]
                 : null,
             Passkeys
         ];
@@ -59,35 +59,32 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
     // A passkey is a second way into this account, so the list says what each one is and offers to take it away.
     private Component? Passkeys =>
         [
-            Ui.Separator.Text("Passkeys"),
+            Ui.FieldSeparator["Passkeys"],
             _passkeyError is AuthError.None ? null : Error("passkey-error", AuthMessages.For(_passkeyError)),
             _passkeys.Count == 0
-                ? Ui.Text["No passkeys yet. Add one to sign in without a password."]
-                : Ul.Class(List).Id("passkey-list")[
+                ? Ui.FieldDescription["No passkeys yet. Add one to sign in without a password."]
+                : Ui.ItemGroup.Id("passkey-list")[
                     _passkeys.Select(passkey =>
-                        Li.Key(passkey.Id).Class(Row)[
-                            Div.Class("min-w-0")[
-                                Ui.Heading.Class("truncate")[passkey.Name],
-                                Ui.Text.Sm[
+                        Ui.Item.Outline.Sm.Key(passkey.Id)[
+                            Ui.ItemContent[
+                                Ui.ItemTitle[passkey.Name],
+                                Ui.ItemDescription[
                                     passkey.LastUsedAt is { } used
                                         ? "Last used " + Format.Moment(used)
                                         : "Never used"]
                             ],
-                            Ui.Button.Ghost.Xs.OnClick(() => Remove(passkey.Id))["Remove"]
+                            Ui.ItemActions[Ui.Button.Ghost.Sm.OnClick(() => Remove(passkey.Id))["Remove"]]
                         ])
                 ],
             _passkeysSupported
-                ? Form.Model(_passkey).OnSubmit(Add).Class("flex flex-col gap-6")[
-                    Ui.Input.Bind(() => _passkey.Name).Id("passkey-name").Label("Name this device"),
-                    Ui.Button.Type(Ui.ButtonType.Submit).Id("passkey-add").Class("w-full")["Add a passkey"]
+                ? Form.Model(_passkey).OnSubmit(Add)[
+                    Ui.FieldGroup[
+                        Ui.Field.Bind(() => _passkey.Name)[Ui.FieldLabel["Name this device"], Ui.Input.Id("passkey-name")],
+                        Ui.Button.Submit.Outline.Id("passkey-add")["Add a passkey"]
+                    ]
                 ]
-                : Ui.Text["This browser cannot use passkeys."]
+                : Ui.FieldDescription["This browser cannot use passkeys."]
         ];
-
-    // A divided list: one row per device or passkey, its button at the end of the row.
-    private const string List = "divide-y divide-zinc-800/10 dark:divide-white/20";
-
-    private const string Row = "flex items-center justify-between gap-4 py-3";
 
     private async Task Add(PasskeyModel model)
     {

@@ -11,20 +11,21 @@ namespace Rask.Site.Tests.Pages;
 /// enum that step takes.
 /// </summary>
 /// <remarks>
-/// Reflection over <c>Rask.Old</c>, not a compile. The receiver of a chain is the component from the first
+/// Reflection over the kit, not a compile. The receiver of a chain is the component from the first
 /// step to the last, so a step can be checked against one type without binding anything else in the snippet —
 /// which is what lets it run over prose that mentions types it never defines.
 /// </remarks>
-internal static class KitChainChecker
+/// <param name="ui">The kit's <c>Ui</c>: <c>Rask.Old</c>'s or <c>Rask.Ui</c>'s.</param>
+internal sealed class KitChainChecker(Type ui)
 {
-    private static readonly Assembly Kit = typeof(Ui).Assembly;
+    private Assembly Kit => ui.Assembly;
 
     // Steps the generator writes that no prop is named after, and the prop each one needs: `Of<T>()` states a
     // generic component's type argument, and `Values` is how a control that holds a collection opens on `Value`.
     private static readonly Dictionary<string, string?> ChainSteps = new(StringComparer.Ordinal) { ["Of"] = null, ["Values"] = "Value", ["Confirm"] = "Id" };
 
     /// <summary>What is wrong with the kit chains in <paramref name="code" />, one line each. Empty when nothing is.</summary>
-    internal static IEnumerable<string> Problems(string code)
+    internal IEnumerable<string> Problems(string code)
     {
         var root = Parse(code);
         var entries = root.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
@@ -33,7 +34,7 @@ internal static class KitChainChecker
         return entries.SelectMany(Problems);
     }
 
-    private static IEnumerable<string> Problems(MemberAccessExpressionSyntax entry)
+    private IEnumerable<string> Problems(MemberAccessExpressionSyntax entry)
     {
         var name = entry.Name.Identifier.ValueText;
         if (KitEnum(name) is { } values)
@@ -52,15 +53,15 @@ internal static class KitChainChecker
 
     // A component joined to this entry by [RaskChainEntry] whose required opening is the chain's first step:
     // `Ui.Field.Bind(…)` is a UiBoundField, not the UiField container.
-    private static Type? JoinedOpenedBy(MemberAccessExpressionSyntax entry, Type component) =>
+    private Type? JoinedOpenedBy(MemberAccessExpressionSyntax entry, Type component) =>
         entry.Parent is MemberAccessExpressionSyntax first && first.Expression == entry
             ? Array.Find(Kit.GetExportedTypes(), t =>
                 t.GetCustomAttribute<RaskChainEntryAttribute>()?.Entry == component.Name.Split('`')[0]
                 && t.GetProperty(first.Name.Identifier.ValueText)?.GetCustomAttribute<System.Runtime.CompilerServices.RequiredMemberAttribute>() is not null)
             : null;
 
-    private static bool KitMethod(string name) =>
-        typeof(Ui).GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == name);
+    private bool KitMethod(string name) =>
+        ui.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == name);
 
     private static IEnumerable<string> EnumProblems(MemberAccessExpressionSyntax entry, Type values)
     {
@@ -71,7 +72,7 @@ internal static class KitChainChecker
         }
     }
 
-    private static IEnumerable<string> StepProblems(MemberAccessExpressionSyntax entry, Type component)
+    private IEnumerable<string> StepProblems(MemberAccessExpressionSyntax entry, Type component)
     {
         var props = component.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy);
         ExpressionSyntax receiver = entry;
@@ -95,7 +96,7 @@ internal static class KitChainChecker
     }
 
     // Only a start moves: a component's own written steps (`Ui.Select.Bind(…)`) hand back the same component, typed anew.
-    private static Type? MovedTo(Type component, string step)
+    private Type? MovedTo(Type component, string step)
     {
         if (!component.IsValueType)
         {
@@ -110,7 +111,7 @@ internal static class KitChainChecker
         return returned is [var type] && type != component && type.Assembly == Kit ? type : null;
     }
 
-    private static string? StepProblem(
+    private string? StepProblem(
         MemberAccessExpressionSyntax entry, Type component, PropertyInfo[] props, string step, InvocationExpressionSyntax? call)
     {
         var prop = Array.Find(props, p => p.Name == step);
@@ -140,7 +141,7 @@ internal static class KitChainChecker
     private static bool IsChainStep(PropertyInfo[] props, string step) =>
         ChainSteps.TryGetValue(step, out var needs) && (needs is null || Array.Exists(props, p => p.Name == needs));
 
-    private static Type? PassedKitEnum(InvocationExpressionSyntax? call) =>
+    private Type? PassedKitEnum(InvocationExpressionSyntax? call) =>
         call?.ArgumentList.Arguments is [{ Expression: MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax of } }]
         && of.Expression is IdentifierNameSyntax { Identifier.ValueText: "Ui" }
             ? KitEnum(of.Name.Identifier.ValueText)
@@ -152,19 +153,19 @@ internal static class KitChainChecker
         return type.IsEnum ? type : null;
     }
 
-    private static Type? KitEnum(string name) =>
-        typeof(Ui).GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
+    private Type? KitEnum(string name) =>
+        ui.GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
 
     // `Ui.Input` is UiInput<T>: a generic component keeps its entry's name, so the arity is not part of the match.
     // An entry the kit writes as a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form —
     // is its own type. A generated seed (RaskSeed_UiSelect) is not: its chain is checked on the component it makes.
-    private static Type? KitComponent(string name) =>
-        typeof(Ui).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start
+    private Type? KitComponent(string name) =>
+        ui.GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start
         && start.Assembly == Kit && start.Name == "Ui" + name + "Start"
             ? start
             : Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
 
-    private static string Display(Type values) => values.DeclaringType == typeof(Ui) ? "Ui." + values.Name : values.Name;
+    private string Display(Type values) => values.DeclaringType == ui ? "Ui." + values.Name : values.Name;
 
     // A snippet is a file, a member, statements or initializer entries, and says nowhere which. The first shape
     // that parses clean is the one it is; a sketch that elides code parses as none, and is read as statements.

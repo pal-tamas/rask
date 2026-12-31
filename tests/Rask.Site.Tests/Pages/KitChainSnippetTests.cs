@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace Rask.Site.Tests.Pages;
@@ -7,6 +8,11 @@ namespace Rask.Site.Tests.Pages;
 /// </summary>
 public sealed partial class KitChainSnippetTests
 {
+    private static readonly KitChainChecker Old = new(typeof(Ui));
+
+    // By name: the site has both kits, and keeps this one from its compiler.
+    private static readonly KitChainChecker New = new(Assembly.Load("Rask.Ui").GetType("Rask.Ui", throwOnError: true)!);
+
     [Fact]
     public void Every_kit_chain_in_the_guides_and_the_package_readmes_takes_steps_the_kit_has()
     {
@@ -16,7 +22,7 @@ public sealed partial class KitChainSnippetTests
             .Where(File.Exists);
         var pages = Directory.EnumerateFiles(DocsDirectory(), "*.md", SearchOption.AllDirectories);
         var guides = Snippets(pages.Concat(readmes));
-        var broken = guides.SelectMany(s => KitChainChecker.Problems(s.Code).Select(problem => $"{s.Source}: {problem}"));
+        var broken = guides.SelectMany(s => (s.Source.Contains("Rask.Ui", StringComparison.Ordinal) ? New : Old).Problems(s.Code).Select(problem => $"{s.Source}: {problem}"));
 
         AssertNoneBroken(broken);
     }
@@ -27,7 +33,7 @@ public sealed partial class KitChainSnippetTests
 
         Assert.True(
             lines.Count == 0,
-            "These snippets call the Rask.Old kit in a way it no longer has — a reader typing one in gets a "
+            "These snippets call their kit in a way it no longer has — a reader typing one in gets a "
             + $"compiler error:{Environment.NewLine}  "
             + string.Join($"{Environment.NewLine}  ", lines));
     }

@@ -7,6 +7,8 @@ using Rask.Values;
 
 namespace Rask.Wasm.Fixture.Wasm;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The smallest Rask.Data use in a trimmed browser publish: an aggregate, a write through its generated
 ///     <c>Note.Create</c> and a read of it back, on a SQLite database in the tab's in-memory file system. What it proves

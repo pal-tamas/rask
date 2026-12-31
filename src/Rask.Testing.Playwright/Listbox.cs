@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace Rask.Testing;
 
 /// <summary>
-///     A form's <c>Ui.Select</c> listbox — a button over a drawn list of options, with a search field over a long one — an
+///     A form's <c>Ui.Select</c>, a button over a list of options, or its <c>Ui.Combobox</c>, a field that is typed into over one: an
 ///     option chosen in it by the field's label, or by the member it is bound to as <see cref="PageForms.Fill" /> finds a
 ///     field: <c>await Listbox.Choose(page, "Company", "Acme Ltd");</c>, <c>await Listbox.Choose(row, "CompanyId", "Acme Ltd");</c>.
 /// </summary>
@@ -14,13 +14,23 @@ namespace Rask.Testing;
 ///         form's table row) is found by its bound member instead — <c>.Bind(() =&gt; m.CompanyId)</c> is <c>CompanyId</c>,
 ///         <c>.Bind(() =&gt; m.Opening.Yard)</c> is <c>Opening.Yard</c>.
 ///     </para>
-///     The choice is made when the button says it: a render arriving from the host meanwhile can redraw the list under the
+///     The choice is made when the control says it (its words, its value, or a chip beside it): a render arriving from the host meanwhile can redraw the list under the
 ///     click, so the choice is made again, up to three times. An option the list does not show yet — a long list sends its
 ///     first page alone — is typed into its search field first.
 /// </remarks>
 public static class Listbox
 {
     private const int Tries = 3;
+
+    // Whether the control says the option: a button in its words, a field as its value once its list has closed, one that takes several as a chip beside it.
+    private const string Says = """
+        ([control, option]) => {
+            const says = text => text.replace(/\s+/g, ' ').toLowerCase().includes(option.replace(/\s+/g, ' ').trim().toLowerCase());
+            const chips = control.closest('[data-slot=combobox-chips]');
+            if (chips) return [...chips.children].some(chip => !chip.contains(control) && says(chip.textContent));
+            return control.localName === 'input' ? control.getAttribute('aria-expanded') !== 'true' && says(control.value) : says(control.textContent);
+        }
+        """;
 
     /// <summary>Chooses the first option holding <paramref name="option" /> in the listbox labelled <paramref name="field" /> on the page.</summary>
     /// <param name="page">The page.</param>
@@ -62,6 +72,7 @@ public static class Listbox
         ArgumentException.ThrowIfNullOrWhiteSpace(option);
         var page = scope.Page;
         var button = await Button(scope, field).ConfigureAwait(false);
+        var typed = await button.EvaluateAsync<bool>("control => control.localName === 'input'").ConfigureAwait(false);
         var options = page.Locator("[role=option]:visible");
         var wanted = matching(options);
         for (var turn = 0; turn < Tries; turn++)
@@ -73,7 +84,7 @@ public static class Listbox
             }
 
             // Searched only when the first page sent does not hold it: a search redraws the list under the pointer.
-            var search = page.Locator("[data-ui-select-search] input:visible");
+            var search = typed ? button : page.Locator("[data-ui-select-search] input:visible");
             if (await wanted.CountAsync().ConfigureAwait(false) == 0 && await search.CountAsync().ConfigureAwait(false) > 0)
             {
                 await search.First.FillAsync(option).ConfigureAwait(false);
@@ -82,7 +93,9 @@ public static class Listbox
             await wanted.First.ClickAsync().ConfigureAwait(false);
             try
             {
-                await button.Filter(new() { HasText = option }).WaitForAsync(new() { Timeout = 4000 }).ConfigureAwait(false);
+                var control = await button.ElementHandleAsync().ConfigureAwait(false);
+                var said = await page.WaitForFunctionAsync(Says, new object[] { control, option }, new() { Timeout = 4000 }).ConfigureAwait(false);
+                await said.DisposeAsync().ConfigureAwait(false);
                 return;
             }
             catch (TimeoutException)
@@ -91,7 +104,7 @@ public static class Listbox
             }
         }
 
-        throw new InvalidOperationException($"Could not choose \"{option}\" in {field}: the button never said it after {Tries} tries.");
+        throw new InvalidOperationException($"Could not choose \"{option}\" in {field}: it never said it after {Tries} tries.");
     }
 
     // The select labelled field, exactly; else the one bound to the member field names: its id is f- and the member's
