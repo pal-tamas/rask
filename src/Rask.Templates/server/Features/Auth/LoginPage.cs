@@ -42,23 +42,24 @@ public sealed partial class LoginPage(IWebAuthn webAuthn) : AuthPage
         [
             Title("Sign in"),
             _error is AuthError.None ? null : Error("login-error", AuthMessages.For(_error)),
-            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
-                Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Label("Email")
-                    .Attributes(("autocomplete", "username")),
-                Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Viewable().Label("Password")
-                    .Attributes(("autocomplete", "current-password")),
-                Ui.Checkbox.Bind(() => _model.Remember).Id("remember").Label("Remember me"),
-                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("login-submit").Class("w-full")["Sign in"]
+            Form.Model(_model).OnSubmit(Submit)[
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => _model.Email)[Ui.Input.Id("email").Type(InputType.Email).Autocomplete("username")],
+                    Ui.Field.Bind(() => _model.Password)[
+                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("current-password")],
+                    Ui.Field.Bind(() => _model.Remember)[Ui.FieldLabel["Remember me"], Ui.Checkbox.Id("remember")],
+                    Ui.Button.Submit.Id("login-submit")["Sign in"]
+                ]
             ],
             _passkeysSupported
-                ? Div.Class("flex flex-col gap-6")[
-                    Ui.Separator.Text("or"),
-                    Ui.Button.Id("login-passkey").Class("w-full").OnClick(Passkey)["Sign in with a passkey"]
+                ? Ui.FieldGroup[
+                    Ui.FieldSeparator["or"],
+                    Ui.Button.Outline.Id("login-passkey").OnClick(Passkey)["Sign in with a passkey"]
                 ]
                 : null,
             Div.Class("space-y-2 text-center")[
-                Ui.Text["No account yet? ", Ui.Link.Href(Routes.RegisterPage())["Create one"], "."],
-                Ui.Text[Ui.Link.Href(Routes.ForgotPasswordPage())["Forgotten your password?"]]
+                Ui.FieldDescription["No account yet? ", A.Href(Routes.RegisterPage())["Create one"], "."],
+                Ui.FieldDescription[A.Href(Routes.ForgotPasswordPage())["Forgotten your password?"]]
             ]
         ];
 

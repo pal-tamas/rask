@@ -81,7 +81,7 @@ public sealed class ProjectGeneratorTests
         // Just the framework -- and the framework is all a styled app needs. Tailwind is built INTO
         // Rask.Server (RaskTailwindBuildPack), so a scaffolded csproj names no styling package at all:
         // naming one would import the same targets a second time and run the compiler twice.
-        Assert.Equal(["Rask.Server", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Server", "Rask.Ui", "Rask.DevTools"], result.Packages);
         // No opt-in artifacts leak in.
         Assert.DoesNotContain("Features/Auth/CredentialStore.cs", files.Keys);
         Assert.DoesNotContain("Dockerfile", files.Keys);
@@ -304,9 +304,9 @@ public sealed class ProjectGeneratorTests
         var references = Regex.Matches(
             Index(result)["App.csproj"], """<PackageReference Include="([^"]+)" Version="([^"]+)"/>""");
 
-        Assert.Equal(["Rask.Server", "Rask.DevTools"], references.Select(m => m.Groups[1].Value));
+        Assert.Equal(["Rask.Server", "Rask.Ui", "Rask.DevTools"], references.Select(m => m.Groups[1].Value));
         Assert.All(references, m => Assert.Equal(Version, m.Groups[2].Value));
-        Assert.Equal(["Rask.Server", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Server", "Rask.Ui", "Rask.DevTools"], result.Packages);
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public sealed class ProjectGeneratorTests
             Assert.True(files.ContainsKey(expected), $"[{data},{docker}] missing {expected}");
         }
 
-        Assert.Equal(["Rask.Server", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Server", "Rask.Ui", "Rask.DevTools"], result.Packages);
         Assert.Equal(!data, files["Program.cs"].Contains("app.Configure(c => c.Data.Off());", StringComparison.Ordinal));
 
         // Tailwind is built in, so no combination REFERENCES it and every combination still gets it --
@@ -590,7 +590,7 @@ public sealed class ProjectGeneratorTests
 
         Assert.Equal(WithHygiene(WasmAlwaysPresent).Order(), files.Keys.Order());
 
-        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
         Assert.Contains("Microsoft.NET.Sdk.WebAssembly", files["App.csproj"], StringComparison.Ordinal);
         // A standalone SPA never carries the auth/pwa/docker opt-ins by default.
         Assert.DoesNotContain("Features/Auth/Auth.cs", files.Keys);
@@ -608,9 +608,9 @@ public sealed class ProjectGeneratorTests
             Root, "App", pwa: false, docker: false, Version, new ServerBatteries());
         var files = Index(result);
 
-        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
         // Tailwind and the kit in one import, compiled into the app's one sheet (StylingTests).
-        Assert.Contains("@import \"./vendor/rask-ui.css\";", files["Styles/app.css"], StringComparison.Ordinal);
+        Assert.Contains("@import \"./vendor/rask-ui/nova.css\";", files["Styles/app.css"], StringComparison.Ordinal);
 
         // The csproj names Rask.Wasm and nothing else for styling: the Tailwind build ships inside it.
         Assert.DoesNotContain("Rask.Tailwind", files["App.csproj"], StringComparison.Ordinal);
@@ -655,7 +655,7 @@ public sealed class ProjectGeneratorTests
 
         // Plain is what you get by not choosing, here as everywhere else — so the base package set is
         // Rask.Wasm alone. Bootstrap and Tailwind are covered by their own case below.
-        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
         Assert.Equal(pwa, files.ContainsKey("wwwroot/icon.svg"));
         Assert.Equal(docker, files.ContainsKey("Dockerfile"));
 

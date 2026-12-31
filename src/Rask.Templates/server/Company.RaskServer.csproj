@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- The host and every battery. A battery this app does without is switched off in Program.cs. -->
     <PackageReference Include="Rask.Server" Version="{{RaskVersion}}"/>
+    <!-- shadcn/ui's components. Named directly: its build brings the look Styles/app.css imports. -->
+    <PackageReference Include="Rask.Ui" Version="{{RaskVersion}}"/>
     <!-- In-page devtools: present in a Debug build in Development, absent from a Release publish. -->
     <PackageReference Include="Rask.DevTools" Version="{{RaskVersion}}"/>
     <!-- rask:if data -->

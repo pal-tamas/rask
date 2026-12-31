@@ -35,22 +35,26 @@ public sealed partial class RegisterPage(FirstRunToken firstRun) : AuthPage
             Title(firstRun.IsPending ? "Claim this app" : "Create an account"),
             _error is AuthError.None ? null : Error("register-error", _detail ?? AuthMessages.For(_error)),
             firstRun.IsPending
-                ? Ui.Callout.Secondary.Icon(Ui.IconName.InformationCircle).Role("status").Id("register-first-run")[
-                    Ui.CalloutText["This app has no accounts yet, so this one becomes the administrator. "
-                                   + "The one-time token is in the startup log."]]
+                ? Ui.Alert.Role("status").Id("register-first-run")[
+                    Lucide.Info,
+                    Ui.AlertDescription["This app has no accounts yet, so this one becomes the administrator. "
+                                        + "The one-time token is in the startup log."]]
                 : null,
-            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
-                Ui.Input.Bind(() => _model.DisplayName).Id("display-name").Label("Name")
-                    .MaxLength(UserDisplayName.MaxLength).Validate(UserDisplayName.Check),
-                Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Label("Email"),
-                Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Label("Password"),
-                firstRun.IsPending
-                    ? Ui.Input.Bind(() => _model.FirstRunToken).Id("first-run-token").Label("First-run token")
-                    : null,
-                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("register-submit").Class("w-full")[
-                    firstRun.IsPending ? "Claim it" : "Create account"]
+            Form.Model(_model).OnSubmit(Submit)[
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => _model.DisplayName)[
+                        Ui.FieldLabel["Name"],
+                        Ui.Input.Bind(() => _model.DisplayName).Id("display-name").Validate(UserDisplayName.Check)],
+                    Ui.Field.Bind(() => _model.Email)[Ui.Input.Id("email").Type(InputType.Email).Autocomplete("username")],
+                    Ui.Field.Bind(() => _model.Password)[
+                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("new-password")],
+                    firstRun.IsPending
+                        ? Ui.Field.Bind(() => _model.FirstRunToken)[Ui.FieldLabel["First-run token"], Ui.Input.Id("first-run-token")]
+                        : null,
+                    Ui.Button.Submit.Id("register-submit")[firstRun.IsPending ? "Claim it" : "Create account"]
+                ]
             ],
-            Ui.Text.Class("text-center")["Already have an account? ", Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
+            Ui.FieldDescription.Class("text-center")["Already have an account? ", A.Href(Routes.LoginPage())["Sign in"], "."]
         ];
 
     private async Task Submit(RegisterModel model)
