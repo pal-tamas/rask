@@ -6,8 +6,8 @@ public sealed partial class SiteTabs : Component
     /// <summary>The part of the site the page belongs to, by its address: <see cref="SiteAddress.Docs" />. Unset, none.</summary>
     public string? Current { get; set; }
 
-    /// <summary>The link to one of the site's addresses. Unset, the browser loads it; the app it is a page of hands its route, and the page changes in place.</summary>
-    public Func<string, RouteUrl>? Address { get; set; }
+    /// <summary>The link to one of the site's addresses: <see cref="SiteAddress.Link" />, which the browser loads, or the route of the app it is a page of, which changes the page in place.</summary>
+    public required Func<string, RouteUrl> Address { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -20,7 +20,7 @@ public sealed partial class SiteTabs : Component
 
     private Component Tab(string name, string address, string hook)
     {
-        var tab = Ui.Button.Ghost.Class(hook).Href(Address?.Invoke(address) ?? SiteAddress.Link(address));
+        var tab = Ui.Button.Ghost.Class(hook).Href(Address(address));
         return string.Equals(Current, address, StringComparison.Ordinal) ? tab.Aria("current", "page").Class(hook, "bg-muted")[name] : tab[name];
     }
 }

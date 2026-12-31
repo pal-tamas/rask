@@ -1,4 +1,5 @@
 using Rask.Core.Live;
+using Rask.Core.Routing;
 
 namespace Rask.Site;
 
@@ -18,5 +19,5 @@ public static class SiteAddress
     public static string Guide(string slug) => Docs + "/guides/" + slug;
 
     /// <summary>As a link carries it: under the site's base, with the slash the host answers at. The browser loads it, for it may be the other app's.</summary>
-    public static string Link(string path) => LiveOptions.PathBase + PageMeta.CanonicalPath(path);
+    public static RouteUrl Link(string path) => LiveOptions.PathBase + PageMeta.CanonicalPath(path);
 }

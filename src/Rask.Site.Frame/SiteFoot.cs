@@ -9,5 +9,5 @@ public sealed partial class SiteFoot : Component
             Span.Class("mr-auto")["Rask is free, MIT licensed."],
             Ui.Button.Link.Sm.Href(SiteAddress.Link(SiteAddress.Components))["Components"],
             Ui.Button.Link.Sm.Href(SiteIdentity.Repository)["Source"],
-            Ui.Button.Link.Sm.Href("/llms.txt")["llms.txt"]];
+            Ui.Button.Link.Sm.Class("max-sm:hidden").Href("/llms.txt")["llms.txt"]];
 }

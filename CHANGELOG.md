@@ -37,6 +37,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- rask.sh: the home page is a whole todo app that runs in the page, with the code of its two files beside it; what you do lights the lines that did it.
 - **BREAKING** A second `.Aria(…)`, `.Data(…)` or `.Attributes(…)` adds its names, where it used to drop the ones before it: `.Aria("label", "Bold").Aria("pressed", "true")` says both. The same name again takes the later value.
 - `Routes.SuppliersPage().AsLeft()` is Core's, for an app with any kit or none: the same call, and every page a session shows is remembered.
 - `Rask.Testing.Playwright` drives `Rask.Ui`: `Listbox.Choose` a `Ui.Select` and a `Ui.Combobox`, `RowMenu.Choose` a `Ui.DropdownMenu` by an item's key, `Controls.Answer` a `Ui.AlertDialog`, `page.FormErrors()` a `Ui.FieldError`.

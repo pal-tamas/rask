@@ -1,6 +1,6 @@
 ---
 name: run-rask
-description: Build, launch, and drive the Rask site (src/Rask.Site) — the one browser-WASM app behind rask.sh, with the landing page at / and the showcase plus guides at /docs. Use to run/start/launch the app, take a screenshot, or confirm a UI change works in the real running app (not just tests). Drives it headlessly with a committed C# Playwright driver — pure .NET, no Node. Also drives the built-in operator console (Rask.Dashboard at /_rask) at desktop and phone widths, out of a throwaway scaffolded app that ops-app.sh builds against the working tree.
+description: Build, launch, and drive the Rask site (src/Rask.Site) — the documentation of rask.sh at /docs and /ui; the home page at / is an app of its own (src/Rask.Site.Home), which the site's publish joins. Use to run/start/launch the app, take a screenshot, or confirm a UI change works in the real running app (not just tests). Drives it headlessly with a committed C# Playwright driver — pure .NET, no Node. Also drives the built-in operator console (Rask.Dashboard at /_rask) at desktop and phone widths, out of a throwaway scaffolded app that ops-app.sh builds against the working tree.
 ---
 
 # Run the Rask site

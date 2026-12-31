@@ -1,4 +1,3 @@
-using Rask.Core.Routing;
 using Rask.Site.Frame;
 
 namespace Rask.Site;
@@ -38,13 +37,5 @@ internal sealed partial class SiteHeader : Component
                     Div.Data("kit", "")[SiteBrand],
                     // The version is a statement about the build, not a second name for the front door.
                     Ui.Badge.Class("max-sm:hidden")[$"v{SiteIdentity.Version}"]],
-                Div.Class("shrink-0").Data("kit", "")[SiteTabs.Current(Current).Address(Route)]]];
-
-    /// <summary>A shared address as this app's route, so the page changes in place.</summary>
-    internal static RouteUrl Route(string address) => PageMeta.LinkTo(address switch
-    {
-        SiteAddress.Docs => Routes.GuidesIndexPage(),
-        SiteAddress.Components => Routes.KitIndexPage(),
-        _ => address,
-    });
+                Div.Class("shrink-0").Data("kit", "")[SiteTabs.Address(SiteRoutes.Of).Current(Current)]]];
 }

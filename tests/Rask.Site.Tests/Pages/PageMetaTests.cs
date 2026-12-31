@@ -254,9 +254,9 @@ public sealed class PageMetaTests
     {
         var guide = SiteAddress.Guide("outbox");
 
-        Assert.Equal((string)global::Rask.Site.Routes.GuidesIndexPage(), SiteAddress.Docs);
-        Assert.Equal((string)global::Rask.Site.Routes.KitIndexPage(), SiteAddress.Components);
-        Assert.Equal((string)global::Rask.Site.Routes.GuidePage("outbox"), guide);
+        Assert.Equal(SiteAddress.Docs, (string)global::Rask.Site.Routes.GuidesIndexPage());
+        Assert.Equal(SiteAddress.Components, (string)global::Rask.Site.Routes.KitIndexPage());
+        Assert.Equal(guide, (string)global::Rask.Site.Routes.GuidePage("outbox"));
     }
 
     [Fact]

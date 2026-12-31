@@ -23,9 +23,9 @@ public sealed partial class NotFoundPage(RouteState route) : Component
     // Its own <main>, for it has no layout: it answers any address of the site.
     protected override Component? Render() =>
     [
-        SiteHeader.FullBleed(false),
-        Div.Data("kit", "")[
-            Main.Class("bg-background text-foreground")[SiteNotFound.Path(route.Path).Address(SiteHeader.Route)],
-            Div.Class("bg-background text-foreground")[SiteFoot]]
+        SiteHeader.FullBleed(true),
+        Div.Data("kit", "")[Div.Class("flex min-h-[calc(100svh-4rem)] flex-col bg-background text-foreground")[
+            Main.Class("flex flex-1 flex-col")[SiteNotFound.Path(route.Path).Address(SiteRoutes.Of)],
+            SiteFoot]]
     ];
 }
