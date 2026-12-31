@@ -6,14 +6,15 @@ namespace Rask.Wasm.E2E.Tests;
 /// <summary>What a trimmed publish leaves out: libraries the app calls nothing of, which one reference inside Rask or SQLite once kept.</summary>
 public sealed class TrimmedLibrariesTests
 {
-    // The fixture stores its rows in SQLite, whose GetSchemaTable alone kept DataSet and the XML library.
+    // The fixture stores its rows in SQLite, whose GetSchemaTable alone kept DataSet, and DataSet the XML library.
     [Fact]
-    public void An_app_with_SQLite_does_not_carry_the_XML_library()
+    public void An_app_with_SQLite_does_not_carry_DataSet()
     {
         var published = Published();
 
         Assert.Contains(published, static file => file.Name.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal));
-        Assert.DoesNotContain(published, static file => file.Name.StartsWith("System.Private.Xml.", StringComparison.Ordinal));
+        var data = Assert.Single(published, static file => file.Name.StartsWith("System.Data.Common.", StringComparison.Ordinal));
+        Assert.False(Holds(File.ReadAllBytes(data.FullName), "XmlDataLoader"), $"{data.Name} is {data.Length} bytes");
     }
 
     // It remembers the reader's language in a cookie, and that write must not bring the wire format of every web type.

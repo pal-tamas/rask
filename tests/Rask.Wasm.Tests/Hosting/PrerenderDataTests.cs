@@ -54,9 +54,9 @@ public sealed class PrerenderDataTests
 
 public sealed partial class LanternsPage : Component
 {
-    private Query<List<string>> Places => Query(() => Lantern.OrderBy(l => l.Place).Select(l => l.Place).ToList());
+    private Query<List<LanternRead>> Lanterns => Query(async () => await Lantern.OrderBy(l => l.Place).Take(50));
 
-    protected override Component? Render() => Ul[(Places.Data ?? []).Select(place => Li.Key(place)[place])];
+    protected override Component? Render() => Ul[(Lanterns.Data ?? []).Select(l => Li.Key(l.Id)[l.Place])];
 }
 
 public sealed partial class Lantern : Aggregate<int>

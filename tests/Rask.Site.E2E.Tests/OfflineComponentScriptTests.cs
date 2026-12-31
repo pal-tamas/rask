@@ -37,4 +37,22 @@ public sealed class OfflineComponentScriptTests(WasmExampleAppFixture app, Playw
         Assert.Equal(0, asked);
         await Page.Context.SetOfflineAsync(false);
     });
+
+    /// <summary>An address opened for the first time with no network draws itself, not the home page whose file every address once got.</summary>
+    [Fact]
+    public Task An_address_never_seen_before_opens_offline_as_itself() => RunAsync(async () =>
+    {
+        await OpenUiPageAsync("tooltip", "Tooltip");
+        await Page.WaitForFunctionAsync("() => navigator.serviceWorker.controller !== null");
+        await Page.ReloadAsync();
+        await WaitForInteractiveAsync();
+        await Page.WaitForFunctionAsync("async () => !!(await caches.match(new URL('404.html', document.baseURI)))");
+        var unseen = await Page.Locator("a[href*='/ui/calendar']").First.EvaluateAsync<string>("a => a.href");
+
+        await Page.Context.SetOfflineAsync(true);
+        await Page.GotoAsync(unseen);
+
+        await Expect(Page.Locator("main h1")).ToContainTextAsync("Calendar");
+        await Page.Context.SetOfflineAsync(false);
+    });
 }
