@@ -70,6 +70,7 @@ Rask.Data.MissingTenantException
 Rask.Data.MissingTenantException.MissingTenantException() -> void
 Rask.Data.MissingTenantException.MissingTenantException(string! message) -> void
 Rask.Data.MissingTenantException.MissingTenantException(string! message, System.Exception? innerException) -> void
+Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! id, System.Linq.Expressions.Expression<System.Func<TEntity!, string!>!>! text, System.Linq.Expressions.Expression<System.Func<TEntity!, string!, bool>!>! search, System.Linq.Expressions.Expression<System.Func<TEntity!, string?>!>? detail = null) -> Rask.IChoiceSource<TKey>!
 Rask.Data.ModelQuery<TEntity>.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Where(string? value, System.Linq.Expressions.Expression<System.Func<TEntity!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<TEntity!>!

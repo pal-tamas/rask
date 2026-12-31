@@ -54,15 +54,20 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     private readonly Expression<Func<TRow, string?>>? _detail;
     private readonly Expression<Func<TRow, ChoiceRow<TKey>>> _row;
 
+    // What finds a row whose words the app makes, which the database cannot search or order by; null where it searches the words themselves.
+    private readonly Expression<Func<TRow, string, bool>>? _search;
+
     internal ModelChoices(
-        ModelQuery<TRow> rows, Expression<Func<TRow, TKey>> id, Expression<Func<TRow, string>> text, Expression<Func<TRow, string?>>? detail)
+        ModelQuery<TRow> rows, Expression<Func<TRow, TKey>> id, Expression<Func<TRow, string>> text, Expression<Func<TRow, string?>>? detail,
+        Expression<Func<TRow, string, bool>>? search = null)
     {
+        _search = search;
         _rows = rows;
         _id = id;
         _text = text;
         _detail = detail;
         _row = RowOf(id, text, detail);
-        Question = QueryQuestion.Of(((IAskedQuery)rows).Asked, id, text, detail);
+        Question = QueryQuestion.Of(((IAskedQuery)rows).Asked, id, text, detail, search);
     }
 
     /// <inheritdoc />
@@ -86,7 +91,7 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
             async (context, held, token) =>
             {
                 var rows = ArchivedRowsFilter.Apply(held, context, _rows.ArchivedMode);
-                var found = words.Length == 0 ? rows : rows.Where(Holding(words, Loosens(context)));
+                var found = words.Length == 0 ? rows : rows.Where(Found(words, context));
                 var page = await Ordered(found).Skip(skip).Take(take).Select(_row).ToListAsync(token).ConfigureAwait(false);
                 var total = skip == 0 && page.Count < take ? page.Count : await found.CountAsync(token).ConfigureAwait(false);
                 var chosen = picked is { Count: > 0 } ? await Picked(held, picked, token).ConfigureAwait(false) : [];
@@ -152,8 +157,13 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         return Expression.Lambda<Func<TRow, bool>>(held, row);
     }
 
-    // By the words, in the app's language — the order its database compares text in — then by the id.
-    private IOrderedQueryable<TRow> Ordered(IQueryable<TRow> rows) => rows.OrderBy(_text).ThenBy(_id);
+    private Expression<Func<TRow, bool>> Found(string words, DbContext context) =>
+        _search is { } search ? GivenFilter.OfText(words, search)! : Holding(words, Loosens(context));
+
+    // By the words, in the app's language — the order its database compares text in — then by the id; words made in the app leave the query's
+    // own order.
+    private IQueryable<TRow> Ordered(IQueryable<TRow> rows) =>
+        _search is null ? rows.OrderBy(_text).ThenBy(_id) : RowPaging.Stable(rows);
 
     // row => new ChoiceRow<TKey>(row.Id, row.Text, row.Detail), over the one row parameter.
     private static Expression<Func<TRow, ChoiceRow<TKey>>> RowOf(

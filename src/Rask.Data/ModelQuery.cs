@@ -513,6 +513,31 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
+    ///     The rows as a picker's choices whose words the app writes — an invoice with its day, a period by its name — found by what
+    ///     <paramref name="search" /> says and in the query's own order:
+    ///     <c>Invoice.OrderBy(i =&gt; i.Number).Choices(i =&gt; i.Id, i =&gt; Named(i), search: (i, words) =&gt; i.Number.Value.Contains(words))</c>.
+    /// </summary>
+    /// <typeparam name="TKey">The id's type.</typeparam>
+    /// <param name="id">The id each row stands for: <c>i =&gt; i.Id</c>.</param>
+    /// <param name="text">The words a row shows, made in the app of the columns it reads.</param>
+    /// <param name="search">Whether a row is found by what was typed, trimmed. Runs in the database; not asked while nothing is typed.</param>
+    /// <param name="detail">The muted line under the words, made in the app too; null for none.</param>
+    /// <returns>The source, which reads nothing until it is asked.</returns>
+    /// <remarks>Rows equal in the query's order come in the order of their key, and a query with no order in that alone.</remarks>
+    public IChoiceSource<TKey> Choices<TKey>(
+        Expression<Func<TEntity, TKey>> id,
+        Expression<Func<TEntity, string>> text,
+        Expression<Func<TEntity, string, bool>> search,
+        Expression<Func<TEntity, string?>>? detail = null)
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(search);
+        return new ModelChoices<TEntity, TKey>(this, id, text, detail, search);
+    }
+
+    /// <summary>
     ///     The rows as a picker's choices, shown as the text a value object holds — <c>c =&gt; c.Name</c>, a
     ///     <c>DriverName</c> — read straight from its column.
     /// </summary>

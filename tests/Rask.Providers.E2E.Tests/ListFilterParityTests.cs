@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Rask.Core.Globalization;
 using Rask.Data;
 
 namespace Rask.Providers.E2E.Tests;
@@ -15,6 +17,10 @@ public sealed class Pour
     public decimal Litres { get; set; }
 
     public ReadingAt? At { get; set; }
+
+    public Country? From { get; set; }
+
+    public Currency? Paid { get; set; }
 }
 
 /// <summary>The pours, their moment mapped as a Rask context maps one: kept as the UTC instant.</summary>
@@ -25,6 +31,8 @@ public sealed class PourDbContext(DbContextOptions<PourDbContext> options) : DbC
     public DbSet<Pour> Pours => Set<Pour>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => ValueObjectQueryOptionsExtension.Add(optionsBuilder);
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => MoneyColumnsConvention.Add(configurationBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -98,6 +106,46 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
 
         Assert.Equal(ids.Order(), ids);
         Assert.Equal(60, ids.Distinct().Count());
+    }
+
+    // The column holds the code: ordered by it, Germany (DE) comes before Hungary (HU) for every reader.
+    [Theory]
+    [InlineData("hu", new[] { "none", "AT", "CZ", "GB", "HU", "DE" })] // Ausztria, Csehország, Egyesült Királyság, Magyarország, Németország
+    [InlineData("en", new[] { "none", "AT", "CZ", "DE", "HU", "GB" })] // Austria, Czechia, Germany, Hungary, United Kingdom
+    public async Task Countries_come_by_their_names_in_the_readers_language(string culture, string[] codes)
+    {
+        RequireServer();
+        await Seed([.. new[] { "HU", "DE", "AT", "GB", "CZ" }.Select(code => new Pour { Code = code, From = Country.Of(code) }), new Pour { Code = "none" }]);
+        using var reader = RaskCultureScope.Push(CultureInfo.GetCultureInfo(culture), CultureInfo.GetCultureInfo(culture));
+        await using var db = Open();
+
+        var bare = await db.Pours.OrderBy(p => p.From).Select(p => p.Code).ToListAsync(Ct);
+        var written = await db.Pours.OrderByDescending(p => p.From!.DisplayName()).ThenBy(p => p.Id).Select(p => p.Code).ToListAsync(Ct);
+        var boxed = await db.Pours.OrderBy(p => p.Litres).ThenBy(p => (object?)p.From).Select(p => p.Code).ToListAsync(Ct);
+        var found = await db.Pours.Where(p => p.From!.DisplayName().Contains(culture == "hu" ? "ország" : "ermany")).OrderBy(p => p.From).Select(p => p.From!.DisplayName(null)).ToListAsync(Ct);
+
+        Assert.Equal(codes, bare);
+        Assert.Equal(codes.Reverse(), written);
+        Assert.Equal(codes, boxed);
+        Assert.Equal(culture == "hu" ? ["Csehország", "Magyarország", "Németország"] : ["Germany"], found);
+    }
+
+    [Fact]
+    public async Task Currencies_come_by_their_names_in_each_readers_own_language()
+    {
+        RequireServer();
+        await Seed([.. new[] { "HUF", "EUR", "USD" }.Select(code => new Pour { Code = code, Paid = Currency.Of(code) })]);
+
+        Assert.Equal(["USD", "EUR", "HUF"], await In("hu")); // amerikai dollár, euró, magyar forint
+        Assert.Equal(["EUR", "HUF", "USD"], await In("en")); // Euro, Hungarian Forint, US Dollar
+        Assert.Equal(["USD", "EUR", "HUF"], await In("hu"));
+
+        async Task<List<string>> In(string culture)
+        {
+            using var reader = RaskCultureScope.Push(CultureInfo.GetCultureInfo(culture), CultureInfo.GetCultureInfo(culture));
+            await using var db = Open();
+            return await db.Pours.OrderBy(p => p.Paid).Select(p => p.Code).ToListAsync(Ct);
+        }
     }
 
     // What an address with no groups in it reads: a list of none, typed as the page's own property is.
