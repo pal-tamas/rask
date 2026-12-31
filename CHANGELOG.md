@@ -8,7 +8,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Added
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.
-- `Ui.Input.OnFiles(…)`, with `.Accept(…)` and `.Multiple()`, in `Rask.Ui`.
+- Files in `Rask.Ui`: `Ui.Field.Bind(() => r.Scan)` over an `Upload`, and `Ui.Input.OnFiles(…)` with `.Accept(…)` and `.Multiple()`.
 - The package `Rask.Ui`: shadcn/ui's components as typed C#, in its nova and vega looks. `dotnet add package Rask.Ui`, and `@import "./vendor/rask-ui/nova.css";` in `Styles/app.css`.
 - A control of your own stands in a field as it is: `Ui.Field.Bind(() => r.Price)[MoneyField]`. RASK391 (error) names one that holds another type, RASK392 (error) one that has neither a `Bind` nor a `Value`. Its other steps may come first: `MoneyField.Class("w-40").Bind(…)`.
 - `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.

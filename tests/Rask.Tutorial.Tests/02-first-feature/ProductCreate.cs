@@ -17,12 +17,14 @@ public sealed partial class ProductCreate : Component
 
     protected override Component? Render() =>
         Ui.Dialog[
-            Ui.Heading["New product"],
-            Ui.Form.Model(Model).OnSubmit(Save)[r => [
-                Ui.Field.Bind(() => r.Name).Label("Name"),
-                Ui.Field.Bind(() => r.Price).Label("Price").Description("What a customer pays, before tax."),
-                Ui.Field.Bind(() => r.Stock).Label("In stock"),
-                Ui.Button.Primary.Submit["Add"]
+            Ui.DialogHeader[Ui.DialogTitle["New product"]],
+            Form.Model(Model).OnSubmit(Save)[r => [
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => r.Name),
+                    Ui.Field.Bind(() => r.Price)[Ui.FieldDescription["What a customer pays, before tax."]],
+                    Ui.Field.Bind(() => r.Stock)[Ui.FieldLabel["In stock"]],
+                    Ui.Button.Submit["Add"]
+                ]
             ]]
         ];
 

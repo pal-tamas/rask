@@ -13,29 +13,25 @@ public sealed partial class OrderCreate : Component
 {
     private readonly Order.CreateRequest Model = new();
 
-    private Query<List<ProductRead>> Products => Query(() => Product.OrderBy(p => p.Name));
-
     protected override string? PageTitle => "New order";
 
-    protected override Component? Render()
-    {
-        var products = (Products.Data ?? []).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList();
-
-        return Ui.Dialog[
-            Ui.Heading["New order"],
-            Ui.Form.Model(Model).OnSubmit(r => Order.Create(r))[r => [
-                Ui.Field.Bind(() => r.Customer).Label("Customer's email"),
-                Ui.Field.Bind(() => r.ShipTo.Street).Label("Street"),
-                Ui.Field.Bind(() => r.ShipTo.City).Label("City"),
-                Ui.Field.Bind(() => r.ShipTo.PostCode).Label("Post code"),
-                Div[r.Lines.Select((line, i) => Div.Key(i)[
-                    Ui.Select.Bind(() => line.Product).Choices(products),
-                    Ui.Field.Bind(() => line.Quantity).Label("Quantity"),
-                    Ui.Button.OnClick(() => r.Lines.Remove(line))["Remove"]
-                ])],
-                Ui.Button.OnClick(() => r.Lines.Add(new()))["Add a line"],
-                Ui.Button.Primary.Submit["Place the order"]
+    protected override Component? Render() =>
+        Ui.Dialog[
+            Ui.DialogHeader[Ui.DialogTitle["New order"]],
+            Form.Model(Model).OnSubmit(r => Order.Create(r))[r => [
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => r.Customer)[Ui.FieldLabel["Customer's email"]],
+                    Ui.Field.Bind(() => r.ShipTo.Street),
+                    Ui.Field.Bind(() => r.ShipTo.City),
+                    Ui.Field.Bind(() => r.ShipTo.PostCode)[Ui.FieldLabel["Post code"]],
+                    r.Lines.Select((line, i) => Ui.FieldSet.Key(i)[
+                        Ui.Field.Bind(() => line.Product)[Ui.Combobox.Items(Product.Choices(p => p.Name))],
+                        Ui.Field.Bind(() => line.Quantity),
+                        Ui.Button.Ghost.OnClick(() => r.Lines.Remove(line))["Remove"]
+                    ]),
+                    Ui.Button.Outline.OnClick(() => r.Lines.Add(new()))["Add a line"],
+                    Ui.Button.Submit["Place the order"]
+                ]
             ]]
         ];
-    }
 }

@@ -19,19 +19,25 @@ public sealed partial class ProductUpdate : Component
 
     protected override Component? Render() =>
         Ui.Dialog[
-            Ui.Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
-                Ui.Heading[$"Edit {r.Name}"],
-                Ui.Field.Bind(() => r.Name).Label("Name"),
-                Ui.Field.Bind(() => r.Price).Label("Price").Description("What a customer pays, before tax."),
-                Ui.Field.Bind(() => r.Stock).Label("In stock"),
-                Ui.Button.Primary.Submit["Save"]
+            Ui.DialogHeader[Ui.DialogTitle["Edit product"]],
+            Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => r.Name),
+                    Ui.Field.Bind(() => r.Price)[Ui.FieldDescription["What a customer pays, before tax."]],
+                    Ui.Field.Bind(() => r.Stock)[Ui.FieldLabel["In stock"]],
+                    Ui.Button.Submit["Save"]
+                ]
             ]],
-            Ui.Form.Model(Photo).OnSubmit(r => Product.Picture(Id, r))[r => [
-                Ui.Field.Bind(() => r.Photo).Label("Photo"),
-                Ui.Button.Submit["Upload"]
+            Form.Model(Photo).OnSubmit(r => Product.Picture(Id, r))[r => [
+                Ui.FieldGroup[
+                    Ui.Field.Bind(() => r.Photo),
+                    Ui.Button.Submit.Outline["Upload"]
+                ]
             ]],
-            Ui.Button.OnClick(() => Product.Discontinue(Id))["Discontinue"],
-            Ui.Button.Danger.OnClick(Delete)["Delete"]
+            Ui.DialogFooter[
+                Ui.Button.Outline.OnClick(() => Product.Discontinue(Id))["Discontinue"],
+                Ui.Button.Destructive.OnClick(Delete)["Delete"]
+            ]
         ];
 
     private async Task Delete()

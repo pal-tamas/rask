@@ -63,6 +63,7 @@ public sealed partial class UiBoundField<T> : Component
             FieldKind.Id => throw NoRows(),
             _ when shape?.Kind == FieldKind.Choice || type.IsEnum || Rask.Values.CodeKinds.Is(type) => Ui.Select.Bind(Bind),
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
+            _ when type == typeof(Rask.Values.Upload) => Ui.Input.Bind(Bind),
             _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => throw NoControl("[Ui.Calendar.NumberOfMonths(2)]"),
             _ when type == typeof(Rask.Values.Money) => throw NoControl("[MoneyField.Bind(…)], a control of your own"),
             _ when ReaderDays.Are(type) || ReaderDays.AreMoments(type) || type == typeof(TimeOnly) => Ui.Input.Bind(Bind),
