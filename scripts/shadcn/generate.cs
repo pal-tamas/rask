@@ -396,7 +396,7 @@ output["src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx"] = Behaviour.O
     [.. new[] { "Root", "Progress", "Item", "Title", "Description", "Choices", "Choice", "ChoiceInput", "ChoiceLabel", "ChoiceShortcut", "Input", "Error", "Previous", "Skip", "Next", "Submit" }.Select(static part => "Questionnaire" + part)]);
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
-var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon);
+var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon, documented);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
 WriteComments();

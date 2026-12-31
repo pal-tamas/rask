@@ -854,7 +854,7 @@ public sealed partial class BreadcrumbEllipsisExample : Component
                 Ui.BreadcrumbItem[Ui.BreadcrumbEllipsis],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/docs/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
@@ -894,7 +894,7 @@ public sealed partial class BreadcrumbSeparatorExample : Component
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
@@ -7125,12 +7125,12 @@ public sealed partial class NavigationMenuDemoExample : Component
     {
         var components = new[]
         {
-            new { Title = "Alert Dialog", Href = "/docs/primitives/alert-dialog", Description = "A modal dialog that interrupts the user with important content and expects a response." },
-            new { Title = "Hover Card", Href = "/docs/primitives/hover-card", Description = "For sighted users to preview content available behind a link." },
-            new { Title = "Progress", Href = "/docs/primitives/progress", Description = "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar." },
-            new { Title = "Scroll-area", Href = "/docs/primitives/scroll-area", Description = "Visually or semantically separates content." },
-            new { Title = "Tabs", Href = "/docs/primitives/tabs", Description = "A set of layered sections of content—known as tab panels—that are displayed one at a time." },
-            new { Title = "Tooltip", Href = "/docs/primitives/tooltip", Description = "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it." },
+            new { Title = "Alert Dialog", Href = "/ui/components/alert-dialog", Description = "A modal dialog that interrupts the user with important content and expects a response." },
+            new { Title = "Hover Card", Href = "/ui/components/hover-card", Description = "For sighted users to preview content available behind a link." },
+            new { Title = "Progress", Href = "/ui/components/progress", Description = "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar." },
+            new { Title = "Scroll-area", Href = "/ui/components/scroll-area", Description = "Visually or semantically separates content." },
+            new { Title = "Tabs", Href = "/ui/components/tabs", Description = "A set of layered sections of content—known as tab panels—that are displayed one at a time." },
+            new { Title = "Tooltip", Href = "/ui/components/tooltip", Description = "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it." },
         };
 
         return Ui.NavigationMenu[
@@ -7140,8 +7140,8 @@ public sealed partial class NavigationMenuDemoExample : Component
                     Ui.NavigationMenuContent[
                         Ul.Class("w-96")[
                             ListItem("Introduction", "/docs", "Re-usable components built with Tailwind CSS."),
-                            ListItem("Installation", "/docs/installation", "How to install dependencies and structure your app."),
-                            ListItem("Typography", "/docs/primitives/typography", "Styles for headings, paragraphs, lists...etc")
+                            ListItem("Installation", "/docs/guides/installation", "How to install dependencies and structure your app."),
+                            ListItem("Typography", "/ui/components/typography", "Styles for headings, paragraphs, lists...etc")
                         ]
                     ]
                 ],
