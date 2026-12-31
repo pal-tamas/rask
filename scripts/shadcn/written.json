@@ -201,8 +201,7 @@
   },
   "message-scroller-animation": {
     "original": "75dbd2fcdae68b3086769b1bbb1f64b13d5cfbe2478d65adb93824e458a0322a",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "streams its chat with an AI SDK for React, and moves with Motion, a library of React's"
   },
   "message-scroller-commands": {
     "original": "b7af7fa2261cb4a96aa4828bc8a58f3f7d3bae839283e8d7c6767777cfbb3ed0",
@@ -214,27 +213,22 @@
   },
   "message-scroller-group-chat": {
     "original": "c8f741d634dbec070680e5bbab34b70362460f571cc473d5b3cf56cd7aac762c",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "tells a message from an event by a union of TypeScript's"
   },
   "message-scroller-load-history": {
     "original": "0656d681170087108a44afddc6063d02dd3ce9ddd3168d4301c506840930f8c8",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "reads its messages out of a script written for an AI SDK"
   },
   "message-scroller-previous-context": {
     "original": "2c33050eda0b5d54bd9920c701b565ff582153b0740461f76edea206f97bec94",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "streams its chat with an AI SDK for React"
   },
   "message-scroller-streaming": {
     "original": "e866a14e202b788c751313b6c34722c09de48edfb55a719ba0d1fdc07b3813a3",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "streams its chat with an AI SDK for React"
   },
   "message-scroller-visibility": {
     "original": "4d34bc0cf216d9bf9423c0254d7a3de565655ef82fffa33bfed7d7ac63286720",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "reads the turn in sight in a hook of React's; the provider tells a page of Rask's"
   }
 }

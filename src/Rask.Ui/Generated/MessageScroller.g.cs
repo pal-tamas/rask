@@ -99,11 +99,13 @@ public static partial class Ui
 ///     <para>In a group chat, the turn boundary is more specific than "the user message". It is often the message that asks the model to respond, or
 ///     a marker like "Marcus joined the chat". Typing indicators and history controls usually should not anchor.</para>
 ///     <para>Because anchoring is role-independent, you can anchor a marker just as easily as a message.</para>
+///     <code source="MessageScrollerGroupChatExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#group-chat</code>
 ///     <para><b><i>Keeping Context Visible</i></b></para>
 ///     <para>When a new turn starts, it should still feel like part of the same continuous thread. <c>scrollPreviousItemPeek</c> keeps a slice of
 ///     the previous item visible above the anchor, so the reader keeps their context instead of feeling like the conversation restarted on a blank
 ///     page.</para>
 ///     <para>Adjust the peek amount in the example below to see how it affects the conversation.</para>
+///     <code source="MessageScrollerPreviousContextExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#keeping-context-visible</code>
 ///     <para><b><i>Following the Live Edge</i></b></para>
 ///     <para>When the reader is at the live edge, either because they stayed there or returned there, <c>autoScroll</c> keeps streamed replies in
 ///     view as they grow. Scrolling away from the live edge releases the view, whether by wheel, touch, keyboard scroll keys, or dragging the
@@ -111,6 +113,7 @@ public static partial class Ui
 ///     <para><c>autoScroll</c> composes with turn anchoring. When a new turn anchors near the top, the view stays put while the reply streams into
 ///     the room below it. Once the reply fills the viewport, the reader is back at the live edge and follow-output takes over from the
 ///     anchor.</para>
+///     <code source="MessageScrollerStreamingExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#following-the-live-edge</code>
 ///     <para>Calling <c>scrollToEnd</c>, or pressing <c>MessageScrollerButton</c>, re-engages follow-output when <c>autoScroll</c> is enabled, so a
 ///     reader who scrolled away can return to the live edge and keep following. The root and viewport expose <c>data-autoscrolling</c> while that
 ///     programmatic scroll to the latest message runs, so you can conditionally apply styles during the transition.</para>
@@ -140,6 +143,7 @@ public static partial class Ui
 ///     current transcript, <c>MessageScrollerViewport</c> preserves the visible row so the reader stays in the same place while history loads above
 ///     them.</para>
 ///     <para>This is enabled by default through <c>preserveScrollOnPrepend</c>.</para>
+///     <code source="MessageScrollerLoadHistoryExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#loading-earlier-messages</code>
 ///     <para>Use stable <c>messageId</c> values for message rows. That gives the scroller a specific row to preserve instead of guessing from
 ///     whichever pixel happens to sit at the viewport edge.</para>
 ///     <para><b><i>Animating New Messages</i></b></para>
@@ -147,6 +151,7 @@ public static partial class Ui
 ///     on it, and use transform and opacity for the entrance.</para>
 ///     <para>A common chat pattern is to animate the user's message when it is sent, then let the assistant reply stream into a regular row below
 ///     it. Start the user row below its final position so it feels like it rises from the live edge of the viewport.</para>
+///     <code source="MessageScrollerAnimationExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#animating-new-messages</code>
 ///     <para>Avoid animating height, margin, or padding for row entrances; those changes can fight the scroller's positioning work. If the reader
 ///     prefers reduced motion, skip the entrance animation and keep the scroll behavior the same.</para>
 ///     <para><b><i>Jumping to Messages</i></b></para>
@@ -161,6 +166,7 @@ public static partial class Ui
 ///     ran or was queued, not that the row is already in view.</para>
 ///     <para><b><i>Tracking the Reader's Position</i></b></para>
 ///     <para>A common example is a table-of-contents or a jump menu that highlights the current anchored turn.</para>
+///     <code source="MessageScrollerVisibilityExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#tracking-the-readers-position</code>
 ///     <para><c>currentAnchorId</c> answers "where am I" by reporting the current anchored turn, and it stays set after that anchor scrolls above
 ///     the viewport. <c>visibleMessageIds</c> answers "what is on screen", in document order.</para>
 ///     <para>Visibility is pay-for-what-you-use.</para>

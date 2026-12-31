@@ -7,8 +7,11 @@ internal sealed partial class MessageAnimated : Component
 
     public bool? ScrollAnchor { get; set; }
 
+    /// <summary>How the reader's own message comes: classes of the animation. Up into its place when unset.</summary>
+    public string? Animation { get; set; }
+
     protected override Component? Render() =>
-        Ui.MessageScrollerItem.MessageId(Message.Id).ScrollAnchor(ScrollAnchor ?? Message.IsUser).Class(Message.IsUser ? "animate-in fade-in slide-in-from-bottom-2 duration-300 motion-reduce:animate-none" : null)[
+        Ui.MessageScrollerItem.MessageId(Message.Id).ScrollAnchor(ScrollAnchor ?? Message.IsUser).Class(Message.IsUser ? "animate-in motion-reduce:animate-none" : null, Message.IsUser ? Animation ?? "fade-in slide-in-from-bottom-2.5 duration-300" : null)[
             Ui.Message.Align(Message.IsUser ? Ui.MessageAlign.End : null)[
                 Ui.MessageContent[
                     Ui.Bubble.Variant(Message.IsUser ? Ui.BubbleVariant.Muted : Ui.BubbleVariant.Ghost)[
