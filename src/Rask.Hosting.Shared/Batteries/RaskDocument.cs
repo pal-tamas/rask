@@ -1,5 +1,5 @@
-using Rask.Core;
 using System.Reflection;
+using Rask.Core;
 using Rask.Core.Live;
 
 namespace Rask;

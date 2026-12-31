@@ -1,6 +1,6 @@
-using Rask.Core;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Core;
 using Rask.Wasm;
 
 namespace Rask;
