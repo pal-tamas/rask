@@ -84,4 +84,9 @@
     <Using Include="Rask.Old"/>
   </ItemGroup>
 
+  <!-- What Rask.Ui's targets say for an app whose stylesheet imports it: TrimmedLibrariesTests reads what the publish leaves out for it. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Rask.Old.IsDrawnByHost" Value="false" Trim="true"/>
+  </ItemGroup>
+
 </Project>

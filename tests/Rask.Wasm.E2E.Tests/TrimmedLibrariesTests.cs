@@ -23,6 +23,16 @@ public sealed class TrimmedLibrariesTests
         Assert.DoesNotContain(Published(), static file =>
             file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal) && Holds(File.ReadAllBytes(file.FullName), "RaskWebJsonContext"));
 
+    // An app drawn with Rask.Ui: what the host would draw with the old kit stands in one method, and goes with it.
+    [Fact]
+    public void An_app_drawn_with_the_new_kit_does_not_carry_what_the_host_draws_with_the_old_one()
+    {
+        var host = Assert.Single(Published(), static file => file.Name.StartsWith("Rask.Wasm.", StringComparison.Ordinal) && !file.Name.Contains("Fixture", StringComparison.Ordinal));
+
+        Assert.True(Holds(File.ReadAllBytes(host.FullName), "RaskDocument"));
+        Assert.False(Holds(File.ReadAllBytes(host.FullName), "WithOldKit"));
+    }
+
     // The files the runtime is told to load: an older publish's stay in the folder beside them.
     private static List<FileInfo> Published()
     {

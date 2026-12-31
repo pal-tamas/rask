@@ -21,10 +21,21 @@ internal static class RaskDocument
 
     // appStylesheetVersion: the server's content hash of the app's sheet, for its ?v= (the WASM host has none — its
     // static files are the web server's).
-    public static RaskDocumentDefaults For(Assembly app, bool kit, ToastOptions? toasts = null, Func<string?>? appStylesheetVersion = null) =>
-        OldKitFeature.IsDrawnByHost && kit && Metadata(app, UiStylesheetMetadata) is null
-            ? WithOldKit(app, toasts ?? new ToastOptions(), appStylesheetVersion)
-            : Plain(app, toasts ?? new ToastOptions(), appStylesheetVersion);
+    public static RaskDocumentDefaults For(Assembly app, bool kit, ToastOptions? toasts = null, Func<string?>? appStylesheetVersion = null)
+    {
+        toasts ??= new ToastOptions();
+
+        // An `if` of its own: `&&` with the parameter beside it compiles to a bitwise and, which the trimmer does not see through.
+        if (OldKitFeature.IsDrawnByHost)
+        {
+            if (kit && Metadata(app, UiStylesheetMetadata) is null)
+            {
+                return WithOldKit(app, toasts, appStylesheetVersion);
+            }
+        }
+
+        return Plain(app, toasts, appStylesheetVersion);
+    }
 
     /// <summary>Where the app's compiled stylesheet is served, relative to wwwroot; null when it has none.</summary>
     internal static string? StylesheetOf(Assembly app) => Metadata(app, StylesheetMetadata);
