@@ -406,7 +406,9 @@ var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
 var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
+var listed = new List<(int Group, string Address, string Line)>();
 WriteComments();
+WriteIndex();
 
 // For prove.cs: each rule as our class, and as the classes shadcn's site would have put in the markup.
 if (args is ["--yardstick", var yardstick])
@@ -1615,6 +1617,7 @@ void WriteComments()
         }
 
         var (whole, about) = comment.Write(page, page is null ? null : Regex.Match(Said(text, "Ui" + page), "<summary>(.*)</summary>") is { Success: true } made ? made.Groups[1].Value : null, isGuide ? "Get Started" : null);
+        List(whole);
         Say(isGuide ? Pascal(component) + "Guide" : page is null ? Pascal(component) + "DemoExample" : "Ui" + page, _ => whole);
         foreach (var (part, remarks) in about)
         {
@@ -1638,7 +1641,9 @@ void WriteComments()
         var name = kind + "-charts";
         var comment = new KitComment(name, ChartPage(kind, shown), [], kit, prose, examples.Written, static _ => throw new InvalidOperationException(), static _ => null);
         var there = Declared(output[file], Pascal(shown[0].Name) + "Example");
-        output[file] = output[file].Insert(there.Index, comment.Write(null, null, "Charts").Page);
+        var (whole, _) = comment.Write(null, null, "Charts");
+        List(whole);
+        output[file] = output[file].Insert(there.Index, whole);
         missing += comment.Missing.Count;
     }
 
@@ -1695,10 +1700,27 @@ void WriteComments()
         ? text[..(text.IndexOf("\n---\n", StringComparison.Ordinal) + 5)] + Regex.Replace(File.ReadAllText($"{Snapshot}/shadcn/docs/{component}-vite.mdx"), @"\A---\n.*?\n---\n", "", RegexOptions.Singleline)
         : text;
 
+    // A page's line in the index an assistant reads (llms.txt), as the site writes it: its title, where it is, and what it opens with.
+    void List(string whole)
+    {
+        var page = Regex.Match(whole, @"<page address=""/ui/components/([\w-]+)"" title=""([^""]*)""");
+        var (address, title, group) = (page.Groups[1].Value, page.Groups[2].Value, Regex.Match(whole, @" group=""([^""]*)""").Groups[1].Value);
+        var opens = Regex.Replace(Regex.Match(whole, "<summary>(.*?)</summary>").Groups[1].Value, "<[^>]*>|[*`]", "");
+        listed.Add((group switch { "Get Started" => 0, "" => 1, _ => 2 }, address, $"- [{System.Net.WebUtility.HtmlDecode(title)}](https://rask.sh/ui/components/{address}.md): {System.Net.WebUtility.HtmlDecode(opens)}\n"));
+    }
+
     // The class of that name with the comment before it.
     static Match Declared(string text, string type) => Regex.Match(text, $@"^((?:///.*\n)*)public (?:sealed |abstract |static )?partial class {type}(?=[ ;\n])", RegexOptions.Multiline);
 
     static string Said(string text, string type) => Declared(text, type).Groups[1].Value;
+}
+
+// The kit's part of llms.txt, which the site's own test holds to its pages (LlmsTextTests). What stands before its first line is the site's.
+void WriteIndex()
+{
+    var index = File.ReadAllText("llms.txt");
+    var at = index.IndexOf("- [", index.IndexOf("\n## UI components (Rask.Ui)\n", StringComparison.Ordinal), StringComparison.Ordinal);
+    output["llms.txt"] = index[..at] + string.Concat(listed.OrderBy(static l => l.Group).ThenBy(static l => l.Address, StringComparer.Ordinal).Select(static l => l.Line));
 }
 
 // ---- What is read -----------------------------------------------------------------------------------------------------------------
