@@ -42,15 +42,18 @@ if (typeof document !== "undefined" && typeof MutationObserver === "function") {
         if (rows.last && !rows.last.contains(e.target as Node)) rows.last = null;
     }, {capture: true, passive: true});
     let rendered = 0;
+    const taken = new WeakSet<Element>();
     new MutationObserver(function (records) {
         const render = patches() !== rendered;
         rendered = patches();
-        const gone = rows.places().filter(function (place) { return !place.isConnected; });
-        if (!gone.length) return;
+        // One a render took is waited on, until the dialog over it has closed.
+        const gone = rows.places().filter(function (place) { return !place.isConnected && !taken.has(place); });
+        if (rows.on === location.pathname && !gone.length) return;
         if (!render || rows.on !== location.pathname) {
             // What a script of the page took away itself, a calendar's month say, or a page that was left: no row that went.
             rows.last = null;
         } else if (gone.some(function (place) { return place.closest("[data-rask-key]"); })) {
+            gone.forEach(function (place) { taken.add(place); });
             rows.gone.push(...records);
             if (rows.heard) rows.heard(); else seam.fetch?.("rows");
         }
