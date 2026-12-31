@@ -6,8 +6,8 @@ namespace Rask.Core.Browser;
 /// </summary>
 public sealed class CredentialAlreadyRegisteredException : Exception
 {
-    /// <summary>What the browser half says, and this is told by: the browser's own words differ from one to the next.</summary>
-    internal const string Said = "Rask: this authenticator already holds one of these credentials";
+    /// <summary>The browser's name for it, which its half puts in front: the words after it differ from one browser to the next.</summary>
+    internal const string Said = "InvalidStateError:";
 
     /// <summary>The refusal, in Rask's words.</summary>
     public CredentialAlreadyRegisteredException()
