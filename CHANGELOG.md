@@ -10,6 +10,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- RASK395 (warning): `Order.AsQueryable().Include(o => o.Lines)` loads no line, and EF Core says nothing. It names `Include`, `ThenInclude`, `AsSplitQuery`, `IgnoreQueryFilters`, `TagWith` and their like after `AsQueryable()`. Write `Order.Include(o => o.Lines).AsQueryable()`.
 - `Invoice.Select(Row).OrderBy(Sort, Dir).ThenBy(i => i.Number).Paginate(Page, 15)`: a projected list ordered by the member of its row the address names, `?sort=number`. No name, or one the row doesn't show, leaves the query's own order. Before a `Select` it doesn't compile, because the address could order by a column the page never shows.
 - `.Where(Name, (d, name) => d.Name.Value.Contains(name))`: a filter the reader may leave out, on every query. Null, a blank text or an empty list is every row. RASK394 (error) names a value that can never be missing: write a plain `Where`.
 - `Where`, `OrderBy`, `ThenBy` and `Distinct` after a `Select`: `await Invoice.Select(i => i.Currency).Distinct()`. Null is one of the values, as in LINQ.
@@ -61,11 +62,12 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A query result a tenant's pages share is read again by a page that opens a minute after it: what was written past Rask, by raw SQL or by the container before a deploy, is seen then.
 - **BREAKING** `When`, `FilterIn`, `FilterBetween`, `SortBy`, `Distinct(key)`, `Query((rows, ct) => …)` and `Paginate(…, sum:)` of a query are gone, and RASK245 with them. Write `.Where(value, (row, value) => …)`, `.Where(ids, (row, ids) => ids.Contains(row.Id))`, `.Where(to, (row, to) => row.At.Day <= to)`, `.Select(Row).OrderBy(Sort, Dir)`, `.Select(key).Distinct()`, `.AsQueryable()` and `.Sum(…)`.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
-- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
+- A decimal in `Ui.Input` with a `Scale` of two shows both decimals once the reader has left it and as it is first drawn, 10 000,50. With more or without a `Scale`, none that is a zero at its end, whatever the column gives back.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
@@ -109,6 +111,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- An address no page answers is a 404 for every app: with a not-found page of its own it could say 200.
+- `route.With(…)` in a list under an open page is the list's address, `/companies?page=2`, and no longer the open page's.
+- `route.With("companies", null)`, `Go.With("companies", null)` and `Go.Without("companies")` take a list out as well, `companies[]=…`.
 - What was typed into a form as it went, or its window closing, could reach the form that came in its place, on the next page or the next step of the same one. A field or window of another component is a new one in the browser too. Two fields one component swaps in one place still need a `Key`.
 - A page that opens with a dialog of its own keeps it when a navigation leads there from a page that had one open. It closed, and took `?edit=new` off the address.
 - A page over a list (`[Over<…>]`) keeps what was typed in it when the list behind it reads its rows again, by anybody's save. It was made anew, and its Save said it had saved while it stored what the database already had.

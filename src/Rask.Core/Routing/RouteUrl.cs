@@ -91,14 +91,7 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
 
         foreach (var (key, value) in changes)
         {
-            if (value is null)
-            {
-                merged.Remove(key);
-            }
-            else
-            {
-                merged[key] = value;
-            }
+            QueryList.SetOne(merged, key, value);
         }
 
         var written = Routing.QueryString.Build("", merged);
