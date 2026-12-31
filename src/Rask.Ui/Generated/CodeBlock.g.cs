@@ -101,7 +101,7 @@ public static partial class Ui
 /// protected override Component? Render() =>
 ///     (Component)([
 ///         Ui.CodeBlockActions[
-///             Ui.Button.Ghost.IconXs.OnClick(() => { Wrap = !Wrap; }).Aria("label", "Wrap lines").Aria("pressed", Wrap ? "true" : "false")[
+///             Ui.Button.Ghost.IconXs.OnClick(() => { Wrap = !Wrap; }).Aria(("label", "Wrap lines"), ("pressed", Wrap ? "true" : "false"))[
 ///                 Lucide.WrapText
 ///             ],
 ///             Ui.CodeBlockCopyButton.Value(Output)
@@ -149,7 +149,7 @@ public static partial class Ui
 ///     (Component)([
 ///         Ui.CodeBlockContent.Id(_id).Class((Expanded ? null : "max-h-64 overflow-y-hidden scroll-fade-y"))[Snippet],
 ///         Ui.CodeBlockFooter.Class("justify-center")[
-///             Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id)[
+///             Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria(("expanded", Expanded ? "true" : "false"), ("controls", _id))[
 ///                 (Expanded ? "Show less" : "Show more")
 ///             ]
 ///         ]

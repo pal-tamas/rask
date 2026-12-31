@@ -2060,7 +2060,7 @@ public sealed partial class CodeBlockActionsExample : Component
                 Ui.CodeBlockHeader[
                     Ui.CodeBlockTitle[Lucide.Terminal, "Terminal"],
                     Ui.CodeBlockActions[
-                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria("label", "Wrap lines").Aria("pressed", Wrap ? "true" : "false")[
+                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria(("label", "Wrap lines"), ("pressed", Wrap ? "true" : "false"))[
                             Lucide.WrapText
                         ],
                         Ui.Button.Ghost.IconXs.OnClick(() => { Download.File("lint.log", Encoding.UTF8.GetBytes(output)); }).Aria("label", "Download")[
@@ -2205,7 +2205,7 @@ public sealed partial class CodeBlockDemoExample : Component
                 Ui.CodeBlockHeader[
                     Ui.CodeBlockTitle[Lucide.FileCode, "app/api/chat/route.ts"],
                     Ui.CodeBlockActions[
-                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria("label", "Wrap lines").Aria("pressed", Wrap ? "true" : "false")[
+                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria(("label", "Wrap lines"), ("pressed", Wrap ? "true" : "false"))[
                             Lucide.WrapText
                         ],
                         Ui.Button.Ghost.IconXs.OnClick(() => { Download.File("route.ts", Encoding.UTF8.GetBytes(code)); }).Aria("label", "Download")[
@@ -2507,7 +2507,7 @@ public sealed partial class CodeBlockShowMoreExample : Component
                     lines.Select((line, i) => Ui.CodeBlockLine.Key(i)[line])
                 ],
                 Ui.CodeBlockFooter.Class("justify-center")[
-                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id)[
+                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria(("expanded", Expanded ? "true" : "false"), ("controls", _id))[
                         Lucide.ChevronDown.Class("transition-transform in-aria-expanded:rotate-180"),
                         (Expanded ? "Show less" : "Show more")
                     ]
@@ -2572,7 +2572,7 @@ public sealed partial class CodeBlockShowMoreScrollExample : Component
                     lines.Select((line, i) => Ui.CodeBlockLine.Key(i)[line])
                 ],
                 Ui.CodeBlockFooter.Class("justify-center")[
-                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id)[
+                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria(("expanded", Expanded ? "true" : "false"), ("controls", _id))[
                         Lucide.ChevronDown.Class("transition-transform in-aria-expanded:rotate-180"),
                         (Expanded ? "Show less" : "Show more")
                     ]

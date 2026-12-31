@@ -350,7 +350,8 @@ public partial class HookBundleContractTests
             foreach (Match import in ImportedModule().Matches(File.ReadAllText(file)))
             {
                 var relative = import.Groups[1].Value;
-                pending.Push(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, relative[..^".js".Length] + ".ts")));
+                var module = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, relative[..^".js".Length]));
+                pending.Push(module + (File.Exists(module + ".tsx") ? ".tsx" : ".ts"));
             }
         }
 

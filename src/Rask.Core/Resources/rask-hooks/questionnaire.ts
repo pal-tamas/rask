@@ -98,8 +98,13 @@ if (page && typeof MutationObserver === "function") {
         // What is refused goes no further: the page is told of a form whose questions are answered.
         root.addEventListener("submit", function (e) { if (e.defaultPrevented) e.stopPropagation(); });
         // A control the page holds has changed: its component is asked again, once the page has had its say.
+        // A tick is told by `input` and then by `change`, and what is queued by the first runs before the second: asked again there, the
+        // component would write the tick away it has not heard of yet.
         ["input", "change"].forEach(function (type) {
-            root.addEventListener(type, function () { queueMicrotask(function () { running.get(root)?.again(); }); });
+            root.addEventListener(type, function (e) {
+                if (type === "input" && e.target instanceof HTMLInputElement && /^(?:checkbox|radio)$/.test(e.target.type)) return;
+                queueMicrotask(function () { running.get(root)?.again(); });
+            });
         });
     };
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", all); else all();

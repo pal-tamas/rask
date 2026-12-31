@@ -1133,6 +1133,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         Bindings(name, attributes, scope, chain);
+        var (aria, data) = (new List<string>(), new List<string>());
 
         // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
         foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "variant" or "size" ? 1 : n is "value" or "defaultValue" ? 2 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 4 : 3 : 3))
@@ -1144,10 +1145,25 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 continue;
             }
 
+            // The later of two steps of one name is the one that holds, so what several attributes say of aria, or of data, is one step.
+            if (attribute is JsxAttribute { Name: JsxIdentifier { Name: var spoken } } one && (spoken.StartsWith("aria-", StringComparison.Ordinal) || spoken.StartsWith("data-", StringComparison.Ordinal)))
+            {
+                (spoken[0] == 'a' ? aria : data).Add(Indented(Step(name, one, scope), indent));
+                continue;
+            }
+
             chain.Append(attribute is JsxAttribute said ? Indented(Step(name, said, scope), indent) : attribute is JsxSpreadAttribute { Argument: Identifier { Name: var given } } && given == spreads ? "" : throw new NotSupportedException("spreads props"));
         }
+        chain.Append(Paired(data)).Append(Paired(aria));
 
         return chain + Inside(written, chain.ToString(), indent, scope);
+    }
+
+    // .Aria("label", "Wrap lines") and .Aria("pressed", …) as .Aria(("label", "Wrap lines"), ("pressed", …)).
+    private static string Paired(List<string> steps)
+    {
+        steps.RemoveAll(static s => s.Length == 0);
+        return steps.Count < 2 ? string.Concat(steps) : $"{steps[0][..steps[0].IndexOf('(', StringComparison.Ordinal)]}({string.Join(", ", steps.Select(static s => s[s.IndexOf('(', StringComparison.Ordinal)..] is var pair && pair.StartsWith("((", StringComparison.Ordinal) ? pair[1..^1] : pair))})";
     }
 
     private static List<JsxNode> Solid(JsxElement element) => [.. element.Children.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space))];
