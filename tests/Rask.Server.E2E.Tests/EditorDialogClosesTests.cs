@@ -49,7 +49,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
 
         await session.StepAsync("a double press on the x of an edited editor asks once, and leaving closes it every time",
             () => DoublePressAnEditedEditorAsync(session, "x"));
-        await session.StepAsync("a double press on the cancel of an edited editor closes it without asking, every time",
+        await session.StepAsync("a double press on the cancel of an edited editor asks once, and leaving closes it every time",
             () => DoublePressAnEditedEditorAsync(session, "cancel"));
 
         foreach (var way in new[] { "x", "cancel", "escape", "typed-x", "typed-cancel", "typed-escape", "double-x" })
@@ -94,11 +94,8 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await page.FillAsync("#name", "changed");
 
             await DoublePressAsync(page, way == "x" ? Cross : Cancel);
-            if (way == "x")
-            {
-                await Expect(page.Locator(Leave)).ToBeVisibleAsync();
-                await page.ClickAsync(Leave + " [data-rask-leave=go]");
-            }
+            await Expect(page.Locator(Leave)).ToBeVisibleAsync();
+            await page.ClickAsync(Leave + " [data-rask-leave=go]");
 
             await Expect(page.Locator(Editor)).ToBeHiddenAsync();
             await Expect(page).ToHaveURLAsync(session.BaseUrl + "/drivers");
@@ -139,7 +136,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
             await PressAsync(page, press);
             try
             {
-                if ((typed || picked) && !press.EndsWith("cancel", StringComparison.Ordinal))
+                if (typed || picked)
                 {
                     await AnswerAtRandomAsync(page, random, done, typed);
                 }
@@ -175,8 +172,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         var press = way.Replace("typed-", "", StringComparison.Ordinal);
         await PressAsync(page, press);
 
-        // Cancel is the reader's answer already (ConfirmLeave never asks after it); the cross and Escape ask.
-        if (typed && press != "cancel")
+        if (typed)
         {
             await page.ClickAsync(Leave + " [data-rask-leave=go]");
         }
