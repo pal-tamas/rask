@@ -48,7 +48,7 @@ internal sealed partial class KitDocument : Component
             var (example, code, language) = (piece.Groups["example"].Value, piece.Groups["code"].Value, piece.Groups["language"].Value);
             var file = piece.Groups["file"].Success ? piece.Groups["file"].Value : null;
             var view = string.Equals(piece.Groups["kind"].Value, "block", StringComparison.Ordinal) ? View.Invoke(example).ToString() : null;
-            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language).Title(file).IsLow(true) : KitExample.Key(example).Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
+            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language).Title(file).IsLow(true) : KitExample.Key($"{example}-{from}").Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
             from = piece.Index + piece.Length;
         }
 
