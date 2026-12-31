@@ -7,6 +7,7 @@
 // so each layer remembers where focus came from.
 
 import {seam, type Rows} from "./rask-owned.js";
+import {patches} from "./rask-written.js";
 
 const LAYER = "dialog,[popover],[data-rask-focus-trap]";
 // Dialogs and menus opened one from another: no page goes this deep, and two that name each other end here.
@@ -40,9 +41,13 @@ if (typeof document !== "undefined" && typeof MutationObserver === "function") {
     doc.addEventListener("pointerdown", function (e) {
         if (rows.last && !rows.last.contains(e.target as Node)) rows.last = null;
     }, {capture: true, passive: true});
+    let rendered = 0;
     new MutationObserver(function (records) {
+        // What a script of the page takes away itself, a calendar's month say, is that script's to answer for.
+        const render = patches() !== rendered;
+        rendered = patches();
         // Another page's rows are none that went (rask-route-focus.ts).
-        if (rows.on === location.pathname && rows.places().some(function (place) { return !place.isConnected && place.closest("[data-rask-key]"); })) {
+        if (render && rows.on === location.pathname && rows.places().some(function (place) { return !place.isConnected && place.closest("[data-rask-key]"); })) {
             rows.gone.push(...records);
             if (rows.heard) rows.heard(); else seam.fetch?.("rows");
         }

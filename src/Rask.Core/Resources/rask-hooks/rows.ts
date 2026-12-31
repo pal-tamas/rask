@@ -57,7 +57,11 @@ function heard(rows: Rows): void {
         };
         const both = [beside("nextSibling"), beside("previousSibling")];
         // No row that went: one drawn again as another element, under its own key; a panel that made way for the next.
-        const replaced = !(row as Element).matches("li,tr") && both.every(function (at) { return !at || added.has(at); });
+        // A list whose one row went and whose page was filled anew is still that list; a month's weeks that made way for the next month's are not.
+        const alone = (row as Element).matches("li,tr") && !records.some(function (r) {
+            return r.target === record.target && Array.from(r.removedNodes).some(function (node) { return keyOf(node) && keyOf(node) !== key; });
+        });
+        const replaced = !alone && both.every(function (at) { return !at || added.has(at); });
         if (key && Array.from(record.target.childNodes).some(function (node) {
             return keyOf(node) === key || (replaced && keyOf(node) && added.has(node));
         })) continue;
