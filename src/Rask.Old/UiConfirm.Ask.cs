@@ -1,6 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
-
 namespace Rask.Old;
 
 public sealed partial class UiConfirm
@@ -33,7 +30,7 @@ public sealed partial class UiConfirm
     /// <exception cref="InvalidOperationException">
     ///     Called outside an event handler or a lifecycle hook, or the page has no <c>Ui.Confirm</c> to ask in.
     /// </exception>
-    public Task<bool> Ask(string question) => Answered(question, nameof(Ask));
+    public Task<bool> Ask(string question) => Words.Ask(question);
 
     /// <summary>
     ///     Asks <paramref name="question" /> as <see cref="Ask" /> does, and goes on only with Yes: any other answer calls the
@@ -61,42 +58,18 @@ public sealed partial class UiConfirm
     /// <exception cref="InvalidOperationException">
     ///     Called outside an event handler or a lifecycle hook, or the page has no <c>Ui.Confirm</c> to ask in.
     /// </exception>
-    public async Task Require(string question)
+    public Task Require(string question) => Words.Require(question);
+
+    // Core asks it (Rask.Core.Confirm); what this chain leaves out is the layout's dialog's own.
+    private ConfirmWords Words
     {
-        if (!await Answered(question, nameof(Require)).ConfigureAwait(false))
+        get
         {
-            throw new OperationCanceledException($"The reader did not say yes to: {question}");
+            var words = default(ConfirmWords);
+            words = Heading is null ? words : words.Heading(Heading);
+            words = No is null ? words : words.No(No);
+            words = Yes is null ? words : words.Yes(Yes);
+            return Primary is { } primary ? words.Primary(primary) : words;
         }
     }
-
-    private async Task<bool> Answered(string question, string asked)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(question);
-        var js = Ambient.Services?.GetService<IJSRuntime>() ?? throw new InvalidOperationException(
-            $"Ui.Confirm.{asked} was called outside an event handler or a lifecycle hook, so there is no page to ask on. "
-            + "Ask from the handler of the press that needs the answer.");
-        bool? answer;
-        try
-        {
-            answer = await js.InvokeAsync<bool?>(
-                "__raskConfirm.ask", Ambient.CancellationToken, question, Heading, No, Yes, Tone).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or JSDisconnectedException)
-        {
-            // The work that asked is over, or the page is: nobody is left to answer.
-            return false;
-        }
-
-        return answer ?? throw new InvalidOperationException(
-            $"Ui.Confirm.{asked} found no Ui.Confirm on the page to ask in. Place Ui.Confirm once in the layout, beside its "
-            + "Outlet.");
-    }
-
-    // The tone this question asks Yes in, or null for the dialog's own.
-    private string? Tone => Primary switch
-    {
-        true => PrimaryTone,
-        false => DangerTone,
-        null => null,
-    };
 }

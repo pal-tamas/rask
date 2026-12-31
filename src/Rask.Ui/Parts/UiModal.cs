@@ -1,11 +1,15 @@
 namespace Rask;
 
 /// <summary>What a sheet, a dialog and an alert dialog share: the browser's own <c>&lt;dialog&gt;</c>, shown modal by the runtime.</summary>
-/// <remarks>With a trigger inside, the browser opens it. Without one it is open as long as it is drawn, or as <see cref="Open" /> says.</remarks>
+/// <remarks>
+///     With a trigger inside, the browser opens it. Without one it is open as long as it is drawn, or as <see cref="Open" /> says. On a page over its
+///     list (<c>[Over&lt;SuppliersPage&gt;]</c>) a sheet, a dialog and a drawer close back to the list by themselves, its filters and its page kept.
+/// </remarks>
 public abstract partial class UiModal : Component
 {
     private string? _own;
     private bool _opened;
+    private Callback _closes;
 
     /// <summary>Whether it is open, where the page decides it.</summary>
     public bool? Open { get; set; }
@@ -24,6 +28,9 @@ public abstract partial class UiModal : Component
     private protected virtual string Dismissed => "any";
 
     private protected virtual string? ModalRole => null;
+
+    /// <summary>Whether, drawn by a page over its list, it is that page's window: a question beside it is not.</summary>
+    private protected virtual bool IsThePage => true;
 
     /// <summary>Whether the page behind it waits until it is closed.</summary>
     private protected virtual bool IsModal => true;
@@ -51,6 +58,9 @@ public abstract partial class UiModal : Component
         Component?[] rest = [.. children.Where(child => !ReferenceEquals(child, trigger))];
         trigger?.Opens(scope.Opens);
 
+        // Drawn by a page over its list ([Over<SuppliersPage>]) and left to itself: closing goes back to the list, its address as the reader left it.
+        _closes = IsThePage && Open is null && trigger is null && !OnClose.HasValue && ModalScope.Here is null && Context.Get<OverRoute>() is { } over ? new Callback(over.Close) : OnClose;
+
         // Closed and never opened by the page, it says nothing of it: the browser may open it, as it does the question before leaving.
         var open = Open ?? trigger is null;
         var told = Open == true || (trigger is null && open) || _opened;
@@ -69,7 +79,7 @@ public abstract partial class UiModal : Component
         var dialog = Dialog.Id(id).Class("ui-modal").Role(ModalRole).Aria(names)
             .Data(Pairs.Of([("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true"), .. Marks]));
         dialog = OnOpenChange.HasValue ? dialog.OnToggle(e => OnOpenChange.Invoke(e.NewState is "open").AsTask()) : dialog;
-        return OnClose.HasValue ? dialog.OnClose(OnClose) : dialog;
+        return _closes.HasValue ? dialog.OnClose(_closes) : dialog;
     }
 
     // The page behind stays in use: the browser's popover, over everything and in nobody's way.
@@ -77,12 +87,12 @@ public abstract partial class UiModal : Component
     {
         var panel = Markup.Div.Id(id).Class("ui-modal").Role("dialog").Popover(Marks.Any(static m => m.Item1 is "rask-drawer-stays") ? Popover.Manual : Popover.Auto).Aria(names)
             .Data(Pairs.Of([Pairs.When(Open is not null, "rask-popover-open", Open == true ? "true" : "false"), .. Marks]));
-        return OnClose.HasValue || OnOpenChange.HasValue ? panel.OnToggle(async e =>
+        return _closes.HasValue || OnOpenChange.HasValue ? panel.OnToggle(async e =>
         {
             await OnOpenChange.Invoke(e.NewState is "open");
             if (e.NewState is "closed")
             {
-                await OnClose.Invoke();
+                await _closes.Invoke();
             }
         }) : panel;
     }

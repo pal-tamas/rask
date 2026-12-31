@@ -59,7 +59,7 @@ internal static class VsCodeAssembly
 
     /// <summary>
     ///     Whether <paramref name="files" /> compile Tailwind: they carry <see cref="TailwindEntry" /> importing it —
-    ///     itself, or through the UI kit's <c>rask-ui.css</c>, which brings Tailwind and the kit in one line.
+    ///     itself, or through the kit's look (<c>vendor/rask-ui/nova.css</c>), which brings Tailwind and the kit in one line.
     ///     Read from what the template actually wrote, so a template that gains or drops Tailwind needs no list here.
     /// </summary>
     internal static bool CompilesTailwind(string targetDirectory, IReadOnlyList<ScaffoldFile> files) =>
@@ -68,7 +68,7 @@ internal static class VsCodeAssembly
 
     internal static bool ImportsTailwind(string stylesheet) =>
         stylesheet.Contains("@import \"tailwindcss\"", StringComparison.Ordinal)
-        || stylesheet.Contains("@import \"./vendor/rask-ui.css\"", StringComparison.Ordinal);
+        || stylesheet.Contains("@import \"./vendor/rask-ui/", StringComparison.Ordinal);
 
     /// <summary>
     ///     What <c>.vscode/extensions.json</c> recommends, why, and whether this project needs it — read from the

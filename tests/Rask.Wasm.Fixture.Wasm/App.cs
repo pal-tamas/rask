@@ -78,3 +78,10 @@ public sealed partial class RowsPage : Component
 {
     protected override Component? Render() => DeletedRowPage;
 }
+
+/// <summary>One of <c>Rask.Ui</c>'s icons: the publish keeps this one of all of Lucide's (<c>TrimmedIconsTests</c>).</summary>
+[Route("/icon")]
+public sealed partial class IconPage : Component
+{
+    protected override Component? Render() => P.Id("icon")[Lucide.FerrisWheel];
+}

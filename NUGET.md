@@ -120,6 +120,7 @@ dotnet add package Rask.SqlServer                     # SQL Server via UseRaskSq
 **UI and testing:**
 
 ```bash
+dotnet add package Rask.Ui                            # shadcn/ui's components as typed C#, in its nova and vega looks
 dotnet add package Rask.Testing                       # render + drive components in unit tests
 dotnet add package Rask.Testing.Data                  # User.SignIn + database.Arrange: data-app test setup
 dotnet add package Rask.Testing.Playwright            # await page.WaitForRask() in Playwright browser tests

@@ -12,6 +12,7 @@
   "CommandName": "Parancsok",
   "DatePickerMonth": "Hónap",
   "DatePickerYear": "Év",
+  "FileTooLarge": "A fájl túl nagy.",
   "Messages": "Üzenetek",
   "MessagesToEnd": "Ugrás a végére",
   "MessagesToStart": "Ugrás az elejére",

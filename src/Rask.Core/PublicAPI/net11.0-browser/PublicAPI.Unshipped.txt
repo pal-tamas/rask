@@ -1,4 +1,5 @@
 #nullable enable
+override Rask.Core.ConfirmWords.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.Equals(object? obj) -> bool
 override Rask.Core.SetHTMLUnsafeOptions.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.ToString() -> string!
@@ -827,6 +828,16 @@ Rask.Core.Components.VirtualizeModel.OverscanCount.set -> void
 Rask.Core.Components.VirtualizeModel.Scroller.get -> Rask.Core.Virtualization.VirtualScroller?
 Rask.Core.Components.VirtualizeModel.Scroller.set -> void
 Rask.Core.Components.VirtualizeModel.VirtualizeModel() -> void
+Rask.Core.Confirm
+Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
+Rask.Core.ConfirmWords.ConfirmWords() -> void
+Rask.Core.ConfirmWords.Equals(Rask.Core.ConfirmWords other) -> bool
+Rask.Core.ConfirmWords.Heading(string! heading) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.No(string! no) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Primary(bool primary = true) -> Rask.Core.ConfirmWords
+Rask.Core.ConfirmWords.Require(string! question) -> System.Threading.Tasks.Task!
+Rask.Core.ConfirmWords.Yes(string! yes) -> Rask.Core.ConfirmWords
 Rask.Core.Css
 Rask.Core.Css.AccentColorKeywords
 Rask.Core.Css.AccentColorKeywords.AccentColorKeywords() -> void
@@ -4638,6 +4649,7 @@ Rask.Core.Routing.RouteState.Title.get -> string?
 Rask.Core.Routing.RouteState.In(string! language) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteState.With(string! key, string? value) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl
+Rask.Core.Routing.RouteUrl.AsLeft() -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl.Deconstruct(out string! Path, out string? QueryString, out System.Type? PageType) -> void
 Rask.Core.Routing.RouteUrl.Equals(Rask.Core.Routing.RouteUrl other) -> bool
 Rask.Core.Routing.RouteUrl.PageType.get -> System.Type?
@@ -5106,6 +5118,14 @@ static Rask.Core.Components.Context.Provide<TValue>(TValue Value, string? Name =
 static Rask.Core.Components.Context.Required<T>(string? name = null) -> T
 static Rask.Core.Components.GestureResultInterop.Result(int id, string? value) -> System.Threading.Tasks.Task!
 static Rask.Core.Components.Virtualize.Items<T>(System.Func<Rask.Core.Virtualization.VirtualizationContext<T>!, Rask.Core.Component!>! Render, System.Collections.Generic.IEnumerable<T>? Items = null, System.Func<Rask.Core.Virtualization.ItemsProviderRequest!, System.Threading.Tasks.ValueTask<Rask.Core.Virtualization.ItemsProviderResult<T>!>>? ItemsProvider = null, int ItemSize = 32, int OverscanCount = 10, int InitialClientHeight = 400, int InitialTotalCount = 0, int InitialItemIndex = 0, Rask.Core.Virtualization.VirtualAnchor Anchor = Rask.Core.Virtualization.VirtualAnchor.Start, Rask.Core.Virtualization.VirtualScroller? Scroller = null) -> Rask.Core.Components.VirtualizeModel!
+static Rask.Core.Confirm.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
+static Rask.Core.Confirm.Heading(string! heading) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.No(string! no) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.Primary(bool primary = true) -> Rask.Core.ConfirmWords
+static Rask.Core.Confirm.Require(string! question) -> System.Threading.Tasks.Task!
+static Rask.Core.Confirm.Yes(string! yes) -> Rask.Core.ConfirmWords
+static Rask.Core.ConfirmWords.operator !=(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
+static Rask.Core.ConfirmWords.operator ==(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
 static Rask.Core.Css.AccentColor() -> Rask.Core.Css.AccentColorKeywords
 static Rask.Core.Css.AccentColor(string? value) -> Rask.Core.Css
 static Rask.Core.Css.AlignContent() -> Rask.Core.Css.AlignContentKeywords
@@ -8995,6 +9015,8 @@ virtual Rask.Core.Component.TagName.get -> string?
 virtual Rask.Core.Component.WriteAttributes(System.Text.StringBuilder! sb) -> void
 virtual Rask.Core.Element.ResolveClass() -> string?
 virtual Rask.Core.Forms.Validate<T>.Invoke(T value) -> System.Collections.Generic.IEnumerable<string!>!
+~override Rask.Core.ConfirmWords.Equals(object obj) -> bool
+~override Rask.Core.ConfirmWords.ToString() -> string
 ~override Rask.Core.Css.Equals(object obj) -> bool
 ~override Rask.Core.Diagnostics.DevTools.DescribedProp.Equals(object obj) -> bool
 ~override Rask.Core.Diagnostics.DevTools.DescribedProp.ToString() -> string

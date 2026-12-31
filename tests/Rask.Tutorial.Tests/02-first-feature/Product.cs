@@ -8,8 +8,8 @@ Every later feature has the same four parts: the aggregate, its pages, its tests
 ## The aggregate
 
 What a product is, and what may happen to it, is one class. Its properties are value objects: a name, a price and a stock
-level that each say their own rule. The form's `maxlength`, `min` and `step`, the column's length and the message under the
-field all come from that line.
+level that each say their own rule. What the form refuses, the column's length and the message under the field all come from
+that line.
 */
 
 namespace Shop.Features.Products;

@@ -9328,8 +9328,6 @@ Rask.Old.UiDatePickerMoments.extension(Rask.Old.RaskSeed_UiDatePicker).Bind<TMom
 static Rask.Old.UiDatePickerMoments.Bind(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<System.DateTime>!>! bind) -> Rask.Old.UiDatePicker!
 static Rask.Old.UiDatePickerMoments.Bind(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<System.DateTime?>!>! bind) -> Rask.Old.UiDatePicker!
 static Rask.Old.UiDatePickerMoments.Bind<TMoment>(this Rask.Old.RaskSeed_UiDatePicker entry, System.Linq.Expressions.Expression<System.Func<TMoment?>!>! bind) -> Rask.Old.UiDatePicker!
-Rask.Old.UiListRoutes
-static Rask.Old.UiListRoutes.AsLeft(this Rask.Core.Routing.RouteUrl list) -> Rask.Core.Routing.RouteUrl
 Rask.Old.UiPillbox<T>.Choices(Rask.IChoiceSource<T>! source) -> Rask.Old.UiPillbox<T>!
 Rask.Old.UiSelect<T>.Choices<TValue>(Rask.IChoiceSource<TValue>! source) -> Rask.Old.UiSelect<T>!
 static Rask.Old.UiSelectChoices.Choices<T>(this Rask.Old.UiSelect<T?>! select, Rask.IChoiceSource<T>! source) -> Rask.Old.UiSelect<T?>!

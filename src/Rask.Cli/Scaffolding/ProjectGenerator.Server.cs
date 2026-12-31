@@ -71,8 +71,8 @@ internal static partial class ProjectGenerator
     // Rask.Testing and Rask.Testing.Data are the test project's, listed so the summary names every package the scaffold pins.
     private static List<string> ServerPackages(ServerBatteries batteries) =>
         batteries.Tests
-            ? ["Rask.Server", "Rask.DevTools", "Rask.Testing", "Rask.Testing.Data"]
-            : ["Rask.Server", "Rask.DevTools"];
+            ? ["Rask.Server", "Rask.Ui", "Rask.DevTools", "Rask.Testing", "Rask.Testing.Data"]
+            : ["Rask.Server", "Rask.Ui", "Rask.DevTools"];
 
     private static string ServerNextSteps(string name, ServerBatteries batteries)
     {

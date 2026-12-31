@@ -51,6 +51,7 @@ internal static class CliBuildE2E
         "Rask.Logging",                     // --logs — AddRaskLogging, and the dashboard's History mode
         "Rask.Dashboard",                   // --ops — AddRaskDashboard + the /_rask pages
         "Rask.Old",                          // the component kit Rask.Dashboard is drawn with, and depends on
+        "Rask.Ui",                          // server + wasm: shadcn/ui's components, which every template is drawn with
         "Rask.DevTools",                    // every template — the in-page devtools of a Debug build
         "Rask.Testing",                     // server + wasm: the <name>.Tests project's one passing test
         "Rask.Testing.Data",                // server: the <name>.Tests project's User.SignIn / database.Arrange

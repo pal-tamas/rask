@@ -18,15 +18,15 @@ public sealed partial class OrdersPage : Component
     protected override Component? Render() =>
     [
         H1["Orders"],
-        Ui.Button.Primary.Href(Routes.OrderCreate())["New order"],
+        Ui.Button.Href(Routes.OrderCreate())["New order"],
         Ui.Table[
-            Ui.TableColumns[
-                Ui.TableColumn["Customer"],
-                Ui.TableColumn["City"],
-                Ui.TableColumn["Placed"],
-                Ui.TableColumn[""]
-            ],
-            Ui.TableRows[
+            Ui.TableHeader[Ui.TableRow[
+                Ui.TableHead["Customer"],
+                Ui.TableHead["City"],
+                Ui.TableHead["Placed"],
+                Ui.TableHead
+            ]],
+            Ui.TableBody[
                 (Orders.Data ?? []).Select(o => Ui.TableRow.Key(o.Id)[
                     Ui.TableCell[o.Customer],
                     Ui.TableCell[o.ShipTo.City],
@@ -34,7 +34,7 @@ public sealed partial class OrdersPage : Component
                     Ui.TableCell[
                         o.Status == OrderStatus.Shipped
                             ? $"Shipped, {o.Tracking}"
-                            : Authorize<Order>(nameof(Order.Ship))[Ui.Button.Sm.Href(Routes.OrderShip(o.Id))["Ship"]]
+                            : Authorize<Order>(nameof(Order.Ship))[Ui.Button.Outline.Sm.Href(Routes.OrderShip(o.Id))["Ship"]]
                     ]
                 ])
             ]

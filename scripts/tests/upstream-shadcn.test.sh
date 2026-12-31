@@ -74,6 +74,8 @@ for folder, names in folders.items():
     answer(f"https://api.github.com/repos/shadcn-ui/ui/contents/{folder}?ref={newer}", [{"type": "file", "name": n} for n in sorted(names)])
 answer("https://api.github.com/repos/shadcn-ui/ui/commits/main", {"sha": newer, "commit": {"committer": {"date": said.get("date", "2026-01-01T00:00:00Z")}}})
 answer(f"https://raw.githubusercontent.com/shadcn-ui/ui/{newer}/apps/v4/package.json", {"dependencies": {"recharts": manifest["recharts"]}})
+drawings = packages["lucide-static"].pop("icons.txt").decode().splitlines()
+packages["lucide-static"].update({f"icons/{n}.svg": f"<svg>\n  {d}\n</svg>\n".encode() for n, d in (line.split(" ", 1) for line in drawings)})
 for name, files in packages.items():
     packed = io.BytesIO()
     with tarfile.open(fileobj=packed, mode="w:gz") as tar:

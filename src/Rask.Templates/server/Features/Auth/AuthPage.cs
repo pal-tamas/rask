@@ -1,6 +1,6 @@
 namespace Company.RaskServer.Features.Auth;
 
-// The card every sign-in page sits in. Yours to restyle: it is the UI kit's components and plain Tailwind,
+// The card every sign-in page sits in. Yours to restyle: it is shadcn/ui's components (Rask.Ui) and plain Tailwind,
 // compiled by this app's own Tailwind from Styles/app.css like every other page.
 public abstract partial class AuthPage : Component
 {
@@ -8,17 +8,17 @@ public abstract partial class AuthPage : Component
     protected abstract Component? Content { get; }
 
     protected sealed override Component? Render() =>
-        Div.Class("flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-800")[
+        Main.Class("flex min-h-svh flex-col items-center justify-center bg-muted px-4 py-12")[
             Ui.Card.Class("w-full max-w-sm")[
-                Div.Class("flex flex-col gap-6")[Content]
+                Ui.CardContent.Class("flex flex-col gap-6")[Content]
             ]
         ];
 
-    protected static Component Title(string text) => Ui.Heading.Level(1).Xl[text];
+    protected static Component Title(string text) => H1.Class("text-xl font-semibold tracking-tight")[text];
 
     protected static Component Error(string id, Component? message) =>
-        Ui.Callout.Danger.Icon(Ui.IconName.XCircle).Role("alert").Id(id)[Ui.CalloutHeading[message]];
+        Ui.Alert.Destructive.Id(id)[Lucide.CircleAlert, Ui.AlertTitle[message]];
 
     protected static Component Ok(string id, Component? message) =>
-        Ui.Callout.Success.Icon(Ui.IconName.CheckCircle).Role("alert").Id(id)[Ui.CalloutHeading[message]];
+        Ui.Alert.Id(id)[Lucide.CircleCheck, Ui.AlertTitle[message]];
 }

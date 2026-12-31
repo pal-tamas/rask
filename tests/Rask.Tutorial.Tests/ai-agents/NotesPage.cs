@@ -10,10 +10,10 @@ public sealed partial class NotesPage : Component
     protected override Component? Render() =>
     [
         H1["Notes"],
-        Ui.Form.Model(Model).OnSubmit(r => Note.Create(r))[r => [
-            Ui.Field.Bind(() => r.Text).Label("Note"),
-            Ui.Button.Primary.Submit["Add"]
+        Form.Model(Model).OnSubmit(r => Note.Create(r))[r => [
+            Ui.Field.Bind(() => r.Text)[Ui.FieldLabel["Note"]],
+            Ui.Button.Submit["Add"]
         ]],
-        Ul[(Notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Text, Ui.Button.OnClick(() => Note.Delete(n.Id))["Delete"]])]
+        Ul[(Notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Text, Ui.Button.Ghost.OnClick(() => Note.Delete(n.Id))["Delete"]])]
     ];
 }

@@ -23,17 +23,14 @@ public sealed class ExamplesInCommentsTests
     [MemberData(nameof(Pages))]
     public void The_examples_of_a_page_compile_as_an_app(string file)
     {
-        // What `rask new` gives every file of an app; one that draws with Rask.Ui has it in place of the older kit.
-        var isKit = IsKit(file);
-        var given = File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs"));
-        var usings = (Path: "GlobalUsings.cs", Text: isKit ? given.Replace("global using Rask.Old;", "", StringComparison.Ordinal) : given);
-        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)), isKit)
+        // What `rask new` gives every file of an app.
+        var usings = (Path: "GlobalUsings.cs", Text: File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs")));
+        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)), IsKit(file))
             .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAComponent(code, index + 1) ?? InAnApp(code)))
             .Append(usings)
             .Concat(isKit ? Recipes() : []);
 
-        var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary,
-            isKit ? [GeneratorDriverFixture.AssemblyReference("Rask.Ui")] : []);
+        var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary);
 
         Assert.True(errors.Count == 0, $"{file} has examples that do not compile:\n" + string.Join('\n', errors.Select(Say)));
     }

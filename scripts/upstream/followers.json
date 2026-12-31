@@ -149,6 +149,7 @@
         "scripts/shadcn/recharts/*",
         "scripts/shadcn/left-out.md",
         "src/Rask.Ui/Generated/*.g.cs",
+        "src/Rask.Ui/PublicAPI/*/PublicAPI.*.txt",
         "src/Rask.Ui/Styles/generated/*.css",
         "src/Rask.Site.Kit/Generated/*.g.cs",
         "src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts",

@@ -38,6 +38,8 @@ public sealed class Router : Component
     {
         _state = state;
         _pages = new RoutePageInstances(this);
+        // From the first page on: where each was left is asked for later (RouteUrl.AsLeft).
+        _ = ListAddresses.Of(state);
     }
 
     // Settable from the auto-generated factory. A null assignment resolves to the session's route
