@@ -172,7 +172,7 @@ public sealed partial class DarkModeTests
         Assert.Null(await StoredAsync(page));
         // Flux's class alone: no theme attribute, and the browser's own parts turn with it.
         Assert.Null(await page.Locator("html").GetAttributeAsync("data-theme"));
-        Assert.Equal(dark ? "dark" : "normal", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
+        Assert.Equal(dark ? "dark" : "light", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
         await AssertGroundAsync(page, dark);
 
         // Body text and the accent as text clear AA against whichever ground won.
