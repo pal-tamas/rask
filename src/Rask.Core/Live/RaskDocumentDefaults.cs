@@ -18,7 +18,8 @@ internal sealed class RaskDocumentDefaults(
     Func<string?>? appStylesheetVersion = null,
     Func<Component>? notFound = null,
     Func<Component>? forbidden = null,
-    Func<IReadOnlyList<string>, Component>? formRefused = null)
+    Func<IReadOnlyList<string>, Component>? formRefused = null,
+    bool drawsQuestions = false)
 {
     /// <summary>The defaults of the app the work in progress renders for; null outside a render, or for a host that registers none.</summary>
     internal static RaskDocumentDefaults? Current =>
@@ -33,6 +34,10 @@ internal sealed class RaskDocumentDefaults(
 
     // What a form says of a refused submit that no part of it draws (the kit's callout with the kit on); null draws Rask's own.
     public Func<IReadOnlyList<string>, Component>? FormRefused { get; } = formRefused;
+
+    // Whether the app's kit draws the dialogs .Confirm("…") and an unsaved form ask in (KitParts). They stand after the app: one it draws itself comes
+    // first in the page, and is the one asked in.
+    public bool DrawsQuestions { get; } = drawsQuestions;
 
     // The app sheet's content hash, asked at each document so a rebuilt sheet gets a new address; null where
     // the host does not serve the sheet itself (WASM), and then the link carries no ?v=.

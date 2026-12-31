@@ -11,7 +11,7 @@ public sealed partial class DayAndTimePartsExample : Component
 
     protected override Component? Render() =>
         Div.Class("space-y-3")[
-            Form.Model(_slot).OnSubmit(Save).Id("udt-parts-form").Class("max-w-md space-y-6")[
+            Form.Model(_slot).OnSubmit(Save).ConfirmLeave(false).Id("udt-parts-form").Class("max-w-md space-y-6")[
                 Ui.DayAndTime.Bind(() => _slot.Day, () => _slot.Time).Label("Delivered").Id("udt-parts").AriaRequired(() => true),
                 Ui.Button.Type(Ui.ButtonType.Submit).Primary["Save"]
             ],

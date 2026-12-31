@@ -68,7 +68,7 @@ import { tellFailedImages } from "../../Rask.Core/Resources/rask-events.js";
 // Before the connection opens, which is a request that carries it: the reader's time zone (Reader.TimeZone).
 import "../../Rask.Core/Resources/rask-zone.js";
 import { loadHooksOnDemand } from "../../Rask.Core/Resources/rask-hook-loader.js";
-import { mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
+import { letFormsGo, mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
 import { answered, awaiting, BUSY_MARK, holdsUnsaved, tell, unasked } from "../../Rask.Core/Resources/rask-owned.js";
 import { raskDomPayload } from "../../Rask.Core/Resources/rask-dom-payload.js";
 import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/rask-clicks.js";
@@ -678,13 +678,9 @@ import {
             // `outside` is a page of this site the app does not render (Go.Out): its address is used as written.
             const target = new URL(data.outside ? data.url : prependBase(data.url), location.href);
             if (target.origin !== location.origin) return;
-            // The server sent the reader there, as a handler's Go.To does, so the unsaved-changes guard is not
-            // asked: a form that no longer says it is guarded guards nothing (rask-hooks/leave.ts).
-            if (data.outside) {
-                document.querySelectorAll("form[data-rask-confirm-leave]").forEach(function (form) {
-                    form.removeAttribute("data-rask-confirm-leave");
-                });
-            }
+            // The server sent the reader there, as a handler's Go.To does, or answers a link they were asked about already
+            // (rask-hooks/leave.ts): the browser is not to ask again.
+            letFormsGo();
             if (data.replace) location.replace(target.href); else location.assign(target.href);
             return;
         }
@@ -1834,6 +1830,7 @@ import {
             // A sign-in into the session cookie loads its page under it, with no reconnect to race it (the server
             // checked the address is local); a refused one reloads, as whatever the cookie now says.
             if (auth.load) {
+                letFormsGo();
                 if (res.ok) location.replace(prependBase(auth.returnUrl || "/"));
                 else location.reload();
                 return;

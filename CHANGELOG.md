@@ -10,6 +10,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
+- An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
 - `Ui.Field.Bind(() => r.Company).Required(r.Express)`: a field marked as one to be filled only when the page says so, for whatever control stands in it.
 - `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)`: where the toasts stand, with sonner's six places.
 - `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
@@ -55,6 +57,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
+- A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.

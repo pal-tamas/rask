@@ -24742,3 +24742,5 @@ Rask.Core.Forms.IFormControl.Locked.get -> bool
 static Rask.Core.QuerySites.AddPaged(System.Type! component, string![]! paging, string![]! others) -> void
 static Rask.Core.QuerySites.MemberOf(object? holder, string! member) -> object?
 static Rask.Core.QuerySites.RowsOf(object? query) -> object?
+Rask.Core.Forms.QueryForm<T>.ConfirmLeave(bool asks) -> Rask.Core.Forms.QueryForm<T!>!
+static Rask.Core.BuilderRuntime.ConfirmLeave<TModel>(this Rask.Core.HTMLFormElement<TModel>! form, bool asks) -> Rask.Core.HTMLFormElement<TModel>!

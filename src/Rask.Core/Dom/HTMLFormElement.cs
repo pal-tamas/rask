@@ -248,21 +248,24 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <summary>
-    ///     Asks before the reader leaves the page with this form changed and not yet saved:
-    ///     <c>Form.Model(m).OnSubmit(Save).ConfirmLeave("Leave without saving?")[ … ]</c>. <c>.ConfirmLeave()</c> with no words asks
-    ///     "Leave without saving?" in the reader's language.
+    ///     What it asks before the reader leaves the page with this form changed and not yet saved. A form over a model with an <c>OnSubmit</c> asks by itself,
+    ///     "Leave without saving?" in the reader's language: <c>.ConfirmLeave("Leave the note?")</c> asks in words of its own, and <c>.ConfirmLeave(false)</c>
+    ///     asks nothing.
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         The form counts as unsaved from the first thing typed or changed in it, and it is not a comparison with the
-    ///         original values: typing a value and typing it back still counts. That is decided in the browser, so it holds for a
-    ///         value that has not reached the server. It is clean again after a submit that passed validation and whose handler
+    ///         A sign-in form, whose reader loses nothing by leaving, says <c>.ConfirmLeave(false)</c>. A form over a page's own address
+    ///         (<c>Form.Model(this)</c>) and one with no <c>OnSubmit</c> save nothing, and ask only when told to.
+    ///     </para>
+    ///     <para>
+    ///         The form counts as unsaved while something in it differs from what it opened with, or was last saved with. That is decided in the
+    ///         browser, so it holds for a value that has not reached the server. It is clean again after a submit that passed validation and whose handler
     ///         returned, and unsaved again at the next edit. A submit the rules refuse, or a handler that throws, leaves it unsaved.
     ///     </para>
     ///     <list type="table">
     ///         <listheader><term>The reader…</term><description>What asks</description></listheader>
     ///         <item><term>follows a link inside the app, or the page navigates from script</term>
-    ///             <description>this message, in the browser's own <c>confirm</c> dialog</description></item>
+    ///             <description>this message: in the dialog <c>Rask.Ui</c> brings, or the browser's own <c>confirm</c> without a kit</description></item>
     ///         <item><term>presses Back or Forward</term>
     ///             <description>the same; staying puts the address and the history back</description></item>
     ///         <item><term>closes the tab, reloads, or follows a link out of the app</term>
@@ -280,6 +283,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     ///     <code source="FormConfirmLeaveDemo.cs">// FormConfirmLeaveDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
     /// </example>
     public string? ConfirmLeave { get; set; }
+
+    // Set to nothing, by .ConfirmLeave(false), it asks nothing; unset, a form that saves a model asks in the framework's words.
+    private bool AsksToLeave => ConfirmLeave is { } said ? said.Length > 0 : OnSubmit.HasValue && _model is not null and not Component;
 
 
     /// <summary>
@@ -393,7 +399,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
         // A form that asks before it is left says so to the walk: what is drawn in it tells it of the
         // reader's changes the browser raises no event for (ReaderEdits).
-        return ConfirmLeave is not null && LiveRenderContext.CurrentSync is { } live ? ReaderEdits.Write(live, this, bound) : bound;
+        return AsksToLeave && LiveRenderContext.CurrentSync is { } live ? ReaderEdits.Write(live, this, bound) : bound;
     }
 
     internal EditContext ResolveContext()
@@ -633,9 +639,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             }
         }
 
-        if (ConfirmLeave is { } message)
+        if (AsksToLeave)
         {
-            AppendAttr(sb, "data-rask-confirm-leave", message);
+            AppendAttr(sb, "data-rask-confirm-leave", ConfirmLeave ?? BuilderRuntime.LeaveQuestion);
             if (_acceptedSubmits > 0)
             {
                 // An attribute rather than a message of its own: it rides the render the submit already
@@ -669,7 +675,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // Drawn again only for the first change since the form was last clean: the mark is there after it.
     void IGuardedForm.NoteReaderEdit()
     {
-        if (ConfirmLeave is null)
+        if (!AsksToLeave)
         {
             return;
         }
@@ -684,7 +690,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     void IGuardedForm.NoteReaderEdit(object target, string member, object? before, object? after)
     {
-        if (ConfirmLeave is null)
+        if (!AsksToLeave)
         {
             return;
         }

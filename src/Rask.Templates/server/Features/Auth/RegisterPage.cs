@@ -40,7 +40,7 @@ public sealed partial class RegisterPage(FirstRunToken firstRun) : AuthPage
                     Ui.AlertDescription["This app has no accounts yet, so this one becomes the administrator. "
                                         + "The one-time token is in the startup log."]]
                 : null,
-            Form.Model(_model).OnSubmit(Submit)[
+            Form.Model(_model).OnSubmit(Submit).ConfirmLeave(false)[
                 Ui.FieldGroup[
                     Ui.Field.Bind(() => _model.DisplayName)[
                         Ui.FieldLabel["Name"],

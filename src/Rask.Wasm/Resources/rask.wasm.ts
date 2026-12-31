@@ -46,7 +46,7 @@ import "../../Rask.Core/Resources/rask-offline.js";
 import { loadHooksOnDemand } from "../../Rask.Core/Resources/rask-hook-loader.js";
 import { pressed, watchPresses } from "../../Rask.Core/Resources/rask-press.js";
 import { busy, busyUntil } from "../../Rask.Core/Resources/rask-busy.js";
-import { mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
+import { letFormsGo, mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
 import { awaiting, tell } from "../../Rask.Core/Resources/rask-owned.js";
 import { raskDomPayload } from "../../Rask.Core/Resources/rask-dom-payload.js";
 import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/rask-clicks.js";
@@ -373,9 +373,7 @@ export function leaveTo(url: string, replace: boolean): void {
     const target = new URL(url, location.origin);
     if (target.origin !== location.origin) return;
     // A form that no longer says it is guarded guards nothing (rask-hooks/leave.ts).
-    document.querySelectorAll("form[data-rask-confirm-leave]").forEach(function (form) {
-        form.removeAttribute("data-rask-confirm-leave");
-    });
+    letFormsGo();
     if (replace) location.replace(target.href); else location.assign(target.href);
 }
 

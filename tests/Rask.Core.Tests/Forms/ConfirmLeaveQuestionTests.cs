@@ -31,7 +31,7 @@ public sealed class ConfirmLeaveQuestionTests
 
     [Theory]
     [MemberData(nameof(Forms))]
-    public async Task A_form_told_nothing_of_leaving_asks_nothing(string over)
+    public async Task A_form_told_not_to_ask_and_one_that_saves_nothing_ask_nothing(string over)
     {
         var page = Rendered.Render(new NotePage(over, asks: false));
         await page.Settled();
@@ -56,7 +56,7 @@ public sealed class ConfirmLeaveQuestionTests
         {
             "model" => asks
                 ? Form.Model(_note).OnSubmit(_ => { }).ConfirmLeave()[Input.Bind(() => _note.Text)]
-                : Form.Model(_note).OnSubmit(_ => { })[Input.Bind(() => _note.Text)],
+                : Form.Model(_note).OnSubmit(_ => { }).ConfirmLeave(false)[Input.Bind(() => _note.Text)],
             _ => (asks ? Form.Model(Read).ConfirmLeave() : Form.Model(Read))[n => [Input.Bind(() => n.Text)]],
         };
     }

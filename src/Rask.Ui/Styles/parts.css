@@ -478,6 +478,22 @@
       display: none;
     }
 
+    /* A submit button's spinner, seen while its form saves: in the place of the icon before its words, spaced as shadcn spaces that. One written by hand stands instead. */
+    .ui-button > [data-rask-waits],
+    .ui-button[data-loading]:has(> [data-rask-waits]) > svg:not([data-slot="spinner"], [data-icon="inline-end"]),
+    .ui-button[data-loading]:has(> [data-slot="spinner"]:not([data-rask-waits])) > [data-rask-waits] {
+      display: none;
+    }
+    .ui-button[data-loading] > [data-rask-waits] {
+      display: block;
+    }
+    .ui-button[data-loading]:is(.ui-button-size-default, .ui-button-size-lg):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 2);
+    }
+    .ui-button[data-loading]:is(.ui-button-size-xs, .ui-button-size-sm):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 1.5);
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;
