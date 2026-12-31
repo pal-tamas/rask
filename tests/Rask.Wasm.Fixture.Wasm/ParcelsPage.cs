@@ -5,6 +5,8 @@ using Rask.Values;
 
 namespace Rask.Wasm.Fixture.Wasm;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An aggregate as an app writes one, a typed id and a value object, in a trimmed browser publish: what is generated for the two is
 ///     reached by EF Core through reflection alone, so the trimmer keeps it only when the generated code says so.
