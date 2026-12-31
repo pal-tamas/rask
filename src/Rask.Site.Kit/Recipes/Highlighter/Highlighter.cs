@@ -35,17 +35,6 @@ internal static class Highlighter
         _ => null,
     };
 
-    private static string? Colour(string kind) => kind switch
-    {
-        ScopeName.Keyword or ScopeName.ControlKeyword or ScopeName.PseudoKeyword or ScopeName.PreprocessorKeyword => "text-[#cf222e] dark:text-[#ff7b72]",
-        ScopeName.String or ScopeName.StringCSharpVerbatim or ScopeName.CssPropertyValue or ScopeName.HtmlAttributeValue => "text-[#0a3069] dark:text-[#a5d6ff]",
-        ScopeName.Comment or ScopeName.HtmlComment or ScopeName.XmlDocComment or ScopeName.XmlDocTag => "text-[#59636e] dark:text-[#9198a1]",
-        ScopeName.Number or ScopeName.StringEscape or ScopeName.CssPropertyName or ScopeName.HtmlAttributeName => "text-[#0550ae] dark:text-[#79c0ff]",
-        ScopeName.ClassName or ScopeName.Type or ScopeName.TypeVariable => "text-[#953800] dark:text-[#ffa657]",
-        ScopeName.CssSelector or ScopeName.HtmlElementName => "text-[#116329] dark:text-[#7ee787]",
-        _ => null,
-    };
-
     private static IEnumerable<Component> Lines(IEnumerable<(string Text, string? Colour)> pieces)
     {
         var line = new List<Component?>();
@@ -106,7 +95,7 @@ internal static class Highlighter
     {
         private readonly List<(string Text, string? Colour)> _pieces = [];
 
-        public IReadOnlyList<(string Text, string? Colour)> Paint(string code, ILanguage language)
+        public List<(string Text, string? Colour)> Paint(string code, ILanguage language)
         {
             languageParser.Parse(code, language, Write);
             return _pieces;
@@ -143,5 +132,16 @@ internal static class Highlighter
                 }
             }
         }
+
+        private static string? Colour(string kind) => kind switch
+        {
+            ScopeName.Keyword or ScopeName.ControlKeyword or ScopeName.PseudoKeyword or ScopeName.PreprocessorKeyword => "text-[#cf222e] dark:text-[#ff7b72]",
+            ScopeName.String or ScopeName.StringCSharpVerbatim or ScopeName.CssPropertyValue or ScopeName.HtmlAttributeValue => "text-[#0a3069] dark:text-[#a5d6ff]",
+            ScopeName.Comment or ScopeName.HtmlComment or ScopeName.XmlDocComment or ScopeName.XmlDocTag => "text-[#59636e] dark:text-[#9198a1]",
+            ScopeName.Number or ScopeName.StringEscape or ScopeName.CssPropertyName or ScopeName.HtmlAttributeName => "text-[#0550ae] dark:text-[#79c0ff]",
+            ScopeName.ClassName or ScopeName.Type or ScopeName.TypeVariable => "text-[#953800] dark:text-[#ffa657]",
+            ScopeName.CssSelector or ScopeName.HtmlElementName => "text-[#116329] dark:text-[#7ee787]",
+            _ => null,
+        };
     }
 }

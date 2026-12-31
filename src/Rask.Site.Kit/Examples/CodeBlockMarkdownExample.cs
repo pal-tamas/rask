@@ -51,7 +51,7 @@ public sealed partial class CodeBlockMarkdownExample : Component
     {
         var pieces = text.Split("```");
         return pieces.Select((piece, i) => i % 2 == 0
-            ? (Component)Div.Key(i)[piece.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(static words => P[Inline(words)])]
+            ? Div.Key(i)[piece.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(static (words, at) => P.Key(at)[Inline(words)])]
             : Fence(piece, isOpen: i == pieces.Length - 1, i));
     }
 

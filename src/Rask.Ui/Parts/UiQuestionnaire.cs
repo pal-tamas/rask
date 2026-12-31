@@ -16,8 +16,6 @@ namespace Rask;
 /// </remarks>
 public sealed partial class UiQuestionnaire : UiBlock
 {
-    private static readonly NoModel None = new();
-
     /// <summary>The questions in their order. The first page is then drawn whole, with its progress, buttons and keys; without them the browser draws those once it is there.</summary>
     public IReadOnlyList<Ui.QuestionnaireItemDefinition>? Items { get; set; }
 
@@ -45,7 +43,7 @@ public sealed partial class UiQuestionnaire : UiBlock
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
-    private string? First => Item ?? (Items ?? []).Where(static item => !item.Disabled).Select(static item => item.Name).ToList() switch
+    private string? First() => Item ?? (Items ?? []).Where(static item => !item.Disabled).Select(static item => item.Name).ToList() switch
     {
         var asked when DefaultItem is not null && (Items is null || asked.Contains(DefaultItem)) => DefaultItem,
         [var first, ..] => first,
@@ -61,17 +59,20 @@ public sealed partial class UiQuestionnaire : UiBlock
     private HTMLFormElement<NoModel> Root()
     {
         var keys = QuestionnaireScope.Word(Shortcuts);
-        var form = Markup.Form.Model(None).OnAnySubmit(OnSubmit).NoValidate(NoValidate != false).Data(Pairs.Of(
+        var form = Markup.Form.Model(NoModel.Value).OnAnySubmit(OnSubmit).NoValidate(NoValidate != false).Data(Pairs.Of(
             (QuestionnairePrimitive.Mark, QuestionnairePrimitive.Said("Root", ("defaultItem", DefaultItem), ("item", Item), ("shortcuts", keys), ("noValidate", NoValidate == false ? false : null), ("items", Told))),
             Pairs.When(keys is not null, "shortcuts", keys)));
         return OnReset.HasValue ? form.OnReset(async () => await OnReset.Invoke()) : form;
     }
 
-    private Component Scoped(Component drawn) => Context.Provide(new QuestionnaireScope(Items, First, Shortcuts))[drawn];
+    private Component Scoped(Component drawn) => Context.Provide(new QuestionnaireScope(Items, First(), Shortcuts))[drawn];
 
     private IEnumerable<Component?> Inside(IEnumerable<Component?> children) =>
         OnItemChange.HasValue ? children.Append(Kit.Hears("rask-questionnaire-now", said => OnItemChange.Invoke(said))) : children;
 
     // A form of Rask's is over an object; these answers are read as they were posted.
-    internal sealed class NoModel;
+    internal sealed class NoModel
+    {
+        internal static readonly NoModel Value = new();
+    }
 }

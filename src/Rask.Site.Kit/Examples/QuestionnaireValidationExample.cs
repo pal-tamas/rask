@@ -46,7 +46,7 @@ public sealed partial class QuestionnaireValidationExample : Component
             ]
         ];
 
-    private static Component Progress() => Ui.QuestionnaireProgress.Class("min-w-0").Template(static state => $"{state.Current} / {state.Total}");
+    private static UiQuestionnaireProgress Progress() => Ui.QuestionnaireProgress.Class("min-w-0").Template(static state => $"{state.Current} / {state.Total}");
 
     // A rule over two answers: the page takes the reader back to the one that is wrong.
     private void Check(FormData answers)
