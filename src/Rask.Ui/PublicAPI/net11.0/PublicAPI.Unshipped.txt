@@ -1,5 +1,8 @@
 #nullable enable
 const Rask.Ui.NavigationMenuTriggerStyle = "ui-navigation-menu-trigger-style group/navigation-menu-trigger" -> string!
+override Rask.Ui.CarouselApi.Equals(object? obj) -> bool
+override Rask.Ui.CarouselApi.GetHashCode() -> int
+override Rask.Ui.CarouselApi.ToString() -> string!
 override Rask.Ui.SnapPoint.GetHashCode() -> int
 override Rask.Ui.SnapPoint.ToString() -> string!
 override Rask.UiBoundTextBox<T>.Render() -> Rask.Core.Component?
@@ -655,6 +658,18 @@ Rask.Ui.ButtonVariant.Outline = 1 -> Rask.Ui.ButtonVariant
 Rask.Ui.ButtonVariant.Secondary = 2 -> Rask.Ui.ButtonVariant
 Rask.Ui.CardSize
 Rask.Ui.CardSize.Sm = 0 -> Rask.Ui.CardSize
+Rask.Ui.CarouselApi
+Rask.Ui.CarouselApi.<Clone>$() -> Rask.Ui.CarouselApi!
+Rask.Ui.CarouselApi.CarouselApi(int SelectedScrollSnap, int ScrollSnapCount) -> void
+Rask.Ui.CarouselApi.Deconstruct(out int SelectedScrollSnap, out int ScrollSnapCount) -> void
+Rask.Ui.CarouselApi.Equals(Rask.Ui.CarouselApi? other) -> bool
+Rask.Ui.CarouselApi.ScrollSnapCount.get -> int
+Rask.Ui.CarouselApi.ScrollSnapCount.init -> void
+Rask.Ui.CarouselApi.SelectedScrollSnap.get -> int
+Rask.Ui.CarouselApi.SelectedScrollSnap.init -> void
+Rask.Ui.CarouselOrientation
+Rask.Ui.CarouselOrientation.Horizontal = 0 -> Rask.Ui.CarouselOrientation
+Rask.Ui.CarouselOrientation.Vertical = 1 -> Rask.Ui.CarouselOrientation
 Rask.Ui.ContextMenuItemVariant
 Rask.Ui.ContextMenuItemVariant.Destructive = 0 -> Rask.Ui.ContextMenuItemVariant
 Rask.Ui.DropdownMenuItemVariant
@@ -685,6 +700,9 @@ Rask.Ui.ItemVariant.Muted = 1 -> Rask.Ui.ItemVariant
 Rask.Ui.ItemVariant.Outline = 0 -> Rask.Ui.ItemVariant
 Rask.Ui.NativeSelectSize
 Rask.Ui.NativeSelectSize.Sm = 0 -> Rask.Ui.NativeSelectSize
+Rask.Ui.ResizableOrientation
+Rask.Ui.ResizableOrientation.Horizontal = 0 -> Rask.Ui.ResizableOrientation
+Rask.Ui.ResizableOrientation.Vertical = 1 -> Rask.Ui.ResizableOrientation
 Rask.Ui.SelectTriggerSize
 Rask.Ui.SelectTriggerSize.Sm = 0 -> Rask.Ui.SelectTriggerSize
 Rask.Ui.SeparatorOrientation
@@ -1087,6 +1105,28 @@ Rask.UiCardHeader
 Rask.UiCardHeader.UiCardHeader() -> void
 Rask.UiCardTitle
 Rask.UiCardTitle.UiCardTitle() -> void
+Rask.UiCarousel
+Rask.UiCarousel.Align.get -> Rask.Ui.Align?
+Rask.UiCarousel.Align.set -> void
+Rask.UiCarousel.Autoplay.get -> int?
+Rask.UiCarousel.Autoplay.set -> void
+Rask.UiCarousel.Loop.get -> bool?
+Rask.UiCarousel.Loop.set -> void
+Rask.UiCarousel.OnSelect.get -> Rask.Core.Callback<Rask.Ui.CarouselApi!>
+Rask.UiCarousel.OnSelect.set -> void
+Rask.UiCarousel.Orientation.get -> Rask.Ui.CarouselOrientation?
+Rask.UiCarousel.Orientation.set -> void
+Rask.UiCarousel.UiCarousel() -> void
+Rask.UiCarouselContent
+Rask.UiCarouselContent.UiCarouselContent() -> void
+Rask.UiCarouselItem
+Rask.UiCarouselItem.UiCarouselItem() -> void
+Rask.UiCarouselNext
+Rask.UiCarouselNext.Link.get -> Rask.UiCarouselNext!
+Rask.UiCarouselNext.UiCarouselNext() -> void
+Rask.UiCarouselPrevious
+Rask.UiCarouselPrevious.Link.get -> Rask.UiCarouselPrevious!
+Rask.UiCarouselPrevious.UiCarouselPrevious() -> void
 Rask.UiCheckbox
 Rask.UiCheckbox.Checked.get -> bool?
 Rask.UiCheckbox.Checked.set -> void
@@ -1795,6 +1835,22 @@ Rask.UiRadioGroupItem.Disabled.set -> void
 Rask.UiRadioGroupItem.UiRadioGroupItem() -> void
 Rask.UiRadioGroupItem.Value.get -> object?
 Rask.UiRadioGroupItem.Value.set -> void
+Rask.UiResizableHandle
+Rask.UiResizableHandle.UiResizableHandle() -> void
+Rask.UiResizableHandle.WithHandle.get -> bool?
+Rask.UiResizableHandle.WithHandle.set -> void
+Rask.UiResizablePanel
+Rask.UiResizablePanel.DefaultSize.get -> double?
+Rask.UiResizablePanel.DefaultSize.set -> void
+Rask.UiResizablePanel.MaxSize.get -> double?
+Rask.UiResizablePanel.MaxSize.set -> void
+Rask.UiResizablePanel.MinSize.get -> double?
+Rask.UiResizablePanel.MinSize.set -> void
+Rask.UiResizablePanel.UiResizablePanel() -> void
+Rask.UiResizablePanelGroup
+Rask.UiResizablePanelGroup.Orientation.get -> Rask.Ui.ResizableOrientation?
+Rask.UiResizablePanelGroup.Orientation.set -> void
+Rask.UiResizablePanelGroup.UiResizablePanelGroup() -> void
 Rask.UiScrollArea
 Rask.UiScrollArea.UiScrollArea() -> void
 Rask.UiSelect
@@ -1954,8 +2010,7 @@ Rask.UiSidebarRow.UiSidebarRow() -> void
 Rask.UiSidebarSeparator
 Rask.UiSidebarSeparator.UiSidebarSeparator() -> void
 Rask.UiSidebarTrigger
-Rask.UiSidebarTrigger.OnClick.get -> Rask.Core.Callback
-Rask.UiSidebarTrigger.OnClick.set -> void
+Rask.UiSidebarTrigger.Link.get -> Rask.UiSidebarTrigger!
 Rask.UiSidebarTrigger.UiSidebarTrigger() -> void
 Rask.UiSkeleton
 Rask.UiSkeleton.UiSkeleton() -> void
@@ -2219,6 +2274,42 @@ RaskBuilderSettersRask_Ui.extension(Rask.UiCalendarDayButton!).Submit.get -> Ras
 RaskBuilderSettersRask_Ui.extension(Rask.UiCalendarDayButton!).Xs.get -> Rask.UiCalendarDayButton!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCard!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiCard!).Sm.get -> Rask.UiCard!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!).Center.get -> Rask.UiCarousel!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!).End.get -> Rask.UiCarousel!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!).Horizontal.get -> Rask.UiCarousel!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!).Start.get -> Rask.UiCarousel!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarousel!).Vertical.get -> Rask.UiCarousel!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Default.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Destructive.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Ghost.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Icon.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).IconLg.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).IconSm.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).IconXs.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Lg.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Outline.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Reset.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Secondary.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Sm.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Submit.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselNext!).Xs.get -> Rask.UiCarouselNext!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Default.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Destructive.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Ghost.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Icon.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).IconLg.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).IconSm.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).IconXs.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Lg.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Outline.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Reset.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Secondary.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Sm.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Submit.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Xs.get -> Rask.UiCarouselPrevious!
 RaskBuilderSettersRask_Ui.extension(Rask.UiComboboxContent!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiComboboxContent!).Bottom.get -> Rask.UiComboboxContent!
 RaskBuilderSettersRask_Ui.extension(Rask.UiComboboxContent!).Center.get -> Rask.UiComboboxContent!
@@ -2408,6 +2499,9 @@ RaskBuilderSettersRask_Ui.extension(Rask.UiPopoverContent!).Left.get -> Rask.UiP
 RaskBuilderSettersRask_Ui.extension(Rask.UiPopoverContent!).Right.get -> Rask.UiPopoverContent!
 RaskBuilderSettersRask_Ui.extension(Rask.UiPopoverContent!).Start.get -> Rask.UiPopoverContent!
 RaskBuilderSettersRask_Ui.extension(Rask.UiPopoverContent!).Top.get -> Rask.UiPopoverContent!
+RaskBuilderSettersRask_Ui.extension(Rask.UiResizablePanelGroup!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiResizablePanelGroup!).Horizontal.get -> Rask.UiResizablePanelGroup!
+RaskBuilderSettersRask_Ui.extension(Rask.UiResizablePanelGroup!).Vertical.get -> Rask.UiResizablePanelGroup!
 RaskBuilderSettersRask_Ui.extension(Rask.UiSelectContent!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiSelectContent!).Bottom.get -> Rask.UiSelectContent!
 RaskBuilderSettersRask_Ui.extension(Rask.UiSelectContent!).Center.get -> Rask.UiSelectContent!
@@ -2454,6 +2548,21 @@ RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarMenuButton!).Outline.get -> Ra
 RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarMenuButton!).Sm.get -> Rask.UiSidebarMenuButton!
 RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarMenuSubButton!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarMenuSubButton!).Sm.get -> Rask.UiSidebarMenuSubButton!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Default.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Destructive.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Ghost.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Icon.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).IconLg.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).IconSm.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).IconXs.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Lg.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Outline.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Reset.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Secondary.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Sm.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Submit.get -> Rask.UiSidebarTrigger!
+RaskBuilderSettersRask_Ui.extension(Rask.UiSidebarTrigger!).Xs.get -> Rask.UiSidebarTrigger!
 RaskBuilderSettersRask_Ui.extension(Rask.UiSlider!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiSlider!).Horizontal.get -> Rask.UiSlider!
 RaskBuilderSettersRask_Ui.extension(Rask.UiSlider!).Vertical.get -> Rask.UiSlider!
@@ -5170,6 +5279,13 @@ static Rask.Ui.CardDescription.get -> Rask.UiCardDescription!
 static Rask.Ui.CardFooter.get -> Rask.UiCardFooter!
 static Rask.Ui.CardHeader.get -> Rask.UiCardHeader!
 static Rask.Ui.CardTitle.get -> Rask.UiCardTitle!
+static Rask.Ui.Carousel.get -> Rask.UiCarousel!
+static Rask.Ui.CarouselApi.operator !=(Rask.Ui.CarouselApi? left, Rask.Ui.CarouselApi? right) -> bool
+static Rask.Ui.CarouselApi.operator ==(Rask.Ui.CarouselApi? left, Rask.Ui.CarouselApi? right) -> bool
+static Rask.Ui.CarouselContent.get -> Rask.UiCarouselContent!
+static Rask.Ui.CarouselItem.get -> Rask.UiCarouselItem!
+static Rask.Ui.CarouselNext.get -> Rask.UiCarouselNext!
+static Rask.Ui.CarouselPrevious.get -> Rask.UiCarouselPrevious!
 static Rask.Ui.Checkbox.get -> Rask.RaskSeed_UiCheckbox
 static Rask.Ui.Collapsible.get -> Rask.UiCollapsible!
 static Rask.Ui.CollapsibleContent.get -> Rask.UiCollapsibleContent!
@@ -5334,6 +5450,9 @@ static Rask.Ui.ProgressTrack.get -> Rask.UiProgressTrack!
 static Rask.Ui.ProgressValue.get -> Rask.UiProgressValue!
 static Rask.Ui.RadioGroup.get -> Rask.RaskSeed_UiRadioGroup
 static Rask.Ui.RadioGroupItem.get -> Rask.UiRadioGroupItem!
+static Rask.Ui.ResizableHandle.get -> Rask.UiResizableHandle!
+static Rask.Ui.ResizablePanel.get -> Rask.UiResizablePanel!
+static Rask.Ui.ResizablePanelGroup.get -> Rask.UiResizablePanelGroup!
 static Rask.Ui.ScrollArea.get -> Rask.UiScrollArea!
 static Rask.Ui.Select.get -> Rask.RaskSeed_UiSelect
 static Rask.Ui.SelectContent.get -> Rask.UiSelectContent!
@@ -5437,6 +5556,8 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiBoundTextarea_1<T>(Ras
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiBoundToggle_1<T>(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiBoundToggleGroup_1<T>(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCalendar(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCarousel(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCarouselContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCheckbox(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCollapsible(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCollapsibleContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -5510,6 +5631,9 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiPopoverTrigger(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiProgress(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiRadioGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiRadioGroupItem(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiResizableHandle(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiResizablePanel(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiResizablePanelGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiScrollArea(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSelect(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSelectContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -5525,7 +5649,6 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSidebar(Rask.Core.Comp
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSidebarInput(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSidebarMenuSkeleton(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSidebarProvider(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSidebarTrigger(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSlider(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSwitch(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTable(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -5578,6 +5701,10 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiButtonGroupSeparator(Ra
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCalendar(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCalendarDayButton(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCard(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarousel(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselContent(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselNext(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselPrevious(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCheckbox(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCollapsible(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCollapsibleContent(Rask.Core.Component! __c0) -> void
@@ -5679,6 +5806,9 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiPopoverTrigger(Rask.Cor
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiProgress(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiRadioGroup(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiRadioGroupItem(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiResizableHandle(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiResizablePanel(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiResizablePanelGroup(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiScrollArea(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSelect(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSelectContent(Rask.Core.Component! __c0) -> void
@@ -5758,6 +5888,10 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiButtonGroupSeparator(
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCalendar(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCalendarDayButton(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCard(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarousel(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselContent(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselNext(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselPrevious(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCheckbox(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCollapsible(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCollapsibleContent(Rask.Core.Component! __c0, ulong __p) -> void
@@ -5859,6 +5993,9 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiPopoverTrigger(Rask.C
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiProgress(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiRadioGroup(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiRadioGroupItem(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiResizableHandle(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiResizablePanel(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiResizablePanelGroup(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiScrollArea(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSelect(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSelectContent(Rask.Core.Component! __c0, ulong __p) -> void
@@ -6015,6 +6152,7 @@ static RaskBuilderSettersRask_Ui.AfterBind<T>(this Rask.UiBoundToggleGroup<T>! _
 static RaskBuilderSettersRask_Ui.AfterBind<T>(this Rask.UiBoundToggleGroup<T>! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.AfterBind<T>(this Rask.UiBoundToggleGroup<T>! __b, System.Func<T, System.Threading.Tasks.Task!>? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.AfterBind<T>(this Rask.UiBoundToggleGroup<T>! __b, System.Func<T, System.Threading.Tasks.ValueTask>? value) -> Rask.UiBoundToggleGroup<T>!
+static RaskBuilderSettersRask_Ui.Align(this Rask.UiCarousel! __b, Rask.Ui.Align? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Align(this Rask.UiComboboxContent! __b, Rask.Ui.Align? value) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.Align(this Rask.UiContextMenuContent! __b, Rask.Ui.Align? value) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.Align(this Rask.UiDropdownMenuContent! __b, Rask.Ui.Align? value) -> Rask.UiDropdownMenuContent!
@@ -6066,6 +6204,14 @@ static RaskBuilderSettersRask_Ui.Aria(this Rask.UiAvatarImage! __b, params Syste
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiAvatarImage! __b, string! name) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiAvatarImage! __b, string! name, string? value) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiAvatarImage! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiAvatarImage!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarousel! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarousel! __b, string! name) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarousel! __b, string! name, string? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarousel! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, string! name) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, string! name, string? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, string! name) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, string! name, string? value) -> Rask.UiCheckbox!
@@ -6330,6 +6476,18 @@ static RaskBuilderSettersRask_Ui.Aria(this Rask.UiRadioGroupItem! __b, params Sy
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiRadioGroupItem! __b, string! name) -> Rask.UiRadioGroupItem!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiRadioGroupItem! __b, string! name, string? value) -> Rask.UiRadioGroupItem!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiRadioGroupItem! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiRadioGroupItem!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizableHandle! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizableHandle! __b, string! name) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizableHandle! __b, string! name, string? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizableHandle! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanel! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanel! __b, string! name) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanel! __b, string! name, string? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanel! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanelGroup! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanelGroup! __b, string! name) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanelGroup! __b, string! name, string? value) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiResizablePanelGroup! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiScrollArea! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiScrollArea! __b, string! name) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiScrollArea! __b, string! name, string? value) -> Rask.UiScrollArea!
@@ -6386,10 +6544,6 @@ static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarProvider! __b, params S
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarProvider! __b, string! name) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarProvider! __b, string! name, string? value) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarProvider! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiSidebarProvider!
-static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarTrigger! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarTrigger! __b, string! name) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarTrigger! __b, string! name, string? value) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSidebarTrigger! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSlider! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSlider! __b, string! name) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiSlider! __b, string! name, string? value) -> Rask.UiSlider!
@@ -6532,6 +6686,7 @@ static RaskBuilderSettersRask_Ui.Autofocus<T>(this Rask.UiBoundSidebarInput<T>! 
 static RaskBuilderSettersRask_Ui.Autofocus<T>(this Rask.UiBoundSidebarInput<T>! __b, bool? value) -> Rask.UiBoundSidebarInput<T>!
 static RaskBuilderSettersRask_Ui.Autofocus<T>(this Rask.UiBoundTextarea<T>! __b) -> Rask.UiBoundTextarea<T>!
 static RaskBuilderSettersRask_Ui.Autofocus<T>(this Rask.UiBoundTextarea<T>! __b, bool? value) -> Rask.UiBoundTextarea<T>!
+static RaskBuilderSettersRask_Ui.Autoplay(this Rask.UiCarousel! __b, int? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Bind(this Rask.UiCollapsible! __b, System.Linq.Expressions.Expression<System.Func<bool>!>? value) -> Rask.UiCollapsible!
 static RaskBuilderSettersRask_Ui.Bind(this Rask.UiContextMenuCheckboxItem! __b, System.Linq.Expressions.Expression<System.Func<bool>!>? value) -> Rask.UiContextMenuCheckboxItem!
 static RaskBuilderSettersRask_Ui.Bind(this Rask.UiContextMenuRadioGroup! __b, System.Linq.Expressions.Expression<System.Func<string!>!>? value) -> Rask.UiContextMenuRadioGroup!
@@ -6594,6 +6749,10 @@ static RaskBuilderSettersRask_Ui.Class(this Rask.UiAvatarImage! __b, params Syst
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiAvatarImage! __b, string? value) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCalendar! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCalendar! __b, string? value) -> Rask.UiCalendar!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarousel! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarouselContent! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCheckbox! __b, string? value) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCollapsible! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCollapsible!
@@ -6732,6 +6891,12 @@ static RaskBuilderSettersRask_Ui.Class(this Rask.UiRadioGroup! __b, params Syste
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiRadioGroup! __b, string? value) -> Rask.UiRadioGroup!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiRadioGroupItem! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiRadioGroupItem!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiRadioGroupItem! __b, string? value) -> Rask.UiRadioGroupItem!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizableHandle! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizableHandle! __b, string? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizablePanel! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizablePanel! __b, string? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizablePanelGroup! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiResizablePanelGroup! __b, string? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiScrollArea! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiScrollArea! __b, string? value) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSelect! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiSelect!
@@ -6760,8 +6925,6 @@ static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarMenuSkeleton! __b, par
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarMenuSkeleton! __b, string? value) -> Rask.UiSidebarMenuSkeleton!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarProvider! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarProvider! __b, string? value) -> Rask.UiSidebarProvider!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarTrigger! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiSidebarTrigger! __b, string? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSlider! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSlider! __b, string? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiSwitch! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiSwitch!
@@ -6854,6 +7017,14 @@ static RaskBuilderSettersRask_Ui.Data(this Rask.UiAvatarImage! __b, params Syste
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAvatarImage! __b, string! name) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAvatarImage! __b, string! name, string? value) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAvatarImage! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiAvatarImage!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarousel! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarousel! __b, string! name) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarousel! __b, string! name, string? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarousel! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, string! name) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, string! name, string? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, string! name) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, string! name, string? value) -> Rask.UiCheckbox!
@@ -7118,6 +7289,18 @@ static RaskBuilderSettersRask_Ui.Data(this Rask.UiRadioGroupItem! __b, params Sy
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiRadioGroupItem! __b, string! name) -> Rask.UiRadioGroupItem!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiRadioGroupItem! __b, string! name, string? value) -> Rask.UiRadioGroupItem!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiRadioGroupItem! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiRadioGroupItem!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizableHandle! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizableHandle! __b, string! name) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizableHandle! __b, string! name, string? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizableHandle! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanel! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanel! __b, string! name) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanel! __b, string! name, string? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanel! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanelGroup! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanelGroup! __b, string! name) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanelGroup! __b, string! name, string? value) -> Rask.UiResizablePanelGroup!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiResizablePanelGroup! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiScrollArea! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiScrollArea! __b, string! name) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiScrollArea! __b, string! name, string? value) -> Rask.UiScrollArea!
@@ -7174,10 +7357,6 @@ static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarProvider! __b, params S
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarProvider! __b, string! name) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarProvider! __b, string! name, string? value) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarProvider! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiSidebarProvider!
-static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarTrigger! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarTrigger! __b, string! name) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarTrigger! __b, string! name, string? value) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.Data(this Rask.UiSidebarTrigger! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSlider! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSlider! __b, string! name) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiSlider! __b, string! name, string? value) -> Rask.UiSlider!
@@ -7294,6 +7473,7 @@ static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, p
 static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, string! name) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, string! name, string? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiBoundToggleGroup<T>!
+static RaskBuilderSettersRask_Ui.DefaultSize(this Rask.UiResizablePanel! __b, double? value) -> Rask.UiResizablePanel!
 static RaskBuilderSettersRask_Ui.Delay(this Rask.UiHoverCardTrigger! __b, int? value) -> Rask.UiHoverCardTrigger!
 static RaskBuilderSettersRask_Ui.Description(this Rask.UiCommandDialog! __b, string? value) -> Rask.UiCommandDialog!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiAccordionItem! __b) -> Rask.UiAccordionItem!
@@ -7306,6 +7486,10 @@ static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiButton! __b) -> Rask.UiBut
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiButton! __b, bool? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCalendarDayButton! __b, bool? value) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCarouselNext! __b, bool? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCarouselPrevious! __b, bool? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCheckbox! __b) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCheckbox! __b, bool? value) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiCollapsible! __b) -> Rask.UiCollapsible!
@@ -7392,6 +7576,8 @@ static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarMenuSubButton! __b)
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarMenuSubButton! __b, bool? value) -> Rask.UiSidebarMenuSubButton!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarRail! __b) -> Rask.UiSidebarRail!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarRail! __b, bool? value) -> Rask.UiSidebarRail!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
+static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSidebarTrigger! __b, bool? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSlider! __b) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSlider! __b, bool? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiSwitch! __b) -> Rask.UiSwitch!
@@ -7466,6 +7652,7 @@ static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiPopoverContent! __b) -> Rask.
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiSelectContent! __b) -> Rask.UiSelectContent!
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiSheetContent! __b) -> Rask.UiSheetContent!
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiTooltipContent! __b) -> Rask.UiTooltipContent!
+static RaskBuilderSettersRask_Ui.get_Center(Rask.UiCarousel! __b) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.get_Center(Rask.UiComboboxContent! __b) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.get_Center(Rask.UiContextMenuContent! __b) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.get_Center(Rask.UiDropdownMenuContent! __b) -> Rask.UiDropdownMenuContent!
@@ -7506,10 +7693,13 @@ static RaskBuilderSettersRask_Ui.get_Default(Rask.UiAlertDialogAction! __b) -> R
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Default(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Default(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_Default(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiAlert! __b) -> Rask.UiAlert!
@@ -7518,6 +7708,8 @@ static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiAlertDialogCancel! __b) 
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiContextMenuItem! __b) -> Rask.UiContextMenuItem!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiDropdownMenuItem! __b) -> Rask.UiDropdownMenuItem!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
@@ -7525,6 +7717,7 @@ static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiMenubarItem! __b) -> Ras
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Destructive(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Digits(Rask.UiInputOTP! __b) -> Rask.UiInputOTP!
@@ -7538,6 +7731,7 @@ static RaskBuilderSettersRask_Ui.get_Email(Rask.UiSidebarInput! __b) -> Rask.UiS
 static RaskBuilderSettersRask_Ui.get_Email<T>(Rask.UiBoundInput<T>! __b) -> Rask.UiBoundInput<T>!
 static RaskBuilderSettersRask_Ui.get_Email<T>(Rask.UiBoundInputGroupInput<T>! __b) -> Rask.UiBoundInputGroupInput<T>!
 static RaskBuilderSettersRask_Ui.get_Email<T>(Rask.UiBoundSidebarInput<T>! __b) -> Rask.UiBoundSidebarInput<T>!
+static RaskBuilderSettersRask_Ui.get_End(Rask.UiCarousel! __b) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.get_End(Rask.UiComboboxContent! __b) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.get_End(Rask.UiContextMenuContent! __b) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.get_End(Rask.UiDropdownMenuContent! __b) -> Rask.UiDropdownMenuContent!
@@ -7560,10 +7754,13 @@ static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiAlertDialogCancel! __b) -> Ras
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Ghost(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Hidden(Rask.UiInput! __b) -> Rask.UiInput!
@@ -7573,13 +7770,17 @@ static RaskBuilderSettersRask_Ui.get_Hidden<T>(Rask.UiBoundInput<T>! __b) -> Ras
 static RaskBuilderSettersRask_Ui.get_Hidden<T>(Rask.UiBoundInputGroupInput<T>! __b) -> Rask.UiBoundInputGroupInput<T>!
 static RaskBuilderSettersRask_Ui.get_Hidden<T>(Rask.UiBoundSidebarInput<T>! __b) -> Rask.UiBoundSidebarInput<T>!
 static RaskBuilderSettersRask_Ui.get_Horizontal(Rask.UiButtonGroupSeparator! __b) -> Rask.UiButtonGroupSeparator!
+static RaskBuilderSettersRask_Ui.get_Horizontal(Rask.UiCarousel! __b) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.get_Horizontal(Rask.UiField! __b) -> Rask.UiField!
+static RaskBuilderSettersRask_Ui.get_Horizontal(Rask.UiResizablePanelGroup! __b) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.get_Horizontal(Rask.UiSlider! __b) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.get_Horizontal<T>(Rask.UiBoundSlider<T>! __b) -> Rask.UiBoundSlider<T>!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiAlertDialogAction! __b) -> Rask.UiAlertDialogAction!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiEmptyMedia! __b) -> Rask.UiEmptyMedia!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiItemMedia! __b) -> Rask.UiItemMedia!
@@ -7587,36 +7788,46 @@ static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiPaginationLink! __b) -> Rask.Ui
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiSidebar! __b) -> Rask.UiSidebar!
+static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Icon(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiAlertDialogAction! __b) -> Rask.UiAlertDialogAction!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_IconLg(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiAlertDialogAction! __b) -> Rask.UiAlertDialogAction!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_IconSm(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiAlertDialogAction! __b) -> Rask.UiAlertDialogAction!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_IconXs(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_InlineEnd(Rask.UiInputGroupAddon! __b) -> Rask.UiInputGroupAddon!
@@ -7637,11 +7848,14 @@ static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiAlertDialogCancel! __b) -> Rask.U
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiAvatar! __b) -> Rask.UiAvatar!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiSidebarMenuButton! __b) -> Rask.UiSidebarMenuButton!
+static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Lg(Rask.UiToggle! __b) -> Rask.UiToggle!
@@ -7668,12 +7882,15 @@ static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiAlertDialogCancel! __b) -> R
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiItem! __b) -> Rask.UiItem!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiSidebarMenuButton! __b) -> Rask.UiSidebarMenuButton!
+static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Outline(Rask.UiToggle! __b) -> Rask.UiToggle!
@@ -7703,6 +7920,8 @@ static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiAlertDialogAction! __b) -> Ras
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiInput! __b) -> Rask.UiInput!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiInputGroupInput! __b) -> Rask.UiInputGroupInput!
@@ -7710,6 +7929,7 @@ static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiPaginationLink! __b) -> Rask.U
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiSidebarInput! __b) -> Rask.UiSidebarInput!
+static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Reset(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Reset<T>(Rask.UiBoundInput<T>! __b) -> Rask.UiBoundInput<T>!
@@ -7732,10 +7952,13 @@ static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiAlertDialogCancel! __b) ->
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Secondary(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiAlertDialogAction! __b) -> Rask.UiAlertDialogAction!
@@ -7745,6 +7968,8 @@ static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiAvatar! __b) -> Rask.UiAvatar!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiCard! __b) -> Rask.UiCard!
+static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiItem! __b) -> Rask.UiItem!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiNativeSelect! __b) -> Rask.UiNativeSelect!
@@ -7754,6 +7979,7 @@ static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiPaginationPrevious! __b) -> Rask.
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiSelectTrigger! __b) -> Rask.UiSelectTrigger!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiSidebarMenuButton! __b) -> Rask.UiSidebarMenuButton!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiSidebarMenuSubButton! __b) -> Rask.UiSidebarMenuSubButton!
+static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiSwitch! __b) -> Rask.UiSwitch!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Sm(Rask.UiToastClose! __b) -> Rask.UiToastClose!
@@ -7764,6 +7990,7 @@ static RaskBuilderSettersRask_Ui.get_Sm<T>(Rask.UiBoundNativeSelect<T>! __b) -> 
 static RaskBuilderSettersRask_Ui.get_Sm<T>(Rask.UiBoundSwitch<T>! __b) -> Rask.UiBoundSwitch<T>!
 static RaskBuilderSettersRask_Ui.get_Sm<T>(Rask.UiBoundToggle<T>! __b) -> Rask.UiBoundToggle<T>!
 static RaskBuilderSettersRask_Ui.get_Sm<T>(Rask.UiBoundToggleGroup<T>! __b) -> Rask.UiBoundToggleGroup<T>!
+static RaskBuilderSettersRask_Ui.get_Start(Rask.UiCarousel! __b) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.get_Start(Rask.UiComboboxContent! __b) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.get_Start(Rask.UiContextMenuContent! __b) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.get_Start(Rask.UiDropdownMenuContent! __b) -> Rask.UiDropdownMenuContent!
@@ -7778,6 +8005,8 @@ static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiAlertDialogAction! __b) -> Ra
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiInput! __b) -> Rask.UiInput!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiInputGroupInput! __b) -> Rask.UiInputGroupInput!
@@ -7785,6 +8014,7 @@ static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiPaginationLink! __b) -> Rask.
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiSidebarInput! __b) -> Rask.UiSidebarInput!
+static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Submit(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.get_Submit<T>(Rask.UiBoundInput<T>! __b) -> Rask.UiBoundInput<T>!
@@ -7814,6 +8044,8 @@ static RaskBuilderSettersRask_Ui.get_Url<T>(Rask.UiBoundInput<T>! __b) -> Rask.U
 static RaskBuilderSettersRask_Ui.get_Url<T>(Rask.UiBoundInputGroupInput<T>! __b) -> Rask.UiBoundInputGroupInput<T>!
 static RaskBuilderSettersRask_Ui.get_Url<T>(Rask.UiBoundSidebarInput<T>! __b) -> Rask.UiBoundSidebarInput<T>!
 static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiButtonGroup! __b) -> Rask.UiButtonGroup!
+static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiCarousel! __b) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiResizablePanelGroup! __b) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiSeparator! __b) -> Rask.UiSeparator!
 static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiSlider! __b) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.get_Vertical(Rask.UiTabs! __b) -> Rask.UiTabs!
@@ -7830,11 +8062,14 @@ static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiAlertDialogAction! __b) -> Rask.U
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiAlertDialogCancel! __b) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiButton! __b) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiCalendarDayButton! __b) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiCarouselNext! __b) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiCarouselPrevious! __b) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiInputGroupButton! __b) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiItem! __b) -> Rask.UiItem!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiPaginationLink! __b) -> Rask.UiPaginationLink!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiPaginationNext! __b) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiPaginationPrevious! __b) -> Rask.UiPaginationPrevious!
+static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiSidebarTrigger! __b) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.Heading(this Rask.UiCommandGroup! __b, string? value) -> Rask.UiCommandGroup!
@@ -7844,6 +8079,8 @@ static RaskBuilderSettersRask_Ui.Href(this Rask.UiBadge! __b, Rask.Core.Routing.
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiBreadcrumbLink! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiBreadcrumbLink!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiButton! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiCalendarDayButton! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.Href(this Rask.UiCarouselNext! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Href(this Rask.UiCarouselPrevious! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiContextMenuCheckboxItem! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiContextMenuCheckboxItem!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiContextMenuItem! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiContextMenuItem!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiContextMenuRadioItem! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiContextMenuRadioItem!
@@ -7867,6 +8104,7 @@ static RaskBuilderSettersRask_Ui.Href(this Rask.UiSidebarMenuAction! __b, Rask.C
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiSidebarMenuButton! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiSidebarMenuButton!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiSidebarMenuSubButton! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiSidebarMenuSubButton!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiSidebarRail! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiSidebarRail!
+static RaskBuilderSettersRask_Ui.Href(this Rask.UiSidebarTrigger! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiToastAction! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiToastClose! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiAccordion! __b, string? value) -> Rask.UiAccordion!
@@ -7877,6 +8115,8 @@ static RaskBuilderSettersRask_Ui.Id(this Rask.UiAlertDialogContent! __b, string?
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiAlertDialogOverlay! __b, string? value) -> Rask.UiAlertDialogOverlay!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiAlertDialogTrigger! __b, string? value) -> Rask.UiAlertDialogTrigger!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiAvatarImage! __b, string? value) -> Rask.UiAvatarImage!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCheckbox! __b, string? value) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCollapsible! __b, string? value) -> Rask.UiCollapsible!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCollapsibleContent! __b, string? value) -> Rask.UiCollapsibleContent!
@@ -7945,6 +8185,9 @@ static RaskBuilderSettersRask_Ui.Id(this Rask.UiPopoverTrigger! __b, string? val
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiProgress! __b, string? value) -> Rask.UiProgress!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiRadioGroup! __b, string? value) -> Rask.UiRadioGroup!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiRadioGroupItem! __b, string? value) -> Rask.UiRadioGroupItem!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiResizableHandle! __b, string? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiResizablePanel! __b, string? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiResizablePanelGroup! __b, string? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiScrollArea! __b, string? value) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSelect! __b, string? value) -> Rask.UiSelect!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSelectContent! __b, string? value) -> Rask.UiSelectContent!
@@ -7960,7 +8203,6 @@ static RaskBuilderSettersRask_Ui.Id(this Rask.UiSidebar! __b, string? value) -> 
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSidebarInput! __b, string? value) -> Rask.UiSidebarInput!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSidebarMenuSkeleton! __b, string? value) -> Rask.UiSidebarMenuSkeleton!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSidebarProvider! __b, string? value) -> Rask.UiSidebarProvider!
-static RaskBuilderSettersRask_Ui.Id(this Rask.UiSidebarTrigger! __b, string? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSlider! __b, string? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiSwitch! __b, string? value) -> Rask.UiSwitch!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiTable! __b, string? value) -> Rask.UiTable!
@@ -8061,6 +8303,8 @@ static RaskBuilderSettersRask_Ui.Live<T>(this Rask.UiBoundSlider<T>! __b) -> Ras
 static RaskBuilderSettersRask_Ui.Live<T>(this Rask.UiBoundSlider<T>! __b, bool? value) -> Rask.UiBoundSlider<T>!
 static RaskBuilderSettersRask_Ui.Live<T>(this Rask.UiBoundTextarea<T>! __b) -> Rask.UiBoundTextarea<T>!
 static RaskBuilderSettersRask_Ui.Live<T>(this Rask.UiBoundTextarea<T>! __b, bool? value) -> Rask.UiBoundTextarea<T>!
+static RaskBuilderSettersRask_Ui.Loop(this Rask.UiCarousel! __b) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Loop(this Rask.UiCarousel! __b, bool? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Max(this Rask.UiCalendar! __b, System.DateOnly? value) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.Max(this Rask.UiProgress! __b, double? value) -> Rask.UiProgress!
 static RaskBuilderSettersRask_Ui.Max(this Rask.UiSlider! __b, double? value) -> Rask.UiSlider!
@@ -8078,10 +8322,12 @@ static RaskBuilderSettersRask_Ui.MaxLength<T>(this Rask.UiBoundInputGroupTextare
 static RaskBuilderSettersRask_Ui.MaxLength<T>(this Rask.UiBoundInputOTP<T>! __b, int? value) -> Rask.UiBoundInputOTP<T>!
 static RaskBuilderSettersRask_Ui.MaxLength<T>(this Rask.UiBoundSidebarInput<T>! __b, int? value) -> Rask.UiBoundSidebarInput<T>!
 static RaskBuilderSettersRask_Ui.MaxLength<T>(this Rask.UiBoundTextarea<T>! __b, int? value) -> Rask.UiBoundTextarea<T>!
+static RaskBuilderSettersRask_Ui.MaxSize(this Rask.UiResizablePanel! __b, double? value) -> Rask.UiResizablePanel!
 static RaskBuilderSettersRask_Ui.Min(this Rask.UiCalendar! __b, System.DateOnly? value) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.Min(this Rask.UiSlider! __b, double? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Min<T>(this Rask.UiBoundCalendar<T>! __b, System.DateOnly? value) -> Rask.UiBoundCalendar<T>!
 static RaskBuilderSettersRask_Ui.Min<T>(this Rask.UiBoundSlider<T>! __b, double? value) -> Rask.UiBoundSlider<T>!
+static RaskBuilderSettersRask_Ui.MinSize(this Rask.UiResizablePanel! __b, double? value) -> Rask.UiResizablePanel!
 static RaskBuilderSettersRask_Ui.Modal(this Rask.UiDrawer! __b) -> Rask.UiDrawer!
 static RaskBuilderSettersRask_Ui.Modal(this Rask.UiDrawer! __b, bool? value) -> Rask.UiDrawer!
 static RaskBuilderSettersRask_Ui.Month(this Rask.UiCalendar! __b, System.DateOnly? value) -> Rask.UiCalendar!
@@ -8270,10 +8516,6 @@ static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiCommandItem! __b, Rask.Core
 static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiCommandItem! __b, System.Action? value) -> Rask.UiCommandItem!
 static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiCommandItem! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiCommandItem!
 static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiCommandItem! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiCommandItem!
-static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiSidebarTrigger! __b, Rask.Core.Callback? value) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiSidebarTrigger! __b, System.Action? value) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiSidebarTrigger! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiSidebarTrigger!
-static RaskBuilderSettersRask_Ui.OnClick(this Rask.UiSidebarTrigger! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.OnClose(this Rask.UiAlertDialog! __b, Rask.Core.Callback? value) -> Rask.UiAlertDialog!
 static RaskBuilderSettersRask_Ui.OnClose(this Rask.UiAlertDialog! __b, System.Action? value) -> Rask.UiAlertDialog!
 static RaskBuilderSettersRask_Ui.OnClose(this Rask.UiAlertDialog! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiAlertDialog!
@@ -8371,6 +8613,13 @@ static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiSidebarProvider! __b, 
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiSidebarProvider! __b, System.Func<bool, System.Threading.Tasks.ValueTask>? value) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiSidebarProvider! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.OnOpenChange(this Rask.UiSidebarProvider! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiSidebarProvider!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, Rask.Core.Callback<Rask.Ui.CarouselApi!>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Action<Rask.Ui.CarouselApi!>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Action? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Func<Rask.Ui.CarouselApi!, System.Threading.Tasks.Task!>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Func<Rask.Ui.CarouselApi!, System.Threading.Tasks.ValueTask>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.OnSelect(this Rask.UiCarousel! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.OnSnapPointChange(this Rask.UiDrawer! __b, Rask.Core.Callback<Rask.Ui.SnapPoint>? value) -> Rask.UiDrawer!
 static RaskBuilderSettersRask_Ui.OnSnapPointChange(this Rask.UiDrawer! __b, System.Action<Rask.Ui.SnapPoint>? value) -> Rask.UiDrawer!
 static RaskBuilderSettersRask_Ui.OnSnapPointChange(this Rask.UiDrawer! __b, System.Action? value) -> Rask.UiDrawer!
@@ -8424,7 +8673,9 @@ static RaskBuilderSettersRask_Ui.Open(this Rask.UiSidebarProvider! __b) -> Rask.
 static RaskBuilderSettersRask_Ui.Open(this Rask.UiSidebarProvider! __b, bool? value) -> Rask.UiSidebarProvider!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiButtonGroup! __b, Rask.Ui.ButtonGroupOrientation? value) -> Rask.UiButtonGroup!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiButtonGroupSeparator! __b, Rask.Ui.ButtonGroupSeparatorOrientation? value) -> Rask.UiButtonGroupSeparator!
+static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiCarousel! __b, Rask.Ui.CarouselOrientation? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiField! __b, Rask.Ui.FieldOrientation? value) -> Rask.UiField!
+static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiResizablePanelGroup! __b, Rask.Ui.ResizableOrientation? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiSeparator! __b, Rask.Ui.SeparatorOrientation? value) -> Rask.UiSeparator!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiSlider! __b, Rask.Ui.SliderOrientation? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Orientation(this Rask.UiTabs! __b, Rask.Ui.TabsOrientation? value) -> Rask.UiTabs!
@@ -8556,6 +8807,8 @@ static RaskBuilderSettersRask_Ui.Size(this Rask.UiAvatar! __b, Rask.Ui.AvatarSiz
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiButton! __b, Rask.Ui.ButtonSize? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiCalendarDayButton! __b, Rask.Ui.ButtonSize? value) -> Rask.UiCalendarDayButton!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiCard! __b, Rask.Ui.CardSize? value) -> Rask.UiCard!
+static RaskBuilderSettersRask_Ui.Size(this Rask.UiCarouselNext! __b, Rask.Ui.ButtonSize? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Size(this Rask.UiCarouselPrevious! __b, Rask.Ui.ButtonSize? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiInputGroupButton! __b, Rask.Ui.ButtonSize? value) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiItem! __b, Rask.Ui.ItemSize? value) -> Rask.UiItem!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiNativeSelect! __b, Rask.Ui.NativeSelectSize? value) -> Rask.UiNativeSelect!
@@ -8565,6 +8818,7 @@ static RaskBuilderSettersRask_Ui.Size(this Rask.UiPaginationPrevious! __b, Rask.
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiSelectTrigger! __b, Rask.Ui.SelectTriggerSize? value) -> Rask.UiSelectTrigger!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiSidebarMenuButton! __b, Rask.Ui.SidebarMenuButtonSize? value) -> Rask.UiSidebarMenuButton!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiSidebarMenuSubButton! __b, Rask.Ui.SidebarMenuSubButtonSize? value) -> Rask.UiSidebarMenuSubButton!
+static RaskBuilderSettersRask_Ui.Size(this Rask.UiSidebarTrigger! __b, Rask.Ui.ButtonSize? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiSwitch! __b, Rask.Ui.SwitchSize? value) -> Rask.UiSwitch!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiToastAction! __b, Rask.Ui.ButtonSize? value) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.Size(this Rask.UiToastClose! __b, Rask.Ui.ButtonSize? value) -> Rask.UiToastClose!
@@ -8591,6 +8845,8 @@ static RaskBuilderSettersRask_Ui.Style(this Rask.UiAlertDialogContent! __b, stri
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAlertDialogOverlay! __b, string? value) -> Rask.UiAlertDialogOverlay!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAlertDialogTrigger! __b, string? value) -> Rask.UiAlertDialogTrigger!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAvatarImage! __b, string? value) -> Rask.UiAvatarImage!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsible! __b, string? value) -> Rask.UiCollapsible!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsibleContent! __b, string? value) -> Rask.UiCollapsibleContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsibleTrigger! __b, string? value) -> Rask.UiCollapsibleTrigger!
@@ -8649,6 +8905,9 @@ static RaskBuilderSettersRask_Ui.Style(this Rask.UiPopoverContent! __b, string? 
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiPopoverTrigger! __b, string? value) -> Rask.UiPopoverTrigger!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiProgress! __b, string? value) -> Rask.UiProgress!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiRadioGroupItem! __b, string? value) -> Rask.UiRadioGroupItem!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiResizableHandle! __b, string? value) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiResizablePanel! __b, string? value) -> Rask.UiResizablePanel!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiResizablePanelGroup! __b, string? value) -> Rask.UiResizablePanelGroup!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiScrollArea! __b, string? value) -> Rask.UiScrollArea!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiSelectContent! __b, string? value) -> Rask.UiSelectContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiSelectItem! __b, string? value) -> Rask.UiSelectItem!
@@ -8661,7 +8920,6 @@ static RaskBuilderSettersRask_Ui.Style(this Rask.UiSheetTrigger! __b, string? va
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiSidebar! __b, string? value) -> Rask.UiSidebar!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiSidebarMenuSkeleton! __b, string? value) -> Rask.UiSidebarMenuSkeleton!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiSidebarProvider! __b, string? value) -> Rask.UiSidebarProvider!
-static RaskBuilderSettersRask_Ui.Style(this Rask.UiSidebarTrigger! __b, string? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiTable! __b, string? value) -> Rask.UiTable!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiTabs! __b, string? value) -> Rask.UiTabs!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiTabsContent! __b, string? value) -> Rask.UiTabsContent!
@@ -8677,6 +8935,8 @@ static RaskBuilderSettersRask_Ui.Target(this Rask.UiBadge! __b, string? value) -
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiBreadcrumbLink! __b, string? value) -> Rask.UiBreadcrumbLink!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiButton! __b, string? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiCalendarDayButton! __b, string? value) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.Target(this Rask.UiCarouselNext! __b, string? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Target(this Rask.UiCarouselPrevious! __b, string? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiContextMenuCheckboxItem! __b, string? value) -> Rask.UiContextMenuCheckboxItem!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiContextMenuItem! __b, string? value) -> Rask.UiContextMenuItem!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiContextMenuRadioItem! __b, string? value) -> Rask.UiContextMenuRadioItem!
@@ -8700,6 +8960,7 @@ static RaskBuilderSettersRask_Ui.Target(this Rask.UiSidebarMenuAction! __b, stri
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiSidebarMenuButton! __b, string? value) -> Rask.UiSidebarMenuButton!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiSidebarMenuSubButton! __b, string? value) -> Rask.UiSidebarMenuSubButton!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiSidebarRail! __b, string? value) -> Rask.UiSidebarRail!
+static RaskBuilderSettersRask_Ui.Target(this Rask.UiSidebarTrigger! __b, string? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiToastAction! __b, string? value) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.Target(this Rask.UiToastClose! __b, string? value) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.Text(this Rask.UiComboboxItem! __b, string? value) -> Rask.UiComboboxItem!
@@ -8713,6 +8974,8 @@ static RaskBuilderSettersRask_Ui.Type(this Rask.UiAlertDialogAction! __b, Rask.U
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiAlertDialogCancel! __b, Rask.Ui.ButtonType? value) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiButton! __b, Rask.Ui.ButtonType? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiCalendarDayButton! __b, Rask.Ui.ButtonType? value) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.Type(this Rask.UiCarouselNext! __b, Rask.Ui.ButtonType? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Type(this Rask.UiCarouselPrevious! __b, Rask.Ui.ButtonType? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiInput! __b, Rask.Core.InputType? value) -> Rask.UiInput!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiInputGroupButton! __b, Rask.Ui.ButtonType? value) -> Rask.UiInputGroupButton!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiInputGroupInput! __b, Rask.Core.InputType? value) -> Rask.UiInputGroupInput!
@@ -8720,6 +8983,7 @@ static RaskBuilderSettersRask_Ui.Type(this Rask.UiPaginationLink! __b, Rask.Ui.B
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiPaginationNext! __b, Rask.Ui.ButtonType? value) -> Rask.UiPaginationNext!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiPaginationPrevious! __b, Rask.Ui.ButtonType? value) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiSidebarInput! __b, Rask.Core.InputType? value) -> Rask.UiSidebarInput!
+static RaskBuilderSettersRask_Ui.Type(this Rask.UiSidebarTrigger! __b, Rask.Ui.ButtonType? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiToastAction! __b, Rask.Ui.ButtonType? value) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.Type(this Rask.UiToastClose! __b, Rask.Ui.ButtonType? value) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.Type<T>(this Rask.UiBoundInput<T>! __b, Rask.Core.InputType? value) -> Rask.UiBoundInput<T>!
@@ -8799,6 +9063,8 @@ static RaskBuilderSettersRask_Ui.Variant(this Rask.UiAlertDialogCancel! __b, Ras
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiBadge! __b, Rask.Ui.BadgeVariant? value) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiButton! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiButton!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiCalendarDayButton! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiCalendarDayButton!
+static RaskBuilderSettersRask_Ui.Variant(this Rask.UiCarouselNext! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiCarouselNext!
+static RaskBuilderSettersRask_Ui.Variant(this Rask.UiCarouselPrevious! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiCarouselPrevious!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiContextMenuItem! __b, Rask.Ui.ContextMenuItemVariant? value) -> Rask.UiContextMenuItem!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiDropdownMenuItem! __b, Rask.Ui.DropdownMenuItemVariant? value) -> Rask.UiDropdownMenuItem!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiEmptyMedia! __b, Rask.Ui.EmptyMediaVariant? value) -> Rask.UiEmptyMedia!
@@ -8812,6 +9078,7 @@ static RaskBuilderSettersRask_Ui.Variant(this Rask.UiPaginationNext! __b, Rask.U
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiPaginationPrevious! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiPaginationPrevious!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiSidebar! __b, Rask.Ui.SidebarVariant? value) -> Rask.UiSidebar!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiSidebarMenuButton! __b, Rask.Ui.SidebarMenuButtonVariant? value) -> Rask.UiSidebarMenuButton!
+static RaskBuilderSettersRask_Ui.Variant(this Rask.UiSidebarTrigger! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiSidebarTrigger!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiTabsList! __b, Rask.Ui.TabsListVariant? value) -> Rask.UiTabsList!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToastAction! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToastClose! __b, Rask.Ui.ButtonVariant? value) -> Rask.UiToastClose!
@@ -8820,4 +9087,6 @@ static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToggleGroup! __b, Rask.Ui.T
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToggleGroupItem! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiToggleGroupItem!
 static RaskBuilderSettersRask_Ui.Variant<T>(this Rask.UiBoundToggle<T>! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiBoundToggle<T>!
 static RaskBuilderSettersRask_Ui.Variant<T>(this Rask.UiBoundToggleGroup<T>! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiBoundToggleGroup<T>!
+static RaskBuilderSettersRask_Ui.WithHandle(this Rask.UiResizableHandle! __b) -> Rask.UiResizableHandle!
+static RaskBuilderSettersRask_Ui.WithHandle(this Rask.UiResizableHandle! __b, bool? value) -> Rask.UiResizableHandle!
 ~override Rask.Ui.SnapPoint.Equals(object obj) -> bool

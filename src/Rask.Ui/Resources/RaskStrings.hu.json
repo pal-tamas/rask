@@ -10,6 +10,7 @@
   "CommandName": "Parancsok",
   "DatePickerMonth": "Hónap",
   "DatePickerYear": "Év",
+  "FileTooLarge": "A fájl túl nagy.",
   "ModalClose": "Ablak bezárása",
   "OtpCharacter": "{0}. karakter, összesen {1}",
   "PaginationMore": "További oldalak",

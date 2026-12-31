@@ -820,12 +820,14 @@ rask-hooks/otp.js,3397
 rask-hooks/phone.js,1202
 rask-hooks/plot.js,4924
 rask-hooks/pressed.js,713
+rask-hooks/resizable.js,3925
 rask-hooks/rows.js,2768
 rask-hooks/scroll-edges.js,1976
 rask-hooks/segments.js,6747
 rask-hooks/sidebar.js,3581
 rask-hooks/skeleton.js,2779
 rask-hooks/slider.js,3080
+rask-hooks/slides.js,7367
 rask-hooks/time-list.js,2910
 rask-hooks/toaster.js,10371
 rask-hooks/virtual.js,4092

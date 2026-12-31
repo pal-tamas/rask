@@ -46,8 +46,6 @@
          the real Model base. Both analyzers resolve Rask.Data.Model by metadata name and register nothing
          without it, so a fix test over a stub would report no diagnostic to fix. -->
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
-    <!-- The examples of the components' pages. -->
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <!-- The examples of the testing pages. -->
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
     <!-- Rask.Xlsx, as a plain library, so the renamed-API quick-fix test compiles an Excel cell's `.WallClock` against the real type. -->
