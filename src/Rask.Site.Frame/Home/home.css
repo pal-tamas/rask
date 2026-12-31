@@ -1,0 +1,87 @@
+/* The home page's own look (HomeView.cs). shadcn's colours; of ours there is one, for the line that is followed. */
+.home{
+  --lit:oklch(.53 .21 285);--wash:oklch(.53 .21 285 / 10%);
+  --key:oklch(.5 0 0);--pun:oklch(.55 0 0);--sheet:color-mix(in oklab,var(--muted) 55%,var(--card));
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --go:200ms cubic-bezier(.22,.8,.24,1);
+}
+/* Not `.dark .home`: the site nests this sheet inside [data-kit], and .dark stands on <html>, outside it. */
+.home:is(.dark *){--lit:oklch(.75 .15 290);--wash:oklch(.72 .16 290 / 16%);--key:oklch(.71 0 0);--pun:oklch(.62 0 0);--sheet:oklch(.17 0 0)}
+
+/* the frame */
+.home .object{display:flex;flex-direction:column;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 2px rgb(0 0 0 / 4%),0 16px 40px -20px rgb(0 0 0 / 14%)}
+.steps{padding:2px 6px 4px}
+
+/* what happens */
+.way{display:flex;flex-direction:column;gap:1px}
+.home .step{position:relative;display:flex;align-items:center;gap:16px;min-height:32px;padding:0 10px;border-radius:8px;color:var(--muted-foreground);text-decoration:none;outline:none;transition:color var(--go),background-color var(--go)}
+.step>span{flex:1}
+.step>small{font:400 12px var(--font-mono);color:var(--muted-foreground)}
+@media(hover:hover){.home .step:hover{color:var(--foreground);background:color-mix(in oklab,var(--foreground) 4%,transparent)}}
+.home .step[aria-current]{color:var(--foreground);background:var(--wash)}
+.home :is(.step,.ln,.names a):focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+
+/* what a line says: beside the code where the script lights it, in the line itself where the browser does */
+.says{display:none;padding:10px 14px;border-top:1px solid var(--border);background:var(--card);font-size:14px;line-height:20px}
+.home[data-line] .says{display:block;position:absolute;z-index:1;inset:auto 0 0}
+.tell{display:none;font-family:var(--font-sans);white-space:normal;color:var(--lit)}
+
+/* the files */
+/* On a phone the code stays at the foot of the window while the steps are read over it. */
+.files{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;background:var(--card);border-radius:0 0 var(--radius-xl) var(--radius-xl)}
+.home .object{overflow:visible}
+.names{display:flex;gap:4px;padding:0 14px;border-top:1px solid var(--border)}
+.home .names a{padding:9px 8px 8px;border-bottom:2px solid transparent;font:500 13px/20px var(--font-mono);color:var(--muted-foreground);text-decoration:none;outline:none;transition:color var(--go),border-color var(--go)}
+.home .names a:first-child{color:var(--foreground);border-color:var(--foreground)}
+.home .files:is([data-file=todo],:has(.file-todo:target,.file-todo :target)) .names a:first-child{color:var(--muted-foreground);border-color:transparent}
+.home .files:is([data-file=todo],:has(.file-todo:target,.file-todo :target)) .names a:last-child{color:var(--foreground);border-color:var(--foreground)}
+.name{display:none}
+.file{display:flex;flex-direction:column;min-height:0}
+@media(max-width:1279.98px){
+  .files:not([data-file=todo],:has(.file-todo:target,.file-todo :target)) .file-todo,.files[data-file=page] .file-todo{display:none}
+  .files:is([data-file=todo],:not([data-file]):has(.file-todo:target,.file-todo :target)) .file-page{display:none}
+}
+.pane{height:clamp(11rem,34svh,23rem);border-radius:inherit;overflow:auto;padding:10px 0 28px;background:var(--sheet);scrollbar-width:none;overscroll-behavior:contain;border-top:1px solid var(--border);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+
+/* the code */
+.code{position:relative;font:400 13px/22px var(--font-mono);font-variant-ligatures:none;white-space:pre;color:var(--foreground)}
+.home .ln{position:relative;display:block;padding:0 14px;color:inherit;text-decoration:none;outline:none;scroll-margin:7rem}
+.row{display:block;min-height:22px}
+.ln span{transition:color var(--go)}
+.key,.str{color:var(--key)}.row>span:not([class]){color:var(--pun)}
+@media(hover:hover){.home a.ln:hover{background:color-mix(in oklab,var(--foreground) 4%,transparent)}}
+.home:not([data-script]) .ln:target{background:var(--wash);box-shadow:inset 3px 0 0 var(--lit)}
+.home:not([data-script]) .ln:target .tell{display:block}
+.home:is(:not([data-script]) :target,[data-script]) .ln:is(:target,[data-lit]) .row>span{color:var(--foreground)}
+
+/* the light: it glides from line to line */
+.beam{position:absolute;inset:0 0 auto;height:0;opacity:0;pointer-events:none;background:var(--wash);box-shadow:inset 3px 0 0 var(--lit);transition:opacity var(--go),transform var(--go),height var(--go)}
+.beam[data-on]{opacity:1}
+.beam[data-set]{transition:none}
+
+/* beside each other: what happens, and the files */
+@media(min-width:768px){
+  .home .object{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr) auto;height:calc(100svh - 12rem);min-height:33rem;max-height:46rem}
+  .steps{grid-column:1;grid-row:1/-1;overflow:auto;padding:10px 14px}
+  .files{position:relative;grid-column:2;grid-row:1/-1;min-height:0;border-inline-start:1px solid var(--border);border-radius:0 var(--radius-xl) var(--radius-xl) 0}
+  .names{border-top:0}
+  .file{flex:1}
+  .pane{flex:1;height:auto;min-height:0}
+  .code{font-size:12.5px;line-height:21px}.row{min-height:21px}.home .ln{padding:0 18px}
+}
+/* one frame: the aggregate, what happens, the page */
+@media(min-width:1280px){
+  .home .object{grid-template-columns:374px minmax(0,1fr) 384px}
+  .files{display:contents}
+  .names{display:none}
+  .name{display:block;padding:12px 20px;border-bottom:1px solid var(--border);font:400 12px/16px var(--font-mono);color:var(--muted-foreground)}
+  .home .file{grid-row:1/-1}
+  .file-todo{grid-column:1;border-inline-end:1px solid var(--border)}
+  .file-page{grid-column:3;border-inline-start:1px solid var(--border)}
+  .pane{border-top:0;padding-top:14px}
+  .steps{grid-column:2;grid-row:1}
+  .home[data-script] .says{display:block;position:static;grid-column:2;grid-row:2;min-height:64px;padding:22px 24px}
+  .file-todo .pane{border-radius:0 0 0 var(--radius-xl)}
+  .file-page .pane{border-radius:0 0 var(--radius-xl) 0}
+}
+@media(prefers-reduced-motion:reduce){.home *{transition:none!important;animation:none!important}}

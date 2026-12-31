@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://rask.sh/sitemap.xml
-Sitemap: https://rask.sh/sitemap-home.xml

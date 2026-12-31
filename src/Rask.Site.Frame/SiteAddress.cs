@@ -3,10 +3,10 @@ using Rask.Core.Routing;
 
 namespace Rask.Site;
 
-/// <summary>The addresses the site's two apps share: neither has a route of the other, so each is written here once and a test holds it to the route.</summary>
+/// <summary>The site's addresses, where no route can be named: each is written here once, and a test holds it to the route.</summary>
 public static class SiteAddress
 {
-    /// <summary>The home page, an app of its own.</summary>
+    /// <summary>The home page.</summary>
     public const string Home = "/";
 
     /// <summary>The documentation.</summary>
@@ -18,6 +18,6 @@ public static class SiteAddress
     /// <summary>A guide.</summary>
     public static string Guide(string slug) => Docs + "/guides/" + slug;
 
-    /// <summary>As a link carries it: under the site's base, with the slash the host answers at. The browser loads it, for it may be the other app's.</summary>
+    /// <summary>As a link carries it: under the site's base, with the slash the host answers at. The browser loads it.</summary>
     public static RouteUrl Link(string path) => LiveOptions.PathBase + PageMeta.CanonicalPath(path);
 }

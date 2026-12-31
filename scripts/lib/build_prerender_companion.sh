@@ -30,10 +30,4 @@ dll="$(find src/Rask.Site/obj/rask-prerender/bin/Release -name Rask.Site.Prerend
 [ -n "$dll" ] || { echo "build_prerender_companion: the build wrote no Rask.Site.Prerender.dll" >&2; exit 1; }
 mkdir -p "$out"
 cp -a "$(dirname "$dll")/." "$out/"
-# The home page, an app of its own that joins the site (src/Rask.Site/Home.targets): published here, beside the site's own
-# publish, with the native build its SQLite is linked by.
-echo "==> The home page: published"
-dotnet publish src/Rask.Site.Home/Rask.Site.Home.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false \
-  --nologo -v:minimal -nodeReuse:false
-cp -a src/Rask.Site.Home/bin/Release/net11.0-browser/publish/wwwroot "$out/home"
 echo "==> The prerender companion: $(find "$out" -type f | wc -l | tr -d ' ') files in $out"

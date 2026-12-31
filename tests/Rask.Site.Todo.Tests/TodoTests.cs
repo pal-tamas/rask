@@ -1,6 +1,5 @@
-using Todos;
 
-namespace Rask.Site.Home;
+namespace Todos.Tests;
 
 /// <summary>What the first file on the page says of itself.</summary>
 public sealed class TodoTests

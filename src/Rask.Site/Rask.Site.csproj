@@ -202,9 +202,6 @@
        See the file for why it is embedded, and why a shallow clone dates nothing. -->
   <Import Project="GuideHistory.targets"/>
 
-  <!-- The home page, an app of its own, joins the publish. -->
-  <Import Project="Home.targets"/>
-
   <!-- The guides' own demo sources, alongside the Features/ ones already embedded above. -->
   <ItemGroup>
     <EmbeddedResource Include="Shared/**/*.cs;Shared/**/*.ts;Shared/**/*.css">

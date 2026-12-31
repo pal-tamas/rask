@@ -68,7 +68,6 @@ expect_lacks "a site page does not pack the CLI feed"              packaging src
 
 # The site, and only the site's own journeys.
 expect_has   "a site page reaches the site journeys"               site      src/Rask.Site/Program.cs
-expect_has   "the home page reaches the site journeys"             site      src/Rask.Site.Home/Program.cs
 expect_lacks "a site page does not reach the Rask.Server journeys" server    src/Rask.Site/Program.cs
 expect_has   "a journey edit reaches its own suite"                site      tests/Rask.Site.E2E.Tests/WasmExampleTests.cs
 expect_has   "a devtools fixture reaches the devtools journeys"    devtools  tests/Rask.DevTools.Fixture.Wasm/Program.cs

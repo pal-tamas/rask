@@ -1,6 +1,6 @@
-namespace Rask.Site.Home;
+namespace Rask.Site.Frame;
 
-/// <summary>A file to read. A statement that does something in the app can be pressed, and says what.</summary>
+/// <summary>A file to read. A statement that does something in the app is a link to itself: pressed, it lights and says what.</summary>
 internal sealed partial class CodeLines : Component
 {
     public required SourceFile File { get; set; }
@@ -10,7 +10,8 @@ internal sealed partial class CodeLines : Component
             Div.Class("beam").Aria("hidden", "true"),
             Pieces().Select(piece =>
                 piece[0].Lesson is { } lesson
-                    ? Button.Key(piece[0].Number).Type(ButtonType.Button).Class("ln").Data(("k", lesson.Key), ("says", lesson.Says))[piece.Select(Line)]
+                    ? A.Key(piece[0].Number).Id(lesson.Id).Href("#" + lesson.Id).Class("ln").Data(("k", lesson.Key), ("says", lesson.Says))[
+                        piece.Select(Line), Span.Class("tell")[lesson.Says]]
                     : Div.Key(piece[0].Number).Class("ln")[piece.Select(Line)])];
 
     // The lines of one statement are one thing to press.

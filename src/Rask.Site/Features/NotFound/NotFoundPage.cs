@@ -26,6 +26,6 @@ public sealed partial class NotFoundPage(RouteState route) : Component
         SiteHeader.FullBleed(true),
         Div.Data("kit", "")[Div.Class("flex min-h-[calc(100svh-4rem)] flex-col bg-background text-foreground")[
             Main.Class("flex flex-1 flex-col")[SiteNotFound.Path(route.Path).Address(SiteRoutes.Of)],
-            SiteFoot]]
+            SiteFoot.Address(SiteRoutes.Of)]]
     ];
 }

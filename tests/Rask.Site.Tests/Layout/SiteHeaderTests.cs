@@ -70,16 +70,15 @@ public sealed class SiteHeaderTests
         Assert.Contains("aria-current=\"page\"", Tab(kit, "ui-tab"), StringComparison.Ordinal);
     }
 
-    /// <summary>The home page is another app: the browser loads it. The rest of the bar changes the page in place.</summary>
     [Fact]
-    public void The_name_leads_to_the_other_app_and_the_tabs_stay_in_this_one()
+    public void The_name_and_the_tabs_change_the_page_in_place()
     {
         var header = Header(Render(global::Rask.Site.Routes.GuidesIndexPage()));
 
         var brand = System.Text.RegularExpressions.Regex.Match(header, "<a[^>]*app-brand[^>]*>").Value;
 
         Assert.Contains("href=\"/\"", brand, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-rask-nav", brand, StringComparison.Ordinal);
+        Assert.Contains("data-rask-nav", brand, StringComparison.Ordinal);
         Assert.Contains("data-rask-nav", Tab(header, "ui-tab"), StringComparison.Ordinal);
     }
 

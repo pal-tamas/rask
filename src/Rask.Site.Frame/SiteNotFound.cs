@@ -18,5 +18,5 @@ public sealed partial class SiteNotFound : Component
                 Ui.EmptyDescription["There is no page at ", Code.Class("font-mono text-[0.8125rem] text-foreground [overflow-wrap:anywhere]")[Path], "."]],
             Ui.EmptyContent.Class("flex-row justify-center")[
                 Ui.Button.Href(Address(SiteAddress.Docs))["Go to the docs"],
-                Ui.Button.Outline.Href(SiteAddress.Link(SiteAddress.Home))["Home page"]]];
+                Ui.Button.Outline.Href(Address(SiteAddress.Home))["Home page"]]];
 }

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Rask.Site.Home;
+namespace Rask.Site.Frame;
 
 /// <summary>The file itself, as it was compiled, cut into lines.</summary>
 internal sealed partial class SourceFile
@@ -17,7 +17,7 @@ internal sealed partial class SourceFile
     public static SourceFile Page { get; } = Read("TodosPage.cs",
     [
         new("route", "[Route(", 1, "The page's address."),
-        new("model", "Todo.CreateRequest New", 1, "What the form fills in, made from Todo.Create."),
+        new("model", "Todo.CreateRequest New", 1, "What the form fills in, made from Create."),
         new("read", "Query<List<TodoRead>>", 2, "Reads the todos again after every save."),
         new("rows", "List<TodoRead> Rows", 1, "Empty until the first read is here."),
         new("form", "Form.Model(New)", 2, "The form. It runs Add once nothing is wrong."),
@@ -26,7 +26,7 @@ internal sealed partial class SourceFile
         new("list", "Ul[Rows", 2, "Draws a row for each todo."),
         new("left", "Todos.Data is []", 4, "Counts what is left."),
         new("row", "Component Row", 1, "One row, and which todo it is."),
-        new("tick", "Ui.Checkbox", 4, "Your tick asks the todo to change."),
+        new("tick", "Ui.Checkbox", 4, "The tick asks the todo to change."),
         new("remove", "Ui.Button.Ghost", 5, "Asks the todo to go."),
         new("save", "await Todo.Create", 2, "Asks for a new todo, then clears the form."),
     ]);

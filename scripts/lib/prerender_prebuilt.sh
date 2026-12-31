@@ -26,6 +26,5 @@ companion="$root/src/Rask.Site/obj/rask-prerender-bin/Rask.Site.Prerender.dll"
 
 echo "==> Prerendering the published site's pages with the companion built on its own runner"
 dotnet msbuild src/Rask.Site/Rask.Site.csproj -t:RaskPrerenderPages -p:Configuration=Release -p:WasmBuildNative=false \
-  -p:MinVerSkip=true -p:RunAnalyzers=false -p:RaskPrerenderCompanionPrebuilt=true \
-  -p:RaskSiteHomePrebuilt="$(dirname "$companion")/home" -p:PublishDir="$publish_dir" \
+  -p:MinVerSkip=true -p:RunAnalyzers=false -p:RaskPrerenderCompanionPrebuilt=true -p:PublishDir="$publish_dir" \
   -nologo -v:minimal -nodeReuse:false

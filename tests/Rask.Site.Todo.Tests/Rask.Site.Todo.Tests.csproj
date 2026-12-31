@@ -5,7 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <RootNamespace>Rask.Site.Home</RootNamespace>
     <NoWarn>$(NoWarn);RASK014;xUnit1051</NoWarn>
   </PropertyGroup>
 
@@ -31,32 +30,20 @@
     <Using Include="Rask.Testing"/>
   </ItemGroup>
 
-  <!-- The home page is a browser app, which a test project cannot reference: its sources are compiled here once more, without its Program.cs. -->
-  <ItemGroup>
-    <Compile Include="..\..\src\Rask.Site.Home\**\*.cs" Exclude="..\..\src\Rask.Site.Home\obj\**;..\..\src\Rask.Site.Home\bin\**;..\..\src\Rask.Site.Home\Program.cs">
-      <Link>Home/%(RecursiveDir)%(Filename)%(Extension)</Link>
-    </Compile>
-    <EmbeddedResource Include="..\..\src\Rask.Site.Home\Todos\*.cs" LogicalName="raksrc/%(Filename)%(Extension)"/>
-    <EmbeddedResource Include="..\..\src\Rask.Site.Home\home.db" LogicalName="home.db"/>
-  </ItemGroup>
+  <!-- Todos/ is the whole app the home page shows (src/Rask.Site.Frame/Home prints these very files), as an app writes it. -->
 
   <Import Project="..\..\src\Rask.Testing\build\Rask.Testing.targets"/>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
     <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Testing.Data\Rask.Testing.Data.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
-  </ItemGroup>
-
-  <!-- Never evaluated: scripts/lib/affected_projects.py reads it, so a change to one of these runs these tests. -->
-  <ItemGroup Condition="false">
-    <RaskTestReads Include="..\..\src\Rask.Site.Home\**" />
   </ItemGroup>
 
 </Project>

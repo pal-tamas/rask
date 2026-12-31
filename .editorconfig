@@ -297,7 +297,7 @@ dotnet_diagnostic.CS0108.severity = none
 # The one path-scoped exception: MA0004 (ConfigureAwait). Component, runtime and UI code runs on Rask's
 # LifecycleSyncContext, and an await there MUST resume on it; the batteries and hosts
 # below it have no context to keep and do call ConfigureAwait(false).
-[{src/Rask.Core/**.cs,src/Rask.Old/**.cs,src/Rask.Ui/**.cs,src/Rask.Site/**.cs,src/Rask.Site.Home/**.cs,src/Rask.Dashboard/Pages/**.cs}]
+[{src/Rask.Core/**.cs,src/Rask.Old/**.cs,src/Rask.Ui/**.cs,src/Rask.Site/**.cs,src/Rask.Dashboard/Pages/**.cs}]
 dotnet_diagnostic.MA0004.severity = none
 
 # A part of the kit is one class in two files: its summary, shadcn's own sentence, stands in the half
@@ -312,18 +312,13 @@ dotnet_diagnostic.RCS1139.severity = none
 
 # An example and a recipe are an app's code, shown on a page to be copied: judged as an app's build judges it, without the rules Rask holds its own
 # source to (a comparer and ConfigureAwait on every call, one type to a file, no nested choice).
-[{src/Rask.Site.Kit/{Examples,Recipes}/**.cs,src/Rask.Site.Home/Todos/**.cs}]
+[src/Rask.Site.Kit/{Examples,Recipes}/**.cs]
 dotnet_diagnostic.MA0002.severity = none
 dotnet_diagnostic.MA0004.severity = none
 dotnet_diagnostic.MA0006.severity = none
 dotnet_diagnostic.MA0048.severity = none
 dotnet_diagnostic.S3358.severity = none
 dotnet_diagnostic.S3878.severity = none
-
-# The two files the home page shows: a method of a page need not say it could be static, which an app's build does not ask.
-[src/Rask.Site.Home/Todos/**.cs]
-dotnet_diagnostic.CA1822.severity = none
-dotnet_diagnostic.S2325.severity = none
 
 # CA1716 is about Visual Basic's keywords (Get, Set, Select, Option, Stop, Error, Module, Shared, …). Rask is a C#
 # framework — nothing consumes it from VB — so a name that is the HTML tag or the repo's verb stays that name.

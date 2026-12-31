@@ -1,4 +1,6 @@
-namespace Rask.Site.Home;
+using Rask.Site.Frame;
+
+namespace Rask.Site.Tests.Pages;
 
 /// <summary>What the home page promises of the code it shows.</summary>
 public sealed class ShownCodeTests
@@ -34,6 +36,18 @@ public sealed class ShownCodeTests
         }).Select(lesson => lesson.Key).ToList();
 
         Assert.Empty(astray);
+    }
+
+    /// <summary>A step links to its line by the line's key: one that names none would lead nowhere.</summary>
+    [Fact]
+    public void Every_step_of_what_happens_leads_to_a_line()
+    {
+        var lines = SourceFile.Page.Lessons.Concat(SourceFile.Aggregate.Lessons).Select(lesson => lesson.Key).ToHashSet(StringComparer.Ordinal);
+
+        var astray = Flow.All.SelectMany(flow => flow.Steps).Where(step => !lines.Contains(step.Key)).ToList();
+
+        Assert.Empty(astray);
+        Assert.Equal("Todo.cs", Flow.All[0].Steps[2].File);
     }
 
     [Theory]

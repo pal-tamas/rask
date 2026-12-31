@@ -1,0 +1,55 @@
+using Rask.Core.Routing;
+using Rask.Site.Tests.Infrastructure;
+
+namespace Rask.Site.Tests.Pages;
+
+/// <summary>The home page: a whole app as its two files, readable and to be followed as it is published.</summary>
+public sealed class HomePageTests
+{
+    private static Rendered<global::Rask.Site.App> Page() =>
+        Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: new RouteState { Path = global::Rask.Site.Routes.HomePage() }));
+
+    [Fact]
+    public void Both_files_stand_on_the_page_and_nothing_of_the_app_runs_there()
+    {
+        var page = Page();
+
+        Assert.Contains("A whole app.", page.Find("main h1").TextContent, StringComparison.Ordinal);
+        Assert.Contains("public partial class TodosPage", page.Find("#file-page .code").TextContent, StringComparison.Ordinal);
+        Assert.Contains("public partial class Todo", page.Find("#file-todo .code").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("<input", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<form", page.Html, StringComparison.Ordinal);
+    }
+
+    /// <summary>What a reader follows is a link to a place on the page: it needs no script, and the keyboard reaches it.</summary>
+    [Fact]
+    public void Every_step_is_a_link_to_a_line_that_is_there()
+    {
+        var page = Page();
+
+        var steps = page.FindAll("a.step").Select(step => step.Attribute("href")!).ToList();
+        var places = page.FindAll("a.ln").Select(line => "#" + line.Id).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(16, steps.Count);
+        Assert.All(steps, step => Assert.Contains(step, places));
+    }
+
+    [Theory]
+    [InlineData("authentication")]
+    [InlineData("jobs")]
+    [InlineData("mail")]
+    [InlineData("file-storage")]
+    [InlineData("outbox")]
+    [InlineData("localization")]
+    [InlineData("testing")]
+    [InlineData("deployment")]
+    public void What_else_is_in_the_box_leads_to_its_guide(string guide)
+    {
+        var page = Page();
+
+        var link = page.Find($"main a[href=\"/docs/guides/{guide}/\"]");
+
+        Assert.NotNull(global::Rask.Site.Features.GuideCatalog.ReadMarkdown(guide));
+        Assert.NotEmpty(link.TextContent);
+    }
+}

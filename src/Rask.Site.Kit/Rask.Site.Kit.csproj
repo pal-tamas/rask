@@ -20,7 +20,8 @@
 
   <ItemGroup>
     <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
-    <RaskTailwindSource Include="..\Rask.Site.Frame\*.cs"/>
+    <RaskTailwindSource Include="..\Rask.Site.Frame\**\*.cs"/>
+    <RaskTailwindSource Include="..\Rask.Site.Frame\Home\home.css"/>
     <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
     <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true"
                       UndefineProperties="TargetFramework"/>

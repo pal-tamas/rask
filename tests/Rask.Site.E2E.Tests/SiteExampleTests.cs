@@ -50,7 +50,7 @@ public sealed partial class SiteExampleTests
     // The front door, and the docs — the reflow was reported on both, and it would be: every
     // prerendered page is taken over by the same morph, so any page-shaped assumption here is one
     // page's luck. The docs page is also the one a reader lands on most often from outside.
-    [InlineData("/", "Touch the app.")]
+    [InlineData("/", "Two files.")]
     [InlineData("/docs/index.html", "Guides")]
     // A guide, because its chrome — the "On this page" rail beside the article — is SCOPED CSS, which the
     // two pages above do not use. The prerender companion did not carry an app's scoped stylesheets, so
@@ -376,13 +376,7 @@ public sealed partial class SiteExampleTests
         var sitemap = await http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
         Assert.Contains("<loc>https://rask.sh/docs/guides/outbox/</loc><lastmod>", sitemap, StringComparison.Ordinal);
 
-        // The home page is another app's, with a sitemap of its own; robots.txt names both.
-        var robots = await http.GetStringAsync("/robots.txt", TestContext.Current.CancellationToken);
-        Assert.Contains("Sitemap: https://rask.sh/sitemap.xml\n", robots, StringComparison.Ordinal);
-        Assert.Contains("Sitemap: https://rask.sh/sitemap-home.xml\n", robots, StringComparison.Ordinal);
-        var home = await http.GetStringAsync("/sitemap-home.xml", TestContext.Current.CancellationToken);
-        Assert.Contains("<loc>https://rask.sh/</loc>", home, StringComparison.Ordinal);
-        Assert.DoesNotContain("/todos", home, StringComparison.Ordinal);
+        Assert.Contains("<loc>https://rask.sh/</loc>", sitemap, StringComparison.Ordinal);
 
         // The social card every page's og:image names is actually in the bundle, as a PNG.
         using var card = await http.GetAsync("/img/og-card.png", TestContext.Current.CancellationToken);

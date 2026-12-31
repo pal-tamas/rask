@@ -244,16 +244,17 @@ public sealed class PageMetaTests
         Assert.Equal("/docs/guides/forms/#binding", (string)PageMeta.LinkTo("/docs/guides/forms#binding"));
         Assert.Equal("/docs/todos/?filter=open", (string)PageMeta.LinkTo("/docs/todos?filter=open"));
         // The generated routes, not "/" and "/docs/": RASK033 holds tests to the same rule as the site.
-        Assert.Equal("/", (string)PageMeta.LinkTo(SiteAddress.Home));
+        Assert.Equal("/", (string)PageMeta.LinkTo(global::Rask.Site.Routes.HomePage()));
         Assert.Equal("/docs/", (string)PageMeta.LinkTo(global::Rask.Site.Routes.GuidesIndexPage()));
     }
 
-    /// <summary>The home page and the bar name these without a route to name them by; each is one of this app's.</summary>
+    /// <summary>The shared frame names these without a route to name them by.</summary>
     [Fact]
-    public void The_addresses_the_two_apps_share_are_the_routes_of_this_one()
+    public void The_addresses_of_the_frame_are_the_routes_of_the_site()
     {
         var guide = SiteAddress.Guide("outbox");
 
+        Assert.Equal(SiteAddress.Home, (string)global::Rask.Site.Routes.HomePage());
         Assert.Equal(SiteAddress.Docs, (string)global::Rask.Site.Routes.GuidesIndexPage());
         Assert.Equal(SiteAddress.Components, (string)global::Rask.Site.Routes.KitIndexPage());
         Assert.Equal(guide, (string)global::Rask.Site.Routes.GuidePage("outbox"));

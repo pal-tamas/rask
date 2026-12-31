@@ -24,9 +24,8 @@ What each project is, the two roots, and the invariants the tests hold.
   pinned Chrome for Testing shell over our own DevTools pipe (zero deps). The BUILD fetches the shell (`build/Rask.Pdf.targets`, SHA-256
   checked) and the template Dockerfiles copy it; never a download at run time. Reaches the server render through Core's internal
   `IPrintablePages` (Rask.Server implements it); a RaskApp finds it by name (`PdfLoader`). Pin moved by `scripts/upstream/chrome.py`.
-- `src/Rask.Site` — the documentation of rask.sh: guides and demos at `/docs`, the kit at `/ui`. Its publish is the whole site: `Home.targets` joins the home page.
-- `src/Rask.Site.Home` — the home page at `/`, a small app of its own with a database in the tab, so a reader of the docs downloads none.
-- `src/Rask.Site.Frame` — what both have around their pages and in their heads: the bar, the foot, the 404, `PageMeta`.
+- `src/Rask.Site` — the ONE app published to rask.sh: home page at `/`, showcase + guides at `/docs`, the kit at `/ui`.
+- `src/Rask.Site.Frame` — what stands around its pages and in their heads, and the home page, drawn with `Rask.Ui`. The app that page shows is `tests/Rask.Site.Todo.Tests/Todos`, compiled and tested there.
   Browser-WASM only. It is `IsPackable=false` + `RaskPublicApiTracked=false`:
   an APP under `src/` would otherwise be treated as a shippable library by both repo-wide gates.
 

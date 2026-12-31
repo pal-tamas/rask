@@ -81,8 +81,8 @@ jobs:
         with:
           workloads: wasm-tools
 
-      # The Pages site is served from the apex custom domain https://rask.sh: the documentation at /docs and
-      # /ui, and the home page at /, a small app of its own that this very publish joins (src/Rask.Site/Home.targets). It used to be three separately-published
+      # The Pages site is ONE Rask WASM app served from the apex custom domain https://rask.sh: the
+      # landing page at /, the showcase and guides at /docs. It used to be three separately-published
       # apps stitched together here, each needing its own RaskPathBase to have its <base href> rewritten
       # to its sub-path; one app at the origin root needs none at all (its <base href="/"> is already
       # correct, and _RaskRewriteBaseHref no-ops on '' and '/'). Publishing under /<repo>/ — as this

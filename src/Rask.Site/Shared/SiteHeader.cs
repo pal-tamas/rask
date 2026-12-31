@@ -34,7 +34,7 @@ internal sealed partial class SiteHeader : Component
             Div.Class(FullBleed ? FullBleedRow : WrapRow)[
                 Div.Class("flex min-w-0 items-center gap-2")[
                     Leading,
-                    Div.Data("kit", "")[SiteBrand],
+                    Div.Data("kit", "")[SiteBrand.Address(SiteRoutes.Of)],
                     // The version is a statement about the build, not a second name for the front door.
                     Ui.Badge.Class("max-sm:hidden")[$"v{SiteIdentity.Version}"]],
                 Div.Class("shrink-0").Data("kit", "")[SiteTabs.Address(SiteRoutes.Of).Current(Current)]]];

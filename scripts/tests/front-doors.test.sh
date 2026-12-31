@@ -8,7 +8,7 @@
 #
 # Nothing pinned them to each other, and they drifted. So this asserts the two are the SAME CODE; the README's copy is
 # compiled for real by tests/Rask.Generators.Tests/DocSnippetTests.cs. The site's home page shows the files it is
-# compiled from (src/Rask.Site.Home/Todos), so it has nothing to be held to.
+# compiled from (tests/Rask.Site.Todo.Tests/Todos), so it has nothing to be held to.
 #
 # Usage:  scripts/tests/front-doors.test.sh   (run by scripts/run-unit-local.sh)
 set -euo pipefail

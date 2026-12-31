@@ -1,6 +1,5 @@
-using Todos;
 
-namespace Rask.Site.Home;
+namespace Todos.Tests;
 
 /// <summary>The second file: what a reader does on the page, and what is stored for it.</summary>
 public sealed partial class TodosPageTests : ComponentTest

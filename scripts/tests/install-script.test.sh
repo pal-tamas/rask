@@ -416,7 +416,7 @@ for f in \
     tests/Rask.Tutorial.Tests/getting-started/CounterPage.cs \
     src/Rask.Cli/CliMetadata.cs \
     llms.txt \
-    src/Rask.Site.Home/Show/Below.cs \
+    src/Rask.Site.Frame/Home/Below.cs \
     src/Rask.Site/Features/Guides/GuidesIndexPage.cs; do
     check "$f carries the canonical rask.sh URL" yes \
         "$(grep -qF "$sh_url" "$f" && printf yes || printf no)"
@@ -428,9 +428,9 @@ for f in rask.ps1 README.md src/Rask.Cli/CliMetadata.cs \
         "$(grep -qF "$ps1_url" "$f" && printf yes || printf no)"
 done
 
-# The home page and the documentation are two apps, so the command is written out in each.
+# The home page and the guides index each write the command out.
 check "both sites scaffold with the same command" yes \
-    "$(grep -qF 'rask new ' src/Rask.Site.Home/Show/Below.cs \
+    "$(grep -qF 'rask new ' src/Rask.Site.Frame/Home/Below.cs \
        && grep -qF 'rask new MyApp' src/Rask.Site/Features/Guides/GuidesIndexPage.cs \
        && printf yes || printf no)"
 

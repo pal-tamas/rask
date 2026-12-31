@@ -14,6 +14,7 @@
 @import "../../Rask.Ui/Styles/kit.css";
 @import "../../Rask.Ui/Styles/parts.css";
 @import "../../Rask.Ui/Styles/generated/nova.css";
+@import "../../Rask.Site.Frame/Home/home.css";
 @source "..";
 @source "../../Rask.Site.Frame";
 
