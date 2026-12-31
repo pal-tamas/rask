@@ -65,7 +65,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
-- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
+- A decimal in `Ui.Input` with a `Scale` of two shows both decimals once the reader has left it and as it is first drawn, 10 000,50. With more or without a `Scale`, none that is a zero at its end, whatever the column gives back.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
@@ -109,6 +109,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- An address no page answers is a 404 for every app: with a not-found page of its own it could say 200.
+- `route.With(…)` in a list under an open page is the list's address, `/companies?page=2`, and no longer the open page's.
+- `route.With("companies", null)`, `Go.With("companies", null)` and `Go.Without("companies")` take a list out as well, `companies[]=…`.
 - What was typed into a form as it went, or its window closing, could reach the form that came in its place, on the next page or the next step of the same one. A field or window of another component is a new one in the browser too. Two fields one component swaps in one place still need a `Key`.
 - A page that opens with a dialog of its own keeps it when a navigation leads there from a page that had one open. It closed, and took `?edit=new` off the address.
 - A page over a list (`[Over<…>]`) keeps what was typed in it when the list behind it reads its rows again, by anybody's save. It was made anew, and its Save said it had saved while it stored what the database already had.

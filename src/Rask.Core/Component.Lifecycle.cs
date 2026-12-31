@@ -124,12 +124,11 @@ public abstract partial class Component
 
 
     /// <summary>
-    ///     Whether the last render walk rooted here mounted <paramref name="type" />. The set is
-    ///     cleared at the top of every walk and populated as components mount, so this describes
-    ///     the render whose HTML is current — not the tree's history.
+    ///     Whether <paramref name="type" /> stands in the page the last render walk rooted here made: a component the walk drew, or one it
+    ///     served from the render cache, which it draws nothing of.
     /// </summary>
     internal bool MountedTypeInLastRender(Type type) =>
-        Live.MountedTypes?.Contains(type) == true;
+        Live.MountedTypes?.Contains(type) == true || Live.AliveNow?.Any(component => component.GetType() == type) == true;
 
     internal void RaiseLifecycleBeforeRender(bool propsChanged)
     {
