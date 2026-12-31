@@ -8,9 +8,24 @@ internal static class LastSaves
 {
     private static readonly ConcurrentDictionary<Type, long> Last = [];
 
+    /// <summary>Whether anything is asked of at all: a save looks through what it wrote only for somebody.</summary>
+    internal static bool IsOn => !Last.IsEmpty;
+
+    /// <summary>Whether saves of <paramref name="table" /> are noted.</summary>
+    internal static bool IsKept(Type table) => Last.ContainsKey(table);
+
+    /// <summary>From here on saves of <paramref name="tables" /> are noted: called before they are read. For as long as the process runs, a few types in all.</summary>
+    internal static void Keep(IReadOnlyList<Type> tables)
+    {
+        foreach (var table in tables)
+        {
+            Last.TryAdd(table, 0);
+        }
+    }
+
     internal static void Note(IReadOnlyCollection<Type> types, long change)
     {
-        foreach (var type in types)
+        foreach (var type in types.Where(IsKept))
         {
             Last.AddOrUpdate(type, static (_, now) => now, static (_, before, now) => Math.Max(before, now), change);
         }
