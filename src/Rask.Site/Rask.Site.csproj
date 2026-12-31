@@ -89,6 +89,10 @@
          carry a documented suppression. -->
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>full</TrimMode>
+    <!-- Rask.Ui comes with Rask.Site.Kit, which keeps it from this compiler (Ui is the old kit here), so only the search for a
+         reference's own references finds it. The browser SDK publishes in an inner build that skips the search, and without this
+         the bundle lacks Rask.Ui.wasm and every page of the kit fails: KitPagesTests. -->
+    <_ResolveReferenceDependencies>true</_ResolveReferenceDependencies>
     <!-- This app hosts the guides, and the localization guide's demo formats the same values across
          four languages — which needs real culture data. So it ships ICU (~2.6 MB of icudt*.dat under
          _framework/) rather than dropping it. One property covers both halves: it also clears
