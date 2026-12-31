@@ -7,6 +7,10 @@
 */
 @layer components {
   @layer ui-look {
+    /* A row of a long list, of which only those in sight are drawn. */
+    :root {
+      --list-row-height: calc(1.25rem + 2 * 1 * var(--spacing));
+    }
     .ui-separator {
       @apply shrink-0 bg-border;
     }

@@ -2,7 +2,7 @@
 #:property PublishAot=false
 // The kit's look in a layer under Tailwind's utilities, held against shadcn's own way (its classes in the markup, tailwind-merge) in a browser.
 //   dotnet run scripts/shadcn/generate.cs -- --yardstick <file>
-//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>]
+//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>] [--rest] [--phone]
 // 1. Same page twice, our classes and shadcn's: every computed property of every element is the same, at rest and in each state.
 //    With the folder, so is every example of the docs, as the site draws it.
 // 2. A class at the call site does to ours what it does to shadcn's, on every part it is tried on.
@@ -14,6 +14,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
+var width = args.Contains("--phone") ? 390 : 1000;
 var rules = JsonNode.Parse(File.ReadAllText(args[0]))!.AsObject();
 var work = Directory.CreateDirectory(args[1]).FullName;
 var root = Directory.GetCurrentDirectory();
@@ -197,7 +198,7 @@ string Sheet(string css)
 
 async Task<IPage> Open(string html, string css, string mode)
 {
-    var opened = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1000, Height = 900 }, ReducedMotion = ReducedMotion.Reduce });
+    var opened = await browser.NewPageAsync(new() { ViewportSize = new() { Width = width, Height = 900 }, ReducedMotion = ReducedMotion.Reduce });
     await opened.SetContentAsync($"<html class='{mode}'><head><style>{css}</style><style>*,*::before,*::after{{transition:none!important;animation:none!important}}</style></head><body>{html}</body></html>");
     // What each call-site class declares, from the sheet itself.
     await opened.EvaluateAsync("""

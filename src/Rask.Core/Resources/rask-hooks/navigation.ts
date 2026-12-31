@@ -64,6 +64,9 @@ function shows(trigger: HTMLElement, by: "pointer" | "key"): void {
     if (last) takesOver(last, panel, trigger); else setShown(panel, true);
 }
 
+/** How often each panel has been on its way: a glide that another one took over cleans up nothing. */
+const glides = new WeakMap<Element, number>();
+
 /** `next` stands where `last` stood, and glides to where it belongs. */
 function takesOver(last: HTMLElement, next: HTMLElement, trigger: HTMLElement): void {
     const from = parts(last);
@@ -109,6 +112,8 @@ function takesOver(last: HTMLElement, next: HTMLElement, trigger: HTMLElement): 
     last.style.transition = from.popup.style.transition = "";
     const [wide, tall] = [to.popup.offsetWidth, to.popup.offsetHeight];
     const is = next.getBoundingClientRect();
+    const glide = (glides.get(next) || 0) + 1;
+    glides.set(next, glide);
     const place = {left: next.style.left, top: next.style.top};
     next.style.left = was.left + "px";
     next.style.top = was.top + "px";
@@ -122,7 +127,7 @@ function takesOver(last: HTMLElement, next: HTMLElement, trigger: HTMLElement): 
     size(next, to.popup, wide, tall);
     settled(copy, function () { copy.remove(); });
     settled(to.popup, function () {
-        if (next.style.left !== is.left + "px" || !isShown(next)) return; // on its way again
+        if (glides.get(next) !== glide) return; // on its way again
         size(next, to.popup, null, null);
         next.style.transition = "none";
         next.style.left = place.left;

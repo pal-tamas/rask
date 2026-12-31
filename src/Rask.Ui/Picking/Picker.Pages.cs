@@ -48,7 +48,7 @@ internal sealed partial class Picker
         }
 
         var offered = view.Rows.Count + found.Length - view.Found;
-        var end = _scroll.Window(ListWindow.Row, ListWindow.Overscan, offered + _left, ListWindow.Height).End;
+        var end = _scroll.Window(_row, ListWindow.Overscan, offered + _left, ListWindow.Height).End;
         return end < offered ? null : Math.Clamp((end - offered + ListWindow.Page - 1) / ListWindow.Page * ListWindow.Page, ListWindow.Page, ListWindow.MostAsked);
     }
 

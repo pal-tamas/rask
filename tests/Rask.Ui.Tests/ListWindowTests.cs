@@ -31,10 +31,12 @@ public sealed partial class ListWindowTests : ComponentTest
     private static int[] Places(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => int.Parse(row.Attribute("aria-posinset")!, CultureInfo.InvariantCulture))];
 
     private static int[] Unseen(Rendered page) =>
-        [.. page.FindAll(".ui-list-unseen").Select(static room => int.Parse(room.Attribute("style")!["height:".Length..^"px".Length], CultureInfo.InvariantCulture))];
+        [.. page.FindAll(".ui-list-unseen").Select(static room => Row * int.Parse(room.Attribute("style")!["height:calc(".Length..].Split(' ')[0], CultureInfo.InvariantCulture))];
 
     private static Task Scroll(Rendered page, int row) =>
-        page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (row * Row).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":28000}}");
+        page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (row * Row).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":" + (All(page) * Row).ToString(CultureInfo.InvariantCulture) + "}}");
+
+    private static int All(Rendered page) => int.Parse(page.FindAll("[role=\"option\"]")[0].Attribute("aria-setsize")!, CultureInfo.InvariantCulture);
 
     private static Task Type(Rendered page, string text) => page.On("input[role=\"combobox\"]").Raise("pause", "{\"value\":" + JsonSerializer.Serialize(text) + "}");
 
@@ -63,7 +65,7 @@ public sealed partial class ListWindowTests : ComponentTest
         Assert.Equal("Parcel 0000", Rows(page)[0]);
         Assert.Equal([0, (1000 - drawn) * Row], Unseen(page));
         Assert.All(page.FindAll("[role=\"option\"]"), static row => Assert.Equal("1000", row.Attribute("aria-setsize")));
-        Assert.All(page.FindAll("[role=\"option\"]"), static row => Assert.Equal("height:28px", row.Attribute("style")));
+        Assert.All(page.FindAll("[role=\"option\"]"), static row => Assert.Equal("height:var(--list-row-height)", row.Attribute("style")));
         Assert.Equal(Enumerable.Range(1, drawn), Places(page));
     }
 
@@ -208,5 +210,17 @@ public sealed partial class ListWindowTests : ComponentTest
         Assert.Equal("Parcel 0000\nOn its way", first.Attribute("title"));
         Assert.Equal("Parcel 0001", second.Attribute("title"));
         Assert.Equal(first.Attribute("style"), second.Attribute("style"));
+    }
+
+    [Fact]
+    public async Task A_look_with_taller_rows_is_windowed_by_what_the_browser_says_they_are()
+    {
+        var page = Combobox(1000);
+        var all = All(page);
+
+        await page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (32 * 60).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":" + ((32 * all) + 8).ToString(CultureInfo.InvariantCulture) + "}}");
+
+        Assert.Equal("51", page.FindAll("[role=\"option\"]")[0].Attribute("aria-posinset"));
+        Assert.StartsWith("32 ", page.Find(Box).Attribute("data-rask-list-window"), StringComparison.Ordinal);
     }
 }
