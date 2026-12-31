@@ -34,8 +34,10 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
     /// <summary>Where each row's tooltip stands, and what of the drawing goes to it.</summary>
     internal ChartHover Hover { get; } = new();
 
-    internal IReadOnlyList<object> Write()
+    /// <summary>The layers, the lowest first. <paramref name="start" /> is the row that is meant until the pointer comes.</summary>
+    internal IReadOnlyList<object> Write(int? start = null)
     {
+        Hover.Frame(width, height, Plot, start);
         if (chart.Defs.Count > 0)
         {
             _layers[Defs] = [.. chart.Defs];
@@ -118,15 +120,20 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
             }
         }
 
-        Hover.Straight(places, chart.IsOnItsSide, plot);
+        Hover.Straight(places, chart.IsOnItsSide);
+        if (!chart.HasCursor)
+        {
+            return;
+        }
+
         var drawn = isBanded && chart.IsBarChart;
         var box = drawn ? new ChartNode("path", "recharts-rectangle recharts-tooltip-cursor").With("stroke", "#ccc") : new ChartNode("path", "recharts-curve recharts-tooltip-cursor").With("stroke", "#ccc").With("fill", "none");
         Put(drawn ? CursorBox : CursorLine, Hover.Moves("cursor", box.With("pointer-events", "none"), "d", places.Select(at => (drawn, chart.IsOnItsSide) switch
         {
             (true, false) => ChartPaths.Rectangle(at - (band / 2), plot.Y, band, plot.Height, []),
             (true, true) => ChartPaths.Rectangle(plot.X, at - (band / 2), plot.Width, band, []),
-            (false, false) => ChartPaths.Curve([(at, plot.Y), (at, plot.Y + plot.Height)], ChartCurve.Linear),
-            _ => ChartPaths.Curve([(plot.X, at), (plot.X + plot.Width, at)], ChartCurve.Linear),
+            (false, false) => ChartPaths.Curve([(at, plot.Y), (at, plot.Y + plot.Height)], Chart.CurveType.Linear),
+            _ => ChartPaths.Curve([(plot.X, at), (plot.X + plot.Width, at)], Chart.CurveType.Linear),
         })));
     }
 
@@ -233,7 +240,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
             }
 
             var row = chart.Rows[i];
-            bars.Add(Group("recharts-layer recharts-bar-rectangle", Shape(series, i, row, new(i, row, series.FillOf(row)) { X = x, Y = y, Width = wide, Height = high, Radius = series.Radius })));
+            bars.Add(Group("recharts-layer recharts-bar-rectangle", Shape(series, new(i, row, series.FillOf(row, i)) { X = x, Y = y, Width = wide, Height = high, Radius = series.Radius })));
         }
 
         Put(Bars, Group("recharts-layer recharts-bar" + (series.Class is null ? "" : " " + series.Class), Group("recharts-layer recharts-bar-rectangles", [.. bars])));
@@ -244,8 +251,8 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
     }
 
     // A bar or a slice as it is, or as the page draws it: told where it stands, it may say that another way.
-    private static object? Shape(ChartSeriesItem series, int index, object? row, ChartShapeProps props) =>
-        series.Shape is { } drawn ? drawn(props) : Usual(props, series.Svg, series.Stroke, series.Corner);
+    private static object? Shape(ChartSeriesItem series, ChartShapeProps props) =>
+        series.Shape is { } drawn ? drawn(props with { Svg = series.Svg, Stroke = series.Stroke, Corner = series.Corner }) : Usual(props, series.Svg, series.Stroke, series.Corner);
 
     /// <summary>A bar, or a slice where it has a radius.</summary>
     internal static ChartNode Usual(ChartShapeProps props, IReadOnlyList<(string, string)> svg, string? stroke, double corner) =>
@@ -271,7 +278,7 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
 
         if (series.ActiveRadius is { } active)
         {
-            var dot = new ChartNode("circle", "recharts-dot").With("r", active).With("fill", series.Colour).With("stroke-width", 2).With("stroke", "#fff");
+            var dot = new ChartNode("circle", "recharts-dot").With("r", active).With("fill", series.Colour).With("stroke-width", 2).With("stroke", "#fff").With(series.ActiveSvg);
             Put(ActiveDots, Hover.Moves("dot" + number.ToString(CultureInfo.InvariantCulture), dot, "cx", Each(static p => p.X), "cy", Each(static p => p.Y)));
         }
 
@@ -291,14 +298,14 @@ internal sealed partial class ChartDrawing(ChartItem chart, double width, double
         var (above, below) = down > 0 ? (Above, Below) : (Below, Above);
         var (x, y, anchor, rise) = list.Position switch
         {
-            ChartLabelPosition.Top => (middleX, box.Y - (down * list.Offset), "middle", above),
-            ChartLabelPosition.Bottom => (middleX, box.Y + box.Height + (down * list.Offset), "middle", below),
-            ChartLabelPosition.Left => (box.X - (right * list.Offset), middleY, after, Middle),
-            ChartLabelPosition.Right => (box.X + box.Width + (right * list.Offset), middleY, before, Middle),
-            ChartLabelPosition.InsideLeft => (box.X + (right * list.Offset), middleY, before, Middle),
-            ChartLabelPosition.InsideRight => (box.X + box.Width - (right * list.Offset), middleY, after, Middle),
-            ChartLabelPosition.InsideTop => (middleX, box.Y + (down * list.Offset), "middle", below),
-            ChartLabelPosition.InsideBottom => (middleX, box.Y + box.Height - (down * list.Offset), "middle", above),
+            Chart.LabelPosition.Top => (middleX, box.Y - (down * list.Offset), "middle", above),
+            Chart.LabelPosition.Bottom => (middleX, box.Y + box.Height + (down * list.Offset), "middle", below),
+            Chart.LabelPosition.Left => (box.X - (right * list.Offset), middleY, after, Middle),
+            Chart.LabelPosition.Right => (box.X + box.Width + (right * list.Offset), middleY, before, Middle),
+            Chart.LabelPosition.InsideLeft => (box.X + (right * list.Offset), middleY, before, Middle),
+            Chart.LabelPosition.InsideRight => (box.X + box.Width - (right * list.Offset), middleY, after, Middle),
+            Chart.LabelPosition.InsideTop => (middleX, box.Y + (down * list.Offset), "middle", below),
+            Chart.LabelPosition.InsideBottom => (middleX, box.Y + box.Height - (down * list.Offset), "middle", above),
             _ => (middleX, middleY, "middle", Middle),
         };
         return Written(list, index, row, series, x, y, anchor, rise, series.FillKey?.Read(row) as string ?? "#808080", 0, 0);

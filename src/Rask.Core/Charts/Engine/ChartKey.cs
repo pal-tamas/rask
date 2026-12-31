@@ -5,7 +5,16 @@ namespace Rask.Core.Charts;
 /// <summary>What a part reads of a row, and what it is called: recharts' <c>dataKey</c>. A part makes it of <c>(Row r) =&gt; r.Desktop</c>, whose name is <c>desktop</c>.</summary>
 public sealed class ChartKey
 {
+    /// <summary>The row itself, where rows are bare numbers.</summary>
+    internal static readonly ChartKey Row = new("value", static row => row);
+
     internal ChartKey(string name, Func<object?, object?> read) => (Name, Read) = (name, read);
+
+    internal static ChartKey Of<TRow, TValue>(Func<TRow, TValue> read, string? said)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return new(Named(said), row => read((TRow)row!));
+    }
 
     /// <summary>What it is called: in the config, among the tooltip's names, in <c>--color-desktop</c>.</summary>
     public string Name { get; }

@@ -59,6 +59,7 @@ export const HOOKS: {[script: string]: string} = {
     navigation: "navigation",
     messages: "messages",
     questionnaire: "questionnaire",
+    chart: "chart",
 };
 
 /**

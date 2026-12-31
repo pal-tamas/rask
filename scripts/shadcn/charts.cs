@@ -1,7 +1,7 @@
 #!/usr/bin/env -S dotnet run
 #:property PublishAot=false
 #:property AllowUnsafeBlocks=true
-#:include ../../src/Rask.Core/Charts/Engine/ChartCurve.cs
+#:include ../../src/Rask.Core/Charts/Engine/Chart.Words.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartDrawing.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartDrawing.Round.cs
 #:include ../../src/Rask.Core/Charts/Engine/ChartHover.cs
@@ -18,6 +18,7 @@
 //   dotnet run scripts/shadcn/charts.cs            every chart; exit 1 when a mark is not where recharts has it, to a fiftieth of a pixel
 //   dotnet run scripts/shadcn/charts.cs -- <name>  one, with every mark that differs
 // It includes the engine's files as they stand and builds nothing else.
+using Rask;
 using Rask.Core.Charts;
 using System.Text.RegularExpressions;
 using System.Globalization;
@@ -34,8 +35,8 @@ Func<object?, string> three = v => ((string)v!)[..3];
 var month = new ChartAxisItem { Key = K("month"), HasTickLines = false, TickMargin = 10, HasLine = false, Format = three };
 var area = new ChartAxisItem { Key = K("month"), HasTickLines = false, TickMargin = 8, HasLine = false, Format = three };
 ChartSeriesItem Bar(string k, params double[] r) => new(ChartMark.Bar) { Key = K(k), Fill = V(k), Radius = r };
-ChartSeriesItem Area(string k, ChartCurve c, string? stack = null) => new(ChartMark.Area) { Key = K(k), Curve = c, Fill = V(k), Stroke = V(k), Stack = stack, Svg = [("fill-opacity", "0.4")] };
-ChartSeriesItem Line(string k, ChartCurve c) => new(ChartMark.Line) { Key = K(k), Curve = c, Stroke = V(k), Svg = [("stroke-width", "2")] };
+ChartSeriesItem Area(string k, Chart.CurveType c, string? stack = null) => new(ChartMark.Area) { Key = K(k), Curve = c, Fill = V(k), Stroke = V(k), Stack = stack, Svg = [("fill-opacity", "0.4")] };
+ChartSeriesItem Line(string k, Chart.CurveType c) => new(ChartMark.Line) { Key = K(k), Curve = c, Stroke = V(k), Svg = [("stroke-width", "2")] };
 ChartItem A(ChartItem c) => c with { Left = c.Left == 5 ? 12 : c.Left, Right = 12, Top = c.Top == 5 ? 0 : c.Top, Bottom = 0 };
 var fillKey = K("fill");
 ChartSeriesItem Pie(string k = "visitors") => new(ChartMark.Pie) { Key = K(k), NameKey = K("browser"), FillKey = fillKey, Fill = "#808080" };
@@ -48,27 +49,27 @@ var all = new Dictionary<string, ChartItem>
     ["chart-bar-default"] = new() { IsBarChart = true, Grid = none, X = month, Series = [Bar("desktop", 8)] },
     ["chart-bar-multiple"] = new() { IsBarChart = true, Grid = none, X = month, Series = [Bar("desktop", 4), Bar("mobile", 4)] },
     ["chart-bar-horizontal"] = new() { IsBarChart = true, IsOnItsSide = true, Left = -20, Top = 0, Right = 0, Bottom = 0, X = new() { Hide = true }, Y = month, Series = [Bar("desktop", 5)] },
-    ["chart-bar-negative"] = new() { IsBarChart = true, Grid = none, Series = [new(ChartMark.Bar) { Key = K("visitors"), FillKey = new("fill", r => (double)((Dictionary<string, object?>)r!)["visitors"]! > 0 ? "var(--chart-1)" : "var(--chart-2)"), Labels = [new() { Position = ChartLabelPosition.Top, Key = K("month") }] }] },
-    ["chart-bar-label"] = new() { IsBarChart = true, Top = 20, Left = 0, Right = 0, Bottom = 0, Grid = none, X = month, Series = [Bar("desktop", 8) with { Labels = [new() { Position = ChartLabelPosition.Top, Offset = 12, Class = "fill-foreground", Svg = [("font-size", "12")] }] }] },
+    ["chart-bar-negative"] = new() { IsBarChart = true, Grid = none, Series = [new(ChartMark.Bar) { Key = K("visitors"), FillKey = new("fill", r => (double)((Dictionary<string, object?>)r!)["visitors"]! > 0 ? "var(--chart-1)" : "var(--chart-2)"), Labels = [new() { Position = Chart.LabelPosition.Top, Key = K("month") }] }] },
+    ["chart-bar-label"] = new() { IsBarChart = true, Top = 20, Left = 0, Right = 0, Bottom = 0, Grid = none, X = month, Series = [Bar("desktop", 8) with { Labels = [new() { Position = Chart.LabelPosition.Top, Offset = 12, Class = "fill-foreground", Svg = [("font-size", "12")] }] }] },
     ["chart-bar-stacked"] = new() { IsBarChart = true, Grid = none, X = month, LegendHeight = 0, Series = [Bar("desktop", 0, 0, 4, 4) with { Stack = "a" }, Bar("mobile", 4, 4, 0, 0) with { Stack = "a" }] },
-    ["chart-area-default"] = A(new() { Grid = none, X = area, Series = [Area("desktop", ChartCurve.Natural)] }),
-    ["chart-area-linear"] = A(new() { Grid = none, X = area, Series = [Area("desktop", ChartCurve.Linear)] }),
-    ["chart-area-step"] = A(new() { Grid = none, X = area, Series = [Area("desktop", ChartCurve.Step)] }),
-    ["chart-area-stacked"] = A(new() { Grid = none, X = area, Series = [Area("mobile", ChartCurve.Natural, "a"), Area("desktop", ChartCurve.Natural, "a")] }),
-    ["chart-area-stacked-expand"] = A(new() { Expands = true, Top = 12, Grid = none, X = area, Series = [Area("other", ChartCurve.Natural, "a") with { Svg = [("fill-opacity", "0.1")] }, Area("mobile", ChartCurve.Natural, "a"), Area("desktop", ChartCurve.Natural, "a")] }),
-    ["chart-area-axes"] = A(new() { Left = -20, Grid = none, X = area, Y = new() { HasLine = false, HasTickLines = false, TickMargin = 8, TickCount = 3 }, Series = [Area("mobile", ChartCurve.Natural, "a"), Area("desktop", ChartCurve.Natural, "a")] }),
-    ["chart-line-multiple"] = A(new() { Grid = none, X = area, Series = [Line("desktop", ChartCurve.Monotone), Line("mobile", ChartCurve.Monotone)] }),
-    ["chart-line-dots"] = A(new() { Grid = none, X = area, Series = [Line("desktop", ChartCurve.Natural) with { HasDots = true, DotSvg = [("fill", V("desktop"))], ActiveRadius = 6 }] }),
-    ["chart-line-label"] = A(new() { Top = 20, Grid = none, X = area, Series = [Line("desktop", ChartCurve.Natural) with { HasDots = true, DotSvg = [("fill", V("desktop"))], Labels = [new() { Position = ChartLabelPosition.Top, Offset = 12, Class = "fill-foreground", Svg = [("font-size", "12")] }] }] }),
+    ["chart-area-default"] = A(new() { Grid = none, X = area, Series = [Area("desktop", Chart.CurveType.Natural)] }),
+    ["chart-area-linear"] = A(new() { Grid = none, X = area, Series = [Area("desktop", Chart.CurveType.Linear)] }),
+    ["chart-area-step"] = A(new() { Grid = none, X = area, Series = [Area("desktop", Chart.CurveType.Step)] }),
+    ["chart-area-stacked"] = A(new() { Grid = none, X = area, Series = [Area("mobile", Chart.CurveType.Natural, "a"), Area("desktop", Chart.CurveType.Natural, "a")] }),
+    ["chart-area-stacked-expand"] = A(new() { Expands = true, Top = 12, Grid = none, X = area, Series = [Area("other", Chart.CurveType.Natural, "a") with { Svg = [("fill-opacity", "0.1")] }, Area("mobile", Chart.CurveType.Natural, "a"), Area("desktop", Chart.CurveType.Natural, "a")] }),
+    ["chart-area-axes"] = A(new() { Left = -20, Grid = none, X = area, Y = new() { HasLine = false, HasTickLines = false, TickMargin = 8, TickCount = 3 }, Series = [Area("mobile", Chart.CurveType.Natural, "a"), Area("desktop", Chart.CurveType.Natural, "a")] }),
+    ["chart-line-multiple"] = A(new() { Grid = none, X = area, Series = [Line("desktop", Chart.CurveType.Monotone), Line("mobile", Chart.CurveType.Monotone)] }),
+    ["chart-line-dots"] = A(new() { Grid = none, X = area, Series = [Line("desktop", Chart.CurveType.Natural) with { HasDots = true, DotSvg = [("fill", V("desktop"))], ActiveRadius = 6 }] }),
+    ["chart-line-label"] = A(new() { Top = 20, Grid = none, X = area, Series = [Line("desktop", Chart.CurveType.Natural) with { HasDots = true, DotSvg = [("fill", V("desktop"))], Labels = [new() { Position = Chart.LabelPosition.Top, Offset = 12, Class = "fill-foreground", Svg = [("font-size", "12")] }] }] }),
     ["chart-pie-simple"] = new() { Series = [Pie()] }, ["chart-pie-donut"] = new() { Series = [Pie() with { Inner = "60" }] }, ["chart-pie-label"] = new() { Series = [Pie() with { HasLabel = true }] },
     ["chart-pie-label-list"] = new() { Series = [Pie() with { Labels = [new() { Key = K("browser"), Format = v => char.ToUpper(((string)v!)[0]) + ((string)v)[1..], Class = "fill-background", Svg = [("stroke", "none"), ("font-size", "12")] }] }] },
     ["chart-radar-default"] = new() { X = angle, Grid = web, Series = [Radar("desktop")] },
     ["chart-radar-dots"] = new() { X = angle, Grid = web, Series = [Radar("desktop") with { HasDots = true, DotRadius = 4, DotSvg = [("fill-opacity", "1")] }] },
     ["chart-radar-grid-circle"] = new() { X = angle, Grid = web with { IsCircle = true }, Series = [Radar("desktop") with { HasDots = true, DotRadius = 4, DotSvg = [("fill-opacity", "1")] }] },
-    ["chart-radar-radius"] = new() { Grid = web, Y = new() { Angle = 60, Stroke = "var(--foreground)", Side = ChartAxisSide.Opposite, HasLine = false }, Series = [Radar("desktop"), Radar("mobile") with { Svg = [] }] },
+    ["chart-radar-radius"] = new() { Grid = web, Y = new() { Angle = 60, Stroke = "var(--foreground)", Side = Chart.Orientation.Middle, HasLine = false }, Series = [Radar("desktop"), Radar("mobile") with { Svg = [] }] },
     ["chart-radial-simple"] = new() { Inner = "30", Outer = "110", Series = [radialBar] },
     ["chart-radial-grid"] = new() { Inner = "30", Outer = "100", Grid = web with { IsCircle = true }, Series = [radialBar with { Background = false }] },
-    ["chart-radial-label"] = new() { From = -90, To = 380, Inner = "30", Outer = "110", Series = [radialBar with { Labels = [new() { Position = ChartLabelPosition.InsideStart, Key = K("browser"), Class = "fill-white capitalize mix-blend-luminosity", Svg = [("font-size", "11")] }] }] },
+    ["chart-radial-label"] = new() { From = -90, To = 380, Inner = "30", Outer = "110", Series = [radialBar with { Labels = [new() { Position = Chart.LabelPosition.InsideStart, Key = K("browser"), Class = "fill-white capitalize mix-blend-luminosity", Svg = [("font-size", "11")] }] }] },
     ["chart-radial-stacked"] = new() { To = 180, Inner = "80", Outer = "110", Series = [new(ChartMark.RadialBar) { Key = K("mobile"), Stack = "a", Corner = 5, Fill = V("mobile") }, new(ChartMark.RadialBar) { Key = K("desktop"), Stack = "a", Corner = 5, Fill = V("desktop") }] },
 };
 var only = args.FirstOrDefault(); var bad = 0;

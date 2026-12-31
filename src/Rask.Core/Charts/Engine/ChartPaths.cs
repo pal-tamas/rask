@@ -89,7 +89,7 @@ internal static class ChartPaths
     }
 
     /// <summary>A curve through <paramref name="points" />, and, given <paramref name="under" />, the area between the two.</summary>
-    internal static string Curve(IReadOnlyList<(double X, double Y)> points, ChartCurve curve, IReadOnlyList<(double X, double Y)>? under = null)
+    internal static string Curve(IReadOnlyList<(double X, double Y)> points, Chart.CurveType curve, IReadOnlyList<(double X, double Y)>? under = null)
     {
         if (points.Count == 0)
         {
@@ -112,7 +112,7 @@ internal static class ChartPaths
 
         void Along(IReadOnlyList<(double X, double Y)> on, int way)
         {
-            if (on.Count == 2 && curve is not (ChartCurve.Step or ChartCurve.StepBefore or ChartCurve.StepAfter))
+            if (on.Count == 2 && curve is not (Chart.CurveType.Step or Chart.CurveType.StepBefore or Chart.CurveType.StepAfter))
             {
                 _ = path.Append('L').Append(Point(on[1]));
                 return;
@@ -120,8 +120,8 @@ internal static class ChartPaths
 
             switch (curve)
             {
-                case ChartCurve.Step or ChartCurve.StepBefore or ChartCurve.StepAfter:
-                    var share = curve switch { ChartCurve.Step => 0.5, ChartCurve.StepBefore => way > 0 ? 0 : 1, _ => way > 0 ? 1 : 0 };
+                case Chart.CurveType.Step or Chart.CurveType.StepBefore or Chart.CurveType.StepAfter:
+                    var share = curve switch { Chart.CurveType.Step => 0.5, Chart.CurveType.StepBefore => way > 0 ? 0 : 1, _ => way > 0 ? 1 : 0 };
                     for (var i = 1; i < on.Count; i++)
                     {
                         var x = (on[i - 1].X * (1 - share)) + (on[i].X * share);
@@ -130,7 +130,7 @@ internal static class ChartPaths
 
                     _ = path.Append('L').Append(Point(on[^1]));
                     break;
-                case ChartCurve.Natural:
+                case Chart.CurveType.Natural:
                     var (one, two) = (Controls([.. on.Select(static p => p.X)]), Controls([.. on.Select(static p => p.Y)]));
                     for (var i = 1; i < on.Count; i++)
                     {
@@ -138,7 +138,7 @@ internal static class ChartPaths
                     }
 
                     break;
-                case ChartCurve.Monotone:
+                case Chart.CurveType.Monotone:
                     var slopes = Slopes(on);
                     for (var i = 1; i < on.Count; i++)
                     {

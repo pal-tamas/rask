@@ -16,7 +16,7 @@ internal sealed record ChartLabelItem
 {
     internal ChartKey? Key { get; init; }
     internal Func<object?, string?>? Format { get; init; }
-    internal ChartLabelPosition Position { get; init; }
+    internal Chart.LabelPosition Position { get; init; }
     internal double Offset { get; init; } = 5;
     internal string? Class { get; init; }
     internal IReadOnlyList<(string, string)> Svg { get; init; } = [];
@@ -31,14 +31,16 @@ internal sealed record ChartSeriesItem(ChartMark Mark)
     internal string? Stack { get; init; }
     internal string? Fill { get; init; }
     internal ChartKey? FillKey { get; init; }
+    internal IReadOnlyList<string?> Cells { get; init; } = [];
     internal string? Stroke { get; init; }
-    internal ChartCurve Curve { get; init; }
+    internal Chart.CurveType Curve { get; init; }
     internal IReadOnlyList<double> Radius { get; init; } = [];
     internal bool HasDots { get; init; }
     internal double DotRadius { get; init; } = 3;
     internal IReadOnlyList<(string, string)> DotSvg { get; init; } = [];
     internal Func<ChartDotProps, object?>? Dot { get; init; }
     internal double? ActiveRadius { get; init; } = 4;
+    internal IReadOnlyList<(string, string)> ActiveSvg { get; init; } = [];
     internal bool Background { get; init; }
     internal string? Inner { get; init; }
     internal string? Outer { get; init; }
@@ -58,7 +60,7 @@ internal sealed record ChartSeriesItem(ChartMark Mark)
     /// <summary>What a legend and a tooltip show it in.</summary>
     internal string? Colour => Mark is ChartMark.Area or ChartMark.Line or ChartMark.Radar && Stroke is not (null or "none") ? Stroke : Fill;
 
-    internal string? FillOf(object? row) => FillKey?.Read(row) as string ?? Fill;
+    internal string? FillOf(object? row, int index) => (index < Cells.Count ? Cells[index] : null) ?? FillKey?.Read(row) as string ?? Fill;
 }
 
 internal sealed record ChartAxisItem
@@ -74,7 +76,7 @@ internal sealed record ChartAxisItem
     internal int TickCount { get; init; } = 5;
     internal Func<object?, string>? Format { get; init; }
     internal double Angle { get; init; }
-    internal ChartAxisSide Side { get; init; }
+    internal Chart.Orientation Side { get; init; }
     internal string? Stroke { get; init; }
     internal double? Size { get; init; }
     internal Func<ChartTickProps, object?>? Tick { get; init; }
@@ -116,4 +118,5 @@ internal sealed record ChartItem
     internal double From { get; init; }
     internal double To { get; init; } = 360;
     internal bool IsBarChart { get; init; }
+    internal bool HasCursor { get; init; } = true;
 }

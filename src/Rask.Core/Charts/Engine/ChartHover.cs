@@ -11,11 +11,10 @@ internal sealed class ChartHover
     internal string Said => _said.ToJsonString();
 
     /// <summary>Rows along an axis: the nearest one is meant while the pointer is in the plot.</summary>
-    internal void Straight(IEnumerable<double> places, bool isDown, (double X, double Y, double Width, double Height) plot)
+    internal void Straight(IEnumerable<double> places, bool isDown)
     {
         _said["at"] = Numbers(places);
         _said["down"] = isDown;
-        _said["box"] = Numbers([plot.X, plot.Y, plot.Width, plot.Height]);
     }
 
     /// <summary>Rows around a middle: by the angle, or, <paramref name="isRadial" />, by how far out the pointer is.</summary>
@@ -28,7 +27,29 @@ internal sealed class ChartHover
     }
 
     /// <summary>Rows that are shapes: the one under the pointer is meant, and its tooltip stands in its middle.</summary>
-    internal void Tips(IEnumerable<(double X, double Y)> tips) => _said["tips"] = new JsonArray([.. tips.Select(static tip => (JsonNode)Numbers([tip.X, tip.Y]))]);
+    internal void Tips(IEnumerable<(double X, double Y)> tips)
+    {
+        if (_said["tips"] is not JsonArray all)
+        {
+            _said["tips"] = all = [];
+        }
+
+        foreach (var (x, y) in tips)
+        {
+            all.Add((JsonNode)Numbers([x, y]));
+        }
+    }
+
+    /// <summary>What every chart says: how large it is drawn, where its marks stand, and which row it shows until the pointer comes.</summary>
+    internal void Frame(double width, double height, (double X, double Y, double Width, double Height) plot, int? start)
+    {
+        _said["size"] = Numbers([width, height]);
+        _said["box"] = Numbers([plot.X, plot.Y, plot.Width, plot.Height]);
+        if (start is { } row)
+        {
+            _said["start"] = row;
+        }
+    }
 
     /// <summary>An element that is seen while a row is meant, with what it says for each.</summary>
     internal ChartNode Moves(string name, ChartNode node, params ReadOnlySpan<object> sets)
