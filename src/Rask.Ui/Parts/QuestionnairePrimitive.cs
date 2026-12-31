@@ -41,7 +41,7 @@ internal static class QuestionnairePrimitive
     {
         (string, string?)[] said =
         [
-            ("data-" + Mark, Said(part, ("disabled", button.Disabled == true ? true : null), ("type", button.Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", Ui.ButtonType.Button => "button", _ => null }), ("children", true))),
+            ("data-" + Mark, Said(part, ("disabled", button.Disabled == true ? true : null), ("type", button.Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => null }), ("children", true))),
         ];
         return isShown ? [.. said, ("data-visible", "")] : [.. said, ("data-hidden", ""), ("hidden", null), ("inert", null), ("aria-hidden", "true"), ("tabindex", "-1")];
     }
