@@ -306,6 +306,10 @@ dotnet_diagnostic.MA0004.severity = none
 [src/Rask.Ui/{Fields,Parts}/Ui*.cs]
 dotnet_diagnostic.RCS1139.severity = none
 
+# The same of a page's guide and of an example with a page of its own: the generated half has the summary.
+[src/Rask.Site.Kit/{Examples,Guides}/*.cs]
+dotnet_diagnostic.RCS1139.severity = none
+
 # An example and a recipe are an app's code, shown on a page to be copied: judged as an app's build judges it, without the rules Rask holds its own
 # source to (a comparer and ConfigureAwait on every call, one type to a file, no nested choice).
 [src/Rask.Site.Kit/{Examples,Recipes}/**.cs]

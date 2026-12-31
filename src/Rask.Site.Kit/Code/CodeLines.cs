@@ -12,12 +12,22 @@ internal static partial class CodeLines
     // GitHub's two themes, as Tailwind classes: this file is where the site's stylesheet finds them.
     private static readonly Dictionary<string, string> Colours = new(StringComparer.Ordinal)
     {
-        ["keyword"] = "text-[#cf222e] dark:text-[#ff7b72]", ["preprocessorKeyword"] = "text-[#cf222e] dark:text-[#ff7b72]",
-        ["string"] = "text-[#0a3069] dark:text-[#a5d6ff]", ["stringCSharpVerbatim"] = "text-[#0a3069] dark:text-[#a5d6ff]", ["stringEscape"] = "text-[#0550ae] dark:text-[#79c0ff]",
-        ["comment"] = "text-[#59636e] dark:text-[#9198a1]", ["xmlDocComment"] = "text-[#59636e] dark:text-[#9198a1]", ["xmlDocTag"] = "text-[#59636e] dark:text-[#9198a1]",
-        ["number"] = "text-[#0550ae] dark:text-[#79c0ff]", ["className"] = "text-[#953800] dark:text-[#ffa657]",
-        ["cssSelector"] = "text-[#116329] dark:text-[#7ee787]", ["cssPropertyName"] = "text-[#0550ae] dark:text-[#79c0ff]", ["cssPropertyValue"] = "text-[#0a3069] dark:text-[#a5d6ff]",
-        ["htmlElementName"] = "text-[#116329] dark:text-[#7ee787]", ["htmlAttributeName"] = "text-[#0550ae] dark:text-[#79c0ff]", ["htmlAttributeValue"] = "text-[#0a3069] dark:text-[#a5d6ff]",
+        ["keyword"] = "text-[#cf222e] dark:text-[#ff7b72]",
+        ["preprocessorKeyword"] = "text-[#cf222e] dark:text-[#ff7b72]",
+        ["string"] = "text-[#0a3069] dark:text-[#a5d6ff]",
+        ["stringCSharpVerbatim"] = "text-[#0a3069] dark:text-[#a5d6ff]",
+        ["stringEscape"] = "text-[#0550ae] dark:text-[#79c0ff]",
+        ["comment"] = "text-[#59636e] dark:text-[#9198a1]",
+        ["xmlDocComment"] = "text-[#59636e] dark:text-[#9198a1]",
+        ["xmlDocTag"] = "text-[#59636e] dark:text-[#9198a1]",
+        ["number"] = "text-[#0550ae] dark:text-[#79c0ff]",
+        ["className"] = "text-[#953800] dark:text-[#ffa657]",
+        ["cssSelector"] = "text-[#116329] dark:text-[#7ee787]",
+        ["cssPropertyName"] = "text-[#0550ae] dark:text-[#79c0ff]",
+        ["cssPropertyValue"] = "text-[#0a3069] dark:text-[#a5d6ff]",
+        ["htmlElementName"] = "text-[#116329] dark:text-[#7ee787]",
+        ["htmlAttributeName"] = "text-[#0550ae] dark:text-[#79c0ff]",
+        ["htmlAttributeValue"] = "text-[#0a3069] dark:text-[#a5d6ff]",
     };
 
     private static readonly ConcurrentDictionary<(string, string), string> Drawn = new();

@@ -49,5 +49,6 @@ public sealed class DataTableColumns<TRow>
         new("#actions", null, row => Ui.DropdownMenu[
             Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconXs.Aria("label", DataTableWords.OpenMenu)[Lucide.Ellipsis]],
             Ui.DropdownMenuContent.Align(Ui.Align.End)[items(row)]
-        ]) { Classes = "text-end" };
+        ])
+        { Classes = "text-end" };
 }
