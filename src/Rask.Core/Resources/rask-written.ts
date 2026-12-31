@@ -50,18 +50,21 @@ function watchPage(): MutationObserver | null {
 const written: Written = scope.__raskWritten
     || (scope.__raskWritten = {added: new WeakMap<Element, Set<string>>(), watch: watchPage(), depth: 0});
 
-/**
- * A patch begins: what the page wrote up to now is the page's, and what the patch writes is the server's. It is asked before the caller's `try`, so
- * nothing in it may throw: a patch begun and never ended would leave every later one inside it.
- */
+// What stands elsewhere goes home for a patch, and away again after it. Neither may stop the page: a patch begun and never ended would leave every
+// later one inside it, and one that throws as it ends takes the rest of its frame with it.
+function move(way: "home" | "away"): void {
+    try {
+        seam.lent?.[way]();
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+/** A patch begins: what the page wrote up to now is the page's, and what the patch writes is the server's. */
 export function beginPatch(): void {
     if (written.depth++ === 0) {
         if (written.watch) heard(written.watch.takeRecords());
-        try {
-            seam.lent?.home();
-        } catch (e) {
-            console.error(e);
-        }
+        move("home");
     }
 }
 
@@ -69,7 +72,7 @@ export function beginPatch(): void {
 export function endPatch(): void {
     if (--written.depth === 0) {
         written.watch?.takeRecords();
-        seam.lent?.away();
+        move("away");
     }
 }
 

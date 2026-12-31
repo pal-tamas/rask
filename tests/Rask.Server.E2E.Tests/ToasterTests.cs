@@ -163,14 +163,16 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
         await Until(page, $"{Toasts}.length === 1 && {Toasts}[0].checkVisibility() && !{Toasts}[0].closest('dialog')");
     }
 
-    [Fact]
-    public async Task A_page_whose_toasts_cannot_be_brought_home_is_drawn_all_the_same_and_so_are_the_ones_after_it()
+    [Theory]
+    [InlineData("home")]
+    [InlineData("away")]
+    public async Task A_page_whose_toasts_cannot_be_moved_is_drawn_all_the_same_and_so_are_the_ones_after_it(string way)
     {
         await using var app = await SampleApp.StartAsync();
         await using var journey = await Open(app, "/refusals", 1280);
         var page = journey.Page;
         await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
-        await page.EvaluateAsync("() => { __raskHookSeam.lent.home = () => { throw new Error('not to be moved'); }; }");
+        await page.EvaluateAsync("way => { __raskHookSeam.lent[way] = () => { throw new Error('not to be moved'); }; }", way);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await page.GetByText("Saved 1 times").WaitForAsync();
@@ -178,6 +180,7 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
         await page.GetByText("Saved 2 times").WaitForAsync();
 
         Assert.Equal(0, await page.EvaluateAsync<int>("() => __raskWritten.depth"));
+        await Until(page, "!document.documentElement.hasAttribute('data-rask-busy')"); // each frame was carried out to its end: its answer too
     }
 
     [Fact]
