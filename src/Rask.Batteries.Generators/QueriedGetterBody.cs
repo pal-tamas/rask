@@ -339,10 +339,18 @@ internal sealed class QueriedGetterBody
     // A constant, an enum's member, a static value: named in full, so the generated file reaches it.
     private string Static(ISymbol member, SyntaxNode at)
     {
-        if (member is IFieldSymbol { IsConst: true, ConstantValue: var value } constant && constant.ContainingType.TypeKind != TypeKind.Enum &&
-            Literal(value) is { } literal)
+        if (member is IFieldSymbol { IsConst: true, ConstantValue: var value } constant && constant.ContainingType.TypeKind != TypeKind.Enum)
         {
-            return literal;
+            // The compiler keeps an enum's constant as its number, which is no value of the enum until it says so.
+            if (constant.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } kind && AggregateShape.IsNameableFromGeneratedCode(kind))
+            {
+                return "((" + kind.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ")(" + System.Convert.ToString(value, CultureInfo.InvariantCulture) + "))";
+            }
+
+            if (Literal(value) is { } literal)
+            {
+                return literal;
+            }
         }
 
         if (!AggregateShape.IsNameableFromGeneratedCode(member.ContainingType) ||
