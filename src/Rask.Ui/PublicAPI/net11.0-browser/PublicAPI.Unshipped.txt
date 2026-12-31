@@ -21,7 +21,7 @@ override Rask.Ui.QuestionnaireProgressState.ToString() -> string!
 override Rask.Ui.SnapPoint.GetHashCode() -> int
 override Rask.Ui.SnapPoint.ToString() -> string!
 override Rask.UiBoundPick<T>.HandSteps.get -> Rask.Core.HandSteps?
-override Rask.UiBoundPick<T>.ReadHandSteps() -> object?[]!
+override Rask.UiBoundPick<T>.ReadHandSteps(object?[]! said) -> int
 override Rask.UiBoundPick<T>.WriteHandSteps(object?[]! said) -> int
 override Rask.UiBoundTextBox<T>.Render() -> Rask.Core.Component?
 override Rask.UiBoundTextInput<T>.Render() -> Rask.Core.Component?
