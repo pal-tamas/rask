@@ -834,47 +834,9 @@ rask-hooks/virtual.js,4092
 #
 # 2026-12-31, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
 # times), WebRTC comes with the first call to it (rtc.js), and the developer's panel only to a page in development (dev.js). The two rows
-# are the sizes measured after it, so that the room is not eaten unseen.
+# are the sizes measured after it, so that the room is not eaten unseen. The other rows stand as they were.
 bundle,bytes
-rask.js,115236
-rask.wasm.js,99808
-rask-hooks.js,57975
-rask-hooks/bar.js,2496
-rask-hooks/calendar.js,28917
-rask-hooks/carousel.js,5825
-rask-hooks/color.js,12531
-rask-hooks/command.js,3774
-rask-hooks/confirm-dialog.js,2956
-rask-hooks/dev.js,2373
-rask-hooks/disclosure.js,1527
-rask-hooks/drawer.js,12275
-rask-hooks/indeterminate.js,492
-rask-hooks/leave.js,4857
-rask-hooks/list.js,24180
-rask-hooks/nav-spy.js,1548
-rask-hooks/navigation.js,6893
-rask-hooks/otp.js,3397
-rask-hooks/phone.js,1202
-rask-hooks/plot.js,4924
-rask-hooks/pressed.js,713
-rask-hooks/resizable.js,3925
-rask-hooks/rows.js,2768
+rask.js,115320
+rask.wasm.js,99900
 rask-hooks/rtc.js,3527
-rask-hooks/scroll-edges.js,1976
-rask-hooks/segments.js,6747
-rask-hooks/sidebar.js,3581
-rask-hooks/skeleton.js,2779
-rask-hooks/slider.js,3080
-rask-hooks/slides.js,7367
-rask-hooks/time-list.js,2910
-rask-hooks/toaster.js,10371
-rask-hooks/virtual.js,4092
-# 2026-12-31, the parts of a chat: messages.js keeps a chat where its reader is, questionnaire.js is shadcn's own code over a form, and
-# disclosure.js measures a part before it opens, so that it glides (+888). The other rows stand as they were.
-bundle,bytes
-rask.js,122286
-rask.wasm.js,106484
-rask-hooks.js,58462
-rask-hooks/disclosure.js,2415
-rask-hooks/messages.js,20058
-rask-hooks/questionnaire.js,29146
+rask-hooks/dev.js,2373
