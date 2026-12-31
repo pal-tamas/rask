@@ -124,7 +124,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
 - On a dark page the browser's own parts are dark too, a date field's icon among them: the theme switch sets `color-scheme`.
 - A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithPistols))`: a save of it did not draw the page again.
-- A sheet or a dialog of `Rask.Ui` opens on its first control. The box that scrolls in it took the focus, and its frame.
+- A sheet or a dialog of `Rask.Ui` opens on its first control, a form that arrives after it opened included. The box that scrolls in it took the focus, and its frame.
 - A picker's rows of `Rask.Ui` show their `Detail` under the words: two products of one name look different.
 - `Listbox.Choose` of `Rask.Testing.Playwright` picks in the field's own list while another one is still closing.
 - A `[QueryParam]` member written by a component on the page, a table's pager or heading, draws the page again. A page with no link in it moved the address and stayed as it was.
