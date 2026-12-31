@@ -1,14 +1,9 @@
 // The home page's light. Without this script a step is a link to its line and the browser lights it; with it the light glides, the page keeps its place,
 // and the file a line stands in comes forward. It is there before the app, and begins again when the app has drawn over the page.
 (() => {
-  let begun = null, again = null;
-  const look = () => { const home = document.querySelector("[data-show]"); if (home && home !== begun) { begun = home; again = begin(home); } };
+  let begun = null;
+  const look = () => { const home = document.querySelector("[data-show]"); if (home && home !== begun) { begun = home; begin(home); } };
   new MutationObserver(look).observe(document.documentElement, {childList: true, subtree: true});
-  const root = document.documentElement, taken = "data-rask-prerendered";
-  if (root.hasAttribute(taken)) {
-    const waits = new MutationObserver(() => { if (!root.hasAttribute(taken)) { waits.disconnect(); look(); again?.(); } });
-    waits.observe(root, {attributes: true, attributeFilter: [taken]});
-  }
   look();
 })();
 
@@ -97,5 +92,6 @@ function begin(home) {
     else file("page");
   }
   set();
-  return set;
+  // The app draws the page as it knows it, without what is written here: that has happened when `data-script` is gone, whenever the frame came.
+  new MutationObserver(() => { if (!home.hasAttribute("data-script")) set(); }).observe(home, {attributes: true, attributeFilter: ["data-script"]});
 }
