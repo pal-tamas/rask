@@ -110,10 +110,11 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
         foreach (var block in Regex.Split(section, @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
         {
             var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b(?:[^>""]|""[^""]*"")*?\bname=""([\w-]+)""(?:[^>""]|""[^""]*"")*/>\z", RegexOptions.Singleline);
-            body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value, at)
+            body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value + Regex.Match(block, @"\bclassName=""[^""]*\[&_\.preview>div\](:w-full)").Groups[1].Value.Replace(":", " *:", StringComparison.Ordinal), at)
                 : block.StartsWith("```", StringComparison.Ordinal) ? Code(block)
                 : Regex.IsMatch(block, @"\A<ComponentSource\b") ? byHand(block) is { } sources ? Shows(sources) : throw new NotSupportedException($"{component} shows a file, and written.json has no line for it: {block.ReplaceLineEndings(" ")}")
                 : block.StartsWith('|') ? Table(block)
+                : block.StartsWith("<Step>", StringComparison.Ordinal) ? Step(prose.Say(component, block, _steps))
                 : Text(prose.Say(component, block, _steps)));
         }
 
@@ -202,6 +203,9 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
         string Row(string element, List<string> cells) => Line($"    <{element}><term>{Inline(prose.Say(component, cells[0], _steps))}</term><description>{Inline(prose.Say(component, cells[1], _steps))}</description></{element}>");
     }
+
+    // A step of a guide heads what it says to do.
+    private static string Step(string said) => said.Length == 0 ? "" : Line($"<para><b><i>{Xml(said.Replace("`", "", StringComparison.Ordinal).TrimEnd('.', ':'))}</i></b></para>");
 
     // A paragraph, or a list.
     private static string Text(string said) => said.Length == 0 ? ""

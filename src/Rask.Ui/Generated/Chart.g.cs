@@ -22,7 +22,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 
 /// <summary>Beautiful charts.</summary>
 /// <remarks>
-///     <code source="ChartDemoExample.cs">https://rask.sh/ui/components/chart/</code>
+///     <code source="ChartDemoExample.cs" room="*:w-full">https://rask.sh/ui/components/chart/</code>
 ///     <para>Introducing <b>Charts</b>.</para>
 ///     <para>Charts are designed to look great out of the box. They work well with the other components and are fully customizable to fit your
 ///     project.</para>
@@ -31,35 +31,35 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 ///     bring in custom components, such as <c>ChartTooltip</c>, when and where you need it</b>.</para>
 ///     <para><b>Your First Chart</b></para>
 ///     <para>Let's build your first chart. We'll build a bar chart, add a grid, axis, tooltip and legend.</para>
-///     <para>Start by defining your data</para>
+///     <para><b><i>Start by defining your data</i></b></para>
 ///     <para>The following data represents the number of desktop and mobile users for each month.</para>
 ///     <para><b>Note:</b> Your data can be in any shape. You are not limited to the shape of the data below.</para>
-///     <para>Define your chart config</para>
+///     <para><b><i>Define your chart config</i></b></para>
 ///     <para>The chart config holds configuration for the chart. This is where you place human-readable strings, such as labels, icons and color
 ///     tokens for theming.</para>
-///     <para>Build your chart</para>
+///     <para><b><i>Build your chart</i></b></para>
 ///     <para>You can now build your chart using the parts of <c>Chart</c>.</para>
 ///     <para><b>Important:</b> Remember to set a <c>min-h-[VALUE]</c> on the <c>ChartContainer</c> component. This is required for the chart to be
 ///     responsive.</para>
 ///     <code source="ChartExampleExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#your-first-chart</code>
 ///     <para><b><i>Add a Grid</i></b></para>
 ///     <para>Let's add a grid to the chart.</para>
-///     <para>Add the <c>CartesianGrid</c> component to your chart.</para>
+///     <para><b><i>Add the CartesianGrid component to your chart</i></b></para>
 ///     <code source="ChartExampleGridExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-a-grid</code>
 ///     <para><b><i>Add an Axis</i></b></para>
 ///     <para>To add an x-axis to the chart, we'll use the <c>XAxis</c> component.</para>
-///     <para>Add the <c>XAxis</c> component to your chart.</para>
+///     <para><b><i>Add the XAxis component to your chart</i></b></para>
 ///     <code source="ChartExampleAxisExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-an-axis</code>
 ///     <para><b><i>Add Tooltip</i></b></para>
 ///     <para>So far we've only used the parts of <c>Chart</c>. They look great out of the box thanks to some customization in the <c>chart</c>
 ///     component.</para>
 ///     <para>To add a tooltip, we'll use the custom <c>ChartTooltip</c> and <c>ChartTooltipContent</c> components from <c>chart</c>.</para>
-///     <para>Add the components to your chart.</para>
+///     <para><b><i>Add the components to your chart</i></b></para>
 ///     <code source="ChartExampleTooltipExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-tooltip</code>
 ///     <para>Hover to see the tooltips. Easy, right? Two components, and we've got a beautiful tooltip.</para>
 ///     <para><b><i>Add Legend</i></b></para>
 ///     <para>We'll do the same for the legend. We'll use the <c>ChartLegend</c> and <c>ChartLegendContent</c> components from <c>chart</c>.</para>
-///     <para>Add the components to your chart.</para>
+///     <para><b><i>Add the components to your chart</i></b></para>
 ///     <code source="ChartExampleLegendExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-legend</code>
 ///     <para>Done. You've built your first chart! What's next?</para>
 ///     <list type="bullet">
@@ -76,7 +76,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 ///     <para>Charts have built-in support for theming. You can use css variables (recommended) or color values in any color format, such as hex, hsl
 ///     or oklch.</para>
 ///     <para><b><i>CSS Variables</i></b></para>
-///     <para>Define your colors in your css file</para>
+///     <para><b><i>Define your colors in your css file</i></b></para>
 ///     <code lang="css"><![CDATA[
 /// @layer base {
 ///   :root {
@@ -90,7 +90,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 ///   }
 /// }
 ///     ]]></code>
-///     <para>Add the color to your <c>chartConfig</c></para>
+///     <para><b><i>Add the color to your chartConfig</i></b></para>
 ///     <para><b><i>hex, hsl or oklch</i></b></para>
 ///     <para>You can also define your colors directly in the chart config. Use the color format you prefer.</para>
 ///     <para><b><i>Using Colors</i></b></para>
