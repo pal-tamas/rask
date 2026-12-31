@@ -122,6 +122,12 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     // Archived() / WithArchived(): an archivable aggregate's archived rows are left out unless the read asks for them.
     private readonly ArchivedRows _archived;
 
+    /// <summary>
+    ///     Whether a filter of it may be left out, <c>Where(value, …)</c>: a value that happens to be missing makes it every row, so no set write
+    ///     runs over it.
+    /// </summary>
+    internal bool LeavesOut { get; private protected init; }
+
     /// <summary>Which of an archivable aggregate's rows the query reads.</summary>
     internal ArchivedRows ArchivedMode => _archived;
 
@@ -162,7 +168,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
             return Then(q => q.Search(text), ordered: true);
         }
 
-        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate, _archived);
+        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate, _archived) { LeavesOut = LeavesOut };
     }
 
     /// <summary>Orders the query ascending, replacing any ordering already applied.</summary>
@@ -234,7 +240,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     The archived rows alone — what a list's "Archived" filter shows: <c>await Folder.Where(…).Archived()</c>.
     /// </summary>
     /// <remarks>On a read face whose aggregate declares no <c>ArchivedAt</c> there is nothing archived: every row.</remarks>
-    public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only);
+    public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     The archived rows alone when <paramref name="only" /> is true — a list's "Archived" filter, switched on — and
@@ -242,13 +248,13 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// </summary>
     /// <param name="only">Whether the list shows the archived rows rather than the ones in use.</param>
     public ModelQuery<TEntity> Archived(bool only) =>
-        new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden);
+        new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     The rows in use and the archived ones together. Every read of an aggregate that declares <c>Moment? ArchivedAt</c> leaves its
     ///     archived rows out unless it says this or <see cref="Archived()" />.
     /// </summary>
-    public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);
+    public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     Reads every tenant's rows, for the one query this says it of:
@@ -307,7 +313,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// </remarks>
     /// <exception cref="InvalidOperationException">The query runs outside a <c>Db.Transaction</c>.</exception>
     public ModelQuery<TEntity> ForUpdate() =>
-        new(_compose, _ordered, _unrankedSearch, forUpdate: true, _archived);
+        new(_compose, _ordered, _unrankedSearch, forUpdate: true, _archived) { LeavesOut = LeavesOut };
 
     /// <summary>Projects each row, giving a query that returns <typeparamref name="TResult" />.</summary>
     /// <remarks>
@@ -612,7 +618,10 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     private protected ModelQuery<TEntity, TIncluded> Including<TIncluded>(Func<IQueryable<TEntity>, IQueryable<TEntity>> step)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate, _archived);
+        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate, _archived)
+        {
+            LeavesOut = LeavesOut,
+        };
     }
 
     private ModelQuery<TEntity> Then(
@@ -621,7 +630,10 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         bool unrankedSearch = false)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived);
+        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived)
+        {
+            LeavesOut = LeavesOut,
+        };
     }
 
     private static InvalidOperationException Cut(string member) =>

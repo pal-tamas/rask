@@ -54,7 +54,7 @@ public partial class ModelQuery<TEntity>
     /// <param name="predicate">Which rows it lets through; the text comes to it trimmed.</param>
     /// <returns>The query, narrowed or as it was.</returns>
     public ModelQuery<TEntity> Where(string? value, Expression<Func<TEntity, string, bool>> predicate) =>
-        GivenFilter.OfText(value, predicate) is { } given ? Where(given) : this;
+        LeftOut(GivenFilter.OfText(value, predicate));
 
     /// <summary>
     ///     Every row when <paramref name="value" /> is null or a list with nothing in it; else the rows <paramref name="predicate" /> lets
@@ -67,7 +67,7 @@ public partial class ModelQuery<TEntity>
     /// <inheritdoc cref="Where(string, Expression{Func{TEntity, string, bool}})" path="/remarks" />
     public ModelQuery<TEntity> Where<TValue>(TValue? value, Expression<Func<TEntity, TValue, bool>> predicate)
         where TValue : class =>
-        GivenFilter.Of(value, predicate) is { } given ? Where(given) : this;
+        LeftOut(GivenFilter.Of(value, predicate));
 
     /// <summary>
     ///     Every row when <paramref name="value" /> is null; else the rows <paramref name="predicate" /> lets through:
@@ -82,7 +82,7 @@ public partial class ModelQuery<TEntity>
         where TValue : struct
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        return value is { } held ? Where(GivenFilter.Of(held, predicate)!) : this;
+        return LeftOut(value is { } held ? GivenFilter.Of(held, predicate) : null);
     }
 
     /// <summary>
@@ -140,6 +140,10 @@ public partial class ModelQuery<TEntity>
             },
             cancellationToken);
     }
+
+    // Narrowed by a filter that was given, or as it was; either way one of its filters may be left out from here on.
+    private ModelQuery<TEntity> LeftOut(Expression<Func<TEntity, bool>>? given) =>
+        new(given is null ? _compose : Where(given)._compose, _ordered, _unrankedSearch, _forUpdate, _archived) { LeavesOut = true };
 
     // The rows of one page: the query's order made total by the key, from the row `skip` on.
     internal ModelQuery<TEntity> Window(int skip, int size) =>
