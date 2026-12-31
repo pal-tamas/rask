@@ -6015,10 +6015,10 @@ public sealed partial class CodeBlockActionsExample : Component
                 Ui.CodeBlockHeader[
                     Ui.CodeBlockTitle[Lucide.Terminal, "Terminal"],
                     Ui.CodeBlockActions[
-                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria("label", "Wrap lines").Aria("pressed", Wrap ? "true" : "false")[
+                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria(("label", "Wrap lines"), ("pressed", Wrap ? "true" : "false"))[
                             Lucide.WrapText
                         ],
-                        Ui.Button.Ghost.IconXs.OnClick(() => { Navigator.Download("lint.log", Encoding.UTF8.GetBytes(output)); }).Aria("label", "Download")[
+                        Ui.Button.Ghost.IconXs.OnClick(() => { Download.File("lint.log", Encoding.UTF8.GetBytes(output)); }).Aria("label", "Download")[
                             Lucide.Download
                         ],
                         Ui.CodeBlockCopyButton.Value(output)
@@ -6160,10 +6160,10 @@ public sealed partial class CodeBlockDemoExample : Component
                 Ui.CodeBlockHeader[
                     Ui.CodeBlockTitle[Lucide.FileCode, "app/api/chat/route.ts"],
                     Ui.CodeBlockActions[
-                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria("label", "Wrap lines").Aria("pressed", Wrap ? "true" : "false")[
+                        Ui.Button.Ghost.IconXs.Class("aria-pressed:text-foreground").OnClick(() => { Wrap = !Wrap; }).Aria(("label", "Wrap lines"), ("pressed", Wrap ? "true" : "false"))[
                             Lucide.WrapText
                         ],
-                        Ui.Button.Ghost.IconXs.OnClick(() => { Navigator.Download("route.ts", Encoding.UTF8.GetBytes(code)); }).Aria("label", "Download")[
+                        Ui.Button.Ghost.IconXs.OnClick(() => { Download.File("route.ts", Encoding.UTF8.GetBytes(code)); }).Aria("label", "Download")[
                             Lucide.Download
                         ],
                         Ui.CodeBlockCopyButton.Value(code)
@@ -6462,7 +6462,7 @@ public sealed partial class CodeBlockShowMoreExample : Component
                     lines.Select((line, i) => Ui.CodeBlockLine.Key(i)[line])
                 ],
                 Ui.CodeBlockFooter.Class("justify-center")[
-                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id ? "true" : "false")[
+                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria(("expanded", Expanded ? "true" : "false"), ("controls", _id))[
                         Lucide.ChevronDown.Class("transition-transform in-aria-expanded:rotate-180"),
                         (Expanded ? "Show less" : "Show more")
                     ]
@@ -6527,7 +6527,7 @@ public sealed partial class CodeBlockShowMoreScrollExample : Component
                     lines.Select((line, i) => Ui.CodeBlockLine.Key(i)[line])
                 ],
                 Ui.CodeBlockFooter.Class("justify-center")[
-                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria("expanded", Expanded ? "true" : "false").Aria("controls", _id ? "true" : "false")[
+                    Ui.Button.Ghost.Xs.OnClick(() => { Expanded = !Expanded; }).Aria(("expanded", Expanded ? "true" : "false"), ("controls", _id))[
                         Lucide.ChevronDown.Class("transition-transform in-aria-expanded:rotate-180"),
                         (Expanded ? "Show less" : "Show more")
                     ]
@@ -11403,7 +11403,7 @@ public sealed partial class QuestionnaireCardExample : Component
     protected override Component? Render() =>
         Ui.Questionnaire.Class("mx-auto max-w-md").DefaultItem("task").Items(Items).Shortcuts(Ui.QuestionnaireShortcutMode.Numbers).OnSubmit(HandleSubmit)[
             Ui.Card[
-                Ui.QuestionnaireItem.Name("task").Required().Aria(("labelledby", _taskTitleId ? "true" : "false"))[
+                Ui.QuestionnaireItem.Name("task").Required().Aria(("labelledby", _taskTitleId))[
                     Ui.CardHeader[
                         Ui.QuestionnaireTitle[Ui.CardTitle.Id(_taskTitleId)["What should the agent work on?"]],
                         Ui.QuestionnaireDescription[Ui.CardDescription["Choose the task that should be handled next."]],
@@ -11418,7 +11418,7 @@ public sealed partial class QuestionnaireCardExample : Component
                         Ui.QuestionnaireError
                     ]
                 ],
-                Ui.QuestionnaireItem.Name("output").Required().Aria(("labelledby", _outputTitleId ? "true" : "false"))[
+                Ui.QuestionnaireItem.Name("output").Required().Aria(("labelledby", _outputTitleId))[
                     Ui.CardHeader[
                         Ui.QuestionnaireTitle[Ui.CardTitle.Id(_outputTitleId)["What should the final handoff include?"]],
                         Ui.QuestionnaireDescription[Ui.CardDescription["Pick the level of detail needed for review."]],

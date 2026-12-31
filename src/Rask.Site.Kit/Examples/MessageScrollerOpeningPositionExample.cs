@@ -34,7 +34,7 @@ public sealed partial class MessageScrollerOpeningPositionExample : Component
                     ]
                 ],
                 Ui.CardFooter.Class("flex items-center justify-center border-t")[
-                    Ui.Tabs.Bind(() => Position).AfterBind(_ => Open()).Class("w-full")[
+                    Ui.Tabs.Bind(() => Position).OnChange(_ => Open()).Class("w-full")[
                         Ui.TabsList.Class("w-full")[
                             new[] { "start", "end", "last-anchor" }.Select(static position => Ui.TabsTrigger.Key(position).Value(position)[position])
                         ]

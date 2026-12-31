@@ -52,17 +52,17 @@ public sealed partial class CodeBlockMarkdownExample : Component
         var pieces = text.Split("```");
         return pieces.Select((piece, i) => i % 2 == 0
             ? (Component)Div.Key(i)[piece.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(static words => P[Inline(words)])]
-            : Fence(piece, isOpen: i == pieces.Length - 1).Key(i));
+            : Fence(piece, isOpen: i == pieces.Length - 1, i));
     }
 
     private static IEnumerable<Component?> Inline(string words) => words.Split('`').Select(static (piece, i) => i % 2 == 0
         ? (Component)piece
         : Markup.Code.Class("rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em]")[piece]);
 
-    private static UiCodeBlock Fence(string fence, bool isOpen)
+    private static Component Fence(string fence, bool isOpen, int key)
     {
         var (language, code) = fence.Split('\n', 2) is [var first, var rest] ? (first, rest.TrimEnd('\n')) : (fence, "");
-        return Ui.CodeBlock[
+        return Ui.CodeBlock.Key(key)[
             Ui.CodeBlockHeader[
                 Ui.CodeBlockTitle[language.Length == 0 ? "text" : language],
                 Ui.CodeBlockActions[

@@ -34,30 +34,36 @@ function mark(el: Element, open: boolean): void {
 }
 
 // A part whose sheet gives it a transition glides, by Base UI's names: its height is `--collapsible-panel-height`, it comes from
-// `data-starting-style` and goes to `data-ending-style`. Without a transition it is there or gone at once.
+// what `data-starting-style:` says (the browser's `@starting-style`) and goes to `data-ending-style`. Without a transition it is there or gone at once.
 function show(part: HTMLElement, open: boolean): void {
     const isShown = !part.hidden;
     if (open === isShown && !moves.has(part)) {
         return;
     }
+    own(part, "style");
     if (!isShown) {
+        // How high it is, asked while nothing moves, and gone again: the browser's own `@starting-style` counts as it appears, and by
+        // then the height it goes to has to be known.
+        part.style.transition = "none";
+        hold(part, "hidden", false);
+        part.style.setProperty("--collapsible-panel-height", part.scrollHeight + "px");
+        hold(part, "hidden", true);
+        void part.offsetHeight;
+        part.style.transition = "";
         hold(part, "hidden", false);
     }
-    const glides = parseFloat(getComputedStyle(part).transitionDuration) > 0;
-    if (!glides) {
+    if (!(parseFloat(getComputedStyle(part).transitionDuration) > 0)) {
         hold(part, "hidden", !open);
+        part.style.removeProperty("--collapsible-panel-height");
+        disown(part, "style");
         return;
     }
     const move = {};
     moves.set(part, move);
-    own(part, "style");
-    const from = part.offsetHeight;
-    hold(part, "data-ending-style", false);
-    part.style.setProperty("--collapsible-panel-height", (open ? part.scrollHeight : from) + "px");
-    // Laid out once as it was, so that there is something to move from.
-    hold(part, "data-starting-style", open && !isShown);
-    void part.offsetHeight;
-    hold(part, "data-starting-style", false);
+    if (isShown) {
+        part.style.setProperty("--collapsible-panel-height", (open ? part.scrollHeight : part.offsetHeight) + "px");
+        void part.offsetHeight;
+    }
     hold(part, "data-ending-style", !open);
     void Promise.allSettled(part.getAnimations().filter(function (a) { return a instanceof CSSTransition; }).map(function (a) { return a.finished; })).then(function () {
         if (moves.get(part) !== move) {

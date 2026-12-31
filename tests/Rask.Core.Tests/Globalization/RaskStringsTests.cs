@@ -56,10 +56,10 @@ public partial class RaskStringsTests : IDisposable
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
         // The highest number, above as many keys as there are while 232 and 233 stay retired.
-        var text = RaskStrings.Get(RaskString.ClearUndo, "Undo");
+        var text = RaskStrings.Get(RaskString.QuestionnaireSubmit, "Submit");
 
-        Assert.True((int)RaskString.ClearUndo >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
-        Assert.Equal("Undo", text);
+        Assert.True((int)RaskString.QuestionnaireSubmit >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Submit", text);
     }
 
     [Fact]

@@ -70,7 +70,7 @@ internal static class Highlighter
         yield return Line(line);
     }
 
-    private static Component Line(List<Component?> pieces) => pieces.Count == 0 ? "" : Markup.Fragment[pieces];
+    private static Component Line(List<Component?> pieces) => pieces.Count == 0 ? "" : (Component)([.. pieces]);
 
     // The marks a program colours a terminal with, `\e[32m`. A colour ends with its line.
     private static IEnumerable<(string Text, string? Colour)> Terminal(string output)

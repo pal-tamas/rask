@@ -273,6 +273,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } made }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useId" } } } }] }:
                 fields.Add($"private readonly string _{made} = ElementRef.New().Id;");
                 scope[made] = "_" + made;
+                kinds[made] = "string";
                 return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } mark }, Init: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "React" }, Property: Identifier { Name: "useCallback" } }, Arguments: [ArrowFunctionExpression drawn_, _] } }] }:
                 marks[mark] = drawn_;
@@ -506,7 +507,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             BlockStatement { Body: var all } => Statements(all, scope, indent),
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set }, Arguments: [var to] } } when setters.TryGetValue(set, out var state) && scope.TryGetValue(state, out var field) => $"{pad}{field} = {Value(to, scope)};",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set } } } when setters.TryGetValue(set, out var state) && !scope.ContainsKey(state) => "", // state no control of Rask's needs
-            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Navigator.Download({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Download.File({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "copyToClipboard" }, Arguments: [var copied] } } => $"{pad}await Navigator.Clipboard.WriteText({Value(copied, scope)});\n{pad}IsCopied = true;",
             ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: "add" or "delete" } does }, Arguments: [var which] } } when scope.ContainsKey(of) =>
                 $"{pad}{scope[of]}.{(does.Name == "add" ? "Add" : "Remove")}({Value(which, scope)});",
@@ -1284,6 +1285,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         Bindings(name, attributes, scope, chain);
+        var (aria, data) = (new List<string>(), new List<string>());
 
         // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
         foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "variant" or "size" ? 1 : n is "value" or "defaultValue" ? 2 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 4 : 3 : 3))
@@ -1295,11 +1297,26 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 continue;
             }
 
+            // The later of two steps of one name is the one that holds, so what several attributes say of aria, or of data, is one step.
+            if (attribute is JsxAttribute { Name: JsxIdentifier { Name: var spoken } } one && (spoken.StartsWith("aria-", StringComparison.Ordinal) || spoken.StartsWith("data-", StringComparison.Ordinal)))
+            {
+                (spoken[0] == 'a' ? aria : data).Add(Indented(Step(name, one, scope), indent));
+                continue;
+            }
+
             chain.Append(attribute is JsxAttribute said ? Indented(Step(name, said, scope), indent) : attribute is JsxSpreadAttribute { Argument: Identifier { Name: var given } } && (given == spreads || handed.ContainsKey(given)) ? name is "Rectangle" or "Sector" ? $".Props({handed[given]})" : "" : throw new NotSupportedException("spreads props"));
         }
+        chain.Append(Paired(data)).Append(Paired(aria));
 
         chain.Append(coloured);
         return chain + Inside(written, chain.ToString(), indent, scope);
+    }
+
+    // .Aria("label", "Wrap lines") and .Aria("pressed", …) as .Aria(("label", "Wrap lines"), ("pressed", …)).
+    private static string Paired(List<string> steps)
+    {
+        steps.RemoveAll(static s => s.Length == 0);
+        return steps.Count < 2 ? string.Concat(steps) : $"{steps[0][..steps[0].IndexOf('(', StringComparison.Ordinal)]}({string.Join(", ", steps.Select(static s => s[s.IndexOf('(', StringComparison.Ordinal)..] is var pair && pair.StartsWith("((", StringComparison.Ordinal) ? pair[1..^1] : pair))})";
     }
 
     private static List<JsxNode> Solid(JsxElement element) => [.. element.Children.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space))];
