@@ -59,13 +59,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
+- A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
-- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
 - rask.sh: the home page is a whole todo app as its two files; follow what happens in it and the line that does it lights.
-||||||| base
-- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
 - A decimal in `Ui.Input` with a `Scale` of two shows both decimals once the reader has left it and as it is first drawn, 10 000,50. With more or without a `Scale`, none that is a zero at its end, whatever the column gives back.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
