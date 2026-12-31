@@ -64,3 +64,10 @@ public sealed partial class EarlyPage : Component
 {
     protected override Component? Render() => EarlyImagePage;
 }
+
+/// <summary>A toast whose button runs a handler of the page, which the Server host draws too (<c>ToastActionPage</c>).</summary>
+[Route("/toast-action")]
+public sealed partial class ToastPage : Component
+{
+    protected override Component? Render() => ToastActionPage;
+}

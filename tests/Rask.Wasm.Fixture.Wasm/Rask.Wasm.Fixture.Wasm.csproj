@@ -41,6 +41,7 @@
     <!-- The list whose filters are its address (AddressListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\AddressListPage.cs" Link="AddressListPage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\EarlyImagePage.cs" Link="EarlyImagePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\ToastActionPage.cs" Link="ToastActionPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>

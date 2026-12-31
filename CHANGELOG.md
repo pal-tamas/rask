@@ -62,6 +62,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The button of a toast, `Toast.Error("…").Action("Save anyway", () => Saved++)`, shows what it changed on the page that said the toast.
 - An app with no kit says the error page, the not-found page, a lost connection and a failed save in Hungarian too.
 - `.Aria("describedby", null)` writes no attribute; it wrote an empty one.
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.

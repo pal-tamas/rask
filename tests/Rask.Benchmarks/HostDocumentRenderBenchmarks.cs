@@ -45,5 +45,5 @@ public class HostDocumentRenderBenchmarks
     public void RenderAndSendWithBuiltInToasts() => SessionHarness.Drive(_toasting.Session, _toasting.App, 1);
 
     private static RaskDocumentDefaults Defaults(bool toasts) =>
-        new(null, null, null, toasts ? static (_, _) => Markup.Div["toast"] : null, TimeSpan.FromSeconds(5));
+        new(null, null, toasts ? static (_, _) => Markup.Div["toast"] : null, TimeSpan.FromSeconds(5));
 }
