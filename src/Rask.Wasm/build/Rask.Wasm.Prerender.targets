@@ -280,11 +280,9 @@
         anything those sources READ has to travel with them.
 
         This one does not fail at compile time. It builds clean, runs, and then throws at RENDER time on
-        the first page that reads a resource — which the pass catches, declines to write, and reports as
-        a skip. So the symptom is not an error but a smaller sitemap: on this repo's own site, sixteen of
-        twenty routes were skipped with "Embedded source 'raksrc/…' was not found in any registered
+        the first page that reads a resource, which the pass does not write: on this repo's own site, sixteen of
+        twenty routes failed with "Embedded source 'raksrc/…' was not found in any registered
         assembly", every one of them a page whose CodeSample reads its own source out of the manifest.
-        A site can lose most of its prerendered pages this way with a green publish.
       -->
       <_RaskPrerenderLine Include="@(_RaskAppResourceNamed->'    &lt;EmbeddedResource Include=&quot;%(FullPath)&quot; LogicalName=&quot;%(LogicalName)&quot; /&gt;')"/>
       <_RaskPrerenderLine Include="@(_RaskAppResourceLinked->'    &lt;EmbeddedResource Include=&quot;%(FullPath)&quot; Link=&quot;%(Link)&quot; /&gt;')"/>

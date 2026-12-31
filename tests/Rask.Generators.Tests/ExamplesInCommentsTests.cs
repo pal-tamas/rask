@@ -28,7 +28,7 @@ public sealed class ExamplesInCommentsTests
         var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)), IsKit(file))
             .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAComponent(code, index + 1) ?? InAnApp(code)))
             .Append(usings)
-            .Concat(isKit ? Recipes() : []);
+            .Concat(IsKit(file) ? Recipes() : []);
 
         var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary);
 

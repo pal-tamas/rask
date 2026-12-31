@@ -24,9 +24,13 @@ public abstract partial class Component
     internal void RenderAsLiveRootInto(IServiceProvider services, bool publishOnly, RenderedHtmlBuffers sink) =>
         RenderAsLiveRootCore(services, publishOnly, sink);
 
+    // A page that is written down and never painted (RaskPrerender): its after-render hooks, which speak to a browser, do not run.
+    internal string RenderUnpainted(IServiceProvider services, bool publishOnly) =>
+        RenderAsLiveRootCore(services, publishOnly, sink: null, isPainted: false)!;
+
     // Returns the rendered page as a string when sink is null; when a sink is supplied the page is
     // written into it instead and null is returned (the caller reads sink.Current).
-    private string? RenderAsLiveRootCore(IServiceProvider? services, bool publishOnly, RenderedHtmlBuffers? sink)
+    private string? RenderAsLiveRootCore(IServiceProvider? services, bool publishOnly, RenderedHtmlBuffers? sink, bool isPainted = true)
     {
         // A render inside a handler's turn would otherwise mount and update components under the handler's
         // cancellation — its OWNER's lifetime, which this very render ends when it navigates away. Set aside,
@@ -34,7 +38,7 @@ public abstract partial class Component
         using var ownLifetimes = Ambient.Enter(CancellationToken.None);
         using var ownDispatch = DispatchEventTokenScope.Suspend();
         var framesBefore = FrameSinkScope.Current?.Count ?? 0;
-        var html = WalkAsLiveRoot(services, publishOnly, sink, out var walkAgain);
+        var html = WalkAsLiveRoot(services, publishOnly, sink, isPainted, out var walkAgain);
         // A page that navigated as it mounted is not walked again: the route has moved, and the next walk is the
         // host's to make — after that route's guard, and of a page the reader is to see.
         if (!walkAgain || Routing.Navigator.Current is { RedirectPending: true })
@@ -49,11 +53,11 @@ public abstract partial class Component
         // pass's frames go: whoever pushed the writer may have opened frames around the walk before it began —
         // a document's <body> that the walk renders into — and the diff measures the page inside them (#1303).
         FrameSinkScope.Current?.TruncateTo(framesBefore);
-        return WalkAsLiveRoot(services, publishOnly: true, sink, out _);
+        return WalkAsLiveRoot(services, publishOnly: true, sink, isPainted, out _);
     }
 
     private string? WalkAsLiveRoot(
-        IServiceProvider? services, bool publishOnly, RenderedHtmlBuffers? sink, out bool walkAgain)
+        IServiceProvider? services, bool publishOnly, RenderedHtmlBuffers? sink, bool isPainted, out bool walkAgain)
     {
         using var ctx = BeginRootRender(services, out var previousEditContexts);
 
@@ -82,7 +86,7 @@ public abstract partial class Component
 
         try
         {
-            return WalkTree(ctx, previousEditContexts, publishOnly, sink, out walkAgain);
+            return WalkTree(ctx, previousEditContexts, publishOnly, sink, isPainted, out walkAgain);
         }
         finally
         {
@@ -95,7 +99,7 @@ public abstract partial class Component
 
     private string? WalkTree(
         LiveRenderContext ctx, Dictionary<LiveRenderContext.ObjectKey, EditContext> previousEditContexts, bool publishOnly,
-        RenderedHtmlBuffers? sink, out bool walkAgain)
+        RenderedHtmlBuffers? sink, bool isPainted, out bool walkAgain)
     {
         // RenderAsLiveRoot is the explicit "render now" entry point — called for the initial
         // GET, WS reconnect recovery render, hot reload, and from tests. Force the root to
@@ -107,7 +111,7 @@ public abstract partial class Component
 
         var html = SerializePage(sink);
         walkAgain = ctx.SettleRouteTitle();
-        NotifyTreeRendered(publishOnly, Live.AliveNow!, Live.AlivePrev!);
+        NotifyTreeRendered(publishOnly, isPainted, Live.AliveNow!, Live.AlivePrev!);
         DisposeDeparted(Live.AlivePrev!, Live.AliveNow!, Live.ParentMap!);
 
         // Swap: the dict we wrote into this frame becomes next frame's `previous`, and
@@ -202,7 +206,7 @@ public abstract partial class Component
         }
     }
 
-    private void NotifyTreeRendered(bool publishOnly, HashSet<Component> aliveNow, HashSet<Component> alivePrev)
+    private void NotifyTreeRendered(bool publishOnly, bool isPainted, HashSet<Component> aliveNow, HashSet<Component> alivePrev)
     {
         // Post-render alive set: union of _children across the whole tree, reachable from root.
         // Components that re-rendered have fresh _children; components that skipped kept theirs.
@@ -210,6 +214,10 @@ public abstract partial class Component
 
         // Mounts and unmounts are the difference between these two sets; the devtools work that out themselves.
         RaskDevToolsHook.Active?.TreeCommitted(this, aliveNow, alivePrev);
+        if (!isPainted)
+        {
+            return;
+        }
 
         // Set once for the walk rather than around each hook: this runs for every component on every render.
         var previous = SynchronizationContext.Current;

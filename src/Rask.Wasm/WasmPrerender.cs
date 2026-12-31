@@ -105,8 +105,8 @@ public static class WasmPrerender
     /// <summary>
     ///     Renders every prerenderable route into <paramref name="outputDirectory" />.
     /// </summary>
-    /// <returns>How many pages were written.</returns>
-    internal static async Task<int> RunAsync<
+    /// <returns>The pages that could not be written, each with why.</returns>
+    internal static async Task<IReadOnlyList<string>> RunAsync<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
             System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)] TApp>(
         IServiceProvider services,
@@ -141,7 +141,7 @@ public static class WasmPrerender
         // route that threw or timed out is not written at all, and listing it would send a crawler to a
         // URL answering with the boot shell — the thing prerendering exists to stop it seeing. A route
         // that renders a noindex page IS written, and must still not be listed.
-        var pass = new PagePass(outputDirectory, shell, writtenFiles, new List<SitemapEntry>(paths.Count), budget);
+        var pass = new PagePass(outputDirectory, shell, writtenFiles, new List<SitemapEntry>(paths.Count), [], budget);
         var languages = PrerenderedLanguages.For(services);
         var written = await WritePagesAsync<TApp>(services, paths, languages, pass).ConfigureAwait(false);
         var writtenPaths = pass.Listed;
@@ -155,7 +155,15 @@ public static class WasmPrerender
         RefreshPublishedArtifacts(outputDirectory, writtenFiles);
 
         ReportForTheBuild(written, plan.Skipped.Count);
-        return written;
+
+        // As the build reads an error: each names its page, and the publish is red. The other pages are there, so one look at the log
+        // says everything there is to fix.
+        foreach (var failure in pass.Failed)
+        {
+            Console.WriteLine($"Rask.Prerender : error : {failure.ReplaceLineEndings(" ")}");
+        }
+
+        return pass.Failed;
     }
 
     // Writes every page once per language when the app puts languages in its URLs, as /about and /en/about, each
@@ -182,7 +190,7 @@ public static class WasmPrerender
             {
                 var address = languages.Address(language, path);
                 languages.Enter(language);
-                if (await RenderPageAsync<TApp>(services, address, languages.Languages, trailingSlash, pass.Budget)
+                if (await RenderPageAsync<TApp>(services, address, languages.Languages, trailingSlash, pass)
                         .ConfigureAwait(false) is not { } rendered)
                 {
                     continue;
@@ -205,7 +213,7 @@ public static class WasmPrerender
 
     // Where a pass writes, what it splices into, and what it has written and listed so far.
     private sealed record PagePass(
-        string OutputDirectory, string? Shell, List<string> WrittenFiles, List<SitemapEntry> Listed, TimeSpan Budget);
+        string OutputDirectory, string? Shell, List<string> WrittenFiles, List<SitemapEntry> Listed, List<string> Failed, TimeSpan Budget);
 
     // A second line, for the build rather than for a reader. The build cannot ask the filesystem
     // whether this pass produced anything: the root route's output IS index.html, which the boot
@@ -300,11 +308,11 @@ public static class WasmPrerender
         Console.WriteLine($"[Rask.Prerender] wrote the neutral boot shell to {FallbackFileName}");
     }
 
-    // The page's markup, or null — having said why — when it must not be written.
+    // The page's markup, or null when it must not be written, with why among the pass's failures.
     private static async Task<string?> RenderPageAsync<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
             System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)] TApp>(
-        IServiceProvider services, string path, UrlLanguages? languages, bool trailingSlash, TimeSpan budget)
+        IServiceProvider services, string path, UrlLanguages? languages, bool trailingSlash, PagePass pass)
         where TApp : Component
     {
         // A scope per page, as a request would get: a page that injects something scoped must not
@@ -328,26 +336,24 @@ public static class WasmPrerender
         using var ids = ElementRefIds.Prerender(path);
         var app = ActivatorUtilities.CreateInstance<TApp>(scope.ServiceProvider);
         var result = await RaskPrerender
-            .RenderDocument(app, scope.ServiceProvider, budget)
+            .RenderDocument(app, scope.ServiceProvider, pass.Budget)
             .ConfigureAwait(false);
 
         // Both of these still hand back perfectly ordinary HTML — an error document, or the
         // placeholder that was on screen when the budget ran out. Writing either would publish it
         // under the route's own name, and a baked spinner is worse than no prerender at all because
-        // it looks prerendered. Skip and say so; the bundle still serves the route at runtime.
+        // it looks prerendered. It is not written, and the publish says so and fails.
         if (result.Faulted)
         {
-            // WHAT threw, not merely that something did. A skipped page is a URL that ships as the
-            // boot shell — correct for a visitor, blank for a crawler — so this line is the only
-            // notice anyone gets, and "threw" on its own sends the reader to guess. Type and
+            // WHAT threw, not merely that something did: "threw" on its own sends the reader to guess. Type and
             // message, plus the innermost cause, which for a DI failure is where the name is.
-            Console.WriteLine($"[Rask.Prerender]   {path} threw — not written: {Describe(result.Error)}");
+            pass.Failed.Add($"{path} can't be prerendered, it threw {Describe(result.Error)}");
             return null;
         }
 
         if (result.TimedOut)
         {
-            Console.WriteLine($"[Rask.Prerender]   {path} did not settle in {budget.TotalSeconds:0.#}s — not written");
+            pass.Failed.Add($"{path} can't be prerendered, what it loads was not there after {pass.Budget.TotalSeconds:0.#} s");
             return null;
         }
 

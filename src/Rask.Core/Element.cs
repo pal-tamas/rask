@@ -149,6 +149,7 @@ public abstract partial class Element : Component
     ///     the value HTML-encoded — so <c>.Data("test-id", "submit")</c> renders
     ///     <c>data-test-id="submit"</c>. A <see langword="null" /> value renders the attribute bare, the way
     ///     <c>disabled</c> is written; <c>""</c> renders <c>=""</c>, which is a different attribute.
+    ///     A second step adds its names; the same name again takes the later value.
     ///     <para>
     ///         This is the supported place to hang your own metadata on an element — test hooks, values a
     ///         piece of interop JS reads back through <c>dataset</c>. Names must be lowercase and

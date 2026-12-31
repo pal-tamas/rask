@@ -42,10 +42,13 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
+- **BREAKING** A second `.Aria(…)`, `.Data(…)` or `.Attributes(…)` adds its names, where it used to drop the ones before it: `.Aria("label", "Bold").Aria("pressed", "true")` says both. The same name again takes the later value.
 - `Routes.SuppliersPage().AsLeft()` is Core's, for an app with any kit or none: the same call, and every page a session shows is remembered.
 - `Rask.Testing.Playwright` drives `Rask.Ui`: `Listbox.Choose` a `Ui.Select` and a `Ui.Combobox`, `RowMenu.Choose` a `Ui.DropdownMenu` by an item's key, `Controls.Answer` a `Ui.AlertDialog`, `page.FormErrors()` a `Ui.FieldError`.
 - `rask new` draws its pages with shadcn/ui's components, `Rask.Ui`, in the nova look. An app you have stays as it is.
 - A deleted row hands keyboard focus to the same control of the next row, else of the one before, else to the list, where it used to fall to the top of the page. Rows need a `Key`; nothing to write.
+- **BREAKING** `OnFirstRender` and `OnRendered` do not run while a page is prerendered: nothing is painted and no browser is there. What the page's own HTML needs is loaded in `OnMount`, or with a `Query`.
+- **BREAKING** A publish whose page can't be prerendered is red and names the page. It was published without it before, with a line in the log.
 - **BREAKING** `Ui.AppearanceScript` is `AppearanceScript`: dark mode is Core's, on every page of a Rask host, with a kit or without. `Rask.appearance` and `Rask.dark` stay.
 - **BREAKING** A text over its value object's length is no longer cut: a bound input or textarea has no `maxlength`, the whole text stays with the value object's message under it, and nothing is saved until it fits. Write `.MaxLength(100)` where the browser is to stop; a one-time code keeps it.
 - **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.

@@ -15,8 +15,7 @@ namespace Rask.Wasm.Tests.Hosting;
 ///         applied inside <c>BootAsync</c>. Those two facts live in different pull requests and in
 ///         different assemblies, so nothing textual connects them — merged naively, the prerender pass
 ///         builds its container without the batteries, every page that injects one throws into the root
-///         boundary, each route reports "threw — not written", and the publish exits 0 having written
-///         nothing at all.
+///         boundary, and no route is written.
 ///     </para>
 ///     <para>
 ///         This asserts the composition rather than either part: a page that <b>needs</b> a

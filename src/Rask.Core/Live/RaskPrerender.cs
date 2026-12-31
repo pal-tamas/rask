@@ -31,6 +31,10 @@ public static class RaskPrerender
     /// <summary>
     ///     Renders <paramref name="app" /> as a whole document, waiting for its async work to settle.
     /// </summary>
+    /// <remarks>
+    ///     Nothing is painted, so <c>OnFirstRender</c> and <c>OnRendered</c> do not run: what a page loads for its own HTML it loads in
+    ///     <c>OnMount</c>, or with a <c>Query</c>.
+    /// </remarks>
     /// <param name="app">The root component the host would mount.</param>
     /// <param name="services">
     ///     The app's services. Seed the route on this provider's <c>RouteState</c> before calling — which
@@ -73,7 +77,7 @@ public static class RaskPrerender
         using var ids = ElementRefIds.Prerender(
             (services.GetService(typeof(RouteState)) as RouteState)?.Path ?? string.Empty);
         var render = await QuiescentRender.Run(
-            publishOnly => root.RenderAsLiveRoot(services, publishOnly),
+            publishOnly => root.RenderUnpainted(services, publishOnly),
             budget,
             maxWaves: maxWaves,
             cancellationToken: cancellationToken).ConfigureAwait(false);
