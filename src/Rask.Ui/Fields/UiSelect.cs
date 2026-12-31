@@ -83,8 +83,18 @@ public sealed partial class UiSelect : Component, IFieldControl
     {
         var picker = Picker.Ask(new PickerAsk
         {
-            ControlId = Id ?? "ui-select-" + _instance.ToString(CultureInfo.InvariantCulture), Items = _items, Current = () => _own, Commit = Keep, Many = Multiple == true,
-            Locked = Disabled == true, Select = true, Placeholder = Placeholder, Look = Class, Names = Aria, Marks = Data, Posts = Name,
+            ControlId = Id ?? "ui-select-" + _instance.ToString(CultureInfo.InvariantCulture),
+            Items = _items,
+            Current = () => _own,
+            Commit = Keep,
+            Many = Multiple == true,
+            Locked = Disabled == true,
+            Select = true,
+            Placeholder = Placeholder,
+            Look = Class,
+            Names = Aria,
+            Marks = Data,
+            Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;
     }

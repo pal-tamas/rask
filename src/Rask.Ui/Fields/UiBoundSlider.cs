@@ -36,7 +36,11 @@ public sealed partial class UiBoundSlider<T> : UiBound<T>
     protected override Component? Render() =>
         new SliderDrawing(Track, Held())
         {
-            Data = Data, Id = Bind is null && Id is null ? null : ControlId, Class = Class, Names = Pairs.With(Aria, [.. Names().Select(static n => (n.Key, n.Value))]), Posts = DrawnDisabled.PostsUnder(null, Bind),
+            Data = Data,
+            Id = Bind is null && Id is null ? null : ControlId,
+            Class = Class,
+            Names = Pairs.With(Aria, [.. Names().Select(static n => (n.Key, n.Value))]),
+            Posts = DrawnDisabled.PostsUnder(null, Bind),
             Hears = (at, input) => Live == true ? input.OnInput((string text) => Move(at, text)) : input.OnChange((string text) => Move(at, text)),
         }.Drawn();
 
