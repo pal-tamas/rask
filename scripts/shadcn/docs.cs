@@ -11,7 +11,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
-    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
+    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
 
     // What a search result says after shadcn's own sentence, the longest that fits.
     private static readonly string[] Endings =

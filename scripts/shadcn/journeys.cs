@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("toast", Toasts), ("toast-swipe", ToastSwiped) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -183,6 +183,203 @@ async Task Toasts()
         await page.WaitForFunctionAsync("() => !document.querySelector('[data-slot=toast]')", null, new() { Timeout = 8000 });
         await page.CloseAsync();
     }
+}
+
+async Task Navigation()
+{
+    const string Open_ = "[...document.querySelectorAll('[data-rask-navigation-panel]')].filter(p => p.matches(':popover-open'))";
+    const string Still = $"{Open_}.every(p => p.getAnimations({{ subtree: true }}).length === 0)";
+    foreach (var dark in new[] { false, true })
+    {
+        var shade = dark ? "-dark" : "";
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/view/navigation-menu-demo");
+        await Live(page);
+        var (first, second) = (page.GetByRole(AriaRole.Button, new() { Name = "Getting started" }), page.GetByRole(AriaRole.Button, new() { Name = "Components" }));
+        await first.HoverAsync();
+        await Until(page, "the pointer opens it", $"() => {Open_}.length === 1 && {Still} && {Open_}[0].textContent.startsWith('Introduction')");
+        await second.HoverAsync();
+        await Until(page, "the next one takes over from where it stood", $"() => {{ const p = {Open_}; return p.length === 1 && p[0].textContent.startsWith('Alert Dialog') && p[0].querySelector('[data-rask-managed]') !== null; }}");
+        await Until(page, "and comes to rest under its own trigger, with nothing left of the last", $"() => {{ const p = {Open_}[0], t = document.querySelector('[popovertarget=' + p.id + ']'); return {Still} && !p.querySelector('[data-rask-managed]') && Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1 && p.offsetWidth === 608 && p.getBoundingClientRect().top - t.getBoundingClientRect().bottom === 8; }}");
+        await Shot(page, "navigation" + shade);
+        await page.Mouse.MoveAsync(1200, 700);
+        await Until(page, "away from it, it closes", $"() => {Open_}.length === 0");
+
+        await first.ClickAsync();
+        await Until(page, "a press opens it", $"() => {Open_}.length === 1");
+        await page.Mouse.MoveAsync(1200, 700);
+        await page.WaitForTimeoutAsync(400);
+        Holds("and it stays, whatever the pointer does", await page.EvaluateAsync<bool>($"() => {Open_}.length === 1"));
+        await page.Mouse.ClickAsync(1200, 700);
+        await Until(page, "until a press outside", $"() => {Open_}.length === 0");
+
+        await first.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await Until(page, "the arrow goes to the next", "() => document.activeElement.textContent.trim() === 'Components'");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Until(page, "and down opens it", $"() => {Open_}.length === 1 && {Still}");
+        await page.Keyboard.PressAsync("Tab");
+        await Until(page, "Tab goes in", $"() => {Open_}[0].contains(document.activeElement) && document.activeElement.textContent.startsWith('Alert Dialog')");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Until(page, "the arrows go from link to link", "() => document.activeElement.textContent.startsWith('Hover Card')");
+        await page.Keyboard.PressAsync("Escape");
+        await Until(page, "Escape closes it and is back at its trigger", $"() => {Open_}.length === 0 && document.activeElement.textContent.trim() === 'Components'");
+    }
+}
+
+async Task Drawers()
+{
+    const string Popup = "[...document.querySelectorAll('[data-slot=drawer-popup]')].filter(p => p.checkVisibility())";
+    const string Still = $"{Popup}.every(p => p.getAnimations().length === 0)";
+    foreach (var dark in new[] { false, true })
+    {
+        var shade = dark ? "-dark" : "";
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/view/drawer-demo");
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Open Drawer" }).ClickAsync();
+        var drawer = page.GetByRole(AriaRole.Dialog, new() { Name = "Pick a delivery time" });
+        await drawer.WaitForAsync();
+        await Until(page, "it came in from the right, 24rem wide", $"() => {Still} && {Popup}[0].getBoundingClientRect().right === innerWidth && {Popup}[0].offsetWidth === 384 && {Popup}[0].offsetHeight === innerHeight");
+        await Until(page, "the panel has the focus", "() => document.activeElement.dataset.slot === 'drawer-popup'");
+        await Shot(page, "drawer" + shade);
+        await page.GetByText("6:00 PM – 6:15 PM").ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm Delivery Time" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Delivery time confirmed" }).WaitForAsync();
+        await Until(page, "it is gone, and the focus is back", $"() => {Popup}.length === 0 && document.activeElement.textContent === 'Open Drawer'");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Open Drawer" }).ClickAsync();
+        await Until(page, "open again", $"() => {Popup}.length === 1 && {Still}");
+        await page.Mouse.ClickAsync(100, 400);
+        await Until(page, "a press beside it closes it", $"() => {Popup}.length === 0");
+
+        await page.GotoAsync(url + "/view/drawer-nested");
+        await Live(page);
+        foreach (var name in new[] { "Open Drawer", "Open Nested Drawer", "Open Third Drawer" })
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true }).ClickAsync();
+        }
+
+        await Until(page, "three stand behind each other", $"() => {Popup}.length === 3 && {Still} && {Popup}.map(p => p.style.getPropertyValue('--nested-drawers')).join() === '2,1,0'");
+        await Until(page, "each a step back, and smaller", $"() => {{ const b = {Popup}.map(p => p.getBoundingClientRect()); return b[0].left < b[1].left && b[1].left < b[2].left && b[2].width === 384 && Math.abs(b[1].width - 384 * 0.95) < 1; }}");
+        Holds("the page is dimmed once", await page.Locator("[data-slot=drawer-overlay]").CountAsync() == 1);
+        Holds("what is in the one in front is seen, and behind it not", await page.EvaluateAsync<string>("() => [...document.querySelectorAll('dialog[open] > div > div > [data-slot=drawer-content]')].map(c => getComputedStyle(c).opacity).join()") == "0,0,1");
+        await Shot(page, "drawer-nested" + shade);
+        await page.Keyboard.PressAsync("Escape");
+        await Until(page, "Escape closes the one in front", $"() => {Popup}.length === 2 && {Still}");
+        await page.Mouse.ClickAsync(100, 400);
+        await Until(page, "so does a press beside it", $"() => {Popup}.length === 1 && {Still} && {Popup}[0].getBoundingClientRect().width === 384 && !{Popup}[0].hasAttribute('data-nested-drawer-open') && !{Popup}[0].style.getPropertyValue('--drawer-height')");
+
+        await page.GotoAsync(url + "/view/drawer-non-modal");
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Non Modal" }).ClickAsync();
+        await Until(page, "it came in", $"() => {Popup}.length === 1 && {Still}");
+        Holds("nothing is dimmed", await page.Locator("[data-slot=drawer-overlay]").CountAsync() == 0);
+        await page.Mouse.ClickAsync(100, 400);
+        await page.Mouse.WheelAsync(0, 50);
+        Holds("the page is in use, and it stays", await page.EvaluateAsync<bool>($"() => {Popup}.length === 1 && getComputedStyle(document.documentElement).overflow !== 'hidden' && document.elementFromPoint(100, 400).closest('.ui-modal') === null"));
+        await Shot(page, "drawer-non-modal" + shade);
+        await page.Keyboard.PressAsync("Escape");
+        await Until(page, "Escape closes it", $"() => {Popup}.length === 0");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Non Modal" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Until(page, "so does its button", $"() => {Popup}.length === 0");
+
+        var phone = await Open(390, dark);
+        await phone.GotoAsync(url + "/view/drawer-swipe-handle");
+        await Live(phone);
+        await Swiped(phone, "Open Drawer", 20, false);
+        await Swiped(phone, null, 300, true);
+        await phone.GetByRole(AriaRole.Button, new() { Name = "Open Drawer" }).ClickAsync();
+        await Until(phone, "it stands", $"() => {Popup}.length === 1 && {Still}");
+        await Shot(phone, "drawer-phone" + shade);
+        await phone.GotoAsync(url + "/view/drawer-snap-points");
+        await Live(phone);
+        await phone.GetByRole(AriaRole.Button, new() { Name = "Open Snap Drawer" }).ClickAsync();
+        const string Top = $"innerHeight - Math.round({Popup}[0].getBoundingClientRect().top)";
+        await Until(phone, "it opens at the first of its heights", $"() => {Popup}.length === 1 && {Still} && {Top} === 496");
+        await Shot(phone, "drawer-snap" + shade);
+        await Drag(phone, -150);
+        await Until(phone, "swiped up it stands at the next", $"() => {Still} && {Popup}[0].hasAttribute('data-expanded') && {Popup}[0].getBoundingClientRect().bottom === innerHeight");
+        await Drag(phone, 150);
+        await Until(phone, "and back", $"() => {Still} && !{Popup}[0].hasAttribute('data-expanded') && {Top} === 496");
+        await Drag(phone, 330);
+        await Until(phone, "and away", $"() => {Popup}.length === 0");
+    }
+
+    async Task Swiped(IPage page, string? opener, int by, bool goes)
+    {
+        if (opener is not null)
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = opener }).ClickAsync();
+        }
+
+        await Until(page, "it stands", $"() => {Popup}.length === 1 && {Still}");
+        await Drag(page, by);
+        await Until(page, goes ? "it is gone" : "it comes back", goes ? $"() => {Popup}.length === 0" : $"() => {Popup}.length === 1 && {Still} && {Popup}[0].getBoundingClientRect().bottom === innerHeight");
+    }
+
+    // By its bar, slowly: it is not thrown.
+    async Task Drag(IPage page, int by)
+    {
+        var bar = (await page.Locator("[data-slot=drawer-swipe-handle]").BoundingBoxAsync())!;
+        var (x, y) = (bar.X + (bar.Width / 2), bar.Y + (bar.Height / 2));
+        var top = await page.EvaluateAsync<double>($"() => {Popup}[0].getBoundingClientRect().top");
+        await page.Mouse.MoveAsync(x, y);
+        await page.Mouse.DownAsync();
+        await page.Mouse.MoveAsync(x, y);
+        for (var step = 1; step <= 10; step++)
+        {
+            await page.Mouse.MoveAsync(x, y + (by * step / 10f));
+            await page.WaitForTimeoutAsync(60);
+        }
+
+        if (by > 0)
+        {
+            await Until(page, "it follows", $"() => Math.abs({Popup}[0].getBoundingClientRect().top - {(top + by).ToString(System.Globalization.CultureInfo.InvariantCulture)}) < 1");
+        }
+
+        await page.WaitForTimeoutAsync(120);
+        await page.Mouse.UpAsync();
+    }
+}
+
+async Task ToastsOverADialog()
+{
+    const string Seen = "[...document.querySelectorAll('[data-slot=toast]:not([data-rask-managed])')].filter(t => t.style.display !== 'none')";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/refusals");
+    await Live(page);
+    await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await page.GetByText("Another sender has this name.").First.WaitForAsync();
+    Holds("a screen reader hears it", await page.EvaluateAsync<bool>("() => document.querySelector('dialog[open]').contains(document.querySelector('[role=alert]'))"));
+    await Shot(page, "toast-dialog");
+    await page.Locator("[data-slot=toast-action]").ClickAsync();
+    await Until(page, "its button was pressed, and it is gone", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]')");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await page.Locator("[data-slot=toast-close]").ClickAsync();
+    await Until(page, "its cross closes it and not the dialog", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]')");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "Refused" }).ClickAsync();
+    await Until(page, "it is there", $"() => {Seen}.length === 1");
+    await page.Keyboard.PressAsync("F6");
+    await page.Keyboard.PressAsync("Tab");
+    await Until(page, "the keyboard goes to it", "() => document.activeElement.dataset.slot === 'toast'");
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "Escape puts away the toast the reader is on, and no more", $"() => {Seen}.length === 0 && document.querySelector('dialog[open]') && document.activeElement.textContent === 'Refused'");
+
+    await page.GetByRole(AriaRole.Button, new() { Name = "More" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Say" }).ClickAsync();
+    await Until(page, "over the one in front too", $"() => {Seen}.length === 1 && document.elementFromPoint({Seen}[0].getBoundingClientRect().left + 40, {Seen}[0].getBoundingClientRect().top + 20)?.closest('[data-slot=toast]')");
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "Escape in the dialog closes the dialog, and the toast stays", $"() => document.querySelectorAll('dialog[open]').length === 1 && {Seen}.length === 1");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+    await page.GetByText("Saved 2 times").WaitForAsync();
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "with no dialog the toasts are where the page drew them", $"() => !document.querySelector('dialog[open]') && {Seen}.length === 2 && !document.querySelector('[data-rask-toaster]').closest('dialog') && {Seen}.every(t => t.checkVisibility())");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
+    await Until(page, "a dialog opened later has them too", $"() => document.querySelector('dialog[open]').contains({Seen}[0])");
 }
 
 async Task ToastSwiped()

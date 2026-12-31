@@ -43,6 +43,20 @@ internal sealed class HandCode
         return false;
     }
 
+    // Whether that member is a yes or a no.
+    public bool IsTruth(string? type, string member)
+    {
+        for (var at = type; at is not null; at = Base(at))
+        {
+            if (_types[at].SelectMany(static t => t.Members).OfType<PropertyDeclarationSyntax>().FirstOrDefault(p => p.Identifier.Text == member) is { } said)
+            {
+                return said.Type.ToString() == "bool";
+            }
+        }
+
+        return false;
+    }
+
     // Written by hand and no element, nor a box around one: a dialog is only its trigger and its window.
     public bool IsBare(string type)
     {
@@ -145,6 +159,9 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private string Source => part.Source ?? tables.Source(part);
 
     private bool IsLeftOut(string prop) => tables.LeftOut.GetValueOrDefault(part.Name)?.Contains(prop) == true;
+
+    // `const { modal } = useDrawer()`: what the parts around it say, by hand under the same name.
+    private bool IsTold(string name) => !part.Defaults.ContainsKey(name) && (tables.Hand.IsTruth(_type, Pascal(name)) || tables.Hand.IsTruth(_stands, Pascal(name)));
 
     private bool Hooked(string member) => tables.Hand.Has(_type, member) || tables.Hand.Has(_stands, member);
 
@@ -416,11 +433,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             return Icon(name is "IconPlaceholder" ? element : (JsxElement)Attribute(element, "render")!);
         }
 
-        if (tables.Nothing.Contains(name) || real.EndsWith(".Portal", StringComparison.Ordinal) || real.EndsWith(".Positioner", StringComparison.Ordinal) || name.EndsWith(".Provider", StringComparison.Ordinal))
+        if (tables.Nothing.Contains(name) || real.EndsWith(".Portal", StringComparison.Ordinal) || (real.EndsWith(".Positioner", StringComparison.Ordinal) && !Spreads(element)) || name.EndsWith(".Provider", StringComparison.Ordinal))
         {
             // No element of its own: the browser's top layer is where a popup is, and where it hangs is told to the popup.
             _place.AddRange(real.EndsWith(".Positioner", StringComparison.Ordinal) ? Own(element) : []);
-            var several = element.Children.Count(static c => c is JsxElement) > 1;
+            var several = element.Children.Count(static c => c is JsxElement or JsxExpressionContainer { Expression: not JsxEmptyExpression }) > 1;
             var inside = Kids(element.Children, several ? indent : indent - 4);
             var wraps = name.EndsWith("Portal", StringComparison.Ordinal) ? Call(real, "Portal") : null;
             return wraps is null ? inside is [var only] ? only : "Fragment" + List(inside, indent) : several ? wraps + "(" + List(inside, indent)[1..^1] + ")" : $"{wraps}({inside[0]})";
@@ -587,7 +604,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             return $".{Pascal(name)}({Truth(value)})"; // its own preset may be the other one
         }
 
-        return value is Identifier { Name: var given } && tables.Hand.Has(_type, Pascal(given)) ? $".{Pascal(name)}({Pascal(given)})" : $".{Pascal(name)}({Value(value!)})";
+        return value is Identifier { Name: var given } && tables.Hand.Has(_type, Pascal(given)) ? $".{Pascal(name)}({Pascal(given)})" : $".{Pascal(name)}({Typed(value!)})";
     }
 
     private static string? Call(string real, string piece, HandCode hand, bool own) => own ? piece : hand.Has(real.Split('.')[0], piece) ? real.Split('.')[0] + "." + piece : null;
@@ -632,6 +649,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         LogicalExpression { Operator: Acornima.Operator.LogicalOr, Left: MemberExpression { Object: Identifier { Name: "context" } }, Right: var fallback } => Pair(name, fallback),
         MemberExpression { Object: Identifier { Name: "context" } } => null,
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: Identifier { Name: "undefined" } or UnaryExpression { Operator: Acornima.Operator.Void } } => $"Pairs.When({Truth(test)}, \"{name}\", {Value(yes)})",
+        Identifier { Name: var told } when IsTold(told) => $"(\"{name}\", {Pascal(told)} ? \"true\" : \"false\")",
         Identifier { Name: var prop } when IsTruth(value) && part.Truths.GetValueOrDefault(prop) is null => $"Pairs.When({Truth(value)}, \"{name}\", \"true\")",
         _ when IsTruth(value) => $"(\"{name}\", {Truth(value)} ? \"true\" : \"false\")",
         Identifier { Name: var prop } when !part.Defaults.ContainsKey(prop) && !Hooked(Pascal(prop)) => throw new NotSupportedException($"says data-{name} by {prop}, which is no prop"),
@@ -691,6 +709,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         JsxText { Value: var words } => string.IsNullOrWhiteSpace(words) ? null : tables.Spoken(Regex.Replace(words, @"\s+", " ").Trim()),
         JsxExpressionContainer { Expression: JsxEmptyExpression } => null,
+        JsxExpressionContainer { Expression: StringLiteral { Value: " " } } => "\" \"", // {" "}
         JsxExpressionContainer { Expression: var expression } => Kid(expression, indent),
         Identifier { Name: "children" } => Inside(),
         Identifier { Name: var given } when part.Given.ContainsKey(given) => Pascal(given),
@@ -732,7 +751,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private bool IsTruth(Node node) => node switch
     {
-        Identifier { Name: var name } => part.Truths.ContainsKey(name) || (part.Defaults.ContainsKey(name) && Regex.IsMatch(Source, $@"\b{name}\?: boolean")),
+        Identifier { Name: var name } => IsTold(name) || part.Truths.ContainsKey(name) || (part.Defaults.ContainsKey(name) && Regex.IsMatch(Source, $@"\b{name}\?: boolean")),
         UnaryExpression { Operator: Acornima.Operator.LogicalNot } or BinaryExpression => true,
         BooleanLiteral => true,
         _ => false,
@@ -742,6 +761,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         BooleanLiteral { Value: var always } => always ? "true" : "false",
         Identifier { Name: "children" } => "Children is not null",
+        Identifier { Name: var name } when IsTold(name) => Pascal(name),
+        BinaryExpression { Left: Identifier { Name: var name }, Right: BooleanLiteral { Value: true }, Operator: Acornima.Operator.StrictEquality } when IsTold(name) => Pascal(name),
         Identifier { Name: var name } when part.Truths.GetValueOrDefault(name) == true => $"{Pascal(name)} != false",
         Identifier { Name: var name } when IsTruth(node) => $"{Pascal(name)} == true",
         Identifier { Name: var name } => $"{Pascal(name)} is not null",

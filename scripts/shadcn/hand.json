@@ -219,6 +219,30 @@
     "original": "9c89648e027a89f1afe81d894bfc4d544e9cfdbb80232db1206a8cf06bd44ca2",
     "why": ""
   },
+  "Drawer": {
+    "original": "f19d8bf2c9e543de301e1a132891d5e76edda931219fc687b993e293f22340fa",
+    "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
+  },
+  "DrawerClose": {
+    "original": "b8920bd92b50add037b49052612671b3bc905d1d3756c2b2489f8c0385e961b6",
+    "why": ""
+  },
+  "DrawerContent": {
+    "original": "389c13a2439bae171607c86a8dd4b0a58ad248057c8f5b167b2ec072a6fe59b1",
+    "why": "what the drawer around it says: its side, its bar, its heights"
+  },
+  "DrawerOverlay": {
+    "original": "588e2d4dbcb5232ef2f80e646727ee2dce9007cfd846ffb821127648ffc3a418",
+    "why": "none for a drawer inside another one, as in Base UI"
+  },
+  "DrawerPortal": {
+    "original": "d1d855c7b24192a9beda38604366a641c2033f60b445405dd2b1d7a78a51a2b7",
+    "why": ""
+  },
+  "DrawerTrigger": {
+    "original": "911d697179be2965aadbd4e4fe75e475e2be4fd5f1e484dde81be488d510115b",
+    "why": ""
+  },
   "DropdownMenu": {
     "original": "3b9e9975696c600ed9bcc33761d99ee032c4fe2cf5234a208341ca7b8e72fa45",
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
@@ -366,6 +390,30 @@
   "NativeSelectOption": {
     "original": "bd8a8e0c592cb8060b1796cc1f15f69b5da457e3e2af6f7d75ab80f19814508d",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
+  },
+  "NavigationMenu": {
+    "original": "b69d95329b106c28c272d9d13f30642c87c8a097d8924c98cd9d38db79b9f751",
+    "why": "which edge its panels line up with"
+  },
+  "NavigationMenuContent": {
+    "original": "a373c7762312316c30bc38da2a7f64e8486b40660c06e1d3e61f7cf7c6fc2ea9",
+    "why": "its own box, where shadcn's items share one"
+  },
+  "NavigationMenuItem": {
+    "original": "1dd0d94f00910af5b464a9b45246fa8f7676428f8dd3be94a73bb4fad32e99a0",
+    "why": "the id its trigger and its panel share"
+  },
+  "NavigationMenuLink": {
+    "original": "369062abc20e1ae361d1c370fd68b4862eee3ad44457144dc730f4ebb52c91d1",
+    "why": "the page that is shown"
+  },
+  "NavigationMenuPositioner": {
+    "original": "c36a5fe86f34a623ce0bc6327fe2f8087d1322cff03853cd6f1bbb373ee37481",
+    "why": "the browser's popover, and where it hangs; it is drawn around each panel"
+  },
+  "NavigationMenuTrigger": {
+    "original": "206da0dc0c7395fad95c9ecd0526d7e8ad8086cba59a25677ba070f578200899",
+    "why": "ties the button to its panel, which the browser opens on a press"
   },
   "PaginationEllipsis": {
     "original": "a76da203b0ac087bf907bc440d2963f90e22690a7579ef8cae47e0ad4b915fac",

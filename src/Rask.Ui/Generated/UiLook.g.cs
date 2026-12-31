@@ -266,4 +266,17 @@ internal static class UiLook
     internal const string ToastIconIconPlaceholder2 = "ui-toast-icon-icon-placeholder-2";
     internal const string ToastIcon = "ui-toast-icon";
     internal const string ToastListDiv = "ui-toast-list-div";
+    internal const string DrawerOverlay = "ui-drawer-overlay";
+    internal const string DrawerViewport = "ui-drawer-viewport";
+    internal const string DrawerPopup = "ui-drawer-popup group/drawer-popup";
+    internal const string DrawerContentBase = "ui-drawer-content-base";
+    internal const string NavigationMenu = "ui-navigation-menu group/navigation-menu";
+    internal const string NavigationMenuItem = "ui-navigation-menu-item";
+    internal const string NavigationMenuTrigger = "ui-navigation-menu-trigger group/navigation-menu-trigger group";
+    internal const string NavigationMenuTriggerIcon = "ui-navigation-menu-trigger-icon ui-size-own";
+    internal const string NavigationMenuContent = "ui-navigation-menu-content";
+    internal const string NavigationMenuPositioner = "ui-navigation-menu-positioner";
+    internal const string NavigationMenuPopup = "ui-navigation-menu-popup";
+    internal const string NavigationMenuPositionerViewport = "ui-navigation-menu-positioner-viewport";
+    internal const string NavigationMenuLink = "ui-navigation-menu-link";
 }

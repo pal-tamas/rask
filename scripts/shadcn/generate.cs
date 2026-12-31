@@ -37,13 +37,13 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
-    "sidebar", "resizable", "toast",
+    "sidebar", "resizable", "toast", "drawer", "navigation-menu",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "trace",
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "marker", "message", "message-scroller", "questionnaire", "trace",
 ];
 
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
@@ -68,6 +68,8 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
     ["ContextMenuPrimitive.Group"] = ("div", "group"), ["ContextMenuPrimitive.GroupLabel"] = ("div", null), ["ContextMenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
+    ["NavigationMenuPrimitive.List"] = ("ul", null), ["NavigationMenuPrimitive.Icon"] = ("span", null),
+    ["DrawerPrimitive.Title"] = ("h2", null), ["DrawerPrimitive.Description"] = ("p", null),
     ["ToastPrimitive.Root"] = ("div", "dialog"), ["ToastPrimitive.Content"] = ("div", null), ["ToastPrimitive.Title"] = ("h2", null), ["ToastPrimitive.Description"] = ("p", null),
 };
 
@@ -100,6 +102,8 @@ string[] hand =
     "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
+    "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
 ];
 
 // Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
@@ -125,6 +129,8 @@ string[] drawn =
     "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
+    "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -154,6 +160,10 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
     ["ResizablePrimitive.Group"] = new("div"), ["ResizablePrimitive.Panel"] = new("div"), ["ResizablePrimitive.Separator"] = new("div", "separator"),
     ["ToastPrimitive.Viewport"] = new("div", "region"),
+    ["NavigationMenuPrimitive.Root"] = new("nav"), ["NavigationMenuPrimitive.Item"] = new("li"), ["NavigationMenuPrimitive.Trigger"] = new("button"), ["NavigationMenuPrimitive.Content"] = new("div"),
+    ["NavigationMenuPrimitive.Positioner"] = new("div"), ["NavigationMenuPrimitive.Popup"] = new("nav"), ["NavigationMenuPrimitive.Viewport"] = new("div"), ["NavigationMenuPrimitive.Link"] = new("a", null, "UiLinkPart"),
+    ["DrawerPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DrawerPrimitive.Close"] = new("render", null, "UiModalClose"), ["DrawerPrimitive.Backdrop"] = new("div", "presentation"),
+    ["DrawerPrimitive.Viewport"] = new("div"), ["DrawerPrimitive.Popup"] = new("div", null, "UiModalContent"), ["DrawerPrimitive.Content"] = new("div"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -242,7 +252,7 @@ string[] nothing =
     "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
     "ComboboxCollection", // the rows of a group are written in it
     "ToastProvider", "createToastManager", "useToastManager", // toasts are said with Toast.Show, from anywhere
-    "ToastPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
+    "ToastPortal", "DrawerPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
@@ -269,6 +279,9 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // Of drawers in one another the outer one is an ancestor of the inner one's parts here, where Base UI moves each to the end of the page: they are told of their own.
+    ["DrawerSwipeHandle"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:")],
+    ["DrawerContent"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:"), ("group-data-swiping/drawer-popup:", "data-swiping:")],
     // Core lights the command, and says so by its own name.
     ["CommandItem"] = [("data-selected:", "data-highlighted:")], ["CommandShortcut"] = [("group-data-selected/", "group-data-active/")],
     // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.
@@ -284,7 +297,7 @@ var asks = new Dictionary<string, string[]>(StringComparer.Ordinal)
 };
 
 // The parts that are a link when they are given an address: Base UI is handed an <a> to draw them with.
-string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
+string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton", "NavigationMenuLink"];
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
@@ -590,6 +603,9 @@ List<Part> Read(string component)
         }
     }
 
+    // `navigationMenuTriggerStyle`: a look with no choices, which another part is given at the call site. Its rule is the last, so that it wins over that part's own.
+    var lent = variants.Where(static v => v.Value.Axes is []).ToList();
+
     var read = new List<Part>();
     foreach (var function in program.Body.Select(static node => node is ExportNamedDeclaration { Declaration: { } inner } ? inner : node).OfType<FunctionDeclaration>())
     {
@@ -621,6 +637,11 @@ List<Part> Read(string component)
         }
     }
 
+    foreach (var (name, style) in lent)
+    {
+        read[^1].Styles[Pascal(name)] = read[^1].Add(Kebab(name), Words(style.Base), false).Class;
+    }
+
     foreach (var alias in program.Body.SelectMany(Declarators).Where(static d => d.Init is MemberExpression))
     {
         read.Add(new Part(((Identifier)alias.Id).Name, component)); // const Combobox = ComboboxPrimitive.Root
@@ -633,6 +654,11 @@ List<Part> Read(string component)
 
 Cva ReadCva(CallExpression call)
 {
+    if (call.Arguments is [var only])
+    {
+        return new Cva(Text(only)!, []);
+    }
+
     var options = (ObjectExpression)call.Arguments[1];
     var variants = (ObjectExpression)((Property)options.Properties.First(static p => Key(p) == "variants")).Value;
     var defaults = options.Properties.FirstOrDefault(static p => Key(p) == "defaultVariants") is Property { Value: ObjectExpression set }
@@ -896,7 +922,7 @@ void CrossCheck()
             }
             else if (inner is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } variable }, Init: CallExpression { Callee: Identifier { Name: "cva" } } cva }] })
             {
-                found[variable] = [.. expand(Strings(cva.Arguments[0]).Concat(((ObjectExpression)cva.Arguments[1]).Properties.Where(static p => Key(p) == "variants").SelectMany(static p => Strings(((Property)p).Value))))];
+                found[variable] = [.. expand(Strings(cva.Arguments[0]).Concat((cva.Arguments is [_, ObjectExpression { Properties: var said }] ? said.AsEnumerable() : []).Where(static p => Key(p) == "variants").SelectMany(static p => Strings(((Property)p).Value))))];
             }
         }
 
@@ -975,7 +1001,7 @@ void WriteCss()
 
             // One rule for one part: Tailwind then orders its classes as it orders them in shadcn's markup.
             var words = rule.Words.SelectMany(w => Expand(look, w)).Select(static w => w == "cn-font-heading" ? "font-heading" : w)
-                .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)))
+                .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)) && !IsNoClass(w))
                 // `text-[0.8rem]` stands in for a `text-sm` of the part's base, line height and all: in CSS the base's would stay.
                 .SelectMany(static w => w.StartsWith("text-[", StringComparison.Ordinal) ? [w, "leading-[inherit]"] : new[] { w }).ToList();
             words = [.. words.Select(w => InOurWords(part, w))];
@@ -1053,6 +1079,10 @@ static string[] Variants(string word)
 
 string OwnTwin(string word) => Variants(word).Reverse().Aggregate(word[(Variants(word).Sum(static v => v.Length + 1))..], (rest, variant) =>
     Bottom(variant) is var (before, state, after) && twins.Contains(state) ? $"{before}own-{state}{after}:{rest}" : $"{variant}:{rest}");
+
+// Words of shadcn's Tailwind makes no rule of, in shadcn's own apps either: a width it has not, a state written without its brackets, a word it doesn't
+// know. In a class list they are passed over; in an @apply they would stop the build, which names any that is not here.
+static bool IsNoClass(string word) => word.StartsWith("xs:", StringComparison.Ordinal) || Regex.IsMatch(word, @"(^|:)data-[\w-]+=") || word.Contains(":easing-[", StringComparison.Ordinal);
 
 // Whether a word's states make its selector heavier than a plain class's.
 bool Weighs(string word) => Variants(word).Any(variant =>
@@ -1158,6 +1188,11 @@ void WriteParts()
         {
             types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>What shadcn's file keeps for itself.</summary>\ninternal static class {Pascal(component.Key)}Words\n{{\n")
                 .Append(string.Join("\n", words.Select(static w => $"    internal const string {string.Concat(w.Key.Split('_').Select(static one => one[..1] + one[1..].ToLowerInvariant()))} = {Said(w.Value)};\n"))).Append("}\n");
+        }
+
+        foreach (var (name, look) in component.SelectMany(static p => p.Styles))
+        {
+            enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{char.ToLowerInvariant(name[0])}{name[1..]}()</c>, for another part to look so: <c>.Class(Ui.{name})</c>.</summary>\n    public const string {name} = \"{look}\";\n");
         }
 
         if (types.Length + enums.Length == 0)
@@ -1570,6 +1605,7 @@ sealed class Part(string name, string component)
     public Dictionary<string, string?> Defaults { get; } = new(StringComparer.Ordinal);
     public List<ClassRule> Rules { get; } = [];
     public List<Axis> Axes { get; } = [];
+    public Dictionary<string, string> Styles { get; } = new(StringComparer.Ordinal);
     public List<string> Written { get; } = [];
     public string? Source { get; set; }
     public string? Borrowed { get; set; }

@@ -119,5 +119,9 @@
   "date-picker-natural-language": {
     "original": "cab7dd423fa2fe787417204d839edbea27935637e171ea0a72c11abbc0c3de22",
     "why": "reads \"in 2 days\" with the package chrono-node"
+  },
+  "drawer-dialog": {
+    "original": "ce4f1225115ef2142e72c6320d1a7077fea312bc8edfe0e6a41026161a624a0f",
+    "why": "asks in React how wide the screen is and draws one of two; a page of Rask's holds both, and a class shows the one that fits"
   }
 }

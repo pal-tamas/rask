@@ -8,8 +8,11 @@
 // GOING. A render takes a toast out of the page in one step, and a press on its cross is answered a round trip later. What the reader sees leave is
 // a copy: it is made at the press, or, where the page took the toast away itself, from what was taken. It is the browser's own (data-rask-managed),
 // so no render meets it. The toast pressed is hidden meanwhile, and is there again if the page keeps it after all.
+//
+// UNDER A DIALOG. While a modal dialog is open the browser lets nobody press, focus or hear what is outside it, a popover over it too. So the corner
+// stands in the dialog on top for as long as that is open, and is back where the page drew it while a render is carried out (`seam.lent`).
 
-import {disown, listen, near, own, setShown, isShown} from "../rask-owned.js";
+import {disown, listen, near, own, seam, setShown, isShown} from "../rask-owned.js";
 import {along, damped, settled, transformOf, turned, type Direction, type Point} from "./lib/swipe.js";
 
 const TOASTER = "[data-rask-toaster]";
@@ -33,6 +36,8 @@ interface Corner {
     from: HTMLElement | null;
     /** The dialogs it stands over already. */
     over: WeakSet<Element>;
+    /** Where the page drew it, while it stands in a dialog. */
+    home: Comment | null;
 }
 
 const corners = new WeakMap<Element, Corner>();
@@ -43,7 +48,7 @@ let away = false; // the window is not the one in use
 function of(corner: Element): Corner {
     let state = corners.get(corner);
     if (!state) {
-        corners.set(corner, state = {hovered: false, focused: false, leaving: false, from: null, over: new WeakSet<Element>()});
+        corners.set(corner, state = {hovered: false, focused: false, leaving: false, from: null, over: new WeakSet<Element>(), home: null});
     }
     return state;
 }
@@ -55,7 +60,7 @@ function hold(el: Element, name: string, value: string | null): void {
 
 function toasts(corner: Element): HTMLElement[] {
     return Array.from(corner.children).filter(function (child): child is HTMLElement {
-        return child instanceof HTMLElement && !child.hasAttribute(COPY) && !going.has(child);
+        return child instanceof HTMLElement && !child.hasAttribute(COPY) && !child.hasAttribute("data-rask-toaster-said") && !going.has(child);
     });
 }
 
@@ -113,18 +118,79 @@ function arrange(corner: HTMLElement): void {
     if (open || away) say(corner, "rask-hold");
 }
 
+/** The modal dialogs that are open, the one opened last at the end. */
+const dialogsOpen: HTMLDialogElement[] = [];
+
+function topmost(): HTMLDialogElement | null {
+    document.querySelectorAll<HTMLDialogElement>("dialog:modal").forEach(function (one) { if (dialogsOpen.indexOf(one) < 0) dialogsOpen.push(one); });
+    for (let i = dialogsOpen.length - 1; i >= 0; i--) {
+        if (dialogsOpen[i].isConnected && dialogsOpen[i].matches(":modal")) return dialogsOpen[i];
+        dialogsOpen.splice(i, 1);
+    }
+    return null;
+}
+
+/** Moves the corner as it is, shown and focused, in one step. */
+function carry(corner: HTMLElement, to: Node, before: Node | null): void {
+    const into = to as Node & {moveBefore?: (node: Node, before: Node | null) => void};
+    if (into.moveBefore) {
+        into.moveBefore(corner, before);
+        return;
+    }
+    // Taken out and put in: the browser hides it and takes the focus away meanwhile.
+    const active = document.activeElement;
+    const wasShown = isShown(corner);
+    to.insertBefore(corner, before);
+    if (wasShown) still(corner, function () { setShown(corner, true); });
+    if (active instanceof HTMLElement && corner.contains(active)) active.focus({preventScroll: true});
+}
+
+function home(corner: HTMLElement): void {
+    const stood = of(corner).home;
+    if (!stood) return;
+    of(corner).home = null;
+    if (stood.parentNode) carry(corner, stood.parentNode, stood);
+    stood.remove();
+}
+
+/** Into the dialog on top, while it holds a toast; else where the page drew it. */
+function stage(corner: HTMLElement): void {
+    const dialog = toasts(corner).length || copies(corner).length ? topmost() : null;
+    if (corner.parentNode === dialog && of(corner).home) return;
+    if (dialog && dialog.contains(of(corner).home || corner) && !of(corner).home) return; // drawn in it
+    home(corner);
+    if (dialog && corner.parentNode) {
+        const stood = document.createComment("");
+        corner.parentNode.insertBefore(stood, corner);
+        of(corner).home = stood;
+        carry(corner, dialog, null);
+    }
+}
+
+/** Nothing in it comes in anew while `act` runs: each stands where it stood. */
+function still(corner: HTMLElement, act: () => void): void {
+    const held = Array.from(corner.children) as HTMLElement[];
+    held.forEach(function (one) { one.style.transition = "none"; });
+    act();
+    void corner.offsetHeight;
+    held.forEach(function (one) { one.style.transition = ""; });
+}
+
+seam.lent = {
+    home() { every(home); },
+    away() { every(stage); },
+};
+
 /** Over everything there is: a dialog opened since is over it, until it is shown again. */
 function promote(corner: HTMLElement, state: Corner): void {
+    stage(corner);
     const dialogs = document.querySelectorAll("dialog:modal");
     const under = Array.from(dialogs).some(function (dialog) { return !state.over.has(dialog); });
     if (isShown(corner) && under) {
-        // Shown again, nothing comes in anew: each stands where it stood.
-        const held = Array.from(corner.children) as HTMLElement[];
-        held.forEach(function (one) { one.style.transition = "none"; });
-        setShown(corner, false);
-        setShown(corner, true);
-        void corner.offsetHeight;
-        held.forEach(function (one) { one.style.transition = ""; });
+        still(corner, function () {
+            setShown(corner, false);
+            setShown(corner, true);
+        });
     } else {
         setShown(corner, true);
     }
@@ -132,6 +198,7 @@ function promote(corner: HTMLElement, state: Corner): void {
 }
 
 function shut(corner: HTMLElement, state: Corner): void {
+    home(corner);
     setShown(corner, false);
     state.hovered = state.focused = state.leaving = false;
     state.over = new WeakSet<Element>();
@@ -403,6 +470,16 @@ window.addEventListener("focus", function () {
     every(function (corner) { if (!of(corner).hovered && !of(corner).focused) say(corner, "rask-release"); });
 });
 window.addEventListener("resize", function () { every(arrange); });
+
+// A dialog opens over the toasts, or the one they stand in is closed.
+for (const name of ["toggle", "close"] as const) {
+    listen(name, function (e) {
+        if (!(e.target instanceof HTMLDialogElement)) return;
+        const at = dialogsOpen.indexOf(e.target);
+        if (at >= 0 && !e.target.open) dialogsOpen.splice(at, 1);
+        every(function (corner) { if (isShown(corner) || of(corner).home) arrange(corner); });
+    }, true);
+}
 
 // ----- What the page does ------------------------------------------------------------------------------------------
 

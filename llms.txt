@@ -201,6 +201,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Data Table](https://rask.sh/ui/components/data-table.md): Powerful table and datagrids.
 - [Date Picker](https://rask.sh/ui/components/date-picker.md): A date picker component with range and presets.
 - [Dialog](https://rask.sh/ui/components/dialog.md): A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
+- [Drawer](https://rask.sh/ui/components/drawer.md): A drawer component.
 - [Dropdown Menu](https://rask.sh/ui/components/dropdown-menu.md): Displays a menu to the user — such as a set of actions or functions — triggered by a button.
 - [Empty](https://rask.sh/ui/components/empty.md): Use the Empty component to display an empty state.
 - [Field](https://rask.sh/ui/components/field.md): Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
@@ -213,6 +214,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Label](https://rask.sh/ui/components/label.md): Renders an accessible label associated with controls.
 - [Menubar](https://rask.sh/ui/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
 - [Native Select](https://rask.sh/ui/components/native-select.md): A styled native HTML select element with consistent design system integration.
+- [Navigation Menu](https://rask.sh/ui/components/navigation-menu.md): A collection of links for navigating websites.
 - [Pagination](https://rask.sh/ui/components/pagination.md): Pagination with page navigation, next and previous links.
 - [Popover](https://rask.sh/ui/components/popover.md): Displays rich content in a portal, triggered by a button.
 - [Progress](https://rask.sh/ui/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
