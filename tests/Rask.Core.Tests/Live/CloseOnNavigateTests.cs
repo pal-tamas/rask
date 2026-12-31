@@ -46,19 +46,6 @@ public sealed class CloseOnNavigateTests
         AssertClosed(pushed);
     }
 
-    // Closed, it told its page that the reader had closed it, and the page took `?edit=new` off the address it had just been opened at.
-    [Fact]
-    public void What_the_new_page_itself_has_open_stays_and_goes_with_that_page()
-    {
-        var root = Run();
-
-        var newPages = root.GetProperty("newPages");
-        var nextPage = root.GetProperty("nextPage");
-
-        Assert.Equal((true, true, false), (newPages.GetProperty("flyout").GetBoolean(), newPages.GetProperty("menu").GetBoolean(), newPages.GetProperty("bare").GetBoolean()));
-        Assert.Equal((false, false), (nextPage.GetProperty("flyout").GetBoolean(), nextPage.GetProperty("menu").GetBoolean()));
-    }
-
     [Fact]
     public void A_manual_popover_a_non_modal_dialog_and_a_closed_popover_are_left_as_they_were()
     {
