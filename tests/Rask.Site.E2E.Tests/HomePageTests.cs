@@ -36,7 +36,7 @@ public sealed partial class HomePageTests(WasmExampleAppFixture app, PlaywrightF
             // Too long: told under the field, and the light rests on the rule.
             var title = page.GetByLabel("Title");
             await title.FillAsync("Buy bread, butter, milk, tea and a big cake");
-            await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Add" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Add", Exact = true }).ClickAsync();
             await Expect(page.Locator("[data-slot=field-error]")).ToHaveTextAsync("Enter at most 40 characters.");
             await Expect(page.Locator(".ln[data-k=rule]")).ToHaveAttributeAsync("data-lit", "");
 
@@ -50,7 +50,7 @@ public sealed partial class HomePageTests(WasmExampleAppFixture app, PlaywrightF
             await Expect(page.Locator(".app")).ToContainTextAsync("1 left");
             await Expect(page.Locator(".ln[data-k=complete]")).ToHaveAttributeAsync("data-lit", "");
 
-            await page.Locator(".app li").Last.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Delete" }).ClickAsync();
+            await page.Locator(".app li").Last.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Delete", Exact = true }).ClickAsync();
             await Expect(page.Locator(".app li:not([inert])")).ToHaveCountAsync(2);
             await Expect(page.Locator(".ln[data-k=gone]")).ToHaveAttributeAsync("data-lit", "");
             Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways");

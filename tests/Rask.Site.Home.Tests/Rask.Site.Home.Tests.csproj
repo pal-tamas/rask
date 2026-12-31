@@ -37,6 +37,7 @@
       <Link>Home/%(RecursiveDir)%(Filename)%(Extension)</Link>
     </Compile>
     <EmbeddedResource Include="..\..\src\Rask.Site.Home\Todos\*.cs" LogicalName="raksrc/%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="..\..\src\Rask.Site.Home\home.db" LogicalName="home.db"/>
   </ItemGroup>
 
   <Import Project="..\..\src\Rask.Testing\build\Rask.Testing.targets"/>

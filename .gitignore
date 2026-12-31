@@ -102,6 +102,7 @@ $RECYCLE.BIN/
 #
 # Verified against `git ls-files` that this swallows nothing else tracked.
 *.db
+!src/Rask.Site.Home/home.db
 *.db-shm
 *.db-wal
 mail-pickup/

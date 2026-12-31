@@ -25,6 +25,6 @@ public sealed partial class HomePageTests : ComponentTest
 
         var page = Rendered.Render(() => HomePage);
 
-        Assert.All(keys.Split(' '), key => Assert.Equal("button", page.Find($".ln[data-k={key}]").Tag, ignoreCase: true));
+        Assert.All(keys.Split(' '), key => Assert.Equal("button", page.Find($".ln[data-k=\"{key}\"]").Tag, ignoreCase: true));
     }
 }

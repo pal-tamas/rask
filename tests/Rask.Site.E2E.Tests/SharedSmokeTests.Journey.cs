@@ -1935,8 +1935,8 @@ public abstract partial class SharedSmokeTests
 
         if (opts.ReloadShellBoots)
         {
-            // WasmAppHost serves only /index.html; a reload there must always boot the runtime.
-            await Page.GotoAsync("/index.html");
+            // WasmAppHost serves only /docs/; a reload there must always boot the runtime.
+            await Page.GotoAsync("/docs/");
             await Page.ReloadAsync();
             await Expect(Page.Locator("main h1"))
                 .ToContainTextAsync("Guides",
@@ -1995,7 +1995,7 @@ public abstract partial class SharedSmokeTests
                 // WASM only: the boot shell must carry the download-progress markup that main.js
                 // drives via onDownloadResourceProgress. A full throttled re-boot is impractical
                 // (multi-MB at 50 KB/s), so assert the shipped shell rather than the live fill.
-                var shell = await Page.APIRequest.GetAsync("/index.html");
+                var shell = await Page.APIRequest.GetAsync("/404.html");
                 Assert.Contains("rask-boot__progress", await shell.TextAsync());
             }
 

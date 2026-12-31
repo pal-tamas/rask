@@ -34,7 +34,7 @@ public sealed partial class TodosPageTests : ComponentTest
         await page.Click("Add");
 
         page.Shows("Enter at most 40 characters.");
-        Assert.Equal(Long, page.Find("input[type=text]").Attribute("value"));
+        Assert.Equal(Long, page.Find("input[type=\"text\"]").Attribute("value"));
         Assert.Empty(await Todo.OrderBy(t => t.Id));
     }
 }

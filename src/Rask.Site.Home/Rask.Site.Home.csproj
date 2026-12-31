@@ -35,7 +35,7 @@
     <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition=" '$(EfWhole)' != 'false' ">
     <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore"/>
     <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Relational"/>
     <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Sqlite"/>
@@ -77,6 +77,7 @@
   <!-- The code on the page is the code that runs: these very files. -->
   <ItemGroup>
     <EmbeddedResource Include="Todos/*.cs" LogicalName="raksrc/%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="home.db" LogicalName="home.db"/>
   </ItemGroup>
 
 </Project>
