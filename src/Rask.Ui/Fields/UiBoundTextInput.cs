@@ -4,9 +4,7 @@ namespace Rask;
 /// <typeparam name="T">The member's type.</typeparam>
 public abstract partial class UiBoundTextInput<T> : UiBound<T>
 {
-    private protected virtual string Slot => "input";
-
-    private protected virtual string Drawn => UiLook.Input;
+    private protected abstract HTMLInputElement<T> Shown(HTMLInputElement<T> input);
 
     /// <inheritdoc cref="UiTextInput.Placeholder" />
     public string? Placeholder { get; set; }
@@ -19,6 +17,9 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
 
     /// <inheritdoc cref="UiTextInput.MaxLength" />
     public int? MaxLength { get; set; }
+
+    /// <inheritdoc cref="UiTextInput.Pattern" />
+    public string? Pattern { get; set; }
 
     /// <inheritdoc cref="UiTextInput.Autocomplete" />
     public string? Autocomplete { get; set; }
@@ -36,7 +37,13 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
     protected override Component? Render()
     {
         var input = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Input.Value(Value).OnChange(OnChange);
-        return input.Id(ControlId).Class(Drawn, Class).Data("slot", Slot).Type(Type).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
-            .MaxLength(MaxLength).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        var marks = Type is null && Bind is { } typed ? NumberMarks.For(typeof(T), RaskValidation.ShapeOf(ExpressionAccessor.Parse(typed))) : null;
+        if (marks is not null)
+        {
+            input = NumberMarks.On(input, marks);
+        }
+
+        return Shown(Said(input.Id(ControlId).Data(Pairs.Of(Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
+            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)));
     }
 }

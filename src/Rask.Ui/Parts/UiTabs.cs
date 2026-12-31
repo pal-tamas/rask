@@ -13,9 +13,6 @@ public sealed partial class UiTabs : UiBlock
     private string? _drawn;
     private int _turn;
 
-    /// <summary>Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them.</summary>
-    public Ui.TabsOrientation? Orientation { get; set; }
-
     /// <summary>The tab shown, by its <c>Value</c>.</summary>
     public string? Value { get; set; }
 
@@ -31,8 +28,7 @@ public sealed partial class UiTabs : UiBlock
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private Component Scoped(Component drawn)
     {
         var bound = Bind is { } bind ? ExpressionAccessor.Parse(bind) : null;
         var held = bound is not null ? bound.Getter() as string : Value;
@@ -41,14 +37,13 @@ public sealed partial class UiTabs : UiBlock
         var said = string.IsNullOrEmpty(held) ? null : held;
         var chosen = kept ? said ?? _chosen : _chosen ?? said;
         var offered = new OfferedOptions("tabs", bound?.PropertyName);
-        var vertical = Orientation == Ui.TabsOrientation.Vertical;
         var scope = new TabsScope(Id ?? (_own ??= "ui-tabs-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), chosen, offered)
         {
-            Vertical = vertical,
+            Vertical = Orientation == Ui.TabsOrientation.Vertical,
             Says = Says(chosen),
             Field = Field(chosen, offered),
         };
-        return Box("tabs", UiLook.Tabs, ("orientation", vertical ? "vertical" : "horizontal"))[Context.Provide(scope)[Children ?? []]];
+        return Context.Provide(scope)[drawn];
     }
 
     // The turn moves only when the page chose the tab itself: what answers the browser's own choice is an echo, which may come late.

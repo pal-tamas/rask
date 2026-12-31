@@ -1,9 +1,17 @@
 #:package Acornima.Extras@1.9.7
+#:package Microsoft.CodeAnalysis.CSharp@5.3.0
 #:property PublishAot=false
+#:include jsx.cs
+#:include examples.cs
+#:include comments.cs
+#:include prose.cs
+#:include docs.cs
+#:include drawing.cs
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
 // the icons, the examples in C# and their docs pages.
 //   dotnet run scripts/shadcn/generate.cs            writes
-//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives
+//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives, or a part shadcn changed has a half by hand
+//   dotnet run scripts/shadcn/generate.cs -- --hands prints what is by hand; -- --seen says a person has looked at the changed originals
 // It stops, by name, on anything it has no line for: a Base UI piece missing from Tags and Hand, a class it can't place, a file whose
 // SHA-256 is not the snapshot's, a class list that is not the one shadcn's site serves.
 using System.Diagnostics;
@@ -16,6 +24,7 @@ using Acornima;
 using Acornima.Ast;
 using Acornima.Jsx;
 using Acornima.Jsx.Ast;
+using static Jsx;
 
 // ---- What a person decided, once --------------------------------------------------------------------------------------------------
 
@@ -26,23 +35,40 @@ string[] components =
     "table", "pagination", "empty", "select", "combobox", "popover", "calendar", "checkbox", "switch",
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
+    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
+    "sidebar", "toast", "drawer", "navigation-menu",
 ];
 
-// Select, Combobox and Calendar have their pages when their engines are in.
-string[] documented = [.. components.Except(["select", "combobox", "calendar"], StringComparer.Ordinal)];
+// Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
+string[] waiting =
+[
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "marker", "message", "message-scroller", "questionnaire", "resizable", "trace",
+];
+
+string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
 string[] looks = ["nova", "vega"];
+string[] widths = ["sm", "md", "lg", "xl", "2xl"];
+
+// The states shadcn gives a name of its own (tailwind.css), and the ones the kit does: all are `:where(…)`, which weighs nothing.
+var twins = Regex.Matches(File.ReadAllText("scripts/shadcn/snapshot/shadcn/tailwind.css"), @"@custom-variant ([\w-]+) \{").Select(static m => m.Groups[1].Value).Concat(widths).Append("data-chosen").Append("native-checked").Append("data-starting-style").ToHashSet(StringComparer.Ordinal);
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
 var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ordinal)
 {
-    ["ButtonPrimitive"] = ("button", null), ["SeparatorPrimitive"] = ("div", "separator"),
+    ["ButtonPrimitive"] = ("button", null), ["CommandPrimitive.Separator"] = ("div", "separator"), ["SeparatorPrimitive"] = ("div", "separator"),
     ["SheetPrimitive.Title"] = ("h2", null), ["SheetPrimitive.Description"] = ("p", null),
     ["DialogPrimitive.Title"] = ("h2", null), ["DialogPrimitive.Description"] = ("p", null),
     ["AlertDialogPrimitive.Title"] = ("h2", null), ["AlertDialogPrimitive.Description"] = ("p", null),
     ["PopoverPrimitive.Title"] = ("h2", null), ["PopoverPrimitive.Description"] = ("p", null),
+    ["SelectPrimitive.Group"] = ("div", "group"), ["SelectPrimitive.GroupLabel"] = ("div", null), ["SelectPrimitive.Separator"] = ("div", "separator"),
+    ["ComboboxPrimitive.GroupLabel"] = ("div", null), ["ComboboxPrimitive.Separator"] = ("div", "separator"),
     ["MenuPrimitive.Group"] = ("div", "group"), ["MenuPrimitive.GroupLabel"] = ("div", null), ["MenuPrimitive.Separator"] = ("div", "separator"),
+    ["ContextMenuPrimitive.Group"] = ("div", "group"), ["ContextMenuPrimitive.GroupLabel"] = ("div", null), ["ContextMenuPrimitive.Separator"] = ("div", "separator"),
     ["ProgressPrimitive.Label"] = ("span", null), ["ProgressPrimitive.Track"] = ("div", null), ["ProgressPrimitive.Indicator"] = ("div", null),
     ["AvatarPrimitive.Root"] = ("span", null), ["AvatarPrimitive.Fallback"] = ("span", null),
+    ["NavigationMenuPrimitive.List"] = ("ul", null), ["NavigationMenuPrimitive.Icon"] = ("span", null),
+    ["DrawerPrimitive.Title"] = ("h2", null), ["DrawerPrimitive.Description"] = ("p", null),
+    ["ToastPrimitive.Root"] = ("div", "dialog"), ["ToastPrimitive.Content"] = ("div", null), ["ToastPrimitive.Title"] = ("h2", null), ["ToastPrimitive.Description"] = ("p", null),
 };
 
 // Written by hand in src/Rask.Ui: the generator gives them their classes (UiLook.g.cs) and no type.
@@ -57,32 +83,173 @@ string[] hand =
     "Popover", "PopoverTrigger", "PopoverContent", "Checkbox", "Switch",
     "Select", "SelectValue", "SelectTrigger", "SelectContent", "SelectItem",
     "Combobox", "ComboboxInput", "ComboboxContent", "ComboboxList", "ComboboxItem", "ComboboxEmpty",
+    "ComboboxValue", "ComboboxTrigger", "ComboboxGroup", "ComboboxClear", /* the input draws it: ShowClear */ "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Calendar", "CalendarDayButton",
     "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem",
     "InputGroupButton", "InputGroupInput", "InputGroupTextarea",
     "Tabs", "TabsList", "TabsTrigger", "TabsContent", "RadioGroup", "RadioGroupItem", "Tooltip", "TooltipTrigger", "TooltipContent",
     "ScrollArea", "Progress", "ProgressValue", "Collapsible", "CollapsibleTrigger", "CollapsibleContent",
     "Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "AvatarImage",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "HoverCard", "HoverCardTrigger", "HoverCardContent", "Slider",
+    "ContextMenu", "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubContent",
+    "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
+    "Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
+    "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
+    "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarRail", "SidebarInput", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuButton", "SidebarMenuAction",
+    "SidebarMenuSkeleton", "SidebarMenuSubButton",
+    "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
+    "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
+    "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
 ];
+
+// Of these, the drawing is shadcn's all the same (drawing.cs), and only what they do is by hand: in the class they stand on, or under their piece's name.
+string[] drawn =
+[
+    "DialogOverlay", "DialogContent", "DialogFooter", "AlertDialogOverlay", "AlertDialogContent", "SheetOverlay", "SheetContent",
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
+    "SidebarRail", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuAction", "SidebarMenuSkeleton", "SidebarMenuSubButton", "SidebarMenuButton",
+    "InputGroupButton", "AlertDialogAction", "AlertDialogCancel", "PaginationLink", "PaginationPrevious", "PaginationNext", "PaginationEllipsis",
+    "DialogTrigger", "DialogClose", "SheetTrigger", "SheetClose", "AlertDialogTrigger", "PopoverTrigger", "PopoverContent",
+    "SelectContent", "SelectItem", "ComboboxContent", "ComboboxItem",
+    "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem",
+    "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent",
+    "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
+    "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubContent",
+    "Tabs", "TabsList", "TabsTrigger", "TabsContent", "Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent",
+    "Collapsible", "CollapsibleTrigger", "CollapsibleContent", "HoverCardTrigger", "HoverCardContent", "TooltipTrigger", "TooltipContent",
+    "Progress", "ProgressValue", "ScrollArea", "AvatarImage", "Table", "Field", "FieldSeparator", "FieldError", "SelectTrigger", "SelectValue",
+    "Command", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
+    "ComboboxTrigger", "ComboboxClear", "ComboboxList", "ComboboxEmpty", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
+    "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
+    "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
+    "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
+    "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
+    "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
+];
+
+// What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
+var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
+{
+    ["DialogPrimitive.Backdrop"] = new("button"), ["DialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
+    ["AlertDialogPrimitive.Backdrop"] = new("button"), ["AlertDialogPrimitive.Close"] = new("button"), ["AlertDialogPrimitive.Popup"] = new("div", null, "UiModalContent"),
+    ["ComboboxPrimitive.Popup"] = new("div", null, "UiPickContent"), ["ComboboxPrimitive.Item"] = new("div", "option", "UiPickItem"), ["ComboboxPrimitive.ItemIndicator"] = new("span"),
+    ["DialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["AlertDialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DialogPrimitive.Close"] = new("render", null, "UiModalClose"),
+    ["PopoverPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["PopoverPrimitive.Popup"] = new("div", "dialog"), ["MenubarPrimitive.Root"] = new("div", "menubar"),
+    ["TabsPrimitive.Root"] = new("div"), ["TabsPrimitive.List"] = new("div", "tablist"), ["TabsPrimitive.Tab"] = new("button", "tab", "UiPart"), ["TabsPrimitive.Panel"] = new("div", "tabpanel"),
+    ["AccordionPrimitive.Root"] = new("div"), ["AccordionPrimitive.Item"] = new("details"), ["AccordionPrimitive.Header"] = new(""), ["AccordionPrimitive.Trigger"] = new("summary", null, "UiPart"),
+    ["AccordionPrimitive.Panel"] = new("div"), ["CollapsiblePrimitive.Root"] = new("div"), ["CollapsiblePrimitive.Trigger"] = new("render"), ["CollapsiblePrimitive.Panel"] = new("div"),
+    ["PreviewCardPrimitive.Trigger"] = new("render", Around: "Markup.Span.TabIndex(0)"), ["PreviewCardPrimitive.Popup"] = new("div"), ["TooltipPrimitive.Trigger"] = new("render"), ["TooltipPrimitive.Popup"] = new("div", "tooltip"),
+    ["TooltipPrimitive.Arrow"] = new("div"), ["ProgressPrimitive.Root"] = new("div", "progressbar"), ["ProgressPrimitive.Value"] = new("span", null, "UiPart"),
+    ["ScrollAreaPrimitive.Root"] = new("div"), ["ScrollAreaPrimitive.Viewport"] = new("div"), ["ScrollAreaPrimitive.Corner"] = new(""), ["AvatarPrimitive.Image"] = new("img"),
+    ["SelectPrimitive.Trigger"] = new("button", "combobox"), ["SelectPrimitive.Value"] = new("span"),
+    ["CommandPrimitive.Root"] = new("div"), ["CommandPrimitive.Input"] = new("input", "combobox"), ["CommandPrimitive.List"] = new("div", "listbox"), ["CommandPrimitive.Empty"] = new("div", "presentation"),
+    ["CommandPrimitive.Group"] = new("div", "group"), ["CommandPrimitive.Item"] = new("div", "option"),
+    ["ComboboxPrimitive.Trigger"] = new("render"), ["ComboboxPrimitive.Clear"] = new("button"), ["ComboboxPrimitive.List"] = new("div", "listbox"), ["ComboboxPrimitive.Empty"] = new("div"),
+    ["ComboboxPrimitive.Group"] = new("div", "group"), ["ComboboxPrimitive.Chips"] = new("div"), ["ComboboxPrimitive.Chip"] = new("div"), ["ComboboxPrimitive.ChipRemove"] = new("button"),
+    ["ComboboxPrimitive.Input"] = new("input", "combobox"),
+    ["InputPrimitive.Root"] = new("input"), ["CheckboxPrimitive.Root"] = new("input", "checkbox"), ["CheckboxPrimitive.Indicator"] = new(""), // the browser's own tick, drawn by the sheet
+    ["SwitchPrimitive.Root"] = new("input", "switch"), ["SwitchPrimitive.Thumb"] = new(""), ["RadioGroupPrimitive.Root"] = new("div", "radiogroup"),
+    ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
+    ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
+    ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
+    ["ToastPrimitive.Viewport"] = new("div", "region"),
+    ["NavigationMenuPrimitive.Root"] = new("nav"), ["NavigationMenuPrimitive.Item"] = new("li"), ["NavigationMenuPrimitive.Trigger"] = new("button"), ["NavigationMenuPrimitive.Content"] = new("div"),
+    ["NavigationMenuPrimitive.Positioner"] = new("div"), ["NavigationMenuPrimitive.Popup"] = new("nav"), ["NavigationMenuPrimitive.Viewport"] = new("div"), ["NavigationMenuPrimitive.Link"] = new("a", null, "UiLinkPart"),
+    ["DrawerPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DrawerPrimitive.Close"] = new("render", null, "UiModalClose"), ["DrawerPrimitive.Backdrop"] = new("div", "presentation"),
+    ["DrawerPrimitive.Viewport"] = new("div"), ["DrawerPrimitive.Popup"] = new("div", null, "UiModalContent"), ["DrawerPrimitive.Content"] = new("div"),
+    ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
+};
+
+// A menu's pieces are the same whatever opens it.
+foreach (var menu in new[] { "MenuPrimitive", "ContextMenuPrimitive" })
+{
+    pieces[menu + ".Trigger"] = new("render", null, "UiOverlayTrigger");
+    pieces[menu + ".Popup"] = new("div", "menu", "UiMenuContent");
+    pieces[menu + ".Item"] = new("div", null, "UiMenuRow");
+    pieces[menu + ".CheckboxItem"] = new("div", null, "UiMenuCheckboxItem");
+    pieces[menu + ".CheckboxItemIndicator"] = pieces[menu + ".RadioItemIndicator"] = new(null);
+    pieces[menu + ".RadioGroup"] = new("div", "group", "UiMenuRadioGroup");
+    pieces[menu + ".RadioItem"] = new("div", null, "UiMenuRadioItem");
+    pieces[menu + ".SubmenuRoot"] = new("div", null, "UiMenuSub");
+    pieces[menu + ".SubmenuTrigger"] = new("div", null, "UiMenuSubTrigger");
+}
+
+pieces["ContextMenuPrimitive.Trigger"] = new("div");
+
+// The browser's own controls. Two classes draw each, plain and over a member, so its drawing is a method of its own.
+var controls = new HashSet<string>(StringComparer.Ordinal)
+{
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem", "InputOTP", "InputOTPSlot", "Calendar",
+};
+
+// Parts of the kit that other parts of it are, with everything that can be said of them.
+var open = new HashSet<string>(StringComparer.Ordinal) { "Button", "PaginationLink" };
+
+// What a part stands on where its piece does not say it: shadcn draws the menu beside a row as a menu, and it opens in another way.
+var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
+};
+
+// Drawn by two components, plain and over a member, with state of their own: the class both draw with. Or a piece shadcn's file keeps to itself.
+var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"] = "SliderDrawing", ["ToastList"] = "ToastDrawing", ["ToastIcon"] = "ToastIconDrawing" };
+
+// Props of shadcn's a part of Rask does not take: what they are for is known without them.
+var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
+{
+    ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
+    ["FieldError"] = ["errors"], // a form's refusals are found by the field
+    ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+    ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
+    // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
+    ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
+    ["InputOTP"] = ["containerClassName"], ["InputOTPSlot"] = ["index", "isActive", "char", "hasFakeCaret"], // a cell is the browser's own input: its character, its caret and which one has the focus are the browser's
+    ["ToastList"] = ["toastItem"], ["Toaster"] = ["toastManager"], // the toasts of the visit, which the drawing is handed one by one
+    // The menu beside a row stands on the side where there is room.
+    ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
+};
+
+// What a step is for, where shadcn's name for it does not say it.
+var steps = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["SheetContent.side"] = "The side of the screen it comes from.",
+    ["size"] = "How large it is.",
+    ["showOnHover"] = "Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it.", ["showIcon"] = "Whether the row has an icon.",
+    ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
+    ["variant"] = "How it is drawn.", ["variant=destructive"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
+    ["TabsList.variant"] = "How it is drawn: <c>.Line</c> underlines the chosen tab in place of a filled one.", ["Tabs.orientation"] = "Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them.",
+    ["Field.orientation"] = "Label over the control, or, <c>.Horizontal</c>, beside it.",
+    ["isActive"] = "Whether it is the page shown.", ["text"] = "Its words.",
+    ["orientation"] = "Which way it lies.", ["showRemove"] = "Whether its cross is drawn.",
+    ["showTrigger"] = "Whether the button that opens the list is drawn.", ["showClear"] = "Whether what is chosen can be cleared with a button.", ["disabled"] = "Whether it takes no input.",
+    ["title"] = "Its name for a screen reader; nothing is drawn.", ["description"] = "What it is for, for a screen reader.",
+    ["showCloseButton"] = "Whether it has a button that closes it.",
+    ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
+    ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
+    ["alignItemWithTrigger"] = "Whether the chosen row opens over the trigger, its words where the trigger's stand, with a mouse and where there is room.",
+};
+
+// Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
+string[] forks = ["Sidebar", "SidebarMenuAction"];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
 string[] nothing =
 [
     "ScrollBar", // the browser's own bar shows on whichever side the content runs over
     "TooltipProvider", // it hands a delay down, and there is none
-    "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", // the browser's top layer is where a popup is
+    "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
+    "ComboboxCollection", // the rows of a group are written in it
+    "ToastProvider", "createToastManager", "useToastManager", // toasts are said with Toast.Show, from anywhere
+    "ToastPortal", "DrawerPortal", "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", "ContextMenuPortal", "MenubarPortal", // the browser's top layer is where a popup is
 ];
 
 // Of the engines still to come: their classes are written, no type is.
-string[] later =
-[
-    "SelectGroup", "SelectLabel", "SelectSeparator", "SelectScrollUpButton", "SelectScrollDownButton",
-    "ComboboxValue", "ComboboxTrigger", "ComboboxClear", "ComboboxGroup", "ComboboxLabel", "ComboboxCollection", "ComboboxSeparator",
-    "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
-];
+string[] later = [];
 
 // Props that mean something else in Rask, and ones a part does not take.
-var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["url"] = "Url", ["number"] = "Number", ["search"] = "Search" };
+var inputTypes = new Dictionary<string, string>(StringComparer.Ordinal) { ["email"] = "Email", ["password"] = "Password", ["file"] = "File", ["tel"] = "Tel", ["text"] = "Text", ["date"] = "Date", ["url"] = "Url", ["number"] = "Number", ["search"] = "Search", ["time"] = "Time" };
 
 // States Core or the browser says in another way than Base UI does.
 var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ordinal)
@@ -91,10 +258,24 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["SelectItem"] = [("focus:", "data-highlighted:")], ["DropdownMenuItem"] = [("focus:", "data-highlighted:")],
     ["DropdownMenuCheckboxItem"] = [("focus:", "data-highlighted:")], ["DropdownMenuRadioItem"] = [("focus:", "data-highlighted:")],
     ["DropdownMenuSubTrigger"] = [("focus:", "data-highlighted:")],
+    // The thumb's focus is its input's, the browser's own.
+    ["Slider"] = [("focus-visible:", "has-focus-visible:"), ("disabled:", "has-disabled:")],
+    ["ContextMenuItem"] = [("focus:", "data-highlighted:")], ["ContextMenuCheckboxItem"] = [("focus:", "data-highlighted:")],
+    ["ContextMenuRadioItem"] = [("focus:", "data-highlighted:")], ["ContextMenuSubTrigger"] = [("focus:", "data-highlighted:")],
+    ["MenubarItem"] = [("focus:", "data-highlighted:")], ["MenubarCheckboxItem"] = [("focus:", "data-highlighted:")],
+    ["MenubarRadioItem"] = [("focus:", "data-highlighted:")], ["MenubarSubTrigger"] = [("focus:", "data-highlighted:")],
+    ["SidebarMenuButton"] = [("data-open:", "aria-expanded:")],
     ["TabsTrigger"] = [("data-active:", "data-chosen:")],
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // Of drawers in one another the outer one is an ancestor of the inner one's parts here, where Base UI moves each to the end of the page: they are told of their own.
+    ["DrawerSwipeHandle"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:")],
+    ["DrawerContent"] = [("group-data-nested-drawer-open/drawer-popup:", "data-nested-drawer-open:"), ("group-data-nested-drawer-swiping/drawer-popup:", "data-nested-drawer-swiping:"), ("group-data-swiping/drawer-popup:", "data-swiping:")],
+    // Core lights the command, and says so by its own name.
+    ["CommandItem"] = [("data-selected:", "data-highlighted:")], ["CommandShortcut"] = [("group-data-selected/", "group-data-active/")],
+    // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.
+    ["InputOTPSlot"] = [("data-[active=true]:", "focus:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
 };
@@ -106,10 +287,12 @@ var asks = new Dictionary<string, string[]>(StringComparer.Ordinal)
 };
 
 // The parts that are a link when they are given an address: Base UI is handed an <a> to draw them with.
-string[] links = ["Button", "Badge", "BreadcrumbLink", "Item"];
+string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton", "NavigationMenuLink"];
 
 // Words a part says by itself, in the reader's language.
-var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation" };
+var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+};
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
 var stands = new Dictionary<string, string>(StringComparer.Ordinal) 
@@ -123,7 +306,9 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
-    "TabsContent", "TooltipContent", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "Command", "CommandInput", "CommandGroup", "CommandItem", "HoverCardContent", "ContextMenuTrigger",
+    "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarInput",
+    "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
 // Icon names lucide-react keeps under another name than lucide-static's file.
@@ -135,15 +320,6 @@ string[] cliWords = ["cn-menu-target", "cn-menu-translucent", "cn-rtl-flip"];
 // What tailwind-merge takes out of a part's classes because a later one says the same: read off the files shadcn's site serves.
 var merged = new HashSet<(string Look, string Part, string Word)>();
 
-// Sentences of the docs that speak of React, said for C#. The key is the original: when shadcn changes it, the run stops and shows it.
-var wordings = JsonNode.Parse(File.ReadAllText("scripts/shadcn/wordings.json"))!.AsObject().ToDictionary(static w => w.Key, static w => (string)w.Value!, StringComparer.Ordinal);
-
-// What the example being read takes from an icon package.
-HashSet<string> drawnIcons = [];
-
-// What it keeps, as the properties of the component it becomes.
-List<string> fields = [];
-
 // ---- The run ----------------------------------------------------------------------------------------------------------------------
 
 const string Snapshot = "scripts/shadcn/snapshot";
@@ -151,8 +327,8 @@ const string Kit = "src/Rask.Ui";
 const string Sample = "tests/Rask.Ui.Sample";
 var check = args.Contains("--check");
 var stops = new List<string>();
+var used = new HashSet<string>(StringComparer.Ordinal); // lines of the tables above that something asked for
 var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
-var esbuild = Esbuild();
 VerifySnapshot();
 
 var styles = looks.ToDictionary(static look => look, look => Rules(File.ReadAllText($"{Snapshot}/shadcn/styles/{look}.css")));
@@ -164,19 +340,27 @@ foreach (var component in components)
 }
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
+var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, drawnIn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
     stops.Add($"{stale} has a line in the table and is no longer a part of shadcn's.");
 }
 
+stops.AddRange(Directory.EnumerateFiles($"{Snapshot}/shadcn/ui", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Order(StringComparer.Ordinal).Where(name => !components.Contains(name) && !waiting.Contains(name)).Select(static name => $"shadcn has a component more, {name}: put it in components."));
 CrossCheck();
+CheckHands();
 WriteCss();
 WriteParts();
 WriteLook();
 WriteIcons();
+var kit = new KitCode(KitFiles().Select(File.ReadAllText)
+    .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
+var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon);
+var prose = new Prose([.. documented], stops);
 var examples = WriteExamples();
-WritePages();
+var pages = WritePages();
 
 // For prove.cs: each rule as our class, and as the classes shadcn's site would have put in the markup.
 if (args is ["--yardstick", var yardstick])
@@ -187,10 +371,34 @@ if (args is ["--yardstick", var yardstick])
     return 0;
 }
 
+Unused();
 if (stops.Count > 0)
 {
     Console.Error.WriteLine(string.Join('\n', stops.Distinct().Select(static stop => "STOP " + stop)));
     return 1;
+}
+
+// What is by hand, why, and how much of it: a table for a person.
+if (args.Contains("--hands"))
+{
+    var kitCode = new HandCode(KitFiles().Select(File.ReadAllText));
+    Console.WriteLine("| part | drawn from the source | by hand | lines | what is by hand |\n|---|---|---|---:|---|");
+    foreach (var part in parts.Where(p => hand.Contains(p.Name) && !nothing.Contains(p.Name)))
+    {
+        var files = HandFiles(part.Name);
+        Console.WriteLine($"| {part.Name} | {(drawn.Contains(part.Name) ? "yes" : (string?)hands[part.Name]?["why"] is { } why && why.StartsWith("STILL", StringComparison.Ordinal) ? "no" : "draws no element there")} | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(Lines)} | {(files.Length == 0 ? "" : (string?)hands[part.Name]?["why"])} |");
+    }
+
+    Console.WriteLine("\nWhat several of them stand on, by hand once:\n\n| class | lines | what it does |\n|---|---:|---|");
+    foreach (var file in KitFiles().Where(static f => f.Contains("Primitive", StringComparison.Ordinal) || Path.GetFileName(f) is "Kit.cs" || Path.GetFileNameWithoutExtension(f) is "UiModal" or "UiModalClose" or "UiModalContent" or "UiOverlayTrigger" or "UiPopup"
+        || (Path.GetFileNameWithoutExtension(f) is { } n && (n.StartsWith("UiMenu", StringComparison.Ordinal) && !n.StartsWith("UiMenubar", StringComparison.Ordinal) || n.StartsWith("UiPick", StringComparison.Ordinal) || n is "UiSidebarPress" or "UiSidebarRow" or "UiTextInput" or "UiTextBox" or "UiToggled"))))
+    {
+        Console.WriteLine($"| {Path.GetFileNameWithoutExtension(file)} | {Lines(file)} | {Regex.Replace(kitCode.About(Path.GetFileNameWithoutExtension(file)) ?? "", @"</?\w+[^>]*>|\s+", static m => m.Value.Trim().Length == 0 ? " " : "")} |");
+    }
+
+    static int Lines(string file) => File.ReadLines(file).Count(static l => l.Trim() is { Length: > 0 } code && !code.StartsWith("//", StringComparison.Ordinal));
+
+    return 0;
 }
 
 var changed = 0;
@@ -221,16 +429,100 @@ foreach (var orphan in folders.Where(Directory.Exists).SelectMany(static f => Di
 
 var generated = parts.Where(p => !known.Contains(p.Name)).ToList();
 Console.WriteLine($"parts: {parts.Count}, generated whole {generated.Count}, by hand over generated classes {parts.Count(p => hand.Contains(p.Name))}, classes only for now {parts.Count(p => later.Contains(p.Name))}");
-Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count} written, {examples.Skipped.Count} left: {string.Join("; ", examples.Skipped)}");
+Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count}, not translated {examples.Skipped.Count}: {string.Join("; ", examples.Skipped)}");
+Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; texts from the C# {pages.Sum(static p => p.Own)}; examples missing on a page {pages.Sum(static p => p.Missing.Count)}");
 return check && changed > 0 ? 1 : 0;
 
 // ---- Reading ----------------------------------------------------------------------------------------------------------------------
 
-string Esbuild()
+// The part as shadcn writes it: from its name to the brace that ends it.
+string Original(Part part)
 {
-    var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rask/typescript/esbuild");
-    return (Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "esbuild", SearchOption.AllDirectories).Order(StringComparer.Ordinal).LastOrDefault() : null)
-           ?? throw new FileNotFoundException("esbuild is not in ~/.rask yet: build src/Rask.Core once, which fetches and verifies it.");
+    var text = File.ReadAllText($"{Snapshot}/shadcn/ui/{part.Component}.tsx");
+    var from = text.IndexOf($"function {part.Name}(", StringComparison.Ordinal);
+    return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
+}
+
+// The same without what `className` says.
+static string Unclassed(string source)
+{
+    var bare = new StringBuilder();
+    for (var at = 0; at < source.Length;)
+    {
+        var from = source.IndexOf("className=", at, StringComparison.Ordinal);
+        if (from < 0)
+        {
+            return bare.Append(source, at, source.Length - at).ToString();
+        }
+
+        bare.Append(source, at, from - at);
+        at = from + "className=".Length;
+        if (source[at] == '"')
+        {
+            at = source.IndexOf('"', at + 1) + 1;
+            continue;
+        }
+
+        for (var depth = 0; at < source.Length; at++)
+        {
+            depth += source[at] switch { '{' => 1, '}' => -1, _ => 0 };
+            if (depth == 0)
+            {
+                at++;
+                break;
+            }
+        }
+    }
+
+    return bare.ToString();
+}
+
+// What is written by hand in the kit.
+static IEnumerable<string> KitFiles() => Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/'))
+    .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
+
+// The files a person wrote for a part: its own, and the one over a member.
+string[] HandFiles(string part) => [.. KitFiles().Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part || name == "Ui" + part + "Base")).Order(StringComparer.Ordinal)];
+
+// A half written by hand goes with the original it was written beside. When shadcn changes that, a person looks at both (hand.json; `-- --seen` takes the new ones).
+void CheckHands()
+{
+    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    {
+        // Where the drawing is generated, new classes need nobody: they go into the sheet and the drawing by themselves.
+        var original = drawn.Contains(part.Name) ? Unclassed(Original(part)) : Original(part);
+        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(original)));
+        if ((string?)hands[part.Name]?["original"] == now)
+        {
+            continue;
+        }
+
+        if (args.Contains("--seen"))
+        {
+            hands[part.Name] = new JsonObject { ["original"] = now, ["why"] = (string?)hands[part.Name]?["why"] ?? "" };
+            continue;
+        }
+
+        stops.Add($"shadcn changed {part.Name} (ui/{part.Component}.tsx): look at {string.Join(", ", HandFiles(part.Name))}, then run this with -- --seen.");
+    }
+
+    foreach (var gone in hands.Select(static h => h.Key).Where(name => !hand.Contains(name)).ToList())
+    {
+        if (args.Contains("--seen"))
+        {
+            hands.Remove(gone);
+        }
+        else
+        {
+            stops.Add($"hand.json says {gone}, which nobody writes by hand any more.");
+        }
+    }
+
+    if (args.Contains("--seen"))
+    {
+        File.WriteAllText("scripts/shadcn/hand.json", new JsonObject(hands.OrderBy(static h => h.Key, StringComparer.Ordinal).Select(static h => KeyValuePair.Create(h.Key, h.Value?.DeepClone())))
+            .ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+    }
 }
 
 void VerifySnapshot()
@@ -245,22 +537,13 @@ void VerifySnapshot()
     }
 }
 
-// esbuild takes the types out and leaves the JSX; Acornima reads the rest.
-Acornima.Ast.Module Parse(string source)
-{
-    using var process = Process.Start(new ProcessStartInfo(esbuild, "--jsx=preserve --loader=tsx --charset=utf8") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
-    process.StandardInput.Write(source);
-    process.StandardInput.Close();
-    var script = process.StandardOutput.ReadToEnd();
-    process.WaitForExit();
-    return new JsxParser(new JsxParserOptions()).ParseModule(script);
-}
-
 // A component's file. What hands its props to useRender draws one element, and is read as if it were written as one.
 Acornima.Ast.Module ParseUi(string source)
 {
-    var read = Regex.Replace(source, @"return useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render,\s*state: \{(.*?)\},?\s*\}\)", static m =>
-        $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? $"data-{p.Split(':')[0]}={p.Split(':')[1].Trim()}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
+    var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
+        $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? p.Split(':')[1].Trim() is var said && said.StartsWith('"') ? $"data-{p.Split(':')[0]}={said}" : $"data-{p.Split(':')[0]}={{{said}}}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
+    // `function ToastClose({ render = <Button />, … }) { … render={render} … }`: what it is made of, said once.
+    read = Regex.Replace(read, @"\brender = (<\w+[^>]*/>),(.*?)\brender=\{render\}", static m => m.Groups[2].Value.Contains("\nfunction ", StringComparison.Ordinal) ? m.Value : $"{m.Groups[2].Value}render={{{m.Groups[1].Value}}}", RegexOptions.Singleline);
     if (read.Contains("useRender({", StringComparison.Ordinal))
     {
         stops.Add("useRender is written in a way that isn't known: " + Regex.Match(read, @"function (\w+)\((?:(?!function ).)*?useRender\(\{", RegexOptions.Singleline).Groups[1].Value);
@@ -290,12 +573,14 @@ Dictionary<string, string[]> Rules(string css)
 ILookup<string, (string When, string[] Words)> Conditions(string css) =>
     Regex.Matches(css, @"^\s*\.cn-([\w-]+)([^\w\s{-][^{\n]*?)\s*\{\s*@apply\s+([^;]*);\s*\}", RegexOptions.Multiline).ToLookup(static m => m.Groups[1].Value, static m => (m.Groups[2].Value, Words(m.Groups[3].Value)), StringComparer.Ordinal);
 
-static string[] Words(string classes) => classes.Split((char[])[' ', '\n', '\t', '\r'], StringSplitOptions.RemoveEmptyEntries);
+// 4, -3
+static string? Number(Node node) => node switch { NumericLiteral { Raw: var raw } => raw, UnaryExpression { Operator: Acornima.Operator.UnaryNegation, Argument: NumericLiteral { Raw: var raw } } => "-" + raw, _ => null };
 
 List<Part> Read(string component)
 {
     var source = File.ReadAllText($"{Snapshot}/shadcn/ui/{component}.tsx");
     var program = ParseUi(source);
+    var imports = Regex.Matches(source, @"\b(\w+) as (\w+Primitive)\b").ToDictionary(static m => m.Groups[2].Value, static m => m.Groups[1].Value, StringComparer.Ordinal);
     var variants = new Dictionary<string, Cva>(StringComparer.Ordinal);
     foreach (var declared in program.Body.SelectMany(Declarators))
     {
@@ -305,19 +590,38 @@ List<Part> Read(string component)
         }
     }
 
+    // `navigationMenuTriggerStyle`: a look with no choices, which another part is given at the call site. Its rule is the last, so that it wins over that part's own.
+    var lent = variants.Where(static v => v.Value.Axes is []).ToList();
+
     var read = new List<Part>();
     foreach (var function in program.Body.Select(static node => node is ExportNamedDeclaration { Declaration: { } inner } ? inner : node).OfType<FunctionDeclaration>())
     {
-        var part = ReadPart(component, function, variants);
+        var part = ReadPart(component, function, variants, imports);
         foreach (var (prop, values) in Unions(source, part.Name))
         {
             part.Takes[prop] = values;
+        }
+
+        // `VariantProps<typeof toggleVariants>`: the choices of another part, handed on.
+        if (part.Axes.Count == 0 && Regex.Match(source, $@"function {part.Name}\(.*?\n(?=  (?:return|const) )", RegexOptions.Singleline) is { Value: var takes } && Regex.Match(takes, @"VariantProps<typeof (\w+)Variants>") is { Success: true } lends
+            && parts.Find(p => p.Name == Pascal(lends.Groups[1].Value)) is { } lender)
+        {
+            part.Lent.AddRange(lender.Axes);
+            foreach (var axis in lender.Axes)
+            {
+                part.Owners[axis.Name] = lender.Name;
+            }
         }
 
         if (part.Root is not null)
         {
             read.Add(part);
         }
+    }
+
+    foreach (var (name, style) in lent)
+    {
+        read[^1].Styles[Pascal(name)] = read[^1].Add(Kebab(name), Words(style.Base), false).Class;
     }
 
     foreach (var alias in program.Body.SelectMany(Declarators).Where(static d => d.Init is MemberExpression))
@@ -332,6 +636,11 @@ List<Part> Read(string component)
 
 Cva ReadCva(CallExpression call)
 {
+    if (call.Arguments is [var only])
+    {
+        return new Cva(Text(only)!, []);
+    }
+
     var options = (ObjectExpression)call.Arguments[1];
     var variants = (ObjectExpression)((Property)options.Properties.First(static p => Key(p) == "variants")).Value;
     var defaults = options.Properties.FirstOrDefault(static p => Key(p) == "defaultVariants") is Property { Value: ObjectExpression set }
@@ -342,31 +651,63 @@ Cva ReadCva(CallExpression call)
         [.. ((ObjectExpression)((Property)p).Value).Properties.Select(static v => (Key(v), Text(((Property)v).Value)!))]))]);
 }
 
-static string Key(Node property) => property is Property p ? p.Key switch { Identifier i => i.Name, Literal l => (string)l.Value!, _ => "" } : "";
-
-static string? Text(Node? node) => node switch
+Part ReadPart(string component, FunctionDeclaration function, Dictionary<string, Cva> variants, Dictionary<string, string> imports)
 {
-    Literal { Value: string text } => text,
-    TemplateLiteral { Expressions.Count: 0, Quasis: [var only] } => only.Value.Cooked,
-    _ => null,
-};
-
-Part ReadPart(string component, FunctionDeclaration function, Dictionary<string, Cva> variants)
-{
-    var part = new Part(function.Id!.Name, component);
+    var part = new Part(function.Id!.Name, component) { Imports = imports };
     if (function.Params is [ObjectPattern { Properties: var properties }, ..])
     {
         foreach (var property in properties.OfType<Property>())
         {
-            part.Defaults[Key(property)] = property.Value is AssignmentPattern { Right: var right } ? Text(right) : null;
+            var preset = property.Value is AssignmentPattern { Right: var right } ? right : null;
+            part.Defaults[Key(property)] = Text(preset);
+            if (preset is BooleanLiteral { Value: var truth })
+            {
+                part.Truths[Key(property)] = truth;
+            }
+            else if (preset is not null && Number(preset) is { } number)
+            {
+                part.Numbers[Key(property)] = number;
+            }
         }
     }
 
     var elements = new List<JsxElement>();
     Walk(function.Body, elements);
     var main = elements.FirstOrDefault(static e => e.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } }));
-    part.Root = elements.FirstOrDefault();
+    // `<Button render={<a {...props} />} />`: the props are the button's.
+    main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
+    part.Root = function.Body.Body.OfType<ReturnStatement>().LastOrDefault()?.Argument as JsxElement ?? elements.FirstOrDefault();
+    if (main is not null && part.Root is { } returned)
+    {
+        // `const comp = <button {...props} />` put into what is returned: the part is what takes the props.
+        var inside = new List<JsxElement>();
+        Walk(returned, inside);
+        part.Root = inside.Contains(main) ? returned : main;
+    }
+
     part.Main = main;
+    // `let icon = null; if (type === "success") { icon = <CircleCheck /> }`, and `if (!icon) return null`.
+    foreach (var asked in function.Body.Body.OfType<IfStatement>())
+    {
+        if (asked is { Consequent: BlockStatement { Body: [ExpressionStatement { Expression: AssignmentExpression { Left: Identifier { Name: var given }, Right: JsxElement drawnFor } }] }, Alternate: null })
+        {
+            if (!part.Given.TryGetValue(given, out var cases))
+            {
+                part.Given[given] = cases = [];
+            }
+
+            cases.Add((asked.Test, drawnFor));
+        }
+        else if (asked is { Test: UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: Identifier { Name: var none } }, Consequent: BlockStatement { Body: [ReturnStatement { Argument: NullLiteral }] } })
+        {
+            part.Without = none;
+        }
+        else if (drawnIn.ContainsKey(part.Name))
+        {
+            stops.Add($"{part.Name} asks something in a way that isn't known.");
+        }
+    }
+
     foreach (var element in elements)
     {
         ReadClasses(part, element, ReferenceEquals(element, main), variants);
@@ -383,42 +724,16 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     return part;
 }
 
-static void Walk(Node node, List<JsxElement> into)
-{
-    if (node is JsxElement element)
-    {
-        into.Add(element);
-    }
-
-    foreach (var child in node.ChildNodes)
-    {
-        if (child is not null)
-        {
-            Walk(child, into);
-        }
-    }
-}
-
-static string Name(JsxElement element) => element.OpeningElement.Name switch
-{
-    JsxIdentifier i => i.Name,
-    JsxMemberExpression m => ((JsxIdentifier)m.Object).Name + "." + m.Property.Name,
-    _ => "?",
-};
-
-static Node? Attribute(JsxElement element, string name) =>
-    element.OpeningElement.Attributes.OfType<JsxAttribute>().FirstOrDefault(a => a.Name is JsxIdentifier i && i.Name == name)?.Value is { } value
-        ? value is JsxExpressionContainer { Expression: var inner } ? inner : value
-        : null;
-
 void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cva> variants)
 {
-    if (Attribute(element, "className") is not { } value)
+    // input-otp draws a box around its input: the part is the box.
+    if ((Attribute(element, "containerClassName") ?? Attribute(element, "className")) is not { } value)
     {
         return;
     }
 
     var literal = new List<string>();
+    var forked = new List<Node>();
     Cva? cva = null;
     IEnumerable<Node> written = value is CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var given } ? given : [value];
     foreach (var argument in written)
@@ -428,10 +743,25 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
             case Identifier { Name: "className" }: break;
             case var text when Text(text) is { } classes: literal.AddRange(Words(classes)); break;
             case CallExpression { Callee: Identifier { Name: var called } } when variants.TryGetValue(called, out var found): cva = found; break;
+            case ConditionalExpression or LogicalExpression when forks.Contains(part.Name): forked.Add(argument); break;
             default:
                 if (!hand.Contains(part.Name) && !later.Contains(part.Name))
                 {
                     stops.Add($"{part.Name}: a className written as {argument.Type}.");
+                }
+
+                // cn("…", toggleVariants({ … })): another file's, whose classes are that part's.
+                if (argument is CallExpression { Callee: Identifier { Name: var theirs } } && theirs.EndsWith("Variants", StringComparison.Ordinal) && drawn.Contains(part.Name)
+                    && parts.Find(p => p.Name == Pascal(theirs[..^8])) is { MainRule: { } its } from)
+                {
+                    part.Borrowed = its.Class;
+                    part.Axes.AddRange(from.Axes);
+                    foreach (var axis in from.Axes)
+                    {
+                        part.Owners[axis.Name] = from.Name;
+                    }
+
+                    break;
                 }
 
                 part.Written.AddRange(Strings(argument));
@@ -451,10 +781,37 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 
     var own = literal.FirstOrDefault(word => word.StartsWith("cn-", StringComparison.Ordinal) && !cliWords.Contains(word) && !word.EndsWith("-logical", StringComparison.Ordinal) && word != "cn-font-heading");
     var name = own?[3..] ?? (main ? Kebab(part.Name) : Text(Attribute(element, "data-slot")) ?? $"{Kebab(part.Name)}-{Kebab(Name(element).Split('.')[^1])}");
-    var rule = part.Add(name, literal, main);
+    if (own is null && !main && parts.Exists(p => p.Rules.Exists(r => r.Name == name)))
+    {
+        name = $"{Kebab(part.Name)}-{name}"; // `data-slot="input-group-button"` on what a combobox opens its list with: another part's name, and other classes
+    }
+
+    if (literal is ["group", "peer", ..])
+    {
+        name += "-frame"; // the box others look at from outside, beside the part of the same slot
+    }
+    else if (part.Name == "Sidebar" && Name(element) == "SheetContent")
+    {
+        name += "-phone";
+    }
+
+    var rule = part.Add(name, literal, main, IsSized(part, name, element, literal));
     if (rule.Words.Any(static w => !w.StartsWith("cn-rtl-", StringComparison.Ordinal)))
     {
-        part.ClassOf[element] = rule.Class;
+        part.ClassOf[element] = part.Borrowed is { } borrowed ? rule.Class + " " + borrowed : rule.Class;
+    }
+
+    foreach (var fork in forked)
+    {
+        var (yes, no) = fork is ConditionalExpression either ? (either.Consequent, either.Alternate) : (((LogicalExpression)fork).Right, null);
+        var when = part.Add(name + "-when", Words(Text(yes)!), false).Class;
+        var other = no is null ? null : part.Add(name + "-else", Words(Text(no)!), false).Class;
+        if (!part.Forks.TryGetValue(element, out var asked))
+        {
+            part.Forks[element] = asked = [];
+        }
+
+        asked.Add((fork is ConditionalExpression { Test: var test } ? test : ((LogicalExpression)fork).Left, when, other));
     }
 
     if (cva is not null && main)
@@ -464,6 +821,23 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
             part.Axes.Add(axis with { Values = [.. axis.Values.Select(v => (v.Value, part.Add($"{name}-{axis.Name}-{v.Value}", Words(v.Classes), false).Class))] });
         }
     }
+}
+
+// `[&_svg:not([class*='size-'])]:size-4`: a button sizes the icons in it that say no size of their own, and reads that off their classes.
+bool IsSized(Part part, string name, JsxElement element, List<string> words)
+{
+    if (Name(element) is not ("IconPlaceholder" or "svg"))
+    {
+        return false;
+    }
+
+    var sized = looks.Select(look => words.SelectMany(w => Expand(look, w)).Any(static w => w.Contains("size-", StringComparison.Ordinal))).Distinct().ToList();
+    if (sized.Count > 1)
+    {
+        stops.Add($"{part.Name}: {name} has a size in one look and none in the other.");
+    }
+
+    return sized[0];
 }
 
 static IEnumerable<string> Strings(Node node) => Text(node) is { } text ? Words(text) : node.ChildNodes.Where(static c => c is not null).SelectMany(static c => Strings(c!));
@@ -476,10 +850,6 @@ static IEnumerable<string> Chosen(Node node, Dictionary<string, string?> default
     ConditionalExpression { Alternate: var no } => Chosen(no, defaults),
     _ => Text(node) is { } text ? Words(text) : node.ChildNodes.Where(static c => c is not null).SelectMany(c => Chosen(c!, defaults)),
 };
-
-static string Kebab(string name) => Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant();
-
-static string Pascal(string name) => string.Concat(name.Split('-', '_').Select(static w => w.Length == 0 ? "" : char.ToUpperInvariant(w[0]) + w[1..]));
 
 // ---- The yardstick ----------------------------------------------------------------------------------------------------------------
 
@@ -523,7 +893,7 @@ void CrossCheck()
             }
             else if (inner is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } variable }, Init: CallExpression { Callee: Identifier { Name: "cva" } } cva }] })
             {
-                found[variable] = [.. expand(Strings(cva.Arguments[0]).Concat(((ObjectExpression)cva.Arguments[1]).Properties.Where(static p => Key(p) == "variants").SelectMany(static p => Strings(((Property)p).Value))))];
+                found[variable] = [.. expand(Strings(cva.Arguments[0]).Concat((cva.Arguments is [_, ObjectExpression { Properties: var said }] ? said.AsEnumerable() : []).Where(static p => Key(p) == "variants").SelectMany(static p => Strings(((Property)p).Value))))];
             }
         }
 
@@ -558,7 +928,7 @@ void WriteCss()
     var theme = JsonNode.Parse(File.ReadAllText($"{Snapshot}/shadcn/neutral.json"))!["cssVarsV4"]!;
     var css = new StringBuilder(Notice("/*", " */"));
     css.Append(File.ReadAllText($"{Snapshot}/tw-animate-css/dist/tw-animate.css").Trim()).Append("\n\n");
-    css.Append(File.ReadAllText($"{Snapshot}/shadcn/tailwind.css").Trim()).Append("\n\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n");
+    css.Append(Twins(File.ReadAllText($"{Snapshot}/shadcn/tailwind.css").Trim())).Append("\n\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n");
     foreach (var (step, by) in new[] { ("sm", "0.6"), ("md", "0.8"), ("lg", "1"), ("xl", "1.4"), ("2xl", "1.8"), ("3xl", "2.2"), ("4xl", "2.6") })
     {
         css.Append(CultureInfo.InvariantCulture, $"  --radius-{step}: calc(var(--radius) * {by});\n");
@@ -587,6 +957,7 @@ void WriteCss()
     foreach (var look in looks)
     {
         var plain = new StringBuilder();
+        var light = new StringBuilder();
         var states = new StringBuilder();
         var said = new StringBuilder();
         var last = "";
@@ -601,15 +972,18 @@ void WriteCss()
 
             // One rule for one part: Tailwind then orders its classes as it orders them in shadcn's markup.
             var words = rule.Words.SelectMany(w => Expand(look, w)).Select(static w => w == "cn-font-heading" ? "font-heading" : w)
-                .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)))
+                .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)) && !IsNoClass(w))
                 // `text-[0.8rem]` stands in for a `text-sm` of the part's base, line height and all: in CSS the base's would stay.
                 .SelectMany(static w => w.StartsWith("text-[", StringComparison.Ordinal) ? [w, "leading-[inherit]"] : new[] { w }).ToList();
             words = [.. words.Select(w => InOurWords(part, w))];
-            Rule(plain, rule.Name, words.Where(static w => !IsState(w)));
+            Rule(plain, rule.Name, words.Where(static w => !IsState(w)), always: true);
             foreach (var (when, held) in within[look][rule.Name])
             {
-                states.Append(CultureInfo.InvariantCulture, $"    .ui-{rule.Name}{when} {{\n      @apply {string.Join(' ', held)};\n    }}\n");
+                states.Append(CultureInfo.InvariantCulture, $"  :where(.ui-{rule.Name}):not(ui ui){when} {{\n    @apply {string.Join(' ', held)};\n  }}\n");
             }
+
+            Rule(light, rule.Name, words.Where(w => IsState(w) && !Weighs(w)).Select(OwnTwin), weighs: false);
+            words = [.. words.Where(w => !IsState(w) || Weighs(w)).Select(OwnTwin)];
 
             // A variant's `focus-visible:` may not come after the base's `aria-invalid:`, as it doesn't in Tailwind's own order.
             Rule(states, rule.Name, words.Where(w => IsState(w) && (!varies || IsPointed(w))));
@@ -619,23 +993,125 @@ void WriteCss()
         states.Append(said);
 
         output[$"{Kit}/Styles/generated/{look}.css"] = Notice("/*", " */")
-            + "/*\n  Below Tailwind's utilities, so a class at the call site wins whatever it is: Ui.Button.Class(\"w-full\"). Inside, as Tailwind\n"
-            + "  orders its own: what always holds (ui-look), then what holds in a state or reaches a child (ui-states).\n*/\n"
-            + "@layer components {\n  @layer ui-look, ui-states;\n\n  @layer ui-look {\n" + plain + "  }\n\n  @layer ui-states {\n" + states + "  }\n}\n";
+            + "/*\n  A class at the call site against a part's own, as tailwind-merge and Tailwind's order settle it for shadcn. What always holds is below the\n"
+            + "  utilities: Ui.Button.Class(\"w-full\") wins. What holds in a state is among them, after a plain class and before one of the same state:\n"
+            + "  hover:bg-muted at the call site wins over the button's own hover, bg-muted does not. A state weighs as much as its own selector does,\n"
+            + "  and one that weighs nothing (`sm:`, `data-open:`) as much as a plain class: the names with own- are the part's side of it (theme.css).\n*/\n"
+            + "@layer components {\n  @layer ui-look {\n    /* A row of a long list, of which only those in sight are drawn. */\n    :root {\n      --list-row-height: " + RowOf(look) + ";\n    }\n" + plain + "  }\n}\n\n@layer utilities {\n" + light + states + "}\n";
     }
 
-    void Rule(StringBuilder into, string name, IEnumerable<string> words)
+    void Rule(StringBuilder into, string name, IEnumerable<string> words, bool always = false, bool weighs = true)
     {
         var list = string.Join(' ', words.Distinct());
         if (list.Length > 0)
         {
-            into.Append(CultureInfo.InvariantCulture, $"    .ui-{name}{(stands.TryGetValue(name, out var selector) ? ", " + selector : "")} {{\n      @apply {list};\n    }}\n");
+            var selector = $".ui-{name}{(stands.TryGetValue(name, out var also) ? ", " + also : "")}";
+            into.Append(always ? $"    {selector} {{\n      @apply {list};\n    }}\n" : $"  {(weighs ? $":where({selector}):not(ui ui)" : selector)} {{\n    @apply {list};\n  }}\n");
         }
     }
 }
 
+// How tall a row of a list is: a line of its text and the room over and under it. A list of a select and of a combobox have the same.
+string RowOf(string look)
+{
+    var heights = new[] { "combobox-item", "select-item" }.Select(item => (Text: styles[look][item].Contains("text-sm"), Room: styles[look][item].Select(static w => Regex.Match(w, @"^py-([\d.]+)$")).FirstOrDefault(static m => m.Success)?.Groups[1].Value)).Distinct().ToList();
+    if (heights is [(true, { } room)])
+    {
+        return $"calc(1.25rem + 2 * {room} * var(--spacing))";
+    }
+
+    stops.Add($"{look}: the rows of a list are not a line of small text and the room around it, or not the same in a select and a combobox.");
+    return "";
+}
+
+// A screen's width and shadcn's own states add nothing to a selector's weight, so nothing would tell a class at the call site for the same state from
+// a plain one. Each is told apart by the least there is, a tag no page has; and has a twin without it for the parts' own rules.
+string Twins(string css)
+{
+    var both = Regex.Replace(css, @"@custom-variant ([\w-]+) \{\n(.*?)\n\}", static m =>
+        $"@custom-variant own-{m.Groups[1].Value} {{\n{m.Groups[2].Value}\n}}\n\n@custom-variant {m.Groups[1].Value} {{\n{Regex.Replace(m.Groups[2].Value, @"(?<=\))(?=,$| \{$)", ":not(ui)", RegexOptions.Multiline)}\n}}", RegexOptions.Singleline);
+    foreach (var width in widths)
+    {
+        both += $"\n\n@custom-variant own-{width} {{\n  @media (width >= theme(--breakpoint-{width})) {{\n    @slot;\n  }}\n}}\n\n@custom-variant {width} {{\n  @media (width >= theme(--breakpoint-{width})) {{\n    &:not(ui) {{\n      @slot;\n    }}\n  }}\n}}";
+    }
+
+    return both;
+}
+
+// `group-data-horizontal/tabs`: the state at the bottom of it.
+static (string Before, string State, string After) Bottom(string variant)
+{
+    var m = Regex.Match(variant, @"^((?:(?:group|peer|has|not)-)*)(.*?)((?:/[\w-]+)?)$");
+    return (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
+}
+
+static string[] Variants(string word)
+{
+    var (found, depth, from) = (new List<string>(), 0, 0);
+    for (var at = 0; at < word.Length; at++)
+    {
+        depth += word[at] is '[' or '(' ? 1 : word[at] is ']' or ')' ? -1 : 0;
+        if (word[at] == ':' && depth == 0)
+        {
+            found.Add(word[from..at]);
+            from = at + 1;
+        }
+    }
+
+    return [.. found];
+}
+
+string OwnTwin(string word) => Variants(word).Reverse().Aggregate(word[(Variants(word).Sum(static v => v.Length + 1))..], (rest, variant) =>
+    Bottom(variant) is var (before, state, after) && twins.Contains(state) ? $"{before}own-{state}{after}:{rest}" : $"{variant}:{rest}");
+
+// Words of shadcn's Tailwind makes no rule of, in shadcn's own apps either: a width it has not, a state written without its brackets, a word it doesn't
+// know. In a class list they are passed over; in an @apply they would stop the build, which names any that is not here.
+static bool IsNoClass(string word) => word.StartsWith("xs:", StringComparison.Ordinal) || Regex.IsMatch(word, @"(^|:)data-[\w-]+=") || word.Contains(":easing-[", StringComparison.Ordinal);
+
+// Whether a word's states make its selector heavier than a plain class's.
+bool Weighs(string word) => Variants(word).Any(variant =>
+{
+    var state = Bottom(variant).State;
+    if (twins.Contains(state) || state is "*" or "**" or "ltr" or "rtl" or "before" or "after" or "placeholder" or "file" or "selection" or "marker" || state.StartsWith("in-", StringComparison.Ordinal) || state.StartsWith("supports-", StringComparison.Ordinal) || state.StartsWith('@'))
+    {
+        return false;
+    }
+
+    if (state.StartsWith('['))
+    {
+        return Regex.IsMatch(state[1..^1], @"[.\[#]|(?<!:):(?!:)");
+    }
+
+    if (!Regex.IsMatch(state, @"^(data|aria)-|^nth-|^(hover|active|focus|focus-visible|focus-within|disabled|dark|first|last|only|odd|even|empty|checked|invalid|required|read-only|open)$"))
+    {
+        stops.Add($"`{word}`: how much `{state}` weighs is not known; give it a line in Weighs.");
+    }
+
+    return true;
+});
+
 // The state a class waits for, by the name Core or the browser gives it.
-string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, static (w, s) => w.Replace(s.From, s.To, StringComparison.Ordinal));
+string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, (w, s) =>
+{
+    if (w.Contains(s.From, StringComparison.Ordinal))
+    {
+        used.Add($"says {part} {s.From}");
+    }
+
+    return w.Replace(s.From, s.To, StringComparison.Ordinal);
+});
+
+// A line nothing asks for any more: what it was for is gone, or goes by another name, and what was decided about it is not said of the new one.
+void Unused()
+{
+    // With the part it is drawn with: a menu beside a row is a menu, and takes what one takes.
+    string Drawn(Part part) => Original(part) + (part.Root is { } root && byName.TryGetValue(Name(root), out var under) && under != part ? Drawn(under) : "");
+    var lines = says.SelectMany(static s => s.Value.Select(one => $"says {s.Key} {one.From}")).Concat(spoken.Keys.Select(static words => "spoken " + words));
+    stops.AddRange(lines.Where(line => !used.Contains(line)).Select(static line => $"nothing asks for the line `{line}` any more."));
+    stops.AddRange(leftOut.Where(l => byName.TryGetValue(l.Key, out _)).SelectMany(l => l.Value.Where(prop => !Regex.IsMatch(Drawn(byName[l.Key]), $@"\b{prop}\b")).Select(prop => $"{l.Key} has no {prop} any more: take it out of leftOut.")));
+    stops.AddRange(leftOut.Keys.Concat(standsOn.Keys).Concat(drawnIn.Keys).Concat(asks.Keys).Concat(says.Keys).Concat(controls).Concat(open).Concat(forks).Concat(links).Concat(drawn).Where(name => !byName.ContainsKey(name)).Distinct().Select(static name => $"{name} has a line in a table and is no longer a part of shadcn's."));
+    stops.AddRange(stands.Keys.Where(name => !parts.Exists(p => p.Rules.Exists(r => r.Name == name))).Select(static name => $"stands: shadcn has no {name} any more."));
+}
 
 // `group/button`, `peer`: names other classes look for, no style of their own. They stay in the markup.
 static bool IsMark(string word) => word is "group" or "peer" || word.StartsWith("group/", StringComparison.Ordinal) || word.StartsWith("peer/", StringComparison.Ordinal);
@@ -657,7 +1133,7 @@ static bool IsState(string word)
 }
 
 // Only the pointer and the keyboard: Tailwind puts them before aria-*, data-*, dark and the rest.
-static bool IsPointed(string word) => word.Split(':')[..^1].All(static v => v is "hover" or "focus" or "focus-visible" or "focus-within" or "active");
+static bool IsPointed(string word) => Variants(word).All(static v => v is "hover" or "focus" or "focus-visible" or "focus-within" or "active");
 
 static string Notice(string open, string close) =>
     $"{open} <auto-generated/> by scripts/shadcn/generate.cs from shadcn/ui (MIT, Copyright (c) 2023 shadcn); see src/Rask.Ui/NOTICES.txt.{close}\n";
@@ -678,6 +1154,22 @@ void WriteParts()
         foreach (var part in component.Where(p => hand.Contains(p.Name)))
         {
             Enums(part, enums);
+            if (drawn.Contains(part.Name))
+            {
+                try
+                {
+                    types.Append(new Drawing(part, drawings).Write());
+                }
+                catch (NotSupportedException why)
+                {
+                    stops.Add($"{part.Name} can't be drawn: it {why.Message}.");
+                }
+            }
+        }
+
+        foreach (var (name, look) in component.SelectMany(static p => p.Styles))
+        {
+            enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{char.ToLowerInvariant(name[0])}{name[1..]}()</c>, for another part to look so: <c>.Class(Ui.{name})</c>.</summary>\n    public const string {name} = \"{look}\";\n");
         }
 
         if (types.Length + enums.Length == 0)
@@ -693,11 +1185,13 @@ void WriteParts()
 // The choices of a variant, `default` left out: a part with no step taken is shadcn's default.
 void Enums(Part part, StringBuilder enums)
 {
-    foreach (var axis in part.Choices())
+    // What it is made of has choices of its own, by its own name.
+    foreach (var axis in part.Choices().Where(a => !part.Owners.ContainsKey(a.Name) && !(drawn.Contains(part.Name) && part.Root is not null && open.Contains(Name(part.Root)))))
     {
         enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture,
             $"    /// <summary>shadcn's <c>{axis.Name}</c> of <c>{part.Name}</c>. Unset, it is <c>{axis.Default}</c>.</summary>\n    public enum {part.Name}{Pascal(axis.Name)}\n    {{\n");
-        foreach (var (value, _) in axis.Values.Where(v => v.Value != axis.Default))
+        // A part made of this one may be drawn another way by itself, and then `default` has to be said.
+        foreach (var (value, _) in axis.Values.Where(v => v.Value != axis.Default || (open.Contains(part.Name) && axis.Name == "variant")))
         {
             enums.Append(CultureInfo.InvariantCulture, $"        /// <summary><c>{value}</c></summary>\n        {Pascal(value)},\n");
         }
@@ -752,6 +1246,14 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         body.Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{axis.Name}</c>; <c>{axis.Default}</c> when unset.</summary>\n    public Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)} {{ get; set; }}\n\n");
     }
 
+    if (open.Contains(part.Name))
+    {
+        foreach (var axis in part.Axes)
+        {
+body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is, for a part made of it: that one's own preset where the call site doesn't say.</summary>\n    private protected virtual Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)}Drawn => {Pascal(axis.Name)};\n\n");
+        }
+    }
+
     if (part.Defaults.ContainsKey("inset"))
     {
         body.Append("    /// <summary>Whether it is indented, in line with rows that have an icon.</summary>\n    public bool? Inset { get; set; }\n\n    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)\n    {\n        if (Inset == true)\n        {\n            data[\"inset\"] = \"true\";\n        }\n    }\n\n");
@@ -780,7 +1282,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
     var names = constants.Where(static c => c.Name.StartsWith("aria-", StringComparison.Ordinal)).Select(c => $"(\"{c.Name[5..]}\", {Spoken(c.Value!)})").ToList();
     if (names.Count > 0)
     {
-        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string Value)[] Names => [{string.Join(", ", names)}];\n");
+        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string? Value)[] Names => [{string.Join(", ", names)}];\n");
     }
 
     // data-*: a constant, a variant's value, and the orientation Base UI writes and shadcn's classes read.
@@ -814,7 +1316,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
     marks.AddRange((asks.GetValueOrDefault(part.Name) ?? []).Select(static ask => $"(\"{ask}\", \"\")"));
     if (marks.Count > 0)
     {
-        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string Value)[] Marks => [{string.Join(", ", marks)}];\n");
+        body.Append(CultureInfo.InvariantCulture, $"\n    private protected override (string Name, string? Value)[] Marks => [{string.Join(", ", marks)}];\n");
     }
 
     if (Inner(part, root) is { } inner)
@@ -829,10 +1331,11 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         body.Append(CultureInfo.InvariantCulture, $"\n    private protected override string? Look => {string.Join(" + \" \" + ", pieces.Select(static p => $"({p})").Prepend($"\"{classes}\""))};\n");
     }
 
-    types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\npublic sealed partial class Ui{part.Name} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n");
+    types.Append(CultureInfo.InvariantCulture, $"\n/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\npublic {(open.Contains(part.Name) ? "abstract" : "sealed")} partial class Ui{part.Name}{(open.Contains(part.Name) ? "Base" : "")} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n")
+        .Append(open.Contains(part.Name) ? $"\n/// <inheritdoc />\npublic sealed partial class Ui{part.Name} : Ui{part.Name}Base;\n" : "");
 
     string Switch(Axis axis, Func<string, string> of) =>
-        $"{Pascal(axis.Name)} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
+        $"{(open.Contains(part.Name) ? $"{Pascal(axis.Name)}Drawn" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
 }
 
 // What a part draws beside what is written in it: `{children ?? <Chevron />}`, or an icon after them. Null where it is only them.
@@ -867,7 +1370,22 @@ string Fixed(Part part, JsxElement drawn)
     return start + (part.ClassOf.TryGetValue(drawn, out var look) ? $".Class(\"{look}\")" : "") + (slot is null ? "" : $".Data(\"slot\", \"{slot}\")") + inside;
 }
 
-string Spoken(string words) => spoken.TryGetValue(words, out var key) ? $"Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.{key}, \"{words}\")" : $"\"{words}\"";
+string Spoken(string words)
+{
+    if (spoken.TryGetValue(words, out var key))
+    {
+        used.Add("spoken " + words);
+        return $"RaskStrings.Get(RaskString.{key}, \"{words}\")";
+    }
+
+    // `bottom`, `true`, `button`: a value, no word a reader meets.
+    if (Regex.IsMatch(words, "[A-Z ]"))
+    {
+        stops.Add($"\"{words}\" is said to the reader and has no RaskString: give it a line in spoken.");
+    }
+
+    return $"\"{words}\"";
+}
 
 // lucide-react's name is the C# one; where lucide-static files it under another, that one.
 string IconName(string name)
@@ -876,6 +1394,8 @@ string IconName(string name)
     var file = iconAliases.GetValueOrDefault(bare) ?? Regex.Replace(bare, "(?<=[a-z0-9])(?=[A-Z])|(?<=[a-zA-Z])(?=[0-9])|(?<=[A-Z])(?=[A-Z][a-z])", "-").ToLowerInvariant();
     return File.Exists($"{Snapshot}/lucide-static/icons/{file}.svg") ? Pascal(file) : throw new NotSupportedException($"has no icon {name}");
 }
+
+bool HasIcon(string name) => File.Exists($"{Snapshot}/lucide-static/icons/{iconAliases.GetValueOrDefault(name) ?? Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant()}.svg");
 
 string IconDrawing(string name) => "\"\"\"" + Paths(File.ReadAllText(Directory.EnumerateFiles($"{Snapshot}/lucide-static/icons").Single(f => Pascal(Path.GetFileNameWithoutExtension(f)) == IconName(name)))) + "\"\"\"";
 
@@ -914,533 +1434,78 @@ void WriteIcons()
     output[$"{Kit}/Generated/Lucide.g.cs"] = icons.ToString().TrimEnd('\n') + "\n}\n";
 }
 
-// ---- Examples and docs ------------------------------------------------------------------------------------------------------------
+// ---- Examples and pages -------------------------------------------------------------------------------------------------------------
 
+// Every example shadcn's pages show, as a component: translated, or written by hand over the original it was written from (written.json).
 (Dictionary<string, string> Written, List<string> Skipped) WriteExamples()
 {
     var written = new Dictionary<string, string>(StringComparer.Ordinal);
     var skipped = new List<string>();
-    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nnamespace Parcels.Docs;\n");
-    var shown = documented.SelectMany(c => Shown(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"))).ToHashSet(StringComparer.Ordinal);
-    var hashes = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => (string)w.Value!, StringComparer.Ordinal);
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n");
+    var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+    var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
     foreach (var name in shown.Order(StringComparer.Ordinal))
     {
         var file = $"{Snapshot}/shadcn/examples/{name}.tsx";
-        if (hashes.Remove(name, out var hash))
+        try
         {
-            // Written by hand, over the original it was written from.
-            if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) != hash)
+            var example = new ExampleTranslator(tables).Translate(File.ReadAllText(file));
+            written[name] = example.Shown;
+            source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n    {Indented(example.Class, 4)}\n}}\n");
+            continue;
+        }
+        catch (NotSupportedException why)
+        {
+            if (!byHand.Remove(name, out var line))
+            {
+                stops.Add($"the example {name} {why.Message}: teach examples.cs, or give it a line in written.json that says why not.");
+                continue;
+            }
+
+            skipped.Add($"{name} ({(line["missing"] is null ? "by hand" : "missing")}: {(string)line["why"]!})");
+            if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) != (string)line["original"]!)
             {
                 stops.Add($"shadcn changed {name}: look at {Sample}/Docs/Written/{Pascal(name)}Example.cs, then give written.json the new hash.");
             }
 
-            written[name] = Regex.Replace(File.ReadAllText($"{Sample}/Docs/Written/{Pascal(name)}Example.cs"), @"\A.*?\n(?=public )", "", RegexOptions.Singleline).TrimEnd();
-            continue;
-        }
-
-        try
-        {
-            var (before, markup) = Translate(Parse(File.ReadAllText(file)));
-            written[name] = before.Count == 0 ? markup : string.Join('\n', before) + "\n\nreturn " + markup + ";";
-            var body = before.Count == 0
-                ? $"    protected override Component? Render() =>\n        {Indented(markup, 8)};\n"
-                : $"    protected override Component? Render()\n    {{\n        {Indented(string.Join('\n', before), 8)}\n\n        return {Indented(markup, 8)};\n    }}\n";
-            var kept = string.Concat(fields.Select(static f => "    " + f + "\n")) + (fields.Count > 0 ? "\n" : "");
-            if (fields.Count > 0)
+            if (line["missing"] is null)
             {
-                written[name] = string.Join('\n', fields) + "\n\n" + Regex.Replace(body, "^    ", "", RegexOptions.Multiline).TrimEnd();
+                written[name] = Regex.Replace(Regex.Match(File.ReadAllText($"{Sample}/Docs/Written/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value, "^    ", "", RegexOptions.Multiline).Trim();
             }
-
-            source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n{kept}{body}}}\n");
-        }
-        catch (NotSupportedException why)
-        {
-            skipped.Add($"{name} ({why.Message})");
         }
     }
 
-    stops.AddRange(hashes.Keys.Select(static gone => $"written.json says {gone}, which no page shows any more."));
-    output[$"{Sample}/Docs/Generated/Examples.g.cs"] = source.ToString();
+    stops.AddRange(byHand.Keys.Select(static gone => $"written.json has a line for {gone}, which no page shows any more or examples.cs translates."));
+    source.Append("\n/// <summary>The examples by the names shadcn gives them.</summary>\npublic sealed partial class DocExampleOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n");
+    foreach (var name in written.Keys.Order(StringComparer.Ordinal))
+    {
+        source.Append(CultureInfo.InvariantCulture, $"        \"{name}\" => {Pascal(name)}Example,\n");
+    }
+
+    output[$"{Sample}/Docs/Generated/Examples.g.cs"] = source.Append("        _ => null,\n    };\n}\n").ToString();
     return (written, skipped);
-
-    static string Indented(string code, int by) => code.Replace("\n", "\n" + new string(' ', by), StringComparison.Ordinal);
 }
 
-static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal);
-
-// An example whose data is written beside it: the lists first, then what it returns.
-(List<string> Before, string Markup) Translate(Acornima.Ast.Module program)
+// A page of Markdown for each component, the site's list of them, and what was left out of shadcn's text, by the rule that did.
+List<KitPage> WritePages()
 {
-    var function = program.Body.Select(static n => n switch { ExportDefaultDeclaration e => e.Declaration, ExportNamedDeclaration { Declaration: { } d } => d, _ => (Node)n }).OfType<FunctionDeclaration>().ToList() is [var only] ? only : throw new NotSupportedException("is more than one function");
-    drawnIcons = [.. program.Body.OfType<ImportDeclaration>().Where(static i => (string)i.Source.Value! is "lucide-react" or "@tabler/icons-react").SelectMany(static i => i.Specifiers).Select(static i => i.Local.Name)];
-    var before = new List<string>();
-    var scope = new Dictionary<string, string>(StringComparer.Ordinal);
-    fields.Clear();
-    foreach (var declared in program.Body.Select(static n => n is ExportNamedDeclaration { Declaration: VariableDeclaration data } ? data : n).Concat(function.Body.Body.SkipLast(1)).Where(static n => n is not (ImportDeclaration or ExportDefaultDeclaration or ExportNamedDeclaration or FunctionDeclaration or Directive)))
-    {
-        if (declared is VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: [var at] } }] })
-        {
-            // const [open, setOpen] = React.useState(false): what the control binds to.
-            foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
-            {
-                // A property: that is what binds. One called as a tag is would hide it.
-                var field = string.Concat(key.Split('.').Select(Pascal)) is "Label" ? "ChosenLabel" : string.Concat(key.Split('.').Select(Pascal));
-                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} {{ get; set; }}{(first is BooleanLiteral { Value: false } ? "" : $" = {Value(first, scope)};")}");
-                scope[key] = field;
-            }
-
-            continue;
-        }
-
-        if (declared is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } word }, Init: { } text }] } && Text(text) is not null)
-        {
-            scope[word] = Value(text, scope);
-            continue;
-        }
-
-        if (declared is not VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: { } data }] } || Listed(data) is not { } list)
-        {
-            throw new NotSupportedException("has logic");
-        }
-
-        before.Add((list.StartsWith('[') ? $"string[] {name} = {list}" : $"var {name} = {list}") + ";");
-        scope[name] = name;
-    }
-
-    return function.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment returned } ? (before, Whole(returned, 0, scope)) : throw new NotSupportedException("returns no element");
-}
-
-// [ "a", "b" ], [ { label: "A", value: "a" } ] and Array.from({ length: 50 }).map((_, i, a) => …)
-string? Listed(Node data)
-{
-    switch (data)
-    {
-        case ArrayExpression { Elements: var all } when all.All(static e => Text(e) is not null):
-            return "[" + string.Join(", ", all.Select(static e => Said(Text(e)!))) + "]";
-        case ArrayExpression { Elements: var all } when all.All(static e => e is ObjectExpression):
-            var rows = all.Select(static e => ((ObjectExpression)e!).Properties.ToDictionary(static p => Key(p), static p => ((Property)p).Value, StringComparer.Ordinal)).ToList();
-            var keys = rows.SelectMany(static r => r.Keys).Distinct(StringComparer.Ordinal).ToList();
-            return "new[]\n{\n" + string.Concat(rows.Select(row => "    new { " + string.Join(", ", keys.Select(key => $"{Pascal(key)} = {(row.TryGetValue(key, out var value) ? Held(value) : rows.Exists(r => r.GetValueOrDefault(key) is BooleanLiteral) ? "false" : "\"\"")}")) + " },\n")) + "}";
-        case CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" } }, Arguments: [ObjectExpression { Properties: [Property { Value: NumericLiteral { Raw: var count } }] }] } }, Arguments: [ArrowFunctionExpression { Params: var given, Body: var made }] }:
-            var scope = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (given.Count > 1)
-            {
-                scope[((Identifier)given[1]).Name] = "i";
-            }
-
-            if (given.Count > 2)
-            {
-                scope[((Identifier)given[2]).Name + ".length"] = count;
-            }
-
-            return $"Enumerable.Range(0, {count}).Select(i => {Value(made, scope)}).ToArray()";
-        default:
-            return null;
-    }
-
-    string Held(Node value) => value switch
-    {
-        BooleanLiteral or NumericLiteral => ((Literal)value).Raw,
-        ArrayExpression => Listed(value) is { } inner && !inner.StartsWith('[') ? inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
-        _ => Text(value) is { } text ? Said(Picture(text)) : throw new NotSupportedException("has a list of more than words"),
-    };
-}
-
-// A picture from another address isn't copied and isn't asked for: ours stands in.
-static string Picture(string address) => Regex.Match(address, @"\Ahttps://(github\.com/[\w-]+\.png|images\.unsplash\.com|avatar\.vercel\.sh)") is { Success: true } from ? from.Value.Contains("unsplash", StringComparison.Ordinal) ? "/img/picture.svg" : "/img/person.svg" : address;
-
-static string Said(string text) => "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal) + "\"";
-
-// A value of an example: words, a number, a name the list gives, and words with either in them.
-string Value(Node node, Dictionary<string, string> scope) => node switch
-{
-    _ when Text(node) is { } text => Said(text),
-    NumericLiteral or BooleanLiteral => ((Literal)node).Raw,
-    Identifier { Name: var name } when scope.TryGetValue(name, out var held) => held,
-    MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member } } when scope.TryGetValue(of + "." + member, out var known) => known,
-    MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member }, Computed: false } when scope.TryGetValue(of, out var row) => $"{row}.{Pascal(member)}",
-    BinaryExpression { Left: var left, Right: var right } sum when Sign(sum) is { } sign => $"{Value(left, scope)} {sign} {Value(right, scope)}",
-    NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var minus } } => "-" + minus,
-    CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
-    TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
-    CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
-    CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(static a => Text(a) is not null) => Said(string.Join(' ', all.Select(static a => Text(a)))),
-    _ => throw new NotSupportedException("holds " + node.Type),
-};
-
-static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addition => "+", Operator.Subtraction => "-", Operator.Division => "/", Operator.StrictEquality => "==", Operator.StrictInequality => "!=", _ => null };
-
-// An element, or several without one around them.
-string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
-{
-    JsxFragment { Children: var several } when several.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space)).ToList() is [JsxElement only] => Markup(only, indent, scope),
-    JsxFragment { Children: var several } => "(Component)(" + Inside(several, "(Component)(", indent, scope) + ")",
-    _ => Markup((JsxElement)drawn, indent, scope),
-};
-
-string Markup(JsxElement element, int indent, Dictionary<string, string>? names = null, IEnumerable<JsxNode>? more = null, NodeList<JsxNode>? inside = null)
-{
-    var scope = names ?? new Dictionary<string, string>(StringComparer.Ordinal);
-    var name = Name(element);
-    var attributes = element.OpeningElement.Attributes.Concat(more ?? []).ToList();
-    var written = inside ?? element.Children;
-    if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
-    {
-        attributes.Remove(render);
-        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "nativeButton" } });
-        if (links.Contains(name) && Name(drawn) is "a" or "Link")
-        {
-            attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
-        }
-        else if (name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
-        {
-            // What opens is the button written in it, drawn as it is.
-            var button = Markup(drawn, indent, scope, attributes, drawn.Children.Count > 0 ? drawn.Children : written);
-            return button.Contains('\n', StringComparison.Ordinal) ? $"Ui.{name}[\n{new string(' ', indent + 4)}{button.Replace("\n", "\n    ", StringComparison.Ordinal)}\n{new string(' ', indent)}]" : $"Ui.{name}[{button}]";
-        }
-        else
-        {
-            throw new NotSupportedException($"{name} is drawn as {Name(drawn)}");
-        }
-    }
-
-    var chain = new StringBuilder();
-    if (name == "a" && Attribute(element, "className") is CallExpression { Callee: Identifier { Name: "buttonVariants" }, Arguments: [ObjectExpression look] })
-    {
-        // A link that looks like a button: Rask's button is one when it is given an address.
-        chain.Append("Ui.Button").Append(string.Concat(look.Properties.Select(static p => "." + Pascal(Text(((Property)p).Value)!))));
-        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "className" } });
-        name = "Button";
-    }
-    else if (byName.ContainsKey(name) && !later.Contains(name))
-    {
-        chain.Append("Ui.").Append(name);
-    }
-    else if (name == "React.Fragment")
-    {
-        return "(Component)(" + Inside(written, "(Component)(", indent, scope) + ")"; // its key is React's: a row of these has no element to key
-    }
-    else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
-    {
-        chain.Append("Lucide.").Append(IconName(name));
-    }
-    else if (name == "Link")
-    {
-        (name, _) = ("a", chain.Append('A'));
-    }
-    else if (name == "Image")
-    {
-        (name, _) = ("img", chain.Append("Img"));
-    }
-    else if (char.IsLower(name[0]))
-    {
-        chain.Append(name == "form" ? throw new NotSupportedException("a form of Rask has a model") : Pascal(name));
-    }
-    else
-    {
-        throw new NotSupportedException("needs " + name);
-    }
-
-    // value={x} onValueChange={setX}: a binding.
-    var hears = attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "onOpenChange" or "onValueChange" or "onCheckedChange" });
-    if (hears is not null && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "open" or "value" or "checked" }) is { Value: JsxExpressionContainer { Expression: var kept } } holds
-        && Value(kept is LogicalExpression { Left: var plainly } ? plainly : kept, scope) is var field && fields.Exists(f => f.Contains($" {field} {{", StringComparison.Ordinal)))
-    {
-        chain.Append($".Bind(() => {field})");
-        attributes.RemoveAll(a => ReferenceEquals(a, hears) || ReferenceEquals(a, holds));
-    }
-
-    // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
-    foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "value" or "defaultValue" ? 1 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 3 : 2 : 2))
-    {
-        chain.Append(attribute is JsxAttribute said ? Step(name, said, scope) : throw new NotSupportedException("spreads props"));
-    }
-
-    return chain + Inside(written, chain.ToString(), indent, scope);
-}
-
-string Inside(IEnumerable<Node> written, string chain, int indent, Dictionary<string, string> scope)
-{
-    var children = written.SelectMany(child => child is JsxElement wrapper && nothing.Contains(Name(wrapper)) ? wrapper.Children.Cast<Node>() : new[] { child }).Select(child => Child(child, indent + 4, scope)).Where(static c => c is not null).ToList();
-    if (children.Count == 0)
-    {
-        return "";
-    }
-
-    var flat = string.Join(", ", children);
-    var oneLine = children.TrueForAll(static c => !c!.Contains('\n', StringComparison.Ordinal)) && flat.Length + chain.Length + indent < 130 && children.Count <= 3 && !children.Exists(static c => c!.Contains('[', StringComparison.Ordinal));
-    var pad = new string(' ', indent + 4);
-    return oneLine ? $"[{flat}]" : $"[\n{pad}{string.Join(",\n" + pad, children)}\n{new string(' ', indent)}]";
-}
-
-string Step(string element, JsxAttribute attribute, Dictionary<string, string> scope)
-{
-    var name = ((JsxIdentifier)attribute.Name).Name;
-    var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
-    if (name == "defaultValue" && value is ArrayExpression { Elements: var several })
-    {
-        return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";
-    }
-
-    if (name == "style" && value is ObjectExpression { Properties: var rules } && rules.All(static r => Text(((Property)r).Value) is not null))
-    {
-        return $".Style({Said(string.Join(';', rules.Select(static r => $"{(Key(r).StartsWith("--", StringComparison.Ordinal) ? Key(r) : Kebab(Key(r)))}:{Text(((Property)r).Value)}")))})";
-    }
-
-    var text = Text(value) ?? value switch { null => "true", NumericLiteral n => n.Raw, BooleanLiteral b => b.Raw, _ => null };
-    var given = value is null ? "true" : Value(value, scope);
-    var quoted = text is null ? given : Said(text);
-    var isPlain = plain.Contains(element);
-    if (text is null && name is "variant" or "size" or "orientation" or "side" or "align" or "type")
-    {
-        throw new NotSupportedException($"{name} is an expression");
-    }
-
-    return name switch
-    {
-        "key" => $".Key({given})",
-        "className" => $".Class({quoted})",
-        "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
-        "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Defaults.GetValueOrDefault(name) == text => "",
-        "variant" or "size" or "orientation" => "." + Pascal(text!),
-        "align" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),
-        "align" when element.EndsWith("Content", StringComparison.Ordinal) => $".Align(Ui.Align.{Pascal(text!)})",
-        "sideOffset" or "alignOffset" => $".{Pascal(name)}({(value is NonUpdateUnaryExpression ? Value(value, scope) : given)})",
-        "side" when element is "SheetContent" => text == "right" ? "" : "." + Pascal(text!),
-        "side" when element.EndsWith("Content", StringComparison.Ordinal) => $".Side(Ui.Side.{Pascal(text!)})",
-        "htmlFor" => $".For({quoted})",
-        "src" => $".Src({(text is null ? given : Said(Picture(text)))})",
-        "id" or "placeholder" or "href" or "alt" or "title" or "name" or "label" => $".{Pascal(name)}({quoted})",
-        "fill" => ".Style(\"position:absolute;inset:0;width:100%;height:100%\")", // what next/image says of it
-        "target" => $".Target({quoted})",
-        "rel" when links.Contains(element) => "", // a link to a new window says it by itself
-        "width" or "height" or "colSpan" or "ratio" or "min" or "max" or "maxLength" => $".{Pascal(name)}({(value is BinaryExpression { Operator: Operator.Division } ratio ? $"{Value(ratio.Left, scope)} / {Value(ratio.Right, scope)}.0" : given)})",
-        "multiple" or "inset" or "isActive" or "showCloseButton" or "checked" or "defaultOpen" when text is "true" or "false" => text == "true" ? $".{(name == "defaultOpen" ? "Open" : Pascal(name))}()" : $".{Pascal(name)}(false)",
-        "value" or "defaultValue" => $".Value({(value is NumericLiteral ? given : quoted)})",
-        "type" when element is "Button" or "InputGroupButton" => text == "button" ? "" : "." + Pascal(text!),
-        "type" when element is "Input" or "InputGroupInput" && inputTypes.TryGetValue(text!, out var type) => $".Type(InputType.{type})",
-        "defaultChecked" when element is not ("Checkbox" or "Switch") => "", // shadcn's slip: a label has none
-        "disabled" or "required" or "defaultChecked" or "readOnly" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : text == "false" ? "" : throw new NotSupportedException($"{name} is an expression"),
-        "rows" => $".Rows({text})",
-        "autoComplete" => $".Autocomplete({quoted})",
-        "role" => $".Role({quoted})",
-        _ when name.StartsWith("aria-", StringComparison.Ordinal) => isPlain ? $".Aria((\"{name[5..]}\", {quoted}))" : $".Aria(\"{name[5..]}\", {quoted})",
-        "data-icon" => "", // the button marks its icons by where they stand
-        _ when name.StartsWith("data-", StringComparison.Ordinal) => isPlain ? $".Data((\"{name[5..]}\", {quoted}))" : $".Data(\"{name[5..]}\", {quoted})",
-        _ => throw new NotSupportedException($"{element} takes {name}"),
-    };
-}
-
-string? Child(Node child, int indent, Dictionary<string, string> scope)
-{
-    switch (child)
-    {
-        case JsxText { Value: var raw }:
-            // JSX's own rule: a line break and the spaces around it are nothing.
-            var lines = raw.Split('\n');
-            var text = string.Join(' ', lines.Select((line, i) => i == 0 && lines.Length == 1 ? line : i == 0 ? line.TrimEnd() : i == lines.Length - 1 ? line.TrimStart() : line.Trim()).Where(static l => l.Length > 0));
-            return text.Length == 0 ? null : Said(System.Net.WebUtility.HtmlDecode(text));
-        case JsxExpressionContainer { Expression: JsxEmptyExpression }:
-            return null;
-        case JsxExpressionContainer { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: var list }, Arguments: [ArrowFunctionExpression { Params: var given, Body: JsxElementOrFragment row }] } }:
-            var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal);
-            string of;
-            if (list is CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" } }, Arguments: [ObjectExpression { Properties: [Property { Value: NumericLiteral { Raw: var count } }] }] })
-            {
-                // Array.from({ length: 10 }).map((_, i) => …)
-                inner[given.Count > 1 ? ((Identifier)given[1]).Name : "_"] = "i";
-                return $"Enumerable.Range(0, {count}).Select(i => {Whole(row, indent, inner)})";
-            }
-
-            of = list is ArrayExpression ? Listed(list) is { } own ? own.StartsWith('[') ? "new[] { " + own[1..^1] + " }" : own : throw new NotSupportedException("has a list of more than words") : Value(list, scope);
-            string item = "item";
-            if (given[0] is Identifier { Name: var called })
-            {
-                inner[called] = item = called;
-            }
-            else
-            {
-                foreach (var property in ((ObjectPattern)given[0]).Properties)
-                {
-                    inner[Key(property)] = "item." + Pascal(Key(property));
-                }
-            }
-
-            if (given.Count > 1)
-            {
-                inner[((Identifier)given[1]).Name] = "i";
-                item = $"({item}, i)";
-            }
-
-            return $"{of}.Select({item} => {Whole(row, indent, inner)})";
-        case JsxExpressionContainer { Expression: LogicalExpression { Operator: Operator.LogicalAnd, Left: var when, Right: JsxElementOrFragment shown } }:
-            return $"{Value(when, scope)} ? {Whole(shown, indent, scope)} : null";
-        case JsxExpressionContainer { Expression: ConditionalExpression { Test: var which, Consequent: JsxElement yes, Alternate: JsxElement no } }:
-            return $"{Value(which, scope)} ? {Markup(yes, indent, scope)} : {Markup(no, indent, scope)}";
-        case JsxExpressionContainer { Expression: var said }:
-            var words = Value(said, scope);
-            return said is BinaryExpression ? $"$\"{{{words}}}\"" : words;
-        case JsxElementOrFragment element:
-            return Whole(element, indent, scope);
-        default:
-            throw new NotSupportedException("holds an expression");
-    }
-}
-
-// shadcn's docs page, its text and its order kept: what is about installing it is left out, and a sentence about React is the table's.
-void WritePages()
-{
-    var used = new HashSet<string>(StringComparer.Ordinal);
+    var all = new List<KitPage>();
+    var list = new StringBuilder(Notice("//", "") + "#nullable enable\nnamespace Parcels.Docs;\n\ninternal static class KitPages\n{\n    public static readonly (string Address, string Title, string Description)[] All =\n    [\n");
     foreach (var component in documented)
     {
-        var text = File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx");
-        var front = Regex.Match(text, @"\A---\n(.*?)\n---\n", RegexOptions.Singleline);
-        var title = Regex.Match(front.Value, @"^title: (.*)$", RegexOptions.Multiline).Groups[1].Value;
-        var description = Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value;
-        var page = new StringBuilder(Notice("//", "") + $"#nullable enable\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
-        string[] left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide"];
-        var under = int.MaxValue;
-        foreach (var section in Regex.Split(text[front.Length..], @"^(?=##+ )", RegexOptions.Multiline))
-        {
-            var heading = Regex.Match(section, @"\A(##+) (.*)\n");
-            var depth = heading.Groups[1].Length;
-            if (heading.Success && depth <= under)
-            {
-                under = int.MaxValue;
-            }
-
-            if (left.Contains(heading.Groups[2].Value))
-            {
-                under = Math.Min(under, depth);
-            }
-
-            if (heading.Success && depth >= under)
-            {
-                continue; // and what stands under it
-            }
-
-            if (heading.Success)
-            {
-                page.Append(CultureInfo.InvariantCulture, $"        H2[{Quote(heading.Groups[2].Value)}],\n");
-            }
-
-            foreach (var block in Regex.Split(section[heading.Length..], @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
-            {
-                var preview = Regex.Match(block, @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
-                if (preview.Success)
-                {
-                    var name = preview.Groups[1].Value;
-                    page.Append(examples.Written.TryGetValue(name, out var code)
-                        ? $"        DocExample.Name(\"{name}\").Code(\"\"\"\"\n{code}\n\"\"\"\")[{Pascal(name)}Example],\n"
-                        : $"        DocMissing.Name(\"{name}\"),\n");
-                    continue;
-                }
-
-                if (Regex.IsMatch(block, @"\A(?:For more information|See the \[Base UI)[^\n]*\(https://base-ui\.com[^\n]*\z"))
-                {
-                    continue; // where the props of Base UI's own piece are described
-                }
-
-                if (block.StartsWith("```tsx", StringComparison.Ordinal) && Regex.Replace(block, @"\A```tsx[^\n]*|^import (?:[^;`]*?) from ""[^""]*""|^import ""[^""]*""|^""use client""|```\z", "", RegexOptions.Multiline).Trim().Length == 0)
-                {
-                    continue; // nothing to import: Ui is there
-                }
-
-                if (block.StartsWith("```", StringComparison.Ordinal))
-                {
-                    var code = Regex.Replace(block, @"\A```\w*[^\n]*\n|\n```\z", "");
-                    var language = Regex.Match(block, @"\A```(\w*)").Groups[1].Value;
-                    page.Append(CultureInfo.InvariantCulture, $"        DocCode.Code(\"\"\"\"\n{(language == "tsx" ? Said("```tsx\n" + code + "\n```") ?? Translated(code) : code)}\n\"\"\"\"),\n");
-                }
-                else if (block.StartsWith("| Prop", StringComparison.Ordinal))
-                {
-                    page.Append(CultureInfo.InvariantCulture, $"        DocTable.Rows([{string.Join(", ", Steps(block))}]),\n");
-                }
-                else
-                {
-                    page.Append(CultureInfo.InvariantCulture, $"        DocText.Text({Quote(Say(block))}),\n");
-                }
-            }
-        }
-
-        output[$"{Sample}/Docs/Generated/{Pascal(component)}Page.g.cs"] = page.ToString().TrimEnd('\n').TrimEnd(',') + "\n    ];\n}\n";
+        var page = new KitPage(component, File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx"), [.. parts.Where(p => p.Component == component && !nothing.Contains(p.Name)).Select(static p => p.Name)], kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code), stops);
+        output[$"{Sample}/Docs/Generated/{component}.md"] = page.Write();
+        all.Add(page);
+        list.Append(CultureInfo.InvariantCulture, $"        (\"{component}\", {Said(page.Title)}, {Said(page.Description)}),\n");
     }
 
-    stops.AddRange(wordings.Keys.Where(key => !used.Contains(key)).Select(static key => "wordings.json says a sentence shadcn no longer does: " + key));
-
-    static string Quote(string text) => text.Contains('\n', StringComparison.Ordinal) ? "\"\"\"\"\n" + text + "\n\"\"\"\"" : "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
-
-    static string Line(string sentence) => new JsonObject { [sentence] = "" }.ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-
-    string? Said(string sentence)
-    {
-        if (!wordings.TryGetValue(sentence, out var said))
-        {
-            return null;
-        }
-
-        used.Add(sentence);
-        return said;
-    }
-
-    string Say(string sentence)
-    {
-        if (Said(sentence) is { } said)
-        {
-            return said;
-        }
-
-        // By rule: a callout is its text, a link goes to our page or is its words, orientation="horizontal" is .Horizontal.
-        var plain = Regex.Replace(sentence, @"</?Callout[^>]*>", "").Trim();
-        plain = Regex.Replace(plain, @"\[([^\]]+)\]\(/docs/components/(?:base/)?([\w-]+)\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}](/docs/{m.Groups[2].Value})" : m.Groups[1].Value);
-        plain = Regex.Replace(plain, @"(?:the )?`(?:variant|size|orientation|align|side)=""([\w-]+)""`(?: prop)?", static m => $"`.{Pascal(m.Groups[1].Value)}`");
-        plain = Regex.Replace(plain, @"(?:the )?`(\w+)=\{([^}]*)\}`(?: prop)?", static m => $"`.{Pascal(m.Groups[1].Value)}({m.Groups[2].Value})`");
-        plain = Regex.Replace(plain, @"[Tt]he `(disabled|open|multiple|size|variant|align|side|orientation|checked|value)` prop", static m => $"`{Pascal(m.Groups[1].Value)}`");
-        plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: /)?>`", static m => $"`{m.Groups[1].Value}`");
-        plain = Regex.Replace(plain, @"\n[ \t]+(?=\w)", "\n");
-        if (Regex.IsMatch(plain, @"<[A-Z]|`[^`]*[=<{][^`]*`|\bprops?\b|React|className|npx|/docs/(?!(?:" + string.Join('|', documented) + @")\))"))
-        {
-            stops.Add("a sentence about React with no line in wordings.json: " + Line(sentence));
-        }
-
-        return plain;
-    }
-
-    // A block of JSX in the text goes the way an example does.
-    string Translated(string code)
-    {
-        try
-        {
-            var bare = Regex.Replace(code, @"^import (?:[^;`]*?) from ""[^""]*""\n|^;(?=<)", "", RegexOptions.Multiline);
-            return Parse("(<div>" + bare + "\n</div>)").Body is [ExpressionStatement { Expression: JsxElement { Children: var several } }]
-                ? string.Join(",\n", several.Select(child => Child(child, 0, new Dictionary<string, string>(StringComparer.Ordinal))).Where(static c => c is not null))
-                : throw new NotSupportedException("is no markup");
-        }
-        catch (NotSupportedException why)
-        {
-            stops.Add($"a block of JSX ({why.Message}) with no line in wordings.json: " + Line("```tsx\n" + code + "\n```"));
-            return code;
-        }
-    }
-
-    // | `variant` | `"default" \| "outline"` | `"default"` | is the steps .Outline …; what takes a React value has no row.
-    static IEnumerable<string> Steps(string table)
-    {
-        foreach (var row in table.Split('\n').Skip(2))
-        {
-            var cells = Regex.Split(row.Trim().Trim('|'), @"(?<!\\)\|").Select(static c => c.Trim().Trim('`')).ToArray();
-            var values = Regex.Matches(cells[1], @"""([\w-]+)""").Select(static m => m.Groups[1].Value).ToArray();
-            var preset = cells[2].Trim('"');
-            if (values.Length > 0)
-            {
-                yield return $"(\"{Pascal(cells[0])}\", \"{string.Join(' ', values.Where(v => v != preset).Select(static v => "." + Pascal(v)))}\", \"{preset}\")";
-            }
-            else if (cells[0] == "className")
-            {
-                yield return "(\"Class\", \".Class(\\\"…\\\")\", \"\")";
-            }
-        }
-    }
+    // What a page shows in its text compiles as well.
+    output[$"{Sample}/Docs/Generated/Blocks.g.cs"] = Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n"
+        + string.Concat(documented.Zip(all).SelectMany(static p => p.Second.Compiled.Select((block, i) => $"\npublic sealed partial class {Pascal(p.First)}Block{i + 1} : Component\n{{\n    {Indented(block, 4)}\n}}\n")));
+    output[$"{Sample}/Docs/Generated/KitPages.g.cs"] = list.Append("    ];\n}\n").ToString();
+    output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
+        + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
+    return all;
 }
 
 // ---- What is read -----------------------------------------------------------------------------------------------------------------
@@ -1449,13 +1514,13 @@ sealed record Axis(string Name, string? Default, (string Value, string Classes)[
 
 sealed record Cva(string Base, Axis[] Axes);
 
-sealed class ClassRule(string name, IReadOnlyList<string> words)
+sealed class ClassRule(string name, IReadOnlyList<string> words, bool sized)
 {
     public string Name { get; } = name;
     public IReadOnlyList<string> Words { get; } = words;
 
-    // What the markup carries: the rule's name, and the names other classes look for.
-    public string Class { get; } = string.Join(' ', words.Where(static w => w is "group" or "peer" || w.StartsWith("group/", StringComparison.Ordinal) || w.StartsWith("peer/", StringComparison.Ordinal)).Prepend("ui-" + name));
+    // What the markup carries: the rule's name, the names other classes look for, and that it has a size of its own.
+    public string Class { get; } = string.Join(' ', words.Where(static w => w is "group" or "peer" || w.StartsWith("group/", StringComparison.Ordinal) || w.StartsWith("peer/", StringComparison.Ordinal)).Prepend("ui-" + name).Concat(sized ? ["ui-size-own"] : []));
 }
 
 sealed class Part(string name, string component)
@@ -1465,16 +1530,28 @@ sealed class Part(string name, string component)
     public Dictionary<string, string?> Defaults { get; } = new(StringComparer.Ordinal);
     public List<ClassRule> Rules { get; } = [];
     public List<Axis> Axes { get; } = [];
+    public Dictionary<string, string> Styles { get; } = new(StringComparer.Ordinal);
     public List<string> Written { get; } = [];
+    public string? Source { get; set; }
+    public string? Borrowed { get; set; }
+    public List<Axis> Lent { get; } = [];
+    public Dictionary<string, string> Owners { get; } = new(StringComparer.Ordinal);
+    public IReadOnlyList<Node> Over { get; set; } = [];
+    public Dictionary<string, bool?> Truths { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Numbers { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Imports { get; init; } = new(StringComparer.Ordinal);
+    public Dictionary<JsxElement, List<(Node Test, string Yes, string? No)>> Forks { get; } = new(ReferenceEqualityComparer.Instance);
     public Dictionary<string, string[]> Takes { get; } = new(StringComparer.Ordinal);
     public Dictionary<JsxElement, string> ClassOf { get; } = new(ReferenceEqualityComparer.Instance);
+    public Dictionary<string, List<(Node Test, JsxElement Drawn)>> Given { get; } = new(StringComparer.Ordinal);
+    public string? Without { get; set; }
     public JsxElement? Root { get; set; }
     public JsxElement? Main { get; set; }
     public ClassRule? MainRule { get; private set; }
 
-    public ClassRule Add(string name, IReadOnlyList<string> words, bool main)
+    public ClassRule Add(string name, IReadOnlyList<string> words, bool main, bool sized = false)
     {
-        var rule = new ClassRule(Rules.Exists(r => r.Name == name) ? name + "-" + (Rules.Count + 1) : name, words);
+        var rule = new ClassRule(Rules.Exists(r => r.Name == name) ? name + "-" + (Rules.Count + 1) : name, words, sized);
         Rules.Add(rule);
         if (main)
         {
@@ -1485,7 +1562,7 @@ sealed class Part(string name, string component)
     }
 
     // The variants, and the props that are only a data attribute with a default: `size = "default"` of an alert dialog.
-    public IEnumerable<Axis> Choices() => Axes.Concat(Defaults
+    public IEnumerable<Axis> Choices() => Axes.Concat(Lent).Concat(Defaults
         .Where(d => d.Value is not null && Axes.TrueForAll(a => a.Name != d.Key) && Values(d.Key) is not null)
         .Select(d => new Axis(d.Key, d.Value, Values(d.Key)!)));
 

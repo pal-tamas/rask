@@ -101,6 +101,12 @@ public static partial class Lucide
     /// <summary><c>chevron-up</c></summary>
     public static LucideIcon ChevronUp => LucideIcon.Of("chevron-up", """<path d="m18 15-6-6-6 6"/>""");
 
+    /// <summary><c>chevrons-left</c></summary>
+    public static LucideIcon ChevronsLeft => LucideIcon.Of("chevrons-left", """<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>""");
+
+    /// <summary><c>chevrons-right</c></summary>
+    public static LucideIcon ChevronsRight => LucideIcon.Of("chevrons-right", """<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>""");
+
     /// <summary><c>chevrons-up-down</c></summary>
     public static LucideIcon ChevronsUpDown => LucideIcon.Of("chevrons-up-down", """<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>""");
 

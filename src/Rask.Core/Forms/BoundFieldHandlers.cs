@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Values;
@@ -314,11 +315,11 @@ internal static class BoundFieldHandlers
     }
 
     // An amount is read with the field's own marks, and handed on in the one spelling every culture leaves alone.
-    // Text that is no amount is unread, as a number the reader's culture cannot read is.
+    // A day in a text field likewise, read as its reader writes one. Text that is none is unread, as a number the reader's culture cannot read is.
     private static bool TrySpellAmount(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, IFieldNumbers money, ref string raw)
     {
-        if (raw.Length == 0 || !UnreadValue.IsNumeric(acc.PropertyType))
+        if (raw.Length == 0 || (money is not ReaderDays && !UnreadValue.IsNumeric(acc.PropertyType)))
         {
             return true;
         }
@@ -329,7 +330,7 @@ internal static class BoundFieldHandlers
             return true;
         }
 
-        if (UnreadValue.Unparsed(acc.PropertyType, string.Empty) is { } sentence)
+        if ((money is ReaderDays ? RaskString.ValidationDate : UnreadValue.Unparsed(acc.PropertyType, string.Empty)) is { } sentence)
         {
             ctx?.NoteUnread(fid, sentence);
         }

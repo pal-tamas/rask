@@ -12,7 +12,7 @@ public sealed partial class UiPagination : UiPart
 
     private protected override string? PartRole => "navigation";
 
-    private protected override (string Name, string Value)[] Names => [("label", Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.PaginationNavigation, "pagination"))];
+    private protected override (string Name, string? Value)[] Names => [("label", RaskStrings.Get(RaskString.PaginationNavigation, "pagination"))];
 
     private protected override string? Look => "ui-pagination";
 }
@@ -35,4 +35,91 @@ public sealed partial class UiPaginationItem : UiPart
     protected override string? TagName => "li";
 
     private protected override string Slot => "pagination-item";
+}
+
+public abstract partial class UiPaginationLinkBase
+{
+    /// <summary>Whether it is the page shown.</summary>
+    public bool? IsActive { get; set; }
+
+    private protected override string Slot => "pagination-link";
+
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? (IsActive == true ? Ui.ButtonVariant.Outline : Ui.ButtonVariant.Ghost);
+
+    private protected override Ui.ButtonSize? SizeDrawn => Size ?? Ui.ButtonSize.Icon;
+
+    private protected override string? Look => base.Look + " ui-pagination-link";
+
+    private protected override (string Name, string? Value)[] Marks => [.. base.Marks, Pairs.When(IsActive == true, "active", "true")];
+
+    private protected override (string Name, string? Value)[] Names => [.. base.Names, Pairs.When(IsActive == true, "current", "page")];
+}
+
+/// <inheritdoc />
+public sealed partial class UiPaginationLink : UiPaginationLinkBase;
+
+/// <summary>shadcn's <c>PaginationPrevious</c>: a page of the list, by its address, or by what a press runs where the page turns its rows where it stands. With neither there is no page that way.</summary>
+public sealed partial class UiPaginationPrevious : UiPaginationLinkBase
+{
+    /// <summary>Its words. <c>Previous</c> when unset.</summary>
+    public string? Text { get; set; }
+
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
+
+    private protected override string? Look => base.Look + " ui-pagination-previous";
+
+    private protected override (string Name, string? Value)[] Names => [.. base.Names, ("label", RaskStrings.Get(RaskString.PaginationPreviousLabel, "Go to previous page"))];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Lucide.ChevronLeft.Data("icon", "inline-start"),
+        Markup.Span.Class("ui-pagination-previous-text")[Text ?? RaskStrings.Get(RaskString.PaginationPreviousText, "Previous")]
+    ];
+}
+
+/// <summary>shadcn's <c>PaginationNext</c>: a page of the list, by its address, or by what a press runs where the page turns its rows where it stands. With neither there is no page that way.</summary>
+public sealed partial class UiPaginationNext : UiPaginationLinkBase
+{
+    /// <summary>Its words. <c>Next</c> when unset.</summary>
+    public string? Text { get; set; }
+
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
+
+    private protected override string? Look => base.Look + " ui-pagination-next";
+
+    private protected override (string Name, string? Value)[] Names => [.. base.Names, ("label", RaskStrings.Get(RaskString.PaginationNextLabel, "Go to next page"))];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-pagination-next-text")[Text ?? RaskStrings.Get(RaskString.PaginationNextText, "Next")],
+        Lucide.ChevronRight.Data("icon", "inline-end")
+    ];
+}
+
+/// <summary>shadcn's <c>PaginationEllipsis</c>.</summary>
+public sealed partial class UiPaginationEllipsis : UiPart
+{
+    /// <inheritdoc />
+    protected override string? TagName => "span";
+
+    private protected override string Slot => "pagination-ellipsis";
+
+    private protected override string? Look => "ui-pagination-ellipsis";
+
+    private protected override (string Name, string? Value)[] Names => [("hidden", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Lucide.Ellipsis,
+        Markup.Span.Class("ui-pagination-ellipsis-span")[RaskStrings.Get(RaskString.PaginationMore, "More pages")]
+    ];
 }

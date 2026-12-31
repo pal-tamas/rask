@@ -63,6 +63,12 @@ foreach (var document in (await Listed("content/docs/components/base")).Where(st
     }
 }
 
+// The data table's own parts, which its page shows from the Tasks example.
+foreach (var part in new[] { "column-header", "pagination", "view-options" })
+{
+    Icons(await Take($"shadcn/data-table/data-table-{part}.tsx", raw + $"apps/v4/app/(app)/examples/tasks/components/data-table-{part}.tsx"));
+}
+
 await Package("tw-animate-css", animate, static path => path is "LICENSE" or "dist/tw-animate.css");
 await Package("lucide-static", lucide, path => path == "LICENSE" || (path.StartsWith("icons/", StringComparison.Ordinal) && path.EndsWith(".svg", StringComparison.Ordinal) && icons.Contains(path[6..^4])));
 foreach (var missing in icons.Where(icon => !files.ContainsKey($"lucide-static/icons/{icon}.svg")).Order(StringComparer.Ordinal))

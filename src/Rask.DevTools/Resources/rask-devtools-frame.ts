@@ -44,6 +44,14 @@ import "../../Rask.Core/Resources/rask-hooks/skeleton.js";
 import "../../Rask.Core/Resources/rask-hooks/scroll-edges.js";
 import "../../Rask.Core/Resources/rask-hooks/nav-spy.js";
 import "../../Rask.Core/Resources/rask-hooks/virtual.js";
+import "../../Rask.Core/Resources/rask-hooks/bar.js";
+import "../../Rask.Core/Resources/rask-hooks/pressed.js";
+import "../../Rask.Core/Resources/rask-hooks/slider.js";
+import "../../Rask.Core/Resources/rask-hooks/toaster.js";
+import "../../Rask.Core/Resources/rask-hooks/drawer.js";
+import "../../Rask.Core/Resources/rask-hooks/navigation.js";
+import "../../Rask.Core/Resources/rask-hooks/sidebar.js";
+import "../../Rask.Core/Resources/rask-hooks/indeterminate.js";
 
 const decoder = new TextDecoder();
 

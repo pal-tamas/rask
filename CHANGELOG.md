@@ -23,6 +23,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Context.Provide(new QueryFormLook { Loading = …, Failed = …, ChangedMeanwhile = … })[Router]`: how every form over a query waits, fails and tells of a change, said once.
 - RASK387 (error): a form's content of one parameter reads `Submitting` or `Error` off its model. Write `[(r, submit) => [ … ]]`.
 - RASK388 (error): an id bound with no rows to pick it from.
+- `Toast.Show("…")`: a toast of no kind, with no icon.
+- `await Toast.Promise(work, "Creating…", o => $"{o.Number} is created", "Not created")`: one toast that says work is going on and then how it ended. A refusal says its own sentence.
+- `Toast.Info("…").Close()` takes a toast back.
+- RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
 - RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
@@ -65,6 +69,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - An app with no kit says the error page, the not-found page, a lost connection and a failed save in Hungarian too.
 - `.Aria("describedby", null)` writes no attribute; it wrote an empty one.
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
+- A select, a command palette and a menu used by the keys took the row that opened or moved under a mouse at rest: a letter and Enter chose the wrong one. Only a mouse that moves lights a row.
+- Two quick picks on a slow link: the answer to the first no longer writes its words over the second, and a list opened again starts on what was just picked.
 - A trimmed browser app stores aggregates with typed ids and secrets: "Cannot create an instance of value converter type" was what each save and read said.
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
 - `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.

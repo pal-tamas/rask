@@ -1,58 +1,64 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Calendar</c>: a month to pick a day from.</summary>
-/// <remarks>Tab walks the days of the month. The arrows, which walk them in shadcn's, come with Core's calendar in the real kit.</remarks>
-public sealed partial class UiCalendar : Component
+/// <summary>shadcn's <c>Calendar</c>, holding the day picked in it by itself. <c>Ui.Calendar.Bind(() =&gt; r.Day)</c> writes it to a member.</summary>
+/// <remarks>Written inside a <c>Ui.DatePicker</c> it is the one that opens: <c>Ui.DatePicker.Bind(() =&gt; r.Born)[Ui.Calendar.Dropdown()]</c>.</remarks>
+public sealed partial class UiCalendar : Component, IFieldControl
 {
-    private DateOnly? _month;
+    private Func<DateOnly, Component?>? _draws;
 
-    /// <summary>The day chosen.</summary>
-    public DateOnly? Selected { get; set; }
+    string IFieldControl.ControlId => "";
 
-    /// <summary>Runs with the day picked.</summary>
-    public Callback<DateOnly> OnSelect { get; set; }
+    LambdaExpression? IFieldControl.Bound => null;
+
+    bool IFieldControl.Locked => false;
+
+    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Showing(Ui.Calendar.Bind(bind));
 
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
 
+    /// <inheritdoc cref="UiBoundCalendar{T}.Min" />
+    public DateOnly? Min { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.Max" />
+    public DateOnly? Max { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.Unavailable" />
+    public IReadOnlyCollection<DateOnly>? Unavailable { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.Month" />
+    public DateOnly? Month { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.NumberOfMonths" />
+    public int? NumberOfMonths { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.Dropdown" />
+    public bool? Dropdown { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.ShowOutsideDays" />
+    public bool? ShowOutsideDays { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.ShowWeekNumber" />
+    public bool? ShowWeekNumber { get; set; }
+
+    /// <inheritdoc cref="UiBoundCalendar{T}.FixedWeeks" />
+    public bool? FixedWeeks { get; set; }
+
+    /// <summary>What a day of the month is drawn as, where that is more than its number: <c>.DayButton(day =&gt; Ui.CalendarDayButton[$"{day.Day}", Span[PriceOf(day)]])</c>.</summary>
+    /// <remarks>Of the button the calendar takes what is written in it and its <c>Class</c>. The page is asked again for the months the reader turns to.</remarks>
+    /// <param name="draws">The button of a day.</param>
+    public UiCalendar DayButton(Func<DateOnly, Component?>? draws)
+    {
+        _draws = draws;
+        BuilderRuntime.MarkChanged(this);
+        return this;
+    }
+
+    /// <summary><paramref name="calendar" />, with what this one says of itself.</summary>
+    private UiBoundCalendar<T> Showing<T>(UiBoundCalendar<T> calendar) =>
+        calendar.Class(Class).Min(Min).Max(Max).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths).Dropdown(Dropdown)
+            .ShowOutsideDays(ShowOutsideDays).ShowWeekNumber(ShowWeekNumber).FixedWeeks(FixedWeeks).DayButton(_draws);
+
     /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var culture = CultureInfo.CurrentCulture;
-        var month = _month ?? Selected ?? Clock.Today;
-        month = month.AddDays(1 - month.Day);
-        var back = ((int)month.DayOfWeek - (int)culture.DateTimeFormat.FirstDayOfWeek + 7) % 7;
-        var first = month.AddDays(-back);
-        var weeks = (back + DateTime.DaysInMonth(month.Year, month.Month) + 6) / 7;
-        return Div.Class(UiLook.Calendar, UiLook.CalendarRoot, Class).Data("slot", "calendar")[
-            Div.Class(UiLook.CalendarMonths)[
-                Div.Class(UiLook.CalendarNav)[
-                    Step(-1, RaskStrings.Get(RaskString.PickerPreviousMonth, "Previous month"), UiLook.CalendarButtonPrevious, Lucide.ChevronLeft),
-                    Step(1, RaskStrings.Get(RaskString.PickerNextMonth, "Next month"), UiLook.CalendarButtonNext, Lucide.ChevronRight)
-                ],
-                Div.Class(UiLook.CalendarMonth)[
-                    Div.Class(UiLook.CalendarMonthCaption)[Span.Class(UiLook.CalendarCaptionLabel).Role("status")[month.ToString("Y", culture)]],
-                    Table.Class(UiLook.CalendarMonthGrid).Role("grid").Aria("label", month.ToString("Y", culture))[
-                        Thead[Tr.Class(UiLook.CalendarWeekdays)[Enumerable.Range(0, 7).Select(i => first.AddDays(i)).Select(d =>
-                            Th.Key(d.DayOfWeek.ToString()).Class(UiLook.CalendarWeekday).Aria("label", d.ToString("dddd", culture))[culture.DateTimeFormat.GetShortestDayName(d.DayOfWeek)])]],
-                        Tbody[Enumerable.Range(0, weeks).Select(w => Tr.Key(w.ToString(culture)).Class(UiLook.CalendarWeek)[Enumerable.Range(0, 7).Select(i => Day(first.AddDays(w * 7 + i), month))])]
-                    ]
-                ]
-            ]
-        ];
-
-        Component Step(int by, string name, string look, LucideIcon icon) =>
-            Ui.Button.Ghost.Icon.Drawn("button", look).Aria("label", name).OnClick(() => { _month = month.AddMonths(by); })[icon];
-    }
-
-    private Component Day(DateOnly day, DateOnly month)
-    {
-        var (picked, today, outside) = (day == Selected, day == Clock.Today, day.Month != month.Month);
-        return Td.Key(day.ToString("O", CultureInfo.InvariantCulture)).Class(UiLook.CalendarDay, today ? UiLook.CalendarToday : null, outside ? UiLook.CalendarOutside : null)
-            .Role("gridcell").Aria("selected", picked ? "true" : "false").Data(Pairs.Of(Pairs.When(picked, "selected", "true"), Pairs.When(today, "today", "true"), Pairs.When(outside, "outside", "true")))[
-            Ui.Button.Ghost.Icon.Drawn("button", UiLook.CalendarDayButton).TabIndex(outside ? -1 : 0).Aria("label", day.ToString("D", CultureInfo.CurrentCulture))
-                .Data(Pairs.Of(("day", day.ToString("O", CultureInfo.InvariantCulture)), Pairs.When(picked, "selected-single", "true")))
-                .OnClick(() => OnSelect.Invoke(day).AsTask())[day.Day.ToString(CultureInfo.CurrentCulture)]
-        ];
-    }
+    protected override Component? Render() => Showing(Ui.Calendar.Value((DateOnly?)null));
 }

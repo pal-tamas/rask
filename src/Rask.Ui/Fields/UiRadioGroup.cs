@@ -13,7 +13,7 @@ public sealed partial class UiRadioGroup : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Id(Id).Role("radiogroup").Class(UiLook.RadioGroup, Class).Data(Pairs.With(Data, ("slot", "radio-group"))).Aria(Aria)[
+        Drawn(Div.Id(Id).Data(Data ?? Pairs.None).Aria(Aria), Class)[
             Context.Provide(new RadioScope(Name ?? Id ?? (_own ??= "ui-radio-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), null, Disabled == true, false, null))[Children ?? []]
         ];
 }

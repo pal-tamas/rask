@@ -8,6 +8,7 @@ namespace Rask;
 ///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
 ///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
 ///     A control of your own, an <c>IFormControl&lt;T&gt;</c>, stands there as it is: <c>Ui.Field.Bind(() =&gt; order.Price)[MoneyField]</c>.
+///     Money and a range of days have no input of the browser's: <c>[Ui.Calendar]</c> takes the range, and money such a control of your own.
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
@@ -29,7 +30,7 @@ public sealed partial class UiBoundField<T> : Component
         }
 
         Component?[] written = [.. Children ?? []];
-        var own = written.FirstOrDefault(static part => part is IFieldControl or Rask.Core.Forms.UnboundControl);
+        var own = written.FirstOrDefault(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl);
         var control = own switch
         {
             null => Drawn(bound),
@@ -60,14 +61,19 @@ public sealed partial class UiBoundField<T> : Component
         return shape?.Kind switch
         {
             FieldKind.Id => throw NoRows(),
-            _ when shape?.Kind == FieldKind.Choice || type.IsEnum => Ui.Select.Bind(Bind),
+            _ when shape?.Kind == FieldKind.Choice || type.IsEnum || Rask.Values.CodeKinds.Is(type) => Ui.Select.Bind(Bind),
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
-            _ when type == typeof(DateOnly) || type == typeof(DateTime) => Ui.DatePicker.Bind(Bind),
+            _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => throw NoControl("[Ui.Calendar.NumberOfMonths(2)]"),
+            _ when type == typeof(Rask.Values.Money) => throw NoControl("[MoneyField.Bind(…)], a control of your own"),
+            _ when ReaderDays.Are(type) || ReaderDays.AreMoments(type) || type == typeof(TimeOnly) => Ui.Input.Bind(Bind),
             _ when string.Equals(shape?.Hint, FieldHints.MultilineText, StringComparison.Ordinal) => Ui.Textarea.Bind(Bind),
             _ when type.IsPrimitive || type == typeof(string) || type == typeof(decimal) || shape?.Kind is FieldKind.Text or FieldKind.Number or FieldKind.Integer => Ui.Input.Bind(Bind),
             _ => throw NoRows(),
         };
     }
+
+    private InvalidOperationException NoControl(string write) =>
+        new($"Ui.Field.Bind(() => ….{ExpressionAccessor.Parse(Bind).Field.FieldName}) holds a {typeof(T).Name}, which no one input of the browser's holds: write its control inside, {write}.");
 
     // At once, by name: an empty box would be found by the reader.
     private InvalidOperationException NoRows() =>

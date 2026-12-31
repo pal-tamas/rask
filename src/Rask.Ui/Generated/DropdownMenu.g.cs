@@ -68,3 +68,139 @@ public sealed partial class UiDropdownMenuShortcut : UiPart
 
     private protected override string? Look => "ui-dropdown-menu-shortcut";
 }
+
+/// <summary>shadcn's <c>DropdownMenuTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiDropdownMenuTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "dropdown-menu-trigger");
+}
+
+/// <summary>shadcn's <c>DropdownMenuContent</c>: the menu, whatever opens it. The arrows, letters and Escape are the runtime's.</summary>
+public sealed partial class UiDropdownMenuContent : UiMenuContent
+{
+    /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>0</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>4</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu"), align: Align ?? Ui.Align.Start, alignOffset: AlignOffset ?? 0, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 4), "dropdown-menu-content", "ui-dropdown-menu-content")[Children ?? []]);
+}
+
+/// <summary>shadcn's <c>DropdownMenuItem</c>: a row that runs something, or, with an <c>Href</c>, goes somewhere. The runtime's arrows, letters and Enter reach it.</summary>
+public sealed partial class UiDropdownMenuItem : UiMenuRow
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    /// <summary>How it is drawn: <c>.Destructive</c> for what can't be undone. <c>default</c> when unset.</summary>
+    public Ui.DropdownMenuItemVariant? Variant { get; set; }
+
+    private string VariantName => Variant switch { Ui.DropdownMenuItemVariant.Destructive => "destructive", _ => "default" };
+
+    private protected override string Slot => "dropdown-menu-item";
+
+    private protected override string? Look => "ui-dropdown-menu-item group/dropdown-menu-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true"), ("variant", VariantName)];
+}
+
+/// <summary>shadcn's <c>DropdownMenuSub</c>: a row and the menu that opens beside it.</summary>
+public sealed partial class UiDropdownMenuSub : UiMenuSub
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(SubmenuRoot(Markup.Div), "dropdown-menu-sub", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>DropdownMenuSubTrigger</c>: the row that opens a menu beside it.</summary>
+public sealed partial class UiDropdownMenuSubTrigger : UiMenuSubTrigger
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "dropdown-menu-sub-trigger";
+
+    private protected override string? Look => "ui-dropdown-menu-sub-trigger";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        .. base.RenderChildren(),
+        Lucide.ChevronRight.Class("ui-dropdown-menu-sub-trigger-icon-placeholder")
+    ];
+}
+
+/// <summary>shadcn's <c>DropdownMenuSubContent</c>: the menu beside the row.</summary>
+public sealed partial class UiDropdownMenuSubContent : UiMenuSubContent
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu")), "dropdown-menu-sub-content", "ui-dropdown-menu-content ui-dropdown-menu-sub-content")[Children ?? []]);
+}
+
+/// <summary>shadcn's <c>DropdownMenuCheckboxItem</c>: a row that is on or off. The menu stays open.</summary>
+public sealed partial class UiDropdownMenuCheckboxItem : UiMenuCheckboxItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "dropdown-menu-checkbox-item";
+
+    private protected override string? Look => "ui-dropdown-menu-checkbox-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-dropdown-menu-item-indicator").Data("slot", "dropdown-menu-checkbox-item-indicator")[ShowsCheckboxItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}
+
+/// <summary>shadcn's <c>DropdownMenuRadioGroup</c>: rows of which one is chosen. The menu stays open.</summary>
+public sealed partial class UiDropdownMenuRadioGroup : UiMenuRadioGroup
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Markup.Div.Role("group"), "dropdown-menu-radio-group", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>DropdownMenuRadioItem</c>: one of the group's rows.</summary>
+public sealed partial class UiDropdownMenuRadioItem : UiMenuRadioItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "dropdown-menu-radio-item";
+
+    private protected override string? Look => "ui-dropdown-menu-radio-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-dropdown-menu-item-indicator").Data("slot", "dropdown-menu-radio-item-indicator")[ShowsRadioItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}

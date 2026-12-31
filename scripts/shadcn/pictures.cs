@@ -1,13 +1,14 @@
 #:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
 // The pilot's pictures and its one journey, over the running sample.
-//   dotnet run scripts/shadcn/pictures.cs -- <url> <nova | vega | today> <out dir>
+//   dotnet run scripts/shadcn/pictures.cs -- <url> <nova | vega | today> <out dir> [only these journeys, a regular expression over their names]
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 var (url, look, folder) = (args[0], args[1], Directory.CreateDirectory(args[2]).FullName);
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
+var only = new Regex(args.Length > 3 ? $"^({args[3]})$" : "");
 var failed = 0;
 
 foreach (var (language, width, dark) in new[] { ("en", 1280, false), ("en", 1280, true), ("en", 390, false), ("en", 390, true), ("hu", 1280, false) })
@@ -47,9 +48,9 @@ if (look != "today")
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });
-    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*Page.g.cs").Order(StringComparer.Ordinal))
+    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*.md").Order(StringComparer.Ordinal))
     {
-        var doc = Regex.Match(File.ReadAllText(file), @"\[Route\(""/docs/([\w-]+)""\)\]").Groups[1].Value;
+        var doc = Path.GetFileNameWithoutExtension(file);
         await Try($"{look}-docs-{doc}", page, async () =>
         {
             var answer = await page.GotoAsync($"{url}/docs/{doc}");
@@ -60,7 +61,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("own-days", DaysOfOnesOwn), ("otp", Otp), ("command", Commands), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -101,14 +102,9 @@ async Task Journey(IPage page)
     await page.WaitForTimeoutAsync(400);
     await Said("the town is picked by keys: " + await town.InputValueAsync(), (await town.InputValueAsync()).StartsWith("Dunaliget", StringComparison.Ordinal));
 
-    // A day by the calendar button.
-    var day = sheet.GetByRole(AriaRole.Button, new() { Name = "Pick-up day" });
-    await day.ClickAsync();
-    await page.GetByRole(AriaRole.Grid).First.WaitForAsync();
-    await Shot(page, look + "-calendar");
-    await page.GetByRole(AriaRole.Gridcell).Filter(new() { HasText = "15" }).First.GetByRole(AriaRole.Button).ClickAsync();
-    await page.WaitForTimeoutAsync(400);
-    await Said("the day is picked: " + await day.InnerTextAsync(), (await day.InnerTextAsync()).Contains("15", StringComparison.Ordinal));
+    var day = sheet.GetByLabel("Pick-up day");
+    await day.FillAsync("2027-01-15");
+    await Said("the day is the browser's own", await day.GetAttributeAsync("type") == "date" && await day.InputValueAsync() == "2027-01-15");
 
     // Asked before the typed name is lost.
     await page.Keyboard.PressAsync("Escape");
@@ -130,6 +126,347 @@ async Task Journey(IPage page)
     await Shot(page, look + "-delete");
     await sure.GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
     await page.GetByRole(AriaRole.Cell, new() { Name = "Szabó Ilona", Exact = true }).WaitForAsync(new() { State = WaitForSelectorState.Detached });
+}
+
+// A select by its keys and letters, a combobox typed into before its list is open, and one of several answers.
+async Task Lists(IPage page)
+{
+    await page.GotoAsync(url + "/docs/select");
+    var select = Example(page, "select-demo").GetByRole(AriaRole.Combobox);
+    var words = select.Locator("[data-slot=select-value]");
+    await Assert("a class at the call site sets the select's width", () => select.EvaluateAsync<string?>("e => getComputedStyle(e).width"), "192px");
+    await select.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Assert("the arrow opens the select", () => select.GetAttributeAsync("aria-expanded"), "true");
+    await page.Keyboard.PressAsync("End");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("End and Enter choose the last row", async () => await words.InnerTextAsync(), "Pineapple");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await page.Keyboard.PressAsync("b");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("a letter goes to the row that starts with it", async () => await words.InnerTextAsync(), "Banana");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Shot(page, look + "-select-open");
+    await Over("the chosen row stands over the trigger's words");
+    // Picked, shut and opened again before the browser has told anybody that it was shut.
+    await select.EvaluateAsync("e => { const list = document.getElementById(e.getAttribute('popovertarget')); [...list.querySelectorAll('[role=option]')].at(-1).click(); if (list.matches(':popover-open')) list.hidePopover(); list.showPopover(); }");
+    await Assert("a pick and a second look in one moment", async () => await words.InnerTextAsync(), "Pineapple");
+    await Over("so does the one picked since");
+    await page.Keyboard.PressAsync("Escape");
+    await Assert("Escape shuts it", () => select.GetAttributeAsync("aria-expanded"), "false");
+
+    async Task Over(string what)
+    {
+        // By its words: the page says which row is chosen (aria-selected) only with its answer.
+        var chosen = Example(page, "select-demo").GetByRole(AriaRole.Option, new() { Name = await words.InnerTextAsync(), Exact = true });
+        var (over, says) = (await chosen.Locator("> :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
+        await Said($"{what}: {over!.X - says!.X:0.#}, {over.Y + over.Height / 2 - says.Y - says.Height / 2:0.#} off", Math.Abs(over.X - says.X) < 1.5 && Math.Abs(over.Y + over.Height / 2 - says.Y - says.Height / 2) < 1.5);
+    }
+
+    await page.GotoAsync(url + "/docs/combobox");
+    var box = Example(page, "combobox-basic").GetByRole(AriaRole.Combobox);
+    await box.FocusAsync();
+    await page.Keyboard.TypeAsync("sv");
+    await Assert("typing opens the list", () => box.GetAttributeAsync("aria-expanded"), "true");
+    await Shot(page, look + "-combobox-open");
+    await page.Keyboard.PressAsync("Enter");
+    await Assert("Enter picks the row found", async () => await box.InputValueAsync(), "SvelteKit");
+    await box.FocusAsync();
+    await page.Keyboard.TypeAsync("zzz");
+    await Example(page, "combobox-basic").Locator("[data-slot=combobox-empty]").WaitForAsync();
+    await page.Keyboard.PressAsync("Tab");
+    await Assert("Tab leaves with the answer", async () => await box.InputValueAsync(), "SvelteKit");
+
+    var many = Example(page, "combobox-multiple");
+    var chips = many.Locator("[data-slot=combobox-chip]");
+    await many.GetByRole(AriaRole.Combobox).ClickAsync();
+    await many.GetByRole(AriaRole.Option, new() { Name = "Remix" }).ClickAsync();
+    await Assert("a second answer is a second chip", async () => string.Join(' ', await chips.AllInnerTextsAsync()).Trim(), "Next.js Remix");
+    await Shot(page, look + "-combobox-chips");
+    await page.Keyboard.PressAsync("Backspace");
+    await Assert("Backspace takes the last one off", async () => string.Join(' ', await chips.AllInnerTextsAsync()).Trim(), "Next.js");
+}
+
+// What a pick says before the page has answered it: the page's handlers wait until another page lets them go.
+async Task Picks(IPage page)
+{
+    var gate = await page.Context.NewPageAsync();
+    await gate.GotoAsync(url + "/picks/answers");
+    await page.GotoAsync(url + "/picks");
+    var select = page.GetByLabel("Dessert");
+    var words = select.Locator("[data-slot=select-value]");
+    var field = page.GetByLabel("Starter");
+    var several = page.Locator("[data-slot=combobox-chips]");
+    async Task<string?> Chips() => string.Join(' ', (await several.Locator("[data-slot=combobox-chip]:visible").AllInnerTextsAsync()).Select(static t => t.Trim()));
+    async Task Now(string what) => await gate.GetByRole(AriaRole.Button, new() { Name = what }).ClickAsync();
+    async Task Waits(bool on) => await Assert(on ? "the answers wait" : "the answers go", () => gate.Locator("output").TextContentAsync()!, on ? "held" : "free");
+    async Task Pick(ILocator opens, string row)
+    {
+        await opens.ClickAsync();
+        await page.Locator("[popover]:popover-open").GetByRole(AriaRole.Option, new() { Name = row }).ClickAsync();
+    }
+
+    await Now("Hold");
+    await Waits(true);
+    await Pick(select, "Banana");
+    await Assert("a pick is said before its answer", async () => await words.InnerTextAsync(), "Banana");
+    await Pick(field, "Banana");
+    await Assert("in a combobox too", async () => await field.InputValueAsync(), "Banana");
+    await several.GetByRole(AriaRole.Combobox).ClickAsync();
+    var rows = page.Locator("[popover]:popover-open");
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Banana" }).ClickAsync();
+    await Assert("and as a chip", Chips, "Apple Banana");
+    await Shot(page, look + "-picks-sent");
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Apple" }).ClickAsync();
+    await Assert("a chip goes at once", Chips, "Banana");
+    await Now("Answer");
+    await Waits(false);
+    await page.WaitForFunctionAsync("() => !document.querySelector('[data-rask-list-coming]')");
+    await Assert("the answers stand: the select's", async () => await words.InnerTextAsync(), "Banana");
+    await Assert("the combobox's", async () => await field.InputValueAsync(), "Banana");
+    await Assert("the chips", Chips, "Banana");
+    await page.Keyboard.PressAsync("Escape");
+
+    await Now("Hold");
+    await Waits(true);
+    await Pick(select, "Carrot");
+    await Assert("one that will be refused is said as well", async () => await words.InnerTextAsync(), "Carrot");
+    await Pick(field, "Carrot");
+    await Assert("in the combobox", async () => await field.InputValueAsync(), "Carrot");
+    await several.GetByRole(AriaRole.Combobox).ClickAsync();
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Carrot" }).ClickAsync();
+    await Assert("and as a chip that will be refused", Chips, "Banana Carrot");
+    await Now("Answer");
+    await Assert("refused, the select says the old one", async () => await words.InnerTextAsync(), "Banana");
+    await Assert("so does the combobox", async () => await field.InputValueAsync(), "Banana");
+    await Assert("and the chip is gone", Chips, "Banana");
+    await gate.CloseAsync();
+}
+
+// Amounts grouped as they are typed, in the marks of the reader's language, and a year as it is.
+async Task Amounts(IPage page)
+{
+    foreach (var (language, decimals, group) in new[] { ("en", ".", ","), ("hu", ",", "\u00a0") })
+    {
+        var own = await Open(language, 390, false);
+        await own.GotoAsync(url + "/amounts");
+        var (weight, year) = (own.Locator("input").Nth(0), own.Locator("input[type=number]"));
+        await weight.ClickAsync();
+        await own.Keyboard.TypeAsync("1234567" + decimals + "25");
+        await Assert($"{language}: a decimal is grouped as it is typed", async () => Plain(await weight.InputValueAsync()), Plain($"1{group}234{group}567{decimals}25"));
+        await year.FillAsync("2027");
+        await own.GetByRole(AriaRole.Button, new() { Name = "Say" }).ClickAsync();
+        await Assert($"{language}: what was typed is what is held", () => own.Locator("output").InnerTextAsync()!, "1234567.25|2027");
+        await Said($"{language}: a year has no groups", await year.InputValueAsync() == "2027");
+        await Shot(own, $"{look}-amounts-{language}");
+        await own.CloseAsync();
+    }
+
+    // Whichever space the language groups with.
+    static string Plain(string text) => Regex.Replace(text, @"\s", " ");
+}
+
+// A day in the browser's own input, and days picked in a calendar that stands in its field, by keys and by the pointer.
+async Task Days(IPage page)
+{
+    foreach (var language in new[] { "en", "hu" })
+    {
+        var own = await Open(language, 1280, false);
+        await own.GotoAsync(url + "/days");
+        var output = own.Locator("output");
+        async Task<string?> Held(int part) => (await output.InnerTextAsync()).Split('|')[part];
+        ILocator Field(string label) => own.Locator("[data-slot=field]", new() { Has = own.GetByText(label, new() { Exact = true }) });
+        await own.GetByLabel("Pick-up day", new() { Exact = true }).FillAsync("2027-01-05");
+        await own.GetByLabel("Handed in", new() { Exact = true }).FillAsync("2027-01-05T10:30");
+        await own.GetByLabel("Opens", new() { Exact = true }).FillAsync("08:15");
+
+        // The calendar's day is the next action: what waits goes with it.
+        var stay = Field("Stay");
+        await stay.Locator("td[data-date='2027-01-21'] button").ClickAsync();
+        await stay.Locator("td[data-date='2027-02-10']:not([data-outside]) button").ClickAsync();
+        await Assert($"{language}: a range is held", () => Held(5), "2027-01-21/2027-02-10");
+        await Assert($"{language}: and the day typed before it", () => Held(0), "2027-01-05");
+        await Assert($"{language}: the moment", () => Held(2), "2027-01-05T10:30");
+        await Assert($"{language}: the time", () => Held(3), "08:15");
+
+        var born = Field("Date of birth");
+        await born.Locator("td[data-date='1987-05-14'] button").FocusAsync();
+        await own.Keyboard.PressAsync("ArrowRight");
+        await Assert($"{language}: the arrow goes to the next day", () => own.EvaluateAsync<string?>("() => document.activeElement.closest('[data-date]')?.dataset.date"), "1987-05-15");
+        await own.Keyboard.PressAsync("Enter");
+        await Assert($"{language}: a day picked by keys is held", () => Held(6), "1987-05-15");
+        await Shot(own, $"{look}-days-{language}");
+        await own.CloseAsync();
+    }
+}
+
+// A page that draws more in a day than its number is asked for the months the reader turns to.
+async Task DaysOfOnesOwn(IPage page)
+{
+    await page.GotoAsync(url + "/docs/calendar");
+    var example = Example(page, "calendar-custom-days");
+    var year = DateTime.Today.Year;
+    await Assert("a day has its price", async () => await example.Locator($"td[data-date='{year}-12-10'] button").TextContentAsync(), "10$100");
+    await example.GetByLabel("Month", new() { Exact = true }).SelectOptionAsync("3");
+    await Assert("so has one of the month turned to", async () => await example.Locator($"td[data-date='{year}-03-31'] button").TextContentAsync(), "31" + (new DateTime(year, 3, 31).DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "$120" : "$100"));
+    await Said("a day of the month beside it has its number alone", !(await example.Locator("td[data-outside] button").AllTextContentsAsync()).Any(static words => words.Contains('$', StringComparison.Ordinal)));
+    await example.Locator($"td[data-date='{year}-03-10'] button").ClickAsync();
+    await example.Locator($"td[data-date='{year}-03-12'] button").ClickAsync();
+    await Assert("picked, it is there still", async () => (await example.Locator("td[data-selected] button").AllTextContentsAsync()).Count(static words => words.Contains('$', StringComparison.Ordinal)).ToString(), "3");
+    await Shot(page, $"{look}-calendar-custom-days");
+}
+
+async Task Otp(IPage page)
+{
+    await page.GotoAsync(url + "/docs/input-otp");
+    var example = Example(page, "input-otp-controlled");
+    var cells = example.Locator("[data-slot=input-otp-slot]");
+    async Task<string?> Code() => string.Concat(await cells.EvaluateAllAsync<string[]>("all => all.map(e => e.value || '_')"));
+    await cells.First.ClickAsync();
+    await page.Keyboard.TypeAsync("12a4");
+    await Assert("a code is typed from cell to cell", Code, "12a4__");
+    await Assert("and heard as it is", async () => await example.GetByText("You entered:").CountAsync() == 1 ? await example.GetByText("You entered:").InnerTextAsync() : null, "You entered: 12a4");
+    await page.Keyboard.PressAsync("Backspace");
+    await page.Keyboard.PressAsync("Backspace");
+    await Assert("Backspace steps back", Code, "12a___");
+    await Shot(page, look + "-otp");
+    var (first, second) = ((await cells.Nth(0).BoundingBoxAsync())!, (await cells.Nth(1).BoundingBoxAsync())!);
+    await Said($"the cells stand side by side, {first.Width:0} by {first.Height:0}", Math.Abs(second.X - first.X - first.Width) < 1.5 && Math.Abs(first.Width - first.Height) < 1);
+}
+
+async Task Commands(IPage page)
+{
+    await page.GotoAsync(url + "/docs/command");
+    var demo = Example(page, "command-demo").First;
+    async Task<string?> Lit() => string.Join('|', (await demo.Locator("[role=option][data-active]").AllInnerTextsAsync()).Select(static t => t.Trim().Split('\n')[0]));
+    async Task<string?> Shown() => string.Join('|', (await demo.Locator("[role=option]:visible").AllInnerTextsAsync()).Select(static t => t.Trim().Split('\n')[0]));
+    await Assert("the first command is lit from the start", Lit, "Calendar");
+    await demo.Locator("[data-slot=command-input]").ClickAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Assert("the arrows step over one that is off", Lit, "Profile");
+    await page.Keyboard.PressAsync("End");
+    await Assert("End goes to the last", Lit, "Settings");
+    await Shot(page, look + "-command");
+    await page.Keyboard.TypeAsync("bil");
+    await Assert("typing narrows", Shown, "Billing");
+    await Assert("and lights the first left", Lit, "Billing");
+    await Said("a heading with nothing under it goes", !await demo.GetByText("Suggestions").IsVisibleAsync());
+    await page.Keyboard.TypeAsync("zz");
+    await Assert("nothing found is said", async () => (await demo.Locator("[data-slot=command-empty]").IsVisibleAsync()).ToString(), "True");
+    await Example(page, "command-basic").First.GetByRole(AriaRole.Button, new() { Name = "Open Menu" }).ClickAsync();
+    var dialog = page.GetByRole(AriaRole.Dialog);
+    await dialog.WaitForAsync();
+    await page.Keyboard.TypeAsync("emo");
+    await Assert("in a dialog it is typed into at once", async () => string.Join('|', (await dialog.Locator("[role=option]:visible").AllInnerTextsAsync()).Select(static t => t.Trim())), "Search Emoji");
+    await Shot(page, look + "-command-dialog");
+    await page.Keyboard.PressAsync("Escape");
+}
+
+async Task Toggles(IPage page)
+{
+    await page.GotoAsync(url + "/docs/toggle");
+    var toggle = Example(page, "toggle-demo").GetByRole(AriaRole.Button);
+    await toggle.ClickAsync();
+    await Assert("a toggle stays pressed", () => toggle.GetAttributeAsync("data-rask-pressed"), "true");
+    await Assert("and says so", () => toggle.GetAttributeAsync("aria-pressed"), "true");
+    await page.GotoAsync(url + "/docs/toggle-group");
+    var items = Example(page, "toggle-group-outline").GetByRole(AriaRole.Button);
+    await items.Nth(1).ClickAsync();
+    await Assert("one of a group is pressed", async () => string.Join(' ', await items.EvaluateAllAsync<string[]>("all => all.map(e => e.getAttribute('data-rask-pressed'))")), "false true");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Assert("the arrow walks the group", () => page.EvaluateAsync<string?>("() => document.activeElement.textContent.trim()"), "All");
+    await Said("which is one stop of the Tab key", string.Join(' ', await items.EvaluateAllAsync<string[]>("all => all.map(e => String(e.tabIndex))")) == "0 -1");
+    await Shot(page, look + "-toggle-group");
+}
+
+async Task Sliders(IPage page)
+{
+    await page.GotoAsync(url + "/docs/slider");
+    var slider = Example(page, "slider-controlled").Locator("[data-slot=slider]");
+    var says = Example(page, "slider-controlled").Locator("span").First;
+    await slider.ScrollIntoViewIfNeededAsync();
+    var box = (await slider.BoundingBoxAsync())!;
+    var y = box.Y + box.Height / 2;
+    var track = (await slider.Locator("[data-slot=slider-track]").BoundingBoxAsync())!;
+    await Said($"its track is drawn from end to end: {track.Width:0.#} by {track.Height:0.#}", track.Height >= 4 && Math.Abs(track.Width - box.Width) < 1);
+    await page.Mouse.MoveAsync(box.X + box.Width * 0.3f, y);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X + box.Width * 0.5f, y, new() { Steps = 4 });
+    var thumb = (await slider.Locator("[data-slot=slider-thumb]").First.BoundingBoxAsync())!;
+    await Said($"the thumb is under the pointer: {thumb.X + thumb.Width / 2 - box.X - box.Width * 0.5:0.#} off", Math.Abs(thumb.X + thumb.Width / 2 - box.X - box.Width * 0.5) < box.Width * 0.06);
+    await page.Mouse.UpAsync();
+    await Assert("a thumb is dragged", async () => await says.InnerTextAsync(), "0.5, 0.7");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Assert("and goes on by the arrow", async () => await says.InnerTextAsync(), "0.6, 0.7");
+    await page.Keyboard.PressAsync("End");
+    await Assert("up to its neighbour", async () => await says.InnerTextAsync(), "0.7, 0.7");
+    await Shot(page, look + "-slider");
+    var standing = Example(page, "slider-vertical").Locator("[data-slot=slider]").First;
+    await standing.ScrollIntoViewIfNeededAsync();
+    var tall = (await standing.BoundingBoxAsync())!;
+    await page.Mouse.ClickAsync(tall.X + tall.Width / 2, tall.Y + 4);
+    await Said("one that stands goes up", double.Parse(await standing.Locator("input").InputValueAsync(), System.Globalization.CultureInfo.InvariantCulture) > 90);
+}
+
+async Task Hover(IPage page)
+{
+    await page.GotoAsync(url + "/docs/hover-card");
+    var demo = Example(page, "hover-card-demo").First;
+    var card = demo.Locator("[data-slot=hover-card-content]");
+    await Said("no card is drawn before the pointer comes", !await card.IsVisibleAsync());
+    await demo.Locator("[data-slot=hover-card-trigger]").HoverAsync();
+    await card.WaitForAsync();
+    await Shot(page, look + "-hover-card");
+    await card.HoverAsync();
+    await Task.Delay(400);
+    await Said("the card stays under the pointer", await card.IsVisibleAsync());
+    await page.Mouse.MoveAsync(2, 2);
+    await page.Mouse.MoveAsync(4, 4);
+    await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+    await Said("and goes once it has left", true);
+}
+
+async Task ContextMenus(IPage page)
+{
+    await page.GotoAsync(url + "/docs/context-menu");
+    var demo = Example(page, "context-menu-submenu");
+    await demo.Locator("[data-slot=context-menu-trigger]").ScrollIntoViewIfNeededAsync();
+    var area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
+    await demo.Locator("[data-slot=context-menu-trigger]").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 30 } });
+    var menu = demo.Locator("[data-slot=context-menu-content]");
+    await menu.WaitForAsync();
+    // It comes in from the side by an animation, 8 px; its place is no transition's to move.
+    await Said("the menu is opened where it stands, not moved there", await menu.EvaluateAsync<bool>("async e => { const all = e.getAnimations(); await Promise.all(all.map(a => a.finished)); return !all.some(a => a instanceof CSSTransition); }"));
+    var scrolled = await page.EvaluateAsync<double>("() => scrollY");
+    area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
+    var at = (await menu.BoundingBoxAsync())!;
+    await Said($"the menu is at the pointer: {at.X - area.X - 20:0.#}, {at.Y - area.Y - 30:0.#} off, the page scrolled {scrolled:0}", Math.Abs(at.X - area.X - 20) < 6 && Math.Abs(at.Y - area.Y - 30) < 8);
+    await demo.GetByRole(AriaRole.Menuitem, new() { Name = "More Tools" }).HoverAsync();
+    await demo.GetByRole(AriaRole.Menuitem, new() { Name = "Name Window..." }).WaitForAsync();
+    await Shot(page, look + "-context-menu");
+    await page.Keyboard.PressAsync("Escape");
+    await page.Keyboard.PressAsync("Escape");
+    await menu.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+}
+
+async Task Menubars(IPage page)
+{
+    await page.GotoAsync(url + "/docs/menubar");
+    var bar = Example(page, "menubar-demo").GetByRole(AriaRole.Menubar);
+    var words = bar.Locator("[data-slot=menubar-trigger]");
+    var open = bar.Locator("[data-slot=menubar-trigger][aria-expanded=true]");
+    await words.First.ClickAsync();
+    await Assert("the first menu opens", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "File");
+    await Shot(page, look + "-menubar");
+    await words.Nth(1).HoverAsync();
+    await Assert("the pointer goes on to the next", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "Edit");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Assert("and so does the arrow", async () => await open.CountAsync() == 1 ? await open.InnerTextAsync() : null, "View");
+    await page.Keyboard.PressAsync("Escape");
+    await Assert("Escape shuts it", async () => (await open.CountAsync()).ToString(System.Globalization.CultureInfo.InvariantCulture), "0");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Assert("and the arrows walk the bar", () => page.EvaluateAsync<string?>("() => document.activeElement.textContent.trim()"), "Edit");
 }
 
 ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");
@@ -282,6 +619,11 @@ Task Said(string what, bool holds)
 
 async Task Try(string name, IPage page, Func<Task> steps)
 {
+    if (!only.IsMatch(name[(name.IndexOf('-', StringComparison.Ordinal) + 1)..]))
+    {
+        return;
+    }
+
     try
     {
         await steps();

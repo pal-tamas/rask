@@ -131,6 +131,16 @@ function isField(el: Element | null): el is Field {
     return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 }
 
+// The fields whose text was re-shaped since they last said `change`. The browser counts such a text as the script's, not the
+// reader's, and raises no `change` when the field is left: it is raised here, once, where the browser's own would come.
+const reshaped = new WeakSet<Element>();
+
+function changed(field: EventTarget | null): void {
+    if (field instanceof Element && reshaped.delete(field)) {
+        fire(field, "change");
+    }
+}
+
 function shape(field: Field, deleting: boolean): void {
     const pattern = field.getAttribute("data-rask-mask");
     const money = field.getAttribute("data-rask-mask-money");
@@ -150,6 +160,7 @@ function shape(field: Field, deleting: boolean): void {
         return;
     }
     field.value = next.value;
+    reshaped.add(field);
     try {
         field.setSelectionRange(next.caret, next.caret);
     } catch (e) {
@@ -200,6 +211,18 @@ function view(button: HTMLElement, field: HTMLInputElement, show: boolean): void
 }
 
 if (page) {
+    listen("change", function (e) {
+        if (e.target instanceof Element) {
+            reshaped.delete(e.target);
+        }
+    }, true);
+    listen("focusout", function (e) { changed(e.target); }, true);
+    listen("keydown", function (e) {
+        if (e.key === "Enter" && !e.isComposing) {
+            changed(e.target); // ahead of the submit
+        }
+    }, true);
+
     listen("click", function (e) {
         const copier = near(e.target, "[data-rask-copy]");
         if (copier) {

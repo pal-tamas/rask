@@ -35,6 +35,11 @@
 // one nothing names sits at the pointer (--rask-context-x / -y, which the context-menu opener sets) — flipped,
 // slid and held to a height as any other (Flux 2.22 holds its context menu too).
 //
+// OVER ITS TRIGGER. A list that says `over` as its fifth word opens with its chosen row, or its first, where the trigger
+// is, and the row's words where the trigger's stand, as a select of the system's does (Base UI's
+// alignItemWithTrigger), and says it has no side. Where the row is, is read as it opens and kept while it is open. With no room for the whole
+// list there, and under a finger, it opens at its side as any other.
+//
 // THE SIDE IT TOOK. A panel that says `data-side` (and `data-align`) is told the ones it landed on, and so is what it
 // draws of itself, a tooltip's point: a class that slides it in or draws the point reads them.
 //
@@ -203,6 +208,8 @@ interface Placing {
     cap: number | null;
     /** What its padding and border add to a `max-height` under `box-sizing: content-box`; 0 under `border-box`. */
     frame: number;
+    /** Where its corner is when it opens over its trigger; null for one that opens at a side. */
+    over: {x: number; y: number} | null;
     /** The inset its last landing wrote, in page coordinates, and the side and alignment it took. */
     inset?: string;
     side?: string;
@@ -268,7 +275,7 @@ if (page) {
     const doc = page;
     const view = window;
     /** The open panels: the number each one's rule is keyed on, and what it is placed against. */
-    const open = new Map<HTMLElement, {n: number; anchor: Element | null}>();
+    const open = new Map<HTMLElement, {n: number; anchor: Element | null; row?: {x: number; y: number}}>();
     /** Where each panel last landed, kept when it closes: it is measured there when it opens again. */
     const landed = new WeakMap<HTMLElement, string>();
     /** The rule the last pass left each open panel with. */
@@ -363,6 +370,31 @@ if (page) {
         }
     }
 
+    // Where the corner of a list that opens over its trigger is, `size` being the list's where nothing squeezes it.
+    function over(panel: HTMLElement, held: {anchor: Element | null; row?: {x: number; y: number}}, size: {w: number; h: number}, vw: number, vh: number): {x: number; y: number} | null {
+        const anchor = held.anchor;
+        if (!anchor || anchor === panel || (panel.getAttribute(PLACE) || "").split(" ")[4] !== "over" || view.matchMedia("(pointer: coarse)").matches) {
+            return null;
+        }
+        const says = (anchor.firstElementChild || anchor).getBoundingClientRect();
+        const rtl = getComputedStyle(panel).direction === "rtl";
+        if (!held.row) {
+            const row = panel.querySelector("[role=option][data-rask-list-coming=on]") || panel.querySelector("[role=option][aria-selected=true]") || panel.querySelector("[role=option]");
+            if (!row) {
+                return null;
+            }
+            const at = row.getBoundingClientRect();
+            const words = (row.firstElementChild || row).getBoundingClientRect();
+            const box = panel.getBoundingClientRect();
+            const scale = box.height / size.h || 1; // drawn smaller for as long as it grows into view
+            held.row = {x: ((rtl ? words.right : words.left) - box.left) / scale, y: (at.top + at.height / 2 - box.top) / scale};
+        }
+        const at = anchor.getBoundingClientRect();
+        const x = Math.max(EDGE, Math.min((rtl ? says.right : says.left) - held.row.x, vw - EDGE - size.w));
+        const y = at.top + at.height / 2 - held.row.y;
+        return y >= EDGE && y + size.h <= vh - EDGE ? {x, y} : null;
+    }
+
     // What a pass reads of the page — the viewport, the page's scroll, and each panel's anchor, box and content
     // size: when none of it has changed since the last pass left it, run() has nothing to do.
     function state(panels: HTMLElement[]): string {
@@ -440,14 +472,14 @@ if (page) {
                 a: !a || held.anchor === panel || (at && !at.width && !at.height) ? null : a,
                 rtl: getComputedStyle(panel).direction === "rtl",
                 natural: box, size: box, cap: null,
-                frame: frameOf(panel),
+                frame: frameOf(panel), over: over(panel, held, box, vw, vh),
             };
         });
         const lands = function (p: Placing, free: boolean): string {
             if (!p.a) {
                 return "";
             }
-            const to = landing(p.place, p.a, p.size.w, p.size.h, vw, vh, p.rtl, free);
+            const to = p.over ? {x: p.over.x, y: p.over.y, side: "none", align: "start", cap: null} : landing(p.place, p.a, p.size.w, p.size.h, vw, vh, p.rtl, free);
             p.cap = to.cap;
             p.side = to.side;
             p.align = to.align;
@@ -532,6 +564,10 @@ if (page) {
     listen("beforetoggle", function (e) {
         const panel = placed(e.target);
         if (panel && (e as ToggleEvent).newState === "open") {
+            // Shut and opened again within one task raises no `toggle` for the shut: what was read of it then is not of now.
+            if (open.has(panel)) {
+                forget(panel);
+            }
             opening.set(panel, [view.scrollX, view.scrollY]);
             track(panel);
             Promise.resolve().then(function () {

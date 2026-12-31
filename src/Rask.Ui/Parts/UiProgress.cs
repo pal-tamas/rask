@@ -12,19 +12,15 @@ public sealed partial class UiProgress : UiBlock
     /// <summary>What all of it is; 100 when unset.</summary>
     public double? Max { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var most = Max is > 0 and { } max ? max : 100;
-        double? done = Value is { } value ? Math.Clamp(value, 0, most) : null;
-        var scope = new ProgressScope(done / most, Id is null ? _own ??= "ui-progress-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture) : Id + "-label");
-        var width = done is null ? null : string.Create(CultureInfo.InvariantCulture, $"width:{done / most * 100:0.##}%");
-        var labelled = (Children ?? []).Any(static c => c is UiProgressLabel);
-        return Box("progress", UiLook.ProgressRoot, Pairs.When(done is null, "indeterminate", "")).Role("progressbar").Aria(Pairs.With(
-            Aria, ("valuemin", "0"), ("valuemax", most.ToString(CultureInfo.InvariantCulture)), Pairs.When(done is not null, "valuenow", done?.ToString(CultureInfo.InvariantCulture)),
-            Pairs.When(done is not null, "valuetext", scope.Words), Pairs.When(labelled, "labelledby", scope.LabelId)))[
-            Context.Provide(scope)[Children ?? []],
-            Ui.ProgressTrack[Ui.ProgressIndicator.Style(width)]
-        ];
-    }
+    private double Most => Max is > 0 and { } max ? max : 100;
+
+    private double? Done => Value is { } value ? Math.Clamp(value, 0, Most) : null;
+
+    private ProgressScope Tells => new(Done / Most, Id is null ? _own ??= "ui-progress-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture) : Id + "-label");
+
+    private HTMLDivElement Root(HTMLDivElement bar) => bar.Data(Pairs.Of(Pairs.When(Done is null, "indeterminate", ""))).Aria(Pairs.Of(
+        ("valuemin", "0"), ("valuemax", Most.ToString(CultureInfo.InvariantCulture)), Pairs.When(Done is not null, "valuenow", Done?.ToString(CultureInfo.InvariantCulture)),
+        Pairs.When(Done is not null, "valuetext", Tells.Words), Pairs.When((Children ?? []).Any(static c => c is UiProgressLabel), "labelledby", Tells.LabelId)));
+
+    private Component Scoped(Component drawn) => Context.Provide(Tells)[drawn];
 }

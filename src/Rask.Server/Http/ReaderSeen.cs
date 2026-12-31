@@ -12,11 +12,11 @@ namespace Rask.Server.Http;
 ///     session's <see cref="Reader" /> as the session is opened and every time a connection attaches to it, a plain
 ///     request's own as it is first asked for.
 /// </summary>
-internal readonly record struct ReaderSeen(string? Zone, IPAddress? Address)
+internal readonly record struct ReaderSeen(string? Zone, IPAddress? Address, string? Sidebar)
 {
     /// <summary>What <paramref name="http" /> says of its reader.</summary>
     internal static ReaderSeen Of(HttpContext? http) =>
-        http is null ? default : new ReaderSeen(http.Request.Cookies[Reader.ZoneCookie], http.Connection.RemoteIpAddress);
+        http is null ? default : new ReaderSeen(http.Request.Cookies[Reader.ZoneCookie], http.Connection.RemoteIpAddress, http.Request.Cookies[Reader.SidebarCookie]);
 
     /// <summary>One <see cref="Reader" /> per session (and per plain request), seeded from the request that made it.</summary>
     internal static void Register(IServiceCollection services) =>
@@ -50,5 +50,9 @@ internal readonly record struct ReaderSeen(string? Zone, IPAddress? Address)
         }
     }
 
-    private void Tell(Reader reader) => reader.Saw(Zone, Address);
+    private void Tell(Reader reader)
+    {
+        reader.Saw(Zone, Address);
+        reader.SawSidebar(Sidebar);
+    }
 }

@@ -47,6 +47,14 @@ export const HOOKS: {[script: string]: string} = {
     "scroll-edges": "scroll-edges",
     "nav-spy": "nav-spy",
     virtual: "virtual",
+    bar: "bar",
+    pressed: "pressed",
+    slider: "slider",
+    sidebar: "sidebar",
+    indeterminate: "indeterminate",
+    toaster: "toaster",
+    drawer: "drawer",
+    navigation: "navigation",
 };
 
 /**

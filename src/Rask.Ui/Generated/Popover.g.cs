@@ -34,3 +34,31 @@ public sealed partial class UiPopoverDescription : UiPart
 
     private protected override string? Look => "ui-popover-description";
 }
+
+/// <summary>shadcn's <c>PopoverTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiPopoverTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "popover-trigger");
+}
+
+/// <summary>shadcn's <c>PopoverContent</c>.</summary>
+public sealed partial class UiPopoverContent : UiBlock
+{
+    /// <summary>Which edge of what opened it that it lines up with. <c>center</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>0</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>4</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        PopoverPrimitive.Portal(Box(PopoverPrimitive.Popup(Markup.Div.Role("dialog"), align: Align ?? Ui.Align.Center, alignOffset: AlignOffset ?? 0, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 4), "popover-content", "ui-popover-content")[Children ?? []]);
+}
