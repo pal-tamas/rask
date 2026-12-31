@@ -1124,10 +1124,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
     private static void EmitConfigureConventions(StringBuilder source, List<Candidate> entities)
     {
-        source.AppendLine("    private static void ConfigureConventions(");
-        source.AppendLine("        global::Microsoft.EntityFrameworkCore.ModelConfigurationBuilder configurationBuilder)");
-        source.AppendLine("    {");
-
         // One registration per id TYPE, not per entity: a foreign key to Product is a ProductId too, and
         // registering the conversion twice for the same type is an error rather than a no-op.
         var ids = entities
@@ -1137,6 +1133,19 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             .Select(static g => g.First())
             .OrderBy(static id => id.TypeName, StringComparer.Ordinal)
             .ToList();
+        var given = GivenConverters(entities);
+
+        // EF Core makes a converter from its type, and HaveConversion does not say so to the trimmer.
+        foreach (var converter in ids.Select(ConverterName).Concat(given.Select(static g => g.Converter)))
+        {
+            source.AppendLine("    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(");
+            source.Append("        global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(")
+                .Append(converter).AppendLine("))]");
+        }
+
+        source.AppendLine("    private static void ConfigureConventions(");
+        source.AppendLine("        global::Microsoft.EntityFrameworkCore.ModelConfigurationBuilder configurationBuilder)");
+        source.AppendLine("    {");
 
         if (ids.Count == 0)
         {
@@ -1157,10 +1166,19 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             }
         }
 
-        EmitSecretConversions(source, entities);
+        foreach (var (held, converter) in given)
+        {
+            source.Append("        configurationBuilder.Properties<").Append(held).AppendLine(">()");
+            source.Append("            .HaveConversion<").Append(converter).AppendLine(">();");
+        }
+
         source.AppendLine("    }");
         source.AppendLine();
+        EmitIdConverters(source, ids);
+    }
 
+    private static void EmitIdConverters(StringBuilder source, List<StronglyTypedId> ids)
+    {
         foreach (var id in ids)
         {
             source.Append("    private sealed class ").Append(ConverterName(id))
