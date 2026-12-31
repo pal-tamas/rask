@@ -16,7 +16,7 @@ internal sealed partial class BoundDay<T> : UiBound<T>
             Ui.InputGroupAddon.InlineEnd[
                 Ui.Popover.Open(_open).OnOpenChange(open => _open = open)[
                     Ui.PopoverTrigger[Ui.InputGroupButton.IconXs.Aria("label", RaskStrings.Get(RaskString.DateOpen, "Calendar"))[Lucide.Calendar]],
-                    Ui.PopoverContent.Class("w-auto overflow-hidden p-0").Align(Ui.Align.End).AlignOffset(-8).SideOffset(10)[
+                    Ui.PopoverContent.Class("ui-day-popover").Align(Ui.Align.End).AlignOffset(-8).SideOffset(10)[
                         Ui.Calendar.Bind(Bind!).Id(ControlId + "-days").AfterBind(Picked)]]]];
 
     private Task Picked(T day)

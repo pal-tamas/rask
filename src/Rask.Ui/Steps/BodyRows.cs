@@ -40,7 +40,7 @@ internal sealed partial class BodyRows : Component
         return Showing switch
         {
             Cases.Skeleton => Fragment[Enumerable.Range(0, Skeletons).Select(row => Ui.TableRow.Key(row)[
-                Enumerable.Range(0, columns).Select(column => Ui.TableCell.Key(column)[Ui.Skeleton.Class("ui-table-skeleton"), Markup.Span.Class("sr-only")[column == 0 ? RaskStrings.Get(RaskString.TableReading, "Loading…") : null]])])],
+                Enumerable.Range(0, columns).Select(column => Ui.TableCell.Key(column)[Ui.Skeleton.Class("ui-table-skeleton"), Markup.Span.Class("ui-sr-only")[column == 0 ? RaskStrings.Get(RaskString.TableReading, "Loading…") : null]])])],
             Cases.Failure => Note(columns, "alert", RaskStrings.Get(RaskString.TableFailed, "The list could not be read."), Offer),
             _ when Held is not { Length: > 0 } => Note(columns, null, Filtered == true ? RaskStrings.Get(RaskString.TableNoMatch, "Nothing matches the filters.") : Empty ?? RaskStrings.Get(RaskString.TableEmpty, "No results."), null),
             _ => Fragment[Held],

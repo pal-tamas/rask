@@ -28,8 +28,8 @@ public sealed partial class UiDropdownMenuItem
 
     private static UiDropdownMenuItem Deleting(UiDropdownMenuItem item, string name)
     {
-        item.Variant = Ui.DropdownMenuItemVariant.Destructive;
-        item.Confirm(RaskStrings.Get(RaskString.DeleteQuestion, "Delete {0}?", name)).Children = [Lucide.Trash2, RaskStrings.Get(RaskString.ActionDelete, "Delete")];
-        return item;
+        var destructive = item.Variant(Ui.DropdownMenuItemVariant.Destructive);
+        destructive.Confirm(RaskStrings.Get(RaskString.DeleteQuestion, "Delete {0}?", name)).Children = [Lucide.Trash2, RaskStrings.Get(RaskString.ActionDelete, "Delete")];
+        return destructive;
     }
 }

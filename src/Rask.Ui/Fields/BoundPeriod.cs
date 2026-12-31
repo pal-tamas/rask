@@ -20,10 +20,10 @@ internal sealed partial class BoundPeriod<T> : UiBound<T>
     protected override Component? Render() =>
         Ui.Popover[
             Ui.PopoverTrigger[
-                Ui.Button.Outline.Id(ControlId).Class("w-full justify-start")[Lucide.Calendar, ExpressionAccessor.Parse(Bind!).Getter()?.ToString() ?? RaskStrings.Get(RaskString.DateRangePlaceholder, "Choose a period…")]],
-            Ui.PopoverContent.Class("w-auto overflow-hidden p-0").Align(Ui.Align.Start)[
+                Ui.Button.Outline.Id(ControlId).Class("ui-period-trigger")[Lucide.Calendar, ExpressionAccessor.Parse(Bind!).Getter()?.ToString() ?? RaskStrings.Get(RaskString.DateRangePlaceholder, "Choose a period…")]],
+            Ui.PopoverContent.Class("ui-period-popover").Align(Ui.Align.Start)[
                 Ui.Calendar.Bind(Bind!).Id(ControlId + "-days").NumberOfMonths(2).Dropdown(),
-                Markup.Div.Class("flex flex-wrap gap-2 p-2")[
+                Markup.Div.Class("ui-period-presets")[
                     Presets.Select(preset => Ui.Button.Key(preset.English).Outline.Sm.OnClick(() => Pick(preset.Days(Clock.Today)))[RaskStrings.Get(preset.Words, preset.English)]),
                     Ui.Button.Key("clear").Ghost.Sm.OnClick(() => Pick(null))[RaskStrings.Get(RaskString.DateClear, "Clear")]]]];
 

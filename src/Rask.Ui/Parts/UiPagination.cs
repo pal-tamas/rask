@@ -26,9 +26,8 @@ public sealed partial class UiPagination
     public UiPagination For<T>(RowPage<T>? page)
     {
         _asked = true;
-        Hidden = page is not { Total: > 0 } ? true : null;
         _page = page is { Total: > 0 } ? new PageOf(page.Number, page.Size, page.Total, page.Rows.Count) : null;
-        return this;
+        return this.Hidden(_page is null ? true : null);
     }
 
     private sealed record PageOf(int Number, int Size, int Total, int Shown);

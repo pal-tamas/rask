@@ -84,14 +84,9 @@ public sealed partial class UiBadge
         }
 
         var member = _member = key ?? said[(said.LastIndexOf('.') + 1)..];
-        Variant = Ui.BadgeVariant.Secondary;
         (_says, _reads, _letGo) = (words, reads, true);
-        if (KitAddress.Route is { } route)
-        {
-            Href = KitAddress.Without(route, [member]);
-        }
-
-        return this;
+        var secondary = this.Variant(Ui.BadgeVariant.Secondary);
+        return KitAddress.Route is { } route ? secondary.Href(KitAddress.Without(route, [member])) : secondary;
     }
 
     // What a value is called in the words of a person: not a ticked box's, whose name says it.
@@ -135,7 +130,7 @@ public sealed partial class UiBadge
             _reads is null ? null : (Component)": ",
             _reads,
             Lucide.X,
-            Markup.Span.Class("sr-only")[RaskStrings.Get(RaskString.FilterLetGo, "Remove filter")],
+            Markup.Span.Class("ui-sr-only")[RaskStrings.Get(RaskString.FilterLetGo, "Remove filter")],
         ];
         UiDrawing.Space(drawn.Where(static c => c is not null));
         return drawn;
