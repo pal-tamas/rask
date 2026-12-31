@@ -318,7 +318,9 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     public Projection<TEntity, TResult> Select<TResult>(Expression<Func<TEntity, TResult>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return new Projection<TEntity, TResult>(Apply, selector, _forUpdate ? Subject : null, _ordered || _unrankedSearch);
+        return new Projection<TEntity, TResult>(
+            context => context is null ? QuestionRows<TEntity>.Table.CreateQuery<TEntity>(((IAskedQuery)this).Asked) : Apply(context),
+            selector, _forUpdate ? Subject : null, _ordered || _unrankedSearch);
     }
 
     /// <summary>
