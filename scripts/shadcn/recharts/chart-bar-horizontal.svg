@@ -1,0 +1,128 @@
+<svg role="application" tabindex="0" class="recharts-surface" width="480" height="270" viewBox="0 0 480 270" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="40" y="0" height="270" width="440">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+<g class="recharts-layer recharts-bar" id="recharts-bar-_r_1_">
+<g class="recharts-layer recharts-bar-rectangles">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="4.5" width="255.75" height="36" radius="5" class="recharts-rectangle" d="M 40,9.5 A 5,5,0,0,1,45,4.5 L 290.75,4.5 A 5,5,0,0,1,295.75,9.5 L 295.75,35.5 A 5,5,0,0,1,290.75,40.5 L 45,40.5 A 5,5,0,0,1,40,35.5 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="49.5" width="419.375" height="36" radius="5" class="recharts-rectangle" d="M 40,54.5 A 5,5,0,0,1,45,49.5 L 454.375,49.5 A 5,5,0,0,1,459.375,54.5 L 459.375,80.5 A 5,5,0,0,1,454.375,85.5 L 45,85.5 A 5,5,0,0,1,40,80.5 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="94.5" width="325.875" height="36" radius="5" class="recharts-rectangle" d="M 40,99.5 A 5,5,0,0,1,45,94.5 L 360.875,94.5 A 5,5,0,0,1,365.875,99.5 L 365.875,125.5 A 5,5,0,0,1,360.875,130.5 L 45,130.5 A 5,5,0,0,1,40,125.5 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="139.5" width="100.375" height="36" radius="5" class="recharts-rectangle" d="M 40,144.5 A 5,5,0,0,1,45,139.5 L 135.375,139.5 A 5,5,0,0,1,140.375,144.5 L 140.375,170.5 A 5,5,0,0,1,135.375,175.5 L 45,175.5 A 5,5,0,0,1,40,170.5 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="184.5" width="287.375" height="36" radius="5" class="recharts-rectangle" d="M 40,189.5 A 5,5,0,0,1,45,184.5 L 322.375,184.5 A 5,5,0,0,1,327.375,189.5 L 327.375,215.5 A 5,5,0,0,1,322.375,220.5 L 45,220.5 A 5,5,0,0,1,40,215.5 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="40" y="229.5" width="294.25" height="36" radius="5" class="recharts-rectangle" d="M 40,234.5 A 5,5,0,0,1,45,229.5 L 329.25,229.5 A 5,5,0,0,1,334.25,234.5 L 334.25,260.5 A 5,5,0,0,1,329.25,265.5 L 45,265.5 A 5,5,0,0,1,40,260.5 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-cartesian-axis recharts-yAxis yAxis">
+<g class="recharts-cartesian-axis-ticks recharts-yAxis-ticks">
+<g class="recharts-cartesian-axis-tick-lines recharts-yAxis-tick-lines">
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+<g class="recharts-cartesian-axis-tick-labels recharts-yAxis-tick-labels">
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="22.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">Jan</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="67.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">Feb</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="112.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">Mar</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="157.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">Apr</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="202.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">May</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text orientation="left" width="60" height="270" stroke="none" x="24" y="247.5" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="end" fill="#666">
+<tspan x="24" dy="0.355em">Jun</tspan>
+</text>
+</g>
+</g>
+</g>
+</svg>

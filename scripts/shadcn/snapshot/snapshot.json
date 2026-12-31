@@ -2,6 +2,7 @@
   "shadcn": "00d00f6a6c64c5854dcfa5be1351d9f00c57383c",
   "tw-animate-css": "1.5.0",
   "lucide-static": "1.97.0",
+  "recharts": "3.8.0",
   "files": [
     {
       "path": "lucide-static/LICENSE",

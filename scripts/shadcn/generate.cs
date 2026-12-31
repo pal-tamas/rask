@@ -566,6 +566,12 @@ void CheckHands()
 
 void VerifySnapshot()
 {
+    // recharts draws shadcn's charts, and Rask.Core draws as that version does: another one is looked at first.
+    if ((string?)JsonNode.Parse(File.ReadAllText($"{Snapshot}/snapshot.json"))!["recharts"] is var pinned && File.ReadAllText("scripts/shadcn/recharts/VERSION").Trim() is var held && pinned != held)
+    {
+        stops.Add($"shadcn draws its charts with recharts {pinned}, and scripts/shadcn/recharts has the answers of {held}: dotnet run scripts/shadcn/recharts.cs asks the new one, scripts/shadcn/charts.cs then says what moved.");
+    }
+
     foreach (var file in JsonNode.Parse(File.ReadAllText($"{Snapshot}/snapshot.json"))!["files"]!.AsArray())
     {
         var path = $"{Snapshot}/{(string)file!["path"]!}";

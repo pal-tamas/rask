@@ -77,6 +77,9 @@ foreach (var package in new[] { "message-scroller", "questionnaire" })
     }
 }
 
+// Which recharts shadcn's charts are drawn with: the engine of Rask.Core is held to that one (charts.cs).
+var recharts = (string)JsonNode.Parse(await http.GetStringAsync(raw + "apps/v4/package.json"))!["dependencies"]!["recharts"]!;
+
 await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
 // The data table's own parts, which its page shows from the Tasks example.
@@ -109,6 +112,7 @@ var manifest = new JsonObject
     ["shadcn"] = commit,
     ["tw-animate-css"] = animate,
     ["lucide-static"] = lucide,
+    ["recharts"] = recharts,
     ["files"] = new JsonArray([.. files.Select(static file => new JsonObject
     {
         ["path"] = file.Key, ["from"] = file.Value.From, ["sha256"] = Convert.ToHexStringLower(SHA256.HashData(file.Value.Bytes)),

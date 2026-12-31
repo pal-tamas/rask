@@ -1,0 +1,107 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="300" height="300" viewBox="0 0 300 300" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="290" width="290">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+<g class="recharts-layer recharts-pie" tabindex="0">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="150" cy="150" fill="var(--color-chrome)" stroke="#fff" name="chrome" tabindex="-1" data-recharts-item-index="0" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 266,150 A 116,116,0, 0,0, 116.0326,39.0846 L 150,150 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="150" cy="150" fill="var(--color-safari)" stroke="#fff" name="safari" tabindex="-1" data-recharts-item-index="1" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 116.0326,39.0846 A 116,116,0, 0,0, 34.4179,159.8374 L 150,150 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="150" cy="150" fill="var(--color-firefox)" stroke="#fff" name="firefox" tabindex="-1" data-recharts-item-index="2" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 34.4179,159.8374 A 116,116,0, 0,0, 125.1761,263.3127 L 150,150 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="150" cy="150" fill="var(--color-edge)" stroke="#fff" name="edge" tabindex="-1" data-recharts-item-index="3" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 125.1761,263.3127 A 116,116,0, 0,0, 244.9902,216.5798 L 150,150 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="150" cy="150" fill="var(--color-other)" stroke="#fff" name="other" tabindex="-1" data-recharts-item-index="4" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 244.9902,216.5798 A 116,116,0, 0,0, 266,150.0002 L 150,150 Z">
+</path>
+</g>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-labels">
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+<g class="recharts-layer">
+<path cx="150" cy="150" fill="none" stroke="var(--color-chrome)" name="chrome" class="recharts-curve recharts-pie-label-line" d="M218.977,56.736L230.87,40.656">
+</path>
+<text cx="150" cy="150" stroke="none" name="chrome" alignment-baseline="middle" x="230.87011197738298" y="40.65639027009608" class="recharts-text recharts-pie-label-text" text-anchor="start" fill="var(--color-chrome)">
+<tspan x="230.87011197738298" dy="0em">275</tspan>
+</text>
+</g>
+<g class="recharts-layer">
+<path cx="150" cy="150" fill="none" stroke="var(--color-safari)" name="safari" class="recharts-curve recharts-pie-label-line" d="M53.893,85.043L37.323,73.843">
+</path>
+<text cx="150" cy="150" stroke="none" name="safari" alignment-baseline="middle" x="37.322687702837484" y="73.84342908528703" class="recharts-text recharts-pie-label-text" text-anchor="end" fill="var(--color-safari)">
+<tspan x="37.322687702837484" dy="0em">200</tspan>
+</text>
+</g>
+<g class="recharts-layer">
+<path cx="150" cy="150" fill="none" stroke="var(--color-firefox)" name="firefox" class="recharts-curve recharts-pie-label-line" d="M62.792,226.49L47.756,239.678">
+</path>
+<text cx="150" cy="150" stroke="none" name="firefox" alignment-baseline="middle" x="47.75613125529267" y="239.67826550572363" class="recharts-text recharts-pie-label-text" text-anchor="end" fill="var(--color-firefox)">
+<tspan x="47.75613125529267" dy="0em">187</tspan>
+</text>
+</g>
+<g class="recharts-layer">
+<path cx="150" cy="150" fill="none" stroke="var(--color-edge)" name="edge" class="recharts-curve recharts-pie-label-line" d="M192.152,258.07L199.42,276.703">
+</path>
+<text cx="150" cy="150" stroke="none" name="edge" alignment-baseline="middle" x="199.42009798595214" y="276.7030146249839" class="recharts-text recharts-pie-label-text" text-anchor="start" fill="var(--color-edge)">
+<tspan x="199.42009798595214" dy="0em">173</tspan>
+</text>
+</g>
+<g class="recharts-layer">
+<path cx="150" cy="150" fill="none" stroke="var(--color-other)" name="other" class="recharts-curve recharts-pie-label-line" d="M260.623,184.908L279.696,190.927">
+</path>
+<text cx="150" cy="150" stroke="none" name="other" alignment-baseline="middle" x="279.6958561583691" y="190.92657932624735" class="recharts-text recharts-pie-label-text" text-anchor="start" fill="var(--color-other)">
+<tspan x="279.6958561583691" dy="0em">90</tspan>
+</text>
+</g>
+</g>
+</svg>
