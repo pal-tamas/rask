@@ -8,9 +8,16 @@
 //
 // Kept narrow on purpose: only what the framework's own modules read or write from another module.
 
+/** The half of the runtime a page in development fetches (rask-hooks/alone/dev.ts). */
+interface RaskDev {
+    error(html: string): void;
+    poll(url: string, onFailed: () => void, onResolved: () => void): void;
+    pill(): void;
+}
+
 interface Window {
-    /** Set by rask-hotreload; called by each host when a hot-reload notification arrives. */
-    __raskHotReloadPill?: () => void;
+    /** What only a developer sees. Set by rask-hooks/alone/dev.ts, called by rask-dev.ts. */
+    __raskDev?: RaskDev;
 
     /** Incremented on every applied hot reload. The watch E2E waits on it rather than sleeping. */
     __raskHotReloadCount?: number;

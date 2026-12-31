@@ -27,8 +27,7 @@ import { backOrForward, installRouteAnnouncer, navigationShown } from "../../Ras
 import { submitAnswered, watchSubmit } from "../../Rask.Core/Resources/rask-first-invalid.js";
 // A deleted row hands its focus to the one beside it (rask-row-focus.ts).
 import "../../Rask.Core/Resources/rask-row-focus.js";
-import { showDevError } from "../../Rask.Core/Resources/rask-deverror.js";
-import { showHotReloadPill } from "../../Rask.Core/Resources/rask-hotreload.js";
+import { showDevError, showHotReloadPill } from "../../Rask.Core/Resources/rask-dev.js";
 import { createInvokeGate } from "../../Rask.Core/Resources/rask-head-assets.js";
 import { setHost } from "../../Rask.Core/Resources/rask-host.js";
 import { eventBatch, isHandlerEvent, pageApplied } from "../../Rask.Core/Resources/rask-batch.js";
@@ -266,12 +265,6 @@ export function bootFailed(message: string, detail?: string | null): void {
 // applying an update and every open session has repainted — the WASM analogue of the Server's
 // {"type":"hotReload","status":"applied"} frame. Purely an indicator: the DOM was already updated by
 // the repaint that preceded this call, so it must not touch the tree.
-//
-// Calls the imported implementation directly rather than the `window.__raskHotReloadPill` global that
-// rask-hotreload.ts also publishes (for the E2E fixture, which can only reach it from the page).
-// Reading it off `window` here looked equivalent and was not: with nothing referencing the import,
-// esbuild elided it, decided the module was unreachable, and dropped rask-hotreload.ts from the
-// bundle entirely — side effect and all — so the global the guard tested was never assigned.
 export function hotReloadApplied() {
     showHotReloadPill();
 }

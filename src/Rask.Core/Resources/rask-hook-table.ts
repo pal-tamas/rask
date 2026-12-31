@@ -64,7 +64,7 @@ export const HOOKS: {[script: string]: string} = {
  * The scripts of rask-hooks/alone/: parts of the runtime no attribute asks for and that lean on nothing, not on
  * rask-hooks.js either. The runtime fetches one by its name where it is needed (`fetchAlone` in rask-hook-loader.ts).
  */
-export const ALONE = ["rtc"];
+export const ALONE = ["rtc", "dev"];
 
 /**
  * What the platform named, which rask-hooks.js answers to: any popover (rask-overlay closes it when focus leaves), an

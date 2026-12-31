@@ -1,13 +1,9 @@
-// Dev-only "hot reload applied" indicator — one implementation, imported by both transports
-// (Server rask.ts, WASM rask.wasm.ts).
+// Dev-only "hot reload applied" indicator, the same for both transports, and fetched in development only (rask-dev.ts).
 //
-// It lives here rather than in each host because the transports differ in how the *notification*
+// It is one because the transports differ in how the *notification*
 // arrives — Server pushes a {"type":"hotReload"} frame over the socket, WASM calls the exported
 // hotReloadApplied() through JSImport — but what happens next is identical, and two copies of a pill
 // would drift.
-//
-// The IIFE this used to be wrapped in is gone: a module already has its own scope, and the wrapper
-// existed only because the splice pasted this text into the middle of somebody else's function body.
 
 // How long the pill stays visible.
 const HOT_RELOAD_PILL_MS = 1200;
@@ -16,8 +12,7 @@ let hotReloadPill: HTMLDivElement | null = null;
 let hotReloadPillTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function showHotReloadPill(): void {
-    // Built lazily on first use, so a production bundle constructs no DOM and injects no CSS for
-    // it at all — only the (unreachable) function body ships.
+    // Built on first use: a page that is never hot reloaded has no pill in it.
     if (!hotReloadPill) {
         const style = document.createElement("style");
         style.setAttribute("data-rask-managed", "");
@@ -51,7 +46,3 @@ export function showHotReloadPill(): void {
         hotReloadPillTimer = null;
     }, HOT_RELOAD_PILL_MS);
 }
-
-// Still published on window: each host's notification path reaches it by name, and so does the
-// watch E2E. The export above is what the host entries import; this is the compatibility surface.
-window.__raskHotReloadPill = showHotReloadPill;

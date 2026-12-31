@@ -84,6 +84,7 @@ internal static class HookBundleTag
         ("rows", []),
         // rask-hooks/alone/: no attribute's, and never written here. Named so that they are served.
         ("rtc", []),
+        ("dev", []),
     ];
 
     private const long All = -1;

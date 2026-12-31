@@ -29,8 +29,7 @@ import { backOrForward, installRouteAnnouncer, navigationShown } from "../../Ras
 import { submitAnswered, watchSubmit, type SubmitWatch } from "../../Rask.Core/Resources/rask-first-invalid.js";
 // A deleted row hands its focus to the one beside it (rask-row-focus.ts).
 import "../../Rask.Core/Resources/rask-row-focus.js";
-import { pollDevStatus, showDevError } from "../../Rask.Core/Resources/rask-deverror.js";
-import { showHotReloadPill } from "../../Rask.Core/Resources/rask-hotreload.js";
+import { pollDevStatus, readyDev, showDevError, showHotReloadPill } from "../../Rask.Core/Resources/rask-dev.js";
 import { createInvokeGate } from "../../Rask.Core/Resources/rask-head-assets.js";
 import { setHost, standDown } from "../../Rask.Core/Resources/rask-host.js";
 import { eventBatch, isHandlerEvent, pageApplied } from "../../Rask.Core/Resources/rask-batch.js";
@@ -1879,6 +1878,7 @@ import {
         // nodes moves it — and a morph moves a node by putting it back, which for a script means running it.
         keepRuntimeScript(self);
         loadHooksOnDemand(self.src.replace(/rask\.js(?=\?|$)/, "rask-hooks.js"), self.nonce);
+        readyDev();
     }
 
     document.addEventListener("click", (e) => {
