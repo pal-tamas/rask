@@ -1,16 +1,16 @@
 using Microsoft.Extensions.Primitives;
 using Rask.Core.Routing;
 
-namespace Rask.OldTests.Components;
+namespace Rask.Core.Tests.Routing;
 
 /// <summary>Where each list was last shown in a session, its query kept: the way the frame's breadcrumbs lead back.</summary>
-public sealed class UiListAddressesTests
+public sealed class ListAddressesTests
 {
     [Fact]
     public void A_list_goes_back_as_it_was_last_filtered_sorted_and_paged()
     {
         var route = new RouteState();
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
 
         Move(route, "/invoices", ("sort", "issued"), ("dir", "desc"), ("page", "3"));
         Move(route, "/invoices/57265");
@@ -23,7 +23,7 @@ public sealed class UiListAddressesTests
     public void A_list_never_shown_goes_back_bare()
     {
         var route = new RouteState();
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
 
         Move(route, "/vehicles", ("plate", "ABC"));
         var back = lists.Back(new RouteUrl("/invoices"));
@@ -35,7 +35,7 @@ public sealed class UiListAddressesTests
     public void A_list_whose_filters_were_cleared_goes_back_bare()
     {
         var route = new RouteState();
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
 
         Move(route, "/invoices", ("paid", "false"));
         Move(route, "/invoices");
@@ -51,7 +51,7 @@ public sealed class UiListAddressesTests
         var route = new RouteState();
         Move(route, "/invoices", ("number", "SZ-1"));
 
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
         Move(route, "/invoices/1");
 
         Assert.Equal("/invoices?number=SZ-1", lists.Back(new RouteUrl("/invoices")).ToString());
@@ -61,7 +61,7 @@ public sealed class UiListAddressesTests
     public void A_list_is_remembered_whatever_its_trailing_slash()
     {
         var route = new RouteState();
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
 
         Move(route, "/invoices/", ("paid", "true"));
         Move(route, "/invoices/1");
@@ -74,7 +74,7 @@ public sealed class UiListAddressesTests
     public void A_list_is_remembered_whatever_the_case_of_its_address()
     {
         var route = new RouteState();
-        var lists = UiListAddresses.Of(route);
+        var lists = ListAddresses.Of(route);
 
         Move(route, "/Invoices", ("paid", "true"));
         Move(route, "/invoices/1");

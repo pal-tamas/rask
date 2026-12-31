@@ -4637,6 +4637,7 @@ Rask.Core.Routing.RouteState.Title.get -> string?
 Rask.Core.Routing.RouteState.In(string! language) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteState.With(string! key, string? value) -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl
+Rask.Core.Routing.RouteUrl.AsLeft() -> Rask.Core.Routing.RouteUrl
 Rask.Core.Routing.RouteUrl.Deconstruct(out string! Path, out string? QueryString, out System.Type? PageType) -> void
 Rask.Core.Routing.RouteUrl.Equals(Rask.Core.Routing.RouteUrl other) -> bool
 Rask.Core.Routing.RouteUrl.PageType.get -> System.Type?

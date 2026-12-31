@@ -1,8 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Primitives;
-using Rask.Core.Routing;
 
-namespace Rask.Old;
+namespace Rask.Core.Routing;
 
 /// <summary>
 ///     Where each page was last shown in this session, its query kept — a list's filters, its sort, its page — so the
@@ -13,29 +12,29 @@ namespace Rask.Old;
 ///     the session. The address the reader stands at is no way back: a list's own dialog over it is closed by the list as
 ///     given.
 /// </remarks>
-internal sealed class UiListAddresses
+internal sealed class ListAddresses
 {
-    private static readonly ConditionalWeakTable<RouteState, UiListAddresses> Sessions = new();
+    private static readonly ConditionalWeakTable<RouteState, ListAddresses> Sessions = new();
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, KeyValuePair<string, StringValues>[]> _last = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> _pages = new(StringComparer.OrdinalIgnoreCase);
     private readonly RouteState _route;
 
-    private UiListAddresses(RouteState route)
+    private ListAddresses(RouteState route)
     {
         _route = route;
         Note();
         route.Changed += (_, _) => Note();
     }
 
-    /// <summary>The session's memory, made on its first ask.</summary>
-    internal static UiListAddresses Of(RouteState route) => Sessions.GetValue(route, static session => new UiListAddresses(session));
+    /// <summary>The session's memory. The router asks for it first, so every page the session shows is in it.</summary>
+    internal static ListAddresses Of(RouteState route) => Sessions.GetValue(route, static session => new ListAddresses(session));
 
-    /// <summary>Names the query key a list on the page the reader stands at keeps its page under (<c>Ui.Table.PageIn(…)</c>).</summary>
+    /// <summary>Names the query key a list on the page the reader stands at keeps its page under .</summary>
     internal void Paged(string key)
     {
-        var path = Key(_route.Path);
+        var path = Key(_route.RoutePath);
         lock (_gate)
         {
             if (!_pages.TryGetValue(path, out var keys))
@@ -53,7 +52,7 @@ internal sealed class UiListAddresses
     /// </summary>
     internal string[] PagesHeld()
     {
-        var path = Key(_route.Path);
+        var path = Key(_route.RoutePath);
         lock (_gate)
         {
             return _pages.TryGetValue(path, out var keys) ? [.. keys.Where(_route.Query.ContainsKey)] : [];
@@ -72,7 +71,7 @@ internal sealed class UiListAddresses
 
             // Where the reader stands is no way back: on the list itself, under a dialog of the app's own, it would be a
             // link to the open dialog, which leaves nothing. The list as given closes it.
-            return string.Equals(Key(page.Path), Key(_route.Path), StringComparison.OrdinalIgnoreCase)
+            return string.Equals(Key(page.Path), Key(_route.RoutePath), StringComparison.OrdinalIgnoreCase)
                 ? page
                 : page with { QueryString = RouteUrl.Changed(query, []) };
         }
@@ -85,11 +84,24 @@ internal sealed class UiListAddresses
         var list = OverRoutes.ListPath(_route);
         lock (_gate)
         {
-            _last[Key(_route.Path)] = query;
+            Keep(_route.RoutePath, query);
             if (list is not null)
             {
-                _last[Key(list)] = query;
+                Keep(list, query);
             }
+        }
+    }
+
+    // A page with nothing in its address goes back bare, as one never shown does: nothing is held for it.
+    private void Keep(string path, KeyValuePair<string, StringValues>[] query)
+    {
+        if (query.Length == 0)
+        {
+            _last.Remove(Key(path));
+        }
+        else
+        {
+            _last[Key(path)] = query;
         }
     }
 

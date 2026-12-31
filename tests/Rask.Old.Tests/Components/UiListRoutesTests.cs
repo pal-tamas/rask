@@ -38,7 +38,7 @@ public sealed partial class ListRoutesParcelPage : Component
         ];
 }
 
-/// <summary><see cref="UiListRoutes.AsLeft" />: the way back to a list, as the reader left it, for the app's own code.</summary>
+/// <summary><see cref="RouteUrl.AsLeft" />: the way back to a list, as the reader left it, for the app's own code.</summary>
 public partial class UiListRoutesTests
 {
     [Fact]

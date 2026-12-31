@@ -1,3 +1,4 @@
+using Rask.Core.Routing;
 using System.Globalization;
 using System.Text;
 using Rask.Core.Live;
@@ -208,19 +209,13 @@ public sealed partial class UiTable : UiElement, IUiHost
 
         // A list keeping its sort and page in the address renders again whenever the address moves.
         var route = _address is null ? null : UiTableAddress.Route();
-        // Every list is remembered as it is left, from the first one shown on: a way back asked for later finds it.
-        if (_address is null && UiTableAddress.Route() is { } session)
-        {
-            _ = UiListAddresses.Of(session);
-        }
-
         if (_address is { } address)
         {
             LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
             // Where it stands is remembered from here on, so a form's Cancel comes back to it as it was left.
             if (route is not null)
             {
-                var addresses = UiListAddresses.Of(route);
+                var addresses = ListAddresses.Of(route);
                 // Its page is named too, so a tab above it that is pressed takes the list back to its first page.
                 if (address.PageKey is { } pageKey)
                 {
