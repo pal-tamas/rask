@@ -1,6 +1,6 @@
 // Light or dark for the devtools' own chrome, as the kit decides it for the page around them.
 //
-// The kit (Ui.AppearanceScript) states dark mode as a `dark` class on <html>, and that class is the whole answer on a
+// The kit (AppearanceScript) states dark mode as a `dark` class on <html>, and that class is the whole answer on a
 // page that carries the script: present is dark, absent is light, whatever the system says. A page without the script
 // states nothing, and the dock follows prefers-color-scheme — in its CSS, so no listener is needed for that case.
 //

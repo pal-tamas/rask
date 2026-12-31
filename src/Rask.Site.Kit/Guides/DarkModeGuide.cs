@@ -3,7 +3,8 @@ namespace Rask.Site.Kit;
 /// <remarks>
 ///     <para><b>Light, dark or system</b></para>
 ///     <para>
-///         The page's head begins with a script that puts <c>dark</c> on <c>&lt;html&gt;</c> before the first paint, so a dark page starts dark.
+///         The app's host writes <c>AppearanceScript</c> at the top of every page. It puts <c>dark</c> on <c>&lt;html&gt;</c> before the first paint, so a
+///         dark page starts dark.
 ///         <c>Rask.appearance</c> is <c>light</c>, <c>dark</c> or <c>system</c>. System is where it starts: it follows the reader's machine while the page is
 ///         open. A choice is kept in the browser, and the site's other tabs take it over.
 ///     </para>

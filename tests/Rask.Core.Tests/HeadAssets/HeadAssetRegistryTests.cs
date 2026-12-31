@@ -187,13 +187,13 @@ public partial class HeadAssetRegistryTests
         // The host writes the kit's dark-mode script ahead of the stylesheets, and an app may still write its own with
         // a key of its own: two different scripts by their text, one by their marker.
         var registry = new HeadAssetRegistry();
-        registry.Add(Script.Attributes((HeadAssetRegistry.AppearanceScriptMarker, ""))["var K='rask.appearance';"]);
+        registry.Add(Script.Attributes((AppearanceScript.Marker, ""))["var K='rask.appearance';"]);
         registry.Add(Link.Rel("stylesheet").Href("/a.css"));
-        registry.Add(Script.Attributes((HeadAssetRegistry.AppearanceScriptMarker, ""))["var K='app.look';"]);
+        registry.Add(Script.Attributes((AppearanceScript.Marker, ""))["var K='app.look';"]);
 
         var result = registry.ApplyTo($"<head>{HeadAssetRegistry.Sentinel}</head>");
 
-        Assert.Equal(1, CountOccurrences(result, HeadAssetRegistry.AppearanceScriptMarker));
+        Assert.Equal(1, CountOccurrences(result, AppearanceScript.Marker));
         Assert.Contains("app.look", result);
         Assert.DoesNotContain("rask.appearance", result);
         Assert.True(result.IndexOf("app.look", StringComparison.Ordinal) < result.IndexOf("/a.css", StringComparison.Ordinal));

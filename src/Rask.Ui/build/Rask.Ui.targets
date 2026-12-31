@@ -1,0 +1,69 @@
+<Project>
+
+  <!--
+    How the kit's styles reach an app: through the app's own Tailwind build, with one line in its stylesheet,
+
+        @import "./vendor/rask-ui/nova.css";     (or vega.css: that word is the app's look)
+
+    The build writes the kit's sheets into vendor/rask-ui/ beside that stylesheet, since Tailwind resolves an import against the
+    file that names it, and one sheet comes out. An app without the line gets nothing.
+  -->
+
+  <PropertyGroup>
+    <!-- A line that STARTS with the import, so one in a comment does not count. -->
+    <_RaskUiInput Condition=" '$(RaskTailwindInput)' != '' ">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskTailwindInput)'))</_RaskUiInput>
+    <_RaskUiImported Condition=" '$(_RaskUiInput)' != '' AND Exists('$(_RaskUiInput)') ">$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(_RaskUiInput)')), `^[ \t]*@import\s+["']\./vendor/rask-ui/(nova|vega)\.css["']`, System.Text.RegularExpressions.RegexOptions.Multiline))</_RaskUiImported>
+    <_RaskUiFolder Condition=" '$(_RaskUiImported)' == 'true' ">$([System.IO.Path]::GetDirectoryName('$(_RaskUiInput)'))/vendor/rask-ui</_RaskUiFolder>
+
+    <!-- Packed beside these targets; in this repository they stand in the kit's own folder. -->
+    <_RaskUiStyles>$(MSBuildThisFileDirectory)styles</_RaskUiStyles>
+    <_RaskUiStyles Condition=" !Exists('$(_RaskUiStyles)') ">$(MSBuildThisFileDirectory)../Styles</_RaskUiStyles>
+
+    <!-- The prerender companion copies the app's scoped CSS: asked for by name (Rask.Wasm), it needs this first. -->
+    <RaskGeneratePrerenderCompanionDependsOn Condition=" '$(_RaskUiImported)' == 'true' ">$(RaskGeneratePrerenderCompanionDependsOn);_RaskUiKeepSheetsUnscoped</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+
+  <!-- Ahead of the compile by its name: both hook BeforeBuild, and two targets that share one run in the order they were imported. -->
+  <Target Name="RaskUiWriteStyles"
+          BeforeTargets="_RaskTailwindBuild;BeforeBuild"
+          Condition=" '$(_RaskUiImported)' == 'true' AND '$(DesignTimeBuild)' != 'true' ">
+    <ItemGroup>
+      <_RaskUiSheet Include="$(_RaskUiStyles)/**/*.css"/>
+      <_RaskUiWritten Include="@(_RaskUiSheet->'$(_RaskUiFolder)/%(RecursiveDir)%(Filename)%(Extension)')"/>
+      <!-- What an older kit wrote there: Tailwind would go on reading it. -->
+      <_RaskUiStale Include="$(_RaskUiFolder)/**/*" Exclude="@(_RaskUiWritten)"/>
+    </ItemGroup>
+    <Error Condition=" '@(_RaskUiSheet)' == '' "
+           Text="Rask.Ui: $(RaskTailwindInput) imports the kit, and its sheets are not beside the package's targets ($(_RaskUiStyles)). Restore the package again: dotnet nuget locals all --clear, then dotnet restore."/>
+    <Copy SourceFiles="@(_RaskUiSheet)" DestinationFiles="@(_RaskUiWritten)" SkipUnchangedFiles="true">
+      <Output TaskParameter="WroteAtLeastOneFile" PropertyName="_RaskUiWrote"/>
+    </Copy>
+    <Delete Files="@(_RaskUiStale)"/>
+
+    <!-- A copy keeps its source's date, which may be older than the app's last compile: that the kit changed is said by a stamp of its own. -->
+    <PropertyGroup>
+      <_RaskUiStamp>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)rask-ui.stamp'))</_RaskUiStamp>
+    </PropertyGroup>
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_RaskUiStamp)'))"/>
+    <Touch Condition=" '$(_RaskUiWrote)' == 'true' OR !Exists('$(_RaskUiStamp)') " Files="$(_RaskUiStamp)" AlwaysCreate="true"/>
+    <ItemGroup>
+      <_RaskTailwindSource Include="$(_RaskUiStamp)"/>
+    </ItemGroup>
+  </Target>
+
+  <!-- Every **/*.css is a component's own stylesheet to Rask, and these are no component's (RASK015). -->
+  <Target Name="_RaskUiKeepSheetsUnscoped" BeforeTargets="CoreCompile" Condition=" '$(_RaskUiImported)' == 'true' ">
+    <ItemGroup>
+      <!-- By the path the item was included under, relative as the project writes it: inside a target nothing makes the two alike. -->
+      <AdditionalFiles Remove="$([System.IO.Path]::Combine('$([System.IO.Path]::GetDirectoryName('$(RaskTailwindInput)'))', 'vendor', 'rask-ui'))/**/*.css"/>
+    </ItemGroup>
+  </Target>
+
+  <!-- Read off the app's assembly by its host (RaskDocument): the page is drawn with this kit, so no other sheet is linked. -->
+  <Target Name="_RaskUiStylesheetMetadata" BeforeTargets="GetAssemblyAttributes" Condition=" '$(_RaskUiImported)' == 'true' ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

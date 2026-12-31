@@ -51,7 +51,7 @@ public partial class App : Component
         Meta.Name("theme-color").Content("#7c3aed"),
         // Dark mode, Flux's way: `dark` on <html> before the first paint, from the reader's stored
         // appearance or their operating system. The moon in SiteHeader flips it through Rask.dark.
-        Ui.AppearanceScript,
+        AppearanceScript,
         // A sidebar the reader left narrowed to its rail (the layout demos) is narrow from the first paint:
         // the runtime, which remembers it, loads after the prerendered page is on screen.
         Ui.SidebarScript,

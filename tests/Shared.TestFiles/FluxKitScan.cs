@@ -18,9 +18,6 @@ internal static class FluxKitScan
     // `UiNavbarItem`, `UiPaginator` — a kit type named directly.
     private static readonly Regex KitType = new(@"\bUi([A-Z][A-Za-z]*)\b", RegexOptions.Compiled);
 
-    // Flux's, but no part of the snapshot: the dark-mode script every Flux page's head carries (a helper there).
-    private static readonly string[] FluxBesidesTheSnapshot = ["AppearanceScript"];
-
     // Flux's parts the kit names in its own words: flux:modal is Ui.Dialog, the element it draws.
     private static readonly Dictionary<string, string> FluxNameOf = new(StringComparer.Ordinal)
     {
@@ -83,7 +80,7 @@ internal static class FluxKitScan
 
             var component = kit.GetType($"Rask.Old.Ui{name}") ?? kit.GetType($"Rask.Old.Ui{name}`1") ?? kit.GetType($"Rask.Old.Ui{name}`2");
             var drawn = component is not null && typeof(global::Rask.Core.Component).IsAssignableFrom(component);
-            if (drawn && !flux.Contains(FluxNameOf.GetValueOrDefault(name, name)) && !FluxBesidesTheSnapshot.Contains(name, StringComparer.Ordinal))
+            if (drawn && !flux.Contains(FluxNameOf.GetValueOrDefault(name, name)))
             {
                 yield return name;
             }

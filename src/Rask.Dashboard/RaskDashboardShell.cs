@@ -43,7 +43,7 @@ public sealed partial class RaskDashboardShell : Component
     /// <remarks>
     /// Not chrome, and so not the layout's: this is the document element, and the layout renders inside the body.
     /// <see cref="UiStylesheet.DocumentAttribute" /> is what gives a kit-only document its reset and its ground, light
-    /// and dark. Dark is Flux's: a <c>dark</c> class on this element, which <c>Ui.AppearanceScript</c> in the layout's
+    /// and dark. Dark is Flux's: a <c>dark</c> class on this element, which <c>AppearanceScript</c> in the layout's
     /// head puts there from the operator's own preference before the first paint.
     /// </remarks>
     protected override Component Shell(Component head, Component body) =>

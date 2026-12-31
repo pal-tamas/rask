@@ -7,7 +7,7 @@
 @import "../../Rask.Site.Kit/Styles/vendor/kit.css";
 
 /*
-  The first import is Tailwind AND Rask.Old's kit: the layer order, the kit's theme (Flux's accent), its `dark` variant — the `dark` class Ui.AppearanceScript puts on
+  The first import is Tailwind AND Rask.Old's kit: the layer order, the kit's theme (Flux's accent), its `dark` variant — the `dark` class AppearanceScript puts on
   <html> — and the classes the kit's components write, compiled here beside this project's own. ONE
   sheet, so a kit `dark:bg-white/4` and this app's `bg-white` are ranked by Tailwind, not by which
   <link> came last.

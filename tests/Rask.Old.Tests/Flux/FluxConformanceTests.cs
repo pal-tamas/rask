@@ -326,7 +326,6 @@ public sealed class FluxConformanceTests
         [typeof(UiDatePickerRange)] = "flux:date-picker, a range",
         [typeof(UiDatetimePicker)] = "flux:datetime-picker, one moment",
         [typeof(UiDatetimePickerRange)] = "flux:datetime-picker, a range",
-        [typeof(UiAppearanceScript)] = "the dark-mode script a page's head carries",
         [typeof(UiSidebarScript)] = "the sidebar's script a page's head carries",
     };
 
