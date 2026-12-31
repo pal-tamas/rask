@@ -33,7 +33,6 @@ public class CrossAssemblyInternalEntryTests
         {
             public partial class Page : Component
             {
-                private void Use() { _ = OpenCard; _ = SecretCard; }
             }
         }
         """;
@@ -109,6 +108,6 @@ public class CrossAssemblyInternalEntryTests
 
         return BuilderGeneratorHarness
             .Run(Consumer, new[] { MetadataReference.CreateFromStream(stream) })
-            .Injected();
+            .Source("RaskBuilderConsumerEntries.g.cs");
     }
 }

@@ -156,6 +156,13 @@
         "src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx",
         "llms.txt"
       ]
+    },
+    {
+      "name": "roslyn-features",
+      "run": "scripts/upstream/roslyn.py",
+      "outputs": [
+        "tests/Rask.Generators.Editor.Tests/Rask.Generators.Editor.Tests.csproj"
+      ]
     }
   ],
   "manual": [

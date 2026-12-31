@@ -26,7 +26,7 @@ internal static class BuilderGeneratorHarness
     ///     <c>InternalsVisibleTo</c> has to name for the friend path to be exercised.
     /// </summary>
     internal static BuilderRun Run(string source, IEnumerable<MetadataReference>? extraReferences,
-        bool devTools = false, string assemblyName = "TestAssembly")
+        bool devTools = false, string assemblyName = "TestAssembly", string? entries = null)
     {
         var references = GeneratorDriverFixture.BuildReferences();
         if (extraReferences is not null)
@@ -45,7 +45,7 @@ internal static class BuilderGeneratorHarness
         var driver = (CSharpGeneratorDriver)CSharpGeneratorDriver
             .Create(new ComponentFactoryGenerator())
             .WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
-            .WithUpdatedAnalyzerConfigOptions(new BuilderSurfaceOptionsProvider(devTools));
+            .WithUpdatedAnalyzerConfigOptions(new BuilderSurfaceOptionsProvider(devTools, entries));
 
         var result = driver.RunGenerators(compilation).GetRunResult();
         return new BuilderRun(
@@ -60,7 +60,7 @@ internal static class BuilderGeneratorHarness
     ///     expression an error type and any rule under test would report nothing and pass for the wrong reason.
     /// </summary>
     internal static Compilation Compile(string source, string assemblyName = "TestAssembly",
-        IEnumerable<MetadataReference>? references = null)
+        IEnumerable<MetadataReference>? references = null, string? entries = null)
     {
         var syntaxTree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
         var compilation = CSharpCompilation.Create(
@@ -75,13 +75,13 @@ internal static class BuilderGeneratorHarness
         CSharpGeneratorDriver
             .Create(new ComponentFactoryGenerator())
             .WithUpdatedParseOptions(new CSharpParseOptions(LanguageVersion.Latest))
-            .WithUpdatedAnalyzerConfigOptions(new BuilderSurfaceOptionsProvider())
+            .WithUpdatedAnalyzerConfigOptions(new BuilderSurfaceOptionsProvider(false, entries))
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
 
         return generated;
     }
 
-    internal static AnalyzerConfigOptionsProvider SurfaceOptions() => new BuilderSurfaceOptionsProvider();
+    internal static AnalyzerConfigOptionsProvider SurfaceOptions(string? entries = null) => new BuilderSurfaceOptionsProvider(false, entries);
 
     /// <summary>
     ///     One generator driver kept across edits, with the incremental steps tracked, so a test can say which hosts'
@@ -99,7 +99,9 @@ internal static class BuilderGeneratorHarness
             _compilation = compilation;
         }
 
-        internal static BuilderSession Start(params string[] files)
+        internal static BuilderSession Start(params string[] files) => Start("Used", files);
+
+        internal static BuilderSession Start(string? entries, params string[] files)
         {
             var parse = new CSharpParseOptions(LanguageVersion.Latest);
             var trees = files.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"File{i}.cs")).ToList();
@@ -112,7 +114,7 @@ internal static class BuilderGeneratorHarness
                 [new ComponentFactoryGenerator().AsSourceGenerator()],
                 null,
                 parse,
-                new BuilderSurfaceOptionsProvider(),
+                new BuilderSurfaceOptionsProvider(false, entries),
                 new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true));
             driver = (CSharpGeneratorDriver)driver.RunGenerators(compilation);
 
@@ -193,21 +195,27 @@ internal static class BuilderGeneratorHarness
         return output.Substring(start, end - start);
     }
 
-    private sealed class BuilderSurfaceOptionsProvider(bool devTools = false) : AnalyzerConfigOptionsProvider
+    private sealed class BuilderSurfaceOptionsProvider(bool devTools = false, string? entries = null) : AnalyzerConfigOptionsProvider
     {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(devTools);
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(devTools, entries);
 
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
 
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
 
-        private sealed class Options(bool devTools) : AnalyzerConfigOptions
+        private sealed class Options(bool devTools, string? entries) : AnalyzerConfigOptions
         {
             public override bool TryGetValue(string key, out string value)
             {
                 if (key == "build_property.RaskBuilderSurface")
                 {
                     value = "true";
+                    return true;
+                }
+
+                if (entries is not null && key == "build_property.RaskEntries")
+                {
+                    value = entries;
                     return true;
                 }
 

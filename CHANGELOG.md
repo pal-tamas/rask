@@ -47,7 +47,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
-- A component is given the chain entries its own code names, not every component's: the generated code no longer grows with the square of the components, and the build and the editor take a fraction of the time and memory. Nothing you write changes. A name that only another generator writes into a component has to be written in the component's own code too.
+- `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK395); any other value is RASK394.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.

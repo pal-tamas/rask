@@ -244,7 +244,7 @@ public class EntryUseTests
             using Rask.Core;
             namespace Demo;
             public partial class Page : Component { private void Use() { _ = LibCard; } }
-            """, [MetadataReference.CreateFromStream(stream)]);
+            """, [MetadataReference.CreateFromStream(stream)], entries: "Used");
 
         var page = Host(run, "Demo.Page");
 
@@ -260,7 +260,7 @@ public class EntryUseTests
             namespace One { public partial class Page : Component { private void Use() { _ = Card; } } }
             namespace Two { public partial class Page : Component { private void Use() { _ = Card; } } }
             namespace Demo { public partial class Card : Component { } }
-            """);
+            """, null, entries: "Used");
 
         var names = run.Sources.Select(static s => s.HintName).Where(static n => n.EndsWith(".Page.g.cs", StringComparison.Ordinal)).ToList();
 
@@ -274,7 +274,7 @@ public class EntryUseTests
             using Rask.Core;
             namespace Demo;
             public partial class Page : Component { }
-            public partial class Card : Component { }
+            public partial class Card : Component { public string? Note { get; set; } }
             """;
 
         var compilation = CompileWithOtherGenerator(page);
@@ -290,7 +290,7 @@ public class EntryUseTests
             using Rask.Core;
             namespace Demo;
             public partial class Page : Component { private void Own() { _ = Card; } }
-            public partial class Card : Component { }
+            public partial class Card : Component { public string? Note { get; set; } }
             """;
 
         var compilation = CompileWithOtherGenerator(page);
@@ -343,11 +343,11 @@ public class EntryUseTests
         run.Source("RaskBuilderConsumerEntries." + metadataName + ".g.cs");
 
     private static BuilderGeneratorHarness.BuilderRun Run(string members) =>
-        BuilderGeneratorHarness.Run("using Rask.Core;\nnamespace Demo;\n" + members);
+        BuilderGeneratorHarness.Run("using Rask.Core;\nnamespace Demo;\n" + members, null, entries: "Used");
 
     private static void AssertCompiles(string members)
     {
-        var compilation = BuilderGeneratorHarness.Compile("using Rask.Core;\nnamespace Demo;\n" + members);
+        var compilation = BuilderGeneratorHarness.Compile("using Rask.Core;\nnamespace Demo;\n" + members, entries: "Used");
 
         var errors = compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error);
 
@@ -356,7 +356,7 @@ public class EntryUseTests
 
     // The component generator plus a second one that adds a part to Page naming `Card`, the way a generator that
     // writes an example or a wrapper into a component would.
-    private static Compilation CompileWithOtherGenerator(string source)
+    internal static Compilation CompileWithOtherGenerator(string source, string? entries = "Used")
     {
         var compilation = CSharpCompilation.Create(
             "TestAssembly",
@@ -366,7 +366,7 @@ public class EntryUseTests
 
         CSharpGeneratorDriver
             .Create([new ComponentFactoryGenerator().AsSourceGenerator(), new PartWriter().AsSourceGenerator()], null,
-                new CSharpParseOptions(LanguageVersion.Latest), BuilderGeneratorHarness.SurfaceOptions())
+                new CSharpParseOptions(LanguageVersion.Latest), BuilderGeneratorHarness.SurfaceOptions(entries))
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
 
         return generated;
@@ -377,6 +377,6 @@ public class EntryUseTests
         public void Initialize(IncrementalGeneratorInitializationContext context) =>
             context.RegisterSourceOutput(context.CompilationProvider, static (spc, _) => spc.AddSource(
                 "Page.Example.g.cs",
-                "namespace Demo { public partial class Page { private object Written() => Card; } }"));
+                "namespace Demo { public partial class Page { private object Written() => Card.Note(\"x\"); } }"));
     }
 }

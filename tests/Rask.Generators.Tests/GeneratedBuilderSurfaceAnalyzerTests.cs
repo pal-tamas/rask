@@ -69,7 +69,6 @@ public class GeneratedBuilderSurfaceAnalyzerTests
                 public sealed partial class Page : Rask.Core.Component
                 {
                     protected override Rask.Core.Component? Render() => null;
-                    private void Use() { _ = Card; }
                 }
             }
             """;

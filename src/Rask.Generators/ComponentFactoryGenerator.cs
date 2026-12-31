@@ -98,14 +98,14 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             everything,
             static (spc, t) =>
-                EmitConsumerEntries(spc, t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries,
+                EmitConsumerEntries(spc, t.Left.Left.Left.Left, t.Left.Left.Left.Right,
                     t.Left.Left.Right, t.Left.Right, t.Right));
 
         // One output per host: the entries its own code names (see TypeWords). Each declaration is an item of its own,
         // so an edit reaches the host it is written in and no other; the table and the index are small and are made
         // again on every edit, and a host's file is written again only when what it holds has changed.
         var table = everything.Select(static (t, _) => BuildInjectionTable(
-            t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries, t.Left.Left.Right, t.Left.Right, t.Right));
+            t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries && t.Left.Left.Left.Right.IsUsed, t.Left.Left.Right, t.Left.Right, t.Right));
         var parts = TypeWordsOf(context);
         var index = parts.Collect().Select(static (all, _) => new WordIndex(new EquatableArray<TypeWords>(all)));
         var injections = parts.Combine(table.Combine(index))
@@ -181,7 +181,8 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         var builderEnabled = context.AnalyzerConfigOptionsProvider.Select(static (p, _) =>
             new BuilderOptions(
                 !p.GlobalOptions.TryGetValue("build_property.RaskBuilderEntryInjection", out var inject)
-                || !string.Equals(inject, "false", StringComparison.OrdinalIgnoreCase)));
+                || !string.Equals(inject, "false", StringComparison.OrdinalIgnoreCase),
+                p.GlobalOptions.TryGetValue("build_property.RaskEntries", out var entries) ? entries.Trim() : string.Empty));
 
         return builderEnabled;
     }

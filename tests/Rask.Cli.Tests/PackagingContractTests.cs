@@ -719,6 +719,7 @@ public sealed partial class PackagingContractTests
         Assert.Contains("RaskScopedTsAutoInclude", visible);
         Assert.Contains("RaskStrayScopedJs", visible);
         Assert.Contains("RaskBuilderEntryInjection", visible);
+        Assert.Contains("RaskEntries", visible);
     }
 
     /// <summary>

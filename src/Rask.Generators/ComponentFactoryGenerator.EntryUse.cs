@@ -23,6 +23,9 @@ public sealed partial class ComponentFactoryGenerator
     //
     // Code that another generator writes into a component is not seen: a generator's output is not an input of
     // the others in the same pass. The names of such a part have to be written in the component's own code too.
+    private const string EntriesAll = "All";
+    private const string EntriesUsed = "Used";
+
     // The name the per-host injection step is tracked under, for the tests that say which hosts it wrote again.
     internal const string InjectionsStep = "EntryInjections";
 

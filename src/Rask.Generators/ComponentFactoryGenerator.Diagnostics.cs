@@ -127,6 +127,31 @@ public sealed partial class ComponentFactoryGenerator
                      + "— so all that is lost is naming a non-framework component unqualified.",
         helpLinkUri: DiagnosticHelp.Link("RASK036"));
 
+    /// <summary>RASK394: RaskEntries is neither All nor Used.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// <PropertyGroup>
+    ///   <RaskEntries>Few</RaskEntries>   <!-- RASK394 -->
+    /// </PropertyGroup>
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// <PropertyGroup>
+    ///   <RaskEntries>Used</RaskEntries>
+    /// </PropertyGroup>
+    ///     ]]></code>
+    /// </example>
+    private static readonly DiagnosticDescriptor Rask394 = new(
+        "RASK394",
+        "RaskEntries is neither All nor Used",
+        "RaskEntries is '{0}': write All (every class is given every chain entry, the default) or Used (a class is given the entries its own code names)",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "The property says which chain entries a component class is given. All, the default, gives every class every entry. "
+                     + "Used gives a class only those its own code names, which keeps the generated code and the build small in a large app. "
+                     + "Any other value is a mistake, and every class is given every entry until it is fixed.",
+        helpLinkUri: DiagnosticHelp.Link("RASK394"));
+
     /// <summary>RASK040: Two components share a simple name, so neither can have a chain entry.</summary>
     /// <example>
     ///     <code><![CDATA[

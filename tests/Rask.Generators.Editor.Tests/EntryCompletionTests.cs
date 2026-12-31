@@ -94,6 +94,7 @@ public class EntryCompletionTests
             parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
             metadataReferences: references,
             analyzerReferences: generated ? [new GeneratorReference(generator)] : []));
+        project = project.AddAnalyzerConfigDocument(".globalconfig", SourceText.From("is_global = true\nbuild_property.RaskEntries = Used\n"), filePath: "/.globalconfig").Project;
         project = project.AddDocument("Library.cs", SourceText.From(Library)).Project;
         project = project.AddDocument("Page.cs", SourceText.From(typed)).Project;
 
@@ -121,7 +122,7 @@ public class EntryCompletionTests
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-        var result = CSharpGeneratorDriver.Create(generator).WithUpdatedParseOptions(parse).RunGenerators(compilation).GetRunResult();
+        var result = CSharpGeneratorDriver.Create([generator], null, parse, new UsedOptions()).RunGenerators(compilation).GetRunResult();
 
         return result.GeneratedTrees;
     }
@@ -153,5 +154,24 @@ public class EntryCompletionTests
         public override ImmutableArray<ISourceGenerator> GetGenerators(string language) => [generator];
 
         public override ImmutableArray<ISourceGenerator> GetGeneratorsForAllLanguages() => [generator];
+    }
+
+    // RaskEntries=Used, as the project file's property reaches the generator.
+    private sealed class UsedOptions : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Used();
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+        private sealed class Used : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue(string key, out string value)
+            {
+                value = key == "build_property.RaskEntries" ? "Used" : string.Empty;
+                return key == "build_property.RaskEntries";
+            }
+        }
     }
 }

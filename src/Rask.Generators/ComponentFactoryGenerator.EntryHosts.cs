@@ -34,11 +34,17 @@ public sealed partial class ComponentFactoryGenerator
     private static void EmitConsumerEntries(
         SourceProductionContext spc,
         ImmutableArray<Candidate> candidates,
-        bool injectEntries,
+        BuilderOptions options,
         ComponentHost host,
         ExternalEntrySet external,
         ImmutableArray<EntryHostDecl> extraHosts)
     {
+        if (options.IsUnknown)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Rask394, Location.None, options.Entries));
+        }
+
+        var injectEntries = options.InjectEntries;
         if (host.DeclaresComponent || (candidates.IsDefaultOrEmpty && extraHosts.IsDefaultOrEmpty))
         {
             return;
@@ -65,9 +71,93 @@ public sealed partial class ComponentFactoryGenerator
             return;
         }
 
-        foreach (var host2 in EntryHostDecls(candidates, extraHosts))
+        var hosts = EntryHostDecls(candidates, extraHosts);
+        foreach (var host2 in hosts)
         {
             ReportUninjectable(spc, host2);
+        }
+
+        var injectable = hosts.Where(static h => !Uninjectable(h)).ToList();
+        if (options.IsUsed)
+        {
+            // Each host's file is written by its own step (BuildInjectionTable, InjectInto).
+            return;
+        }
+
+        EmitAllEntries(spc, injectable, refs, new HashSet<string>(external.Framework.Select(static e => e.Name), StringComparer.Ordinal));
+    }
+
+    // RaskEntries=All (the default): every host is given every entry, in one file.
+    private static void EmitAllEntries(
+        SourceProductionContext spc, List<EntryHostDecl> hosts, List<EntryRef> refs, HashSet<string> frameworkNames)
+    {
+        var sb = new StringBuilder();
+        EmitGeneratedFileHeader(sb);
+        foreach (var host in hosts)
+        {
+            EmitHostPartialAll(sb, host, refs, frameworkNames);
+        }
+
+        spc.AddSource("RaskBuilderConsumerEntries.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private static void EmitHostPartialAll(
+        StringBuilder sb, EntryHostDecl host2, List<EntryRef> refs, HashSet<string> frameworkNames)
+    {
+        sb.AppendLine();
+        // Block-scoped: one file carries every host component, and a file may hold only one
+        // file-scoped namespace declaration (CS8954).
+        var hasNs = !string.IsNullOrEmpty(host2.Namespace);
+        if (hasNs)
+        {
+            sb.Append("namespace ").AppendLine(host2.Namespace);
+            sb.AppendLine("{");
+        }
+
+        // Re-open the enclosing types, outermost first. Each header carries the accessibility and
+        // `static` the original declared: partial declarations may omit `sealed`/`abstract`, but
+        // conflicting accessibility is CS0262 and a missing `static` is CS0261.
+        foreach (var enclosing in host2.EnclosingTypes)
+        {
+            sb.AppendLine(enclosing);
+            sb.AppendLine("{");
+        }
+
+        // A partial declaration may name the base class as long as only one of them does — so an
+        // attributed type with a free base slot gets `: RaskMarkup` written here and inherits the
+        // framework entries, which is the cheap delivery. The author never had to choose.
+        sb.Append(host2.IsStatic ? "static partial class " : "partial class ")
+            .Append(host2.TypeName).AppendLine(host2.TypeParameters);
+        sb.AppendLine("{");
+        EmitHostForwardersAll(sb, host2, refs, frameworkNames);
+
+        sb.AppendLine("}");
+        for (var i = 0; i < host2.EnclosingTypes.Count; i++)
+        {
+            sb.AppendLine("}");
+        }
+
+        if (hasNs)
+        {
+            sb.AppendLine("}");
+        }
+    }
+
+    private static void EmitHostForwardersAll(
+        StringBuilder sb, EntryHostDecl host2, List<EntryRef> refs, HashSet<string> frameworkNames)
+    {
+        var declared = new HashSet<string>(host2.MemberNames, StringComparer.Ordinal);
+        foreach (var e in refs)
+        {
+            // A member may not share its enclosing type's name (CS0542) — and a component never
+            // needs an entry for itself anyway.
+            if (string.Equals(e.Name, host2.TypeName, StringComparison.Ordinal)
+                || declared.Contains(e.Name))
+            {
+                continue;
+            }
+
+            EmitEntryForwarder(sb, e, host2.TypeParameters, frameworkNames.Contains(e.Name));
         }
     }
 
@@ -989,7 +1079,15 @@ public sealed partial class ComponentFactoryGenerator
     ///     host partials, and whether it re-emits the universal setter surface. Off for a component library,
     ///     which publishes both for consumers but does not hand them to itself a second time.
     /// </param>
-    private readonly record struct BuilderOptions(bool InjectEntries);
+    /// <param name="Entries">RaskEntries as written, trimmed; empty when absent. All is the default, Used gives a class only the entries its code names.</param>
+    private readonly record struct BuilderOptions(bool InjectEntries, string Entries = "")
+    {
+        /// <summary>RaskEntries=Used: a component is given only the entries its own code names.</summary>
+        public bool IsUsed => string.Equals(Entries, EntriesUsed, StringComparison.Ordinal);
+
+        /// <summary>RaskEntries is set to something that is neither of the two (RASK394).</summary>
+        public bool IsUnknown => Entries.Length != 0 && !IsUsed && !string.Equals(Entries, EntriesAll, StringComparison.Ordinal);
+    }
 
     // One canonical entry, as a forwarder needs to restate it. Covers both shapes: a property
     // (TypeParameters/Parameters/Arguments all empty) and a generic form control's method overload
