@@ -3,7 +3,8 @@
 // The page hears the press on the row, and what the control says is the page's to draw. On a slow link that is a list
 // that shuts over the old words. Here the new ones stand the moment the row is pressed, until the page has answered
 // every event it was sent; from then on the page's own word stands, whatever it is. A pick it refused is gone with the
-// answer, for nothing here is kept past it.
+// answer, for nothing here is kept past it. An answer to an earlier press may come while a later one waits: what it drew
+// of an older word is put right before it is seen, and what it drew of the reader's own takes the copy's place (`restate`).
 //
 // What the page rendered is never written over, but for the words of a button, which are said beside it as well:
 //   data-rask-list-words    on what holds a button's words: the words as rendered;
@@ -18,8 +19,45 @@ const COMING = "data-rask-list-coming";
 const WORDS = "data-rask-list-words";
 const REMOVE = "[data-rask-list-remove]";
 
-// The lists showing a word of the reader's the page has not answered.
-const lists = new Set<Element>();
+// What the reader has said of a list the page has not answered yet: the words of a button, and the chips by theirs, there or gone.
+interface Said {
+    words: string | null;
+    chips: Map<string, boolean>;
+}
+
+const lists = new Map<Element, Said>();
+
+const renders = typeof MutationObserver === "function" ? new MutationObserver(function () {
+    lists.forEach(function (said, root) { restate(root, said); });
+    renders!.takeRecords();
+}) : null;
+
+function saidOf(root: Element): Said {
+    let said = lists.get(root);
+    if (!said) {
+        lists.set(root, said = {words: null, chips: new Map<string, boolean>()});
+        renders?.observe(root, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [WORDS, "aria-selected"]});
+    }
+    return said;
+}
+
+// The page has drawn: what it says of an earlier press is not what stands.
+function restate(root: Element, said: Said): void {
+    const holder = said.words === null ? null : root.querySelector("[" + WORDS + "]");
+    if (holder) {
+        write(holder, said.words!);
+    }
+    root.querySelectorAll("[role=option][aria-selected=true] [" + COMING + "=on]").forEach(function (copied) { copied.remove(); });
+    said.chips.forEach(function (on, words) {
+        const same = chips(root).filter(function (each) { return wordsOf(each) === words; });
+        const drawn = same.filter(function (each) { return each.getAttribute(COMING) !== "on"; });
+        if (!on) {
+            drawn.forEach(function (each) { each.setAttribute(COMING, "off"); });
+        } else if (drawn.length) {
+            same.filter(function (each) { return each.getAttribute(COMING) === "on"; }).forEach(function (each) { each.remove(); });
+        }
+    });
+}
 
 // The buttons whose placeholder look was taken off, to be put back when the page still says the same.
 const plain = new Map<Element, string>();
@@ -73,6 +111,7 @@ function tick(root: Element, row: Element, on: boolean): void {
 
 // The chip of `words` comes, or goes: a chip not answered yet is taken out, one the page drew is hidden.
 function chip(root: Element, words: string, on: boolean): void {
+    saidOf(root).chips.set(words, on);
     const same = chips(root).filter(function (each) { return wordsOf(each) === words; });
     if (!on) {
         const mine = same.filter(function (each) { return each.getAttribute(COMING) === "on"; })[0];
@@ -97,12 +136,17 @@ function chip(root: Element, words: string, on: boolean): void {
     }
 }
 
+/** Whether `row` is chosen as the reader has it: by their last press, and by the page's word where none is waiting. */
+export function isChosen(row: Element): boolean {
+    const coming = row.getAttribute(COMING);
+    return coming === null ? row.getAttribute("aria-selected") === "true" : coming === "on";
+}
+
 /** A row was pressed: what the control says of it stands now. `words` are what it is called. */
 export function pickSent(root: Element, row: Element, words: string, several: boolean): void {
-    lists.add(root);
+    const said = saidOf(root);
     if (several) {
-        const coming = row.getAttribute(COMING);
-        const on = coming === null ? row.getAttribute("aria-selected") !== "true" : coming === "off";
+        const on = !isChosen(row);
         tick(root, row, on);
         chip(root, words, on);
         return;
@@ -114,6 +158,7 @@ export function pickSent(root: Element, row: Element, words: string, several: bo
     if (!holder) {
         return;
     }
+    said.words = words;
     write(holder, words);
     const button = holder.closest("[data-placeholder]");
     if (button) {
@@ -126,7 +171,7 @@ export function pickSent(root: Element, row: Element, words: string, several: bo
 export function removeSent(root: Element, cross: Element, rows: readonly Element[], labelOf: (row: Element) => string): void {
     const gone = cross.parentElement!;
     const words = wordsOf(gone);
-    lists.add(root);
+    saidOf(root).chips.set(words, false);
     gone.setAttribute(COMING, "off");
     for (const row of rows) {
         if (labelOf(row) === words) {
@@ -153,7 +198,7 @@ export function notDrawn(cross: Element): string | null {
 
 /** Marks `root` as holding a word of the reader's without drawing any: its text input says it (rask-list.ts). */
 export function saidSent(root: Element): void {
-    lists.add(root);
+    saidOf(root).words = null;
 }
 
 /** The page has answered everything it was sent: only what it drew stands. `each` is told every list that was waiting. */
@@ -161,8 +206,9 @@ export function answeredSent(each: (root: Element) => void): void {
     if (lists.size === 0 || isAwaiting()) {
         return;
     }
-    const waiting = Array.from(lists);
+    const waiting = Array.from(lists.keys());
     lists.clear();
+    renders?.disconnect();
     for (const root of waiting) {
         root.querySelectorAll("[" + COMING + "]").forEach(function (el) {
             if (el.getAttribute(COMING) === "on" && !el.matches("[role=option]")) {
