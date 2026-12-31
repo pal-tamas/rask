@@ -9,6 +9,7 @@ public sealed partial class HomePageTests : ComponentTest
         await using var db = await TestDatabase.Start();
 
         var page = Rendered.Render(() => HomePage);
+        await page.Settled();
 
         Assert.Contains("Touch the app.", page.Find("main h1").TextContent, StringComparison.Ordinal);
         Assert.Contains("The app is loading.", page.Find(".saying").TextContent, StringComparison.Ordinal);
