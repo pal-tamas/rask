@@ -18,7 +18,7 @@ public sealed partial class UiDocsLayout : Component
     [
         SiteHeader
             .FullBleed(true)
-            .UiTabCurrent(true)
+            .Current(SiteAddress.Components)
             .Leading(Ui.SidebarToggle
                 .Icon(Ui.IconName.Bars3)
                 .Class("hamburger-btn size-11")),

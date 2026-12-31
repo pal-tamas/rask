@@ -54,7 +54,7 @@ Fix the code, never the test. Each of these failed silently at least once before
 
 | Invariant | Where | Test |
 | --- | --- | --- |
-| Every page: `PageMeta.For(title, description, Routes.X())` — title ≤ 60 ending ` — Rask`, description 110–160, unique, trailing-slash canonical | `src/Rask.Site/Shared/PageMeta.cs` | `PageMetaTests` |
+| Every page: `PageMeta.For(title, description, Routes.X())` — title ≤ 60 ending ` — Rask`, description 110–160, unique, trailing-slash canonical | `src/Rask.Site.Frame/PageMeta.cs` | `PageMetaTests` |
 | Every page: ONE JSON-LD `@graph` (WebSite, author, WebPage/TechArticle, BreadcrumbList; SoftwareApplication on `/`) | `Shared/StructuredData.cs` | `PageMetaTests` |
 | Every guide: `SearchTitle` (≤ 53 — 60 with the ` — Rask` suffix — and no "Rask") + `Description` — `required`, so a new guide does not compile without them | `Features/Guides/GuideCatalog.cs` | `GuideSearchCopyTests` |
 | Guides are articles: `og:type=article`, `article:section`, `article:modified_time` from git, `rel=alternate type=text/markdown` | `GuidePage.cs`, `GuideHistory.cs` | `PageMetaTests`, `GuideHistoryTests` |
