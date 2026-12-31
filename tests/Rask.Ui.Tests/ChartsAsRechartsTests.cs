@@ -2,10 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Rask.Site.Kit;
-using Rask.Site.Tests.Infrastructure;
 using Rask.Testing;
 
-namespace Rask.Site.Tests.Pages;
+namespace UiTests;
 
 /// <summary>
 ///     Every chart of shadcn's registry, as the documentation shows it, is drawn mark by mark where recharts draws it. What recharts drew
@@ -13,7 +12,7 @@ namespace Rask.Site.Tests.Pages;
 /// </summary>
 public sealed partial class ChartsAsRechartsTests : ComponentTest
 {
-    private static readonly string Answers = Path.Combine(RepoPaths.Root, "scripts/shadcn/recharts");
+    private static readonly string Answers = Path.Combine(Root(), "scripts/shadcn/recharts");
 
     public static TheoryData<string> Charts => [.. Directory.EnumerateFiles(Answers, "*.svg").Select(static file => Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
 
@@ -41,6 +40,17 @@ public sealed partial class ChartsAsRechartsTests : ComponentTest
         {
             CultureInfo.CurrentCulture = before;
         }
+    }
+
+    private static string Root()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Rask.slnx")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        return folder;
     }
 
     // The chart's own <svg>: one a page puts in it, an icon, stands inside.
