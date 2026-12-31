@@ -120,7 +120,8 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
         var isOpen = _unfolded.Contains(key);
         return Ui.Button.Ghost.IconXs.Aria(("label", DataTableWords.Unfold), ("expanded", isOpen ? "true" : "false"), ("controls", isOpen ? UnderId(key) : null))
             .OnClick(() => _ = isOpen ? _unfolded.Remove(key) : _unfolded.Add(key))[isOpen ? Lucide.ChevronDown : Lucide.ChevronRight];
-    }) { Classes = "w-0" };
+    })
+    { Classes = "w-0" };
 
     private static string UnderId(object key) => "under-" + key;
 }
