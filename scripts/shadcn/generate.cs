@@ -459,7 +459,7 @@ foreach (var (path, text) in output)
         Console.WriteLine((check ? "differs: " : "wrote: ") + path);
         if (!check)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
             File.WriteAllText(path, text);
         }
     }

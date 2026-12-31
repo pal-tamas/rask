@@ -19,7 +19,7 @@ if (args.Length is not (0 or 3))
     return 2;
 }
 
-using var http = new HttpClient();
+using var http = Environment.GetEnvironmentVariable("RASK_UPSTREAM_FIXTURES") is { Length: > 0 } answers ? new HttpClient(new Saved(answers)) : new HttpClient();
 http.DefaultRequestHeaders.UserAgent.ParseAdd("rask-shadcn-snapshot");
 try
 {
@@ -241,5 +241,15 @@ async Task<int> Fetch()
                 files[$"{name}/{path}"] = (url, bytes.ToArray());
             }
         }
+    }
+}
+
+// Saved answers in place of the network, one file for each URL, named as every follower names them (scripts/upstream/upstream.py, fixture_name).
+internal sealed class Saved(string folder) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var file = Path.Combine(folder, Regex.Replace(request.RequestUri!.OriginalString.Split("://")[1], "[^A-Za-z0-9.-]+", "_"));
+        return File.Exists(file) ? Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent(File.ReadAllBytes(file)) }) : throw new HttpRequestException($"no saved answer for {request.RequestUri}");
     }
 }
