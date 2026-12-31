@@ -4,11 +4,6 @@ using static Rask.Tailwind;
 namespace Parcels;
 
 // Ui.Select itself is Base UI's Select.Root: it draws nothing, and stays the package's.
-public abstract partial class Ui
-{
-    public enum SelectTriggerSize { Sm }
-}
-
 public sealed partial class UiSelectGroup : ComponentProps
 {
     protected override Component? Render() =>

@@ -3,11 +3,6 @@ using static Rask.Tailwind;
 
 namespace Parcels;
 
-public abstract partial class Ui
-{
-    public enum CardSize { Sm }
-}
-
 public sealed partial class UiCard : ComponentProps
 {
     public Ui.CardSize? Size { get; set; }
