@@ -3,6 +3,12 @@ const Rask.Ui.NavigationMenuTriggerStyle = "ui-navigation-menu-trigger-style gro
 override Rask.Ui.CarouselApi.Equals(object? obj) -> bool
 override Rask.Ui.CarouselApi.GetHashCode() -> int
 override Rask.Ui.CarouselApi.ToString() -> string!
+override Rask.Ui.ChartConfigItem.Equals(object? obj) -> bool
+override Rask.Ui.ChartConfigItem.GetHashCode() -> int
+override Rask.Ui.ChartConfigItem.ToString() -> string!
+override Rask.Ui.ChartTheme.Equals(object? obj) -> bool
+override Rask.Ui.ChartTheme.GetHashCode() -> int
+override Rask.Ui.ChartTheme.ToString() -> string!
 override Rask.Ui.MessageScrollerScrollable.Equals(object? obj) -> bool
 override Rask.Ui.MessageScrollerScrollable.GetHashCode() -> int
 override Rask.Ui.MessageScrollerScrollable.ToString() -> string!
@@ -713,6 +719,32 @@ Rask.Ui.CarouselApi.SelectedScrollSnap.init -> void
 Rask.Ui.CarouselOrientation
 Rask.Ui.CarouselOrientation.Horizontal = 0 -> Rask.Ui.CarouselOrientation
 Rask.Ui.CarouselOrientation.Vertical = 1 -> Rask.Ui.CarouselOrientation
+Rask.Ui.ChartConfig
+Rask.Ui.ChartConfig.ChartConfig() -> void
+Rask.Ui.ChartConfigItem
+Rask.Ui.ChartConfigItem.<Clone>$() -> Rask.Ui.ChartConfigItem!
+Rask.Ui.ChartConfigItem.ChartConfigItem() -> void
+Rask.Ui.ChartConfigItem.Color.get -> string?
+Rask.Ui.ChartConfigItem.Color.init -> void
+Rask.Ui.ChartConfigItem.Equals(Rask.Ui.ChartConfigItem? other) -> bool
+Rask.Ui.ChartConfigItem.Icon.get -> Rask.LucideIcon?
+Rask.Ui.ChartConfigItem.Icon.init -> void
+Rask.Ui.ChartConfigItem.Label.get -> string?
+Rask.Ui.ChartConfigItem.Label.init -> void
+Rask.Ui.ChartConfigItem.Theme.get -> Rask.Ui.ChartTheme?
+Rask.Ui.ChartConfigItem.Theme.init -> void
+Rask.Ui.ChartTheme
+Rask.Ui.ChartTheme.<Clone>$() -> Rask.Ui.ChartTheme!
+Rask.Ui.ChartTheme.ChartTheme(string! Light, string! Dark) -> void
+Rask.Ui.ChartTheme.Dark.get -> string!
+Rask.Ui.ChartTheme.Dark.init -> void
+Rask.Ui.ChartTheme.Deconstruct(out string! Light, out string! Dark) -> void
+Rask.Ui.ChartTheme.Equals(Rask.Ui.ChartTheme? other) -> bool
+Rask.Ui.ChartTheme.Light.get -> string!
+Rask.Ui.ChartTheme.Light.init -> void
+Rask.Ui.ChartTooltipContentIndicator
+Rask.Ui.ChartTooltipContentIndicator.Dashed = 1 -> Rask.Ui.ChartTooltipContentIndicator
+Rask.Ui.ChartTooltipContentIndicator.Line = 0 -> Rask.Ui.ChartTooltipContentIndicator
 Rask.Ui.CodeBlockLineVariant
 Rask.Ui.CodeBlockLineVariant.Added = 0 -> Rask.Ui.CodeBlockLineVariant
 Rask.Ui.CodeBlockLineVariant.Highlighted = 2 -> Rask.Ui.CodeBlockLineVariant
@@ -1308,6 +1340,50 @@ Rask.UiCarouselNext.UiCarouselNext() -> void
 Rask.UiCarouselPrevious
 Rask.UiCarouselPrevious.Link.get -> Rask.UiCarouselPrevious!
 Rask.UiCarouselPrevious.UiCarouselPrevious() -> void
+Rask.UiChartContainer
+Rask.UiChartContainer.Config.get -> Rask.Ui.ChartConfig?
+Rask.UiChartContainer.Config.set -> void
+Rask.UiChartContainer.InitialDimension.get -> Rask.Core.Components.ChartSize?
+Rask.UiChartContainer.InitialDimension.set -> void
+Rask.UiChartContainer.UiChartContainer() -> void
+Rask.UiChartLegend
+Rask.UiChartLegend.UiChartLegend() -> void
+Rask.UiChartLegendContent
+Rask.UiChartLegendContent.HideIcon.get -> bool?
+Rask.UiChartLegendContent.HideIcon.set -> void
+Rask.UiChartLegendContent.NameKey.get -> Rask.Core.ChartKey?
+Rask.UiChartLegendContent.NameKey.set -> void
+Rask.UiChartLegendContent.UiChartLegendContent() -> void
+Rask.UiChartSteps
+Rask.UiChartStyle
+Rask.UiChartStyle.Config.get -> Rask.Ui.ChartConfig?
+Rask.UiChartStyle.Config.set -> void
+Rask.UiChartStyle.Id.get -> string?
+Rask.UiChartStyle.Id.set -> void
+Rask.UiChartStyle.UiChartStyle() -> void
+Rask.UiChartTooltip
+Rask.UiChartTooltip.UiChartTooltip() -> void
+Rask.UiChartTooltipContent
+Rask.UiChartTooltipContent.Color.get -> string?
+Rask.UiChartTooltipContent.Color.set -> void
+Rask.UiChartTooltipContent.Formatter.get -> Rask.Core.Components.ChartDrawn<Rask.Core.Components.ChartTooltipItem!>?
+Rask.UiChartTooltipContent.Formatter.set -> void
+Rask.UiChartTooltipContent.HideIndicator.get -> bool?
+Rask.UiChartTooltipContent.HideIndicator.set -> void
+Rask.UiChartTooltipContent.HideLabel.get -> bool?
+Rask.UiChartTooltipContent.HideLabel.set -> void
+Rask.UiChartTooltipContent.Indicator.get -> Rask.Ui.ChartTooltipContentIndicator?
+Rask.UiChartTooltipContent.Indicator.set -> void
+Rask.UiChartTooltipContent.LabelClassName.get -> string?
+Rask.UiChartTooltipContent.LabelClassName.set -> void
+Rask.UiChartTooltipContent.LabelFormatter.get -> Rask.Core.Components.ChartFormat?
+Rask.UiChartTooltipContent.LabelFormatter.set -> void
+Rask.UiChartTooltipContent.LabelKey.get -> Rask.Core.ChartKey?
+Rask.UiChartTooltipContent.LabelKey.set -> void
+Rask.UiChartTooltipContent.Line.get -> Rask.UiChartTooltipContent!
+Rask.UiChartTooltipContent.NameKey.get -> Rask.Core.ChartKey?
+Rask.UiChartTooltipContent.NameKey.set -> void
+Rask.UiChartTooltipContent.UiChartTooltipContent() -> void
 Rask.UiCheckbox
 Rask.UiCheckbox.Checked.get -> bool?
 Rask.UiCheckbox.Checked.set -> void
@@ -1602,7 +1678,19 @@ Rask.UiDrawerTitle.UiDrawerTitle() -> void
 Rask.UiDrawerTrigger
 Rask.UiDrawerTrigger.UiDrawerTrigger() -> void
 Rask.UiDrawing
+Rask.UiDrawing.Fill.get -> string?
+Rask.UiDrawing.Fill.set -> void
+Rask.UiDrawing.Height.get -> double?
+Rask.UiDrawing.Height.set -> void
+Rask.UiDrawing.Stroke.get -> string?
+Rask.UiDrawing.Stroke.set -> void
 Rask.UiDrawing.UiDrawing() -> void
+Rask.UiDrawing.Width.get -> double?
+Rask.UiDrawing.Width.set -> void
+Rask.UiDrawing.X.get -> double?
+Rask.UiDrawing.X.set -> void
+Rask.UiDrawing.Y.get -> double?
+Rask.UiDrawing.Y.set -> void
 Rask.UiDropdownMenu
 Rask.UiDropdownMenu.UiDropdownMenu() -> void
 Rask.UiDropdownMenuCheckboxItem
@@ -2733,6 +2821,11 @@ RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Secondary.get -> R
 RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Sm.get -> Rask.UiCarouselPrevious!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Submit.get -> Rask.UiCarouselPrevious!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCarouselPrevious!).Xs.get -> Rask.UiCarouselPrevious!
+RaskBuilderSettersRask_Ui.extension(Rask.UiChartLegend!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiChartLegend!).Bottom.get -> Rask.UiChartLegend!
+RaskBuilderSettersRask_Ui.extension(Rask.UiChartLegend!).Top.get -> Rask.UiChartLegend!
+RaskBuilderSettersRask_Ui.extension(Rask.UiChartTooltipContent!)
+RaskBuilderSettersRask_Ui.extension(Rask.UiChartTooltipContent!).Dashed.get -> Rask.UiChartTooltipContent!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCodeBlock!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiCodeBlock!).Destructive.get -> Rask.UiCodeBlock!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCodeBlock!).Sm.get -> Rask.UiCodeBlock!
@@ -5854,6 +5947,16 @@ static Rask.Ui.CarouselContent.get -> Rask.UiCarouselContent!
 static Rask.Ui.CarouselItem.get -> Rask.UiCarouselItem!
 static Rask.Ui.CarouselNext.get -> Rask.UiCarouselNext!
 static Rask.Ui.CarouselPrevious.get -> Rask.UiCarouselPrevious!
+static Rask.Ui.ChartConfigItem.operator !=(Rask.Ui.ChartConfigItem? left, Rask.Ui.ChartConfigItem? right) -> bool
+static Rask.Ui.ChartConfigItem.operator ==(Rask.Ui.ChartConfigItem? left, Rask.Ui.ChartConfigItem? right) -> bool
+static Rask.Ui.ChartContainer.get -> Rask.UiChartContainer!
+static Rask.Ui.ChartLegend.get -> Rask.UiChartLegend!
+static Rask.Ui.ChartLegendContent.get -> Rask.UiChartLegendContent!
+static Rask.Ui.ChartStyle.get -> Rask.UiChartStyle!
+static Rask.Ui.ChartTheme.operator !=(Rask.Ui.ChartTheme? left, Rask.Ui.ChartTheme? right) -> bool
+static Rask.Ui.ChartTheme.operator ==(Rask.Ui.ChartTheme? left, Rask.Ui.ChartTheme? right) -> bool
+static Rask.Ui.ChartTooltip.get -> Rask.UiChartTooltip!
+static Rask.Ui.ChartTooltipContent.get -> Rask.UiChartTooltipContent!
 static Rask.Ui.Checkbox.get -> Rask.RaskSeed_UiCheckbox
 static Rask.Ui.CodeBlock.get -> Rask.UiCodeBlock!
 static Rask.Ui.CodeBlockActions.get -> Rask.UiCodeBlockActions!
@@ -6154,6 +6257,15 @@ static Rask.Ui.TraceDescription.get -> Rask.UiTraceDescription!
 static Rask.Ui.TraceIcon.get -> Rask.UiTraceIcon!
 static Rask.Ui.TraceLine.get -> Rask.UiTraceLine!
 static Rask.Ui.TraceTitle.get -> Rask.UiTraceTitle!
+static Rask.UiChartSteps.Formatter(this Rask.UiChartTooltipContent! content, System.Func<Rask.Core.Components.ChartTooltipItem!, Rask.Core.Component?>! drawn) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.LabelFormatter(this Rask.UiChartTooltipContent! content, System.Func<Rask.Core.Components.ChartTooltipProps!, string!>! format) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.LabelFormatter<TValue>(this Rask.UiChartTooltipContent! content, System.Func<TValue, string!>! format) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.LabelKey(this Rask.UiChartTooltipContent! content, string! key) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.LabelKey<TRow, TValue>(this Rask.UiChartTooltipContent! content, System.Func<TRow, TValue>! key, string? said = null) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.NameKey(this Rask.UiChartLegendContent! content, string! key) -> Rask.UiChartLegendContent!
+static Rask.UiChartSteps.NameKey(this Rask.UiChartTooltipContent! content, string! key) -> Rask.UiChartTooltipContent!
+static Rask.UiChartSteps.NameKey<TRow, TValue>(this Rask.UiChartLegendContent! content, System.Func<TRow, TValue>! key, string? said = null) -> Rask.UiChartLegendContent!
+static Rask.UiChartSteps.NameKey<TRow, TValue>(this Rask.UiChartTooltipContent! content, System.Func<TRow, TValue>! key, string? said = null) -> Rask.UiChartTooltipContent!
 static Rask.UiQuestionnaireSteps.Template(this Rask.UiQuestionnaireProgress! progress, System.Func<Rask.Ui.QuestionnaireProgressState!, Rask.Core.Component?>! drawn) -> Rask.UiQuestionnaireProgress!
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiAccordion(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiAccordionContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -6183,6 +6295,12 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiBoundToggleGroup_1<T>(
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCalendar(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCarousel(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCarouselContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartContainer(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartLegend(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartLegendContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartStyle(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartTooltip(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiChartTooltipContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCheckbox(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCollapsible(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiCollapsibleContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -6305,6 +6423,7 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTooltipTrigger(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTraceCollapsible(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTraceCollapsibleContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTraceCollapsibleTrigger(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_LucideIcon(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiAccordion(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiAccordionContent(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiAccordionItem(Rask.Core.Component! __c0) -> void
@@ -6354,6 +6473,12 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarousel(Rask.Core.Comp
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselContent(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselNext(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselPrevious(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartContainer(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartLegend(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartLegendContent(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartStyle(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartTooltip(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiChartTooltipContent(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCheckbox(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCodeBlock(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCodeBlockContent(Rask.Core.Component! __c0) -> void
@@ -6506,6 +6631,7 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSidebarProvider(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSidebarRail(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSidebarTrigger(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSlider(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSpinner(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSwitch(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTable(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTableCell(Rask.Core.Component! __c0) -> void
@@ -6528,6 +6654,7 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTraceCollapsible(Rask.C
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTraceCollapsibleContent(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTraceCollapsibleTrigger(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTraceLine(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_LucideIcon(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiAccordion(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiAccordionContent(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiAccordionItem(Rask.Core.Component! __c0, ulong __p) -> void
@@ -6577,6 +6704,12 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarousel(Rask.Core.Co
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselContent(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselNext(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselPrevious(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartContainer(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartLegend(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartLegendContent(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartStyle(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartTooltip(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiChartTooltipContent(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCheckbox(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCodeBlock(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCodeBlockContent(Rask.Core.Component! __c0, ulong __p) -> void
@@ -6729,6 +6862,7 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSidebarProvider(Rask.
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSidebarRail(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSidebarTrigger(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSlider(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSpinner(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSwitch(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTable(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTableCell(Rask.Core.Component! __c0, ulong __p) -> void
@@ -6929,6 +7063,18 @@ static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, params S
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, string! name) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, string! name, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCarouselContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartContainer! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartContainer! __b, string! name) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartContainer! __b, string! name, string? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartContainer! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartLegendContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartLegendContent! __b, string! name) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartLegendContent! __b, string! name, string? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartLegendContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartTooltipContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartTooltipContent! __b, string! name) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartTooltipContent! __b, string! name, string? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Aria(this Rask.UiChartTooltipContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, string! name) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Aria(this Rask.UiCheckbox! __b, string! name, string? value) -> Rask.UiCheckbox!
@@ -7539,6 +7685,16 @@ static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarousel! __b, params System.
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarouselContent! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartContainer! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartContainer! __b, string? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartLegend! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiChartLegend!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartLegend! __b, string? value) -> Rask.UiChartLegend!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartLegendContent! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartLegendContent! __b, string? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartTooltip! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiChartTooltip!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartTooltip! __b, string? value) -> Rask.UiChartTooltip!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartTooltipContent! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Class(this Rask.UiChartTooltipContent! __b, string? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCheckbox! __b, string? value) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiCollapsible! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiCollapsible!
@@ -7805,8 +7961,15 @@ static RaskBuilderSettersRask_Ui.Class<T>(this Rask.UiBoundToggleGroup<T>! __b, 
 static RaskBuilderSettersRask_Ui.Class<T>(this Rask.UiBoundToggleGroup<T>! __b, string? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.CloseDelay(this Rask.UiHoverCardTrigger! __b, int? value) -> Rask.UiHoverCardTrigger!
 static RaskBuilderSettersRask_Ui.Collapsible(this Rask.UiSidebar! __b, Rask.Ui.SidebarCollapsible? value) -> Rask.UiSidebar!
+static RaskBuilderSettersRask_Ui.Color(this Rask.UiChartTooltipContent! __b, string? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.ColSpan(this Rask.UiTableCell! __b, int? value) -> Rask.UiTableCell!
 static RaskBuilderSettersRask_Ui.ColSpan(this Rask.UiTableHead! __b, int? value) -> Rask.UiTableHead!
+static RaskBuilderSettersRask_Ui.Config(this Rask.UiChartContainer! __b, Rask.Ui.ChartConfig? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Config(this Rask.UiChartStyle! __b, Rask.Ui.ChartConfig? value) -> Rask.UiChartStyle!
+static RaskBuilderSettersRask_Ui.Content(this Rask.UiChartLegend! __b, Rask.Core.Component? value) -> Rask.UiChartLegend!
+static RaskBuilderSettersRask_Ui.Content(this Rask.UiChartTooltip! __b, Rask.Core.Component? value) -> Rask.UiChartTooltip!
+static RaskBuilderSettersRask_Ui.Cursor(this Rask.UiChartTooltip! __b) -> Rask.UiChartTooltip!
+static RaskBuilderSettersRask_Ui.Cursor(this Rask.UiChartTooltip! __b, bool? value) -> Rask.UiChartTooltip!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAccordion! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiAccordion!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAccordion! __b, string! name) -> Rask.UiAccordion!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiAccordion! __b, string! name, string? value) -> Rask.UiAccordion!
@@ -7843,6 +8006,18 @@ static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, params S
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, string! name) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, string! name, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCarouselContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartContainer! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartContainer! __b, string! name) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartContainer! __b, string! name, string? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartContainer! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartLegendContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartLegendContent! __b, string! name) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartLegendContent! __b, string! name, string? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartLegendContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartTooltipContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartTooltipContent! __b, string! name) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartTooltipContent! __b, string! name, string? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.Data(this Rask.UiChartTooltipContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, string! name) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Data(this Rask.UiCheckbox! __b, string! name, string? value) -> Rask.UiCheckbox!
@@ -8357,6 +8532,7 @@ static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, s
 static RaskBuilderSettersRask_Ui.Data<T>(this Rask.UiBoundToggleGroup<T>! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.DefaultChecked(this Rask.UiQuestionnaireChoice! __b) -> Rask.UiQuestionnaireChoice!
 static RaskBuilderSettersRask_Ui.DefaultChecked(this Rask.UiQuestionnaireChoice! __b, bool? value) -> Rask.UiQuestionnaireChoice!
+static RaskBuilderSettersRask_Ui.DefaultIndex(this Rask.UiChartTooltip! __b, int? value) -> Rask.UiChartTooltip!
 static RaskBuilderSettersRask_Ui.DefaultItem(this Rask.UiQuestionnaire! __b, string? value) -> Rask.UiQuestionnaire!
 static RaskBuilderSettersRask_Ui.DefaultScrollPosition(this Rask.UiMessageScrollerProvider! __b, Rask.Ui.MessageScrollerPosition? value) -> Rask.UiMessageScrollerProvider!
 static RaskBuilderSettersRask_Ui.DefaultSize(this Rask.UiResizablePanel! __b, double? value) -> Rask.UiResizablePanel!
@@ -8544,16 +8720,20 @@ static RaskBuilderSettersRask_Ui.Dropdown(this Rask.UiCalendar! __b) -> Rask.UiC
 static RaskBuilderSettersRask_Ui.Dropdown(this Rask.UiCalendar! __b, bool? value) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.Dropdown<T>(this Rask.UiBoundCalendar<T>! __b) -> Rask.UiBoundCalendar<T>!
 static RaskBuilderSettersRask_Ui.Dropdown<T>(this Rask.UiBoundCalendar<T>! __b, bool? value) -> Rask.UiBoundCalendar<T>!
+static RaskBuilderSettersRask_Ui.Fill(this Rask.LucideIcon! __b, string? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.Fill(this Rask.UiSpinner! __b, string? value) -> Rask.UiSpinner!
 static RaskBuilderSettersRask_Ui.FixedWeeks(this Rask.UiCalendar! __b) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.FixedWeeks(this Rask.UiCalendar! __b, bool? value) -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.FixedWeeks<T>(this Rask.UiBoundCalendar<T>! __b) -> Rask.UiBoundCalendar<T>!
 static RaskBuilderSettersRask_Ui.FixedWeeks<T>(this Rask.UiBoundCalendar<T>! __b, bool? value) -> Rask.UiBoundCalendar<T>!
 static RaskBuilderSettersRask_Ui.For(this Rask.UiFieldLabel! __b, string? value) -> Rask.UiFieldLabel!
 static RaskBuilderSettersRask_Ui.For(this Rask.UiLabel! __b, string? value) -> Rask.UiLabel!
+static RaskBuilderSettersRask_Ui.Formatter(this Rask.UiChartTooltipContent! __b, Rask.Core.Components.ChartDrawn<Rask.Core.Components.ChartTooltipItem!>? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.get_Added(Rask.UiCodeBlockLine! __b) -> Rask.UiCodeBlockLine!
 static RaskBuilderSettersRask_Ui.get_BlockEnd(Rask.UiInputGroupAddon! __b) -> Rask.UiInputGroupAddon!
 static RaskBuilderSettersRask_Ui.get_BlockStart(Rask.UiInputGroupAddon! __b) -> Rask.UiInputGroupAddon!
 static RaskBuilderSettersRask_Ui.get_Border(Rask.UiMarker! __b) -> Rask.UiMarker!
+static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiChartLegend! __b) -> Rask.UiChartLegend!
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiComboboxContent! __b) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiContextMenuContent! __b) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.get_Bottom(Rask.UiDropdownMenuContent! __b) -> Rask.UiDropdownMenuContent!
@@ -8591,6 +8771,7 @@ static RaskBuilderSettersRask_Ui.get_Color(Rask.UiSidebarInput! __b) -> Rask.UiS
 static RaskBuilderSettersRask_Ui.get_Color<T>(Rask.UiBoundInput<T>! __b) -> Rask.UiBoundInput<T>!
 static RaskBuilderSettersRask_Ui.get_Color<T>(Rask.UiBoundInputGroupInput<T>! __b) -> Rask.UiBoundInputGroupInput<T>!
 static RaskBuilderSettersRask_Ui.get_Color<T>(Rask.UiBoundSidebarInput<T>! __b) -> Rask.UiBoundSidebarInput<T>!
+static RaskBuilderSettersRask_Ui.get_Dashed(Rask.UiChartTooltipContent! __b) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.get_Date(Rask.UiInput! __b) -> Rask.UiInput!
 static RaskBuilderSettersRask_Ui.get_Date(Rask.UiInputGroupInput! __b) -> Rask.UiInputGroupInput!
 static RaskBuilderSettersRask_Ui.get_Date(Rask.UiQuestionnaireInput! __b) -> Rask.UiQuestionnaireInput!
@@ -9072,6 +9253,7 @@ static RaskBuilderSettersRask_Ui.get_Tel<T>(Rask.UiBoundInputGroupInput<T>! __b)
 static RaskBuilderSettersRask_Ui.get_Tel<T>(Rask.UiBoundSidebarInput<T>! __b) -> Rask.UiBoundSidebarInput<T>!
 static RaskBuilderSettersRask_Ui.get_Tinted(Rask.UiBubble! __b) -> Rask.UiBubble!
 static RaskBuilderSettersRask_Ui.get_Top(Rask.UiBubbleReactions! __b) -> Rask.UiBubbleReactions!
+static RaskBuilderSettersRask_Ui.get_Top(Rask.UiChartLegend! __b) -> Rask.UiChartLegend!
 static RaskBuilderSettersRask_Ui.get_Top(Rask.UiComboboxContent! __b) -> Rask.UiComboboxContent!
 static RaskBuilderSettersRask_Ui.get_Top(Rask.UiContextMenuContent! __b) -> Rask.UiContextMenuContent!
 static RaskBuilderSettersRask_Ui.get_Top(Rask.UiDropdownMenuContent! __b) -> Rask.UiDropdownMenuContent!
@@ -9131,6 +9313,14 @@ static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiSidebarTrigger! __b) -> Rask.UiSi
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiToastAction! __b) -> Rask.UiToastAction!
 static RaskBuilderSettersRask_Ui.get_Xs(Rask.UiToastClose! __b) -> Rask.UiToastClose!
 static RaskBuilderSettersRask_Ui.Heading(this Rask.UiCommandGroup! __b, string? value) -> Rask.UiCommandGroup!
+static RaskBuilderSettersRask_Ui.Height(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.Height(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
+static RaskBuilderSettersRask_Ui.HideIcon(this Rask.UiChartLegendContent! __b) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.HideIcon(this Rask.UiChartLegendContent! __b, bool? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.HideIndicator(this Rask.UiChartTooltipContent! __b) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.HideIndicator(this Rask.UiChartTooltipContent! __b, bool? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.HideLabel(this Rask.UiChartTooltipContent! __b) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.HideLabel(this Rask.UiChartTooltipContent! __b, bool? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiAlertDialogAction! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiAlertDialogAction!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiAlertDialogCancel! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiAlertDialogCancel!
 static RaskBuilderSettersRask_Ui.Href(this Rask.UiAttachmentAction! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiAttachmentAction!
@@ -9185,6 +9375,10 @@ static RaskBuilderSettersRask_Ui.Id(this Rask.UiAlertDialogTrigger! __b, string?
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiAvatarImage! __b, string? value) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiChartContainer! __b, string? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiChartLegendContent! __b, string? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiChartStyle! __b, string? value) -> Rask.UiChartStyle!
+static RaskBuilderSettersRask_Ui.Id(this Rask.UiChartTooltipContent! __b, string? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCheckbox! __b, string? value) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCollapsible! __b, string? value) -> Rask.UiCollapsible!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiCollapsibleContent! __b, string? value) -> Rask.UiCollapsibleContent!
@@ -9318,6 +9512,8 @@ static RaskBuilderSettersRask_Ui.Id<T>(this Rask.UiBoundToggle<T>! __b, string? 
 static RaskBuilderSettersRask_Ui.Id<T>(this Rask.UiBoundToggleGroup<T>! __b, string? value) -> Rask.UiBoundToggleGroup<T>!
 static RaskBuilderSettersRask_Ui.Indeterminate(this Rask.UiCheckbox! __b) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Indeterminate(this Rask.UiCheckbox! __b, bool? value) -> Rask.UiCheckbox!
+static RaskBuilderSettersRask_Ui.Indicator(this Rask.UiChartTooltipContent! __b, Rask.Ui.ChartTooltipContentIndicator? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.InitialDimension(this Rask.UiChartContainer! __b, Rask.Core.Components.ChartSize? value) -> Rask.UiChartContainer!
 static RaskBuilderSettersRask_Ui.Inset(this Rask.UiContextMenuCheckboxItem! __b) -> Rask.UiContextMenuCheckboxItem!
 static RaskBuilderSettersRask_Ui.Inset(this Rask.UiContextMenuCheckboxItem! __b, bool? value) -> Rask.UiContextMenuCheckboxItem!
 static RaskBuilderSettersRask_Ui.Inset(this Rask.UiContextMenuItem! __b) -> Rask.UiContextMenuItem!
@@ -9364,6 +9560,9 @@ static RaskBuilderSettersRask_Ui.Item(this Rask.UiQuestionnaire! __b, string? va
 static RaskBuilderSettersRask_Ui.Items(this Rask.UiQuestionnaire! __b, System.Collections.Generic.IReadOnlyList<Rask.Ui.QuestionnaireItemDefinition!>? value) -> Rask.UiQuestionnaire!
 static RaskBuilderSettersRask_Ui.Keywords(this Rask.UiCommandItem! __b, string? value) -> Rask.UiCommandItem!
 static RaskBuilderSettersRask_Ui.Label(this Rask.UiNativeSelectOptGroup! __b, string? value) -> Rask.UiNativeSelectOptGroup!
+static RaskBuilderSettersRask_Ui.LabelClassName(this Rask.UiChartTooltipContent! __b, string? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.LabelFormatter(this Rask.UiChartTooltipContent! __b, Rask.Core.Components.ChartFormat? value) -> Rask.UiChartTooltipContent!
+static RaskBuilderSettersRask_Ui.LabelKey(this Rask.UiChartTooltipContent! __b, Rask.Core.ChartKey? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Limit(this Rask.UiToaster! __b, int? value) -> Rask.UiToaster!
 static RaskBuilderSettersRask_Ui.LineNumbers(this Rask.UiCodeBlockContent! __b) -> Rask.UiCodeBlockContent!
 static RaskBuilderSettersRask_Ui.LineNumbers(this Rask.UiCodeBlockContent! __b, bool? value) -> Rask.UiCodeBlockContent!
@@ -9453,6 +9652,8 @@ static RaskBuilderSettersRask_Ui.Name(this Rask.UiToggle! __b, string? value) ->
 static RaskBuilderSettersRask_Ui.Name(this Rask.UiToggleGroup! __b, string? value) -> Rask.UiToggleGroup!
 static RaskBuilderSettersRask_Ui.Name<T>(this Rask.UiBoundCombobox<T>! __b, string? value) -> Rask.UiBoundCombobox<T>!
 static RaskBuilderSettersRask_Ui.Name<T>(this Rask.UiBoundSelect<T>! __b, string? value) -> Rask.UiBoundSelect<T>!
+static RaskBuilderSettersRask_Ui.NameKey(this Rask.UiChartLegendContent! __b, Rask.Core.ChartKey? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.NameKey(this Rask.UiChartTooltipContent! __b, Rask.Core.ChartKey? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.None(this Rask.UiComboboxItem! __b) -> Rask.UiComboboxItem!
 static RaskBuilderSettersRask_Ui.None(this Rask.UiComboboxItem! __b, bool? value) -> Rask.UiComboboxItem!
 static RaskBuilderSettersRask_Ui.None(this Rask.UiSelectItem! __b) -> Rask.UiSelectItem!
@@ -10019,6 +10220,8 @@ static RaskBuilderSettersRask_Ui.State(this Rask.UiAttachment! __b, Rask.Ui.Atta
 static RaskBuilderSettersRask_Ui.Status(this Rask.UiTraceLine! __b, Rask.Ui.TraceLineStatus? value) -> Rask.UiTraceLine!
 static RaskBuilderSettersRask_Ui.Step(this Rask.UiSlider! __b, double? value) -> Rask.UiSlider!
 static RaskBuilderSettersRask_Ui.Step<T>(this Rask.UiBoundSlider<T>! __b, double? value) -> Rask.UiBoundSlider<T>!
+static RaskBuilderSettersRask_Ui.Stroke(this Rask.LucideIcon! __b, string? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.Stroke(this Rask.UiSpinner! __b, string? value) -> Rask.UiSpinner!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAccordion! __b, string? value) -> Rask.UiAccordion!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAccordionContent! __b, string? value) -> Rask.UiAccordionContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAccordionItem! __b, string? value) -> Rask.UiAccordionItem!
@@ -10028,6 +10231,9 @@ static RaskBuilderSettersRask_Ui.Style(this Rask.UiAlertDialogTrigger! __b, stri
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiAvatarImage! __b, string? value) -> Rask.UiAvatarImage!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCarousel! __b, string? value) -> Rask.UiCarousel!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCarouselContent! __b, string? value) -> Rask.UiCarouselContent!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiChartContainer! __b, string? value) -> Rask.UiChartContainer!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiChartLegendContent! __b, string? value) -> Rask.UiChartLegendContent!
+static RaskBuilderSettersRask_Ui.Style(this Rask.UiChartTooltipContent! __b, string? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsible! __b, string? value) -> Rask.UiCollapsible!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsibleContent! __b, string? value) -> Rask.UiCollapsibleContent!
 static RaskBuilderSettersRask_Ui.Style(this Rask.UiCollapsibleTrigger! __b, string? value) -> Rask.UiCollapsibleTrigger!
@@ -10318,8 +10524,15 @@ static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToggleGroup! __b, Rask.Ui.T
 static RaskBuilderSettersRask_Ui.Variant(this Rask.UiToggleGroupItem! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiToggleGroupItem!
 static RaskBuilderSettersRask_Ui.Variant<T>(this Rask.UiBoundToggle<T>! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiBoundToggle<T>!
 static RaskBuilderSettersRask_Ui.Variant<T>(this Rask.UiBoundToggleGroup<T>! __b, Rask.Ui.ToggleVariant? value) -> Rask.UiBoundToggleGroup<T>!
+static RaskBuilderSettersRask_Ui.VerticalAlign(this Rask.UiChartLegend! __b, Rask.Chart.VerticalAlign? value) -> Rask.UiChartLegend!
+static RaskBuilderSettersRask_Ui.Width(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.Width(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
 static RaskBuilderSettersRask_Ui.WithHandle(this Rask.UiResizableHandle! __b) -> Rask.UiResizableHandle!
 static RaskBuilderSettersRask_Ui.WithHandle(this Rask.UiResizableHandle! __b, bool? value) -> Rask.UiResizableHandle!
 static RaskBuilderSettersRask_Ui.Wrap(this Rask.UiCodeBlockContent! __b) -> Rask.UiCodeBlockContent!
 static RaskBuilderSettersRask_Ui.Wrap(this Rask.UiCodeBlockContent! __b, bool? value) -> Rask.UiCodeBlockContent!
+static RaskBuilderSettersRask_Ui.X(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.X(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
+static RaskBuilderSettersRask_Ui.Y(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
+static RaskBuilderSettersRask_Ui.Y(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
 ~override Rask.Ui.SnapPoint.Equals(object obj) -> bool
