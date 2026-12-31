@@ -55,7 +55,7 @@ internal static partial class AuthEmails
             P[
                 A.Href(link).Style(
                     "display:inline-block;padding:0.6rem 1rem;border-radius:0.375rem;"
-                    + "background:#512BD4;color:#fff;text-decoration:none")[cta]
+                    + "background:#171717;color:#fafafa;text-decoration:none")[cta]
             ],
             // The same URL in full, because a button is not a link in every client — some strip the
             // anchor, some show the text and hide the href, and a person forwarding this to support

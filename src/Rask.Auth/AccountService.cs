@@ -86,11 +86,12 @@ internal sealed partial class AccountService<TUser, TKey>(
             return Fail(AuthError.TooManyAttempts);
         }
 
-        if (await RefusalAsync(firstRunToken, attempt, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await IsClosedToAsync(cancellationToken).ConfigureAwait(false))
         {
-            return refused;
+            return Fail(AuthError.NotAllowed, RegistrationClosed);
         }
 
+        // What the reader can put right in the fields first, and the token last: told of the token, they look in a log.
         if (AccountChecks.NameProblem<TUser, TKey>(email) is { } badName)
         {
             return new AccountOutcome(badName, null);
@@ -99,6 +100,11 @@ internal sealed partial class AccountService<TUser, TKey>(
         if (PasswordProblem(password) is { } problem)
         {
             return new AccountOutcome(AuthResult.Fail(AuthError.WeakPassword, problem), null);
+        }
+
+        if (await IsWithoutItsTokenAsync(firstRunToken, attempt, cancellationToken).ConfigureAwait(false))
+        {
+            return Fail(AuthError.FirstRunTokenRequired);
         }
 
         var normalized = AccountName<TUser, TKey>.Normalize(email);
@@ -221,16 +227,10 @@ internal sealed partial class AccountService<TUser, TKey>(
         return true;
     }
 
-    // Who may register at all, before anything about the name or the password is said: nobody into a closed app but its
-    // first-run claimant, and nobody into an unclaimed one without its token.
-    private async Task<AccountOutcome?> RefusalAsync(
+    // Nobody registers into an unclaimed instance without its token.
+    private async Task<bool> IsWithoutItsTokenAsync(
         string? firstRunToken, AuthThrottle.Attempt attempt, CancellationToken cancellationToken)
     {
-        if (await IsClosedToAsync(cancellationToken).ConfigureAwait(false))
-        {
-            return Fail(AuthError.NotAllowed, RegistrationClosed);
-        }
-
         // The gate applies only while the instance is unclaimed. Asking the database rather than the in-memory token means
         // a restart cannot re-open the window on an app that already has accounts. The token is compared FIRST: the winner of
         // the claim clears it only after the claim is saved, so a token that stopped matching mid-race is always followed by a
@@ -241,10 +241,10 @@ internal sealed partial class AccountService<TUser, TKey>(
             && !await claims.IsClaimedAsync(cancellationToken).ConfigureAwait(false))
         {
             attempt.Fail();
-            return Fail(AuthError.FirstRunTokenRequired);
+            return true;
         }
 
-        return null;
+        return false;
     }
 
     // Closed registration still takes the one claim of an instance nobody has claimed, so a fresh deployment can make its
