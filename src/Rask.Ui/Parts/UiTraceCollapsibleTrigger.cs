@@ -5,5 +5,5 @@ public sealed partial class UiTraceCollapsibleTrigger : UiDisclosureTrigger
 {
     // The line is no button: whatever is written in it stands in one, before the arrow.
     private Element Trigger(Element written, string slot, string look, Component arrow) =>
-        Trigger(Markup.Button.Type(Rask.Core.ButtonType.Button)[[.. Children ?? [written], arrow]], slot, look);
+        Trigger((Element)Markup.Button.Type(Rask.Core.ButtonType.Button)[[.. Children ?? [written], arrow]], slot, look);
 }
