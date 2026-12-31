@@ -7858,18 +7858,6 @@ static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCarouselContent! __b, pa
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCarouselContent! __b, string! name) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCarouselContent! __b, string! name, string? value) -> Rask.UiCarouselContent!
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCarouselContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiCarouselContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartContainer! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartContainer!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartContainer! __b, string! name) -> Rask.UiChartContainer!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartContainer! __b, string! name, string? value) -> Rask.UiChartContainer!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartContainer! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartContainer!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartLegendContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartLegendContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartLegendContent! __b, string! name) -> Rask.UiChartLegendContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartLegendContent! __b, string! name, string? value) -> Rask.UiChartLegendContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartLegendContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartLegendContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartTooltipContent! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiChartTooltipContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartTooltipContent! __b, string! name) -> Rask.UiChartTooltipContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartTooltipContent! __b, string! name, string? value) -> Rask.UiChartTooltipContent!
-static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiChartTooltipContent! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> Rask.UiChartTooltipContent!
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCheckbox! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCheckbox! __b, string! name) -> Rask.UiCheckbox!
 static RaskBuilderSettersRask_Ui.Attributes(this Rask.UiCheckbox! __b, string! name, string? value) -> Rask.UiCheckbox!
