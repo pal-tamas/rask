@@ -84,9 +84,12 @@ public sealed class Journey : IAsyncDisposable
 
     /// <summary>
     ///     Runs one step. A step that throws ends the journey there: its failure names the step and where the
-    ///     trace was kept, and the steps after it do not run. One that never ends fails after <paramref name="ceiling" />.
+    ///     trace was kept, and the steps after it do not run. One that never ends fails too, long before its run would be cut.
     /// </summary>
-    public async Task StepAsync(string step, Func<Task> body, TimeSpan? ceiling = null)
+    public Task StepAsync(string step, Func<Task> body) => StepAsync(step, body, HangCeiling);
+
+    /// <summary><see cref="StepAsync(string, Func{Task})" />, calling it a hang after <paramref name="ceiling" />.</summary>
+    public async Task StepAsync(string step, Func<Task> body, TimeSpan ceiling)
     {
         ArgumentNullException.ThrowIfNull(body);
         if (_failed)
@@ -97,11 +100,10 @@ public sealed class Journey : IAsyncDisposable
         _step++;
         try
         {
-            var limit = ceiling ?? HangCeiling;
             var running = body();
-            if (await Task.WhenAny(running, Task.Delay(limit)) != running)
+            if (await Task.WhenAny(running, Task.Delay(ceiling)) != running)
             {
-                throw new TimeoutException($"The step was still waiting after {limit}: for something the page never did.");
+                throw new TimeoutException($"The step was still waiting after {ceiling}: for something the page never did.");
             }
 
             await running;
