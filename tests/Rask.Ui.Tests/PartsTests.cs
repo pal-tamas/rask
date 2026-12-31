@@ -307,4 +307,14 @@ public sealed partial class PartsTests : ComponentTest
         Assert.Equal("page", page.Find("[data-active=\"true\"]").Attribute("aria-current"));
         Assert.Null(page.Find("a").Attribute("aria-current"));
     }
+
+    [Fact]
+    public void An_icon_in_a_drawing_stands_where_it_is_told_and_a_plain_one_is_as_it_was()
+    {
+        var dot = Render(Lucide.Check.X(1.5).Y(-4).Width(20).Height(20).Fill("white").Stroke("red")).Find("svg");
+        var plain = Render(Lucide.Check).Find("svg");
+
+        Assert.Equal(["1.5", "-4", "20", "20", "white", "red"], new[] { "x", "y", "width", "height", "fill", "stroke" }.Select(dot.Attribute));
+        Assert.Equal([null, null, "24", "24", "none", "currentColor"], new[] { "x", "y", "width", "height", "fill", "stroke" }.Select(plain.Attribute));
+    }
 }
