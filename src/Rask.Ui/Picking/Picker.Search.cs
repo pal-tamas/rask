@@ -199,6 +199,7 @@ internal sealed partial class Picker
         Interlocked.Increment(ref _unanswered);
         OfferedPage page;
         var held = Ask.Current();
+        LastSaves.Keep(items.Tables);
         _readAt = QueryChanges.Latest;
         var take = again ? Math.Clamp(_brought, ListWindow.Page, ListWindow.MostAsked) : ListWindow.Page;
         try

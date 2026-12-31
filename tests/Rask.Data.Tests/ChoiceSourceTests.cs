@@ -34,7 +34,7 @@ public sealed class ChoiceSourceTests : IDisposable
         }
     }
 
-    // A picker reads its rows again as it is opened after a save of one of these.
+    // A picker reads its rows again as it is opened after a save of one of these. No page queries them here: that alone has the save say so.
     [Fact]
     public async Task A_source_names_the_entity_it_reads_and_a_save_of_one_leaves_what_it_read_old()
     {
@@ -42,6 +42,7 @@ public sealed class ChoiceSourceTests : IDisposable
         using (TenantInFlight.Use(Acme))
         {
             var tables = ((IReadsTables)RefCompany.Choices(c => c.Name)).Tables;
+            LastSaves.Keep(tables);
             var read = QueryChanges.Latest;
 
             await Company(Acme, "Acme Kft");
