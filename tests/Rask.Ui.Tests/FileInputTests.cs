@@ -1,4 +1,4 @@
-using Rask.Core.Browser;
+using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.Values;
 
