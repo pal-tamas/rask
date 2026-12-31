@@ -103,6 +103,32 @@ public sealed partial class FieldTests : ComponentTest
         Assert.Equal(Kind.Box, created.Kind);
     }
 
+    // A member the form asks for only sometimes: the page says when, for whatever control stands in the field.
+    [Fact]
+    public void A_field_is_marked_as_required_when_the_page_says_so_whichever_control_stands_in_it()
+    {
+        ChoiceRow<string?>[] rows = [new("a", "A")];
+        IEnumerable<Component> Fields(bool? required) =>
+        [
+            Ui.Field.Bind(() => _order.HomeTown).Required(required),
+            Ui.Field.Bind(() => _order.HomeTown).Required(required)[Ui.Combobox.Items(rows)],
+            Ui.Field.Bind(() => _order.HomeTown).Required(required)[Ui.Select.Items(rows)],
+            Ui.Field.Required(required)[Ui.FieldLabel["Note"], Ui.Textarea.Bind(() => _order.HomeTown)],
+        ];
+
+        var said = Render(() => Div[Fields(true)]);
+        var unsaid = Render(() => Div[Fields(null)]);
+        var taken = Render(() => Ui.Field.Bind(() => _order.Kind).Required(false));
+        var plain = Render(() => Ui.Field.Bind(() => _order.HomeTown).Required());
+
+        Assert.Equal((4, 4), Marks(said));
+        Assert.Equal((0, 0), Marks(unsaid));
+        Assert.Equal((0, 0), Marks(taken));
+        Assert.Equal((1, 1), Marks(plain));
+
+        static (int Stars, int Heard) Marks(Rendered page) => (page.FindAll("label[data-required]").Count, page.FindAll("[aria-required=\"true\"]").Count);
+    }
+
     [Fact]
     public void A_bound_field_draws_the_label_and_a_control_that_the_label_names()
     {

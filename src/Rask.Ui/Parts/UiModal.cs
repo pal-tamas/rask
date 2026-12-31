@@ -77,7 +77,7 @@ public abstract partial class UiModal : Component
     private HTMLDialogElement Window(string id, Dictionary<string, string?> names, bool told)
     {
         var dialog = Dialog.Id(id).Class("ui-modal").Role(ModalRole).Aria(names)
-            .Data(Pairs.Of([("rask-modal", Dismissed), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true"), .. Marks]));
+            .Data(Pairs.Of([("rask-modal", Dismissed), ("rask-modal-focus", ""), ("rask-lock", "scroll"), Pairs.When(told, "rask-modal-open", Open == false ? "false" : "true"), .. Marks]));
         dialog = OnOpenChange.HasValue ? dialog.OnToggle(e => OnOpenChange.Invoke(e.NewState is "open").AsTask()) : dialog;
         return _closes.HasValue ? dialog.OnClose(_closes) : dialog;
     }

@@ -19,6 +19,9 @@
 //     yes, Escape no — it cannot say at all. data-rask-modal="any | press | escape | none" says all four.
 //   * data-open, on the dialog while it is shown, so a stylesheet can animate it in and lock the page behind
 //     it (`html:has(dialog[data-open])`) without knowing how it was opened.
+//   * WHERE THE KEYBOARD STANDS AS IT OPENS (data-rask-modal-focus). The browser focuses the first thing that can take
+//     focus by script, a box that scrolls or a popup's list among them. This says the first control the Tab key meets,
+//     as shadcn's dialog does, a link only where there is nothing else. What says `autofocus` goes before it.
 //   * A LAZY DIALOG (a field of its own with data-rask-modal-shown). The page sends what it holds only while it is
 //     open, so the field says "true" or "false" each time data-open comes or goes, and the page hears it change.
 //   * A SWIPE CLOSES NOTHING. A finger that starts outside an open popover and moves on leaves it open; a tap
@@ -27,13 +30,15 @@
 //
 // All of it is delegated to the document; the two observers are filtered to the two attributes.
 
-import {converges, disown, drive, isShown, listen, near, own, page, seam, setShown, stands, sweepSoon, untold} from "./rask-owned.js";
+import {converges, disown, drive, isShown, listen, near, own, page, seam, setShown, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
 
 type Dialog = HTMLDialogElement & { requestClose?: (value?: string) => void; closedBy?: string };
 
 const MODAL = "data-rask-modal";
 const MODAL_OPEN = "data-rask-modal-open";
 const SHOWN = "data-rask-modal-shown";
+const FIRST = "data-rask-modal-focus";
+const TABBED = "input,select,textarea,button,[tabindex],a[href]";
 
 // ----- Popover focus ---------------------------------------------------------------------------------
 
@@ -185,12 +190,29 @@ function mark(dialog: Element, open: boolean): void {
         dialog.setAttribute("data-open", "");
         if (!was) {
             openedAt.set(dialog, ++opens);
+            focusFirst(dialog);
             report(dialog, true);
         }
     } else if (!open && dialog.hasAttribute("data-open")) {
         dialog.removeAttribute("data-open");
         disown(dialog, "data-open");
         report(dialog, false);
+    }
+}
+
+function isTabbed(el: Element): el is HTMLElement {
+    return el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(":disabled,[inert] *") && el.getClientRects().length > 0;
+}
+
+function focusFirst(dialog: Element): void {
+    const at = dialog.ownerDocument.activeElement;
+    if (!dialog.hasAttribute(FIRST) || (at && at !== dialog && dialog.contains(at) && isTabbed(at) && !at.matches("a"))) {
+        return;
+    }
+    const all = Array.from(dialog.querySelectorAll(TABBED)).filter(isTabbed);
+    const first = all.find(function (el) { return !el.matches("a"); }) || all[0];
+    if (first) {
+        unasked(function () { first.focus(); });
     }
 }
 

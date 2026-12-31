@@ -25,7 +25,14 @@ const ANSWER_MS = 2500;
 /** How far a finger takes a toast before letting go puts it away, and how far back is a change of mind. */
 const FAR = 40;
 const BACK = 10;
-const WAYS: Direction[] = ["down", "right"];
+
+/** The ways a finger may put a toast away: to the edge it stands at, and to the side where it stands at one. */
+function waysOf(corner: Element): Direction[] {
+    const at = (corner.getAttribute("data-position") || "bottom-right").split("-");
+    const ways: Direction[] = [at[0] === "top" ? "up" : "down"];
+    if (at[1] === "left" || at[1] === "right") ways.push(at[1]);
+    return ways;
+}
 
 interface Corner {
     hovered: boolean;
@@ -322,12 +329,13 @@ function swipes(e: PointerEvent): void {
     // The first move is where it starts: a phone sends it some way after the press.
     s.turn = s.start ? turned(s.turn, at, {x: e.movementX, y: e.movementY}) : at;
     s.start = s.start || at;
+    const ways = waysOf(s.corner);
     const by = {x: at.x - s.start.x, y: at.y - s.start.y};
     if (!s.axis && Math.hypot(by.x, by.y) >= 1) s.axis = Math.abs(by.x) > Math.abs(by.y) ? "x" : "y";
     if (!s.axis) return;
     if (!s.way) {
         const way: Direction = s.axis === "x" ? by.x > 0 ? "right" : "left" : by.y > 0 ? "down" : "up";
-        if (WAYS.indexOf(way) >= 0) {
+        if (ways.indexOf(way) >= 0) {
             s.way = way;
             s.furthest = along(way, by);
             hold(s.toast, "data-swipe-direction", way);
@@ -337,7 +345,7 @@ function swipes(e: PointerEvent): void {
         s.furthest = Math.max(s.furthest, along(s.way, by));
         if (since > FAR) s.changedMind = false; else if (s.furthest - along(s.way, by) >= BACK) s.changedMind = true;
     }
-    const soft = damped(by, WAYS);
+    const soft = damped(by, ways);
     s.by = {x: s.axis === "x" ? soft.x : 0, y: s.axis === "y" ? soft.y : 0};
     own(s.toast, "style");
     s.toast.style.transition = "none";

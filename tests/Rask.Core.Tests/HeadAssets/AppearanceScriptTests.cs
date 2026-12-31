@@ -32,6 +32,7 @@ public sealed class AppearanceScriptTests
 
         Assert.Equal(dark, html.GetProperty("darkClass").GetBoolean());
         Assert.Equal(dark, html.GetProperty("dark").GetBoolean());
+        Assert.Equal(dark ? "dark" : "light", html.GetProperty("colorScheme").GetString());
     }
 
     [Theory]

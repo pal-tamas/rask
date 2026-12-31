@@ -103,6 +103,15 @@ public sealed class RuntimeHookOverlayTests(PlaywrightFixture playwright) : ICla
             Assert.False(await dialog.EvaluateAsync<bool>("d => d.hasAttribute('data-open')"));
         });
 
+        await session.StepAsync("A dialog that asks for it opens on its first control, past the box that scrolls, a list and a link", async () =>
+        {
+            await session.LoadAgainAsync();
+
+            await page.ClickAsync("#first-open");
+
+            await Expect(page.Locator("#first-field")).ToBeFocusedAsync();
+        });
+
         await session.StepAsync("Escape on a state driven modal reaches the pages own close handler", async () =>
         {
             await session.LoadAgainAsync();
@@ -256,6 +265,13 @@ public sealed partial class OverlayHookPage : Component
         <dialog id="escape" data-rask-modal="escape"><button id="escape-inside" type="button">Inside</button></dialog>
         <button id="command-open" type="button" command="show-modal" commandfor="command">Open</button>
         <dialog id="command" data-rask-modal><button id="command-close" type="button" command="close" commandfor="command">Close</button></dialog>
+        <button id="first-open" type="button" command="show-modal" commandfor="first">Open</button>
+        <dialog id="first" data-rask-modal data-rask-modal-focus>
+          <div style="overflow-y:auto;height:60px">
+            <a href="#help">Help</a><div tabindex="-1">A list</div><input id="first-field" role="combobox"><p style="height:200px"></p>
+          </div>
+          <button type="button">Save</button>
+        </dialog>
         <button id="lock-open" type="button" popovertarget="lock">Lock</button>
         <div id="lock" popover data-rask-lock style="position:fixed;left:20px;top:200px;margin:0">
           <button id="lock-inside" type="button" onclick="this.dataset.pressed='yes'">Inside</button>

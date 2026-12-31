@@ -489,7 +489,7 @@ public abstract partial class Element : Component
     // and an aria-required the author wrote, typed or in a bag, is left alone.
     private protected void SayRequired(Forms.ExpressionAccessor.Accessor bound, ref bool said)
     {
-        var required = Forms.RaskValidation.IsRequired(bound);
+        var required = Forms.FieldScope.Asks(bound, Id);
         if (required && AriaRequired is null && !AuthorSaysRequired())
         {
             AriaRequired = true;

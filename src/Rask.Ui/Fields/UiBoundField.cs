@@ -17,6 +17,9 @@ public sealed partial class UiBoundField<T> : UiBlock
     /// <summary>The member.</summary>
     public required Expression<Func<T>> Bind { get; set; }
 
+    /// <inheritdoc cref="UiField.Required" />
+    public bool? Required { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -56,7 +59,7 @@ public sealed partial class UiBoundField<T> : UiBlock
             : Said(Ui.Field.Horizontal)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
     }
 
-    private UiField Said(UiField field) => field.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);
+    private UiField Said(UiField field) => field.Required(Required).Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);
 
     // Several boxes under one name, as shadcn lays them out: a fieldset, its legend, the help, the boxes and what the form refuses.
     private Component Flags(ExpressionAccessor.Accessor bound, Component?[] written)
@@ -67,6 +70,7 @@ public sealed partial class UiBoundField<T> : UiBlock
         var described = written.OfType<UiFieldDescription>().Any() || text is not null;
         IFieldControl group = boxes;
         var scope = new FieldScope(group.ControlId, Bind, locked: false, described);
+        scope = Required is { } required ? scope with { Required = required } : scope;
         var rest = written.Where(static c => c is not (UiFieldLegend or UiFieldDescription or UiFieldError));
         return Context.Provide(scope)[
             Ui.FieldSet.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes)[
