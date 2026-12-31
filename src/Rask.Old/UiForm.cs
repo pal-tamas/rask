@@ -169,8 +169,11 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return this;
     }
 
-    internal void Over(T? model, Query<T>? query) =>
+    internal UiForm<T> Over(T? model, Query<T>? query)
+    {
         (_model, _query, _asksBeforeLeaving, _question, _invalid, _look) = (model, query, true, null, null, new FormLook());
+        return this;
+    }
 
     /// <inheritdoc />
     protected override Component? Render()

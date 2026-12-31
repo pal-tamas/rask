@@ -454,6 +454,11 @@ public sealed class LiveRenderContext : IDisposable
         // position gave it whatever key it was written under.
         if (pending != 0UL || copy is not null)
         {
+            if (copy is not null)
+            {
+                child.HandStepsBeganInternal();
+            }
+
             // The folding props this entry may leave behind. Recorded against the PARENT so the drain
             // at the end of its Render() knows which slots are its own — see BuilderRuntime.
             BuilderRuntime.PushSlot(parent, child, pendingReset, pending, copy, parent.LastChildSlotInternal, factory);

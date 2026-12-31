@@ -250,6 +250,7 @@ public static partial class BuilderRuntime
                 // instance exactly as it would have on the provisional one.
                 slot.Copy?.Invoke(target, chosen, ~slot.PendingMask);
                 (target as ICarriesHandSteps)?.CarryTo(chosen);
+                target.CarryHandStepsInternal(chosen);
                 slots[i] = slot with { Target = chosen };
             }
 
@@ -319,6 +320,7 @@ public static partial class BuilderRuntime
             {
                 slot.Reset(slot.Target, slot.PendingMask);
                 (slot.Target as ICarriesHandSteps)?.ChainEnded();
+                slot.Target.HandStepsEndedInternal();
                 settle |= MarkForSettling(slot.Target);
             }
         }
@@ -398,6 +400,7 @@ public static partial class BuilderRuntime
             var slot = slots[i];
             slot.Reset(slot.Target, slot.PendingMask);
             (slot.Target as ICarriesHandSteps)?.ChainEnded();
+            slot.Target.HandStepsEndedInternal();
             settle |= MarkForSettling(slot.Target);
         }
 
