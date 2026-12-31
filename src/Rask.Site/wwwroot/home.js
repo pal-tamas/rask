@@ -1,16 +1,24 @@
 // The home page's light. Without this script a step is a link to its line and the browser lights it; with it the light glides, the page keeps its place,
 // and the file a line stands in comes forward. It is there before the app, and begins again when the app has drawn over the page.
 (() => {
+  // What was followed: `key` of the line and `step`, which step it was, -1 for a line pressed in the code. The app's first frame may put another element in
+  // the page's place, so it is kept beside the page, until the page is left.
+  const followed = {now: null};
   let begun = null;
-  const look = () => { const home = document.querySelector("[data-show]"); if (home && home !== begun) { begun = home; begin(home); } };
+  const look = () => {
+    const home = document.querySelector("[data-show]");
+    if (home === begun) return;
+    begun = home;
+    if (home) begin(home, followed); else followed.now = null;
+  };
   new MutationObserver(look).observe(document.documentElement, {childList: true, subtree: true});
   look();
 })();
 
-function begin(home) {
+function begin(home, followed) {
   const TIME = 200, still = matchMedia("(prefers-reduced-motion: reduce)"), both = matchMedia("(min-width: 1280px)");
   const one = s => home.querySelector(s), line = key => one(`.ln[data-k="${key}"]`);
-  let now = null, rolling = 0;
+  let rolling = 0;
 
   function file(name) {
     one(".files").dataset.file = name;
@@ -38,7 +46,7 @@ function begin(home) {
     const to = line(key);
     if (!to) return;
     const pane = to.closest(".pane"), beam = pane.querySelector(".beam"), of = pane.closest(".file");
-    now = {key, step: step ? [...home.querySelectorAll(".step")].indexOf(step) : -1};
+    followed.now = {key, step: step ? [...home.querySelectorAll(".step")].indexOf(step) : -1};
     file(of.id.replace("file-", ""));
     home.querySelectorAll("[data-lit]").forEach(l => l.removeAttribute("data-lit"));
     to.setAttribute("data-lit", "");
@@ -87,7 +95,7 @@ function begin(home) {
   function set() {
     home.setAttribute("data-script", "");
     const asked = location.hash.startsWith("#code-") ? location.hash.slice(6) : null;
-    const key = now?.key ?? asked;
+    const now = followed.now, key = now?.key ?? asked;
     if (key) light(key, now && now.step >= 0 ? home.querySelectorAll(".step")[now.step] : undefined);
     else file("page");
   }

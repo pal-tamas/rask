@@ -81,27 +81,35 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
 
     // What the app's first frame does to the page, at the moment of the test's choosing: the frame may come long after the page stops being
     // called prerendered (it waits for a stylesheet), and a light put back before it was wiped by it.
-    [Fact]
-    public async Task A_frame_that_wipes_the_light_gets_it_back_whenever_it_comes()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_was_followed_is_lit_again_whenever_a_frame_wipes_it(bool putsAnotherElementInItsPlace)
     {
         var page = await OpenAsync();
         try
         {
             await page.GotoAsync("/");
             await Expect(page.Locator("html:not([data-rask-prerendered])")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-            await Step(page, "Add a todo", "create").ClickAsync();
+            await Step(page, "Add a todo", "field").ClickAsync();
+            // By the keyboard, which leaves the address at the step before.
+            await page.Keyboard.PressAsync("ArrowDown");
+            await page.Keyboard.PressAsync("ArrowDown");
             await Expect(page.Locator("#code-create")).ToHaveAttributeAsync("data-lit", "");
 
             await page.EvaluateAsync("""
-                () => {
-                    document.querySelector("[data-show]").removeAttribute("data-script");
-                    document.querySelector("[data-lit]").removeAttribute("data-lit");
-                    document.querySelector("a.step[aria-current]").removeAttribute("aria-current");
+                another => {
+                    const home = document.querySelector("[data-show]");
+                    home.removeAttribute("data-script");
+                    home.querySelector("[data-lit]").removeAttribute("data-lit");
+                    home.querySelector("a.step[aria-current]").removeAttribute("aria-current");
+                    if (another) home.replaceWith(home.cloneNode(true));
                 }
-                """);
+                """, putsAnotherElementInItsPlace);
 
             await Expect(page.Locator("#code-create")).ToHaveAttributeAsync("data-lit", "");
             await Expect(page.Locator("a.step[aria-current]")).ToHaveAttributeAsync("data-step", "create");
+            await Expect(page.Locator(".says")).ToHaveTextAsync("The todo is made and stored.");
         }
         finally
         {
