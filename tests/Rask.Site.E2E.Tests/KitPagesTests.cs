@@ -130,6 +130,37 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
         await AssertNoGlobalCrashAsync();
     }));
 
+    [Fact]
+    public Task A_toast_of_an_example_is_the_kits_own_and_can_be_closed_over_an_open_sheet() => RunAsync(() => OnAPhoneAsync(async () =>
+    {
+        await OpenKitPageAsync("toast", "Toast");
+        var toast = Page.Locator("[data-kit] [data-slot='toast']:not([data-rask-managed])");
+        await Page.EvaluateAsync("() => window.dispatchEvent(new Event('blur'))"); // toasts wait while the reader is in another window
+
+        await StepAsync("the example's toast is drawn by the kit's sheet, on the kit's ground", async () =>
+        {
+            await Page.Locator("[data-example='toast-demo']").GetByRole(AriaRole.Button, new() { Name = "Show Toast" }).TapAsync();
+
+            await Expect(toast).ToContainTextAsync("Event created");
+            Assert.True(await toast.EvaluateAsync<bool>("e => parseFloat(getComputedStyle(e).borderRadius) > 0 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'"), "the toast has no look of the kit's.");
+        });
+
+        await StepAsync("a sheet opens under it, and its cross closes the toast alone", async () =>
+        {
+            await Page.GetByRole(AriaRole.Button, new() { Name = "Components" }).TapAsync();
+            var sheet = Page.GetByRole(AriaRole.Dialog, new() { Name = "Components" });
+            await Expect(sheet).ToBeVisibleAsync();
+            await Expect(toast).ToBeVisibleAsync();
+
+            await toast.Locator("[data-slot='toast-close']").TapAsync();
+
+            await Expect(toast).ToBeHiddenAsync();
+            await Expect(sheet).ToBeVisibleAsync();
+        });
+
+        await AssertNoGlobalCrashAsync();
+    }));
+
     private async Task OpenKitPageAsync(string name, string heading)
     {
         await Page.GotoAsync($"{Components}/{name}/");
