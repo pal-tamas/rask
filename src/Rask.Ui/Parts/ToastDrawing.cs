@@ -47,6 +47,11 @@ internal sealed partial class ToastDrawing(ToastMessage said, int index, Action<
 
     private Component? ToastIcon() => new ToastIconDrawing(said.Level switch
     {
-        ToastLevel.Success => "success", ToastLevel.Info => "info", ToastLevel.Warning => "warning", ToastLevel.Error => "error", ToastLevel.Loading => "loading", _ => null,
+        ToastLevel.Success => "success",
+        ToastLevel.Info => "info",
+        ToastLevel.Warning => "warning",
+        ToastLevel.Error => "error",
+        ToastLevel.Loading => "loading",
+        _ => null,
     }).Drawn();
 }

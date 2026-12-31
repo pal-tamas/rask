@@ -12,7 +12,10 @@ public sealed partial class UiDrawerContent : UiModalContent
 
     internal static string Name(Ui.SwipeDirection direction) => direction switch
     {
-        Ui.SwipeDirection.Up => "up", Ui.SwipeDirection.Right => "right", Ui.SwipeDirection.Left => "left", _ => "down",
+        Ui.SwipeDirection.Up => "up",
+        Ui.SwipeDirection.Right => "right",
+        Ui.SwipeDirection.Left => "left",
+        _ => "down",
     };
 
     // The panel itself takes the focus, so the page behind it may be dimmed first, as in shadcn's.
