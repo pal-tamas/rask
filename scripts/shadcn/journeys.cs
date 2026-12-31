@@ -51,6 +51,7 @@ async Task CodeBlocks()
     await Until(page, "it shows the two sheets of paper", "() => getComputedStyle(document.querySelector('.ui-when-copied')).display === 'none' && getComputedStyle(document.querySelector('.ui-unless-copied')).display !== 'none'");
     await copy.ClickAsync();
     await Until(page, "the tick, its name and what a screen reader is told say it copied", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copied' && getComputedStyle(b.querySelector('.ui-when-copied')).display !== 'none' && document.querySelector('.rask-route-announcer').textContent === 'Copied'; }");
+    await Until(page, "through the one live region the page has", "() => document.querySelectorAll('.rask-route-announcer').length === 1");
     await Until(page, "the whole code was copied, without its numbers", "async () => { const t = await navigator.clipboard.readText(); return t.startsWith('import { streamText }') && t.trimEnd().endsWith('}') && t.split('\\n').length === 13; }");
     await copy.ClickAsync(); // a second press while it still says so
     await Until(page, "it is a button that copies again", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copy' && !b.hasAttribute('data-copied') && !b.hasAttribute('data-copied-from'); }");
