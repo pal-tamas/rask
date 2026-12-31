@@ -127,6 +127,31 @@ public sealed partial class ComponentFactoryGenerator
                      + "— so all that is lost is naming a non-framework component unqualified.",
         helpLinkUri: DiagnosticHelp.Link("RASK036"));
 
+    /// <summary>RASK396: RaskEntries is neither All nor Used.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// <PropertyGroup>
+    ///   <RaskEntries>Few</RaskEntries>   <!-- RASK396 -->
+    /// </PropertyGroup>
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// <PropertyGroup>
+    ///   <RaskEntries>Used</RaskEntries>
+    /// </PropertyGroup>
+    ///     ]]></code>
+    /// </example>
+    private static readonly DiagnosticDescriptor Rask396 = new(
+        "RASK396",
+        "RaskEntries is neither All nor Used",
+        "RaskEntries is '{0}': write All (every class is given every chain entry, the default) or Used (a class is given the entries its own code names)",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "The property says which chain entries a component class is given. All, the default, gives every class every entry. "
+                     + "Used gives a class only those its own code names, which keeps the generated code and the build small in a large app. "
+                     + "Any other value is a mistake, and every class is given every entry until it is fixed.",
+        helpLinkUri: DiagnosticHelp.Link("RASK396"));
+
     /// <summary>RASK040: Two components share a simple name, so neither can have a chain entry.</summary>
     /// <example>
     ///     <code><![CDATA[
@@ -232,18 +257,23 @@ public sealed partial class ComponentFactoryGenerator
             first.Name));
     }
 
-    private static void ReportEntryCollision(SourceProductionContext spc, List<Candidate> members)
+    private static void ReportEntryCollision(Action<Diagnostic> report, List<Candidate> members)
     {
         var names = string.Join("', '", members.Select(static c => c.FullyQualifiedName));
         foreach (var c in members)
         {
-            spc.ReportDiagnostic(Diagnostic.Create(Rask040, MakeDeclLocation(c), c.TypeName, names));
+            report(Diagnostic.Create(Rask040, MakeDeclLocation(c), c.TypeName, names));
         }
     }
 
-    // RASK036 for a host the injection cannot re-open; true when it was reported and must be skipped.
-    private static bool ReportedUninjectable(SourceProductionContext spc, EntryHostDecl host2)
+    // RASK036 for a host the injection cannot re-open (see Uninjectable).
+    private static void ReportUninjectable(SourceProductionContext spc, EntryHostDecl host2)
     {
+        if (!Uninjectable(host2))
+        {
+            return;
+        }
+
         // A nested host CAN be injected into — the generated file just has to re-open every enclosing
         // type as a partial around it. That is only possible if the author declared them partial, and
         // it is not optional for a REFERENCED library: the framework's own entries reach a nested
@@ -264,7 +294,7 @@ public sealed partial class ComponentFactoryGenerator
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is nested in a type that is not declared 'partial'",
                 Rask036Loses));
-            return true;
+            return;
         }
 
         if (!host2.IsPartial)
@@ -274,11 +304,11 @@ public sealed partial class ComponentFactoryGenerator
                 MakeDeclLocation(host2),
                 $"'{host2.TypeName}' is not declared 'partial'",
                 Rask036Loses));
-            return true;
         }
-
-        return false;
     }
+
+    // A host the generated file cannot re-open: a nested one inside a type that is not partial, or one that is not partial itself.
+    private static bool Uninjectable(EntryHostDecl host2) => (host2.IsNested && !host2.EnclosingAllPartial) || !host2.IsPartial;
 
     // What a non-partial host loses: it still inherits the framework tags, and loses only the injected half.
     private const string Rask036Loses = "the chain entries for this project's and its referenced libraries' components";

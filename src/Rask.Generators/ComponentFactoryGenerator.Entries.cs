@@ -136,7 +136,7 @@ public sealed partial class ComponentFactoryGenerator
 
         var html = OpenMarkupEntries();
 
-        var entries = EntryCandidates(spc, candidates, taken);
+        var entries = EntryCandidates(spc.ReportDiagnostic, candidates, taken);
         var seeded = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var c in entries)
@@ -437,7 +437,7 @@ public sealed partial class ComponentFactoryGenerator
     // be built at all). A collision between two types is not resolvable here — it is the author's to
     // resolve — so neither gets an entry and RASK040 says why.
     private static List<Candidate> EntryCandidates(
-        SourceProductionContext spc, ImmutableArray<Candidate> candidates, HashSet<string> taken)
+        Action<Diagnostic> report, ImmutableArray<Candidate> candidates, HashSet<string> taken)
     {
         var result = new List<Candidate>();
         foreach (var group in DistinctByType(candidates).Where(c => CanHaveEntry(c, taken))
@@ -461,7 +461,7 @@ public sealed partial class ComponentFactoryGenerator
                 }
                 else
                 {
-                    ReportEntryCollision(spc, members);
+                    ReportEntryCollision(report, members);
                 }
 
                 continue;
@@ -473,7 +473,7 @@ public sealed partial class ComponentFactoryGenerator
             // generic method (CS0102) — so one of those in the group makes the whole group collide.
             if (members.Any(static c => c.TypeParameters.Length == 0))
             {
-                ReportEntryCollision(spc, members);
+                ReportEntryCollision(report, members);
                 continue;
             }
 
@@ -486,7 +486,7 @@ public sealed partial class ComponentFactoryGenerator
                 }
                 else
                 {
-                    ReportEntryCollision(spc, overloads);
+                    ReportEntryCollision(report, overloads);
                 }
             }
         }

@@ -57,6 +57,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** `Ui.Field.Bind(() => r.Day)` over a `DateOnly` draws a field the reader types a day into as they write one (`2027. 01. 05.`, `20270105`, `01.05`), with its calendar, and over a `DateRange` a period with its calendar of two months and the usual periods, instead of the browser's date input and an error. The browser's own is `Ui.Field.Bind(() => r.Day)[Ui.Input.Type(InputType.Date)]`. RASK390 no longer refuses a field over a `DateRange`.
+- `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK397); any other value is RASK396.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
