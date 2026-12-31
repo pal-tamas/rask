@@ -93,12 +93,25 @@ internal sealed class PressedRecords
             return app.ManifestModule.ModuleVersionId.ToString("N");
         }
 
-        // Without what the build writes itself: that a configuration changes.
-        var sources = reader.Documents.Select(reader.GetDocument)
+        // Of the files that hold code, and without what the build writes itself. A coverage run rewrites the symbols of the app it measures, and
+        // leaves out a file of enums or interfaces alone; what a configuration changes stands under obj.
+        var sources = WithCode(reader).Select(reader.GetDocument)
             .Where(document => !reader.GetString(document.Name).Replace('\\', '/').Contains("/obj/", StringComparison.Ordinal))
             .Select(document => Convert.ToHexString(reader.GetBlobBytes(document.Hash)))
             .Order(StringComparer.Ordinal);
         return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(string.Concat(sources))))[..16];
+    }
+
+    private static HashSet<DocumentHandle> WithCode(MetadataReader reader)
+    {
+        HashSet<DocumentHandle> files = [];
+        foreach (var method in reader.MethodDebugInformation.Select(reader.GetMethodDebugInformation).Where(static method => !method.SequencePointsBlob.IsNil))
+        {
+            // A method written across files names each at its own place.
+            files.UnionWith(method.Document.IsNil ? method.GetSequencePoints().Select(static point => point.Document) : [method.Document]);
+        }
+
+        return files;
     }
 
     // The app may be writing still: what is there is read, a last line cut short left out.
