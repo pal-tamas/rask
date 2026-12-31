@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -356,28 +357,30 @@ internal static class HtmlSerializer
 
     private static void SerializeFragment(Fragment fragment, HtmlWriter html)
     {
-        // A keyed Fragment forwards its Key onto the first element it renders (the
-        // first child's first element); Consume in WriteAttributes claims it once.
-        var fragKey = fragment.KeyString;
-        var live = fragKey is null ? null : LiveRenderContext.CurrentSync;
-        var outside = default(HandlerItem);
-        if (fragKey is not null)
-        {
-            KeyForwardScope.Arm(fragKey);
-            outside = live?.EnterItem(fragKey) ?? default;
-        }
-
-        try
+        if (fragment.KeyString is not { } key)
         {
             SerializeChildren(fragment.ChildrenArray, fragment.Children, html);
+            return;
+        }
+
+        // A keyed Fragment forwards its Key onto the first element each child renders (Consume in WriteAttributes claims it
+        // once): the first takes the key itself, the ones after it a key made of it, so the children come and go together.
+        var live = LiveRenderContext.CurrentSync;
+        var outside = live?.EnterItem(key) ?? default;
+        try
+        {
+            var at = 0;
+            foreach (var child in fragment.Children ?? [])
+            {
+                KeyForwardScope.Arm(at == 0 ? key : string.Create(CultureInfo.InvariantCulture, $"{key}~{at}"));
+                Serialize(child, html);
+                at++;
+            }
         }
         finally
         {
-            if (fragKey is not null)
-            {
-                KeyForwardScope.Clear();
-                live?.LeaveItem(outside);
-            }
+            KeyForwardScope.Clear();
+            live?.LeaveItem(outside);
         }
     }
 
