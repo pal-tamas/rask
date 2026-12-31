@@ -206,14 +206,19 @@ public sealed class RouteState
     /// </summary>
     /// <param name="changes">The keys to write, matched without regard to case.</param>
     /// <returns>An in-app link to this page, in the language of the page it is used on.</returns>
-    internal RouteUrl With(IEnumerable<KeyValuePair<string, string?>> changes) => Here(RouteUrl.Changed(Query, changes));
+    internal RouteUrl With(IEnumerable<KeyValuePair<string, string?>> changes)
+    {
+        var query = RouteUrl.Changed(Query, changes);
+        return LiveRenderContext.CurrentSync is not null && Context.Get<ListRoute>() is { } list ? At(list.PathIn(this), query) : Here(query);
+    }
 
     // This page under the query given: its page type makes it an in-app link.
     private RouteUrl Here(IEnumerable<KeyValuePair<string, StringValues>> query) => Here(RouteUrl.Changed(query, []));
 
-    private RouteUrl Here(string? query)
+    private RouteUrl Here(string? query) => At(RoutePath, query);
+
+    private RouteUrl At(string path, string? query)
     {
-        var path = RoutePath;
         var page = RouteResolver.TryResolve(CurrentTable, path, out var chain, out var notFound) && !notFound && chain.Count > 0
             ? chain[^1]
             : null;

@@ -92,6 +92,41 @@ public sealed partial class OverPageStaysTests
         Assert.Equal(2, seen.Gone.Count(gone => gone == typeof(ThingForm)));
     }
 
+    // Its next page is the list's, `/things?page=2`: written off the address on screen it led into the form.
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void A_link_a_list_writes_to_itself_under_an_open_page_is_the_lists_address(string shape)
+    {
+        var seen = new Seen();
+        using var page = new Shown(seen, Of(shape));
+
+        page.Go("/things/1/update");
+        var under = page.Html;
+        page.Go("/things");
+
+        Assert.Contains("href=\"/things?page=2\"", under, StringComparison.Ordinal);
+        Assert.Contains("form's own /things/1/update?tab=2", under, StringComparison.Ordinal);
+        Assert.Contains("href=\"/things?page=2\"", page.Html, StringComparison.Ordinal);
+        Assert.Single(seen.Made[typeof(ThingsPage)]);
+    }
+
+    // A page served from the render cache is on the page as much as one just drawn: an address nothing answers said 200 when its not-found
+    // page was drawn in the first of two walks.
+    [Fact]
+    public void A_page_the_last_walk_served_from_the_cache_stands_in_it()
+    {
+        var seen = new Seen();
+        using var page = new Shown(seen, Of("layout > list"));
+        page.Go("/things/1/update");
+
+        page.Draw();
+        page.Draw();
+        Assert.True(page.Holds(typeof(ThingForm)));
+
+        page.Go("/things");
+        Assert.False(page.Holds(typeof(ThingForm)));
+    }
+
     private static readonly Type[] Pages = [typeof(ThingsLayout), typeof(ThingsSection), typeof(ThingsPage), typeof(ThingForm)];
 
     private static Route Of(string shape)
@@ -154,19 +189,19 @@ public sealed partial class OverPageStaysTests
         protected override Component? Render() => Section[Outlet];
     }
 
-    public sealed partial class ThingsPage(Seen seen) : SeenPage(seen)
+    public sealed partial class ThingsPage(Seen seen, RouteState route) : SeenPage(seen)
     {
-        protected override Component? Render() => P[$"{Seen.Counted} things"];
+        protected override Component? Render() => [P[$"{Seen.Counted} things"], A.Href(route.With("page", "2"))["Next"]];
     }
 
     [Over<ThingsPage>]
-    public sealed partial class ThingForm(Seen seen) : SeenPage(seen)
+    public sealed partial class ThingForm(Seen seen, RouteState route) : SeenPage(seen)
     {
         public int Id { get; set; }
 
         public string Typed { get; set; } = "";
 
-        protected override Component? Render() => P[$"form {Id}: {Typed}"];
+        protected override Component? Render() => P[$"form {Id}: {Typed}, the form's own {route.With("tab", "2")}"];
     }
 
     private sealed class Shown : IRenderHandle, IDisposable
@@ -190,6 +225,8 @@ public sealed partial class OverPageStaysTests
         }
 
         public void Draw() => Html = _view.RenderAsLiveRoot(_services);
+
+        public bool Holds(Type component) => _view.MountedTypeInLastRender(component);
 
         public Task RequestRender() => Task.CompletedTask;
 
