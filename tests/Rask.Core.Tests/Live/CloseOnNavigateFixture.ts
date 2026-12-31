@@ -16,6 +16,7 @@ const windowHeard: Record<string, Heard[]> = {};
 
 class StubElement {
     readonly attributes: Record<string, string>;
+    id = "";
 
     constructor(attributes: Record<string, string> = {}) {
         this.attributes = attributes;
@@ -172,6 +173,7 @@ installClock();
 
 await import("../../../src/Rask.Core/Resources/rask-persist.js");
 await import("../../../src/Rask.Core/Resources/rask-close-on-navigate.js");
+const {openedAs} = await import("../../../src/Rask.Core/Resources/rask-owned.js");
 
 // The layout's overlays, all open: one of each kind.
 function layout() {
@@ -264,4 +266,19 @@ press(new StubAnchor("/products?edit=5"));
 advance(0);
 const otherLinks = state(open);
 
-report({pushed, query, sameQuery, redirected, back, calledOff, pressedAtOnce, pressedAfter, otherLinks});
+// ---- The frame made the new page's dialog out of the old page's: the element was open all along, under another id ----
+move("/products");
+open = layout();
+open.flyout.id = "of-products";
+openedAs.set(open.flyout as unknown as Element, "of-products");
+open.menu.id = "menu-of-products";
+for (const listener of heard.toggle || []) listener({target: open.menu, newState: "open"});
+open.flyout.id = "of-orders";
+open.menu.id = "menu-of-orders";
+history.pushState({rask: true}, "", "/orders?edit=new");
+const newPages = state(open);
+// From there on it is that page's, and goes with it.
+history.pushState({rask: true}, "", "/customers");
+const nextPage = state(open);
+
+report({newPages, nextPage, pushed, query, sameQuery, redirected, back, calledOff, pressedAtOnce, pressedAfter, otherLinks});

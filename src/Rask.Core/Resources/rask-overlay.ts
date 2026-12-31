@@ -30,7 +30,7 @@
 //
 // All of it is delegated to the document; the two observers are filtered to the two attributes.
 
-import {converges, disown, drive, isShown, listen, near, own, page, seam, setShown, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
+import {converges, disown, drive, isShown, listen, near, openedAs, own, page, seam, setShown, stands, sweepSoon, unasked, untold} from "./rask-owned.js";
 
 type Dialog = HTMLDialogElement & { requestClose?: (value?: string) => void; closedBy?: string };
 
@@ -190,6 +190,7 @@ function mark(dialog: Element, open: boolean): void {
         dialog.setAttribute("data-open", "");
         if (!was) {
             openedAt.set(dialog, ++opens);
+            openedAs.set(dialog, dialog.id);
             focusFirst(dialog);
             report(dialog, true);
         }

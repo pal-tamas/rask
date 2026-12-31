@@ -102,6 +102,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A page that opens with a dialog of its own keeps it when a navigation leads there from a page that had one open. It closed, and took `?edit=new` off the address.
 - A `Query` reads again as the state changes that a method of the component reads for it, also where that method is handed a count or a row of a read: `await PageIds(total)`.
 - A `Query` that reads by state of a type of the component's own, `private sealed record Kind(…)`, or of one the build generates, reads again as that state changes. It went on showing the rows of the values before.
 - A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
