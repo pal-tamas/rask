@@ -30,7 +30,7 @@ public sealed class ExamplesInCommentsTests
         var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)), isKit)
             .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAComponent(code, index + 1) ?? InAnApp(code)))
             .Append(usings)
-            .Concat(file.StartsWith("src/Rask.Site.Kit/Examples/", StringComparison.Ordinal) ? Recipes() : []);
+            .Concat(isKit ? Recipes() : []);
 
         var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary,
             isKit ? [GeneratorDriverFixture.AssemblyReference("Rask.Ui")] : []);

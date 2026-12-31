@@ -11,6 +11,8 @@
     <!-- The compiler an app of today is built with: the examples use C# 15, which the version the generators are built against does not know. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.13.0"/>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.13.0"/>
+    <!-- What the kit's Highlighter colours with: a page shows the file, and it is compiled as an app has it. -->
+    <PackageReference Include="ColorCode.HTML"/>
     <PackageReference Include="Microsoft.NET.Test.Sdk"/>
     <PackageReference Include="xunit.v3"/>
     <PackageReference Include="xunit.runner.visualstudio">

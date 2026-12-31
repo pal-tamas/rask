@@ -298,4 +298,19 @@ internal static class UiLook
     internal const string CarouselNextIconPlaceholder = "ui-carousel-next-icon-placeholder";
     internal const string CarouselNextSpan = "ui-carousel-next-span";
     internal const string AttachmentAction = "ui-attachment-action";
+    internal const string CodeBlockCopyButton = "ui-code-block-copy-button";
+    internal const string CodeBlockCopyButtonSpan = "ui-code-block-copy-button-span";
+    internal const string CodeBlockContent = "ui-code-block-content";
+    internal const string CodeBlockCode = "ui-code-block-code";
+    internal const string CodeBlockLine = "ui-code-block-line";
+    internal const string CodeBlockLineVariantDefault = "ui-code-block-line-variant-default";
+    internal const string CodeBlockLineVariantAdded = "ui-code-block-line-variant-added";
+    internal const string CodeBlockLineVariantRemoved = "ui-code-block-line-variant-removed";
+    internal const string CodeBlockLineVariantHighlighted = "ui-code-block-line-variant-highlighted";
+    internal const string CodeBlockLineContent = "ui-code-block-line-content";
+    internal const string TraceCollapsible = "ui-trace-collapsible";
+    internal const string TraceCollapsibleTrigger = "ui-trace-collapsible-trigger group/trace-collapsible-trigger";
+    internal const string TraceCollapsibleTriggerTraceIcon = "ui-trace-collapsible-trigger-trace-icon";
+    internal const string TraceCollapsibleContent = "ui-trace-collapsible-content";
+    internal const string TraceCollapsibleContentInner = "ui-trace-collapsible-content-inner";
 }

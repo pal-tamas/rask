@@ -1367,6 +1367,81 @@
     .ui-attachment-group {
       @apply gap-3 scroll-px-1 py-1 flex min-w-0 scroll-fade-x snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain;
     }
+    .ui-code-block {
+      @apply rounded-lg text-sm relative flex w-full min-w-0 flex-col overflow-hidden;
+    }
+    .ui-code-block-variant-default {
+      @apply border border-input text-foreground;
+    }
+    .ui-code-block-variant-destructive {
+      @apply border border-destructive/30 text-destructive;
+    }
+    .ui-code-block-header {
+      @apply gap-2 px-4 pt-4 text-muted-foreground flex min-w-0 shrink-0 items-center;
+    }
+    .ui-code-block-title {
+      @apply font-sans text-sm font-medium text-foreground min-w-0 truncate;
+    }
+    .ui-code-block-actions {
+      @apply -my-1 -me-1.5 gap-1 ms-auto flex shrink-0 items-center;
+    }
+    .ui-code-block-copy-button-span {
+      @apply sr-only;
+    }
+    .ui-code-block-content {
+      @apply px-4 py-4 leading-relaxed min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto text-start font-mono outline-none;
+    }
+    .ui-code-block-code {
+      @apply grid min-h-lh min-w-max content-start;
+    }
+    .ui-code-block-line {
+      @apply -mx-4 px-4 relative block min-h-lh;
+    }
+    .ui-code-block-line-variant-added {
+      @apply bg-muted;
+    }
+    .ui-code-block-line-variant-removed {
+      @apply bg-destructive/10;
+    }
+    .ui-code-block-line-variant-highlighted {
+      @apply bg-muted;
+    }
+    .ui-code-block-line-content {
+      @apply min-w-0;
+    }
+    .ui-code-block-footer {
+      @apply gap-2 px-4 pb-4 text-muted-foreground flex min-w-0 shrink-0 items-center;
+    }
+    .ui-trace {
+      @apply gap-2 flex w-full min-w-0 flex-col;
+    }
+    .ui-trace-line {
+      @apply gap-2 text-sm flex w-fit max-w-full min-w-0 items-center text-muted-foreground transition-colors;
+    }
+    .ui-trace-icon {
+      @apply size-4 flex shrink-0 items-center justify-center;
+    }
+    .ui-trace-title {
+      @apply min-w-0 truncate;
+    }
+    .ui-trace-description {
+      @apply shrink-0 text-muted-foreground/70 tabular-nums;
+    }
+    .ui-trace-collapsible {
+      @apply flex w-full min-w-0 flex-col;
+    }
+    .ui-trace-collapsible-trigger {
+      @apply gap-1 rounded-md flex w-fit max-w-full min-w-0 cursor-pointer items-center text-left text-muted-foreground transition-colors outline-none;
+    }
+    .ui-trace-collapsible-trigger-trace-icon {
+      @apply transition-transform;
+    }
+    .ui-trace-collapsible-content {
+      @apply duration-200 h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height];
+    }
+    .ui-trace-collapsible-content-inner {
+      @apply mt-2 mb-1 ml-[calc(--spacing(2)-1px)] border-l pr-1 pl-4 leading-relaxed min-w-0 wrap-break-word text-muted-foreground;
+    }
   }
 }
 
@@ -1784,6 +1859,33 @@
   }
   .ui-attachment-media-variant-image {
     @apply *:[img]:aspect-square *:[img]:w-full *:[img]:object-cover;
+  }
+  .ui-code-block-title {
+    @apply *:[svg]:me-1.5 [&_svg]:pointer-events-none [&_svg]:inline-block [&_svg]:align-middle;
+  }
+  .ui-code-block-code {
+    @apply in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0;
+  }
+  .ui-code-block-line {
+    @apply in-data-numbered:gap-x-3 before:min-w-6 before:text-end before:text-muted-foreground after:start-1 after:text-muted-foreground after:absolute after:top-0 after:select-none in-data-numbered:col-span-2 in-data-numbered:grid in-data-numbered:grid-cols-subgrid in-data-numbered:[counter-increment:line] in-data-numbered:before:content-[counter(line)] in-data-numbered:before:select-none in-data-numbered:supports-[content:counter(line)_/_'']:before:content-[counter(line)_/_''];
+  }
+  .ui-code-block-line-variant-added {
+    @apply after:content-['+'];
+  }
+  .ui-code-block-line-variant-removed {
+    @apply after:text-destructive after:content-['−'];
+  }
+  .ui-trace-line {
+    @apply in-[a,button]:cursor-pointer in-[a:hover,button:hover]:text-foreground;
+  }
+  .ui-trace-icon {
+    @apply [&_svg]:pointer-events-none;
+  }
+  .ui-trace-title {
+    @apply motion-reduce:shimmer-none;
+  }
+  .ui-trace-collapsible-content {
+    @apply own-data-starting-style:h-0;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2540,5 +2642,50 @@
   }
   :where(.ui-attachment-group):not(ui ui) {
     @apply *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start;
+  }
+  :where(.ui-code-block):not(ui ui) {
+    @apply data-[size=sm]:text-xs has-[>[data-slot=code-block-content]:focus-visible]:ring-3 has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50;
+  }
+  :where(.ui-code-block-variant-default):not(ui ui) {
+    @apply dark:bg-input/30 has-[>[data-slot=code-block-content]:focus-visible]:border-ring;
+  }
+  :where(.ui-code-block-variant-destructive):not(ui ui) {
+    @apply dark:border-destructive/40;
+  }
+  :where(.ui-code-block-header):not(ui ui) {
+    @apply group-data-[variant=destructive]/code-block:text-destructive group-data-[size=sm]/code-block:px-3 group-data-[size=sm]/code-block:pt-3 *:has-[>[data-slot=code-block-title]]:min-w-0;
+  }
+  :where(.ui-code-block-title):not(ui ui) {
+    @apply group-data-[variant=destructive]/code-block:text-destructive [&_svg:not([class*='size-'])]:size-4 group-data-[size=sm]/code-block:text-xs group-data-[size=sm]/code-block:[&_svg:not([class*='size-'])]:size-3.5;
+  }
+  :where(.ui-code-block-actions):not(ui ui) {
+    @apply [[data-slot=code-block]>&]:m-0 [[data-slot=code-block]>&]:top-3 [[data-slot=code-block]>&]:end-3 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:top-2 group-data-[size=sm]/code-block:[[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:*:[button]:bg-background [[data-slot=code-block]>&]:*:[button]:ring-1 [[data-slot=code-block]>&]:*:[button]:ring-foreground/10 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:z-10 [[data-slot=code-block]>&]:opacity-0 [[data-slot=code-block]>&]:transition-opacity [[data-slot=code-block]>&]:group-focus-within/code-block:opacity-100 [[data-slot=code-block]>&]:group-hover/code-block:opacity-100 [[data-slot=code-block]>&]:pointer-coarse:opacity-100;
+  }
+  :where(.ui-code-block-content):not(ui ui) {
+    @apply group-has-data-[slot=code-block-header]/code-block:pt-2 group-has-data-[slot=code-block-footer]/code-block:pb-2 group-data-[size=sm]/code-block:px-3 group-data-[size=sm]/code-block:py-3 group-data-[size=sm]/code-block:group-has-data-[slot=code-block-header]/code-block:pt-1.5 data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap;
+  }
+  :where(.ui-code-block-line):not(ui ui) {
+    @apply group-data-[size=sm]/code-block:-mx-3 group-data-[size=sm]/code-block:px-3;
+  }
+  :where(.ui-code-block-footer):not(ui ui) {
+    @apply group-data-[size=sm]/code-block:px-3 group-data-[size=sm]/code-block:pb-3;
+  }
+  :where(.ui-trace):not(ui ui) {
+    @apply *:has-[>[data-slot=trace-line]]:rounded-md *:has-[>[data-slot=trace-line]]:focus-visible:ring-3 *:has-[>[data-slot=trace-line]]:focus-visible:ring-ring/50 *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none;
+  }
+  :where(.ui-trace-line):not(ui ui) {
+    @apply data-[status=error]:text-destructive data-[status=error]:in-[a:hover,button:hover]:text-destructive data-[status=pending]:opacity-60 data-[status=running]:*:data-[slot=trace-title]:shimmer;
+  }
+  :where(.ui-trace-icon):not(ui ui) {
+    @apply [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ml-1;
+  }
+  :where(.ui-trace-collapsible-trigger):not(ui ui) {
+    @apply focus-visible:ring-3 focus-visible:ring-ring/50 hover:text-foreground has-[[data-status=error]]:text-destructive;
+  }
+  :where(.ui-trace-collapsible-trigger-trace-icon):not(ui ui) {
+    @apply group-aria-expanded/trace-collapsible-trigger:rotate-90;
+  }
+  :where(.ui-trace-collapsible-content):not(ui ui) {
+    @apply data-ending-style:h-0;
   }
 }

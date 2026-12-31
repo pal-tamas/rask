@@ -1397,4 +1397,10 @@ public enum RaskString
 
     /// <summary>What the place toasts are shown in is called to a screen reader. English: <c>Notifications</c></summary>
     ToastRegion = 420,
+
+    /// <summary>The accessible name of a code block's button that copies the code. English: <c>Copy</c></summary>
+    CodeBlockCopy = 430,
+
+    /// <summary>What that button is called, and a screen reader is told, once it has copied. English: <c>Copied</c></summary>
+    CodeBlockCopied = 431,
 }

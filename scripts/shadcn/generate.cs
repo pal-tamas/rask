@@ -38,13 +38,13 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
-    "bubble", "marker", "message", "attachment",
+    "bubble", "marker", "message", "attachment", "code-block", "trace",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "chart", "code-block", "direction", "message-scroller", "questionnaire", "trace",
+    "chart", "direction", "message-scroller", "questionnaire",
 ];
 
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
@@ -103,7 +103,7 @@ string[] hand =
     "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
-    "AttachmentAction",
+    "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
@@ -133,7 +133,7 @@ string[] drawn =
     "SidebarProvider", "Sidebar", "SidebarTrigger", "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
-    "AttachmentAction",
+    "AttachmentAction", "CodeBlockCopyButton", "CodeBlockContent", "CodeBlockLine", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
@@ -148,7 +148,7 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["PopoverPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["PopoverPrimitive.Popup"] = new("div", "dialog"), ["MenubarPrimitive.Root"] = new("div", "menubar"),
     ["TabsPrimitive.Root"] = new("div"), ["TabsPrimitive.List"] = new("div", "tablist"), ["TabsPrimitive.Tab"] = new("button", "tab", "UiPart"), ["TabsPrimitive.Panel"] = new("div", "tabpanel"),
     ["AccordionPrimitive.Root"] = new("div"), ["AccordionPrimitive.Item"] = new("details"), ["AccordionPrimitive.Header"] = new(""), ["AccordionPrimitive.Trigger"] = new("summary", null, "UiPart"),
-    ["AccordionPrimitive.Panel"] = new("div"), ["CollapsiblePrimitive.Root"] = new("div"), ["CollapsiblePrimitive.Trigger"] = new("render"), ["CollapsiblePrimitive.Panel"] = new("div"),
+    ["AccordionPrimitive.Panel"] = new("div"), ["CollapsiblePrimitive.Root"] = new("div", null, "UiDisclosure"), ["CollapsiblePrimitive.Trigger"] = new("render", null, "UiDisclosureTrigger"), ["CollapsiblePrimitive.Panel"] = new("div", null, "UiDisclosureContent"),
     ["PreviewCardPrimitive.Trigger"] = new("render", Around: "Markup.Span.TabIndex(0)"), ["PreviewCardPrimitive.Popup"] = new("div"), ["TooltipPrimitive.Trigger"] = new("render"), ["TooltipPrimitive.Popup"] = new("div", "tooltip"),
     ["TooltipPrimitive.Arrow"] = new("div"), ["ProgressPrimitive.Root"] = new("div", "progressbar"), ["ProgressPrimitive.Value"] = new("span", null, "UiPart"),
     ["ScrollAreaPrimitive.Root"] = new("div"), ["ScrollAreaPrimitive.Viewport"] = new("div"), ["ScrollAreaPrimitive.Corner"] = new(""), ["AvatarPrimitive.Image"] = new("img"),
@@ -216,6 +216,7 @@ var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
     ["Carousel"] = ["opts", "setApi", "plugins", "onKeyDownCapture"], // steps by hand: Align, Loop, OnSelect, Autoplay; the keys are the runtime's
+    ["CodeBlockCopyButton"] = ["onClick", "copied"], // the browser copies in the press itself, and knows that it has
     ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
     // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
     ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
@@ -310,7 +311,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Close toast"] = "ToastClose", ["Copy"] = "CodeBlockCopy", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText", ["carousel"] = "CarouselRole", ["slide"] = "CarouselSlideRole", ["Previous slide"] = "CarouselPrevious", ["Next slide"] = "CarouselNext",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -582,6 +583,11 @@ static Dictionary<string, string[]> Unions(string source, string function) =>
 Dictionary<string, string[]> Rules(string css)
 {
     var rules = Regex.Matches(css, @"\.cn-([\w-]+)\s*\{\s*@apply\s+([^;]*);\s*\}").ToDictionary(static m => m.Groups[1].Value, static m => Words(m.Groups[2].Value), StringComparer.Ordinal);
+    foreach (Match empty in Regex.Matches(css, @"^\s*\.cn-([\w-]+)\s*\{\s*\}", RegexOptions.Multiline))
+    {
+        rules.TryAdd(empty.Groups[1].Value, []); // a name this look keeps for whoever writes a rule of his own
+    }
+
     foreach (var name in Regex.Matches(css, @"^\s*\.cn-([\w-]+)[^{\n]*\{", RegexOptions.Multiline).Select(static m => m.Groups[1].Value).Where(name => !rules.ContainsKey(name)))
     {
         rules[name] = ["?"]; // more than one @apply: a stop only when a part of the kit uses it
@@ -1489,7 +1495,7 @@ void WriteIcons()
 {
     var written = new HashSet<string>(StringComparer.Ordinal);
     var skipped = new List<string>();
-    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing System.Globalization;\nusing System.Text;\nusing System.Text.RegularExpressions;\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
     var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().Where(static w => w.Value!["shows"] is null).ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
     foreach (var name in shown.Order(StringComparer.Ordinal))
@@ -1586,6 +1592,7 @@ void WriteComments()
             return found.Shows;
         }
 
+        // Of a recipe, which is a library's of React's from end to end.
         if (blocks.Values.Any(b => b.Key.StartsWith(component + "/", StringComparison.Ordinal)))
         {
             stops.Add($"{component} shows code that has no line in written.json, {hash}: {text.ReplaceLineEndings(" ")[..Math.Min(text.Length, 200)]}");

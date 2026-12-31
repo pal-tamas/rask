@@ -13,6 +13,17 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
 
+## A block of code that can't be read: ✘ [ERROR] Unexpected "export"
+
+    <stdin>:2:0:
+      2 │ export async function ServerCode({ code }: { code: string }) {
+        ╵ ~~~~~~
+
+1 error
+
+
+- code-block: import { highlightCode } from "@/lib/highlighter"  export async function ServerCode({ code }: { code: string }) {   const lines = (await highlightCode(code, "tsx")) ?? code.split("\n")    return (     <CodeBlock>       <CodeBlockContent lineNumbers>         {lines.map((line, index) => (           <CodeBlockLine key={index}>{line}</CodeBlockLine>         ))}       </CodeBlockContent>     </CodeBlock>   ) }
+
 ## A block of code that can't be read: ✘ [ERROR] Unexpected closing fragment tag does not match opening "DrawerContent" tag
 
     <stdin>:3:44:
@@ -157,10 +168,15 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()   const [current, setCurrent] = React.useState(0)   const [count, setCount] = React.useState(0)    React.useEffect(() => {     if (!api) {       return     }      setCount(api.scrollSnapList().length)     setCurrent(api.selectedScrollSnap() + 1)      api.on("select", () => {       setCurrent(api.selectedScrollSnap() + 1)     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
 - carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()    React.useEffect(() => {     if (!api) {       return     }      api.on("select", () => {       // Do something on select.     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+- trace: const [open, setOpen] = React.useState<boolean>()  <TraceCollapsible   open={open ?? running}   onOpenChange={setOpen} >   <TraceCollapsibleTrigger>     <TraceLine status={running ? "running" : undefined}>…</TraceLine>   </TraceCollapsibleTrigger>   <TraceCollapsibleContent>{text}</TraceCollapsibleContent> </TraceCollapsible>
 
 ## A block of code that needs AppSidebar
 
 - sidebar: import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar" import { AppSidebar } from "@/components/app-sidebar"  export default function Layout({ children }: { children: React.ReactNode }) {   return (     <SidebarProvider>       <AppSidebar />       <main>         <SidebarTrigger />         {children}       </main>     </SidebarProvider>   ) }
+
+## A block of code that needs Streamdown
+
+- code-block: <Streamdown components={{ code: MarkdownCode }} isAnimating={isStreaming}>   {text} </Streamdown>
 
 ## A block of code that returns no element
 
@@ -180,6 +196,13 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - calendar: The timezone is detected using `Intl.DateTimeFormat().resolvedOptions().timeZone` inside a `useEffect` to ensure compatibility with server-side rendering.
 - sidebar: The `useSidebar` hook is used to control the sidebar.
 
+## A library of React's that reads Markdown
+
+- code-block: Render the message with [Streamdown](https://streamdown.ai) and route fenced code to a `CodeBlock` with `components.code`.
+- code-block: Streamdown sets `data-block` on fenced code only, so inline code stays inline.
+- code-block: `useIsCodeFenceIncomplete` returns `true` until the closing fence arrives.
+- code-block: It only works when Streamdown gets `isAnimating`, so pass `isAnimating` while the message streams.
+
 ## A page of shadcn's about React's form libraries or its other sites
 
 - theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
@@ -188,6 +211,23 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - marker: A [Checkpoint](/docs/ai-elements/base/checkpoint) is a separator with a button that restores the thread to that point.
 - sidebar: [Browse the Blocks Library](/blocks).
 - table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
+- trace: See [AI Elements](/docs/ai-elements) for examples and code.
+- trace: [Chain of Thought](/docs/ai-elements/base/chain-of-thought)
+- trace: [Plan](/docs/ai-elements/base/plan)
+- trace: [Queue](/docs/ai-elements/base/queue)
+- trace: [Reasoning](/docs/ai-elements/base/reasoning)
+- trace: [Sources](/docs/ai-elements/base/sources)
+- trace: [Stack Trace](/docs/ai-elements/base/stack-trace)
+- trace: [Subagent](/docs/ai-elements/base/subagent)
+- trace: [Task](/docs/ai-elements/base/task)
+- trace: [Terminal](/docs/ai-elements/base/terminal)
+- trace: [Test Results](/docs/ai-elements/base/test-results)
+- trace: [Tool](/docs/ai-elements/base/tool)
+- trace: See [Sources](/docs/ai-elements/base/sources) for more examples.
+- trace: See [Chain of Thought](/docs/ai-elements/base/chain-of-thought) and [Task](/docs/ai-elements/base/task) for more examples.
+- trace: See [Reasoning](/docs/ai-elements/base/reasoning) for more examples.
+- trace: Render tool parts from the AI SDK. Map the tool part as in [Tool](/docs/ai-elements/base/tool#states).
+- trace: See [Tool](/docs/ai-elements/base/tool) for more examples.
 
 ## A picture of shadcn's site
 
@@ -203,6 +243,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - carousel: You can pass options to the carousel using the `opts` prop.
 - carousel: Use a state and the `setApi` prop to get an instance of the carousel API.
 - carousel: You can use the `plugins` prop to add plugins to the carousel.
+- code-block: `CodeBlockContent` has `tabIndex={0}`, so keyboard users can focus it and scroll it.
+- code-block: Pass `tabIndex={-1}` to remove the tab stop.
 - combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
 
 ## A question whose answer is about React
@@ -213,6 +255,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - theming: Want to build your theme visually?
 - theming: This is the default.
+- code-block: Use it to disable the copy button while the code is incomplete.
 
 ## A slot shadcn's CSS looks for
 
@@ -265,6 +308,14 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - card: | Prop        | Type     | Default |
 - card: | Prop        | Type     | Default |
 - card: | Prop        | Type     | Default |
+- code-block: | Prop        | Type                         | Default     | Description                                                     |
+- code-block: | Prop        | Type     | Default | Description                                |
+- code-block: | Prop        | Type     | Default | Description                               |
+- code-block: | Prop        | Type     | Default | Description                                 |
+- code-block: | Prop        | Type     | Default | Description                                |
+- code-block: | Prop          | Type              | Default | Description                                                     |
+- code-block: | Prop        | Type                                                 | Default     | Description                              |
+- code-block: | Prop        | Type     | Default | Description                                |
 - empty: | Prop        | Type     | Default |
 - empty: | Prop        | Type     | Default |
 - empty: | Prop        | Type                  | Default   |
@@ -305,6 +356,14 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - sidebar: | Property      | Type                              | Description                       |
 - sidebar: | Prop        | Description                                                  |
 - sidebar: | Property        | Type                      | Description                                   |
+- trace: | Prop        | Type     | Default | Description                              |
+- trace: | Prop        | Type                                | Default | Description                              |
+- trace: | Prop        | Type     | Default | Description                                   |
+- trace: | Prop        | Type     | Default | Description                               |
+- trace: | Prop        | Type     | Default | Description                                     |
+- trace: | Prop           | Type                      | Default | Description                                             |
+- trace: | Prop        | Type     | Default | Description                                 |
+- trace: | Prop          | Type      | Default | Description                                                                 |
 
 ## An element of React's, alone
 
@@ -351,9 +410,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - avatar: It accepts all Base UI Avatar Image props.
 - avatar: It accepts all Base UI Avatar Fallback props.
 - button: The Base UI `Button` component always applies `role="button"`, which overrides the semantic link role on `<a>` elements.
+- code-block: It accepts the props of [`Button`](/docs/components/base/button).
 - drawer: `DrawerContent` composes the portal, overlay, viewport, and popup from Base UI. For lower-level control, `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` are also exported.
 - input-group: All other props are passed through to the underlying `<Input />` component.
 - input-group: All other props are passed through to the underlying `<Textarea />` component.
+- trace: It accepts the props of [`Collapsible`](/docs/components/base/collapsible).
 
 ## State kept in a pair of props: in Rask a member is bound
 
@@ -364,6 +425,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - field: When the `errors` array contains multiple messages, the component renders a list automatically.
 - input-otp: Use the `value` and `onChange` props to control the input value.
 - sidebar: Use the `open` and `onOpenChange` props to control the sidebar.
+- trace: Use `defaultOpen` on `TraceCollapsible` to start open, or `open` with `onOpenChange` to control a row.
 
 ## The documentation of the library under shadcn's component
 
@@ -386,8 +448,22 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## The file shadcn's CLI copies into an app: Rask's parts come in a package
 
 - theming: To use CSS variables for theming, set `tailwind.cssVariables` to `true` in your `components.json` file.
+- code-block: Edit the list in `lib/highlighter.tsx`.
 - data-table: **Tip**: If you find yourself using `<DataTable />` in multiple places, this is the component you could make reusable by extracting it to `components/ui/data-table.tsx`.
 - sidebar: If you have a single sidebar in your application, you can use the `SIDEBAR_WIDTH` and `SIDEBAR_WIDTH_MOBILE` variables in `sidebar.tsx` to set the width of the sidebar.
+- trace: Write it as a sentence that says what happened, like "Edited trace.tsx", not just "trace.tsx".
+
+## The library that colours shadcn's code: what does it in C# is shown under the same heading
+
+- code-block: **It highlights without WASM.** `useHighlightedCode` uses Shiki's JavaScript engine, loads each language on first use and renders ANSI colors in terminal output.
+- code-block: On the server, `highlightCode` keeps Shiki out of the client bundle.
+- code-block: `useHighlightedCode` highlights with [Shiki](https://shiki.style) and returns one React node per line for `CodeBlockLine`.
+- code-block: Shiki uses its JavaScript regex engine, so there is no WASM to load.
+- code-block: Each language loads the first time it is used.
+- code-block: The list ships with `bash`, `css`, `diff`, `html`, `javascript`, `json`, `jsx`, `markdown`, `python`, `sql`, `tsx`, `typescript` and `yaml`, plus aliases such as `ts`, `js`, `sh` and `yml`.
+- code-block: `highlightCode` is async and works in a Server Component, so Shiki stays out of the client bundle.
+- code-block: While the code streams, the hook tokenizes only the new lines, starting where the last line left off.
+- code-block: Lines that did not change keep the same nodes, so React skips them.
 
 ## The settings of shadcn's CLI
 

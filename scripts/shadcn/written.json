@@ -27,32 +27,49 @@
   "data-table/1": {
     "original": "a78c4c9d38a5984955d9a8bcdf38ca2ef40765aa45844cf58e228d1c9a268f81",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["Payments.cs"]
+    "shows": [
+      "Payments.cs"
+    ]
   },
   "data-table/3": {
     "original": "3aef77f65e12e11a3af7069011f0108cb2c175ba316046fc9ac63abb86f705d6",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableColumn.cs", "DataTableColumns.cs"]
+    "shows": [
+      "DataTableColumn.cs",
+      "DataTableColumns.cs"
+    ]
   },
   "data-table/4": {
     "original": "c5801966e4a3beabb1667d57f4379f9eefcd86ab57eac3281310047ac350be92",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTable.cs", "DataTableBase.cs", "IDataTable.cs", "DataTableText.cs", "DataTableWords.cs"]
+    "shows": [
+      "DataTable.cs",
+      "DataTableBase.cs",
+      "IDataTable.cs",
+      "DataTableText.cs",
+      "DataTableWords.cs"
+    ]
   },
   "data-table/5": {
     "original": "abe561e2fe3584b24329cf5dea6e8ea01e08ee4f12a85e46d3ac38754af677e6",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTablePageExample.cs"]
+    "shows": [
+      "DataTablePageExample.cs"
+    ]
   },
   "data-table/6": {
     "original": "467dcc5c189930d6126c3da47719f196cfd15ed72df98bdbcad834548ff76d3a",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableCellExample.cs"]
+    "shows": [
+      "DataTableCellExample.cs"
+    ]
   },
   "data-table/7": {
     "original": "b76c48732b53ab9d2cbbf27fbd9378e5e3a7749ca33079cb6084209b3e320f25",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableActionsExample.cs"]
+    "shows": [
+      "DataTableActionsExample.cs"
+    ]
   },
   "data-table/8": {
     "original": "56289d354b931b105680429b649d51f7cb014020d0bd4f7596e4f193120ff716",
@@ -67,22 +84,30 @@
   "data-table/10": {
     "original": "0a4aee4f7b77d92ae43f55e097746d2a58a64b83337a74f772507ce442b97772",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableSortingExample.cs"]
+    "shows": [
+      "DataTableSortingExample.cs"
+    ]
   },
   "data-table/11": {
     "original": "5242e5a181be985c433e7e904941ecbca53662b541377cde04dc6b79f801cc13",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableFilteringExample.cs"]
+    "shows": [
+      "DataTableFilteringExample.cs"
+    ]
   },
   "data-table/12": {
     "original": "7358412a3259c6e1914d627d649fb23d8e03fc55afb513cdf6e1b735c8ee3838",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableVisibilityExample.cs"]
+    "shows": [
+      "DataTableVisibilityExample.cs"
+    ]
   },
   "data-table/13": {
     "original": "a16766f02c83dde507953b6c96938c68ea1fb754ab30112eebb0bcfaaaae5b54",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableSelectionExample.cs"]
+    "shows": [
+      "DataTableSelectionExample.cs"
+    ]
   },
   "data-table/14": {
     "original": "29fabc853c7938cfbfa8ef03bea6373353ab31c97497ccfa68461834286a8aab",
@@ -102,12 +127,16 @@
   "data-table/17": {
     "original": "72a6aa8b40b6ae582318ecb26573ca9098df5b1e453d3fda6c1d2db0fb95ef33",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableSortingExample.cs"]
+    "shows": [
+      "DataTableSortingExample.cs"
+    ]
   },
   "data-table/18": {
     "original": "46d523a7b14e7f78a792ef140d8592bd9dd047a1d6d2afc1be9566d3f1a77c5a",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTablePagination.cs"]
+    "shows": [
+      "DataTablePagination.cs"
+    ]
   },
   "data-table/19": {
     "original": "5b149b37b02fcc70ec41c202297c2c5365f06acb3dc8ed04ca633324dc62c4a7",
@@ -117,7 +146,9 @@
   "data-table/20": {
     "original": "f34d583626778a28c57592bec302b90efcce5f08104fc4d1966d2a35b22d72a5",
     "why": "TanStack Table's; the page shows the app's own DataTable",
-    "shows": ["DataTableViewOptions.cs"]
+    "shows": [
+      "DataTableViewOptions.cs"
+    ]
   },
   "data-table/21": {
     "original": "b096fbd8ed9bb69389042ce84fa01612feb6f488f64d7a27c9f3f967ffb31943",
@@ -135,5 +166,25 @@
   "drawer-dialog": {
     "original": "ce4f1225115ef2142e72c6320d1a7077fea312bc8edfe0e6a41026161a624a0f",
     "why": "asks in React how wide the screen is and draws one of two; a page of Rask's holds both, and a class shows the one that fits"
+  },
+  "code-block-streaming": {
+    "original": "53bfe5aaa2a23b107b133eec674a4a3eea3a6e0a38d680bf973001984b80e9a9",
+    "why": "cuts its blocks out of one stream with timers of React's"
+  },
+  "code-block-markdown": {
+    "original": "788d62d338488fc81345039432dba823aa2c31e7d1b9ae0545cc6df270067bc3",
+    "why": "reads Markdown with Streamdown and streams it with an AI SDK, libraries of React's"
+  },
+  "trace-thinking": {
+    "original": "05ddda1887a1745a23fa38e62eb105406495f84cbc3c9496f2b7615e3965b604",
+    "why": "streams its answer with an AI SDK for React"
+  },
+  "trace-tool-calls": {
+    "original": "5d97e5a4185e64e1afb8c0bf74ae0b7f89eeb38e9524138f73679dabffea1e9d",
+    "why": "streams its answer with an AI SDK for React"
+  },
+  "trace-demo": {
+    "original": "8fc4af502b008ccac12605c31dd3ee03a8babcd010e26b86e19f9dbcfa7b8d00",
+    "why": "streams its answer with an AI SDK for React"
   }
 }

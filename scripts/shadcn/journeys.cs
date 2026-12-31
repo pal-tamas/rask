@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -39,6 +39,62 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
 }
 
 return failed;
+
+async Task CodeBlocks()
+{
+    var page = await Open(1280, false);
+    await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+    await page.GotoAsync(url + "/view/code-block-demo");
+    await Live(page);
+    await Shot(page, "code-block");
+    var copy = page.Locator("[data-slot=code-block-copy-button]");
+    await Until(page, "it shows the two sheets of paper", "() => getComputedStyle(document.querySelector('.ui-when-copied')).display === 'none' && getComputedStyle(document.querySelector('.ui-unless-copied')).display !== 'none'");
+    await copy.ClickAsync();
+    await Until(page, "the tick, its name and what a screen reader is told say it copied", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copied' && getComputedStyle(b.querySelector('.ui-when-copied')).display !== 'none' && document.querySelector('.rask-route-announcer').textContent === 'Copied'; }");
+    await Until(page, "the whole code was copied, without its numbers", "async () => { const t = await navigator.clipboard.readText(); return t.startsWith('import { streamText }') && t.trimEnd().endsWith('}') && t.split('\\n').length === 13; }");
+    await copy.ClickAsync(); // a second press while it still says so
+    await Until(page, "it is a button that copies again", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copy' && !b.hasAttribute('data-copied') && !b.hasAttribute('data-copied-from'); }");
+    var wrap = page.GetByRole(AriaRole.Button, new() { Name = "Wrap lines" });
+    await wrap.ClickAsync();
+    await Until(page, "the lines wrap", "() => { const p = document.querySelector('pre'); return p.dataset.wrap === 'true' && getComputedStyle(p).whiteSpace.startsWith('pre-wrap') && p.scrollWidth <= p.clientWidth; }");
+    var saved = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Download" }).ClickAsync());
+    if (saved.SuggestedFilename != "route.ts")
+    {
+        throw new InvalidOperationException($"the file is called {saved.SuggestedFilename}");
+    }
+
+    foreach (var name in new[] { "ansi", "diff", "streaming", "tabs", "show-more", "destructive", "floating-actions" })
+    {
+        await page.GotoAsync($"{url}/view/code-block-{name}");
+        await Live(page);
+        await Shot(page, "code-block-" + name);
+    }
+}
+
+async Task Traces()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/trace-collapsible");
+    await Live(page);
+    await Shot(page, "trace");
+    // Whatever it is at first, a press turns it, and it glides: some height between nothing and all of it is seen on the way.
+    const string Watch = "() => { const c = document.querySelector('[data-slot=trace-collapsible-content]'), all = window.seen = []; const f = () => { all.push(c.hidden ? 0 : c.offsetHeight); if (all.length < 60) requestAnimationFrame(f); else window.rests = true; }; window.rests = false; f(); }";
+    var button = page.Locator("[data-slot=trace-collapsible-trigger]").First;
+    for (var i = 0; i < 2; i++)
+    {
+        var open = await button.GetAttributeAsync("aria-expanded") == "true";
+        await page.EvaluateAsync(Watch);
+        await button.ClickAsync();
+        await Until(page, $"it glides {(open ? "shut" : "open")}", $"() => {{ const c = document.querySelector('[data-slot=trace-collapsible-content]'), full = Math.max(...window.seen); return window.rests && window.seen.some(h => h > 0 && h < full) && c.hidden === {(open ? "true" : "false")} && !c.hasAttribute('data-ending-style') && !c.style.getPropertyValue('--collapsible-panel-height'); }}");
+    }
+
+    await page.GotoAsync(url + "/view/trace-demo");
+    await Live(page);
+    await Shot(page, "trace-demo");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Replay" }).ClickAsync();
+    await Until(page, "it thinks", "() => document.querySelector('[data-status=running]')?.textContent.includes('Thinking')");
+    await Until(page, "and has its answer", "() => document.body.textContent.includes('commit the lockfile.') && document.querySelectorAll('[data-status=error]').length === 1");
+}
 
 async Task Carousels()
 {

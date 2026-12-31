@@ -83,6 +83,18 @@
     "original": "304b43b7d23206c11ce2135854fb88382feb2daf5a94ba4c1adfe72d6ef2ac5d",
     "why": "binding, and the browser's own control under the drawing"
   },
+  "CodeBlockContent": {
+    "original": "08193cc2b3f6f8ecef2b64490eb5d0a5b74e9434c705c02e022c9b44df66a0f8",
+    "why": ""
+  },
+  "CodeBlockCopyButton": {
+    "original": "dcbcb8fd16ae8c6374a1b490700d1df850f2ea644516c90a2c75876e3ba2b892",
+    "why": ""
+  },
+  "CodeBlockLine": {
+    "original": "1dcd1b98db2c0433593dfe733b1c513b66e3dddce7ba3dab31a4b8fd523a0303",
+    "why": ""
+  },
   "Collapsible": {
     "original": "e13bccc1fac00de99b737de892655104c00c5b8fdec51dd7ea7b2dc98a114857",
     "why": "whether it is open, the member that says so"
@@ -674,6 +686,18 @@
   "TooltipTrigger": {
     "original": "2037143750617aebf7ea519c31c36286977d54fcd161bd7ae746f909edc8251d",
     "why": "ties the words to what they describe"
+  },
+  "TraceCollapsible": {
+    "original": "4fa87fce2ec367b4cd32883f9a912b7cd9ee9df1f086d0fb297ff10359289c40",
+    "why": ""
+  },
+  "TraceCollapsibleContent": {
+    "original": "54d99c8b9447138ddde0637af2800aa375b241bd9dde7cdd2a337f3aa51c5759",
+    "why": ""
+  },
+  "TraceCollapsibleTrigger": {
+    "original": "5621c2b78b18769bdc8b8bcd2a12492234116daf02fe3f798c94f4569ba56796",
+    "why": ""
   },
   "createToastManager": {
     "original": "7109c9718288d39c49fe62e5a55a19a63a56ab60e950619df64d30d63564c0b9",

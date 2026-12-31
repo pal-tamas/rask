@@ -11,6 +11,8 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
     [
         ("a picture of shadcn's site", new(@"\A<Image\b")),
         ("the file shadcn's CLI copies into an app: Rask's parts come in a package", new(@"\.tsx\b|`SIDEBAR_\w+`|components\.json|`tailwind\.\w+`|npx |shadcn@latest")),
+        ("the library that colours shadcn's code: what does it in C# is shown under the same heading", new(@"[Ss]hiki|`highlightCode`|\bthe hook\b|React skips them|\AEach language loads|\AThe list ships with")),
+        ("a library of React's that reads Markdown", new(@"[Ss]treamdown|useIsCodeFenceIncomplete")),
         ("a hook of React's", new(@"`?\buse[A-Z]\w+")),
         ("a question whose answer is about React", new(@"\A\*\*[^*]+\?\*\*\z")),
         ("time zones and hydration: a day in Rask is a DateOnly", new(@"[Tt]ime ?[Zz]one|[Hh]ydrat")),
@@ -60,7 +62,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         for (var i = 1; i < said.Count; i++)
         {
             // What speaks of a sentence that is not there: "This is the default.", or the question it answered.
-            if (said[i - 1].Length == 0 && said[i].Length > 0 && Regex.IsMatch(sentences[i], @"\A(?:This|It) is\b"))
+            if (said[i - 1].Length == 0 && said[i].Length > 0 && Regex.IsMatch(sentences[i], @"\A(?:(?:This|It) is|Use it)\b"))
             {
                 Drop(i);
                 said[i] = "";
@@ -87,7 +89,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         }
 
         // A link goes to our page, or is its words; <Spinner /> is Spinner; variant="outline" is .Outline; `size` is .Size where a part has it.
-        var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
+        var plain = Regex.Replace(sentence, @"\[([^\]]+)\]\(/docs/(?:components/(?:base/|radix/)?|utils/)?([\w-]+)(?:/\w+)?(?:#[\w-]+)?\)", m => documented.Contains(m.Groups[2].Value) ? $"[{m.Groups[1].Value}]({m.Groups[2].Value}.md)" : m.Groups[1].Value);
         plain = Regex.Replace(plain, @" for React(?=\.)", "");
         plain = Regex.Replace(plain, @"`toast\.(\w+)`", static m => $"`Toast.{Pascal(m.Groups[1].Value)}`");
         plain = Regex.Replace(plain, @"`<([A-Z]\w+)(?: ?/)?>`", "`$1`");

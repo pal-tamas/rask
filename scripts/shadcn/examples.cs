@@ -40,12 +40,22 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // The example's own components that are a method already.
     private readonly HashSet<string> rows = [];
 
+    // Members of the rows that are a yes or a no.
+    private readonly HashSet<string> told = new(StringComparer.Ordinal);
+
+    // Names a block of a page's text speaks of and leaves to the reader, and what they are called here.
+    private static readonly Dictionary<string, string> Unsaid = new(StringComparer.Ordinal) { ["code"] = "Snippet", ["output"] = "Output" };
+
     // What not every row of a list has: Row.key.
     private readonly HashSet<string> sometimes = new(StringComparer.Ordinal);
 
     // Other functions of the file that draw, and what they became.
     private readonly Dictionary<string, FunctionDeclaration> helpers = [];
     private readonly List<string> methods = [];
+
+    // The file's function that has the browser save a text, and the ones that choose a word.
+    private string? downloads;
+    private readonly Dictionary<string, string> chooses = [];
 
     // The controls of a form, as properties of its model.
     private readonly List<(string Id, string Property, string Type, string? Preset)> controls = [];
@@ -78,7 +88,26 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var function = functions.Where(static f => f.Shown).ToList() is [var only] ? only.Function : throw new NotSupportedException("shows more than one function");
         foreach (var (_, helper) in functions.Where(f => f.Function != function))
         {
-            helpers[helper.Id!.Name] = helper.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment } ? helper : throw new NotSupportedException($"has a function of its own, {helper.Id.Name}");
+            if (helper.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment } || (helper.Body.Body is [ReturnStatement { Argument: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" } } } }] && char.IsUpper(helper.Id!.Name[0])))
+            {
+                helpers[helper.Id!.Name] = helper;
+            }
+            else if (Regex.IsMatch(original, $@"function {helper.Id!.Name}\((\w+): string, (\w+): string\) \{{\s*const url = URL\.createObjectURL\(new Blob\(\[\1\], \{{ type: ""text/plain"" \}}\)\)"))
+            {
+                downloads = helper.Id.Name;
+            }
+            else if (helper is { Params: [Identifier { Name: var of }], Body.Body: var asks } && Regex.IsMatch(original, $@"function {helper.Id.Name}\({of}: string\)") && asks is [.., ReturnStatement { Argument: var last }] && Text(last) is not null
+                     && asks.SkipLast(1).All(static a => a is IfStatement { Consequent: BlockStatement { Body: [ReturnStatement { Argument: var said }] }, Alternate: null } && Text(said) is not null))
+            {
+                // if (line.startsWith("+")) { return "added" } … return "default": which of several words.
+                var takes = new Dictionary<string, string>(StringComparer.Ordinal) { [of] = of };
+                kinds[of] = "string";
+                chooses.Add(helper.Id.Name, $"private static string {Pascal(helper.Id.Name)}(string {of}) =>\n    {string.Concat(asks.SkipLast(1).Cast<IfStatement>().Select(a => $"{Truth(a.Test, takes)} ? {Said(Text(((ReturnStatement)((BlockStatement)a.Consequent).Body[0]).Argument)!)} : "))}{Said(Text(last)!)};");
+            }
+            else
+            {
+                throw new NotSupportedException($"has a function of its own, {helper.Id.Name}");
+            }
         }
 
         spreads = function.Params is [ObjectPattern { Properties: [RestElement { Argument: Identifier { Name: var rest } }] }] ? rest : null;
@@ -124,6 +153,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             methods.Insert(0, $"private {(does.Contains("await ", StringComparison.Ordinal) ? "async Task" : "void")} {Pascal(method.Id!.Name)}()\n{{\n{does}\n}}");
         }
 
+        methods.AddRange(chooses.Values);
         var markup = function.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment returned } ? Whole(returned, 0, scope) : throw new NotSupportedException("returns no element");
         var render = before.Count == 0
             ? $"protected override Component? Render() =>\n    {Indented(markup, 4)};"
@@ -200,6 +230,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             // if (!row) return null: C# says by its type that there is one.
             case IfStatement { Consequent: BlockStatement { Body: [ReturnStatement { Argument: NullLiteral }] } }:
                 return;
+            // A text of several lines, or a name for the element that is spoken of.
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } lines }, Init: { } long_ }] } when Text(long_) is { } several && several.Contains('\n', StringComparison.Ordinal):
+                before.Add($"const string {lines} = {Said(several)};");
+                scope[lines] = lines;
+                return;
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } made }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useId" } } } }] }:
+                fields.Add($"private readonly string _{made} = ElementRef.New().Id;");
+                scope[made] = "_" + made;
+                return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } word }, Init: { } text }] } when Text(text) is not null:
                 scope[word] = Value(text, scope);
                 return;
@@ -250,7 +289,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 }
 
                 var list = Listed(data, scope) ?? (data is ArrayExpression ? throw new NotSupportedException("has logic") : Value(data, scope));
-                before.Add((list.StartsWith('[') ? $"string[] {name} = {list}" : $"var {name} = {list}") + ";");
+                before.Add((list.StartsWith('[') ? $"{(data is ArrayExpression { Elements: [NumericLiteral, ..] } ? "int" : "string")}[] {name} = {list}" : $"var {name} = {list}") + ";");
                 scope[name] = name;
                 return;
             default:
@@ -369,6 +408,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             BlockStatement { Body: var all } => Statements(all, scope, indent),
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set }, Arguments: [var to] } } when setters.TryGetValue(set, out var state) && scope.TryGetValue(state, out var field) => $"{pad}{field} = {Value(to, scope)};",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set } } } when setters.TryGetValue(set, out var state) && !scope.ContainsKey(state) => "", // state no control of Rask's needs
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Navigator.Download({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "copyToClipboard" }, Arguments: [var copied] } } => $"{pad}await Navigator.Clipboard.WriteText({Value(copied, scope)});\n{pad}IsCopied = true;",
             ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: "add" or "delete" } does }, Arguments: [var which] } } when scope.ContainsKey(of) =>
                 $"{pad}{scope[of]}.{(does.Name == "add" ? "Add" : "Remove")}({Value(which, scope)});",
@@ -579,6 +619,40 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         return $"{name}({string.Join(", ", props.Select(Said).Append(inside))}){key}";
     }
 
+    // function DiffLines({ diff }: { diff: string }), given what a row of a list holds: a method that takes it.
+    private string? Typed(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope)
+    {
+        var name = helper.Id!.Name;
+        var takes = Regex.Matches(Regex.Match(source, $@"function {name}\(\{{[^}}]*\}}: \{{([^}}]*)\}}\)").Groups[1].Value, @"(\w+): (\w+)").Select(static m => (Name: m.Groups[1].Value, Type: m.Groups[2].Value switch { "string" => "string", "number" => "int", "boolean" => "bool", _ => "" })).ToList();
+        var said = given.OfType<JsxAttribute>().ToDictionary(static a => ((JsxIdentifier)a.Name).Name, a => Value(a.Value is JsxExpressionContainer { Expression: var e } ? e : a.Value!, scope), StringComparer.Ordinal);
+        if (takes.Count == 0 || takes.Exists(t => t.Type.Length == 0 || !said.ContainsKey(t.Name)) || !said.Values.Any(value => records.Any(row => value.StartsWith(row + ".", StringComparison.Ordinal))))
+        {
+            return null;
+        }
+
+        if (rows.Add(name))
+        {
+            var inner = takes.ToDictionary(static t => t.Name, static t => t.Name, StringComparer.Ordinal);
+            foreach (var (prop, type) in takes)
+            {
+                kinds[prop] = type;
+            }
+
+            var before = new List<string>();
+            foreach (var declared in helper.Body.Body.SkipLast(1))
+            {
+                Declare(declared, inner, before);
+            }
+
+            var last = ((ReturnStatement)helper.Body.Body[^1]).Argument!;
+            var drawn = last is JsxElementOrFragment one ? Whole(one, 0, inner) : Child(new JsxExpressionContainer(last), 0, inner)!;
+            var head = $"private static {(last is JsxElementOrFragment ? "Component" : "IEnumerable<Component?>")} {name}({string.Join(", ", takes.Select(static t => $"{t.Type} {t.Name}"))})";
+            methods.Add(before.Count == 0 ? $"{head} =>\n    {Indented(drawn, 4)};" : $"{head}\n{{\n    {Indented(string.Join('\n', before), 4)}\n\n    return {Indented(drawn, 4)};\n}}");
+        }
+
+        return $"{name}({string.Join(", ", takes.Select(t => said[t.Name]))}){(said.TryGetValue("key", out var key) ? $".Key({key})" : "")}";
+    }
+
     private string Helper(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope, int indent)
     {
         var name = helper.Id!.Name;
@@ -667,9 +741,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private bool IsTruth(Node node) => node switch
     {
         BooleanLiteral or NonUpdateUnaryExpression { Operator: Operator.LogicalNot } => true,
-        BinaryExpression sum => sum is LogicalExpression || Sign(sum) is "==" or "!=" or "<" or ">",
-        CallExpression { Callee: MemberExpression { Property: Identifier { Name: "has" or "includes" } } } => true,
+        BinaryExpression sum => sum is LogicalExpression || Sign(sum) is "==" or "!=" or "<" or ">" or "<=" or ">=",
+        CallExpression { Callee: MemberExpression { Property: Identifier { Name: "has" or "includes" or "startsWith" } } } => true,
         Identifier { Name: var name } => kinds.GetValueOrDefault(name) is "bool" || !kinds.ContainsKey(name),
+        MemberExpression { Object: Identifier { Name: var row }, Property: Identifier { Name: var member }, Computed: false } => records.Contains(row) && told.Contains(member),
         _ => false,
     };
 
@@ -688,10 +763,13 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var names = known ?? new Dictionary<string, string>(StringComparer.Ordinal);
         switch (data)
         {
+            case ArrayExpression { Elements: var counts } when counts.All(static e => e is NumericLiteral):
+                return "[" + string.Join(", ", counts.Select(static e => ((NumericLiteral)e!).Raw)) + "]";
             case ArrayExpression { Elements: var all } when all.All(static e => Text(e) is not null):
                 return "[" + string.Join(", ", all.Select(static e => Said(Text(e)!))) + "]";
             case ArrayExpression { Elements: var all } when all.All(static e => e is ObjectExpression):
                 var rows = all.Where(static e => Blank(e) is null).Select(static e => ((ObjectExpression)e!).Properties.ToDictionary(static p => Key(p), static p => ((Property)p).Value, StringComparer.Ordinal)).ToList();
+                told.UnionWith(rows.SelectMany(static r => r).Where(static m => m.Value is BooleanLiteral).Select(static m => m.Key));
                 var keys = rows.SelectMany(static r => r.Keys).Distinct(StringComparer.Ordinal).ToList();
                 return "new[]\n{\n" + string.Concat(rows.Select(row => "    new { " + string.Join(", ", keys.Select(key => $"{Pascal(key)} = {(row.TryGetValue(key, out var value) ? Held(value) : rows.Exists(r => r.GetValueOrDefault(key) is BooleanLiteral) ? "false" : "\"\"")}")) + " },\n")) + "}";
             case CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" } }, Arguments: [ObjectExpression { Properties: [Property { Value: NumericLiteral { Raw: var count } }] }] } }, Arguments: [ArrowFunctionExpression { Params: var given, Body: var made }] }:
@@ -753,6 +831,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         ConditionalExpression { Test: Identifier { Name: "isMobile" }, Alternate: var desktop } => Value(desktop, scope),
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"({Truth(test, scope)} ? {Value(yes, scope)} : {Value(no, scope)})",
         CallExpression { Callee: Identifier { Name: var style }, Arguments: [] } when style.EndsWith("Style", StringComparison.Ordinal) => "Ui." + Pascal(style),
+        CallExpression { Callee: Identifier { Name: "useHighlightedCode" }, Arguments: [var coloured, var language] } => $"Highlighter.HighlightCode({Value(coloured, scope)}, {Value(language, scope)})",
+        CallExpression { Callee: MemberExpression { Object: var cut, Property: Identifier { Name: "split" } }, Arguments: [var at] } when Text(at) is { Length: 1 } mark => $"{Value(cut, scope)}.Split({Letter(mark)})",
+        CallExpression { Callee: MemberExpression { Object: var begins, Property: Identifier { Name: "startsWith" } }, Arguments: [var with] } when Text(with) is { } start => $"{Value(begins, scope)}.StartsWith({(start.Length == 1 ? Letter(start) : Said(start) + ", StringComparison.Ordinal")})",
+        CallExpression { Callee: MemberExpression { Object: var from, Property: Identifier { Name: "at" } }, Arguments: [NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var back } }] } => $"{Value(from, scope)}[^{back}]",
+        CallExpression { Callee: MemberExpression { Object: var tail, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: var skipped }] } => $"{Value(tail, scope)}[{skipped}..]",
+        CallExpression { Callee: MemberExpression { Object: var text_, Property: Identifier { Name: "replace" } }, Arguments: [RegExpLiteral { RegExp.Pattern: var pattern, RegExp.Flags: "g" }, var by] } when Text(by) is { } instead => $"Regex.Replace({Value(text_, scope)}, @\"{pattern}\", {Said(instead)})",
+        CallExpression { Callee: Identifier { Name: "String" }, Arguments: [var spelt] } => Value(spelt, scope),
+        CallExpression { Callee: MemberExpression { Object: CallExpression { Callee: Identifier { Name: "String" }, Arguments: [var figure] }, Property: Identifier { Name: "padStart" } }, Arguments: [NumericLiteral { Raw: var places }, var zero] } when Text(zero) == "0" => $"({Value(figure, scope)}).ToString(\"D{places}\", CultureInfo.InvariantCulture)",
+        CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" }, Property: Identifier { Name: "from" } } } => Listed(node, scope) ?? throw new NotSupportedException("makes a list in a way that isn't known"),
+        CallExpression { Callee: Identifier { Name: var chooser }, Arguments: [var given] } when chooses.ContainsKey(chooser) => $"{Pascal(chooser)}({Value(given, scope)})",
         _ when Text(node) is { } text => Said(text),
         NumericLiteral or BooleanLiteral => ((Literal)node).Raw,
         Identifier { Name: var name } when scope.TryGetValue(name, out var held) => held,
@@ -766,10 +854,24 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
         CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
         CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(a => Text(a) is not null || (a is Identifier { Name: "className" } && !scope.ContainsKey("className"))) => Said(string.Join(' ', all.Select(static a => Text(a)).OfType<string>())),
+        Identifier { Name: var unsaid } when loose && Unsaid.TryGetValue(unsaid, out var left) => Left(left),
         _ => throw new NotSupportedException("holds " + (node is Identifier { Name: var unknown } ? unknown : node.Type.ToString())),
     };
 
-    private static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addition => "+", Operator.Subtraction => "-", Operator.Division => "/", Operator.StrictEquality => "==", Operator.StrictInequality => "!=", Operator.LessThan => "<", Operator.GreaterThan => ">", _ => null };
+    private string Left(string called)
+    {
+        var field = $"private const string {called} = \"…\";";
+        if (!fields.Contains(field))
+        {
+            fields.Add(field);
+        }
+
+        return called;
+    }
+
+    private static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addition => "+", Operator.Subtraction => "-", Operator.Multiplication => "*", Operator.Remainder => "%", Operator.Division => "/", Operator.StrictEquality => "==", Operator.StrictInequality => "!=", Operator.LessThan => "<", Operator.GreaterThan => ">", Operator.LessThanOrEqual => "<=", Operator.GreaterThanOrEqual => ">=", Operator.LogicalAnd => "&&", Operator.LogicalOr => "||", _ => null };
+
+    private static string Letter(string one) => one == "\n" ? "'\\n'" : one == "'" ? "'\\''" : $"'{one}'";
 
     // An element, or several without one around them.
     private string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
@@ -900,7 +1002,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
         else if (helpers.TryGetValue(name, out var helper))
         {
-            return Rows(helper, attributes, written, scope, indent) ?? Helper(helper, attributes, scope, indent);
+            return Rows(helper, attributes, written, scope, indent) ?? Typed(helper, attributes, scope) ?? Helper(helper, attributes, scope, indent);
         }
         else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
         {
@@ -1089,9 +1191,14 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var given = value is null ? "true" : Value(value, scope);
         var quoted = text is null ? given : Said(text);
         var isPlain = tables.Plain.Contains(element);
-        if (text is null && value is not ConditionalExpression { Test: Identifier { Name: "isMobile" } } && name is "variant" or "size" or "orientation" or "side" or "align" or "type" && value is not null && text is null)
+        if (text is null && value is not ConditionalExpression { Test: Identifier { Name: "isMobile" } } && name is "variant" or "size" or "orientation" or "side" or "align" or "type" or "status" && value is not null && text is null)
         {
-            return Chosen(element, name, given);
+            return value is ConditionalExpression && tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name) is { } among && Either(value) is { } either ? $".{Pascal(name)}({either})" : Chosen(element, name, given);
+
+            // index === 2 ? "highlighted" : "default": one choice or the other.
+            string? Either(Node side) => side is ConditionalExpression { Test: var asks, Consequent: var yes, Alternate: var no } ? Either(yes) is { } one && Either(no) is { } two ? $"{Truth(asks, scope)} ? {one} : {two}" : null
+                : side is Identifier { Name: "undefined" } or NonUpdateUnaryExpression { Operator: Operator.Void } ? "null"
+                : Text(side) is { } word && among.Values.Any(v => v.Value == word) ? word == among.Default ? "null" : $"Ui.{element}{Pascal(name)}.{Pascal(word)}" : null;
         }
 
         if (value is not null && text is null && IsTruth(value) && (name.StartsWith("data-", StringComparison.Ordinal) || name.StartsWith("aria-", StringComparison.Ordinal)))
@@ -1161,6 +1268,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "keepMounted" when element.EndsWith("CollapsibleContent", StringComparison.Ordinal) => "", // what is folded is always there
             "rel" => $".Rel({quoted})",
             // A choice of the part's own: state="error", side="top".
+            // A yes or a number the part takes: wrap, lineNumbers={numbered}, startLine={995}.
+            _ when tables.Parts.GetValueOrDefault(element)?.Truths.ContainsKey(name) == true => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}({given})",
+            _ when tables.Parts.GetValueOrDefault(element)?.Numbers.ContainsKey(name) == true => $".{Pascal(name)}({given})",
             _ when text is not null && tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(c => c.Name == name) is { } choice => choice.Default == text ? "" : $".{Pascal(name)}(Ui.{element}{Pascal(name)}.{Pascal(text)})",
             _ => throw new NotSupportedException($"{element} takes {name}"),
         };
@@ -1178,6 +1288,20 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
     private string? Child(Node child, int indent, Dictionary<string, string> scope)
     {
+        // {rows.map((line) => { if (…) { return <A /> } return <B /> })}: one or the other.
+        if (child is JsxExpressionContainer { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: var asked }, Arguments: [ArrowFunctionExpression { Params: var takes, Body: BlockStatement { Body: [IfStatement { Test: var test, Consequent: BlockStatement { Body: [ReturnStatement { Argument: JsxElement held }] }, Alternate: null }, ReturnStatement { Argument: JsxElement or_ }] } }] } })
+        {
+            var names = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [((Identifier)takes[0]).Name] = ((Identifier)takes[0]).Name };
+            records.Add(((Identifier)takes[0]).Name);
+            if (takes.Count > 1)
+            {
+                names[((Identifier)takes[1]).Name] = "i";
+            }
+
+            var pad = new string(' ', indent + 4);
+            return $"{Value(asked, scope)}.Select({(takes.Count > 1 ? $"({((Identifier)takes[0]).Name}, i)" : ((Identifier)takes[0]).Name)} => {Truth(test, names)}\n{pad}? {Markup(held, indent + 4, names)}\n{pad}: {Markup(or_, indent + 4, names)})";
+        }
+
         if (child is JsxExpressionContainer { Expression: ChainExpression { Expression: CallExpression reached } })
         {
             child = new JsxExpressionContainer(reached); // item.items?.map(…): a list with nothing in it draws nothing

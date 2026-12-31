@@ -3,7 +3,8 @@
 //   * data-rask-copy="<id>" on a button: a click copies that element's value (or its text) to the clipboard —
 //     here, in the click's own call stack, because a clipboard write needs the gesture and a handler that ran
 //     a round trip later no longer has it. The button then carries data-copied for 2 s (Flux UI's copyable
-//     input, measured), which is what swaps its icon for a tick.
+//     input, measured), which is what swaps its icon for a tick. With no id it copies the button's own `value`.
+//     data-rask-copied="Copied" is what the button is called for as long, and what a screen reader is told.
 //   * data-rask-focus="<id>" focuses that element after a click. With no id, on what stands beside a field in one box — a
 //     currency, a search icon — it focuses that box's field, and a press on a control in it stays that control's.
 //     data-rask-clear="<id>" empties it first and
@@ -22,6 +23,7 @@
 // Delegated to the document throughout. The shaping functions are exported for the script fixture.
 
 import {disown, listen, named, near, own, page} from "./rask-owned.js";
+import {announce} from "./rask-route-focus.js";
 
 // The field of the box `el` stands in, unless the press was on a control of `el`'s own.
 function fieldBeside(el: Element, pressed: EventTarget | null): HTMLElement | null {
@@ -175,19 +177,35 @@ function fire(el: Element, type: string): void {
 const copied = new WeakMap<Element, number>();
 
 function copy(button: HTMLElement): void {
-    const source = named(button, "data-rask-copy");
+    const isOwn = button instanceof HTMLButtonElement && button.getAttribute("data-rask-copy") === "";
+    const source = isOwn ? button : named(button, "data-rask-copy");
     const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : null;
     if (!source || !clipboard || typeof clipboard.writeText !== "function") {
         return;
     }
-    const text = isField(source) || source instanceof HTMLSelectElement ? source.value : (source.textContent || "");
+    const text = isOwn || isField(source) || source instanceof HTMLSelectElement ? (source as HTMLButtonElement).value : (source.textContent || "");
     clipboard.writeText(text).then(function () {
         own(button, "data-copied");
         button.setAttribute("data-copied", "");
+        const words = button.getAttribute("data-rask-copied");
+        const called = button.hasAttribute("data-copied-from") ? button.getAttribute("data-copied-from") : button.getAttribute("aria-label");
+        if (words) {
+            own(button, "aria-label");
+            own(button, "data-copied-from");
+            button.setAttribute("data-copied-from", called || "");
+            button.setAttribute("aria-label", words);
+            announce(words);
+        }
         window.clearTimeout(copied.get(button));
         copied.set(button, window.setTimeout(function () {
             button.removeAttribute("data-copied");
             disown(button, "data-copied");
+            if (words) {
+                button.setAttribute("aria-label", called || "");
+                button.removeAttribute("data-copied-from");
+                disown(button, "aria-label");
+                disown(button, "data-copied-from");
+            }
         }, COPIED_MS));
     }, function () {
         // refused (no permission, not a secure context): the button simply does not say it copied
