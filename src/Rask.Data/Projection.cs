@@ -14,10 +14,11 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TEntity">The entity being read.</typeparam>
 /// <typeparam name="TResult">What each row is projected to.</typeparam>
-public sealed partial class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult> : Core.IRead<List<TResult>>
+public sealed partial class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult> : Core.IRead<List<TResult>>, IAskedQuery
     where TEntity : class
 {
-    private readonly Func<DbContext, IQueryable<TEntity>> _source;
+    // The rows it is made of, on a context; on none, what they ask, over a table that is never read.
+    private readonly Func<DbContext?, IQueryable<TEntity>> _source;
     private readonly Expression<Func<TEntity, TResult>> _selector;
 
     // The read face a ForUpdate() query names, or null when the rows are read unlocked.
@@ -33,7 +34,7 @@ public sealed partial class Projection<[DynamicallyAccessedMembers(DataTrimming.
     private readonly Func<IQueryable<TResult>, IQueryable<TResult>>? _distinct;
 
     internal Projection(
-        Func<DbContext, IQueryable<TEntity>> source,
+        Func<DbContext?, IQueryable<TEntity>> source,
         Expression<Func<TEntity, TResult>> selector,
         string? lockedSubject = null,
         bool ordered = false,
@@ -60,6 +61,9 @@ public sealed partial class Projection<[DynamicallyAccessedMembers(DataTrimming.
     /// <param name="continueOnCapturedContext">Whether to resume on the context the await started on.</param>
     public System.Runtime.CompilerServices.ConfiguredTaskAwaitable<List<TResult>> ConfigureAwait(bool continueOnCapturedContext) =>
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
+
+    /// <summary>Every projected row, for what reads them by itself (<see cref="ProjectionChoices" />).</summary>
+    internal Task<List<TResult>> List(CancellationToken cancellationToken) => RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken);
 
     /// <summary>The first projected row, as LINQ's <c>First</c>.</summary>
     /// <exception cref="NotFound">
@@ -118,6 +122,10 @@ public sealed partial class Projection<[DynamicallyAccessedMembers(DataTrimming.
                 .RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken),
             () => Count(cancellationToken));
     }
+
+    /// <inheritdoc />
+    Expression IAskedQuery.Asked =>
+        (_distinct is { } distinct ? distinct(_source(null).Select(_selector)) : _source(null).Select(_selector)).Expression;
 
     private void RefuseAggregate(string terminal)
     {

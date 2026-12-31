@@ -254,6 +254,28 @@ public sealed class ModelQueryListTests : IDisposable
         Assert.Contains("ForUpdate().Distinct()", refused.Message, StringComparison.Ordinal);
     }
 
+    // What a filter offers: the values the rows hold, not every one there is.
+    [Fact]
+    public async Task The_values_occurring_are_a_pickers_choices_by_their_names()
+    {
+        await using var database = await StartWithRigsAsync();
+        long? none = null;
+
+        var axles = Rig.Select(r => r.Axles.Value).Distinct().Choices();
+        var chips = Rig.Select(r => r.Chip).Distinct().Choices();
+        var drivers = Rig.Where(none, (r, a) => r.Axles.Value == a).Select(r => r.Driver.Value).Distinct().Choices();
+        var some = await axles.Page("", 0, 10, [9L], Token);
+        var typed = await drivers.Page(" D ", 0, 1, cancellationToken: Token);
+
+        Assert.Equal([(3L, "3"), (4L, "4")], some.Rows.Select(r => (r.Id, r.Text)));
+        Assert.Equal((2, "9"), (some.Total, Assert.Single(some.Picked).Text)); // held, though no row has it any more
+        Assert.Equal(["C-1"], (await chips.Page("", 0, 10, cancellationToken: Token)).Rows.Select(r => r.Id!.Value)); // none is no choice
+        Assert.Equal((3, "Ada"), (typed.Total, typed.Rows.Single().Text)); // Ada, Cid, Dan
+        Assert.Equal("7", (await axles.Find(7L, Token))?.Text);
+        Assert.Equal(Rig.Select(r => r.Axles.Value).Distinct().Choices().Question, axles.Question);
+        Assert.NotEqual(Rig.Where(r => r.Yard.Value > 25).Select(r => r.Axles.Value).Distinct().Choices().Question, axles.Question);
+    }
+
     [Fact]
     public async Task A_page_made_into_other_rows_keeps_its_total_and_its_place()
     {

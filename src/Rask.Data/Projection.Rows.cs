@@ -90,7 +90,7 @@ public sealed partial class Projection<TEntity, TResult>
             {
                 var rows = _source(context);
                 var ordered = First(rows, key, descending);
-                return OrderableKeys.Take(ordered, context, _selector.ToString(), typeof(TResult), filled.Member) ? ordered : rows;
+                return context is null || OrderableKeys.Take(ordered, context, _selector.ToString(), typeof(TResult), filled.Member) ? ordered : rows;
             },
             ordered: true,
             keyed: true);
@@ -167,7 +167,7 @@ public sealed partial class Projection<TEntity, TResult>
         descending ? rows.OrderByDescending(key) : rows.OrderBy(key);
 
     private Projection<TEntity, TResult> With(
-        Func<DbContext, IQueryable<TEntity>> source,
+        Func<DbContext?, IQueryable<TEntity>> source,
         bool? ordered = null,
         bool? keyed = null,
         Func<IQueryable<TResult>, IQueryable<TResult>>? distinct = null) =>

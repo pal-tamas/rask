@@ -90,6 +90,8 @@ Rask.Data.Projection<TEntity, TResult>.Where(string? value, System.Linq.Expressi
 Rask.Data.Projection<TEntity, TResult>.Where(System.Linq.Expressions.Expression<System.Func<TResult, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
 Rask.Data.Projection<TEntity, TResult>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TResult, TValue!, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
 Rask.Data.Projection<TEntity, TResult>.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<TResult, TValue, bool>!>! predicate) -> Rask.Data.Projection<TEntity!, TResult>!
+Rask.Data.ProjectionChoices
+Rask.Data.ProjectionValueChoices
 Rask.Data.RaskDataOptions
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy?
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.set -> void
@@ -274,6 +276,9 @@ static Rask.Data.OperationBuilderExtensions.Operation<TAggregate>(this Microsoft
 static Rask.Data.OperationBuilderExtensions.Operation<TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, System.Linq.Expressions.Expression<System.Func<TAggregate!, System.Delegate!>!>! operation, string? manyAggregates = null, bool forUpdate = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
 static Rask.Data.OperationBuilderExtensions.Operation<TAggregate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, System.Linq.Expressions.Expression<System.Func<TAggregate!, System.Delegate!>!>! operation, System.Linq.Expressions.Expression<System.Func<TAggregate!, System.Collections.Generic.IEnumerable<object!>!>!>! forUpdate, string? manyAggregates = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
 static Rask.Data.PricingColumns.Map(Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<Rask.Values.Pricing!>! price, string! column) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<Rask.Values.Pricing!>!
+static Rask.Data.ProjectionChoices.Choices<TEntity, TValue>(this Rask.Data.Projection<TEntity!, TValue>! values) -> Rask.IChoiceSource<TValue>!
+static Rask.Data.ProjectionChoices.Choices<TEntity, TValue>(this Rask.Data.Projection<TEntity!, TValue?>! values) -> Rask.IChoiceSource<TValue>!
+static Rask.Data.ProjectionValueChoices.Choices<TEntity, TValue>(this Rask.Data.Projection<TEntity!, TValue>! values) -> Rask.IChoiceSource<TValue>!
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskData(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Data.RaskDataOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Data.ReadDb.Configure(System.Func<Rask.Data.RaskReadDbContext!>! createContext) -> void
 static Rask.Data.ReadDb.Configure(System.IServiceProvider! services) -> void
