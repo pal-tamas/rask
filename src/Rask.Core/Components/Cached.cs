@@ -61,7 +61,7 @@ namespace Rask.Core.Components;
 ///     <code source="CachedReportDemo.cs">// CachedReportDemo.cs, running at https://rask.sh/docs/guides/cached-fragments/</code>
 /// </example>
 /// <page address="cached-fragments" title="Cached parts of a page" group="Frontend" order="15" steps="none" search="Fragment caching in C#: draw once, serve to many" />
-public sealed class Cached : Component
+public sealed class Cached : Component, ICarriesHandSteps
 {
     private CachedDraw _draw;
     private string? _key;
@@ -164,6 +164,15 @@ public sealed class Cached : Component
                 return new Fragment { Children = Children ?? [] };
             default:
                 return null;
+        }
+    }
+
+    // A row's key keeps another: what is written in it now is looked up there, under the key it has now. Its properties and its children are there already.
+    void ICarriesHandSteps.CarryTo(Component kept)
+    {
+        if (kept is Cached fragment && _lookedOnce)
+        {
+            _ = fragment[[.. fragment.Children ?? []]];
         }
     }
 

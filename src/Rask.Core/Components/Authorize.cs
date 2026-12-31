@@ -72,12 +72,15 @@ namespace Rask.Core.Components;
 ///     ]]></code>
 /// </example>
 /// <page address="authorization" title="Who may do what" group="Auth" order="2" description="Say who may open a page, call a write or run an event with one attribute, and show a part of the page only to whom that same rule admits." steps="none" search="Authorization in .NET: roles on pages and on writes" />
-public sealed class Authorize : Component
+public sealed class Authorize : Component, ICarriesHandSteps
 {
     // What a bare Authorize() asks: anyone signed in, as a bare [Authorize] does.
     private static readonly IAuthorizeData[] SignedIn = [new AuthorizeAttribute()];
 
-    private IAuthorizeData[] _asked = SignedIn;
+    private static readonly IAuthorizeData[] Unsaid = [new AuthorizeAttribute()];
+
+    // Null until the chain has said it, and a gate that was told nothing is shut: "anyone signed in" is an answer only Authorize() gives.
+    private IAuthorizeData[]? _asked;
     private object? _resource;
 
     // The roles string _asked was built from, so a gate that names the same roles each render keeps its rule.
@@ -186,7 +189,7 @@ public sealed class Authorize : Component
             return Ask([new AuthorizeAttribute { Roles = roles }], resource: null);
         }
 
-        return Ask(_asked, resource: null);
+        return Ask(_asked!, resource: null);
     }
 
     /// <summary>What an operation entry asks: the write's own rule, of <paramref name="resource" />.</summary>
@@ -199,6 +202,11 @@ public sealed class Authorize : Component
     // The whole rule: what the entry asked, and Policy on top.
     private IAuthorizeData[] RuleNow()
     {
+        if (_asked is null)
+        {
+            return Unsaid;
+        }
+
         if (string.IsNullOrEmpty(Policy))
         {
             return _asked;
@@ -212,6 +220,20 @@ public sealed class Authorize : Component
         }
 
         return _withPolicy!;
+    }
+
+    // A row's key keeps another gate, or makes a new one: it asks what this one was told, and shows what it was told to.
+    void ICarriesHandSteps.CarryTo(Component kept)
+    {
+        if (kept is not Authorize gate || _asked is null)
+        {
+            return;
+        }
+
+        gate._roles = _roles;
+        gate.Ask(_asked, _resource);
+        (gate._notSignedIn, gate._forbidden, gate._checking) = (_notSignedIn, _forbidden, _checking);
+        BuilderRuntime.MarkChanged(gate);
     }
 
     private Authorize Ask(IAuthorizeData[] rule, object? resource)
@@ -267,6 +289,13 @@ public sealed class Authorize : Component
 
     protected override Component? Render()
     {
+        if (_asked is null)
+        {
+            return HostMode.IsDevelopmentInScope
+                ? throw new InvalidOperationException("An Authorize gate has no rule, so it shows nothing. Open it by Authorize(), Authorize(Role.Admin) or Authorize(product, nameof(Product.Mark)), never by new.")
+                : null;
+        }
+
         var rule = RuleNow();
         if ((_provider?.IsLoading ?? false) || (AccessRule.AsksPolicy(rule) && _policyAllowed is null))
         {
