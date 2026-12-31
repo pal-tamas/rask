@@ -14,7 +14,7 @@ public sealed partial class BubbleCollapsibleExample : Component
         I also recommend keeping the change in the style file instead of the primitive so the other themes can choose their own focus treatment later.
         """;
 
-    private bool IsOpen { get; set; }
+    private bool _isOpen;
 
     protected override Component? Render() =>
         Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
@@ -23,11 +23,11 @@ public sealed partial class BubbleCollapsibleExample : Component
             ],
             Ui.Bubble.Muted.End[
                 Ui.BubbleContent.Class("whitespace-pre-line")[
-                    Ui.Collapsible.Bind(() => IsOpen)[
-                        Div[IsOpen ? Whole : Whole[..PreviewLength] + "..."],
+                    Ui.Collapsible.Open(_isOpen).OnOpenChange(open => _isOpen = open)[
+                        Div[_isOpen ? Whole : Whole[..PreviewLength] + "..."],
                         Ui.CollapsibleTrigger[
                             Ui.Button.Link.Class("gap-1 p-0 text-muted-foreground")[
-                                IsOpen ? "Show less" : "Show more",
+                                _isOpen ? "Show less" : "Show more",
                                 Lucide.ChevronDown.Class("group-data-panel-open/button:rotate-180")
                             ]
                         ]

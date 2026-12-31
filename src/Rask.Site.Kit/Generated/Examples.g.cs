@@ -1107,7 +1107,7 @@ public sealed partial class BubbleVariantsExample : Component
             ],
             Ui.Bubble.Ghost[
                 Ui.BubbleContent[
-                    Fragment[
+                    Div[
                         P["Ghost bubbles work for assistant text, ", Strong["markdown"], ", and other content that should not be framed."],
                         P["This is perfect for assistant messages that should not have a frame and can take the full width of the container. You can also render ", Markup.Code["code"], " in it."],
                         P["Ghost bubbles are full width and can take the full width of the container."]

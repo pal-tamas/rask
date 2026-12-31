@@ -787,7 +787,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         {
             // Text in Markdown's marks: its paragraphs, with what is bold and what is code in them.
             var pad = new string(' ', indent);
-            return "Fragment[\n" + string.Join(",\n", written_.Value.Cooked!.Trim().Split("\n\n").Select(p => $"{pad}    P[" + string.Join(", ", Regex.Split(p, @"(\*\*[^*]+\*\*|`[^`]+`)").Where(static w => w.Length > 0)
+            return "Div[\n" + string.Join(",\n", written_.Value.Cooked!.Trim().Split("\n\n").Select(p => $"{pad}    P[" + string.Join(", ", Regex.Split(p, @"(\*\*[^*]+\*\*|`[^`]+`)").Where(static w => w.Length > 0)
                 .Select(static w => w.StartsWith("**", StringComparison.Ordinal) ? $"Strong[{Said(w[2..^2])}]" : w[0] == '`' ? $"Markup.Code[{Said(w[1..^1])}]" : Said(w))) + "]")) + $"\n{pad}]";
         }
 
