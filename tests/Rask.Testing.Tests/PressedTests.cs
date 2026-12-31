@@ -30,6 +30,22 @@ public sealed partial class PressedTests
         Assert.DoesNotContain($"PressedTests.cs:{Orders.SaveLine} Orders.Save", Listed());
     }
 
+    // Its page is in no test: the app's code alone says that it is there.
+    [Fact]
+    public void A_handler_no_test_drew_is_listed_as_such()
+    {
+        var never = Listed().Where(line => line.Contains(" Unseen.", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(
+            [
+                $"PressedTests.cs:{Unseen.FirstLine} Unseen.Render (never drawn)",
+                $"PressedTests.cs:{Unseen.FirstLine + 1} Unseen.Render (never drawn)",
+                $"PressedTests.cs:{Unseen.FirstLine + 2} Unseen.Render (never drawn)",
+                $"PressedTests.cs:{Unseen.FirstLine + 7} Unseen.Clear (never drawn)",
+            ],
+            never);
+    }
+
     // What a component is handed runs when it calls it, however it calls it: handed on to a button, or called in a handler of its own.
     [Fact]
     public async Task A_handler_given_to_a_component_counts_when_the_component_runs_it()
@@ -123,6 +139,26 @@ public sealed partial class PressedTests
         internal static int SaveLine { get; } = Line() + 2;
 
         private async Task Save() => _said = await Task.FromResult("saved");
+    }
+
+    private sealed partial class Unseen : Component
+    {
+        private readonly List<string> _names = ["Ann"];
+
+        internal static int FirstLine { get; } = Line() + 4;
+
+        protected override Component? Render() =>
+        [
+            Button.OnClick(() => _names.Add("Bob"))["Add"],
+            Helped(() => _names.Sort(), _names.Count > 1 ? _names[0] ?? "nobody" : string.Join(", ", _names)),
+            Form.Model(_names).OnSubmit(async names => await Task.FromResult(names.Remove("Ann")))[Button["Send"]],
+            Button.OnClick(Clear)["Clear"],
+            P[string.Join(", ", _names.Where(name => name.Length > 0).Select(name => name.Trim()))]
+        ];
+
+        private void Clear() => _names.ForEach(name => name.Trim());
+
+        private static Component Helped(Action sort, string name) => Button.OnClick(sort)[name];
     }
 
     private sealed partial class Host : Component

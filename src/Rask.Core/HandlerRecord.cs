@@ -19,8 +19,10 @@ internal sealed class HandlerRecord
     /// <summary>The endpoints an app maps, as <c>GET /favicon.ico</c>, with the method that answers each: Rask.Server's to say.</summary>
     internal Func<IServiceProvider, IEnumerable<(string Address, MethodInfo Handler)>>? Mapped { get; set; }
 
-    /// <summary>What was handed to a control and never ran, as the call site wrote it.</summary>
-    internal IEnumerable<MethodInfo> NeverRan => _given.Keys.Where(method => !_ran.ContainsKey(method));
+    /// <summary>What was handed to a control, as the call site wrote it.</summary>
+    internal ICollection<MethodInfo> Drawn => _given.Keys;
+
+    internal bool HasRun(MethodInfo handler) => _ran.ContainsKey(handler);
 
     /// <summary>Starts the record of this process, once: whether this call did.</summary>
     internal static bool Open()

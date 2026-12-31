@@ -10,7 +10,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
-- `Pressed.Never(typeof(App).Assembly)` in `Rask.Testing`: the handlers a page drew in some test and none pressed, by file and line, and the endpoints none asked for.
+- `Pressed.Never(typeof(App).Assembly)` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for.
 - `Ui.Toggle.Pressed(_bold).OnPressedChange(on => _bold = on)`: a toggle the page keeps, bound to nothing.
 - `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
 - `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
