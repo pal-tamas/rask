@@ -14,6 +14,7 @@ public static partial class Ui
 
 /// <summary>A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message.</summary>
 /// <remarks>
+///     <code source="MessageScrollerDemoExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/</code>
 ///     <para><b>What Makes a Great Streaming Chat Experience</b></para>
 ///     <para>Building a chat interface used to be simple. You create an inverted list with an input. Type a message, it appends at the bottom. When
 ///     a reply comes in, the list grows and scrolls. Done.</para>
@@ -93,6 +94,7 @@ public static partial class Ui
 ///     anything else that starts a meaningful turn. <c>MessageScroller</c> only needs to know which row should anchor the viewport.</para>
 ///     <para>In the following example, the user's message is anchored. When you send a new message, the viewport anchors it near the top and appends
 ///     the assistant reply below it. Toggle the anchor to the assistant's message to see the difference.</para>
+///     <code source="MessageScrollerAnchoringExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#anchoring-turns</code>
 ///     <para><b><i>Group Chat</i></b></para>
 ///     <para>In a group chat, the turn boundary is more specific than "the user message". It is often the message that asks the model to respond, or
 ///     a marker like "Marcus joined the chat". Typing indicators and history controls usually should not anchor.</para>
@@ -151,6 +153,7 @@ public static partial class Ui
 ///     <para>Search results, permalinks, outline items, and toolbar buttons often need to drive the transcript from outside the message list.
 ///     Because the hooks read from <c>MessageScrollerProvider</c>, they work in any component inside the provider, including controls rendered
 ///     outside the <c>MessageScroller</c> frame.</para>
+///     <code source="MessageScrollerCommandsExample.cs" room="theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16">https://rask.sh/ui/components/message-scroller/#jumping-to-messages</code>
 ///     <para><c>scrollToMessage</c> targets the <c>messageId</c> on <c>MessageScrollerItem</c>, so rows that need to be addressable should have
 ///     stable ids. <c>scrollToMessage</c> returns <c>false</c> when the target is not mounted and cannot be queued.</para>
 ///     <para><c>scrollToMessage</c> can queue a target before items exist, which covers client-resolved permalinks while the transcript mounts.

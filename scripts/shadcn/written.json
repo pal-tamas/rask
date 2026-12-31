@@ -197,8 +197,7 @@
   },
   "message-scroller-anchoring": {
     "original": "16ab12ebaef043cff039ccb25975c4f0ea9d4c7f761f656763992dba5bd539b2",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "keeps the messages that are sent in a list of React's state"
   },
   "message-scroller-animation": {
     "original": "75dbd2fcdae68b3086769b1bbb1f64b13d5cfbe2478d65adb93824e458a0322a",
@@ -207,13 +206,11 @@
   },
   "message-scroller-commands": {
     "original": "b7af7fa2261cb4a96aa4828bc8a58f3f7d3bae839283e8d7c6767777cfbb3ed0",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "scrolls through a hook of React's in a component of its own; a page of Rask's keeps a ref"
   },
   "message-scroller-demo": {
     "original": "339a7629c3deb0d238566ef63207c38eb625f0a7bafa9bc0d778652e6f8f3454",
-    "why": "NOT WRITTEN YET: it streams its chat with an AI SDK for React, so by hand, with Examples/Chat",
-    "missing": true
+    "why": "streams its chat with an AI SDK for React"
   },
   "message-scroller-group-chat": {
     "original": "c8f741d634dbec070680e5bbab34b70362460f571cc473d5b3cf56cd7aac762c",
