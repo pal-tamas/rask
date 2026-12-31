@@ -19,12 +19,12 @@ public sealed partial class UiMessageScroller : UiBlock
         return
         [
             scope.OnScrollable.HasValue ? Hears("rask-messages-scrollable", said => scope.OnScrollable.Invoke(new(said.Contains("start", StringComparison.Ordinal), said.Contains("end", StringComparison.Ordinal)))) : null,
-            scope.OnVisibility.HasValue ? Hears("rask-messages-visible", said => Seen(said) is { } seen ? scope.OnVisibility.Invoke(seen) : Task.CompletedTask) : null,
+            scope.OnVisibility.HasValue ? Hears("rask-messages-visible", said => Seen(said) is { } seen ? scope.OnVisibility.Invoke(seen) : ValueTask.CompletedTask) : null,
             .. children,
         ];
     }
 
-    private static Component Hears(string field, Func<string, Task> heard) =>
+    private static HTMLInputElement<string> Hears(string field, Func<string, ValueTask> heard) =>
         Input.Value(string.Empty).Type(InputType.Hidden).Data((field, ""), ("rask-unguarded", "")).OnChange(new Callback<string>(heard));
 
     // [the turn being read or null, "first in sight", …], if that is what a browser sends.

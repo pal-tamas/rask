@@ -17,8 +17,12 @@ public sealed partial class UiCodeBlockContent : UiPart
     private IEnumerable<Component?> Inside(IEnumerable<Component?> children)
     {
         Component?[] all = [.. children];
-        return LineNumbers == true && all is [Text { Value: { } words }]
-            ? (words.EndsWith('\n') ? words[..^1] : words).Split('\n').Select(static line => (Component?)Ui.CodeBlockLine[line])
-            : all;
+        if (LineNumbers != true || all is not [Text { Value: { } words }])
+        {
+            return all;
+        }
+
+        var lines = words.Split('\n');
+        return (lines is [.., _, ""] ? lines[..^1] : lines).Select(static (line, at) => (Component?)Ui.CodeBlockLine.Key(at)[line]);
     }
 }
