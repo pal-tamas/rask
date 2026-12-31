@@ -10,6 +10,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Pistols.Add()`, which returns the new row, and `r.Pistols.Remove(row)`.
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.

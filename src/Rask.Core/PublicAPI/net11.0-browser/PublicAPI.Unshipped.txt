@@ -1,5 +1,7 @@
 #nullable enable
 override Rask.Core.ConfirmWords.GetHashCode() -> int
+override Rask.Core.Forms.RequestRows<TRow, TShared>.Equals(object? obj) -> bool
+override Rask.Core.Forms.RequestRows<TRow, TShared>.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.Equals(object? obj) -> bool
 override Rask.Core.SetHTMLUnsafeOptions.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.ToString() -> string!
@@ -3986,6 +3988,9 @@ Rask.Core.Forms.IFormControl<T>.Validate.set -> void
 Rask.Core.Forms.IFormControl<T>.Validator.get -> System.Delegate?
 Rask.Core.Forms.IFormControl<T>.Value.get -> T?
 Rask.Core.Forms.IFormControl<T>.Value.set -> void
+Rask.Core.Forms.IRequestRows<TRow>
+Rask.Core.Forms.IRequestRows<TRow>.Add() -> TRow
+Rask.Core.Forms.IRequestRows<TRow>.Remove(TRow row) -> bool
 Rask.Core.Forms.IStoredFields
 Rask.Core.Forms.IStoredFields.Tell(System.Collections.Generic.ICollection<object?>! shown, System.Collections.Generic.ICollection<object?>! unread) -> void
 Rask.Core.Forms.IStoredFields.Version.get -> Rask.Values.RowVersion
@@ -3998,6 +4003,15 @@ Rask.Core.Forms.ModelGraphWalker
 Rask.Core.Forms.RaskBinding
 Rask.Core.Forms.IRaskFile
 Rask.Core.Forms.RaskValidation
+Rask.Core.Forms.RequestRows<TRow, TShared>
+Rask.Core.Forms.RequestRows<TRow, TShared>.Add() -> TShared
+Rask.Core.Forms.RequestRows<TRow, TShared>.Count.get -> int
+Rask.Core.Forms.RequestRows<TRow, TShared>.Equals(Rask.Core.Forms.RequestRows<TRow!, TShared>? other) -> bool
+Rask.Core.Forms.RequestRows<TRow, TShared>.GetEnumerator() -> System.Collections.Generic.IEnumerator<TShared>!
+Rask.Core.Forms.RequestRows<TRow, TShared>.Remove(TShared row) -> bool
+Rask.Core.Forms.RequestRows<TRow, TShared>.RequestRows(System.Collections.Generic.IList<TRow!>! rows) -> void
+Rask.Core.Forms.RequestRows<TRow, TShared>.this[int index].get -> TShared
+Rask.Core.Forms.RequestRowsExtensions
 Rask.Core.Forms.Validate<T>
 Rask.Core.Forms.ValidationEntry
 Rask.Core.Forms.ValidationEntry.Deconstruct(out string! Field, out string! Message) -> void
@@ -7614,6 +7628,7 @@ static Rask.Core.Forms.RaskValidation.RegisterFieldRules(System.Type! modelType,
 static Rask.Core.Forms.RaskValidation.RegisterOptionalFields(System.Type! modelType, System.Func<string!, bool>! isOptional) -> void
 static Rask.Core.Forms.RaskValidation.RegisterRequiredFields(System.Type! modelType, System.Func<string!, bool>! isRequired) -> void
 static Rask.Core.Forms.RaskValidation.RegisterStoreRules(System.Type! modelType, System.Func<System.IServiceProvider?, Rask.Core.Forms.IStoreRules?>! resolve) -> void
+static Rask.Core.Forms.RequestRowsExtensions.Add<TRow>(this System.Collections.Generic.ICollection<TRow!>! rows) -> TRow!
 static Rask.Core.Forms.ValidationEntry.operator !=(Rask.Core.Forms.ValidationEntry left, Rask.Core.Forms.ValidationEntry right) -> bool
 static Rask.Core.Forms.ValidationEntry.operator ==(Rask.Core.Forms.ValidationEntry left, Rask.Core.Forms.ValidationEntry right) -> bool
 static Rask.Core.Globalization.CultureNegotiation.operator !=(Rask.Core.Globalization.CultureNegotiation left, Rask.Core.Globalization.CultureNegotiation right) -> bool

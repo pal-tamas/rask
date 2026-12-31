@@ -77,9 +77,15 @@ public sealed partial class OperationGenerator
 
         s.Append("partial class ").AppendLine(aggregate.Name);
         s.AppendLine("{");
+        var shared = SharedOf(aggregate, requested);
+        if (shared is not null)
+        {
+            AppendShared(s, aggregate, shared);
+        }
+
         foreach (var operation in requested)
         {
-            AppendRequest(s, aggregate, operation);
+            AppendRequest(s, aggregate, operation, IsShared(operation) ? shared : null);
             if (operation is { Account: true, Factory: true, RequestOnly: false })
             {
                 AppendAccountCreate(s, aggregate, operation);
@@ -90,7 +96,11 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    // The two an aggregate's fields are shared by, whichever others it has: `Supply.DistributeRequest` is no form of the whole.
+    private static bool IsShared(Operation operation) =>
+        string.Equals(operation.Name, operation.Factory ? CreateName : UpdateName, StringComparison.Ordinal);
+
+    private static void AppendRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation, SharedRequest? shared)
     {
         var name = operation.Name + "Request";
         var fields = RequestFields(operation);
@@ -102,7 +112,7 @@ public sealed partial class OperationGenerator
         // Partial, so the app can give it rules of its own across its members beside the aggregate:
         // `public sealed partial class CreateRequest : IRules { … }`.
         s.Append("    public sealed partial class ").Append(name).Append(" : ").Append(UnsetFqn)
-            .AppendLine(IsReadRequest(aggregate, operation) ? ", " + StoredFieldsFqn : "");
+            .Append(IsReadRequest(aggregate, operation) ? ", " + StoredFieldsFqn : "").AppendLine(SharedBase(shared, null));
         s.AppendLine("    {");
         if (!operation.Factory)
         {
@@ -125,6 +135,7 @@ public sealed partial class OperationGenerator
             AppendRequestParameter(s, operation, operation.Parameters[i], fields[i]);
         }
 
+        AppendSharedFaces(s, "        ", shared, null);
         AppendUnset(s, "        ", fields);
         AppendNeeded(s, "        ", operation, fields);
         AppendRequestStoredFields(s, aggregate, operation);
@@ -134,15 +145,15 @@ public sealed partial class OperationGenerator
         {
             if (field.Group is { } group)
             {
-                AppendRequestNested(s, operation, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, field);
+                AppendRequestNested(s, operation, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, shared, field);
             }
             else if (field.Rows is { } rows)
             {
-                AppendRequestNested(s, operation, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add(new())</c>.", rows.Members);
+                AppendRequestNested(s, operation, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add()</c>.", rows.Members, shared);
                 foreach (var (_, member) in RowGroups(operation.Name, field))
                 {
                     AppendRequestNested(s, operation, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.",
-                        member.Group.Members, member);
+                        member.Group.Members, shared, member);
                 }
             }
         }
@@ -265,17 +276,18 @@ public sealed partial class OperationGenerator
     }
 
     private static void AppendRequestNested(
-        StringBuilder s, Operation operation, string model, string summary, EquatableArray<FormField> members, FormField? group = null)
+        StringBuilder s, Operation operation, string model, string summary, EquatableArray<FormField> members, SharedRequest? shared, FormField? group = null)
     {
         var touched = group is { Unsaid: true };
         s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
-        s.Append("        public sealed class ").Append(model).Append(" : ").AppendLine(UnsetFqn);
+        s.Append("        public sealed class ").Append(model).Append(" : ").Append(UnsetFqn).AppendLine(SharedBase(shared, model));
         s.AppendLine("        {");
         foreach (var member in members)
         {
             AppendRequestProperty(s, "            ", member, "Its <c>" + member.Property + "</c>.", touched);
         }
 
+        AppendSharedFaces(s, "            ", shared, model);
         AppendTouched(s, "            ", touched);
         AppendUnset(s, "            ", members);
         if (group is not null)
