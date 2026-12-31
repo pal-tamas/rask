@@ -24,7 +24,7 @@ public sealed partial class UiToast
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dismiss);
         ArgumentNullException.ThrowIfNull(options);
-        return Draw(messages, dismiss, new UiToastLook(options.Position, false, null, options.Duration, null));
+        return Draw(messages, dismiss, new UiToastLook((Ui.ToastPosition)(int)options.Position, false, null, options.Duration, null));
     }
 
     // THE HOST IS ALWAYS ON THE PAGE, closed and empty while there is nothing to show — as Flux's <ui-toast> is

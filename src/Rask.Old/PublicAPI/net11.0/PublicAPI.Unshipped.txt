@@ -169,8 +169,6 @@ Rask.Old.RaskSeed_UiTimePicker.Key(object? key) -> Rask.Old.RaskSeed_UiTimePicke
 Rask.Old.RaskSeed_UiTimePicker.Of<T>() -> Rask.Old.UiTimePicker<T>!
 Rask.Old.RaskSeed_UiTimePicker.RaskSeed_UiTimePicker() -> void
 Rask.Old.RaskSeed_UiTimePicker.Value<T>(T? Value) -> Rask.Old.UiTimePicker<T>!
-Rask.Old.ToastOptions.At(Rask.Old.Ui.ToastPosition position) -> Rask.Old.ToastOptions!
-Rask.Old.ToastOptions.Position.get -> Rask.Old.Ui.ToastPosition
 Rask.Old.Ui.AccordionVariant
 Rask.Old.Ui.AccordionVariant.Default = 0 -> Rask.Old.Ui.AccordionVariant
 Rask.Old.Ui.AccordionVariant.Reverse = 1 -> Rask.Old.Ui.AccordionVariant
@@ -4224,7 +4222,7 @@ static Rask.Old.UiTimeRange.FromTimeOnly(System.TimeOnly time) -> Rask.Old.UiTim
 static Rask.Old.UiTimeRange.implicit operator Rask.Old.UiTimeRange(System.TimeOnly time) -> Rask.Old.UiTimeRange
 static Rask.Old.UiTimeRange.operator !=(Rask.Old.UiTimeRange left, Rask.Old.UiTimeRange right) -> bool
 static Rask.Old.UiTimeRange.operator ==(Rask.Old.UiTimeRange left, Rask.Old.UiTimeRange right) -> bool
-static Rask.Old.UiToast.Messages(System.Collections.Generic.IReadOnlyList<Rask.Core.Messaging.ToastMessage!>! messages, System.Action<int>! dismiss, Rask.Old.ToastOptions! options) -> Rask.Core.Component!
+static Rask.Old.UiToast.Messages(System.Collections.Generic.IReadOnlyList<Rask.Core.Messaging.ToastMessage!>! messages, System.Action<int>! dismiss, Rask.Core.ToastOptions! options) -> Rask.Core.Component!
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiAvatarGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiBreadcrumbsItem(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Old.__RaskCopyWritten_Rask_Old_UiCarouselControls(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -8425,12 +8423,6 @@ static RaskBuilderSettersRask_Old.OnPage(this Rask.Old.UiPagination! __b, System
 static RaskBuilderSettersRask_Old.OnPage(this Rask.Old.UiPagination! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.Old.UiPagination!
 static RaskBuilderSettersRask_Old.OnToggle(this Rask.Old.UiDropdown! __b, System.Action? value) -> Rask.Old.UiDropdown!
 static RaskBuilderSettersRask_Old.OnToggle(this Rask.Old.UiDropdown! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.Old.UiDropdown!
-Rask.Old.ToastOptions
-Rask.Old.ToastOptions.Duration.get -> System.TimeSpan
-Rask.Old.ToastOptions.Duration.set -> void
-Rask.Old.ToastOptions.For(System.TimeSpan duration) -> Rask.Old.ToastOptions!
-Rask.Old.ToastOptions.Position.set -> void
-Rask.Old.ToastOptions.ToastOptions() -> void
 static RaskBuilderSettersRask_Old.Accent(this Rask.Old.UiHeading! __b) -> Rask.Old.UiHeading!
 static RaskBuilderSettersRask_Old.AfterBind(this Rask.Old.UiCalendar! __b, System.Func<System.DateOnly, System.Threading.Tasks.ValueTask>? value) -> Rask.Old.UiCalendar!
 static RaskBuilderSettersRask_Old.AfterBind(this Rask.Old.UiCalendar! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.Old.UiCalendar!
@@ -9493,3 +9485,5 @@ Rask.Old.UiFileUpload.AriaRequired.get -> Rask.Core.Fn<bool>?
 Rask.Old.UiFileUpload.AriaRequired.set -> void
 static RaskBuilderSettersRask_Old.AriaRequired(this Rask.Old.UiFileUpload! __b, Rask.Core.Fn<bool>? value) -> Rask.Old.UiFileUpload!
 static RaskBuilderSettersRask_Old.AriaRequired(this Rask.Old.UiFileUpload! __b, System.Func<bool>? value) -> Rask.Old.UiFileUpload!
+Rask.Old.ToastOptionsExtensions
+static Rask.Old.ToastOptionsExtensions.At(this Rask.Core.ToastOptions! options, Rask.Old.Ui.ToastPosition position) -> Rask.Core.ToastOptions!

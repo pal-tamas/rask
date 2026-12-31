@@ -144,7 +144,7 @@ public sealed partial class RaskApp
 
     private static void ReadToasts(IConfigurationSection section, ToastOptions toasts)
     {
-        if (Enum.TryParse<Ui.ToastPosition>(section["Position"], ignoreCase: true, out var position))
+        if (Enum.TryParse<ToastPosition>(section["Position"], ignoreCase: true, out var position))
         {
             toasts.Position = position;
         }

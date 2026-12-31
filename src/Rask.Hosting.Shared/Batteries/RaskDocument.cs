@@ -91,13 +91,13 @@ internal static class RaskDocument
         app.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => string.Equals(a.Key, key, StringComparison.Ordinal))?.Value;
 
-    private static bool Top(Ui.ToastPosition position) =>
-        position is Ui.ToastPosition.TopEnd or Ui.ToastPosition.TopCenter or Ui.ToastPosition.TopStart;
+    private static bool Top(ToastPosition position) =>
+        position is ToastPosition.TopEnd or ToastPosition.TopCenter or ToastPosition.TopStart;
 
-    private static string Align(Ui.ToastPosition position) => position switch
+    private static string Align(ToastPosition position) => position switch
     {
-        Ui.ToastPosition.BottomStart or Ui.ToastPosition.TopStart => "start",
-        Ui.ToastPosition.BottomCenter or Ui.ToastPosition.TopCenter => "center",
+        ToastPosition.BottomStart or ToastPosition.TopStart => "start",
+        ToastPosition.BottomCenter or ToastPosition.TopCenter => "center",
         _ => "end",
     };
 }

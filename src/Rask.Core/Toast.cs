@@ -10,7 +10,7 @@ namespace Rask.Core;
 /// <remarks>
 ///     <para>
 ///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Where toasts stand and
-///         for how long is said once, in <c>Rask:Toasts</c> or <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
+///         for how long is said once, in <c>Rask:Toasts</c> or <c>c.Toasts.At(ToastPosition.TopEnd).For(8.Seconds)</c>.
 ///     </para>
 ///     <code source="BuiltInToastDemo.cs">https://rask.sh/docs/guides/toasts/</code>
 ///     <para><b>What the app says by itself</b></para>

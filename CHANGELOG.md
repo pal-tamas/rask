@@ -59,6 +59,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - A published browser app that calls no web API downloads 875 KB less (compressed), and one with `UseRaskSqlite` or `UseRaskFullTextSearch` 0.6 MB less again. `SqliteDataReader.GetSchemaTable()`, which `DataTable.Load` calls, throws there: an app that needs it sets `<RaskSqliteSchemaTable>true</RaskSqliteSchemaTable>`.
 - A browser app whose stylesheet imports `Rask.Ui` no longer downloads what `Rask.Old` draws for the host.
+- `ToastOptions` stands in `Rask.Core`, with a `ToastPosition` of its own: `c.Toasts.At(ToastPosition.TopEnd)`. `Ui.ToastPosition` of `Rask.Old` is still taken.
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
 - A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.

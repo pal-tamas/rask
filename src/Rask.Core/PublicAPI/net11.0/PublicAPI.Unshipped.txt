@@ -24744,3 +24744,18 @@ static Rask.Core.QuerySites.MemberOf(object? holder, string! member) -> object?
 static Rask.Core.QuerySites.RowsOf(object? query) -> object?
 Rask.Core.Forms.QueryForm<T>.ConfirmLeave(bool asks) -> Rask.Core.Forms.QueryForm<T!>!
 static Rask.Core.BuilderRuntime.ConfirmLeave<TModel>(this Rask.Core.HTMLFormElement<TModel>! form, bool asks) -> Rask.Core.HTMLFormElement<TModel>!
+Rask.Core.ToastOptions
+Rask.Core.ToastOptions.At(Rask.Core.ToastPosition position) -> Rask.Core.ToastOptions!
+Rask.Core.ToastOptions.Duration.get -> System.TimeSpan
+Rask.Core.ToastOptions.Duration.set -> void
+Rask.Core.ToastOptions.For(System.TimeSpan duration) -> Rask.Core.ToastOptions!
+Rask.Core.ToastOptions.Position.get -> Rask.Core.ToastPosition
+Rask.Core.ToastOptions.Position.set -> void
+Rask.Core.ToastOptions.ToastOptions() -> void
+Rask.Core.ToastPosition
+Rask.Core.ToastPosition.BottomEnd = 0 -> Rask.Core.ToastPosition
+Rask.Core.ToastPosition.BottomCenter = 1 -> Rask.Core.ToastPosition
+Rask.Core.ToastPosition.BottomStart = 2 -> Rask.Core.ToastPosition
+Rask.Core.ToastPosition.TopEnd = 3 -> Rask.Core.ToastPosition
+Rask.Core.ToastPosition.TopCenter = 4 -> Rask.Core.ToastPosition
+Rask.Core.ToastPosition.TopStart = 5 -> Rask.Core.ToastPosition
