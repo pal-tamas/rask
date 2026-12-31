@@ -86,7 +86,7 @@ public sealed partial class LookPage : Component
     [
         H1["First"],
         Button.Id("turn").Attributes(("onclick", "Rask.dark = !Rask.dark"))["Dark"],
-        NavLink.Id("on").Href("/look/second")["On"],
+        NavLink.Id("on").Href(Routes.LookSecondPage())["On"],
     ];
 }
 

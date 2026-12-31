@@ -159,7 +159,7 @@ public sealed class AppearanceScriptTests
     [InlineData("")]
     public void A_storage_key_that_could_leave_its_string_literal_is_refused(string key)
     {
-        var script = new AppearanceScript { StorageKey = key };
+        var script = Markup.AppearanceScript.StorageKey(key);
 
         var render = () => script.ToHtml();
 
@@ -169,7 +169,7 @@ public sealed class AppearanceScriptTests
     [Fact]
     public void It_renders_one_inline_script_with_no_event_handler()
     {
-        var script = new AppearanceScript();
+        var script = Markup.AppearanceScript;
 
         var html = script.ToHtml();
 
