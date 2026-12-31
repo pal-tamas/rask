@@ -1,6 +1,6 @@
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>The way a swipe goes, and with it the side of the screen a drawer stands on: one that is swiped down stands at the foot.</summary>
     public enum SwipeDirection

@@ -1,6 +1,6 @@
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>Whether a slider lies or stands.</summary>
     public enum SliderOrientation

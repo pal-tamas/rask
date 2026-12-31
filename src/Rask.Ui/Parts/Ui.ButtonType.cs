@@ -2,7 +2,7 @@ using Rask.Core.Live;
 
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>What pressing a button does. Unset, nothing of its own.</summary>
     public enum ButtonType

@@ -1,7 +1,7 @@
 namespace Rask;
 
 /// <summary>One row, and the tick of a chosen one. What is written in it is what is drawn; <c>Text</c> is what it is found by when that is more than words.</summary>
-public abstract partial class UiPickItem : UiBlock
+public abstract partial class UiPickItem : UiBlock, IPickItem
 {
     // The row it is, where the list draws the rows it was handed.
     internal int? At { get; set; }
@@ -31,11 +31,11 @@ public abstract partial class UiPickItem : UiBlock
     public bool? Disabled { get; set; }
 
     /// <summary>The items among <paramref name="parts" />, however deep they are written.</summary>
-    internal static IEnumerable<UiPickItem> In(IEnumerable<Component?>? parts)
+    internal static IEnumerable<IPickItem> In(IEnumerable<Component?>? parts)
     {
         foreach (var part in parts ?? [])
         {
-            if (part is UiPickItem item)
+            if (part is IPickItem item)
             {
                 yield return item;
             }
@@ -49,11 +49,7 @@ public abstract partial class UiPickItem : UiBlock
         }
     }
 
-    internal PickRow AsRow()
-    {
-        var words = Text ?? WordsIn(Children).Trim();
-        return new PickRow(None == true ? null : Value ?? words, words, null, Disabled == true, this);
-    }
+    IEnumerable<Component?>? IPickItem.Written => Children;
 
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;

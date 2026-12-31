@@ -2,7 +2,7 @@
 #nullable enable
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>shadcn's <c>side</c> of <c>SheetContent</c>. Unset, it is <c>right</c>.</summary>
     public enum SheetContentSide
@@ -81,7 +81,7 @@ public sealed partial class UiSheetOverlay : UiBlock
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(DialogPrimitive.Backdrop(Markup.Button), "sheet-overlay", "ui-sheet-overlay")[Children ?? []];
+        Box(DialogPrimitive.Dimmed(Markup.Button), "sheet-overlay", "ui-sheet-overlay")[Children ?? []];
 }
 
 /// <summary>shadcn's <c>SheetContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
@@ -107,7 +107,7 @@ public sealed partial class UiSheetContent : UiModalContent
             Ui.SheetOverlay,
             Box(Popup(Markup.Div), "sheet-content", "ui-sheet-content", ("side", SideName))[
                 Children ?? [],
-                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Close(Ui.Button.Ghost.IconSm), "sheet-close", "ui-sheet-close")[
+                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Closing(Ui.Button.Ghost.IconSm), "sheet-close", "ui-sheet-close")[
                     Lucide.X,
                     Markup.Span.Class("ui-sheet-content-span")[RaskStrings.Get(RaskString.ModalClose, "Close")]
                 ] : null

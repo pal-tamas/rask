@@ -103,6 +103,17 @@ public abstract partial class Component
             }
         }
 
+        // The same names on another element, over what it says itself.
+        public void SayTo(Element other)
+        {
+            var aria = other.GlobalAttrsForWrite.Aria ??= new AriaAttrs();
+            var set = _set;
+            for (var i = 0; set != 0; i++, set &= set - 1)
+            {
+                aria.Set(BitOperations.TrailingZeroCount(set), _values[i]);
+            }
+        }
+
         private int Rank(ulong bit) => BitOperations.PopCount(_set & (bit - 1));
 
         // A number is formatted only when its text changed: a chain re-runs every render and sets the same value again.

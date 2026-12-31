@@ -2,7 +2,7 @@
 #nullable enable
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>shadcn's <c>orientation</c> of <c>Separator</c>. Unset, it is <c>horizontal</c>.</summary>
     public enum SeparatorOrientation

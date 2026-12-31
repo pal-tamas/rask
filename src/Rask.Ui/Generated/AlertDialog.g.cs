@@ -2,7 +2,7 @@
 #nullable enable
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>shadcn's <c>size</c> of <c>AlertDialogContent</c>. Unset, it is <c>default</c>.</summary>
     public enum AlertDialogContentSize

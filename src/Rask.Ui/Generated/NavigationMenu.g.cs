@@ -2,7 +2,7 @@
 #nullable enable
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>shadcn's <c>navigationMenuTriggerStyle()</c>, for another part to look so: <c>.Class(Ui.NavigationMenuTriggerStyle)</c>.</summary>
     public const string NavigationMenuTriggerStyle = "ui-navigation-menu-trigger-style group/navigation-menu-trigger";

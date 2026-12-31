@@ -1,6 +1,6 @@
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>Which edge of its trigger a popup lines up with.</summary>
     public enum Align

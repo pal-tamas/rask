@@ -189,6 +189,27 @@ public static partial class BuilderRuntime
         }
     }
 
+    // Takes off `target` now what no step has said of it so far, which else goes as the parent's render ends: what is there
+    // afterwards was said in this chain, and a step that reads it (ComponentPropsSteps.With) does not read the last render's.
+    internal static void ForgetUnsaid(Component target)
+    {
+        var slots = CollectionsMarshal.AsSpan(_slots);
+        for (var i = slots.Length - 1; i >= 0; i--)
+        {
+            ref var slot = ref slots[i];
+            if (!ReferenceEquals(slot.Target, target))
+            {
+                continue;
+            }
+
+            var pending = slot.PendingMask;
+            var reset = slot.Reset;
+            slot.PendingMask = 0;
+            reset(target, pending);
+            return;
+        }
+    }
+
     /// <summary>
     ///     Settles a keyed child's identity: hands back the instance this key owns, which may not be the
     ///     one the entry just built.

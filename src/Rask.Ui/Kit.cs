@@ -19,6 +19,17 @@ internal static class Kit
         };
     }
 
+    /// <summary>What is written in a part that is pressed, as that part: with all the part was told, and what its press asks for. Said of it once, however often the part is drawn again.</summary>
+    internal static Element Pressed(IEnumerable<Component?> children, ComponentProps props, (string Name, string? Value)[] asks)
+    {
+        var element = Written(children);
+        (element as IPressable)?.IsPressed();
+        var own = props.Class is { } more && element.Class?.Contains(more, StringComparison.Ordinal) != true ? Joined(element.Class, more, " ") : element.Class;
+        element = element.With(props).Attributes(Pairs.With(props.Attributes, asks));
+        element.Class = own;
+        return element;
+    }
+
     /// <summary><paramref name="element" />, which can't be pressed where <paramref name="off" /> says so.</summary>
     internal static Element Off(Element element, bool off)
     {

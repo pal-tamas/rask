@@ -47,9 +47,10 @@ public abstract partial class UiModal : Component
     {
         var scope = new ModalScope(Id ?? (_own ??= "ui-modal-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))) { IsNested = ModalScope.Here is not null, IsModal = IsModal };
         Component?[] children = [.. Children ?? []];
-        var trigger = children.OfType<UiOverlayTrigger>().FirstOrDefault();
+        var trigger = children.FirstOrDefault(static c => c is UiOverlayTrigger or DialogPrimitive.TriggerProps);
         Component?[] rest = [.. children.Where(child => !ReferenceEquals(child, trigger))];
-        trigger?.Opens(scope.Opens);
+        (trigger as UiOverlayTrigger)?.Opens(scope.Opens);
+        trigger = trigger is DialogPrimitive.TriggerProps ? Context.Provide(scope)[trigger] : trigger;
 
         // Closed and never opened by the page, it says nothing of it: the browser may open it, as it does the question before leaving.
         var open = Open ?? trigger is null;
@@ -57,8 +58,8 @@ public abstract partial class UiModal : Component
         _opened |= open;
 
         Dictionary<string, string?> names = Pairs.Of(
-            Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle or UiDrawerTitle), "labelledby", scope.TitleId),
-            Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription or UiDrawerDescription), "describedby", scope.DescriptionId));
+            Pairs.When(Holds(rest, static c => c is UiSheetTitle or UiDialogTitle or UiAlertDialogTitle or UiDrawerTitle or DialogPrimitive.TitleProps), "labelledby", scope.TitleId),
+            Pairs.When(Holds(rest, static c => c is UiSheetDescription or UiDialogDescription or UiAlertDialogDescription or UiDrawerDescription or DialogPrimitive.DescriptionProps), "describedby", scope.DescriptionId));
         // What is written is what is drawn: the content part, or, where none is, one around what is there.
         Component within = Context.Provide(scope)[rest.Any(IsContent) ? rest : [Content(rest)]];
         return [trigger, IsModal ? Window(scope.Id, names, told)[Beside, within] : Panel(scope.Id, names)[Beside, within]];

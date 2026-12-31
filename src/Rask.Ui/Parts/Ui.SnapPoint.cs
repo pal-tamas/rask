@@ -1,6 +1,6 @@
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>A height a drawer comes to rest at. Up to <c>1</c> it is a part of the screen, over it pixels; in words, <c>"31rem"</c> or <c>"480px"</c>.</summary>
     /// <example><code>Ui.Drawer.SnapPoints(["31rem", 1])[…]</code></example>

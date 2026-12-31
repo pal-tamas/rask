@@ -1,7 +1,7 @@
 namespace Rask;
 
 /// <summary>One row a list offers: the value it stands for, the words it is found and named by, and what draws it otherwise: the part written for it, or what the app draws in its row.</summary>
-internal sealed record PickRow(object? Value, string Text, string? Detail = null, bool Off = false, UiPickItem? Written = null, Func<IEnumerable<Component?>>? Draw = null)
+internal sealed record PickRow(object? Value, string Text, string? Detail = null, bool Off = false, IPickItem? Written = null, Func<IEnumerable<Component?>>? Draw = null)
 {
     /// <summary>What it shows where nothing is written in it.</summary>
     internal IEnumerable<Component?> Faces => Draw?.Invoke() ?? [Markup.Span.Class("ui-row")[Text]];

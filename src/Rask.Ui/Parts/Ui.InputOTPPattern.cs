@@ -1,6 +1,6 @@
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>What a one-time code is made of. Letters and digits when unset.</summary>
     public enum InputOTPPattern

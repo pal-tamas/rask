@@ -27,6 +27,11 @@
     <!-- Written by hand: what scripts/shadcn/written.json lists, with why the generator can't. -->
   </ItemGroup>
 
+  <!-- Four parts as `rask ui add` writes them into an app, in place of the package's: every example and journey over them. -->
+  <ItemGroup Condition="'$(TakenOut)' != 'true'">
+    <Compile Remove="Ui/**/*.cs"/>
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>

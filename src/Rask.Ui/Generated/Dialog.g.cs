@@ -56,7 +56,7 @@ public sealed partial class UiDialogOverlay : UiBlock
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(DialogPrimitive.Backdrop(Markup.Button), "dialog-overlay", "ui-dialog-overlay")[Children ?? []];
+        Box(DialogPrimitive.Dimmed(Markup.Button), "dialog-overlay", "ui-dialog-overlay")[Children ?? []];
 }
 
 /// <summary>shadcn's <c>DialogContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
@@ -71,7 +71,7 @@ public sealed partial class UiDialogContent : UiModalContent
             Ui.DialogOverlay,
             Box(Popup(Markup.Div), "dialog-content", "ui-dialog-content")[
                 Children ?? [],
-                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Close(Ui.Button.Ghost.IconSm), "dialog-close", "ui-dialog-close")[
+                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Closing(Ui.Button.Ghost.IconSm), "dialog-close", "ui-dialog-close")[
                     Lucide.X,
                     Markup.Span.Class("ui-dialog-content-span")[RaskStrings.Get(RaskString.ModalClose, "Close")]
                 ] : null
@@ -98,6 +98,6 @@ public sealed partial class UiDialogFooter : UiPart
     protected override IEnumerable<Component?> RenderChildren() =>
     [
         .. base.RenderChildren(),
-        ShowCloseButton == true ? Kit.Part(DialogPrimitive.Close(Ui.Button.Outline), null, null)[RaskStrings.Get(RaskString.ModalClose, "Close")] : null
+        ShowCloseButton == true ? Kit.Part(DialogPrimitive.Closing(Ui.Button.Outline), null, null)[RaskStrings.Get(RaskString.ModalClose, "Close")] : null
     ];
 }

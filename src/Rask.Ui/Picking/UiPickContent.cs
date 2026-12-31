@@ -6,7 +6,7 @@ public abstract partial class UiPickContent : UiBlock
     private protected static Component Portal(Component popup) => PopupScope.Aside(popup);
 
     // Opened and shut in the browser: the page says nothing of it, and hears nothing.
-    private protected static HTMLDivElement Popup(HTMLDivElement popup, Ui.Side side, Ui.Align align, int sideOffset, int alignOffset, bool alignItemWithTrigger = false)
+    internal static HTMLDivElement Popup(HTMLDivElement popup, Ui.Side side, Ui.Align align, int sideOffset, int alignOffset, bool alignItemWithTrigger = false)
     {
         var (picker, view, _) = PickerScope.Of("SelectContent or ComboboxContent");
         popup = popup.Id(picker.PanelId).Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup")
@@ -19,7 +19,7 @@ public abstract partial class UiPickContent : UiBlock
         return picker.Ask.Select && picker.Windowed ? popup.OnScroll(picker.Scrolled) : popup;
     }
 
-    private protected static HTMLDivElement List(HTMLDivElement list)
+    internal static HTMLDivElement List(HTMLDivElement list)
     {
         var picker = PickerScope.Of("SelectContent").Picker;
         return list.Id(picker.ListId).TabIndex(-1).Data("slot", "select-list").Aria(Pairs.Of(

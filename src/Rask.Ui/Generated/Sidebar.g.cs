@@ -2,7 +2,7 @@
 #nullable enable
 namespace Rask;
 
-public static partial class Ui
+public abstract partial class Ui
 {
     /// <summary>shadcn's <c>side</c> of <c>Sidebar</c>. Unset, it is <c>left</c>.</summary>
     public enum SidebarSide
