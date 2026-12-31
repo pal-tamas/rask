@@ -9,6 +9,8 @@ internal sealed partial class SliderDrawing(SliderTrack track, double[] values)
 
     internal IReadOnlyDictionary<string, string?>? Data { get; init; }
 
+    internal IReadOnlyDictionary<string, string?>? Attributes { get; init; }
+
     /// <summary>What a screen reader hears of each thumb.</summary>
     internal IReadOnlyDictionary<string, string?> Names { get; init; } = Pairs.None;
 
@@ -23,7 +25,7 @@ internal sealed partial class SliderDrawing(SliderTrack track, double[] values)
     private (string, string?) Off => Pairs.When(track.Off, "disabled", "");
 
     private T Box<T>(T element, string? slot, string? look)
-        where T : Element => Kit.Said(element, slot, Kit.Joined(look, Class, " "), [], Data);
+        where T : Element => Kit.Said(Kit.Given(element, Attributes), slot, Kit.Joined(look, Class, " "), [], Data);
 
     // Where the filled part and each thumb stand, 0 to 1. The browser goes on writing them (rask-hooks/slider.ts).
     private HTMLDivElement Root(HTMLDivElement root) => root.Style(track.Stands(values))

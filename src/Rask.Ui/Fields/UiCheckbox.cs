@@ -23,12 +23,12 @@ public sealed partial class UiCheckbox : UiPlain
 
     private protected override bool Beside => true;
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Checkbox.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Checkbox.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled);
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var box = Drawn(Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Name(Name).Data(Pairs.With(Data, Pairs.When(Indeterminate is not null, "rask-indeterminate", Indeterminate == true ? "true" : "false"))).Aria(Aria).Checked(Indeterminate == true ? false : Checked).Disabled(Disabled == true), Class);
+        var box = Drawn(Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Name(Name).Data(Pairs.With(Data, Pairs.When(Indeterminate is not null, "rask-indeterminate", Indeterminate == true ? "true" : "false"))).Aria(Aria).Attributes(Attributes).Checked(Indeterminate == true ? false : Checked).Disabled(Disabled == true), Class);
         return OnCheckedChange.HasValue ? box.OnChange(OnCheckedChange) : box;
     }
 }

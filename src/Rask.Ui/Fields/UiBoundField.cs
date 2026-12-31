@@ -12,13 +12,10 @@ namespace Rask;
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
-public sealed partial class UiBoundField<T> : Component
+public sealed partial class UiBoundField<T> : UiBlock
 {
     /// <summary>The member.</summary>
     public required Expression<Func<T>> Bind { get; set; }
-
-    /// <summary>Classes for the field.</summary>
-    public string? Class { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -46,13 +43,15 @@ public sealed partial class UiBoundField<T> : Component
 
         if (control is not IFieldControl { Beside: true })
         {
-            return Ui.Field.Class(Class)[(Component?[])[label, control, .. rest, description, error]];
+            return Said(Ui.Field)[(Component?[])[label, control, .. rest, description, error]];
         }
 
         return description is null
-            ? Ui.Field.Horizontal.Class(Class)[(Component?[])[control, label, .. rest, error]]
-            : Ui.Field.Horizontal.Class(Class)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
+            ? Said(Ui.Field.Horizontal)[(Component?[])[control, label, .. rest, error]]
+            : Said(Ui.Field.Horizontal)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
     }
+
+    private UiField Said(UiField field) => field.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);
 
     private Component Drawn(ExpressionAccessor.Accessor bound)
     {

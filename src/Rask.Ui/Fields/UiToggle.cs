@@ -21,7 +21,7 @@ public sealed partial class UiToggle : UiPlain
 
     private protected override Component Over<T>(Expression<Func<T>> bind)
     {
-        UiBoundToggle<T> over = Ui.Toggle.Bind(bind).Id(Id).Class(Class).Disabled(Disabled).Variant(Variant).Size(Size);
+        UiBoundToggle<T> over = Ui.Toggle.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).Variant(Variant).Size(Size);
         return Children is null ? over : over[Children];
     }
 
@@ -31,6 +31,6 @@ public sealed partial class UiToggle : UiPlain
         var pressed = _own ?? Pressed == true;
         UiDrawing.Space(Children);
         var button = TogglePrimitive.Root(Id, pressed, Disabled == true ? null : () => { _own = !pressed; return Task.CompletedTask; });
-        return Drawn(button.Aria(Pairs.With(Aria, ("pressed", pressed ? "true" : "false"))).Data(Pairs.With(Data, ("rask-pressed", pressed ? "true" : "false"))), Class, Variant, Size)[Children ?? []];
+        return Drawn(button.Attributes(Attributes).Aria(Pairs.With(Aria, ("pressed", pressed ? "true" : "false"))).Data(Pairs.With(Data, ("rask-pressed", pressed ? "true" : "false"))), Class, Variant, Size)[Children ?? []];
     }
 }

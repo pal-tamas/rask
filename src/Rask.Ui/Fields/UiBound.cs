@@ -34,6 +34,9 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
     public IReadOnlyDictionary<string, string?>? Aria { get; set; }
 
+    /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
+
     string IFieldControl.ControlId => ControlId;
 
     private protected string ControlId => FieldId.Derive(this, Id, Bind, null);
@@ -70,6 +73,7 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     private protected TControl Said<TControl>(TControl control)
         where TControl : Element
     {
+        control = Kit.Given(control, Attributes);
         if (Aria is not null)
         {
             control = control.Aria(Pairs.With(Aria, [.. (control.Aria ?? Pairs.None).Select(static name => (name.Key, name.Value))]));

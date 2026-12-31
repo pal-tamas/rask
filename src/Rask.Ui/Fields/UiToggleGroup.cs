@@ -35,7 +35,7 @@ public sealed partial class UiToggleGroup : UiPlain
 
     private protected override Component Over<T>(Expression<Func<T>> bind)
     {
-        UiBoundToggleGroup<T> over = Ui.ToggleGroup.Bind(bind).Id(Id).Class(Class).Disabled(Disabled).Variant(Variant).Size(Size).Spacing(Spacing).Orientation(Orientation);
+        UiBoundToggleGroup<T> over = Ui.ToggleGroup.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).Variant(Variant).Size(Size).Spacing(Spacing).Orientation(Orientation);
         return Children is null ? over : over[Children];
     }
 
@@ -48,7 +48,7 @@ public sealed partial class UiToggleGroup : UiPlain
         var pressed = _own ?? _first;
         var scope = new ToggleGroupScope(Variant, Size, Spacing ?? 2, Disabled == true, pressed, Press);
         var row = ToggleGroupScope.Row(Orientation is Ui.ToggleGroupOrientation.Vertical, Multiple == true);
-        return Drawn(row.Id(Id).Aria(Aria).Data(Pairs.With(Data, [.. row.Data!.Select(static d => (d.Key, d.Value))])), Class, Variant, Size, Spacing, Orientation, [Context.Provide(scope)[Children ?? []]]);
+        return Drawn(row.Id(Id).Aria(Aria).Attributes(Attributes).Data(Pairs.With(Data, [.. row.Data!.Select(static d => (d.Key, d.Value))])), Class, Variant, Size, Spacing, Orientation, [Context.Provide(scope)[Children ?? []]]);
     }
 
     private Task Press(object? value)

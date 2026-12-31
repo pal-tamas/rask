@@ -48,6 +48,9 @@ public sealed partial class UiCombobox : Component, IFieldControl
     /// <summary>Its <c>aria-*</c>: a name where no field around it gives one.</summary>
     public IReadOnlyDictionary<string, string?>? Aria { get; set; }
 
+    /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
+
     /// <summary>The rows, searched and paged where they are kept: <c>Company.Choices(c =&gt; c.Name)</c>.</summary>
     /// <param name="source">Where the rows come from.</param>
     /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
@@ -80,7 +83,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind)
     {
-        var bound = Ui.Combobox.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).ShowClear(ShowClear).Id(Id).Name(Name).Class(Class).Data(Data).Aria(Aria).Offer(_items);
+        var bound = Ui.Combobox.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).ShowClear(ShowClear).Id(Id).Name(Name).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Offer(_items);
         return Children is { } written ? bound[written] : bound;
     }
 
@@ -119,6 +122,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
             Look = Class,
             Names = Aria,
             Marks = Data,
+            Attributes = Attributes,
             Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;

@@ -46,9 +46,13 @@ internal sealed partial class Picker : Component
         return Pairs.With(over, [.. Pairs.With(Ask.Names, [.. names.Select(static n => (n.Key, n.Value))]).Select(static n => (n.Key, n.Value))]);
     }
 
-    /// <summary>What the call site says of the control in <c>data-*</c>, on the one that stands for it.</summary>
+    /// <summary>What the call site says of the control in <c>data-*</c> and any other attribute, on the one that stands for it.</summary>
     internal T Marked<T>(T control)
-        where T : Element => Ask.Marks is null ? control : control.Data(Pairs.With(Ask.Marks, [.. (control.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value))]));
+        where T : Element
+    {
+        control = Kit.Given(control, Ask.Attributes);
+        return Ask.Marks is null ? control : control.Data(Pairs.Over(Ask.Marks, control.Data));
+    }
 
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;

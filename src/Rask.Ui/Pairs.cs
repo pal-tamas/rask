@@ -27,5 +27,9 @@ internal static class Pairs
         return all;
     }
 
+    /// <summary>What an element says already, and over it what the call site wrote.</summary>
+    internal static Dictionary<string, string?> Over(IReadOnlyDictionary<string, string?>? over, IReadOnlyDictionary<string, string?>? said) =>
+        With(over, [.. (said ?? None).Select(static pair => (pair.Key, pair.Value))]);
+
     internal static (string, string?) When(bool holds, string name, string? value) => holds ? (name, value) : ("", null);
 }

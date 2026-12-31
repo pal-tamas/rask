@@ -12,13 +12,13 @@ public sealed partial class UiRadioGroup : UiPlain
 
     private protected override Component Over<T>(Expression<Func<T>> bind)
     {
-        UiBoundRadioGroup<T> over = Ui.RadioGroup.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
+        UiBoundRadioGroup<T> over = Ui.RadioGroup.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled);
         return Children is null ? over : over[Children];
     }
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Drawn(Div.Id(Id).Data(Data ?? Pairs.None).Aria(Aria), Class)[
+        Drawn(Div.Id(Id).Data(Data ?? Pairs.None).Aria(Aria).Attributes(Attributes), Class)[
             Context.Provide(new RadioScope(Name ?? Id ?? (_own ??= "ui-radio-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), null, Disabled == true, false, null))[Children ?? []]
         ];
 }
