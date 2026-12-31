@@ -841,3 +841,7 @@ rask-hooks.js,58462
 rask-hooks/disclosure.js,2415
 rask-hooks/messages.js,20058
 rask-hooks/questionnaire.js,29146
+#
+# 2026-12-31, shadcn's charts: chart.js says what a chart holds under the pointer or the arrow keys. The other rows stand as they were.
+bundle,bytes
+rask-hooks/chart.js,4970
