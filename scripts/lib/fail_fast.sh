@@ -145,7 +145,8 @@ red() {
     echo "red=false" >> "${GITHUB_OUTPUT:-/dev/null}"
     exit 0
   fi
-  plain="$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" 2>/dev/null)"
+  # Without the tests that passed: a compiler's error in the name of one, a case of a theory, was named as the red.
+  plain="$(sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" 2>/dev/null | grep -vE '^[[:space:]]*Passed [A-Za-z_]' || true)"
   # The first errors, by kind: the compiler's (deduplicated — MSBuild repeats them in its summary), else the
   # first failed test and the lines under it (test_watch.py's FAILED, its message and stack), else any line
   # saying error or failed, else the log's tail.
