@@ -97,6 +97,8 @@ public sealed partial class OverPageStaysTests
     [MemberData(nameof(Shapes))]
     public void A_link_a_list_writes_to_itself_under_an_open_page_is_the_lists_address(string shape)
     {
+        using var routes = RouteTable.Isolate();
+        routes.Replace(this, [new RouteRegistration(typeof(ThingForm), "{Id}/update", typeof(ThingsPage))]); // as the generator registers it
         var seen = new Seen();
         using var page = new Shown(seen, Of(shape));
 
@@ -105,7 +107,7 @@ public sealed partial class OverPageStaysTests
         page.Go("/things");
 
         Assert.Contains("href=\"/things?page=2\"", under, StringComparison.Ordinal);
-        Assert.Contains("form's own /things/1/update?tab=2", under, StringComparison.Ordinal);
+        Assert.Contains("its own /things/1/update?tab=2", under, StringComparison.Ordinal);
         Assert.Contains("href=\"/things?page=2\"", page.Html, StringComparison.Ordinal);
         Assert.Single(seen.Made[typeof(ThingsPage)]);
     }
@@ -201,7 +203,7 @@ public sealed partial class OverPageStaysTests
 
         public string Typed { get; set; } = "";
 
-        protected override Component? Render() => P[$"form {Id}: {Typed}, the form's own {route.With("tab", "2")}"];
+        protected override Component? Render() => P[$"form {Id}: {Typed}, its own {route.With("tab", "2")}"];
     }
 
     private sealed class Shown : IRenderHandle, IDisposable
