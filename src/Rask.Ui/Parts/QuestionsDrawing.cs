@@ -32,7 +32,7 @@ internal sealed partial class QuestionsDrawing : Component
                 Ui.AlertDialogDescription.Data((Confirms, "message"), ("rask-opaque", ""))],
             // Seen only for `expect:`, and nothing of it is sent.
             Markup.Div.Hidden(true).Data(Confirms, "field")[
-                Ui.Input.Of<string>().Autocomplete("off").Data("rask-unguarded", "").Aria("labelledby", ConfirmId + "-description")],
+                Ui.Input.Of<string>().Id(ConfirmId + "-answer").Autocomplete("off").Data("rask-unguarded", "").Aria("labelledby", ConfirmId + "-description")],
             Ui.AlertDialogFooter[
                 Ui.AlertDialogCancel.Data(Worded("no", No))[No],
                 Ui.AlertDialogAction.Destructive.Data(Worded("go", Yes))[Yes]]],
