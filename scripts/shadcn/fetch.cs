@@ -80,6 +80,12 @@ foreach (var package in new[] { "message-scroller", "questionnaire" })
 // Which recharts shadcn's charts are drawn with: the engine of Rask.Core is held to that one (charts.cs).
 var recharts = (string)JsonNode.Parse(await http.GetStringAsync(raw + "apps/v4/package.json"))!["dependencies"]!["recharts"]!;
 
+// And those charts, which its site shows on pages of their own.
+foreach (var chart in (await Listed("registry/new-york-v4/charts")).Where(static name => name.StartsWith("chart-", StringComparison.Ordinal) && name.EndsWith(".tsx", StringComparison.Ordinal)))
+{
+    Icons(await Take($"shadcn/charts/{chart}", raw + $"apps/v4/registry/new-york-v4/charts/{chart}"));
+}
+
 await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
 // The data table's own parts, which its page shows from the Tasks example.

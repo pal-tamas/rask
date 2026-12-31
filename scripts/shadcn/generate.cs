@@ -46,6 +46,13 @@ string[] components =
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting = [];
 
+// Of their registry's charts, not translated yet: each has a function that draws a mark itself, or reads a member it chooses as it runs.
+string[] waitingCharts =
+[
+    "chart-area-interactive", "chart-bar-active", "chart-bar-interactive", "chart-line-dots-colors", "chart-line-dots-custom", "chart-line-interactive", "chart-pie-donut-active", "chart-pie-donut-text", "chart-pie-interactive",
+    "chart-pie-label-custom", "chart-pie-stacked", "chart-radar-label-custom", "chart-radial-shape", "chart-radial-stacked", "chart-radial-text", "chart-tooltip-advanced", "chart-tooltip-formatter",
+];
+
 // Of shadcn's, and no part here: two functions of React's that hand the page's direction down. A page of Rask's says it itself (DirectionGuide).
 string[] guided = ["direction"];
 
@@ -1551,9 +1558,10 @@ void WriteIcons()
     var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing System.Globalization;\nusing System.Text;\nusing System.Text.RegularExpressions;\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
     var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().Where(static w => w.Value!["shows"] is null).ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
-    foreach (var name in shown.Order(StringComparer.Ordinal))
+    var charts = Directory.EnumerateFiles($"{Snapshot}/shadcn/charts", "*.tsx").Select(static f => Path.GetFileNameWithoutExtension(f)).Where(name => !shown.Contains(name) && !waitingCharts.Contains(name)).ToHashSet(StringComparer.Ordinal);
+    foreach (var name in shown.Concat(charts).Order(StringComparer.Ordinal))
     {
-        var file = $"{Snapshot}/shadcn/examples/{name}.tsx";
+        var file = $"{Snapshot}/shadcn/{(charts.Contains(name) ? "charts" : "examples")}/{name}.tsx";
         try
         {
             var example = new ExampleTranslator(tables).Translate(File.ReadAllText(file));

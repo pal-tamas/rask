@@ -5,6 +5,9 @@ namespace Rask;
 /// <summary>Lucide's icons, drawn where they stand: <c>Ui.Button[Lucide.Plus, "New"]</c>.</summary>
 public static partial class Lucide
 {
+    /// <summary><c>activity</c></summary>
+    public static LucideIcon Activity => LucideIcon.Of("activity", """<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>""");
+
     /// <summary><c>alert-circle</c></summary>
     public static LucideIcon AlertCircle => LucideIcon.Of("alert-circle", """<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>""");
 
@@ -17,6 +20,9 @@ public static partial class Lucide
     /// <summary><c>archive</c></summary>
     public static LucideIcon Archive => LucideIcon.Of("archive", """<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>""");
 
+    /// <summary><c>arrow-down-from-line</c></summary>
+    public static LucideIcon ArrowDownFromLine => LucideIcon.Of("arrow-down-from-line", """<path d="M19 3H5"/><path d="M12 21V7"/><path d="m6 15 6 6 6-6"/>""");
+
     /// <summary><c>arrow-down</c></summary>
     public static LucideIcon ArrowDown => LucideIcon.Of("arrow-down", """<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>""");
 
@@ -28,6 +34,9 @@ public static partial class Lucide
 
     /// <summary><c>arrow-up-down</c></summary>
     public static LucideIcon ArrowUpDown => LucideIcon.Of("arrow-up-down", """<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>""");
+
+    /// <summary><c>arrow-up-from-line</c></summary>
+    public static LucideIcon ArrowUpFromLine => LucideIcon.Of("arrow-up-from-line", """<path d="m18 9-6-6-6 6"/><path d="M12 3v14"/><path d="M5 21h14"/>""");
 
     /// <summary><c>arrow-up-right</c></summary>
     public static LucideIcon ArrowUpRight => LucideIcon.Of("arrow-up-right", """<path d="M7 7h10v10"/><path d="M7 17 17 7"/>""");
@@ -209,6 +218,9 @@ public static partial class Lucide
     /// <summary><c>folder</c></summary>
     public static LucideIcon Folder => LucideIcon.Of("folder", """<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>""");
 
+    /// <summary><c>footprints</c></summary>
+    public static LucideIcon Footprints => LucideIcon.Of("footprints", """<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/>""");
+
     /// <summary><c>forward</c></summary>
     public static LucideIcon Forward => LucideIcon.Of("forward", """<path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>""");
 
@@ -223,6 +235,9 @@ public static partial class Lucide
 
     /// <summary><c>git-commit-horizontal</c></summary>
     public static LucideIcon GitCommitHorizontal => LucideIcon.Of("git-commit-horizontal", """<circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/>""");
+
+    /// <summary><c>git-commit-vertical</c></summary>
+    public static LucideIcon GitCommitVertical => LucideIcon.Of("git-commit-vertical", """<path d="M12 3v6"/><circle cx="12" cy="12" r="3"/><path d="M12 15v6"/>""");
 
     /// <summary><c>git-fork</c></summary>
     public static LucideIcon GitFork => LucideIcon.Of("git-fork", """<circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/>""");
@@ -410,6 +425,12 @@ public static partial class Lucide
     /// <summary><c>trash</c></summary>
     public static LucideIcon Trash => LucideIcon.Of("trash", """<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>""");
 
+    /// <summary><c>trending-down</c></summary>
+    public static LucideIcon TrendingDown => LucideIcon.Of("trending-down", """<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/>""");
+
+    /// <summary><c>trending-up</c></summary>
+    public static LucideIcon TrendingUp => LucideIcon.Of("trending-up", """<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>""");
+
     /// <summary><c>triangle-alert</c></summary>
     public static LucideIcon TriangleAlert => LucideIcon.Of("triangle-alert", """<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>""");
 
@@ -427,6 +448,9 @@ public static partial class Lucide
 
     /// <summary><c>wallet</c></summary>
     public static LucideIcon Wallet => LucideIcon.Of("wallet", """<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>""");
+
+    /// <summary><c>waves</c></summary>
+    public static LucideIcon Waves => LucideIcon.Of("waves", """<path d="M2 12q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 19q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 5q2.5 2 5 0t5 0 5 0 5 0"/>""");
 
     /// <summary><c>wrap-text</c></summary>
     public static LucideIcon WrapText => LucideIcon.Of("wrap-text", """<path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/>""");

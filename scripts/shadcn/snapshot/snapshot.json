@@ -10,6 +10,11 @@
       "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
     },
     {
+      "path": "lucide-static/icons/activity.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "292be683025d21b98d936b2b26477cc015ba571264bc600878b20d12c0fb7970"
+    },
+    {
       "path": "lucide-static/icons/alert-circle.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "e226e08f649a03763167de38a09fb89ffbb40c69269eb81f21309de381753c02"
@@ -30,6 +35,11 @@
       "sha256": "49e297edf823f2cdc8040745253fb273c535632f7bbff6b3226cce3d1c1fc3fb"
     },
     {
+      "path": "lucide-static/icons/arrow-down-from-line.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "941cf9477c3b0f795188a5013ba6f594f03a8fbc19ff752d56a992f070c7a5c3"
+    },
+    {
       "path": "lucide-static/icons/arrow-down.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "2ab32ce79eb518b7d99401bca680ee9581c864e315d0c525b2eee39ecf330400"
@@ -48,6 +58,11 @@
       "path": "lucide-static/icons/arrow-up-down.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "40131a0a968f0b24f04f4435caa2b6349884deb621cc29cc2c47094b387d2c3e"
+    },
+    {
+      "path": "lucide-static/icons/arrow-up-from-line.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "287d8850a6f0f3372ab8ec9ac3636b02db70a2b8fe4df53bfa12cfc8792ca445"
     },
     {
       "path": "lucide-static/icons/arrow-up-right.svg",
@@ -350,6 +365,11 @@
       "sha256": "e659d70bd9c53fec4cfd69b3af37ea33ec88c1c3a9217f976211731c8d7cca0f"
     },
     {
+      "path": "lucide-static/icons/footprints.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "856f3c77538bc062cbb5ef5467414abd289fe89e11497339555c8f211d862bf5"
+    },
+    {
       "path": "lucide-static/icons/forward.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "cfe9f571a6d7098167f6c9958e9608e724e7d94fe532ee71fdd3282785038655"
@@ -373,6 +393,11 @@
       "path": "lucide-static/icons/git-commit-horizontal.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "0932429ef47a90bd49ca7ff0319a6d30d8e1362015c0130b2da500a26a2edc2a"
+    },
+    {
+      "path": "lucide-static/icons/git-commit-vertical.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "2cc8cf60a28624ee641304cd0216852c0c8c1b6f4a72dec252a7d3d876ddeaa8"
     },
     {
       "path": "lucide-static/icons/git-fork.svg",
@@ -685,6 +710,16 @@
       "sha256": "bd1bd95e74681eea835a44a7bbb597c526d658a4f491003f5765c34e5d3118bc"
     },
     {
+      "path": "lucide-static/icons/trending-down.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "dee983b496d363f15d4330abb86d748f89e462d279548c72a54ca781cb08899e"
+    },
+    {
+      "path": "lucide-static/icons/trending-up.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "f900833ac35a2fb1a1d05ae022b5a9cee02aa8d13bab47f9991ed7c4fa26b903"
+    },
+    {
       "path": "lucide-static/icons/triangle-alert.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "fdc3db6d1e469173770d1304313e049a673774f9538b7667fdbc47e7052a6768"
@@ -715,6 +750,11 @@
       "sha256": "4da2966b089853892f3f319779bfe4b0048e608e0e5828ca5a8644b67b43c4fb"
     },
     {
+      "path": "lucide-static/icons/waves.svg",
+      "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
+      "sha256": "25ab030afa0324a3b4dd751184983f050dfc907194eaa60d4afadaac4c608080"
+    },
+    {
       "path": "lucide-static/icons/wrap-text.svg",
       "from": "https://registry.npmjs.org/lucide-static/-/lucide-static-1.97.0.tgz",
       "sha256": "2e14b4258f6d365d68c4268d36a24303e225193d31ffe0fa41f2671cdcb44ccd"
@@ -738,6 +778,356 @@
       "path": "shadcn/LICENSE.md",
       "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/LICENSE.md",
       "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f"
+    },
+    {
+      "path": "shadcn/charts/chart-area-axes.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-axes.tsx",
+      "sha256": "9aae9d966c0cd069c1174810919e2240326cac13003d6e085e3ca50a2ad649b1"
+    },
+    {
+      "path": "shadcn/charts/chart-area-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-default.tsx",
+      "sha256": "b477e9e5366c89d6e95bf463586752cfadcb358ebf67914af09c7b9d313ae744"
+    },
+    {
+      "path": "shadcn/charts/chart-area-gradient.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-gradient.tsx",
+      "sha256": "45a85be38bfd7eaded3df1b4c3e592f9afdd42cb3451f6f3c0a4ea7927412d0e"
+    },
+    {
+      "path": "shadcn/charts/chart-area-icons.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-icons.tsx",
+      "sha256": "69ca202f4bb4c33bfc8667f5ca735385f5bdfb538ddef9f0a2740b42cb54df40"
+    },
+    {
+      "path": "shadcn/charts/chart-area-interactive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-interactive.tsx",
+      "sha256": "81fcf9732a151a5e59703713044623a7e05dd97b6d0a31d1cfce49991b439a98"
+    },
+    {
+      "path": "shadcn/charts/chart-area-legend.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-legend.tsx",
+      "sha256": "b16d9ef9b2016c81e77516608ca86e56869b26690500c098a63b9a361b94ee28"
+    },
+    {
+      "path": "shadcn/charts/chart-area-linear.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-linear.tsx",
+      "sha256": "e06cd4187d0276396be6c4f3973d7a879ef4d2c8c075cc21868439074b7a37c2"
+    },
+    {
+      "path": "shadcn/charts/chart-area-stacked-expand.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-stacked-expand.tsx",
+      "sha256": "5df80ae409fa14f38c6b5cb6249a794231c59fc2a29a33966d49c0c8850ba658"
+    },
+    {
+      "path": "shadcn/charts/chart-area-stacked.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-stacked.tsx",
+      "sha256": "db215c13b806e7328f124a364f6d1bfcff98ef5393f4e2f6c5a43c02a1a88c5c"
+    },
+    {
+      "path": "shadcn/charts/chart-area-step.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-area-step.tsx",
+      "sha256": "967c57218247435bb287d729c526bf0db5596ce0ae82ddf16747d186f432948a"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-active.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-active.tsx",
+      "sha256": "66f5fae5da3a6b4cefa88ec83e1a45e841dbba60b003613ff9a55860e7b0c688"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-default.tsx",
+      "sha256": "e714948c1087af16be42ddc8266f0292e62fdbdf46765862979591cb203f714d"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-horizontal.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-horizontal.tsx",
+      "sha256": "0dccb76e8d82c6b113a074ef17a22bd06c5908da3bc42df2a24703d8d3b81f5b"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-interactive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-interactive.tsx",
+      "sha256": "aa01c82fb2a4edc6ec458144422ed2a50403310b05c1d301ba6c3485bebbbf90"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-label-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-label-custom.tsx",
+      "sha256": "5cc3f8ce78a519ba9b3a187471db68590a6a8ab083bc6492ffe9dffd55347d33"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-label.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-label.tsx",
+      "sha256": "26cef730a6f2c9fccd15f5289880b4f3fc123d0db6daf648102d0702397bb442"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-mixed.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-mixed.tsx",
+      "sha256": "b7e6ee25820af6a54cd995117db4747bda7970be48ce823f82f7c5ed5767d014"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-multiple.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-multiple.tsx",
+      "sha256": "537e06323e0db1642c48e73b1245de8e72a5e69b498d3f7ab45b0856c8f8e4a9"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-negative.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-negative.tsx",
+      "sha256": "22733cdd896a6f877170ea7e887b3331640c0727cee41aba87d5178526ed83f6"
+    },
+    {
+      "path": "shadcn/charts/chart-bar-stacked.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-bar-stacked.tsx",
+      "sha256": "5e1b682a5f8f90cc01d60c8f073190f3ecb66e0bc9854d91df002edc37fdf70c"
+    },
+    {
+      "path": "shadcn/charts/chart-line-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-default.tsx",
+      "sha256": "d9632a0e955df05c43a5090a87c2f04dfb3e3c475e963efd74d371489d5f2a7a"
+    },
+    {
+      "path": "shadcn/charts/chart-line-dots-colors.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-dots-colors.tsx",
+      "sha256": "740393cadcc4aa63a12b1c2da54d5b7f92d77568f58210777e171e1970098129"
+    },
+    {
+      "path": "shadcn/charts/chart-line-dots-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-dots-custom.tsx",
+      "sha256": "9d299f24f38d467f9cf508becc4c428bbb0893b69137614f3c37b08de2f41770"
+    },
+    {
+      "path": "shadcn/charts/chart-line-dots.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-dots.tsx",
+      "sha256": "e41121b704b22277c5133ee53bedd252ead81c8c14b1c8a113c1290e1c7dffdf"
+    },
+    {
+      "path": "shadcn/charts/chart-line-interactive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-interactive.tsx",
+      "sha256": "76a4f6f74fd18f18d2374def958ea08afe0d563e433c4f31556dbc55ab02f4a6"
+    },
+    {
+      "path": "shadcn/charts/chart-line-label-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-label-custom.tsx",
+      "sha256": "e789387b957d5e223d6d02bd907401afaeb97cec41e7e91f5e147393265316a6"
+    },
+    {
+      "path": "shadcn/charts/chart-line-label.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-label.tsx",
+      "sha256": "7534f7965471603798c1de759dca7cad95a4cc7feeef39354305896bb3f8c371"
+    },
+    {
+      "path": "shadcn/charts/chart-line-linear.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-linear.tsx",
+      "sha256": "c120b438d13b32cc90973c947ba79e82e884753ef1e1ab4f59a2a7524e8e5577"
+    },
+    {
+      "path": "shadcn/charts/chart-line-multiple.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-multiple.tsx",
+      "sha256": "8d55a8b24aaefccd5770af5b82ca979f6f8d291ebb719faf90e6c54178cdb705"
+    },
+    {
+      "path": "shadcn/charts/chart-line-step.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-line-step.tsx",
+      "sha256": "7de698cb7d6f1b1772b9cfa402a0b159185bb8fca0ba110f2e86a751602ee39d"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-donut-active.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-donut-active.tsx",
+      "sha256": "c8a88201e324eb09acdc3fa0ad1b42945c7df4b3e5b21082d58f02d4032ee9be"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-donut-text.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-donut-text.tsx",
+      "sha256": "b4a6f121057f5363995682ad47df137a6ab6c858ac48088364deae231788d7fb"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-donut.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-donut.tsx",
+      "sha256": "655444c98fb8f6738f9bf02a7058f0b5ba60e4930511b6cf4ac6678aada9ed42"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-interactive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-interactive.tsx",
+      "sha256": "da332a1b7a5bfc383162e3e77a726e82bae1cebd011d84cafb4c79a0bc445328"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-label-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-label-custom.tsx",
+      "sha256": "d6cd8f628cebcc435c33d998d5d449eaf7ae07d2a748e773148e10c76de0c9de"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-label-list.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-label-list.tsx",
+      "sha256": "b57910a13d969e4098f22b2caf9bec8a4fc83ab9d90668605086a351918bb779"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-label.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-label.tsx",
+      "sha256": "9473abe1c22d47fbc9676f38fcaf7b718ed5499bf9164d4f442fb2da51666039"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-legend.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-legend.tsx",
+      "sha256": "2902062d5a46d853d9ed96d3ca837de48e8dc3c780847c4622fa89b4fee3842a"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-separator-none.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-separator-none.tsx",
+      "sha256": "4811ddc719959d4b0a4d9013b0756131d4fc4f5322bacec3ed85f3fb9e5385a6"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-simple.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-simple.tsx",
+      "sha256": "9298f436da5adc7288c7b6ae10fb52bbcbcb99ea9c0d324bb47da61c5b8af518"
+    },
+    {
+      "path": "shadcn/charts/chart-pie-stacked.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-pie-stacked.tsx",
+      "sha256": "26d04271e4c0a752f4cd41f0c53cb6480db6d3ca540cf9dd35d1c9b1d446c59d"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-default.tsx",
+      "sha256": "e503bd2c88e20d5f37082dcdfd2a95d1e61cfcc0855844d0050e114fa7428394"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-dots.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-dots.tsx",
+      "sha256": "e844857ce448a56bece540cb2cf083081ffdb6e46fdfb250ed5c1eb1f4d7c77b"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-circle-fill.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-circle-fill.tsx",
+      "sha256": "9a9213b59eb2dd1e5073f49ce53901f527f6ffb874e90676733ced917143a0da"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-circle-no-lines.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-circle-no-lines.tsx",
+      "sha256": "d454bfaffa340c067e63cf4b4d93d70e91febadea5c2ea00f48780cee925d3c1"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-circle.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-circle.tsx",
+      "sha256": "41bde9ca02b741e473638c16df15f1f4dccb48ea76dfd3d0d6bf4cd08c498865"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-custom.tsx",
+      "sha256": "f64de58f8c60c1c41b8554a25d3f343ce1b1e46e992e8fc7112b1c6a5e8af0e5"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-fill.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-fill.tsx",
+      "sha256": "f5a7395f16784687624b7cf36e0a074fd6792c314c3aab0be05ff60153fec88a"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-grid-none.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-grid-none.tsx",
+      "sha256": "daf5a704c336412a9c41184d797d5fdfa1830bc9e427d2d9ca2e1cd0b54ec520"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-icons.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-icons.tsx",
+      "sha256": "305d1e3c1fad1503ce9cf29ac9531bf1c53800c79706955fcb84bf120f3c5f26"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-label-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-label-custom.tsx",
+      "sha256": "a0501d1d977350aa1b9bfa09117accb41847792d84c7882b6dfd34fcb342a54c"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-legend.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-legend.tsx",
+      "sha256": "132b18d5502fa68887fa6639a304d26f56ca80b5264cebef945224482cc11cc5"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-lines-only.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-lines-only.tsx",
+      "sha256": "f8535625d8b71a2f789aa1a33f5ccfe9db92a8660c8eae5e25f2be91c0a24908"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-multiple.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-multiple.tsx",
+      "sha256": "f6a2b2323e758e88e5dad518e0cd0de90026da45fee4f0498db5a658e7697338"
+    },
+    {
+      "path": "shadcn/charts/chart-radar-radius.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radar-radius.tsx",
+      "sha256": "5a64fa9fa2300034b7451dddce0e84afb2005218d461c4385e641837760e60c6"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-grid.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-grid.tsx",
+      "sha256": "e15a6b20f96a96dcac0528147a666952b53a69ce3794d2c1ee8967e34d27f602"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-label.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-label.tsx",
+      "sha256": "104be078d10b6d1a11fef591b2bbb10e1e0af1fecf9f59bdadfcbeec0a3de56e"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-shape.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-shape.tsx",
+      "sha256": "e5f7fd025fd83a4aff2fc4ba28b626801ef41fc68e6e839e3e0716472cfc2619"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-simple.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-simple.tsx",
+      "sha256": "c21d5bc4776a2be310515c6ccfa21b48e263cf340bd6c08ff8402ba6f7bd6790"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-stacked.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-stacked.tsx",
+      "sha256": "d94e8253ad22dadfb74b18f6497d4a771b16cb968399c659c43d28ff7813fd17"
+    },
+    {
+      "path": "shadcn/charts/chart-radial-text.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-radial-text.tsx",
+      "sha256": "d02a7c05bb28a4a76e7cb2d16df8ae33bd4e50e06a095f8d13a02cd78d33818e"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-advanced.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-advanced.tsx",
+      "sha256": "ecb06efd0b0e78fcd27bd5211046d648d05b311e306857edce20545d67a3c378"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-default.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-default.tsx",
+      "sha256": "f5f2e3e6f5bbdf361650b07871b09b99c3809e9cdf7bb87317e916b1ac14d755"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-formatter.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-formatter.tsx",
+      "sha256": "b14f8ca9124c8b2bc76db5300870c8af513266eb92fc348dbaf9c9dfdd61363a"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-icons.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-icons.tsx",
+      "sha256": "1e834c4367c7722c60b2c9e1bb0d8307fb58dceddae202bae046c26c43c98049"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-indicator-line.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-indicator-line.tsx",
+      "sha256": "f945507f55251f1405d0f10313383a98d10ea4f0b35f1a8d554754c491524191"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-indicator-none.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-indicator-none.tsx",
+      "sha256": "2050ad90daccf8a42950400d4cc0a4347e603aa052b7106e34ab643cec321c34"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-label-custom.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-label-custom.tsx",
+      "sha256": "7fdf8f219e87727dbf583c61f5ec3e2af4d255d6cffd6ce282d18e36584c0650"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-label-formatter.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-label-formatter.tsx",
+      "sha256": "fd6a9bdcc8981b88b70237647c7abc43635147870fe4194a9a2891230a8bf186"
+    },
+    {
+      "path": "shadcn/charts/chart-tooltip-label-none.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/new-york-v4/charts/chart-tooltip-label-none.tsx",
+      "sha256": "d2f97fe115418f06921e37fe5f5ba498ee9c58c6ef853e438f7d5841c87f3f01"
     },
     {
       "path": "shadcn/data-table/data-table-column-header.tsx",
