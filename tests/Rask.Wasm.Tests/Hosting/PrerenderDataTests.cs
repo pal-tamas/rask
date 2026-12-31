@@ -32,7 +32,8 @@ public sealed class PrerenderDataTests
             await using (var db = new LanternsDb(new DbContextOptionsBuilder<LanternsDb>().UseSqlite(sqlite.ConnectionString).Options))
             {
                 await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-                await db.Database.ExecuteSqlAsync($"INSERT INTO Lanterns (Id, Place) VALUES (1, 'Harbour wall')", TestContext.Current.CancellationToken);
+                db.Add(Lantern.At("Harbour wall"));
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
             await host.Run<LanternsPage>();
@@ -62,6 +63,8 @@ public sealed partial class LanternsPage : Component
 public sealed partial class Lantern : Aggregate<int>
 {
     public string Place { get; private set; } = "";
+
+    public static Lantern At(string place) => new() { Place = place };
 }
 
 public sealed class LanternsDb(DbContextOptions<LanternsDb> options) : RaskDbContext(options)
