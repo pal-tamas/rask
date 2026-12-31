@@ -65,13 +65,15 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(town).ToHaveValueAsync(new Regex("^Dunaliget"));
         });
 
-        await journey.StepAsync("a day stands in the browser's own input", async () =>
+        await journey.StepAsync("a day is typed as a reader writes one, with a calendar beside it", async () =>
         {
             var day = sheet.GetByLabel("Pick-up day");
-            await day.FillAsync("2027-01-15");
+            await day.FillAsync("20270115");
+            await day.PressAsync("Tab");
 
-            await Expect(day).ToHaveAttributeAsync("type", "date");
-            await Expect(day).ToHaveValueAsync("2027-01-15");
+            await Expect(day).ToHaveAttributeAsync("data-rask-day-typed", "");
+            await Expect(day).ToHaveValueAsync(new System.Text.RegularExpressions.Regex(@"15"));
+            await Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Calendar" })).ToBeVisibleAsync();
         });
 
         await journey.StepAsync("every way out asks before the typed name is lost, and Stay keeps it", async () =>
