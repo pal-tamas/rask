@@ -16,6 +16,11 @@ public abstract partial class Component
     // shadow a user component named `Create` (its generated factory) via base-member lookup.
     public static Component RaskFragment(ReadOnlySpan<Component?> items) => new Fragment(items.ToArray());
 
+    // A form control's chain that has not said where its value lives, as a child of a field that gives it the field's member. Public for the
+    // generated conversion alone, in the app's assembly.
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static Component RaskUnbound(IUnboundControl control) => new UnboundControl(control);
+
     // Heterogeneous-literal children: `Div()["Score: ", 42, Span()]`. These implicit conversions
     // (formerly on the deleted `Component` struct) let strings/primitives/dates flow into a children
     // list as auto-created Text nodes. Value types render with InvariantCulture so the HTML stays

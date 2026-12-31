@@ -29,7 +29,7 @@
   docs write it — `@theme { --color-old-accent: var(--color-amber-400); … }` and the dark three under `.dark`
   in `@layer theme` — and, coming after this file, it wins.
 
-  Dark mode is a `dark` class on <html> (Ui.AppearanceScript), not a second palette. It also says
+  Dark mode is a `dark` class on <html> (AppearanceScript), not a second palette. It also says
   `color-scheme: dark`, so the browser's own parts — scrollbars, a native control, `light-dark()` — turn
   with the page.
 */
@@ -97,7 +97,7 @@
 }
 
 /*
-  `dark:` is Flux's — a `dark` class on an ancestor, which Ui.AppearanceScript sets.
+  `dark:` is Flux's — a `dark` class on an ancestor, which AppearanceScript sets.
 */
 @custom-variant dark {
   &:where(.dark, .dark *) {

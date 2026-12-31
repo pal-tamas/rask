@@ -93,6 +93,8 @@ public sealed partial class ComponentFactoryGenerator
     // had to declare the state's type parameters themselves, leaving them equally generic and the call
     // ambiguous (CS0121). They also need no `using`, which extensions in another assembly only avoid by
     // living in the global namespace.
+    private const string HiddenType = "[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]";
+
     private static void EmitStateTypes(
         StringBuilder sb, List<Candidate> group, Candidate? container, string pad, string assemblyName, string runtimePrefix)
     {
@@ -107,32 +109,21 @@ public sealed partial class ComponentFactoryGenerator
         group = [.. group.OrderBy(static x =>
             string.Equals(x.EntryName, x.TypeName, StringComparison.Ordinal) ? 0 : 1)];
         var c = group[0];
-        const string hidden =
-            "[global::System.ComponentModel.EditorBrowsable("
-            + "global::System.ComponentModel.EditorBrowsableState.Never)]";
         var visibility = c.IsPublic ? "public" : "internal";
         var required = RequiredSteps(c);
 
         sb.Append(pad).Append("/// <summary>Where a ").Append(c.TypeName)
             .AppendLine(" chain starts. Take one of its steps to begin.</summary>");
-        sb.Append(pad).AppendLine(hidden);
+        sb.Append(pad).AppendLine(HiddenType);
         // Partial, so the library that owns the component can add an opening the generator cannot infer — Core's
         // `Form.Model(Query<T>)` beside the generated `Form.Model(T)`, which it beats as the more specific overload.
-        sb.Append(pad).Append(visibility).Append(" readonly partial struct ").Append(SeedName(c)).AppendLine();
+        var parks = Parks(group, container, assemblyName);
+        var unbound = parks && required.Count == 0 ? UnboundType(c) : null;
+        sb.Append(pad).Append(visibility).Append(" readonly partial struct ").Append(SeedName(c)).AppendLine(unbound is null ? "" : UnboundInterface);
         sb.Append(pad).AppendLine("{");
 
-        // Key can come FIRST — before the required steps, not merely before the optional ones (#685). It
-        // decides WHICH instance the chain is building, and naming that before anything else is what reads
-        // best. (Written later it is also correct since #1118: ClaimKey carries the earlier steps across.)
-        //
-        // The seed itself holds no component — the first step constructs one — so this step constructs,
-        // claims, and hands back the state that still awaits everything. The required steps then assign
-        // onto the instance the key settled on, which is the whole point.
-        //
-        // A generic component too (#1118). Its type arguments are still to be pinned by the opening, but the
-        // step hands back the SEED, not a state, so there is nothing to name yet — and without it the only
-        // sound spelling, Key first, did not compile (CS0315) and a generic control could not be keyed at all.
-        var seedCarriesKey = required.Count > 0 || c.TypeParameters.Length > 0;
+        // A key may be named before anything else (EmitSeedKey).
+        var seedCarriesKey = required.Count > 0 || c.TypeParameters.Length > 0 || parks;
         if (seedCarriesKey)
         {
             EmitSeedKey(sb, c, pad);
@@ -141,6 +132,11 @@ public sealed partial class ComponentFactoryGenerator
         foreach (var joined in group)
         {
             EmitSeedOpenings(sb, joined, pad + "    ", assemblyName, runtimePrefix, seedCarriesKey, joined == c);
+        }
+
+        if (parks)
+        {
+            EmitParkingSteps(sb, c, unbound, pad + "    ");
         }
 
         if (container is not null)
@@ -154,8 +150,24 @@ public sealed partial class ComponentFactoryGenerator
         {
             EmitStagesAndStates(sb, joined, pad, assemblyName, runtimePrefix);
         }
+
+        if (parks)
+        {
+            EmitParkedStates(sb, c, pad, assemblyName, runtimePrefix, visibility, HiddenType);
+        }
     }
 
+    // Key can come FIRST — before the required steps, not merely before the optional ones (#685). It
+    // decides WHICH instance the chain is building, and naming that before anything else is what reads
+    // best. (Written later it is also correct since #1118: ClaimKey carries the earlier steps across.)
+    //
+    // The seed itself holds no component — the first step constructs one — so this step constructs,
+    // claims, and hands back the state that still awaits everything. The required steps then assign
+    // onto the instance the key settled on, which is the whole point.
+    //
+    // A generic component too (#1118). Its type arguments are still to be pinned by the opening, but the
+    // step hands back the SEED, not a state, so there is nothing to name yet — and without it the only
+    // sound spelling, Key first, did not compile (CS0315) and a generic control could not be keyed at all.
     private static void EmitSeedKey(StringBuilder sb, Candidate c, string pad)
     {
         sb.Append(pad).AppendLine("    private readonly object? _key;");
@@ -226,21 +238,18 @@ public sealed partial class ComponentFactoryGenerator
     private static void EmitStagesAndStates(
         StringBuilder sb, Candidate c, string pad, string assemblyName, string runtimePrefix)
     {
-        const string hidden =
-            "[global::System.ComponentModel.EditorBrowsable("
-            + "global::System.ComponentModel.EditorBrowsableState.Never)]";
         var visibility = c.IsPublic ? "public" : "internal";
         var required = RequiredSteps(c);
         var openings = Openings(c);
 
         foreach (var opening in openings.Where(static o => o.Count == 2))
         {
-            EmitStage(sb, c, opening, pad, assemblyName, runtimePrefix, visibility, hidden);
+            EmitStage(sb, c, opening, pad, assemblyName, runtimePrefix, visibility, HiddenType);
         }
 
         foreach (var state in ReachableStates(c))
         {
-            EmitState(sb, c, state, required, pad, visibility, hidden);
+            EmitState(sb, c, state, required, pad, visibility, HiddenType);
         }
     }
 
@@ -537,7 +546,7 @@ public sealed partial class ComponentFactoryGenerator
     private static void EmitBuildingStep(
         StringBuilder sb, Candidate c, string pad, string assemblyName, string runtimePrefix,
         EntryInference step, IReadOnlyList<(EntryInference Pin, string Value)> carried,
-        HashSet<string> satisfied, bool carriesKey = false)
+        HashSet<string> satisfied, bool carriesKey = false, string key = "_key", Action<StringBuilder>? then = null)
     {
         var required = RequiredSteps(c);
         var done = satisfied.Count == required.Count;
@@ -571,13 +580,15 @@ public sealed partial class ComponentFactoryGenerator
         // discarded. A default seed carries null, and a null key claims nothing.
         if (carriesKey)
         {
-            EmitCarriedKeyClaim(sb, pad, "_key");
+            EmitCarriedKeyClaim(sb, pad, key);
         }
 
         foreach (var (pin, value) in carried)
         {
             EmitPinAssignment(sb, pin, value, pad);
         }
+
+        then?.Invoke(sb);
 
         EmitPinAssignment(sb, step, CSharpNames.Escape(step.ParamName), pad);
         // The component itself when this step completed it — the chain is the component now — otherwise
@@ -768,8 +779,14 @@ public sealed partial class ComponentFactoryGenerator
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var frontier = new List<HashSet<string>>();
+        var openings = Openings(c);
+        if (openings.Count == 0)
+        {
+            // Nothing says the type: `Of<T>()` states it, and owes every step.
+            frontier.Add(new HashSet<string>(StringComparer.Ordinal));
+        }
 
-        foreach (var opening in Openings(c))
+        foreach (var opening in openings)
         {
             var satisfied = required
                 .Where(r => opening.Any(o => string.Equals(o.PropertyName, r.PropertyName, StringComparison.Ordinal)))

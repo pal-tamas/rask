@@ -16,7 +16,7 @@ public sealed partial class ListArrivalApp : Component
     [
         Meta.Charset("utf-8"),
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
-        Ui.AppearanceScript,
+        AppearanceScript,
         Ui.SidebarScript,
         Markup.Title["Fleet"],
     ];

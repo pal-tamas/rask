@@ -14,7 +14,7 @@ public sealed partial class UiIntroductionPage : Component
     private const string Stylesheet = """
         protected override Component? HeadAssets =>
         [
-            Ui.AppearanceScript,
+            AppearanceScript,
             Link.Rel("stylesheet").Href(LiveOptions.PathBase + "/css/app.css"),
         ];
         """;

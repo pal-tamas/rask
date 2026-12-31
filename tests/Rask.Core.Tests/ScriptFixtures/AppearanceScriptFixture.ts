@@ -1,10 +1,10 @@
-// Runs Ui.AppearanceScript's inline script against a stub document, storage and media query, plays a
+// Runs AppearanceScript's inline script against a stub document, storage and media query, plays a
 // scenario over it, and prints what <html> and localStorage hold afterwards.
 //
 //   argv[2]  the script, as the component renders it
 //   argv[3]  the scenario: { stored, osDark, steps: [{ appearance | dark | os | otherTab | morph }] }
 //
-// UiAppearanceScriptTests runs this on Jint and asserts what it reports.
+// AppearanceScriptTests runs this on Jint and asserts what it reports.
 import {args, report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 
 declare const process: { readonly argv: string[]; readonly stdout: { write(chunk: string): boolean } };

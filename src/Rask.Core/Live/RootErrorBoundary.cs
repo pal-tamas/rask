@@ -70,14 +70,10 @@ internal sealed class RootErrorBoundary : Component
         [
             Meta.Charset("utf-8"),
             Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
+            // Before the stylesheets: it is the only code that runs ahead of the first paint, so the only place a dark
+            // page can start dark. An App that writes its own keeps its own, here (HeadAssetRegistry, by its marker).
+            AppearanceScript,
         ];
-
-        // Before the stylesheets: it is the only code that runs ahead of the first paint, so the only place a dark
-        // page can start dark. An App that writes its own keeps its own, here (HeadAssetRegistry, by its marker).
-        if (defaults.HeadScript is { } script)
-        {
-            head.Add(script());
-        }
 
         if (defaults.KitStylesheet is { } kit)
         {

@@ -11,11 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     A <see cref="RaskApp"/> writes the document around the App — the charset and viewport, the UI kit's
-///     dark-mode script and its stylesheet — so an App is a title and a router.
+///     A <see cref="RaskApp"/> writes the document around the App — the charset and viewport, the dark-mode
+///     script and the kit's stylesheet — so an App is a title and a router.
 /// </summary>
 /// <remarks>
-///     Dark mode is Flux's layout's (<c>@fluxAppearance</c>): the script on every page, before the stylesheets, so a
+///     The dark-mode script is on every page, before the stylesheets, so a
 ///     page follows the reader's appearance from its first paint. Without it a scaffold's <c>dark:</c> utilities never
 ///     turn on.
 /// </remarks>
@@ -122,9 +122,19 @@ public sealed class RaskAppDocumentTests
 
         Assert.Null(one.KitStylesheet);
         Assert.Equal("css/app.css", one.AppStylesheet);
-        // The dark-mode script stays: it is the kit's, whichever sheet carries the kit's classes.
-        Assert.NotNull(one.HeadScript);
         Assert.NotNull(two.KitStylesheet);
+    }
+
+    [Fact]
+    public void An_app_drawn_with_the_other_kit_gets_nothing_of_the_old_one()
+    {
+        var app = AppWith((RaskDocument.StylesheetMetadata, "css/app.css"), (RaskDocument.UiStylesheetMetadata, "compiled-in"));
+
+        var document = RaskDocument.For(app, kit: true);
+
+        Assert.Equal((null, null, null), (document.KitStylesheet, document.NotFound, document.Forbidden));
+        Assert.False(document.ToastsTimeThemselves);
+        Assert.Equal("css/app.css", document.AppStylesheet);
     }
 
     private static AssemblyBuilder AppWith(params (string Key, string Value)[] metadata)

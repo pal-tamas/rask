@@ -206,7 +206,7 @@ public abstract partial class Element : Component
     ///     ARIA states and properties as a bag. Each entry emits <c>aria-{key}="{value}"</c> — the key verbatim,
     ///     the value HTML-encoded — so <c>.Aria("label", "Close")</c> renders <c>aria-label="Close"</c>. Every
     ///     attribute the spec defines is also a typed step (<see cref="AriaLabel" />, <see cref="AriaExpanded" />,
-    ///     …), which renders first; the bag's entry for a key a typed step wrote is skipped.
+    ///     …), which renders first; the bag's entry for a key a typed step wrote is skipped, and so is one with no value.
     ///     <para>
     ///         State belongs here, not just labels: <c>aria-expanded</c>, <c>aria-selected</c> and
     ///         <c>aria-checked</c> have to be re-rendered as the value changes, or a screen-reader user is
@@ -798,7 +798,7 @@ public abstract partial class Element : Component
         // Dictionary's three allocations for a boxed enumerator on every render.
         if (map is AttrBag bag)
         {
-            if (Keeps(prefix, bag.Name0, skipKey, shadow))
+            if (Keeps(prefix, bag.Name0, bag.Value0, skipKey, shadow))
             {
                 AppendAttr(sb, prefix, bag.Name0, bag.Value0);
             }
@@ -809,7 +809,7 @@ public abstract partial class Element : Component
                 foreach (var kv in rest)
 #pragma warning restore S3267
                 {
-                    if (Keeps(prefix, kv.Key, skipKey, shadow))
+                    if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                     {
                         AppendAttr(sb, prefix, kv.Key, kv.Value);
                     }
@@ -825,7 +825,7 @@ public abstract partial class Element : Component
             foreach (var kv in dict)
 #pragma warning restore S3267
             {
-                if (Keeps(prefix, kv.Key, skipKey, shadow))
+                if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                 {
                     AppendAttr(sb, prefix, kv.Key, kv.Value);
                 }
@@ -837,7 +837,7 @@ public abstract partial class Element : Component
             foreach (var kv in map)
 #pragma warning restore S3267
             {
-                if (Keeps(prefix, kv.Key, skipKey, shadow))
+                if (Keeps(prefix, kv.Key, kv.Value, skipKey, shadow))
                 {
                     AppendAttr(sb, prefix, kv.Key, kv.Value);
                 }
@@ -845,7 +845,9 @@ public abstract partial class Element : Component
         }
     }
 
-    private static bool Keeps(string prefix, string key, string? skipKey, AriaAttrs? shadow) =>
+    // An `aria-` attribute always has a value: one with none to say (`.Aria("describedby", hint?.Id)`) is not written.
+    private static bool Keeps(string prefix, string key, string? value, string? skipKey, AriaAttrs? shadow) =>
+        (value is not null || !string.Equals(prefix, "aria-", StringComparison.Ordinal)) &&
         (skipKey is null || !string.Equals(key, skipKey, StringComparison.Ordinal))
         && (shadow is null || !shadow.Shadows(key))
         && AttributeName.Writes(prefix, key);

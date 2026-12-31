@@ -8,7 +8,7 @@ namespace Rask.Site.Features.UiDocs;
 public sealed partial class UiDarkModePage : Component
 {
     private const string ScriptSnippet = """
-        protected override Component? HeadAssets => [Title["…"], Ui.AppearanceScript, /* stylesheets */];
+        protected override Component? HeadAssets => [Title["…"], AppearanceScript, /* stylesheets */];
         """;
 
     private const string ApiSnippet = """
@@ -35,7 +35,7 @@ public sealed partial class UiDarkModePage : Component
             .Blurb("Each button sets the reader's appearance in the browser. There is no C# handler, so it works on a "
                    + "prerendered page before the app has booted."),
         UiDocsSection.Key("script").Heading("Before the first paint")[
-            Ui.Text[Code["RaskApp"], " and the WebAssembly host write ", Code["Ui.AppearanceScript"], " at the top of every "
+            Ui.Text[Code["RaskApp"], " and the WebAssembly host write ", Code["AppearanceScript"], " at the top of every "
                     + "page's head, as Flux's layout writes @fluxAppearance. A hand-wired host (AddRask and MapRask) writes its "
                     + "own document: put it in the root component's head assets, before the stylesheets, so a dark page "
                     + "starts dark:"],
