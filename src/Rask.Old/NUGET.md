@@ -18,7 +18,7 @@ showcase all draw with these.
   either overflows or shrinks its content past reading.
 - **Every control has a name.** A label is required rather than optional, and it becomes the
   accessible name rather than a placeholder — which disappears the moment typing starts.
-- **Dark mode, and re-skinned by tokens rather than overrides.** `Ui.AppearanceScript` puts a `dark`
+- **Dark mode, and re-skinned by tokens rather than overrides.** `AppearanceScript` puts a `dark`
   class on `<html>` before the first paint (light, dark or system, remembered) — `RaskApp` and the WASM
   host write it on every page; re-point `--color-zinc-*` and `--color-accent`,
   `--color-accent-content` and `--color-accent-foreground` in your own `@theme` and every component follows.
@@ -44,7 +44,7 @@ host links your `css/app.css` and writes the dark-mode script. A hand-wired host
 ```csharp
 protected override Component? HeadAssets =>
 [
-    Ui.AppearanceScript,                           // dark mode, before the first paint
+    AppearanceScript,                           // dark mode, before the first paint
     Link.Rel("stylesheet").Href("/css/app.css"),   // the ONE sheet: Tailwind, the kit, your classes
 ];
 ```
@@ -102,7 +102,7 @@ reset is Tailwind's own, which the import brings.
 | Layout | `Ui.Separator` |
 | Pages and lists | `Ui.Confirm` `Ui.ConfirmLeave` `Ui.Filters` `Ui.Filter` `Ui.FormButtons` (a form's Delete, Cancel and Save) `Ui.DialogButtons` (a dialog's Cancel, which closes the modal, and its action) `Ui.FormTabs` `Ui.FormTab` (a long form's tabs, a red count of invalid fields on each) `Ui.RowActions` (a row's ⋯ menu), `Ui.ColumnWidth` (`Ui.TableColumn.Width(…)`, `Ui.ColumnWidth.Code` for an invoice number, `Ui.TableColumn.Actions` for two icon buttons, `Ui.TableCell.Cut(…)`, `.Whole()` for one line on paper too), `Ui.Empty` (a list's empty state), `Ui.PageHeader` (a page's title row), `Ui.Form.Model(request).OnSubmit(r => Driver.Create(r))` (a form over a request, in the kit's look), `Ui.DayAndTime` (a typed day and time in one row, one `DateTime?` — or a `DateOnly?` and a `TimeOnly?`, each part with its own messages) and `.Choices(…)` on `Ui.Select` / `Ui.Pillbox` (rows of another table, `Ui.Choice<T>`) |
 | Layout | `Ui.Header` `Ui.Main` `Ui.Sidebar` `Ui.SidebarHeader` `Ui.SidebarBrand` `Ui.SidebarCollapse` `Ui.SidebarSearch` `Ui.SidebarNav` `Ui.SidebarItem` `Ui.SidebarGroup` `Ui.SidebarSpacer` `Ui.SidebarProfile` `Ui.SidebarToggle` |
-| Support | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `Ui.AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
+| Support | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
 
 Requires .NET 11. Runs on both the ASP.NET host and browser-WebAssembly.
 

@@ -78,7 +78,7 @@ public class BuilderEntryEmissionTests
                                               }
                                               namespace Demo.Products
                                               {
-                                                  public partial class Card<T> : Component
+                                                  public abstract partial class Card<T> : Component
                                                   {
                                                       public string? Note { get; set; }
                                                   }
@@ -92,9 +92,7 @@ public class BuilderEntryEmissionTests
                                               }
                                               """);
 
-        // Products.Card<T> has nothing to infer T from, so it is withheld an entry and only Orders.Card
-        // is eligible — no collision. (It used to be disqualified by a required raw DELEGATE, which no
-        // chain could set; that is not a disqualifier any more — see BuilderSetterEmissionTests.)
+        // Products.Card<T> is abstract, so it is withheld an entry and only Orders.Card is eligible: no collision.
         Assert.Empty(run.WithId("RASK040"));
 
         // The canonical entry — the one place the reset triple is written — and the member injected into

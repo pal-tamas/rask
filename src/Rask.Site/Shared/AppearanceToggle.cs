@@ -7,7 +7,7 @@ namespace Rask.Site;
 ///     Flux's own header: a subtle <c>Ui.Button</c> holding the moon, its resting ink set to zinc-300 in
 ///     both schemes as Flux's docs set theirs, and the button's own tooltip below it, which names it and
 ///     the <kbd>D</kbd> shortcut — <c>tooltip</c>, <c>tooltip:kbd</c> and <c>tooltip:position</c> there. It calls
-///     <c>Rask.dark</c>, which <c>Ui.AppearanceScript</c> defines — no C# handler, so it works before
+///     <c>Rask.dark</c>, which <c>AppearanceScript</c> defines — no C# handler, so it works before
 ///     the app has booted and costs no handler id.
 /// </remarks>
 internal sealed partial class AppearanceToggle : Component

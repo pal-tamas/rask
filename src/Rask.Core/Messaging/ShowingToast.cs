@@ -1,3 +1,4 @@
+using Rask.Core.Forms;
 using Rask.Core.Routing;
 
 namespace Rask.Core.Messaging;
@@ -25,12 +26,12 @@ public readonly struct ShowingToast
     /// <summary>A button on the toast; pressing it runs <paramref name="run" /> and dismisses the toast.</summary>
     /// <param name="label">The button's text — <c>"Undo"</c>.</param>
     /// <param name="run">What pressing it does.</param>
-    public ShowingToast Action(string label, Action run) => WithAction(label, new Callback(run));
+    public ShowingToast Action(string label, Action run) => WithAction(label, new Callback(run), run);
 
     /// <summary>A button on the toast; pressing it awaits <paramref name="run" /> and dismisses the toast.</summary>
     /// <param name="label">The button's text — <c>"Undo"</c>.</param>
     /// <param name="run">What pressing it does — <c>() =&gt; Order.Delete(id)</c>.</param>
-    public ShowingToast Action(string label, Func<Task> run) => WithAction(label, new Callback(run));
+    public ShowingToast Action(string label, Func<Task> run) => WithAction(label, new Callback(run), run);
 
     /// <summary>A link in the action's place, for somewhere to go rather than something to run.</summary>
     /// <param name="label">The link's text — <c>"View"</c>.</param>
@@ -41,10 +42,27 @@ public readonly struct ShowingToast
         return Change(m => m with { Action = new ToastAction(label, default) { Href = href } });
     }
 
-    private ShowingToast WithAction(string label, Callback run)
+    // Pressed, it runs in the toasts' outlet, whose drawing is not the page's: the component that wrote the handler is drawn again as after an
+    // OnClick of its own. That is the one the handler holds, else the one whose handler said the toast. A page the reader has left is not drawn,
+    // and what the button does goes on: "Undo" is pressed from the next page as well.
+    private ShowingToast WithAction(string label, Callback run, Delegate written)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        return Change(m => m with { Action = new ToastAction(label, run) });
+        var page = DelegateOwner.Resolve(written) ?? DispatchServicesScope.Dispatching?.Owner;
+        return Change(m => m with { Action = new ToastAction(label, page is null ? run : new Callback(Redrawing)) });
+
+        async Task Redrawing()
+        {
+            page.MarkDirtyForAsyncHandler();
+            try
+            {
+                await run.Invoke();
+            }
+            finally
+            {
+                page.StateHasChanged();
+            }
+        }
     }
 
     /// <summary>A link under the message — the next step, spelled out.</summary>

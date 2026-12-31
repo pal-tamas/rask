@@ -1,17 +1,17 @@
 using System.Text.Json;
+using Rask.Core.Components;
 using Rask.TestSupport;
 
-namespace Rask.OldTests.Appearance;
+namespace Rask.Core.Tests.HeadAssets;
 
 /// <summary>
-///     What <c>Ui.AppearanceScript</c> does to <c>&lt;html&gt;</c> and <c>localStorage</c> — Flux's dark
-///     mode contract.
+///     What <c>AppearanceScript</c> does to <c>&lt;html&gt;</c> and <c>localStorage</c>.
 /// </summary>
 /// <remarks>
 ///     The script is run, not read: <c>AppearanceScriptFixture.ts</c> executes it in-process on Jint against a stub
 ///     document. <c>DarkModeTests</c> covers the same ground in a browser.
 /// </remarks>
-public sealed class UiAppearanceScriptTests
+public sealed class AppearanceScriptTests
 {
     private const string Key = "rask.appearance";
 
@@ -147,7 +147,7 @@ public sealed class UiAppearanceScriptTests
     {
         var scenario = new { key = "shop.appearance", stored = "dark", osDark = false, steps = Array.Empty<object>() };
 
-        var html = Play(scenario, UiAppearanceScript.Js("shop.appearance"));
+        var html = Play(scenario, AppearanceScript.Js("shop.appearance"));
 
         Assert.True(html.GetProperty("darkClass").GetBoolean());
     }
@@ -159,7 +159,7 @@ public sealed class UiAppearanceScriptTests
     [InlineData("")]
     public void A_storage_key_that_could_leave_its_string_literal_is_refused(string key)
     {
-        var script = new UiAppearanceScript { StorageKey = key };
+        var script = Markup.AppearanceScript.StorageKey(key);
 
         var render = () => script.ToHtml();
 
@@ -169,7 +169,7 @@ public sealed class UiAppearanceScriptTests
     [Fact]
     public void It_renders_one_inline_script_with_no_event_handler()
     {
-        var script = new UiAppearanceScript();
+        var script = Markup.AppearanceScript;
 
         var html = script.ToHtml();
 
@@ -179,5 +179,5 @@ public sealed class UiAppearanceScriptTests
     }
 
     private static JsonElement Play(object scenario, string? script = null) =>
-        ScriptFixture.Run("AppearanceScriptFixture", script ?? UiAppearanceScript.Js(Key), JsonSerializer.Serialize(scenario));
+        ScriptFixture.Run("AppearanceScriptFixture", script ?? AppearanceScript.Js(Key), JsonSerializer.Serialize(scenario));
 }

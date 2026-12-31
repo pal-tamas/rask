@@ -6,6 +6,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- A control of your own stands in a field as it is: `Ui.Field.Bind(() => r.Price)[MoneyField]`. RASK391 (error) names one that holds another type, RASK392 (error) one that has neither a `Bind` nor a `Value`. Its other steps may come first: `MoneyField.Class("w-40").Bind(…)`.
 - `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.
 - `b.Reference(m => m.Lamps)` says what Rask cannot know of that table: `.ToTable(…)` and `.KeepsRowId()` for one you have, with no migration, `.Unique()` for one owner a row, `.ClearsOnDelete()`, `.OnDelete("…")`. `HasOne<Mast> Mast { get; }` on a lamp then reads its one mast.
 - RASK386 (info): a class that only links two entities. Write `BelongsToMany<Lamp>`; the quick-fix does it and keeps the table.
@@ -29,8 +30,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
 - RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
+- A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- **BREAKING** `Ui.AppearanceScript` is `AppearanceScript`: dark mode is Core's, on every page of a Rask host, with a kit or without. `Rask.appearance` and `Rask.dark` stay.
 - **BREAKING** A text over its value object's length is no longer cut: a bound input or textarea has no `maxlength`, the whole text stays with the value object's message under it, and nothing is saved until it fits. Write `.MaxLength(100)` where the browser is to stop; a one-time code keeps it.
 - **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
 - A day or a time in an address is written as ISO: `?day=2026-03-05`, was `03/05/2026`, which is still read.
@@ -62,6 +65,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The button of a toast, `Toast.Error("…").Action("Save anyway", () => Saved++)`, shows what it changed on the page that said the toast.
+- An app with no kit says the error page, the not-found page, a lost connection and a failed save in Hungarian too.
+- `.Aria("describedby", null)` writes no attribute; it wrote an empty one.
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
 - A select, a command palette and a menu used by the keys took the row that opened or moved under a mouse at rest: a letter and Enter chose the wrong one. Only a mouse that moves lights a row.
 - Two quick picks on a slow link: the answer to the first no longer writes its words over the second, and a list opened again starts on what was just picked.
