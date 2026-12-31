@@ -42,7 +42,7 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
                 _sessions.Select(session =>
                     Ui.Item.Outline.Sm.Key(session.Id)[
                         Ui.ItemContent[
-                            Ui.ItemTitle[Describe(session.UserAgent)],
+                            Ui.ItemTitle[Browser(session.UserAgent)],
                             Ui.ItemDescription[
                                 session.Id == users.Current.SessionId()
                                     ? "This device"
@@ -59,8 +59,8 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
     // A passkey is a second way into this account, so the list says what each one is and offers to take it away.
     private Component? Passkeys =>
         [
-            Ui.FieldSeparator["Passkeys"],
-            _passkeyError is AuthError.None ? null : Error("passkey-error", AuthMessages.For(_passkeyError)),
+            Or("Passkeys"),
+            _passkeyError is AuthError.None ? null : Error("passkey-error", Refused(_passkeyError)),
             _passkeys.Count == 0
                 ? Ui.FieldDescription["No passkeys yet. Add one to sign in without a password."]
                 : Ui.ItemGroup.Id("passkey-list")[
@@ -125,8 +125,10 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
 
         // Read faces, like any other aggregate's: no context to inject, nothing tracked, and each read
         // opens and disposes its own. Your own aggregates work the same way — Product.Where(…).
+        // A session that has ended keeps its row a while: signed in is what has not expired.
+        var now = Moment.At(Clock.Now);
         _sessions = await Session
-            .Where(s => s.UserId == me)
+            .Where(s => s.UserId == me && s.ExpiresAt > now)
             .OrderByDescending(s => s.LastSeenAt);
 
         _passkeys = await Passkey
@@ -134,8 +136,27 @@ public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn)
             .OrderByDescending(p => p.CreatedAt);
     }
 
-    private static string Describe(string? userAgent) =>
-        string.IsNullOrWhiteSpace(userAgent) ? "Unknown browser"
-        : userAgent.Length > 80 ? userAgent[..80] + "…"
-        : userAgent;
+    // The one refusal that says what was asked for: everywhere else it is a sign-in that waits for the address.
+    private static string Refused(AuthError error) => error is AuthError.EmailNotConfirmed
+        ? "Confirm your email address before adding a passkey. The link was sent when you registered."
+        : AuthMessages.For(error);
+
+    // "Chrome on macOS", out of the line a browser sends about itself. Most say they are several, so the order matters:
+    // Edge and Opera say Chrome too, Chrome says Safari, and Android says Linux.
+    private static string Browser(string? userAgent)
+    {
+        var browser = Named(userAgent, [("Edg", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("FxiOS/", "Firefox"), ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari")]);
+        var system = Named(userAgent, [("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"), ("Mac OS X", "macOS"), ("CrOS", "ChromeOS"), ("Linux", "Linux")]);
+
+        return (browser, system) switch
+        {
+            (null, null) => "Unknown browser",
+            (null, _) => $"A browser on {system}",
+            (_, null) => browser,
+            _ => $"{browser} on {system}",
+        };
+    }
+
+    private static string? Named(string? userAgent, (string Says, string Name)[] known) =>
+        known.FirstOrDefault(one => userAgent?.Contains(one.Says, StringComparison.Ordinal) == true).Name;
 }
