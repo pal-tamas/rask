@@ -74,7 +74,7 @@ internal sealed partial class Picker : Component
         return Div.Data("rask-list", Kind()).Class("ui-no-box")[
             Context.Provide(new PickerScope(this, view))[written.Length > 0 ? written : Drawn()],
             SeekField(view),
-            WhenShown(),
+            OpensField(),
             Ask.Many ? Drafts() : null,
             Ask.Posts is { } name && !Ask.Locked ? Fragment.Key("posts")[Posted(name, view)] : null
         ];

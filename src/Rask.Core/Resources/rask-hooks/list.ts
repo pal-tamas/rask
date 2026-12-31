@@ -36,7 +36,8 @@
 // told what this module writes into it as it is told what the reader types — once, and only when the page
 // thinks otherwise: a search it never heard is dropped unsaid, the pause being counted for it called off.
 // A list in a panel that was shut as the page was drawn has not asked for its rows: `data-rask-list-shut`, a field of the page's own, is written in once
-// every dialog and popover around it is open, and the page asks then.
+// every dialog and popover around it is open, and the page asks then. One that has asked is told as it is opened, in `data-rask-list-opens`: the page reads
+// rows again that were saved to since, and answers nothing otherwise.
 // Read on the rows: `data-rask-list-text` (the words a row is found by, where they are not its text),
 // `-keywords` (more words to find it by), `-says` (what a strict input says once it is picked), `-keep` (a row
 // no search hides), `data-rask-list-create="<min length>"` (the row that offers to make an option of what
@@ -74,6 +75,7 @@ const TYPE_AHEAD_MS = 500;
 const WINDOW = "data-rask-list-window";
 const SEEK = "[data-rask-list-seek]";
 const SHUT = "[data-rask-list-shut]";
+const OPENS = "[data-rask-list-opens]";
 
 interface State {
     /** The lit row. */
@@ -723,6 +725,9 @@ function opened(root: Element, popup: Element): void {
     state.resumes = false;
     state.creating = null;
     state.scrolled = false;
+    // Rows the page has read may be old by now: it reads them again if a save has been at them since.
+    const opens = root.querySelector<HTMLInputElement>(OPENS);
+    if (opens) say(opens, "1", "input");
     expand(root, popup, true);
     refilter(root);
     waits(root);
