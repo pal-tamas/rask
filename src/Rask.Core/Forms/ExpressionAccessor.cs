@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -161,8 +162,24 @@ public static partial class ExpressionAccessor
                      ?? throw new InvalidOperationException(
                          $"Bind({expression}) reached null before its last property. Create the object it walks through (e.g. `= new()` on the field) before the form renders.");
 
-        return new Accessor(target, prop) { Owner = FindRootConstant(me), UnderOptional = RaskValidation.IsUnderOptional(me.Expression) };
+        return new Accessor(target, OfTheObject(target, prop)) { Owner = FindRootConstant(me), UnderOptional = RaskValidation.IsUnderOptional(me.Expression) };
     }
+
+    // Bound through an interface, `Company.IRequest r`, a member is the object's own: what it is called, its rules and its type's marks are said there.
+    [UnconditionalSuppressMessage(
+        "Trimming", "IL2075",
+        Justification = "The property is read by the expression through the interface it implements, which keeps it on the object's type.")]
+    private static PropertyInfo OfTheObject(object target, PropertyInfo member) =>
+        member.DeclaringType?.IsInterface == true
+        && target.GetType().GetProperty(member.Name, BindingFlags.Instance | BindingFlags.Public) is { } own
+            ? own
+            : member;
+
+    /// <summary>The member <paramref name="read" /> ends in, the object's own where it is read through an interface: what is said of it is said there.</summary>
+    internal static MemberInfo OwnMember(MemberExpression read) =>
+        read is { Member: PropertyInfo { DeclaringType.IsInterface: true } member, Expression: { } holder } && TryEvaluate(holder, out var target) && target is not null
+            ? OfTheObject(target, member)
+            : read.Member;
 
     // Evaluates the target sub-expression (everything left of the terminal property) with plain
     // reflection — no Expression.Compile(). Parse runs on every render of every bound control

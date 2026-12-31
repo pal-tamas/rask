@@ -2,7 +2,8 @@ namespace Rask.Core.Components;
 
 /// <summary>
 ///     Light, dark or the system's: puts a <c>dark</c> class on <c>&lt;html&gt;</c> before the first paint, from what the reader chose. An app's host
-///     writes it at the top of every page, so nothing is left to write but the control.
+///     writes it at the top of every page, so nothing is left to write but the control. The browser's own parts follow: its scrollbars, a date
+///     field's calendar (<c>color-scheme</c>).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -52,7 +53,7 @@ public sealed partial class AppearanceScript : Component
         "function read(){try{var v=localStorage.getItem(K);return ok(v)?v:'system';}" +
         "catch(e){return 'system';}}" +
         "function dark(){return A==='dark'||(A==='system'&&M.matches);}" +
-        "function apply(){var on=dark();d.classList.toggle('dark',on);}" +
+        "function apply(){var on=dark();d.classList.toggle('dark',on);d.style.colorScheme=on?'dark':'light';}" +
         "function set(v){A=ok(v)?v:'system';" +
         "try{if(A==='system')localStorage.removeItem(K);else localStorage.setItem(K,A);}catch(e){}" +
         "apply();}" +

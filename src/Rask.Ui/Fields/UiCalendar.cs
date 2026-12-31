@@ -16,9 +16,24 @@ public sealed partial class UiCalendar : Component, IFieldControl
 
     LambdaExpression? IFieldControl.Bound => null;
 
-    bool IFieldControl.Locked => false;
+    bool IFieldControl.Locked => Disabled == true;
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Showing(Ui.Calendar.Bind(bind));
+
+    /// <summary>Its id.</summary>
+    public string? Id { get; set; }
+
+    /// <summary>Whether no day can be picked.</summary>
+    public bool? Disabled { get; set; }
+
+    /// <summary>Its <c>data-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+    /// <summary>Its <c>aria-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
+
+    /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
 
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
@@ -62,7 +77,7 @@ public sealed partial class UiCalendar : Component, IFieldControl
 
     /// <summary><paramref name="calendar" />, with what this one says of itself.</summary>
     private UiBoundCalendar<T> Showing<T>(UiBoundCalendar<T> calendar) =>
-        calendar.Class(Class).Min(Min).Max(Max).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths).Dropdown(Dropdown)
+        calendar.Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).Min(Min).Max(Max).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths).Dropdown(Dropdown)
             .ShowOutsideDays(ShowOutsideDays).ShowWeekNumber(ShowWeekNumber).FixedWeeks(FixedWeeks).DayButton(_draws);
 
     /// <inheritdoc />

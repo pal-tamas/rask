@@ -19,22 +19,18 @@ public sealed class ConfirmLeaveClientTests
 
     private static string? Said(JsonElement root, string name) => root.GetProperty(name).GetString();
 
+    // Pressed by mistake it loses the same work as the cross. A form nobody typed into, or one just saved, has none.
     [Fact]
-    public void Cancel_lets_the_form_go_so_leaving_by_it_never_asks()
+    public void Cancel_asks_as_every_other_way_out_does_and_only_where_something_is_unsaved()
     {
         var root = Run();
 
-        var beforeCancel = Said(root, "beforeCancel");
-        var afterCancel = Said(root, "afterCancel");
-        var dialogCancelRefused = root.GetProperty("dialogCancelRefused").GetBoolean();
-        var askedByDialogCancel = root.GetProperty("askedByDialogCancel").GetInt32();
+        bool Refused(string name) => root.GetProperty(name).GetBoolean();
 
-        Assert.Equal(Asks, beforeCancel);
-        Assert.Null(afterCancel);
-        Assert.False(dialogCancelRefused);
-        Assert.Equal(0, askedByDialogCancel);
-        Assert.Equal(Asks, Said(root, "pickedBeforeCancel"));
-        Assert.Null(Said(root, "pickedAfterCancel"));
+        Assert.False(Refused("cancelUntouchedRefused"));
+        Assert.True(Refused("dialogCancelRefused"));
+        Assert.Equal(1, root.GetProperty("askedByDialogCancel").GetInt32());
+        Assert.False(Refused("cancelAfterSaveRefused"));
     }
 
     [Fact]

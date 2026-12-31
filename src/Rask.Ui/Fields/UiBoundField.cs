@@ -12,13 +12,13 @@ namespace Rask;
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
-public sealed partial class UiBoundField<T> : Component
+public sealed partial class UiBoundField<T> : UiBlock
 {
     /// <summary>The member.</summary>
     public required Expression<Func<T>> Bind { get; set; }
 
-    /// <summary>Classes for the field.</summary>
-    public string? Class { get; set; }
+    /// <inheritdoc cref="UiField.Required" />
+    public bool? Required { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -30,6 +30,11 @@ public sealed partial class UiBoundField<T> : Component
         }
 
         Component?[] written = [.. Children ?? []];
+        if (FlagsEnum.Is(typeof(T)) && !written.Any(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl))
+        {
+            return Flags(bound, written);
+        }
+
         var own = written.FirstOrDefault(static part => part is IFieldControl or IFormControl or Rask.Core.Forms.UnboundControl);
         var control = own switch
         {
@@ -46,12 +51,36 @@ public sealed partial class UiBoundField<T> : Component
 
         if (control is not IFieldControl { Beside: true })
         {
-            return Ui.Field.Class(Class)[(Component?[])[label, control, .. rest, description, error]];
+            return Said(Ui.Field)[(Component?[])[label, control, .. rest, description, error]];
         }
 
         return description is null
-            ? Ui.Field.Horizontal.Class(Class)[(Component?[])[control, label, .. rest, error]]
-            : Ui.Field.Horizontal.Class(Class)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
+            ? Said(Ui.Field.Horizontal)[(Component?[])[control, label, .. rest, error]]
+            : Said(Ui.Field.Horizontal)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
+    }
+
+    private UiField Said(UiField field) => field.Required(Required).Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);
+
+    // Several boxes under one name, as shadcn lays them out: a fieldset, its legend, the help, the boxes and what the form refuses.
+    private Component Flags(ExpressionAccessor.Accessor bound, Component?[] written)
+    {
+        Validator<T>? atLeastOne = FlagsEnum.HasNone(typeof(T)) ? null : new Validator<T>(static value => FlagsEnum.Bits(value) == 0 ? [Rules.Required] : []);
+        var boxes = FlagsGroup.Bind(Bind).Validate(atLeastOne);
+        var text = DisplayNames.DescriptionOf(Bind);
+        var described = written.OfType<UiFieldDescription>().Any() || text is not null;
+        IFieldControl group = boxes;
+        var scope = new FieldScope(group.ControlId, Bind, locked: false, described);
+        scope = Required is { } required ? scope with { Required = required } : scope;
+        var rest = written.Where(static c => c is not (UiFieldLegend or UiFieldDescription or UiFieldError));
+        return Context.Provide(scope)[
+            Ui.FieldSet.Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes)[
+                written.OfType<UiFieldLegend>().FirstOrDefault() ?? Ui.FieldLegend.Label[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)],
+                written.OfType<UiFieldDescription>().FirstOrDefault() ?? (text is null ? null : Ui.FieldDescription[text]),
+                boxes,
+                rest,
+                written.OfType<UiFieldError>().FirstOrDefault() ?? Ui.FieldError
+            ]
+        ];
     }
 
     private Component Drawn(ExpressionAccessor.Accessor bound)

@@ -72,7 +72,7 @@ await journey.Step("places an order", async () =>
 });
 await journey.Step("deletes it", async () =>
 {
-    await RowMenu.Choose(await page.RowOf("A-1"), "remove");
+    await (await page.RowOf("A-1")).ChooseInMenu("remove");
     await Controls.Answer(page);
 });
 ```

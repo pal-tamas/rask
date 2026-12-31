@@ -53,6 +53,7 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
         Look = Class,
         Names = Aria,
         Marks = Data,
+        Attributes = Attributes,
         Posts = DrawnDisabled.PostsUnder(Name, Bind),
     };
 

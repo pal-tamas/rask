@@ -33,13 +33,13 @@ public sealed partial class UiSlider : UiPlain
     }
 
     private protected override Component Over<T>(Expression<Func<T>> bind) =>
-        Ui.Slider.Bind(bind).Id(Id).Class(Class).Disabled(Disabled).Min(Min).Max(Max).Step(Step).Orientation(Orientation);
+        Ui.Slider.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).Min(Min).Max(Max).Step(Step).Orientation(Orientation);
 
     /// <inheritdoc />
     protected override Component? Render()
     {
         var track = new SliderTrack(Min ?? 0, Max ?? 100, Step ?? 1, Orientation is Ui.SliderOrientation.Vertical, Disabled == true);
         var id = Id ?? (_own ??= "ui-slider-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
-        return new SliderDrawing(track, track.Kept(_values ?? [track.Min, track.Max])) { Id = id, Class = Class, Data = Data, Names = Aria ?? Pairs.None, Posts = Name }.Drawn();
+        return new SliderDrawing(track, track.Kept(_values ?? [track.Min, track.Max])) { Id = id, Class = Class, Data = Data, Attributes = Attributes, Names = Aria ?? Pairs.None, Posts = Name }.Drawn();
     }
 }

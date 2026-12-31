@@ -519,6 +519,14 @@ public sealed partial class ComponentFactoryGenerator
         }
     }
 
+    private static void EmitTaskPriority(StringBuilder sb, string shape, string pad)
+    {
+        if (shape.EndsWith(TaskFqn + ">", StringComparison.Ordinal))
+        {
+            sb.Append(pad).AppendLine("[global::System.Runtime.CompilerServices.OverloadResolutionPriority(1)]");
+        }
+    }
+
     private static string TrackStatements(string name, bool fold, bool isDelegate, int pendingBit)
     {
         // The propsChanged fold, one prop at a time. The factory can snapshot every prop, assign them
@@ -832,10 +840,7 @@ public sealed partial class ComponentFactoryGenerator
             // An `async` lambda converts to Func<…, Task> and Func<…, ValueTask> equally well (CS0121), so the Task
             // shape outranks the ValueTask one. A lambda that RETURNS a ValueTask — `() => OnRate.Invoke(i)` — cannot
             // reach the Task shape at all, and between the two left, Func<ValueTask> beats Action on its own.
-            if (shape.EndsWith(TaskFqn + ">", StringComparison.Ordinal))
-            {
-                sb.AppendLine("    [global::System.Runtime.CompilerServices.OverloadResolutionPriority(1)]");
-            }
+            EmitTaskPriority(sb, shape, "    ");
 
             sb.Append("    ").Append(visibility).Append(" static ").Append(self).Append(' ').Append(escaped)
                 .Append(typeArgs).Append("(this ").Append(self).Append(" __b, ").Append(shape)

@@ -225,39 +225,26 @@ typed(new Stub("input", {}, form));
 dialog.open = false;
 const inAClosedDialog = unsavedMessage(doc);
 
-// Cancel (Mégse) is the reader's answer: pressed, the form it stands in is let go, and nothing asks.
-forms.length = 0;
-form = guarded("Leave the yard?");
-typed(new Stub("input", {}, form));
-const beforeCancel = unsavedMessage(doc);
-raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
-const afterCancel = unsavedMessage(doc);
-
-// A value only the page heard chosen (`data-rask-edited`), even after a submit it refused: Cancel lets that go too.
-forms.length = 0;
-form = guarded("Leave the yard?");
-render(form, "data-rask-edited", "");
-raise("submit", form);
-const pickedBeforeCancel = unsavedMessage(doc);
-raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
-const pickedAfterCancel = unsavedMessage(doc);
-
-// In a dialog, Cancel closes it without asking.
+// In a dialog, Cancel is a button that closes it, and asks as the cross does; one nobody typed into closes at once, and so does one just saved.
 forms.length = 0;
 const cancelDialog = new Stub("dialog", {});
 cancelDialog.open = true;
 byId.x = cancelDialog;
 form = guarded("Leave the yard?", cancelDialog);
+const cancelButton = new Stub("button", {"commandfor": "x", "command": "close"}, cancelDialog);
+answer = false;
+const cancelUntouchedRefused = raise("click", cancelButton);
 typed(new Stub("input", {}, form));
 const askedBeforeDialogCancel = asked;
-const dialogCancelRefused = raise("click", new Stub("button", {"data-rask-discard": "", "commandfor": "x", "command": "close"}, cancelDialog));
+const dialogCancelRefused = raise("click", cancelButton);
 const askedByDialogCancel = asked - askedBeforeDialogCancel;
+raise("submit", form);
+render(form, "data-rask-saved", "1");
+const cancelAfterSaveRefused = raise("click", cancelButton);
 
 report({
-    beforeCancel,
-    afterCancel,
-    pickedBeforeCancel,
-    pickedAfterCancel,
+    cancelUntouchedRefused,
+    cancelAfterSaveRefused,
     dialogCancelRefused,
     askedByDialogCancel,
     escapeUntouchedRefused,

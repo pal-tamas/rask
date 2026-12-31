@@ -61,8 +61,10 @@ const win: Record<string, unknown> = {
     },
 };
 
+const style = {colorScheme: ''};
 const doc = {
     documentElement: {
+        style,
         classList: {
             toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)),
         },
@@ -105,6 +107,7 @@ for (const step of scenario.steps) {
 }
 
 report({
+    colorScheme: style.colorScheme,
     darkClass: classes.has('dark'),
     dataTheme: attributes.get('data-theme') ?? null,
     stored: store.get(scenario.key) ?? null,

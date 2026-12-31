@@ -13,9 +13,9 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
 {
     private readonly NumberFormatInfo _format;
 
-    internal MoneyMarks(char decimals, char thousands, int precision)
+    internal MoneyMarks(char decimals, char thousands, int precision, MoneyZeros zeros = MoneyZeros.AsHeld)
     {
-        (Decimals, Thousands, Precision) = (decimals, thousands, precision);
+        (Decimals, Thousands, Precision, Zeros) = (decimals, thousands, precision, zeros);
         _format = new NumberFormatInfo
         {
             NumberDecimalSeparator = decimals.ToString(),
@@ -29,17 +29,28 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
 
     internal int Precision { get; }
 
+    /// <summary>What becomes of the zeros at an amount's end once the reader has left the field, and as it is first drawn.</summary>
+    internal MoneyZeros Zeros { get; }
+
     /// <summary>The marks as the runtime reads them: <c>".,2"</c>.</summary>
-    internal string Attribute => string.Concat(Decimals.ToString(), Thousands.ToString(), Precision.ToString(CultureInfo.InvariantCulture));
+    internal string Attribute => string.Concat(Decimals.ToString(), Thousands.ToString(), Precision.ToString(CultureInfo.InvariantCulture), Zeros switch { MoneyZeros.Full => "=", MoneyZeros.None => "-", _ => "" });
 
     /// <summary>The value as the field shows it: <c>1234.56m</c> is <c>"1,234.56"</c>.</summary>
     /// <remarks>An amount keeps its scale up to <see cref="Precision" /> — 12.50 is "12.50" — where any other bound decimal drops its trailing zeros.</remarks>
     public string Show(object? value) => value switch
     {
         null => string.Empty,
-        string text => Shape(text),
-        decimal amount => Shape(amount.ToString(CultureInfo.InvariantCulture).Replace('.', Decimals)),
+        string text => Shape(NumberText.Pointed(text, _format.NumberDecimalSeparator, _format.NumberGroupSeparator)),
+        decimal amount => Shape(Written(amount).Replace('.', Decimals)),
         _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
+    };
+
+    // rask-field.ts writes the same when the field is left (settleMoney).
+    private string Written(decimal amount) => Zeros switch
+    {
+        MoneyZeros.Full => amount.ToString("F" + Math.Max(Precision, amount.Scale).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
+        MoneyZeros.None => amount.ToString("0.############################", CultureInfo.InvariantCulture),
+        _ => amount.ToString(CultureInfo.InvariantCulture),
     };
 
     /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
@@ -67,7 +78,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
                     fraction.Append(c);
                 }
             }
-            else if (c == Decimals && !dotted && Precision > 0)
+            else if (c == Decimals)
             {
                 dotted = true;
             }
@@ -89,13 +100,13 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
             shaped.Append(whole[i]);
         }
 
-        return dotted ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
+        return dotted && Precision > 0 ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
     }
 
     public bool Equals(MoneyMarks? other) =>
-        other is not null && (Decimals, Thousands, Precision) == (other.Decimals, other.Thousands, other.Precision);
+        other is not null && (Decimals, Thousands, Precision, Zeros) == (other.Decimals, other.Thousands, other.Precision, other.Zeros);
 
     public override bool Equals(object? obj) => Equals(obj as MoneyMarks);
 
-    public override int GetHashCode() => HashCode.Combine(Decimals, Thousands, Precision);
+    public override int GetHashCode() => HashCode.Combine(Decimals, Thousands, Precision, Zeros);
 }

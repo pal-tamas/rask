@@ -82,13 +82,14 @@ public sealed class EnumOptionsGenerator : IIncrementalGenerator
         var display = field.GetAttributes().FirstOrDefault(static a => string.Equals(a.AttributeClass?.ToDisplayString(), Display, StringComparison.Ordinal));
         if (display is null)
         {
-            return (new ShownMember(Escaped(field.Name), field.Name), Unordered, index, false);
+            return (new ShownMember(Escaped(field.Name), field.Name, null), Unordered, index, false);
         }
 
         var named = display.NamedArguments.ToDictionary(static a => a.Key, static a => a.Value.Value, StringComparer.Ordinal);
         var label = !named.ContainsKey("ResourceType") && named.TryGetValue("Name", out var name) && name is string text ? text : field.Name;
         var order = named.TryGetValue("Order", out var given) && given is int number ? number : Unordered;
-        return (new ShownMember(Escaped(field.Name), label), order, index, true);
+        var description = !named.ContainsKey("ResourceType") && named.TryGetValue("Description", out var said) ? said as string : null;
+        return (new ShownMember(Escaped(field.Name), label, description), order, index, true);
     }
 
     // A member named as a keyword (`@class`) is written with its @.
@@ -125,7 +126,7 @@ public sealed class EnumOptionsGenerator : IIncrementalGenerator
         foreach (var member in shown.Members)
         {
             s.Append("            new global::Rask.Core.Forms.FieldOption(").Append(shown.TypeName).Append('.').Append(member.Name)
-                .Append(", ").Append(CodeText.Literal(member.Label)).AppendLine("),");
+                .Append(", ").Append(CodeText.Literal(member.Label)).Append(member.Description is { } text ? ", " + CodeText.Literal(text) : "").AppendLine("),");
         }
 
         s.AppendLine("        ]);");
@@ -133,7 +134,7 @@ public sealed class EnumOptionsGenerator : IIncrementalGenerator
         return s.ToString();
     }
 
-    private sealed record ShownMember(string Name, string Label);
+    private sealed record ShownMember(string Name, string Label, string? Description);
 
     private sealed record ShownEnum(string HintName, string TypeName, EquatableArray<ShownMember> Members);
 }

@@ -49,6 +49,54 @@ public sealed class ToasterTests(PlaywrightFixture playwright) : IClassFixture<P
         });
     }
 
+    // The page says it as Ui.Toaster.Position does; what the words do is the sheet's and the script's.
+    [Fact]
+    public async Task At_the_top_they_lie_and_open_out_downwards_and_a_swipe_up_puts_one_away()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Open(app, "/view/toast-types", 1280);
+        var page = journey.Page;
+        await page.EvaluateAsync("(v => { v.dataset.position = 'top-center'; v.style.cssText += ';left:1rem;right:1rem;margin-inline:auto'; })(document.querySelector('[data-slot=toast-viewport]'))");
+
+        await journey.StepAsync("in the middle of the top edge, each 12 px under the one in front", async () =>
+        {
+            foreach (var kind in new[] { "Default", "Success", "Info" })
+            {
+                await page.GetByRole(AriaRole.Button, new() { Name = kind, Exact = true }).ClickAsync();
+                await Hold(page);
+            }
+
+            await Until(page, $"{Toasts}.length === 3 && {Still}");
+            await Until(page, $"(b => Math.round(b.top) === 16 && Math.abs(b.left + b.width / 2 - document.documentElement.clientWidth / 2) < 1)({Toasts}[0].getBoundingClientRect())");
+            await Until(page, $"(b => b[1] - b[0] === 12 && b[2] - b[1] === 12)({Toasts}.map(t => Math.round(t.getBoundingClientRect().bottom)))");
+        });
+
+        await journey.StepAsync("under the pointer they stand one under the other", async () =>
+        {
+            await page.Locator("[data-slot=toast]").First.HoverAsync();
+
+            await Until(page, $"(t => t[1].top - t[0].bottom === 12 && t[2].top - t[1].bottom === 12)({Toasts}.map(t => t.getBoundingClientRect()).map(b => ({{ top: Math.round(b.top), bottom: Math.round(b.bottom) }})))");
+        });
+
+        await journey.StepAsync("a swipe up puts the first one away, and one down does not", async () =>
+        {
+            await Swipe(60);
+            await Until(page, $"{Toasts}.length === 3 && {Still}");
+            await Swipe(-60);
+            await Until(page, $"{Toasts}.length === 2");
+        });
+
+        async Task Swipe(int by)
+        {
+            var box = (await page.Locator("[data-slot=toast]").First.BoundingBoxAsync())!;
+            await page.Mouse.MoveAsync(box.X + 40, box.Y + 12);
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(box.X + 40, box.Y + 12);
+            await page.Mouse.MoveAsync(box.X + 40, box.Y + 12 + by, new() { Steps = 8 });
+            await page.Mouse.UpAsync();
+        }
+    }
+
     [Theory]
     [InlineData("to the left", -120, 0, false)]
     [InlineData("up", 0, -90, false)]

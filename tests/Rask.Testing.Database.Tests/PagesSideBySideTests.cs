@@ -21,6 +21,47 @@ public sealed partial class CompaniesPage : Component
     private static Task Found() => Company.Named("Founded").Save();
 }
 
+/// <summary>A list that reads nothing until the page has worked out, after its first render, what it is about.</summary>
+public sealed partial class CompaniesOfAKindPage : Component
+{
+    private Kind? _kind;
+
+    private Query<List<string>> Names => Query(() => Read());
+
+    protected override async Task OnUpdated()
+    {
+        await Task.Yield();
+        _kind = new Kind("A");
+    }
+
+    protected override Component? Render() =>
+    [
+        P[$"{_kind?.Letter}: {string.Join(", ", Names.Data ?? [])}."],
+        Button.OnClick(() => _kind = new Kind(_kind!.Letter == "A" ? "B" : "A"))["Other"]
+    ];
+
+    private async Task<List<string>> Read()
+    {
+        if (_kind is null)
+        {
+            return [];
+        }
+
+        var letter = _kind.Letter;
+        return await Company.Where(c => c.Name.StartsWith(letter)).OrderBy(c => c.Name).Select(c => c.Name);
+    }
+
+    private sealed record Kind(string Letter);
+}
+
+/// <summary>A list of what stands under an aggregate, read by itself: the aggregate is not named in the read.</summary>
+public sealed partial class BadgesPage : Component
+{
+    private Query<List<string>> Badges => Query(() => KeeperBadge.OrderBy(b => b.Note).Select(b => b.Note));
+
+    protected override Component? Render() => P[$"Badges: {string.Join(", ", Badges.Data ?? [])}."];
+}
+
 // A save reads again the pages of the database it wrote: every page of the same test, and never one of a test beside it.
 public sealed partial class PagesSideBySideTests : ComponentTest
 {
@@ -56,6 +97,51 @@ public sealed partial class PagesSideBySideTests : ComponentTest
 
         Assert.Contains("Companies: Founded.", saving.Html);
         Assert.Contains("Companies: Founded.", beside.Html);
+    }
+
+    // A save tells the pages of the aggregate it wrote; the rows of an entity under it are that aggregate's.
+    [Fact]
+    public async Task A_page_that_reads_an_aggregates_entities_on_their_own_shows_what_a_save_of_the_aggregate_wrote()
+    {
+        await using var database = await TestDatabase.Start<StandsContext>();
+        using var tenant = TenantInFlight.Use(Guid.NewGuid());
+        var ada = await Keeper.Open("Ada", Ct);
+        var page = Render(BadgesPage);
+        await page.Settled();
+
+        await Keeper.Take(ada.Id, "C-1", DateTime.UnixEpoch, null, "Oak", Ct);
+        await page.Settled();
+        Assert.Contains("Badges: Oak.", page.Html);
+
+        await Keeper.Annotate(ada.Id, "C-1", "Ash", Ct);
+        await page.Settled();
+        Assert.Contains("Badges: Ash.", page.Html);
+    }
+
+    // The query's answer hung on a member that was null at first, then on another value: it is followed under each.
+    [Fact]
+    public async Task A_query_is_followed_after_the_values_it_reads_by_have_changed()
+    {
+        await using var database = await TestDatabase.Start<StandsContext>();
+        var page = Render(CompaniesOfAKindPage);
+        await page.Settled();
+
+        await Company.Named("Acme").Save();
+        await page.Settled();
+        Assert.Contains("A: Acme.", page.Html);
+
+        await page.On("button").Click();
+        await page.Settled();
+        Assert.Contains("B: .", page.Html);
+        await Company.Named("Birch").Save();
+        await page.Settled();
+        Assert.Contains("B: Birch.", page.Html);
+
+        await page.On("button").Click();
+        await page.Settled();
+        await Company.Named("Ash").Save();
+        await page.Settled();
+        Assert.Contains("A: Acme, Ash.", page.Html);
     }
 
     [Fact]

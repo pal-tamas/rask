@@ -50,6 +50,47 @@ public sealed partial class ComboboxTests : ComponentTest
         Assert.Equal([("", 0, 50, "450")], companies.Asked);
     }
 
+    // Two products of one name: the line under it is all that tells them apart.
+    [Fact]
+    public void A_rows_detail_stands_under_its_words()
+    {
+        ChoiceRow<int>[] rows = [new(1, "Diesel", "Sprint"), new(2, "Diesel", "Derby Tour"), new(3, "Petrol")];
+
+        var page = Render(() => Div[Ui.Combobox.Bind(() => _shipment.Company).Items(rows), Ui.Select.Bind(() => _shipment.Supplier).Items(rows)]);
+
+        Assert.Equal(["Sprint", "Derby Tour", "Sprint", "Derby Tour"], page.FindAll(".ui-row-detail").Select(static line => line.TextContent));
+        Assert.Equal(["Diesel", "Diesel", "Petrol"], Rows(page)[..3]);
+    }
+
+    // Drawn by its place in a long list, each row is as tall as the next: all have the room for the second line.
+    [Fact]
+    public void The_rows_of_a_long_list_are_as_tall_as_two_lines_once_one_has_a_detail()
+    {
+        ChoiceRow<int>[] plain = [.. Enumerable.Range(1, 300).Select(static id => new ChoiceRow<int>(id, "Van " + id))];
+        ChoiceRow<int>[] told = [.. plain.Select(static row => row.Id == 7 ? row with { Detail = "Oak" } : row)];
+
+        var one = Render(() => Ui.Combobox.Items(plain));
+        var two = Render(() => Ui.Combobox.Items(told));
+
+        Assert.Equal(("height:var(--list-row-height)", "28 1 300"), Shape(one));
+        Assert.Equal(("height:calc(var(--list-row-height) + 1rem)", "44 1 300"), Shape(two));
+
+        static (string?, string?) Shape(Rendered page) => (page.FindAll("[role=\"option\"]")[0].Attribute("style"), page.Find(Box).Attribute("data-rask-list-window"));
+    }
+
+    // The rows of the second list follow what was chosen in the first, or typed anywhere on the page.
+    [Fact]
+    public void Other_rows_handed_to_it_take_the_place_of_the_ones_before()
+    {
+        ChoiceRow<int>[] rows = [new(1, "Office"), new(2, "Yard")];
+        var page = Render(() => Div[Ui.Combobox.Bind(() => _shipment.Company).Items(rows), Ui.Combobox.Key("free").Items(rows), Ui.Select.Bind(() => _shipment.Supplier).Items(rows)]);
+
+        rows = [new(3, "Depot")];
+        page.Render();
+
+        Assert.Equal(["Depot", "Depot", "Depot"], Rows(page));
+    }
+
     [Fact]
     public async Task The_next_page_skips_the_rows_the_list_holds_and_names_none_twice()
     {

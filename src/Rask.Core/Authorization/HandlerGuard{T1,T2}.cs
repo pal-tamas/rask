@@ -10,13 +10,13 @@ internal sealed class HandlerGuard<T1, T2>(Delegate inner, IAuthorizeData[] rule
     public Delegate Inner => inner;
 
     public static Action<T1, T2> Guard(Action<T1, T2> handler) =>
-        HandlerRules.Of(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).Run : handler;
+        HandlerRules.Entering(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).Run : handler;
 
     public static Func<T1, T2, Task> Guard(Func<T1, T2, Task> handler) =>
-        HandlerRules.Of(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).RunAsync : handler;
+        HandlerRules.Entering(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).RunAsync : handler;
 
     public static Func<T1, T2, ValueTask> Guard(Func<T1, T2, ValueTask> handler) =>
-        HandlerRules.Of(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).RunValueAsync : handler;
+        HandlerRules.Entering(handler) is { } rule ? new HandlerGuard<T1, T2>(handler, rule).RunValueAsync : handler;
 
     private void Run(T1 arg1, T2 arg2)
     {

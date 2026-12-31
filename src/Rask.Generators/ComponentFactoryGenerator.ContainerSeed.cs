@@ -126,7 +126,7 @@ public sealed partial class ComponentFactoryGenerator
         }
     }
 
-    // The step as the container's own setter takes it, plus the shorthands that setter has: `.Flag()` for a bool,
+    // The step as the container's own setter takes it, plus the shorthands that setter has: `.Flag()` for a bool, the handler itself for a callback,
     // `.Class("a", b ? "c" : null)` for the classes, `.Data("name", "value")` and pairs for a bag of attributes.
     private static void EmitForwardedSetter(StringBuilder sb, PropInfo p, string self, string setters, string pad)
     {
@@ -134,8 +134,19 @@ public sealed partial class ComponentFactoryGenerator
         var (paramType, _) = SetterParameter(p.TypeFqn, wrap: false);
         sb.Append(pad).AppendLine();
         EmitDocComment(sb, p.Summary, pad);
+        EmitCarrierPriority(sb, p.TypeFqn);
         sb.Append(pad).Append("public ").Append(self).Append(' ').Append(name).Append('(').Append(paramType)
             .Append(" value) => ").Append(setters).Append(name).AppendLine("(Container(), value);");
+
+        // The handler itself, as the setter takes it: a lambda reaches no carrier (CarrierDelegates).
+        foreach (var shape in CarrierDelegates(p.TypeFqn))
+        {
+            sb.Append(pad).AppendLine();
+            EmitDocComment(sb, p.Summary, pad);
+            EmitTaskPriority(sb, shape, pad);
+            sb.Append(pad).Append("public ").Append(self).Append(' ').Append(name).Append('(').Append(shape)
+                .Append("? value) => ").Append(setters).Append(name).AppendLine("(Container(), value);");
+        }
 
         if (p.TypeFqn is "bool" or "bool?")
         {

@@ -1,42 +1,30 @@
 namespace Rask;
 
 /// <summary>What the kit's inputs share.</summary>
-public abstract partial class UiTextInput : UiPlain
+public abstract partial class UiTextInput : UiTyped
 {
     private protected abstract HTMLInputElement<string> Shown(HTMLInputElement<string> input);
-
-    /// <summary>Shown while it is empty.</summary>
-    public string? Placeholder { get; set; }
-
-    /// <summary>Whether it is shown and can't be changed.</summary>
-    public bool? ReadOnly { get; set; }
-
-    /// <summary>Whether the browser asks for it before it submits.</summary>
-    public bool? Required { get; set; }
-
-    /// <summary>Whether it takes the focus as it arrives.</summary>
-    public bool? Autofocus { get; set; }
-
-    /// <summary>The most characters it takes.</summary>
-    public int? MaxLength { get; set; }
 
     /// <summary>The regular expression the browser holds what is typed against, before it submits.</summary>
     public string? Pattern { get; set; }
 
-    /// <summary>What the browser may fill it with.</summary>
-    public string? Autocomplete { get; set; }
-
     /// <summary>What it is for: an e-mail address, a password, a file.</summary>
     public InputType? Type { get; set; }
 
-    /// <summary>In a bound field: writes the member as the reader types.</summary>
-    public bool? Live { get; set; }
+    /// <summary>The least the browser takes, of a number or a day.</summary>
+    public string? Min { get; set; }
 
-    /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
-    public bool? Blur { get; set; }
+    /// <summary>The most the browser takes, of a number or a day.</summary>
+    public string? Max { get; set; }
+
+    /// <summary>How far apart the numbers it takes stand: <c>"0.01"</c>.</summary>
+    public string? Step { get; set; }
+
+    /// <summary>The id of the <c>&lt;datalist&gt;</c> whose words it offers.</summary>
+    public string? List { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Shown(Input.Of<string>().Id(Id).Name(Name).Data(Data ?? Pairs.None).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
-            .MaxLength(MaxLength).Pattern(Pattern).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null))));
+        Shown(Typed.On(Input.Of<string>().Id(Id).Name(Name).Data(Data ?? Pairs.None).Aria(Aria).Type(Type).Placeholder(Placeholder).Pattern(Pattern).Min(Min).Max(Max).Step(Step).List(List)
+            .Disabled(Disabled == true).Attributes(Pairs.With(Attributes, Pairs.When(Required == true, "required", null))), this));
 }

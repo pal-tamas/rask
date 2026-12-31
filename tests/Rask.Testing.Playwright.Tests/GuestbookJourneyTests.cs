@@ -42,17 +42,17 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
             "() => { const link = document.createElement('a'); link.href = '/guests.txt'; link.download = ''; document.body.append(link); link.click(); }")));
         await journey.Step("waves from Ann's own grouped menu", async () =>
         {
-            await RowMenu.Choose(await page.RowOf("Ann"), "wave");
+            await (await page.RowOf("Ann")).ChooseInMenu("wave");
             await Controls.Said(page, "Ann waved.");
         });
         await journey.Step("keeps Ann on a no", async () =>
         {
-            await RowMenu.Choose(await page.RowOf("Ann"), "remove");
+            await (await page.RowOf("Ann")).ChooseInMenu("remove");
             await Controls.Answer(page, "No");
         });
         await journey.Step("lets Ann leave on a yes", async () =>
         {
-            await RowMenu.Choose(await page.RowOf("Ann"), "remove");
+            await (await page.RowOf("Ann")).ChooseInMenu("remove");
             await Controls.Answer(page);
             await Controls.Said(page, "Ann left.");
         });

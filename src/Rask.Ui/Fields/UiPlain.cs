@@ -15,6 +15,9 @@ public abstract partial class UiPlain : Component, IFieldControl
     /// <summary>Its <c>aria-*</c>.</summary>
     public IReadOnlyDictionary<string, string?>? Aria { get; set; }
 
+    /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
+
     /// <summary>Whether it takes no input.</summary>
     public bool? Disabled { get; set; }
 

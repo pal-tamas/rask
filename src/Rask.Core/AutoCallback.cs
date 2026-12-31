@@ -50,13 +50,13 @@ public static class AutoCallback
         d = Authorization.HandlerGuard.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return () =>
         {
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 d();
             }
@@ -76,13 +76,13 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return arg =>
         {
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 d(arg);
             }
@@ -102,14 +102,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async () =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d().ConfigureAwait(false);
             }
@@ -129,14 +129,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async arg =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d(arg).ConfigureAwait(false);
             }
@@ -156,14 +156,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async () =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d().ConfigureAwait(false);
             }
@@ -183,14 +183,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async arg =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d(arg).ConfigureAwait(false);
             }
@@ -217,13 +217,13 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T1, T2>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return (arg1, arg2) =>
         {
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 d(arg1, arg2);
             }
@@ -243,14 +243,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T1, T2>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async (arg1, arg2) =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d(arg1, arg2).ConfigureAwait(false);
             }
@@ -270,14 +270,14 @@ public static class AutoCallback
         d = Authorization.HandlerGuard<T1, T2>.Guard(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return d;
+            return HandlerRecord.Untold(d);
         }
 
         return async (arg1, arg2) =>
         {
             r.MarkDirtyForAsyncHandler();
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 await d(arg1, arg2).ConfigureAwait(false);
             }
@@ -321,11 +321,11 @@ public static class AutoCallback
         }
 
         // A folded handler is called with DynamicInvoke below, so its [Authorize] is asked here rather than adapted.
-        var rule = Authorization.HandlerRules.Of(d);
+        var rule = Authorization.HandlerRules.Entering(d);
         var name = rule is null ? string.Empty : Authorization.HandlerRules.Name(d);
         if (DelegateOwner.ResolveWhileRendering(d) is not { } r)
         {
-            return rule is null ? d : Guarded(d, rule, name);
+            return rule is null ? HandlerRecord.Untold(d) : Guarded(HandlerRecord.Untold(d), rule, name);
         }
 
         if (typeof(Task).IsAssignableFrom(d.Method.ReturnType))
@@ -339,7 +339,7 @@ public static class AutoCallback
 
                 r.MarkDirtyForAsyncHandler();
                 Forms.PendingBinds.Precede(r);
-                using (CallbackOwnerScope.Enter(r))
+                using (CallbackOwnerScope.Enter(r, d))
                 {
                     if (d.DynamicInvoke(arg) is Task t)
                     {
@@ -359,7 +359,7 @@ public static class AutoCallback
             }
 
             Forms.PendingBinds.Precede(r);
-            using (CallbackOwnerScope.Enter(r))
+            using (CallbackOwnerScope.Enter(r, d))
             {
                 d.DynamicInvoke(arg);
             }

@@ -36,6 +36,36 @@ public sealed partial class ToggleTests : ComponentTest
     }
 
     [Fact]
+    public async Task A_page_that_says_what_a_toggle_is_and_hears_it_keeps_it()
+    {
+        var (bold, heard, refuses) = (false, new List<bool>(), true);
+        var page = Render(() => Ui.Toggle.Pressed(bold).OnPressedChange(on => { heard.Add(on); bold = on && !refuses; })["Bold"]);
+
+        await page.On("button").Click();
+        var refused = Pressed(page);
+        refuses = false;
+        await page.On("button").Click();
+
+        Assert.Empty(refused);
+        Assert.Equal(["Bold"], Pressed(page));
+        Assert.Equal([true, true], heard);
+    }
+
+    [Fact]
+    public async Task A_toggle_that_is_only_listened_to_keeps_its_own_state_and_tells_it()
+    {
+        var heard = new List<bool>();
+        var page = Render(() => Ui.Toggle.OnPressedChange(heard.Add)["Bold"]);
+
+        await page.On("button").Click();
+        await page.On("button").Click();
+        await page.On("button").Click();
+
+        Assert.Equal([true, false, true], heard);
+        Assert.Equal(["Bold"], Pressed(page));
+    }
+
+    [Fact]
     public async Task A_toggle_bound_to_nothing_keeps_its_own_state()
     {
         var page = Render(() => Ui.Toggle.Pressed()["Bold"]);

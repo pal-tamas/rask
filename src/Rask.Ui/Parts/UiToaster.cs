@@ -14,6 +14,9 @@ public sealed partial class UiToaster : Component
     /// <summary>How many are seen at once; three when unset. The ones before them are there again as those go.</summary>
     public int? Limit { get; set; }
 
+    /// <summary>Where they stand, the bottom right when unset: <c>Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)</c>. At the top they come from above, and a finger puts them away upwards.</summary>
+    public Ui.ToasterPosition? Position { get; set; }
+
     private ToastOutlet Outlet(Func<Component> drawn)
     {
         var outlet = ToastOutlet.Template((messages, dismiss) =>
@@ -26,7 +29,7 @@ public sealed partial class UiToaster : Component
         return outlet;
     }
 
-    private Component Scoped(Component whole) => Context.Provide(new ToasterScope(Limit ?? 3))[whole];
+    private Component Scoped(Component whole) => Context.Provide(new ToasterScope(Limit ?? 3, Position))[whole];
 
     // The newest first, which is also what a screen reader and the Tab key meet first.
     private Component ToastList() => Markup.Fragment[

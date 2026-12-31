@@ -27,6 +27,13 @@ internal static class HandlerRules
     private static readonly ConcurrentDictionary<Type, bool> DeclaresGuarded = new();
     private static readonly ConcurrentDictionary<MethodInfo, IAuthorizeData[]?> ByMethod = new();
 
+    /// <summary><see cref="Of(Delegate)" />, for a handler that enters a callback or a component's step: a test run's record hears of it.</summary>
+    public static IAuthorizeData[]? Entering(Delegate handler)
+    {
+        HandlerRecord.Given(handler);
+        return Of(handler);
+    }
+
     /// <summary>What <paramref name="handler" />'s method asks of the person who fires it, or null for nothing.</summary>
     public static IAuthorizeData[]? Of(Delegate? handler)
     {

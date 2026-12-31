@@ -25,14 +25,28 @@ internal sealed partial class Picker
     // How tall a row is: the browser's box is as tall as all of them.
     private int _row = ListWindow.Row;
 
+    // Every row of a windowed list is as tall as the next: once one has a second line, all have the room for it.
+    private bool _tall;
+
+    private int LeastRow => _tall ? ListWindow.Row + ListWindow.Detail : ListWindow.Row;
+
+    private string RowHeight => _tall ? "(var(--list-row-height) + 1rem)" : "var(--list-row-height)";
+
     internal bool Windowed => _windowed;
 
     /// <summary>Whether a long list held whole is narrowed here, the browser not having its rows.</summary>
     private bool NarrowsItself => _windowed && !Asks && IsTyped;
 
     // Rows drawn by the page are as tall as it draws them, and are drawn whole.
-    private void DecideWindow(IReadOnlyList<PickRow> rows) =>
+    private void DecideWindow(IReadOnlyList<PickRow> rows)
+    {
         _windowed = _windowed || Asks || (rows.Count > ListWindow.Above && rows.All(static row => row.Written is null));
+        if (_windowed && !_tall && rows.Any(static row => row.IsTall))
+        {
+            _tall = true;
+            _row += ListWindow.Detail;
+        }
+    }
 
     private IReadOnlyList<PickRow> Shown(IReadOnlyList<PickRow> rows)
     {
@@ -60,7 +74,7 @@ internal sealed partial class Picker
         _scroll.Read(e);
         if (e.Target is { ScrollHeight: > 0 } box && _view is { } view && Counted(view) > ListWindow.Above)
         {
-            _row = Math.Clamp((int)Math.Round(box.ScrollHeight / (double)Counted(view)), ListWindow.Row, ListWindow.TallestRow);
+            _row = Math.Clamp((int)Math.Round(box.ScrollHeight / (double)Counted(view)), LeastRow, ListWindow.TallestRow);
         }
 
         return Asks ? NextPages() : Task.CompletedTask;

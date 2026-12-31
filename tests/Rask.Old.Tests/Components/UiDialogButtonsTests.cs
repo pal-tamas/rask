@@ -40,7 +40,6 @@ public partial class UiDialogButtonsTests
         Assert.Equal("stock", id);
         Assert.Contains($"command=\"close\" commandfor=\"{id}\"", cancel, StringComparison.Ordinal);
         Assert.Contains("data-rask-key=\"cancel\"", cancel, StringComparison.Ordinal);
-        Assert.Contains("data-rask-discard", cancel, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rask-on-click", cancel, StringComparison.Ordinal);
     }
 

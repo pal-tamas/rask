@@ -20,7 +20,7 @@ public sealed partial class UiToggleGroupItem : UiBlock
         var pressed = group.Pressed.Contains(value) ? "true" : "false";
         var off = Disabled == true || group.Disabled;
         UiDrawing.Space(Children);
-        var button = Markup.Button.Type(Rask.Core.ButtonType.Button).Id(Id).Style(Style).Disabled(off).Aria(Pairs.With(Aria, ("pressed", pressed)))
+        var button = Markup.Button.Type(Rask.Core.ButtonType.Button).Id(Id).Style(Style).Attributes(Attributes).Disabled(off).Aria(Pairs.With(Aria, ("pressed", pressed)))
             .Data(Pairs.With(Data, ("spacing", group.Spacing.ToString(CultureInfo.InvariantCulture)), ("rask-pressed", pressed), ("rask-bar-item", "")));
         return Drawn(off ? button : button.OnClick(() => group.Press(value)), Class, group.Variant, group.Size, Children);
     }

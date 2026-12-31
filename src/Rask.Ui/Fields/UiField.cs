@@ -13,6 +13,12 @@ namespace Rask;
 /// </remarks>
 public sealed partial class UiField : UiBlock
 {
+    /// <summary>
+    ///     Whether the member has to be filled, for one the form asks for only sometimes: <c>.Required(order.Express)</c>. The label is marked, and assistive tech
+    ///     hears it from the control, whichever stands here. Unset, the member's own rules say it. It refuses nothing: the rule itself does.
+    /// </summary>
+    public bool? Required { get; set; }
+
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
@@ -26,6 +32,11 @@ public sealed partial class UiField : UiBlock
         _scope = parts.OfType<IFieldControl>().FirstOrDefault(static c => c.Bound is not null) is { } control
             ? new FieldScope(control.ControlId, control.Bound!, control.Locked, described)
             : FieldScope.Around(parts, described);
+        if (Required is { } required && _scope is not null)
+        {
+            _scope = _scope with { Required = required };
+        }
+
         return box.Data(Pairs.Of(Pairs.When(_scope?.Invalid == true, "invalid", "true"), Pairs.When(_scope?.Locked == true, "disabled", "true")));
     }
 
