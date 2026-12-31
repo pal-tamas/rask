@@ -45,7 +45,6 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
         _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
     };
 
-    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
     // rask-hooks/mask.ts writes the same when the field is left (settleMoney).
     private string Written(decimal amount) => Zeros switch
     {
@@ -54,6 +53,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
         _ => amount.ToString(CultureInfo.InvariantCulture),
     };
 
+    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
     public string? Read(string raw) => NumberText.Invariant(raw, _format);
 
     // A double the invariant culture writes with an exponent, written out.

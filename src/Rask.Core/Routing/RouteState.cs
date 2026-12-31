@@ -209,7 +209,7 @@ public sealed class RouteState
     internal RouteUrl With(IEnumerable<KeyValuePair<string, string?>> changes)
     {
         var query = RouteUrl.Changed(Query, changes);
-        return LiveRenderContext.CurrentSync is not null && Context.Get<ListRoute>() is { } list ? At(list.PathIn(this), query) : Here(query);
+        return LiveRenderContext.CurrentSync is not null && Components.Context.Get<ListRoute>() is { } list ? At(list.PathIn(this), query) : Here(query);
     }
 
     // This page under the query given: its page type makes it an in-app link.
