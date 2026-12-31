@@ -34,6 +34,6 @@ internal sealed partial class CodeLines : Component
     }
 
     private static Component Line(SourceLine line) =>
-        Span.Key(line.Number).Class("row")[
+        Span.Key(line.Number).Class("code-row")[
             line.Words.Select((w, at) => string.Equals(w.Kind, "pun", StringComparison.Ordinal) ? Span.Key(at)[w.Text] : Span.Key(at).Class(w.Kind)[w.Text]), "\n"];
 }

@@ -84,8 +84,12 @@
     <Using Include="Rask.Old"/>
   </ItemGroup>
 
-  <!-- What Rask.Ui's targets say for an app whose stylesheet imports it: TrimmedLibrariesTests reads what the publish leaves out for it. -->
+  <!--
+    What Rask.Ui's targets say for an app whose stylesheet imports it: its host draws the kit's question dialogs (KitQuestionsTests), and
+    what it would draw with Rask.Old is left out of the publish (TrimmedLibrariesTests).
+  -->
   <ItemGroup>
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <RuntimeHostConfigurationOption Include="Rask.Old.IsDrawnByHost" Value="false" Trim="true"/>
   </ItemGroup>
 

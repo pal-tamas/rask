@@ -46,13 +46,13 @@
 /* the code */
 .code{position:relative;font:400 13px/22px var(--font-mono);font-variant-ligatures:none;white-space:pre;color:var(--foreground)}
 .home .ln{position:relative;display:block;padding:0 14px;color:inherit;text-decoration:none;outline:none;scroll-margin:7rem}
-.row{display:block;min-height:22px}
+.code-row{display:block;min-height:22px}
 .ln span{transition:color var(--go)}
-.key,.str{color:var(--key)}.row>span:not([class]){color:var(--pun)}
+.key,.str{color:var(--key)}.code-row>span:not([class]){color:var(--pun)}
 @media(hover:hover){.home a.ln:hover{background:color-mix(in oklab,var(--foreground) 4%,transparent)}}
 .home:not([data-script]) .ln:target{background:var(--wash);box-shadow:inset 3px 0 0 var(--lit)}
 .home:not([data-script]) .ln:target .tell{display:block}
-.home:is(:not([data-script]) :target,[data-script]) .ln:is(:target,[data-lit]) .row>span{color:var(--foreground)}
+.home:is(:not([data-script]) :target,[data-script]) .ln:is(:target,[data-lit]) .code-row>span{color:var(--foreground)}
 
 /* the light: it glides from line to line */
 .beam{position:absolute;inset:0 0 auto;height:0;opacity:0;pointer-events:none;background:var(--wash);box-shadow:inset 3px 0 0 var(--lit);transition:opacity var(--go),transform var(--go),height var(--go)}
@@ -67,7 +67,7 @@
   .names{border-top:0}
   .file{flex:1}
   .pane{flex:1;height:auto;min-height:0}
-  .code{font-size:12.5px;line-height:21px}.row{min-height:21px}.home .ln{padding:0 18px}
+  .code{font-size:12.5px;line-height:21px}.code-row{min-height:21px}.home .ln{padding:0 18px}
 }
 /* one frame: the aggregate, what happens, the page */
 @media(min-width:1280px){
