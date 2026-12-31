@@ -1,0 +1,18 @@
+/*
+  The kit's own sheet for the site, in shadcn's nova look: what src/Rask.Ui draws with, and the classes this project writes beside it.
+
+  The site's other pages are drawn with Rask.Old, whose theme says something else under the same names: `rounded-lg`, `bg-accent`, `dark:`,
+  `data-selected:`. One Tailwind build has one meaning for each, so each kit has a build of its own, and scripts/docs/kit-css.cs keeps this one to what
+  stands inside an element with `data-kit`. src/Rask.Site/Styles/app.css takes the result in.
+*/
+@import "tailwindcss" source(none) theme(inline);
+@import "../../Rask.Ui/Styles/generated/theme.css";
+@import "../../Rask.Ui/Styles/kit.css";
+@import "../../Rask.Ui/Styles/parts.css";
+@import "../../Rask.Ui/Styles/generated/nova.css";
+@source "..";
+
+/* The site's typeface, which Rask.Old serves. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}

@@ -13,5 +13,5 @@ public sealed partial class KitExamplePage : Component
     protected override Component? HeadAssets => [Title[Name], Meta.Name("robots").Content("noindex")];
 
     /// <inheritdoc />
-    protected override Component? Render() => KitExampleOf.Name(Name);
+    protected override Component? Render() => Div.Data("kit", "")[Div.Class("min-h-svh bg-background text-foreground")[KitExampleOf.Name(Name)]];
 }
