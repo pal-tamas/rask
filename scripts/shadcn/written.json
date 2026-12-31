@@ -1,4 +1,12 @@
 {
+  "attachment-group": {
+    "original": "e150440d29054b35db7678d6602db30813148eca1ac66f0175ff2541329728c6",
+    "why": "keeps an icon in a variable of React's and draws it"
+  },
+  "bubble-collapsible": {
+    "original": "e9978c9ada0f76fdac6118b65921bd7bcef83a83ec2f63c2274c57cb5c9817a8",
+    "why": "cuts a text in JavaScript's own way"
+  },
   "calendar-custom-days": {
     "original": "3c02d04e7bf38a28e76f9b1af92294d07e9b247f38d3dc8bc6dfd12c5a80de28",
     "why": "its day's button is a component written into react-day-picker's `components`; Rask's calendar is asked for it by day"

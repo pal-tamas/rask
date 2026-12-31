@@ -359,6 +359,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Preset(of, axis, yes)} : {Preset(of, axis, no)}",
         Identifier { Name: var name } when part.Defaults.GetValueOrDefault(name) is { } preset => preset == axis.Default ? "null" : $"Ui.{of.Name}{Pascal(axis.Name)}.{Pascal(preset)}",
+        // `variant ?? "ghost"`: its own where the call site says nothing, as the step before it says already.
+        LogicalExpression { Operator: Acornima.Operator.NullishCoalescing, Left: Identifier, Right: var otherwise } => Preset(of, axis, otherwise),
         _ when Text(said) is { } word => word == axis.Default ? "null" : $"Ui.{of.Name}{Pascal(axis.Name)}.{Pascal(word)}",
         _ => throw new NotSupportedException($"is made of a {of.Name} in a way that isn't known"),
     };

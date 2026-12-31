@@ -5,6 +5,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
 - dark-mode: Add the `ThemeProvider` to your root layout.
 
+## A block of code that calls onReply
+
+- bubble: <Bubble variant="muted" align="end">   <BubbleContent render={<button type="button" onClick={onReply} />}>     I forgot my password   </BubbleContent> </Bubble>
+
 ## A block of code that calls toggleSidebar
 
 - sidebar: import { useSidebar } from "@/components/ui/sidebar"  export function CustomTrigger() {   const { toggleSidebar } = useSidebar()    return <button onClick={toggleSidebar}>Toggle Sidebar</button> }
@@ -141,6 +145,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - sidebar: <SidebarMenu>   {projects.map((project) => (     <SidebarMenuItem key={project.name}>       <SidebarMenuButton render={<a href={project.url} />}>         <project.icon />         <span>{project.name}</span>       </SidebarMenuButton>     </SidebarMenuItem>   ))} </SidebarMenu>
 
+## A block of code that holds url
+
+- attachment: <AttachmentTrigger   render={     <a       href={url}       target="_blank"       rel="noreferrer"       aria-label="Open workspace.png"     />   } />
+
 ## A block of code that keeps UnaryExpression
 
 - calendar: export function CalendarWithTimezone() {   const [date, setDate] = React.useState<Date | undefined>(undefined)   const [timeZone, setTimeZone] = React.useState<string | undefined>(undefined)    React.useEffect(() => {     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)   }, [])    return (     <Calendar       mode="single"       selected={date}       onSelect={setDate}       timeZone={timeZone}     />   ) }
@@ -177,6 +185,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
 - data-table: This is from the [Tasks](/examples/tasks) demo, which shares its features object (and the matching `TasksTableFeatures` type) across every component via a `data-table-features.ts` module — the same pattern we set up in [Set up Table Features](#set-up-table-features).
+- marker: A [Checkpoint](/docs/ai-elements/base/checkpoint) is a separator with a button that restores the thread to that point.
 - sidebar: [Browse the Blocks Library](/blocks).
 - table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
 
@@ -187,6 +196,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A prop no step of Rask's stands for
 
+- attachment: For a row of presentational attachments, make the group itself focusable and scrollable by adding `tabIndex={0}`, `role="group"`, and an `aria-label`.
+- bubble: You can use the `role` prop on the `Message` component to automatically align the bubble to the start or end of the conversation.
 - button-group: Control the size of buttons using the `size` prop on individual buttons.
 - calendar: Use the `mode="range"` prop to enable range selection.
 - carousel: You can pass options to the carousel using the `opts` prop.
@@ -216,6 +227,15 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - alert: | Prop        | Type     | Default |
 - alert: | Prop        | Type     | Default |
 - aspect-ratio: | Prop        | Type     | Default | Required |
+- attachment: | Prop          | Type                                                         | Default        | Description                                       |
+- attachment: | Prop        | Type                | Default  | Description                                    |
+- attachment: | Prop        | Type     | Default | Description                                      |
+- attachment: | Prop        | Type     | Default | Description                               |
+- attachment: | Prop        | Type     | Default | Description                                     |
+- attachment: | Prop        | Type     | Default | Description                                 |
+- attachment: | Prop       | Type                                  | Default     | Description                              |
+- attachment: | Prop       | Type                             | Default | Description                                    |
+- attachment: | Prop        | Type     | Default | Description                               |
 - avatar: | Prop        | Type                        | Default     |
 - avatar: | Prop        | Type     | Default |
 - avatar: | Prop        | Type     | Default |
@@ -230,6 +250,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - breadcrumb: | Prop        | Type     | Default |
 - breadcrumb: | Prop        | Type              | Default |
 - breadcrumb: | Prop        | Type     | Default |
+- bubble: | Prop        | Type     | Default | Description                                    |
+- bubble: | Prop        | Type                                                                                       | Default     | Description                                      |
+- bubble: | Prop        | Type                       | Default | Description                                               |
+- bubble: | Prop        | Type                | Default    | Description                                      |
 - button: | Prop      | Type                                                                                 | Default     |
 - button-group: | Prop          | Type                         | Default        |
 - button-group: | Prop     | Type                 | Default |
@@ -266,6 +290,15 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - item: | Prop      | Type                             | Default     |
 - kbd: | Prop        | Type     | Default |
 - kbd: | Prop        | Type     | Default |
+- marker: | Prop        | Type                                   | Default     | Description                                      |
+- marker: | Prop        | Type     | Default | Description                                   |
+- marker: | Prop        | Type     | Default | Description                                      |
+- message: | Prop        | Type     | Default | Description                                    |
+- message: | Prop        | Type               | Default   | Description                                       |
+- message: | Prop        | Type     | Default | Description                                     |
+- message: | Prop        | Type     | Default | Description                                      |
+- message: | Prop        | Type     | Default | Description                                |
+- message: | Prop        | Type     | Default | Description                                |
 - native-select: | Prop       | Type      | Default |
 - native-select: | Prop       | Type      | Default |
 - sidebar: | Name           | Type                      | Description                                  |
@@ -279,14 +312,22 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## Drawing one element as another: in Rask an address makes a link, and a trigger holds its button
 
+- attachment: `AttachmentAction` renders a `Button`, and `AttachmentTrigger` renders a real `<button>` (or your element via `render`).
 - badge: Use the `render` prop to render a link as a badge.
 - breadcrumb: To use a custom link component from your routing library, you can use the `render` prop on `<BreadcrumbLink />`.
+- bubble: Polymorphic content via `render` for link and button bubbles
+- bubble: You can turn a bubble into a link or button by using the `render` prop on `BubbleContent`.
+- bubble: When a bubble is clickable, render it as a real `<button>` or `<a>` with the `render` prop so it is focusable and exposes the correct role.
 - button: You can use the `buttonVariants` helper to make a link look like a button.
 - button: **Do not use `<Button render={<a />} nativeButton={false} />` for links.**
 - button: Use `buttonVariants` with a plain `<a>` tag instead.
 - button-group: Use the `render` prop to render a custom component as the text, for example a label.
 - combobox: You can trigger the combobox from a button or any other component by using the `render` prop.
 - item: Use the `render` prop to render the item as a link.
+- marker: Polymorphic root via `render` for link and button markers
+- marker: Turn a marker into a link or button with the `render` prop on `Marker`.
+- marker: The bottom border is decorative, so choose `role="status"`, `render`, or no role based on the marker's purpose.
+- marker: When a marker links or triggers an action, render it as a real `<button>` or `<a>` with the `render` prop so it is focusable and exposes the correct role.
 - navigation-menu: Use the `render` prop to compose a custom link component such as Next.js `Link`.
 - sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
 
@@ -306,6 +347,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## Props handed on to Base UI
 
+- attachment: Renders a [`Button`](/docs/components/button) and accepts all of its props.
 - avatar: It accepts all Base UI Avatar Image props.
 - avatar: It accepts all Base UI Avatar Fallback props.
 - button: The Base UI `Button` component always applies `role="button"`, which overrides the semantic link role on `<a>` elements.

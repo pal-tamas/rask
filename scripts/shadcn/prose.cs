@@ -22,7 +22,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/(?:docs/(?:forms|ai-elements|rtl|installation|changelog)|(?!docs/))")),
         ("an element of React's, alone", new(@"\A`<[A-Z]\w* [^`]*/>`\z")),
         ("how TanStack Table is written", new(@"@tanstack|[Tt]an[Ss]tack|`table\.|`row\.|`header`|`cell`|`actions`|[Ff]eatures object|Table Features|`\w+Feature`|[Ff]lexRender|`useTable`|row model|columns definition|visibility API")),
-        ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
+        ("props handed on to Base UI", new(@"passed through|accepts all|accepts the props of|Base UI")),
         ("React's theme provider: in Rask the page's head begins with the script that knows the theme", new(@"[Tt]heme ?[Pp]rovider")),
         ("what a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it", new(@"`actionProps`|`type` option|`success`, `info`")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),

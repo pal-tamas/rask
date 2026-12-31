@@ -11,7 +11,7 @@ using static Jsx;
 
 // What a person decided about the parts, as generate.cs has it.
 internal sealed record ExampleTables(
-    IReadOnlyDictionary<string, Part> Parts, string[] Nothing, string[] Later, string[] Links, string[] Plain,
+    IReadOnlyDictionary<string, Part> Parts, string[] Nothing, string[] Later, string[] Links, string[] Presses, string[] Plain,
     IReadOnlyDictionary<string, string> InputTypes, Func<string, string> IconName, Func<string, bool> HasIcon);
 
 // What stands in the class of an example, and what a page shows: Render's own expression where there is nothing else.
@@ -362,6 +362,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             // const id = toast.add(…): only its own button speaks of it, to close it, which a toast's button does by itself.
             VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: "add" } }, Arguments: var told } }] } => $"{pad}{Toast("add", told, scope, indent)};",
             // sonner's own: toast("…", { description: "…" })
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "toast" }, Arguments: [var alone] } } => $"{pad}Toast.Show({Value(alone, scope)});",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "toast" }, Arguments: [var heading, ObjectExpression { Properties: [Property { Value: var words } about] }] } } when Key(about) == "description" => $"{pad}Toast.Show({Value(words, scope)}).Heading({Value(heading, scope)});",
             // if (!selected) return: `First` has found one.
             IfStatement { Test: NonUpdateUnaryExpression { Operator: Operator.LogicalNot, Argument: Identifier }, Consequent: BlockStatement { Body: [ReturnStatement { Argument: null }] }, Alternate: null } => "",
@@ -416,6 +417,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             methods.Add($"private static async Task<{Pascal(given)}> Create()\n{{\n    await Task.Delay({after});\n    return new({Value(made.Value, scope)});\n}}");
             var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [given] = given };
             return $"await Toast.Promise(Create(), {Value(loading, scope)}, {given} => {Value(success, inner)}, {Value(error, scope)})";
+        }
+
+        if (says is "success" or "info" or "warning" or "error" && told is [var alone])
+        {
+            return $"Toast.{Pascal(says)}({Value(alone, scope)})";
         }
 
         throw new NotSupportedException($"calls toast.{says} in a way that isn't known");
@@ -777,6 +783,14 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     {
         var scope = names ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var name = Name(element);
+        if (name == "Markdown" && Solid(element) is [JsxExpressionContainer { Expression: TemplateLiteral { Expressions.Count: 0, Quasis: [var written_] } }])
+        {
+            // Text in Markdown's marks: its paragraphs, with what is bold and what is code in them.
+            var pad = new string(' ', indent);
+            return "Fragment[\n" + string.Join(",\n", written_.Value.Cooked!.Trim().Split("\n\n").Select(p => $"{pad}    P[" + string.Join(", ", Regex.Split(p, @"(\*\*[^*]+\*\*|`[^`]+`)").Where(static w => w.Length > 0)
+                .Select(static w => w.StartsWith("**", StringComparison.Ordinal) ? $"Strong[{Said(w[2..^2])}]" : w[0] == '`' ? $"Markup.Code[{Said(w[1..^1])}]" : Said(w))) + "]")) + $"\n{pad}]";
+        }
+
         if (name == "Dialog" && inside is null && Solid(element) is [JsxElement form] && Name(form) == "form" && Solid(form) is [JsxElement opener, JsxElement content] && Name(content) == "DialogContent")
         {
             // A form around the whole dialog: what it holds is in what opens, so there it stands, and lays out nothing of its own.
@@ -828,7 +842,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             attributes.Remove(render);
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "nativeButton" } });
 
-            if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
+            if (tables.Presses.Contains(name) && Name(drawn) is "button")
+            {
+                attributes.AddRange(drawn.OpeningElement.Attributes.Where(static a => a is not JsxAttribute { Name: JsxIdentifier { Name: "type" } })); // a press makes it a button
+            }
+            else if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
             {
                 attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
             }
@@ -1129,7 +1147,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "width" or "height" or "colSpan" or "ratio" or "min" or "max" or "maxLength" => $".{Pascal(name)}({(value is BinaryExpression { Operator: Operator.Division } ratio ? $"{Value(ratio.Left, scope)} / {Value(ratio.Right, scope)}.0" : given)})",
             "multiple" or "inset" or "isActive" or "showCloseButton" or "checked" or "defaultOpen" when text is "true" or "false" => text == "true" ? $".{(name == "defaultOpen" ? "Open" : Pascal(name))}()" : $".{Pascal(name)}(false)",
             "value" or "defaultValue" => $".Value({(value is NumericLiteral ? given : quoted)})",
-            "type" when element is "Button" or "InputGroupButton" => text == "button" ? "" : "." + Pascal(text!),
+            "type" when element is "Button" or "InputGroupButton" or "AttachmentAction" => text == "button" ? "" : "." + Pascal(text!),
             "type" when element is "Input" or "InputGroupInput" && tables.InputTypes.TryGetValue(text!, out var type) => $".Type(InputType.{type})",
             "defaultChecked" when element is not ("Checkbox" or "Switch") => "", // shadcn's slip: a label has none
             "disabled" or "required" or "defaultChecked" or "readOnly" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : text == "false" ? "" : text is null && name != "defaultChecked" ? $".{Pascal(name)}({given})" : throw new NotSupportedException($"{name} is an expression"),
@@ -1139,6 +1157,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             _ when name.StartsWith("aria-", StringComparison.Ordinal) => isPlain ? $".Aria((\"{name[5..]}\", {quoted}))" : $".Aria(\"{name[5..]}\", {quoted})",
             "data-icon" => "", // the button marks its icons by where they stand
             _ when name.StartsWith("data-", StringComparison.Ordinal) => isPlain ? $".Data((\"{name[5..]}\", {quoted}))" : $".Data(\"{name[5..]}\", {quoted})",
+            "keepMounted" when element.EndsWith("CollapsibleContent", StringComparison.Ordinal) => "", // what is folded is always there
+            "rel" => $".Rel({quoted})",
+            // A choice of the part's own: state="error", side="top".
+            _ when text is not null && tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(c => c.Name == name) is { } choice => choice.Default == text ? "" : $".{Pascal(name)}(Ui.{element}{Pascal(name)}.{Pascal(text)})",
             _ => throw new NotSupportedException($"{element} takes {name}"),
         };
     }

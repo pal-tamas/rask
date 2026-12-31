@@ -1268,6 +1268,105 @@
     .ui-carousel-next-span {
       @apply sr-only;
     }
+    .ui-bubble-group {
+      @apply gap-2 flex min-w-0 flex-col;
+    }
+    .ui-bubble {
+      @apply gap-1 max-w-[80%] relative flex w-fit min-w-0 flex-col;
+    }
+    .ui-bubble-variant-ghost {
+      @apply border-none;
+    }
+    .ui-bubble-content {
+      @apply rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed w-fit max-w-full min-w-0 overflow-hidden wrap-break-word;
+    }
+    .ui-bubble-reactions {
+      @apply rounded-full ring-3 ring-card bg-muted shrink-0 gap-1 px-1.5 py-0.5 text-sm absolute z-10 flex w-fit items-center justify-center;
+    }
+    .ui-bubble-reactions-side-top {
+      @apply top-0 -translate-y-3/4;
+    }
+    .ui-bubble-reactions-side-bottom {
+      @apply bottom-0 translate-y-3/4;
+    }
+    .ui-bubble-reactions-align-start {
+      @apply left-3;
+    }
+    .ui-bubble-reactions-align-end {
+      @apply right-3;
+    }
+    .ui-marker {
+      @apply gap-2 text-sm text-muted-foreground min-h-4 text-left relative flex w-full items-center;
+    }
+    .ui-marker-variant-border {
+      @apply border-b border-border pb-2;
+    }
+    .ui-marker-icon {
+      @apply size-4 shrink-0;
+    }
+    .ui-marker-content {
+      @apply min-w-0 wrap-break-word;
+    }
+    .ui-message-group {
+      @apply gap-2 flex min-w-0 flex-col;
+    }
+    .ui-message {
+      @apply text-sm gap-2 relative flex w-full min-w-0;
+    }
+    .ui-message-avatar {
+      @apply min-w-8 flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted;
+    }
+    .ui-message-content {
+      @apply gap-2.5 flex w-full min-w-0 flex-col wrap-break-word;
+    }
+    .ui-message-header {
+      @apply text-xs font-medium text-muted-foreground px-3 flex max-w-full min-w-0 items-center;
+    }
+    .ui-message-footer {
+      @apply text-xs font-medium text-muted-foreground px-3 flex max-w-full min-w-0 items-center;
+    }
+    .ui-attachment {
+      @apply rounded-xl w-fit relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-card text-card-foreground transition-colors;
+    }
+    .ui-attachment-size-default {
+      @apply gap-2 text-sm;
+    }
+    .ui-attachment-size-sm {
+      @apply gap-2.5 text-xs;
+    }
+    .ui-attachment-size-xs {
+      @apply gap-1.5 text-xs rounded-lg;
+    }
+    .ui-attachment-orientation-horizontal {
+      @apply min-w-40 items-center;
+    }
+    .ui-attachment-orientation-vertical {
+      @apply w-24 flex-col;
+    }
+    .ui-attachment-media {
+      @apply bg-muted text-foreground w-10 rounded-lg relative flex aspect-square shrink-0 items-center justify-center overflow-hidden;
+    }
+    .ui-attachment-media-variant-image {
+      @apply opacity-60;
+    }
+    .ui-attachment-content {
+      @apply leading-tight max-w-full min-w-0 flex-1;
+    }
+    .ui-attachment-title {
+      @apply font-medium block max-w-full min-w-0 truncate;
+    }
+    .ui-attachment-description {
+      @apply mt-0.5 text-xs block min-w-0 truncate text-muted-foreground max-w-full;
+    }
+    .ui-attachment-actions {
+      @apply relative z-20 flex shrink-0 items-center;
+    }
+    .ui-attachment-trigger {
+      @apply absolute inset-0 z-10 outline-none;
+    }
+    .ui-attachment-group {
+      @apply gap-3 scroll-px-1 py-1 flex min-w-0 scroll-fade-x snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain;
+    }
   }
 }
 
@@ -1664,6 +1763,27 @@
   }
   .ui-navigation-menu-trigger-style {
     @apply own-data-open:bg-muted/50;
+  }
+  .ui-bubble-content {
+    @apply [button,a]:outline-none [button]:text-left [button,a]:transition-colors;
+  }
+  .ui-bubble-reactions {
+    @apply has-[button]:p-0;
+  }
+  .ui-marker {
+    @apply [a]:underline-offset-3 [a]:underline;
+  }
+  .ui-marker-variant-separator {
+    @apply before:h-px before:min-w-0 before:flex-1 before:bg-border after:h-px after:min-w-0 after:flex-1 after:bg-border before:mr-1 after:ml-1;
+  }
+  .ui-marker-content {
+    @apply *:[a]:underline *:[a]:underline-offset-3;
+  }
+  .ui-attachment-media {
+    @apply [&_svg]:pointer-events-none;
+  }
+  .ui-attachment-media-variant-image {
+    @apply *:[img]:aspect-square *:[img]:w-full *:[img]:object-cover;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2330,5 +2450,95 @@
   }
   :where(.ui-navigation-menu-trigger-style):not(ui ui) {
     @apply hover:bg-muted focus:bg-muted own-data-open:hover:bg-muted own-data-open:focus:bg-muted focus-visible:ring-ring/50 data-popup-open:bg-muted/50 data-popup-open:hover:bg-muted focus-visible:ring-3 focus-visible:outline-1 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  :where(.ui-bubble):not(ui ui) {
+    @apply data-[align=end]:self-end data-[variant=ghost]:max-w-full group-data-[align=end]/message:self-end;
+  }
+  :where(.ui-bubble-variant-default):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-primary *:data-[slot=bubble-content]:text-primary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-primary/80;
+  }
+  :where(.ui-bubble-variant-secondary):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-secondary *:data-[slot=bubble-content]:text-secondary-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)];
+  }
+  :where(.ui-bubble-variant-muted):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)];
+  }
+  :where(.ui-bubble-variant-tinted):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:*:data-[slot=bubble-content]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] *:data-[slot=bubble-content]:text-foreground [&>[data-slot=bubble-content]:is(button,a):hover]:bg-[oklch(from_var(--primary)_0.88_calc(c*0.5)_h)] dark:[&>[data-slot=bubble-content]:is(button,a):hover]:bg-[oklch(from_var(--primary)_0.35_calc(c*0.5)_h)];
+  }
+  :where(.ui-bubble-variant-outline):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-background *:data-[slot=bubble-content]:border-border [&>[data-slot=bubble-content]:is(button,a):hover]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:text-foreground dark:[&>[data-slot=bubble-content]:is(button,a):hover]:bg-input/30;
+  }
+  :where(.ui-bubble-variant-ghost):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:rounded-none *:data-[slot=bubble-content]:bg-transparent *:data-[slot=bubble-content]:p-0 [&>[data-slot=bubble-content]:is(button,a):hover]:bg-muted [&>[data-slot=bubble-content]:is(button,a):hover]:text-foreground dark:[&>[data-slot=bubble-content]:is(button,a):hover]:bg-muted/50;
+  }
+  :where(.ui-bubble-variant-destructive):not(ui ui) {
+    @apply *:data-[slot=bubble-content]:bg-destructive/10 dark:*:data-[slot=bubble-content]:bg-destructive/20 *:data-[slot=bubble-content]:text-destructive [&>[data-slot=bubble-content]:is(button,a):hover]:bg-destructive/20 dark:[&>[data-slot=bubble-content]:is(button,a):hover]:bg-destructive/30;
+  }
+  :where(.ui-bubble-content):not(ui ui) {
+    @apply [button,a]:focus-visible:border-ring [button,a]:focus-visible:ring-3 [button,a]:focus-visible:ring-ring/50 group-data-[align=end]/bubble:self-end;
+  }
+  :where(.ui-marker):not(ui ui) {
+    @apply [a]:hover:text-foreground [&_svg:not([class*='size-'])]:size-4;
+  }
+  :where(.ui-marker-icon):not(ui ui) {
+    @apply [&_svg:not([class*='size-'])]:size-4;
+  }
+  :where(.ui-marker-content):not(ui ui) {
+    @apply group-data-[variant=separator]/marker:flex-none group-data-[variant=separator]/marker:text-center *:[a]:hover:text-foreground;
+  }
+  :where(.ui-message):not(ui ui) {
+    @apply data-[align=end]:flex-row-reverse;
+  }
+  :where(.ui-message-avatar):not(ui ui) {
+    @apply group-has-data-[slot=message-footer]/message:-translate-y-8;
+  }
+  :where(.ui-message-content):not(ui ui) {
+    @apply group-data-[align=end]/message:*:data-slot:self-end;
+  }
+  :where(.ui-message-header):not(ui ui) {
+    @apply group-has-data-[variant=ghost]/message:px-0;
+  }
+  :where(.ui-message-footer):not(ui ui) {
+    @apply group-has-data-[variant=ghost]/message:px-0 group-data-[align=end]/message:justify-end;
+  }
+  :where(.ui-attachment):not(ui ui) {
+    @apply focus-within:ring-1 focus-within:ring-ring/50;
+  }
+  :where(.ui-attachment):not(ui ui) {
+    @apply has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed;
+  }
+  :where(.ui-attachment-size-default):not(ui ui) {
+    @apply has-data-[slot=attachment-content]:px-2.5 has-data-[slot=attachment-content]:py-2 has-data-[slot=attachment-media]:p-2;
+  }
+  :where(.ui-attachment-size-sm):not(ui ui) {
+    @apply has-data-[slot=attachment-content]:px-2 has-data-[slot=attachment-content]:py-1.5 has-data-[slot=attachment-media]:p-1.5;
+  }
+  :where(.ui-attachment-size-xs):not(ui ui) {
+    @apply has-data-[slot=attachment-content]:px-1.5 has-data-[slot=attachment-content]:py-1 has-data-[slot=attachment-media]:p-1;
+  }
+  :where(.ui-attachment-orientation-vertical):not(ui ui) {
+    @apply has-data-[slot=attachment-content]:w-30;
+  }
+  :where(.ui-attachment-media):not(ui ui) {
+    @apply group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[size=xs]/attachment:rounded-md [&_svg:not([class*='size-'])]:size-4 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5 group-data-[orientation=vertical]/attachment:w-full group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive;
+  }
+  :where(.ui-attachment-media-variant-image):not(ui ui) {
+    @apply group-data-[state=idle]/attachment:opacity-100 group-data-[state=done]/attachment:opacity-100;
+  }
+  :where(.ui-attachment-content):not(ui ui) {
+    @apply group-data-[orientation=vertical]/attachment:px-1;
+  }
+  :where(.ui-attachment-title):not(ui ui) {
+    @apply group-data-[state=processing]/attachment:shimmer group-data-[state=uploading]/attachment:shimmer;
+  }
+  :where(.ui-attachment-description):not(ui ui) {
+    @apply group-data-[state=error]/attachment:text-destructive/80;
+  }
+  :where(.ui-attachment-actions):not(ui ui) {
+    @apply group-data-[orientation=vertical]/attachment:absolute group-data-[orientation=vertical]/attachment:top-3 group-data-[orientation=vertical]/attachment:right-3 group-data-[orientation=vertical]/attachment:gap-1;
+  }
+  :where(.ui-attachment-group):not(ui ui) {
+    @apply *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start;
   }
 }

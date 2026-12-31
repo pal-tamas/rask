@@ -341,6 +341,194 @@ public sealed partial class AspectRatioSquareExample : Component
         ];
 }
 
+public sealed partial class AttachmentDemoExample : Component
+{
+    protected override Component? Render()
+    {
+        var images = new[]
+        {
+            new { Name = "workspace.png", Meta = "PNG · 820 KB", Src = "/img/picture.svg", Alt = "Workspace" },
+            new { Name = "desk-reference.jpg", Meta = "JPG · 1.1 MB", Src = "/img/picture.svg", Alt = "Desk" },
+            new { Name = "office-reference.jpg", Meta = "JPG · 940 KB", Src = "/img/picture.svg", Alt = "Office" },
+        };
+
+        return Div.Class("mx-auto flex w-full max-w-sm flex-col gap-3 py-12")[
+            Ui.AttachmentGroup[
+                images.Select(image => Ui.Attachment.Key(image.Name).Vertical[
+                    Ui.AttachmentMedia.Image[Img.Src(image.Src).Alt(image.Alt)],
+                    Ui.AttachmentContent[
+                        Ui.AttachmentTitle[image.Name],
+                        Ui.AttachmentDescription[image.Meta]
+                    ]
+                ])
+            ],
+            Ui.Attachment.State(Ui.AttachmentState.Uploading).Class("w-full")[
+                Ui.AttachmentMedia[Ui.Spinner],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["sales-dashboard.pdf"],
+                    Ui.AttachmentDescription["Uploading · 64%"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Cancel upload")[Lucide.X]
+                ]
+            ],
+            Ui.Attachment.Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileCode],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["message-renderer.tsx"],
+                    Ui.AttachmentDescription["TypeScript · 12 KB"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Remove message-renderer.tsx")[Lucide.X]
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class AttachmentImageExample : Component
+{
+    protected override Component? Render()
+    {
+        var images = new[]
+        {
+            new { Name = "workspace.png", Meta = "PNG · 820 KB", Src = "/img/picture.svg", Alt = "Workspace" },
+            new { Name = "desk-reference.jpg", Meta = "JPG · 1.1 MB", Src = "/img/picture.svg", Alt = "Desk" },
+            new { Name = "office-reference.jpg", Meta = "JPG · 940 KB", Src = "/img/picture.svg", Alt = "Office" },
+        };
+
+        return Div.Class("mx-auto w-full max-w-sm py-12")[
+            Ui.AttachmentGroup.Class("w-full")[
+                images.Select(image => Ui.Attachment.Key(image.Name).Vertical[
+                    Ui.AttachmentMedia.Image[Img.Src(image.Src).Alt(image.Alt)],
+                    Ui.AttachmentContent[
+                        Ui.AttachmentTitle[image.Name],
+                        Ui.AttachmentDescription[image.Meta]
+                    ],
+                    Ui.AttachmentActions[
+                        Ui.AttachmentAction.Aria("label", $"Remove {image.Name}")[Lucide.X]
+                    ],
+                    Ui.AttachmentTrigger.Href(image.Src).Target("_blank").Aria("label", $"Open {image.Name}")
+                ])
+            ]
+        ];
+    }
+}
+
+public sealed partial class AttachmentSizesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("mx-auto flex w-full max-w-sm flex-col gap-3 py-12")[
+            Ui.Attachment.Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileText],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["Default attachment"],
+                    Ui.AttachmentDescription["PDF · 2.4 MB"]
+                ]
+            ],
+            Ui.Attachment.Sm.Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileText],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["Small attachment"],
+                    Ui.AttachmentDescription["PDF · 2.4 MB"]
+                ]
+            ],
+            Ui.Attachment.Xs.Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileText],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["Extra small attachment"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class AttachmentStatesExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("mx-auto flex w-full max-w-sm flex-col gap-2 py-12")[
+            Ui.Attachment.State(Ui.AttachmentState.Idle).Class("w-full")[
+                Ui.AttachmentMedia[Lucide.Clock],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["selected-file.pdf"],
+                    Ui.AttachmentDescription["Ready to upload"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Remove selected-file.pdf")[Lucide.X]
+                ]
+            ],
+            Ui.Attachment.State(Ui.AttachmentState.Uploading).Class("w-full")[
+                Ui.AttachmentMedia[Ui.Spinner],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["design-system.zip"],
+                    Ui.AttachmentDescription["Uploading · 64%"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Cancel upload")[Lucide.X]
+                ]
+            ],
+            Ui.Attachment.State(Ui.AttachmentState.Processing).Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileText],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["market-research.pdf"],
+                    Ui.AttachmentDescription["Processing document"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Remove market-research.pdf")[Lucide.X]
+                ]
+            ],
+            Ui.Attachment.State(Ui.AttachmentState.Error).Class("w-full")[
+                Ui.AttachmentMedia[Lucide.FileWarning],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["financial-model.xlsx"],
+                    Ui.AttachmentDescription["Upload failed. Try again."]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Retry upload")[Lucide.RefreshCw],
+                    Ui.AttachmentAction.Aria("label", "Remove financial-model.xlsx")[Lucide.X]
+                ]
+            ],
+            Ui.Attachment.Class("w-full")[
+                Ui.AttachmentMedia[Lucide.Check],
+                Ui.AttachmentContent[
+                    Ui.AttachmentTitle["uploaded-report.pdf"],
+                    Ui.AttachmentDescription["Uploaded · 1.8 MB"]
+                ],
+                Ui.AttachmentActions[
+                    Ui.AttachmentAction.Aria("label", "Remove uploaded-report.pdf")[Lucide.X]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class AttachmentTriggerExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("mx-auto w-full max-w-sm py-12")[
+            Ui.Dialog[
+                Ui.Attachment.Class("w-full")[
+                    Ui.AttachmentMedia[Lucide.FileSearch],
+                    Ui.AttachmentContent[
+                        Ui.AttachmentTitle["research-summary.pdf"],
+                        Ui.AttachmentDescription["Open preview dialog"]
+                    ],
+                    Ui.AttachmentActions[
+                        Ui.AttachmentAction.Aria("label", "Copy link")[Lucide.Copy],
+                        Ui.AttachmentAction.Aria("label", "Remove research-summary.pdf")[Lucide.X]
+                    ],
+                    Ui.DialogTrigger[Ui.AttachmentTrigger.Aria("label", "Preview research-summary.pdf")]
+                ],
+                Ui.DialogContent.Class("sm:max-w-md")[
+                    Ui.DialogHeader[
+                        Ui.DialogTitle["research-summary.pdf"],
+                        Ui.DialogDescription[
+                            "The attachment trigger fills the card and opens the dialog, while the actions stay independently clickable above it."
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class AvatarBadgeExample : Component
 {
     protected override Component? Render() =>
@@ -708,6 +896,222 @@ public sealed partial class BreadcrumbSeparatorExample : Component
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
                     Ui.BreadcrumbPage["Breadcrumb"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubbleAlignmentExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["This bubble is aligned to the start. This is the default alignment."]
+            ],
+            Ui.Bubble.End[
+                Ui.BubbleContent["This bubble is aligned to the end. Use this for user messages."]
+            ]
+        ];
+}
+
+public sealed partial class BubbleDemoExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Bubble.End[
+                Ui.BubbleContent["Hey there! what's up?"]
+            ],
+            Ui.BubbleGroup[
+                Ui.Bubble.Muted[
+                    Ui.BubbleContent["Hey! Want to see chat bubbles?"]
+                ],
+                Ui.Bubble.Muted[
+                    Ui.BubbleContent["I can group messages, switch sides, and keep the whole thread easy to scan."],
+                    Ui.BubbleReactions.Role("img").Aria("label", "Reaction: thumbs up")[
+                        Span["👍"]
+                    ]
+                ]
+            ],
+            Ui.Bubble.End[
+                Ui.BubbleContent["Sure. Hit me with your best demo."]
+            ],
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["Yes. You are reading a demo that is demoing itself. Very meta. Very on-brand."],
+                Ui.BubbleReactions.Role("img").Aria("label", "Reactions: thumbs up, fire, eyes, and 2 more")[
+                    Span["👍"],
+                    Span["🔥"],
+                    Span["👀"],
+                    Span["+2"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubbleGroupDemoExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["Can you tell me what's the issue?"]
+            ],
+            Ui.BubbleGroup[
+                Ui.Bubble.End[
+                    Ui.BubbleContent["You tell me!"]
+                ],
+                Ui.Bubble.End[
+                    Ui.BubbleContent["It worked yesterday. You broke it!"]
+                ],
+                Ui.Bubble.End[
+                    Ui.BubbleContent["Find the bug and fix it."],
+                    Ui.BubbleReactions.Start.Aria("label", "Reactions: eyes")[
+                        Span["👀"]
+                    ]
+                ]
+            ],
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["Want me to diff yesterday's you against today's you? It's a bit embarrassing."]
+            ]
+        ];
+}
+
+public sealed partial class BubbleLinkButtonExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["How can I help you today?"]
+            ],
+            Ui.BubbleGroup[
+                Ui.Bubble.Tinted.End[
+                    Ui.BubbleContent.OnClick(() => { Toast.Show("You clicked forgot password"); })["I forgot my password"]
+                ],
+                Ui.Bubble.Tinted.End[
+                    Ui.BubbleContent.OnClick(() => { Toast.Show("You clicked help with subscription"); })[
+                        "I need help with my subscription"
+                    ]
+                ],
+                Ui.Bubble.Tinted.End[
+                    Ui.BubbleContent.OnClick(() => { Toast.Show("You clicked something else. Talk to a human."); })[
+                        "Something else. Talk to a human."
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubblePopoverExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-4 py-12")[
+            Ui.Bubble.End[
+                Ui.BubbleContent["Run the build script."]
+            ],
+            Ui.Bubble.Destructive[
+                Ui.BubbleContent["Failed to run the command."],
+                Ui.BubbleReactions[
+                    Ui.Popover[
+                        Ui.PopoverTrigger[Ui.Button.Ghost.IconXs.Class("aria-expanded:text-destructive").Aria("label", "Show error details")[Lucide.Info]],
+                        Ui.PopoverContent[
+                            Ui.PopoverHeader[
+                                Ui.PopoverTitle.Class("text-sm")["Command failed with exit code 1"],
+                                Ui.PopoverDescription.Class("text-sm")["ENOENT: no such file or directory, open pnpm-lock.yaml"]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubbleReactionsExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-12 py-12")[
+            Ui.Bubble.Muted.End[
+                Ui.BubbleContent["I don't need tests, I know my code works."],
+                Ui.BubbleReactions.Start.Role("img").Aria("label", "Reactions: thumbs up, surprised")[
+                    Span["👍"],
+                    Span["😮"]
+                ]
+            ],
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["Bold. Fine I'll add some tests. I'll let you know when they're done."],
+                Ui.BubbleReactions.Role("img").Aria("label", "Reactions: eyes, rocket, and 2 more")[
+                    Span["👀"],
+                    Span["🚀"],
+                    Span["+2"]
+                ]
+            ],
+            Ui.Bubble.End[
+                Ui.BubbleContent["Tests passed on the first try. All 142 of them. Looking good!"],
+                Ui.BubbleReactions.Side(Ui.BubbleReactionsSide.Top).Start.Role("img").Aria("label", "Reactions: party popper, clapping hands")[
+                    Span["🎉"],
+                    Span["👏"]
+                ]
+            ],
+            Ui.Bubble.Destructive[
+                Ui.BubbleContent["Are you sure I can run this command?"],
+                Ui.BubbleReactions[
+                    Ui.Button.Ghost.Xs.OnClick(() => { Toast.Success("You clicked yes, running command..."); })["Yes, run it"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubbleTooltipExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-4 py-12")[
+            Ui.Bubble.Secondary[
+                Ui.BubbleContent["Did you remove the stale route?"]
+            ],
+            Ui.Bubble.End[
+                Ui.BubbleContent["Yes, removed it from the registry."],
+                Ui.BubbleReactions[
+                    Ui.Tooltip[
+                        Ui.TooltipTrigger[Ui.Button.Ghost.IconXs[Lucide.Check]],
+                        Ui.TooltipContent["Read on Jan 5, 2026 at 4:32 PM"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class BubbleVariantsExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-12 py-12")[
+            Ui.Bubble[
+                Ui.BubbleContent["This is the default primary bubble."]
+            ],
+            Ui.Bubble.Secondary.End[
+                Ui.BubbleContent["This is the secondary variant."]
+            ],
+            Ui.Bubble.Muted[
+                Ui.BubbleContent["This one is muted. It uses a lower emphasis color for the chat bubble."],
+                Ui.BubbleReactions.Role("img").Aria("label", "Reaction: thumbs up")[
+                    Span["👍"]
+                ]
+            ],
+            Ui.Bubble.Tinted.End[
+                Ui.BubbleContent["This one is tinted. The tint is a softer color derived from the primary color."]
+            ],
+            Ui.Bubble.Outline[
+                Ui.BubbleContent["We can also use an outlined variant."]
+            ],
+            Ui.Bubble.Destructive.End[
+                Ui.BubbleContent["Or a destructive variant with a reaction."],
+                Ui.BubbleReactions.Role("img").Aria("label", "Reaction: fire")[
+                    Span["🔥"]
+                ]
+            ],
+            Ui.Bubble.Ghost[
+                Ui.BubbleContent[
+                    Fragment[
+                        P["Ghost bubbles work for assistant text, ", Strong["markdown"], ", and other content that should not be framed."],
+                        P["This is perfect for assistant messages that should not have a frame and can take the full width of the container. You can also render ", Markup.Code["code"], " in it."],
+                        P["Ghost bubbles are full width and can take the full width of the container."]
+                    ]
                 ]
             ]
         ];
@@ -5221,6 +5625,141 @@ public sealed partial class LabelDemoExample : Component
         ];
 }
 
+public sealed partial class MarkerBorderExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-3 py-12")[
+            Ui.Marker.Border[
+                Ui.MarkerIcon[Lucide.GitBranch],
+                Ui.MarkerContent["Switched to release-candidate"]
+            ],
+            Ui.Marker.Border[
+                Ui.MarkerIcon[Lucide.Search],
+                Ui.MarkerContent["Reviewed 8 related files"]
+            ],
+            Ui.Marker.Border[
+                Ui.MarkerIcon[Lucide.FileText],
+                Ui.MarkerContent["Opened implementation notes"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerDemoExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker[
+                Ui.MarkerIcon[Lucide.GitBranch],
+                Ui.MarkerContent["Switched to a new branch"]
+            ],
+            Ui.Marker.Role("status")[
+                Ui.MarkerIcon[Ui.Spinner],
+                Ui.MarkerContent.Class("shimmer")["Thinking..."]
+            ],
+            Ui.Marker.Separator[
+                Ui.MarkerContent["Conversation compacted"]
+            ],
+            Ui.Marker[
+                Ui.MarkerIcon[Lucide.Search],
+                Ui.MarkerContent["Explored 4 files"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerIconExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-12 py-12")[
+            Ui.Marker[
+                Ui.MarkerIcon[Lucide.GitBranch],
+                Ui.MarkerContent["Switched to a new branch"]
+            ],
+            Ui.Marker.Separator[
+                Ui.MarkerIcon[Lucide.Search],
+                Ui.MarkerContent["Explored 4 files"]
+            ],
+            Ui.Marker.Class("flex-col")[
+                Ui.MarkerIcon[Lucide.BookOpenCheck],
+                Ui.MarkerContent["Syncing completed"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerLinkButtonExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker.Href("#links-and-buttons")[
+                Ui.MarkerIcon[Lucide.GitBranch],
+                Ui.MarkerContent["View the pull request"]
+            ],
+            Ui.Marker.Class("transition-colors hover:text-foreground").OnClick(() => { Toast.Show("You clicked the revert button"); })[
+                Ui.MarkerIcon[Lucide.RotateCcw],
+                Ui.MarkerContent["Revert this change"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerSeparatorExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker.Separator[
+                Ui.MarkerContent["Today"]
+            ],
+            Ui.Marker.Separator[
+                Ui.MarkerContent["Worked for 42s"]
+            ],
+            Ui.Marker.Separator[
+                Ui.MarkerContent["Conversation compacted"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerShimmerExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker.Role("status")[
+                Ui.MarkerContent.Class("shimmer")["Thinking..."]
+            ],
+            Ui.Marker.Separator.Role("status")[
+                Ui.MarkerContent.Class("shimmer")["Reading 4 files"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerStatusExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker.Role("status")[
+                Ui.MarkerIcon[Ui.Spinner],
+                Ui.MarkerContent["Compacting conversation"]
+            ],
+            Ui.Marker.Separator.Role("status")[
+                Ui.MarkerIcon[Ui.Spinner],
+                Ui.MarkerContent["Running tests"]
+            ]
+        ];
+}
+
+public sealed partial class MarkerVariantsExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Marker[
+                Ui.MarkerContent["A default marker for inline notes."]
+            ],
+            Ui.Marker.Separator[
+                Ui.MarkerContent["A separator marker"]
+            ],
+            Ui.Marker.Border[
+                Ui.MarkerContent["A border marker for row boundaries."]
+            ]
+        ];
+}
+
 public sealed partial class MenubarCheckboxExample : Component
 {
     protected override Component? Render() =>
@@ -5493,6 +6032,262 @@ public sealed partial class MenubarSubmenuExample : Component
                     Ui.MenubarItem["Cut"],
                     Ui.MenubarItem["Copy"],
                     Ui.MenubarItem["Paste"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageActionsExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Message[
+                Ui.MessageContent[
+                    Ui.Bubble.Muted[
+                        Ui.BubbleContent["The install failure is coming from the workspace package."]
+                    ],
+                    Ui.MessageFooter[
+                        Ui.Button.Ghost.Icon.Title("Copy").Aria("label", "Copy")[Lucide.Copy],
+                        Ui.Button.Ghost.Icon.Title("Like").Aria("label", "Like")[Lucide.ThumbsUp],
+                        Ui.Button.Ghost.Icon.Title("Dislike").Aria("label", "Dislike")[Lucide.ThumbsDown]
+                    ]
+                ]
+            ],
+            Ui.Message.End[
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["Okay drop me a link. Taking a look..."]
+                    ],
+                    Ui.MessageFooter.Class("gap-2")[
+                        Span.Class("font-normal text-destructive")["Failed to send"],
+                        Ui.Button.Ghost.IconXs.Title("Retry").Aria("label", "Retry")[Lucide.RefreshCcw]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageAttachmentExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Message.End[
+                Ui.MessageContent[
+                    Ui.Attachment.Vertical[
+                        Ui.AttachmentMedia.Image[Img.Src("/img/picture.svg").Alt("Workspace")]
+                    ],
+                    Ui.Bubble[
+                        Ui.BubbleContent["Here's the image. Can you add it to the PDF? Use it for the cover page."]
+                    ]
+                ]
+            ],
+            Ui.Message[
+                Ui.MessageContent[
+                    Ui.Bubble.Muted[
+                        Ui.BubbleContent["Done. Here's the PDF with the image added as the cover page."]
+                    ],
+                    Ui.Attachment[
+                        Ui.AttachmentMedia[Lucide.FileText],
+                        Ui.AttachmentContent[
+                            Ui.AttachmentTitle["sales-dashboard.pdf"],
+                            Ui.AttachmentDescription["PDF · 2.4 MB"]
+                        ],
+                        Ui.AttachmentActions[
+                            Ui.AttachmentAction.IconSm.Secondary.Title("Download").Aria("label", "Download")[Lucide.Download]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.Message.End[
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["Thanks. Looks good."]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageAvatarExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-6 py-12")[
+            Ui.Message[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@avatar"),
+                        Ui.AvatarFallback["R"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.Bubble.Muted[
+                        Ui.BubbleContent["The build failed during dependency installation."]
+                    ]
+                ]
+            ],
+            Ui.Message.End[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@avatar"),
+                        Ui.AvatarFallback["R"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["Can you share the exact error?"]
+                    ]
+                ]
+            ],
+            Ui.Message[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@avatar"),
+                        Ui.AvatarFallback["R"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.BubbleGroup[
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent["Here's the error from the logs"]
+                        ],
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent[
+                                "Something went wrong with the build. The libraries are not installed correctly. Try running the build again."
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageDemoExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-6 py-12")[
+            Ui.Message.End[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@me"),
+                        Ui.AvatarFallback["ME"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["Deploying to prod real quick."]
+                    ]
+                ]
+            ],
+            Ui.Message[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@rabbit"),
+                        Ui.AvatarFallback["R"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.Bubble.Muted[
+                        Ui.BubbleContent["It's 4:55 PM. On a Friday."]
+                    ]
+                ]
+            ],
+            Ui.Message.End[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@me"),
+                        Ui.AvatarFallback["ME"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["It's a one-line change."]
+                    ],
+                    Ui.MessageFooter["Delivered"]
+                ]
+            ],
+            Ui.Message[
+                Ui.MessageAvatar[
+                    Ui.Avatar[
+                        Ui.AvatarImage.Src("/img/person.svg").Alt("@rabbit"),
+                        Ui.AvatarFallback["R"]
+                    ]
+                ],
+                Ui.MessageContent[
+                    Ui.BubbleGroup[
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent["It's always a one-line change 😭."]
+                        ],
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent["Alright, let me take a look."],
+                            Ui.BubbleReactions.Aria("label", "Reactions: thumbs up")[
+                                Span["👍"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.Marker.Role("status")[
+                Ui.MarkerContent.Class("shimmer")[
+                    Span.Class("font-medium")["Oliver"],
+                    " is typing..."
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageGroupExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-6 py-12")[
+            Ui.MessageGroup[
+                Ui.Message[
+                    Ui.MessageAvatar,
+                    Ui.MessageContent[
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent["I checked the registry addresses."]
+                        ]
+                    ]
+                ],
+                Ui.Message[
+                    Ui.MessageAvatar[
+                        Ui.Avatar[
+                            Ui.AvatarImage.Src("/img/person.svg").Alt("@avatar"),
+                            Ui.AvatarFallback["CN"]
+                        ]
+                    ],
+                    Ui.MessageContent[
+                        Ui.Bubble.Muted[
+                            Ui.BubbleContent["The component and example JSON now live under the UI registry."]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class MessageHeaderFooterExample : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-8 py-12")[
+            Ui.Message[
+                Ui.MessageContent[
+                    Ui.MessageHeader["Olivia"],
+                    Ui.Bubble.Muted[
+                        Ui.BubbleContent["I already checked the logs."]
+                    ]
+                ]
+            ],
+            Ui.Message.End[
+                Ui.MessageContent[
+                    Ui.Bubble[
+                        Ui.BubbleContent["Send the report to the team. Ping @shadcn if you need help."]
+                    ],
+                    Ui.MessageFooter[
+                        Div[
+                            "Read ",
+                            Span.Class("font-normal")["Yesterday"]
+                        ]
+                    ]
                 ]
             ]
         ];
@@ -7719,6 +8514,12 @@ public sealed partial class KitExampleOf : Component
         "aspect-ratio-demo" => AspectRatioDemoExample,
         "aspect-ratio-portrait" => AspectRatioPortraitExample,
         "aspect-ratio-square" => AspectRatioSquareExample,
+        "attachment-demo" => AttachmentDemoExample,
+        "attachment-group" => AttachmentGroupExample,
+        "attachment-image" => AttachmentImageExample,
+        "attachment-sizes" => AttachmentSizesExample,
+        "attachment-states" => AttachmentStatesExample,
+        "attachment-trigger" => AttachmentTriggerExample,
         "avatar-badge" => AvatarBadgeExample,
         "avatar-badge-icon" => AvatarBadgeIconExample,
         "avatar-basic" => AvatarBasicExample,
@@ -7740,6 +8541,15 @@ public sealed partial class KitExampleOf : Component
         "breadcrumb-ellipsis" => BreadcrumbEllipsisExample,
         "breadcrumb-link" => BreadcrumbLinkExample,
         "breadcrumb-separator" => BreadcrumbSeparatorExample,
+        "bubble-alignment" => BubbleAlignmentExample,
+        "bubble-collapsible" => BubbleCollapsibleExample,
+        "bubble-demo" => BubbleDemoExample,
+        "bubble-group-demo" => BubbleGroupDemoExample,
+        "bubble-link-button" => BubbleLinkButtonExample,
+        "bubble-popover" => BubblePopoverExample,
+        "bubble-reactions" => BubbleReactionsExample,
+        "bubble-tooltip" => BubbleTooltipExample,
+        "bubble-variants" => BubbleVariantsExample,
         "button-default" => ButtonDefaultExample,
         "button-demo" => ButtonDemoExample,
         "button-destructive" => ButtonDestructiveExample,
@@ -7925,11 +8735,25 @@ public sealed partial class KitExampleOf : Component
         "kbd-input-group" => KbdInputGroupExample,
         "kbd-tooltip" => KbdTooltipExample,
         "label-demo" => LabelDemoExample,
+        "marker-border" => MarkerBorderExample,
+        "marker-demo" => MarkerDemoExample,
+        "marker-icon" => MarkerIconExample,
+        "marker-link-button" => MarkerLinkButtonExample,
+        "marker-separator" => MarkerSeparatorExample,
+        "marker-shimmer" => MarkerShimmerExample,
+        "marker-status" => MarkerStatusExample,
+        "marker-variants" => MarkerVariantsExample,
         "menubar-checkbox" => MenubarCheckboxExample,
         "menubar-demo" => MenubarDemoExample,
         "menubar-icons" => MenubarIconsExample,
         "menubar-radio" => MenubarRadioExample,
         "menubar-submenu" => MenubarSubmenuExample,
+        "message-actions" => MessageActionsExample,
+        "message-attachment" => MessageAttachmentExample,
+        "message-avatar" => MessageAvatarExample,
+        "message-demo" => MessageDemoExample,
+        "message-group" => MessageGroupExample,
+        "message-header-footer" => MessageHeaderFooterExample,
         "native-select-demo" => NativeSelectDemoExample,
         "native-select-disabled" => NativeSelectDisabledExample,
         "native-select-groups" => NativeSelectGroupsExample,

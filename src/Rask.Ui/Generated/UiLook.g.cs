@@ -297,4 +297,5 @@ internal static class UiLook
     internal const string CarouselNextElse = "ui-carousel-next-else";
     internal const string CarouselNextIconPlaceholder = "ui-carousel-next-icon-placeholder";
     internal const string CarouselNextSpan = "ui-carousel-next-span";
+    internal const string AttachmentAction = "ui-attachment-action";
 }

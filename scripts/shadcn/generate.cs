@@ -38,12 +38,13 @@ string[] components =
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar", "resizable", "toast", "drawer", "navigation-menu", "carousel",
+    "bubble", "marker", "message", "attachment",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "chart", "code-block", "direction", "marker", "message", "message-scroller", "questionnaire", "trace",
+    "chart", "code-block", "direction", "message-scroller", "questionnaire", "trace",
 ];
 
 string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
@@ -102,6 +103,7 @@ string[] hand =
     "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
     "ToastProvider", "ToastPortal", "createToastManager", "useToastManager", "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
+    "AttachmentAction",
     "Drawer", "DrawerTrigger", "DrawerPortal", "DrawerClose", "DrawerOverlay", "DrawerContent",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
@@ -131,6 +133,7 @@ string[] drawn =
     "SidebarProvider", "Sidebar", "SidebarTrigger", "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "ToastViewport", "ToastAction", "ToastClose", "ToastIcon", "ToastList", "Toaster",
     "DrawerTrigger", "DrawerClose", "DrawerOverlay", "DrawerContent",
+    "AttachmentAction",
     "NavigationMenu", "NavigationMenuItem", "NavigationMenuTrigger", "NavigationMenuContent", "NavigationMenuPositioner", "NavigationMenuLink",
     "Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext",
 ];
@@ -299,8 +302,11 @@ var asks = new Dictionary<string, string[]>(StringComparer.Ordinal)
     ["InputGroupAddon"] = ["rask-focus"], // a press on it is a press in the group's input
 };
 
+// Of the parts that are a link, the ones that are a button when a press on them does something: shadcn's `render={<button onClick={…} />}`.
+string[] presses = ["Marker", "BubbleContent", "AttachmentTrigger"];
+
 // The parts that are a link when they are given an address: Base UI is handed an <a> to draw them with.
-string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton", "NavigationMenuLink"];
+string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton", "NavigationMenuLink", .. presses];
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
@@ -372,7 +378,7 @@ WriteLook();
 WriteIcons();
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
-var tables = new ExampleTables(byName, nothing, later, links, plain, inputTypes, IconName, HasIcon);
+var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
 WriteComments();
@@ -555,7 +561,7 @@ void VerifySnapshot()
 // A component's file. What hands its props to useRender draws one element, and is read as if it were written as one.
 Acornima.Ast.Module ParseUi(string source)
 {
-    var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
+    var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*(?:type: render \? type : \(type \?\? ""button""\),\s*)?className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
         $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? p.Split(':')[1].Trim() is var said && said.StartsWith('"') ? $"data-{p.Split(':')[0]}={said}" : $"data-{p.Split(':')[0]}={{{said}}}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
     // `function ToastClose({ render = <Button />, … }) { … render={render} … }`: what it is made of, said once.
     read = Regex.Replace(read, @"\brender = (<\w+[^>]*/>),(.*?)\brender=\{render\}", static m => m.Groups[2].Value.Contains("\nfunction ", StringComparison.Ordinal) ? m.Value : $"{m.Groups[2].Value}render={{{m.Groups[1].Value}}}", RegexOptions.Singleline);
@@ -850,7 +856,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
     {
         foreach (var axis in cva.Axes)
         {
-            part.Axes.Add(axis with { Values = [.. axis.Values.Select(v => (v.Value, part.Add($"{name}-{axis.Name}-{v.Value}", Words(v.Classes), false).Class))] });
+            part.Axes.Add(axis with { Default = axis.Default ?? part.Defaults.GetValueOrDefault(axis.Name), Values = [.. axis.Values.Select(v => (v.Value, part.Add($"{name}-{axis.Name}-{v.Value}", Words(v.Classes), false).Class))] });
         }
     }
 }
@@ -1104,7 +1110,7 @@ static bool IsNoClass(string word) => word.StartsWith("xs:", StringComparison.Or
 bool Weighs(string word) => Variants(word).Any(variant =>
 {
     var state = Bottom(variant).State;
-    if (twins.Contains(state) || state is "*" or "**" or "ltr" or "rtl" or "before" or "after" or "placeholder" or "file" or "selection" or "marker" || state.StartsWith("in-", StringComparison.Ordinal) || state.StartsWith("supports-", StringComparison.Ordinal) || state.StartsWith('@'))
+    if (twins.Contains(state) || state is "*" or "**" or "ltr" or "rtl" or "before" or "after" or "placeholder" or "file" or "selection" or "marker" || state is "motion-reduce" or "motion-safe" || state.StartsWith("in-", StringComparison.Ordinal) || state.StartsWith("supports-", StringComparison.Ordinal) || state.StartsWith('@'))
     {
         return false;
     }
@@ -1228,7 +1234,7 @@ void Enums(Part part, StringBuilder enums)
     foreach (var axis in part.Choices().Where(a => !part.Owners.ContainsKey(a.Name) && !(drawn.Contains(part.Name) && part.Root is not null && open.Contains(Name(part.Root)))))
     {
         enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture,
-            $"    /// <summary>shadcn's <c>{axis.Name}</c> of <c>{part.Name}</c>. Unset, it is <c>{axis.Default}</c>.</summary>\n    public enum {part.Name}{Pascal(axis.Name)}\n    {{\n");
+            $"    /// <summary>shadcn's <c>{axis.Name}</c> of <c>{part.Name}</c>. {(axis.Default is null ? "Unset, nothing is said." : $"Unset, it is <c>{axis.Default}</c>.")}</summary>\n    public enum {part.Name}{Pascal(axis.Name)}\n    {{\n");
         // A part made of this one may be drawn another way by itself, and then `default` has to be said.
         foreach (var (value, _) in axis.Values.Where(v => v.Value != axis.Default || (open.Contains(part.Name) && axis.Name == "variant")))
         {
@@ -1282,7 +1288,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
     var body = new StringBuilder();
     foreach (var axis in part.Choices())
     {
-        body.Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{axis.Name}</c>; <c>{axis.Default}</c> when unset.</summary>\n    public Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)} {{ get; set; }}\n\n");
+        body.Append(CultureInfo.InvariantCulture, $"    /// <summary>shadcn's <c>{axis.Name}</c>{(axis.Default is null ? "" : $"; <c>{axis.Default}</c> when unset")}.</summary>\n    public Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)} {{ get; set; }}\n\n");
     }
 
     if (open.Contains(part.Name))
@@ -1373,11 +1379,11 @@ body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is, for a p
     // A half by hand may say what it is for.
     var summary = drawings.Hand.Speaks("Ui" + part.Name) ? "" : $"/// <summary>shadcn's <c>{part.Name}</c>: a <c>&lt;{tag}&gt;</c>.</summary>\n";
     var isOpen = open.Contains(part.Name);
-    types.Append(CultureInfo.InvariantCulture, $"\n{(isOpen && summary.Length == 0 ? $"/// <summary>What a <c>{part.Name}</c> and the parts that are one share.</summary>\n" : summary)}public {(isOpen ? "abstract" : "sealed")} partial class Ui{part.Name}{(isOpen ? "Base" : "")} : {(isIcon ? "UiDrawing" : isLink ? "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n")
+    types.Append(CultureInfo.InvariantCulture, $"\n{(isOpen && summary.Length == 0 ? $"/// <summary>What a <c>{part.Name}</c> and the parts that are one share.</summary>\n" : summary)}public {(isOpen ? "abstract" : "sealed")} partial class Ui{part.Name}{(isOpen ? "Base" : "")} : {(isIcon ? "UiDrawing" : isLink ? presses.Contains(part.Name) ? "UiPressPart" : "UiLinkPart" : "UiPart")}\n{{\n{body}}}\n")
         .Append(isOpen ? $"\n{(summary.Length == 0 ? "" : "/// <inheritdoc />\n")}public sealed partial class Ui{part.Name} : Ui{part.Name}Base;\n" : "");
 
     string Switch(Axis axis, Func<string, string> of) =>
-        $"{(open.Contains(part.Name) ? $"{Pascal(axis.Name)}Drawn" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
+        $"{(open.Contains(part.Name) ? $"{Pascal(axis.Name)}Drawn" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => {(axis.Default is null ? "null" : $"\"{of(axis.Default)}\"")} }}";
 }
 
 // What a part draws beside what is written in it: `{children ?? <Chevron />}`, or an icon after them. Null where it is only them.
@@ -1656,7 +1662,7 @@ sealed class Part(string name, string component)
 
     // The variants, and the props that are only a data attribute with a default: `size = "default"` of an alert dialog.
     public IEnumerable<Axis> Choices() => Axes.Concat(Lent).Concat(Defaults
-        .Where(d => d.Value is not null && Axes.TrueForAll(a => a.Name != d.Key) && Values(d.Key) is not null)
+        .Where(d => (d.Value is not null || Takes.ContainsKey(d.Key)) && Axes.TrueForAll(a => a.Name != d.Key) && Values(d.Key) is not null)
         .Select(d => new Axis(d.Key, d.Value, Values(d.Key)!)));
 
     private (string, string)[]? Values(string prop) => (Name, prop) switch
