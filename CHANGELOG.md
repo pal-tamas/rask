@@ -5,6 +5,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ## [Unreleased]
 
+### Security
+- `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
+- `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
+
 ### Added
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
@@ -86,6 +90,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A delete or a step is told of a colleague's save since also where a page's query hands over a record around its list: the version shown was looked for only three members deep, and a list and a page of rows counted as one each. A page that reads such rows and shows no version of the one it writes says so in development, as a warning.
+- What a component is told by a step written by hand, a method or an indexer that keeps it in a field, holds in a keyed row as a property does. A table made twice in one render was drawn empty, and a kept row's `Ui.Select.Items(…)`, `Ui.Combobox.Items(…)`, `Ui.Calendar.DayButton(…)` or `Cached` could show what the page had said before. RASK393 (warning) names a step whose field the component writes elsewhere too, or only adds to: that one can't go along.
 - The reconnect overlay waits 700 ms before it shows, in production too: a deploy or a blip of the network that is over by then shows nothing.
 - `rask new` of a nightly pins the packages published with it: it pinned the release before, and did not build.
 - `rask new`'s "Your devices" lists no device that was signed out. In an app you have, add `&& s.ExpiresAt > now` to its `Session.Where(…)`.

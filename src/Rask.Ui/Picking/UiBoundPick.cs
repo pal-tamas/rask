@@ -30,10 +30,10 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
     /// <summary>Whether the member holds several answers.</summary>
     private protected static bool Several { get; } = Answers.Several(typeof(T));
 
-    private protected void Take(IOffered? items)
+    private protected UiBoundPick<T> Take(IOffered? items)
     {
         Offered = items;
-        BuilderRuntime.MarkChanged(this);
+        return this;
     }
 
     private protected InvalidOperationException NoRows() =>

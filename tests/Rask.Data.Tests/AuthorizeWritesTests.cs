@@ -33,6 +33,28 @@ public sealed class AuthorizeWritesTests : IDisposable
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
     }
 
+    // What a gate shows is one thing, what a write admits another: a button that a gate should have kept from the reader does nothing.
+    [Fact]
+    public async Task A_button_the_reader_should_never_have_seen_writes_nothing()
+    {
+        await using var database = await StartDatabaseAsync();
+        var lantern = await KeptAsync();
+        foreach (var (role, stored) in new[] { ("Sailor", ("Harbour", 0)), ("Keeper", ("HARBOUR", 0)) })
+        {
+            using var signedIn = Current.UsePrincipal(Signed(role));
+            var page = Testing.Rendered.Render(() => Markup.Div[
+                Markup.Button.Class("delete").OnClick(async () => { if (role == "Sailor") { await Lantern.Delete(lantern.Id); } })["Delete"],
+                Markup.Button.Class("polish").OnClick(async () => await Lantern.Polish(lantern.Id))["Polish"]
+            ]);
+
+            _ = await Record.ExceptionAsync(() => page.On(".delete").Click());
+            _ = await Record.ExceptionAsync(() => page.On(".polish").Click());
+
+            // The keeper's press on the same button is what shows that it writes when it may.
+            Assert.Equal(stored, await StoredAsync(database, lantern.Id));
+        }
+    }
+
     [Fact]
     public async Task The_writes_that_are_no_entry_ask_it_too_before_anything_is_read()
     {

@@ -102,6 +102,7 @@ public static partial class BuilderRuntime
             // onto the one the row kept, and the deferred reset and commit follow the slot onto it.
             slot.Copy?.Invoke(child, chosen, ~slot.PendingMask);
             (child as ICarriesHandSteps)?.CarryTo(chosen);
+            child.CarryHandStepsInternal(chosen);
             slots[at] = slot with { Target = chosen };
             Place(container, index, chosen);
         }

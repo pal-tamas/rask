@@ -4787,6 +4787,8 @@ Rask.Core.Globalization.SessionCulture.Set(string! name) -> System.Threading.Tas
 Rask.Core.Globalization.SessionCulture.Supported.get -> System.Collections.Generic.IReadOnlyList<System.Globalization.CultureInfo!>!
 Rask.Core.Globalization.SessionCulture.UICulture.get -> System.Globalization.CultureInfo!
 Rask.Core.GoTo.Pushing() -> void
+Rask.Core.HandSteps
+Rask.Core.HandSteps.HandSteps() -> void
 Rask.Core.HTMLButtonElement.Command.get -> Rask.Core.ButtonCommand?
 Rask.Core.HTMLButtonElement.PopoverTargetAction.get -> Rask.Core.PopoverTargetAction?
 Rask.Core.HTMLElement.HeadingOffset.get -> int?
@@ -8302,6 +8304,7 @@ static Rask.Core.Go.With(string! key, string? value) -> Rask.Core.GoTo!
 static Rask.Core.Go.With<T>(string! key, System.Collections.Generic.IEnumerable<T>! values) -> Rask.Core.GoTo!
 static Rask.Core.Go.Without() -> Rask.Core.GoTo!
 static Rask.Core.Go.Without(string! key) -> Rask.Core.GoTo!
+static Rask.Core.HandSteps.As<T>(T field, object? held) -> T
 static Rask.Core.InputTypeExtensions.ToHtml(this Rask.Core.InputType type) -> string!
 static Rask.Core.Live.DevErrorInfo.From(System.Exception! ex, string! kind) -> Rask.Core.Live.DevErrorInfo?
 static Rask.Core.Live.DevErrorInfo.operator !=(Rask.Core.Live.DevErrorInfo? left, Rask.Core.Live.DevErrorInfo? right) -> bool
@@ -11044,16 +11047,19 @@ virtual Rask.Core.Component.BodyClass.get -> string?
 virtual Rask.Core.Component.BypassRenderCache.get -> bool
 virtual Rask.Core.Component.DescribeProps(Rask.Core.Diagnostics.DevTools.PropsDescriber! describer) -> void
 virtual Rask.Core.Component.EnterChildrenScope() -> System.IDisposable?
+virtual Rask.Core.Component.HandSteps.get -> Rask.Core.HandSteps?
 virtual Rask.Core.Component.HeadAssets.get -> Rask.Core.Component?
 virtual Rask.Core.Component.HtmlLang.get -> string?
 virtual Rask.Core.Component.OpaqueSubtree.get -> bool
 virtual Rask.Core.Component.PageTitle.get -> string?
+virtual Rask.Core.Component.ReadHandSteps(object?[]! said) -> int
 virtual Rask.Core.Component.Render() -> Rask.Core.Component?
 virtual Rask.Core.Component.RenderChildren() -> System.Collections.Generic.IEnumerable<Rask.Core.Component?>!
 virtual Rask.Core.Component.SelfClosing.get -> bool
 virtual Rask.Core.Component.Shell(Rask.Core.Component! head, Rask.Core.Component! body) -> Rask.Core.Component!
 virtual Rask.Core.Component.TagName.get -> string?
 virtual Rask.Core.Component.WriteAttributes(System.Text.StringBuilder! sb) -> void
+virtual Rask.Core.Component.WriteHandSteps(object?[]! said) -> int
 virtual Rask.Core.Element.ResolveClass() -> string?
 virtual Rask.Core.Forms.Validate<T>.Invoke(T value) -> System.Collections.Generic.IEnumerable<string!>!
 ~override Rask.Core.ConfirmWords.Equals(object obj) -> bool

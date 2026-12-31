@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Core.Authorization;
@@ -30,8 +31,8 @@ internal static class OperationRules
     }
 
     /// <summary>
-    ///     The rule of <paramref name="operation" />: nothing for an aggregate that told none — every write of it is open —
-    ///     or a refusal naming its writes when it has none of that name.
+    ///     The rule of <paramref name="operation" />, empty for a write open to anyone. An aggregate that told none of its writes, or none of that name, is
+    ///     refused: what nobody said is not open.
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="aggregate" /> has no write named <paramref name="operation" />.</exception>
     public static IAuthorizeData[] Of(Type aggregate, string operation)
@@ -40,7 +41,14 @@ internal static class OperationRules
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         if (!Declared.TryGetValue(aggregate, out var rules))
         {
-            return [];
+            // Its assembly may not have run a line yet, and tells its rules as it starts.
+            RuntimeHelpers.RunModuleConstructor(aggregate.Module.ModuleHandle);
+            if (!Declared.TryGetValue(aggregate, out rules))
+            {
+                throw new ArgumentException(
+                    $"{aggregate.Name} has told no rule of any write, so nobody can say who may run '{operation}': name the aggregate that declares it.",
+                    nameof(aggregate));
+            }
         }
 
         return rules.TryGetValue(operation, out var rule)
