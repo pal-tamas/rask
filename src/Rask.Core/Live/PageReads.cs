@@ -76,7 +76,7 @@ internal sealed class PageReads : IPageVersions
         var shown = ShownVersions.Of(_component).ToDelete(_component, _handler.Root, aggregate, face, key, held, _handler.Then);
         if (shown is null)
         {
-            ReportUnchecked(aggregate, key);
+            ReportUnchecked(aggregate, key, deletes: true);
         }
 
         return shown;
@@ -84,12 +84,15 @@ internal sealed class PageReads : IPageVersions
 
     // Kept beside RASK378, which sees a projection with no Version at compile time: this sees what no analyzer can — an
     // id from a route, a field set elsewhere or a service's answer, which the page never showed at all.
-    private void ReportUnchecked(Type aggregate, object key)
+    private void ReportUnchecked(Type aggregate, object key, bool deletes = false)
     {
         if (_component.RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope)
         {
+            // Louder for a delete, and where the page does read such rows: then the reader most likely sees this one, loaded by the page in a way
+            // that says nothing of it, and a colleague's save since goes unsaid.
+            var isRead = deletes || LiveQueries.Reading([aggregate]).Any(query => ReferenceEquals(query.Owner.RenderHandle, _component.RenderHandle));
             RaskDiagnostics.Report(
-                RaskLogLevel.Information, "Rask.Data",
+                isRead ? RaskLogLevel.Warning : RaskLogLevel.Information, "Rask.Data",
                 string.Create(CultureInfo.InvariantCulture,
                     $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see {DocsSite.Guides}transactions/#two-people-at-one-record"));
         }

@@ -30,6 +30,32 @@ public sealed class ShownScanTests
         Assert.Equal(new RowVersion(2), shown);
     }
 
+    // A page's own record around a page of rows, each row holding the aggregate's face: its delete found no version, and a colleague's save went unsaid.
+    [Fact]
+    public void Lists_and_pages_that_stand_in_one_another_are_no_step_away()
+    {
+        CrateRead sought = new(5, new RowVersion(4));
+        object[] pages =
+        [
+            new Shown(new CratesFound([new CrateRow(new CrateRead(1, new RowVersion(1)), 2), new CrateRow(sought, 3)], 2), new Dictionary<int, string> { [5] = "marked" }),
+            new List<CratesFound[]> { new CratesFound[] { new([new CrateRow(sought, 3)], 1) } },
+            new Dictionary<string, List<CrateRow>> { ["hall"] = [new CrateRow(sought, 1)] },
+            new Shown(new CratesFound([new CrateRow(new CrateRead(1, new RowVersion(1)), 2) { Below = [new CrateRow(sought, 1)] }], 1), []),
+        ];
+
+        Assert.All(pages, page => Assert.Equal(new RowVersion(4), ShownScan.Find(page, typeof(Crate), typeof(CrateRead), 5)));
+    }
+
+    [Fact]
+    public void Records_that_hold_each_other_come_to_an_end()
+    {
+        var ring = new Ring();
+        ring.Next = new Ring { Next = ring, Rows = [new CrateRead(1, new RowVersion(1))] };
+
+        Assert.Null(ShownScan.Find(ring, typeof(Crate), typeof(CrateRead), 5));
+        Assert.Equal(new RowVersion(1), ShownScan.Find(ring, typeof(Crate), typeof(CrateRead), 1));
+    }
+
     [Fact]
     public void An_id_the_rows_do_not_hold_is_not_shown()
     {
@@ -91,4 +117,20 @@ public sealed class ShownScanTests
     private sealed record OtherRead(int Id, RowVersion Version);
 
     private sealed record CratePage(string Title, IReadOnlyList<CrateRead> Rows);
+
+    private sealed record Shown(CratesFound Found, Dictionary<int, string> Marks);
+
+    private sealed record CratesFound(List<CrateRow> Rows, int Total);
+
+    private sealed record CrateRow(CrateRead Crate, decimal Plus)
+    {
+        public List<CrateRow> Below { get; init; } = [];
+    }
+
+    private sealed class Ring
+    {
+        public Ring? Next { get; set; }
+
+        public List<CrateRead> Rows { get; set; } = [];
+    }
 }

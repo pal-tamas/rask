@@ -8,7 +8,7 @@ namespace Rask.Core.Live;
 
 /// <summary>
 ///     Finds the version an aggregate is shown at in what a query handed its component: the aggregate itself or its read
-///     face, alone, in a list, or held by a row or a page of rows — up to three members deep. A row of the app's own that
+///     face, alone, in a list, or held by a row or a page of rows, a few steps from one record to what it holds. A row of the app's own that
 ///     a query reading that one aggregate projected (<c>.Select(r =&gt; new Row(r.Id, r.Version, …))</c>) is read by its own
 ///     <c>Id</c> and <c>Version</c>.
 /// </summary>
@@ -18,7 +18,11 @@ namespace Rask.Core.Live;
 /// </remarks>
 internal static class ShownScan
 {
-    private const int Depth = 3;
+    // From one record to what it holds, and on: a page, its list, a row, the aggregate of the row, and what that belongs to.
+    private const int Steps = 6;
+
+    // What one question may look at, where a page holds a whole graph.
+    private const int Most = 100_000;
 
     // The members a row of each type is walked through; none for a type whose members hold nothing shown.
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Members = new();
@@ -41,45 +45,58 @@ internal static class ShownScan
 
     /// <summary>The row <see cref="Find" /> reads the version off, or null.</summary>
     internal static ShownRow? FindRow(object? data, Type aggregate, Type? face, object key, bool projected) =>
-        data is null ? null : Walk(data, new Sought(aggregate, face, key, projected), 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
+        data is null ? null : Walk(data, new Sought(aggregate, face, key, projected));
 
-    private static ShownRow? Walk(object value, Sought sought, int depth, HashSet<object> seen)
+    // The nearest first: a page's own rows before what they refer to. A list, a page of rows and a pair of a dictionary are what holds the rows and no
+    // step away from them, however many stand in one another.
+    private static ShownRow? Walk(object data, Sought sought)
     {
-        var type = value.GetType();
-        if (sought.Aggregate.IsAssignableFrom(type) || (sought.Face is not null && sought.Face.IsAssignableFrom(type)))
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var asked = new Queue<(object Value, int Steps)>([(data, 0)]);
+        while (asked.Count > 0 && seen.Count < Most)
         {
-            return RowOf(value, type, sought.Key, whole: true);
-        }
-
-        // A projected row says its own id and version; one of another id may still hold the sought one further down.
-        if (sought.Projected && !type.IsPrimitive && value is not string && RowOf(value, type, sought.Key, whole: false) is { } projected)
-        {
-            return projected;
-        }
-
-        if (depth >= Depth || type.IsPrimitive || type.IsEnum || value is string || !seen.Add(value))
-        {
-            return null;
-        }
-
-        if (value is IEnumerable items)
-        {
-            foreach (var item in items)
+            var (value, steps) = asked.Dequeue();
+            var type = value.GetType();
+            if (sought.Aggregate.IsAssignableFrom(type) || (sought.Face is not null && sought.Face.IsAssignableFrom(type)))
             {
-                if (item is not null && Walk(item, sought, depth + 1, seen) is { } found)
+                if (RowOf(value, type, sought.Key, whole: true) is { } row)
                 {
-                    return found;
+                    return row;
                 }
+
+                continue;
             }
 
-            return null;
-        }
-
-        foreach (var member in Members.GetOrAdd(type, MembersOf))
-        {
-            if (Read(member, value) is { } held && Walk(held, sought, depth + 1, seen) is { } found)
+            // A projected row says its own id and version; one of another id may still hold the sought one further down.
+            if (sought.Projected && !type.IsPrimitive && value is not string && RowOf(value, type, sought.Key, whole: false) is { } projected)
             {
-                return found;
+                return projected;
+            }
+
+            if (type.IsPrimitive || type.IsEnum || value is string or IQueryable || !seen.Add(value))
+            {
+                continue;
+            }
+
+            if (value is IEnumerable items)
+            {
+                foreach (var item in items.OfType<object>())
+                {
+                    asked.Enqueue((item, steps));
+                }
+
+                continue;
+            }
+
+            var isPair = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
+            if (steps >= Steps)
+            {
+                continue;
+            }
+
+            foreach (var held in Members.GetOrAdd(type, MembersOf).Select(member => Read(member, value)).OfType<object>())
+            {
+                asked.Enqueue((held, isPair ? steps : steps + 1));
             }
         }
 
@@ -94,12 +111,12 @@ internal static class ShownScan
             : null;
 
     // A row of the app's own (a record holding faces, a page of rows) is walked through its public properties; the BCL's
-    // value types and the framework's own text hold no aggregate.
+    // own types hold no aggregate.
     [UnconditionalSuppressMessage(
         "Trimming", "IL2070",
         Justification = "A member trimmed away holds nothing the page could show: what is left is walked.")]
     private static PropertyInfo[] MembersOf(Type type) =>
-        type.IsValueType && !type.IsGenericType && type.Namespace?.StartsWith("System", StringComparison.Ordinal) == true
+        !type.IsGenericType && type.Namespace?.StartsWith("System", StringComparison.Ordinal) == true
             ? []
             : [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(static p => p.CanRead && p.GetIndexParameters().Length == 0 && !p.PropertyType.IsPrimitive)];
