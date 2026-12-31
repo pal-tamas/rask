@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Rask.Core.Forms;
 using Rask.Testing;
 
 namespace UiTests;
@@ -8,12 +9,16 @@ public sealed class Bill
 {
     public decimal? Rate { get; set; }
 
+    public decimal? Price { get; set; }
+
     public int Year { get; set; } = 2026;
 }
 
 public sealed partial class AmountTests : ComponentTest
 {
     private readonly Bill _bill = new();
+
+    static AmountTests() => RaskValidation.RegisterFieldShapes(typeof(Bill), static member => member == nameof(Bill.Price) ? new FieldShape(FieldKind.Number, Scale: 2) : null);
 
     private static async Task In(string culture, Func<Task> test)
     {
@@ -42,6 +47,38 @@ public sealed partial class AmountTests : ComponentTest
 
         Assert.Equal("1 234,5", shown?.Replace(' ', ' ').Replace(' ', ' '));
         Assert.Equal(9876.25m, _bill.Rate);
+    });
+
+    // The number pad's dot: 12.5 was stored as 125, with no word of it.
+    [Theory]
+    [InlineData("12.5", "12.5")]
+    [InlineData("1 234.5", "1234.5")]
+    [InlineData("1.234", "1.234")]
+    public Task A_dot_is_the_decimal_mark_where_it_groups_no_thousands(string typed, string held) => In("hu-HU", async () =>
+    {
+        var page = Render(() => Ui.Input.Bind(() => _bill.Rate));
+
+        await Type(page, "input", typed);
+
+        Assert.Equal(decimal.Parse(held, CultureInfo.InvariantCulture), _bill.Rate);
+    });
+
+    // As stored, 10000.0, it was "10 000,0"; a price of two decimals was "10 000,5".
+    [Theory]
+    [InlineData("10000.0", "10 000", "10 000,00")]
+    [InlineData("10000.50", "10 000,5", "10 000,50")]
+    [InlineData("0.05", "0,05", "0,05")]
+    [InlineData("12.500000000", "12,5", "12,50")] // SQL Server's decimal(18,9)
+    [InlineData("-3", "-3", "-3,00")]
+    public Task It_shows_the_decimals_its_rule_says_and_without_one_no_zero_at_the_end(string stored, string plain, string priced) => In("hu-HU", () =>
+    {
+        _bill.Rate = _bill.Price = decimal.Parse(stored, CultureInfo.InvariantCulture);
+        var page = Render(() => Div[Ui.Input.Bind(() => _bill.Rate).Id("rate"), Ui.Input.Bind(() => _bill.Price).Id("price")]);
+
+        Assert.Equal((plain, priced), (Shown("#rate"), Shown("#price")));
+        return Task.CompletedTask;
+
+        string? Shown(string field) => page.Find(field).Attribute("value")?.Replace('\u00a0', ' ').Replace('\u202f', ' ');
     });
 
     [Fact]

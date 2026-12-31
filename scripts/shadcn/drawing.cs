@@ -435,6 +435,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private string Of(JsxElement element, int indent)
     {
         var name = Name(element);
+        if (_row is not null && name.Split('.') is [var holder, var member] && _ofRow.Contains(holder))
+        {
+            return $"{_row}.{Pascal(holder)}.{Pascal(member)}"; // <itemConfig.icon />
+        }
+
         var real = Real(name);
         if (tables.DrawnIn.ContainsKey(name) && !tables.Controls.Contains(name) && Hooked(name))
         {
@@ -568,6 +573,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         {
             made = "Markup." + Pascal(name);
         }
+        else if (name.StartsWith("RechartsPrimitive.", StringComparison.Ordinal))
+        {
+            // recharts' own part, which Rask.Core has under the same name.
+            return "Chart." + name["RechartsPrimitive.".Length..] + string.Concat(Attributes(element).Select(a => $".{Pascal(a.Name)}({Value(a.Value!)})"));
+        }
         else
         {
             var piece = tables.Pieces.GetValueOrDefault(real) is { Tag: not null } known ? known : throw new NotSupportedException($"draws {real}, which has no line in Pieces");
@@ -590,7 +600,9 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     // `style={{ "--gap": spacing }}`
     private string Styled(JsxElement element) => Attribute(element, "style") is ObjectExpression { Properties: var rules }
-        ? $".Style({string.Join(" + \";\" + ", rules.OfType<Property>().Select(r => Value(r.Value) is ['"', .. var word, '"'] ? $"\"{Key(r)}:{word}\"" : $"\"{Key(r)}:\" + ({Value(r.Value)})")).Replace("\" + \";\" + \"", ";", StringComparison.Ordinal)})" : "";
+        ? $".Style({string.Join(" + \";\" + ", rules.OfType<Property>().Select(r => Value(r.Value) is ['"', .. var word, '"'] ? $"\"{Rule(r)}:{word}\"" : $"\"{Rule(r)}:\" + ({Value(r.Value)})")).Replace("\" + \";\" + \"", ";", StringComparison.Ordinal)})" : "";
+
+    private static string Rule(Property said) => Key(said).StartsWith("--", StringComparison.Ordinal) ? Key(said) : Kebab(Key(said));
 
     private string Step(Part kit, JsxAttribute attribute)
     {
@@ -710,7 +722,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         return Pascal(axis.Name) + kind;
     }
 
-    private static bool Spreads(JsxElement element) => element.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } });
+    // Of `payload.map((item, index) => { const itemConfig = …; return … })`: the row, and what is worked out for it, which is a member of the row by hand.
+    private string? _row;
+    private readonly HashSet<string> _ofRow = new(StringComparer.Ordinal);
+
+    private bool Spreads(JsxElement element) => ReferenceEquals(element, part.Main) || element.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } });
 
     private static bool IsClassed(JsxElement element) => Attribute(element, "className") switch
     {
@@ -745,6 +761,13 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             when Hooked(Pascal(many.TrimStart('_'))) => Several(Pascal(many.TrimStart('_')), index, each, indent),
         LogicalExpression { Left: Identifier { Name: "children" }, Operator: Acornima.Operator.LogicalOr or Acornima.Operator.NullishCoalescing, Right: var own } => _element
             ? $".. Children is null ? [{Kid(own, indent)}] : base.RenderChildren()" : $"Children ?? [{Kid(own, indent)}]",
+        CallExpression { Callee: MemberExpression { Object: var rows, Property: Identifier { Name: "map" } }, Arguments: [ArrowFunctionExpression { Params: [Identifier { Name: var row }, ..], Body: BlockStatement { Body: var works } }] } when works[^1] is ReturnStatement { Argument: JsxElement each } => Rows(rows, row, works.SkipLast(1), each, indent),
+        // `formatter && … ? formatter(…) : <>…</>`: what the page draws itself, by hand, else shadcn's.
+        ConditionalExpression { Consequent: CallExpression { Callee: Identifier { Name: var pages } }, Alternate: var usual } when _row is not null && Hooked(Pascal(pages) + "Drawn") => $"{Pascal(pages)}Drawn({_row}) ?? {Kid(usual, indent)}",
+        // `typeof item.value === "number" ? item.value.toLocaleString() : String(item.value)`
+        ConditionalExpression { Test: BinaryExpression { Left: UnaryExpression { Operator: Acornima.Operator.TypeOf, Argument: var value } }, Consequent: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "toLocaleString" } } } } => $"Kit.Words({Value(value)})",
+        LogicalExpression { Left: var first, Operator: Acornima.Operator.NullishCoalescing, Right: var otherwise } => $"{Value(first)} ?? {Value(otherwise)}",
+        ChainExpression or MemberExpression => Value(child),
         LogicalExpression { Left: var test, Operator: Acornima.Operator.LogicalAnd, Right: var shown } => $"{Truth(test)} ? {Kid(shown, indent)} : null",
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Kid(yes, indent)} : {Kid(no, indent)}",
         NullLiteral => "null",
@@ -752,6 +775,33 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         JsxElement element => (tables.Nothing.Contains(Name(element)) || tables.Pieces.GetValueOrDefault(Real(Name(element))) is { Tag: "" }) && (element.Children.Count == 0 || tables.Pieces.GetValueOrDefault(Real(Name(element))) is { Tag: "" }) ? null : Drawn(element, indent + 4),
         Identifier => Value(child),
         _ => throw new NotSupportedException($"holds {child.Type}"),
+    };
+
+    private string Rows(Node rows, string row, IEnumerable<Node> works, JsxElement each, int indent)
+    {
+        // `payload.filter((item) => item.type !== "none")`: the rows by hand are the ones that are drawn.
+        var many = rows is CallExpression { Callee: MemberExpression { Object: Identifier { Name: var kept }, Property: Identifier { Name: "filter" } } } ? kept : rows is Identifier { Name: var all } ? all : throw new NotSupportedException("draws rows of what isn't known");
+        if (!Hooked(Pascal(many)))
+        {
+            throw new NotSupportedException($"draws a row for each of {many}, which is not there by hand");
+        }
+
+        _row = row;
+        _ofRow.UnionWith(works.OfType<VariableDeclaration>().SelectMany(static v => v.Declarations).Select(static d => ((Identifier)d.Id).Name));
+        var drawn = Drawn(each, indent);
+        _row = null;
+        _ofRow.Clear();
+        return $"{Pascal(many)}.Select({row} => (Component?){drawn})";
+    }
+
+    // item.name, itemConfig?.icon: a member of the row, or of what is worked out for it.
+    private string? OfRow(Node node) => node switch
+    {
+        ChainExpression { Expression: var reached } => OfRow(reached),
+        Identifier { Name: var worked } when _ofRow.Contains(worked) => $"{_row}.{Pascal(worked)}",
+        Identifier { Name: var row } when row == _row => row,
+        MemberExpression { Object: var of, Property: Identifier { Name: var member }, Computed: false } reached when OfRow(of) is { } known => $"{known}{(reached.Optional || of is Identifier { Name: var maybe } && _ofRow.Contains(maybe) ? "?" : "")}.{Pascal(member)}",
+        _ => null,
     };
 
     private string Several(string many, string index, JsxElement each, int indent)
@@ -783,6 +833,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private string Truth(Node node) => node switch
     {
+        BinaryExpression { Left: var there, Right: NullLiteral, Operator: Acornima.Operator.Inequality or Acornima.Operator.StrictInequality } when OfRow(there) is { } said => $"{said} is not null",
+        _ when OfRow(node) is { } said => $"{said} is not null",
         BooleanLiteral { Value: var always } => always ? "true" : "false",
         Identifier { Name: "children" } => "Children is not null",
         Identifier { Name: var name } when IsTold(name) => Pascal(name),
@@ -802,6 +854,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private string Value(Node node) => node switch
     {
+        _ when OfRow(node) is { } said => said,
         _ when Text(node) is { } words => tables.Spoken(words),
         Identifier { Name: var name } when part.Words.TryGetValue(name, out var said) => Said(said),
         NumericLiteral { Raw: var raw } => raw,

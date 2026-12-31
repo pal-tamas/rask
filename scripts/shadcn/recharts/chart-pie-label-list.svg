@@ -1,0 +1,87 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="190" width="310">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+<g class="recharts-layer recharts-pie" tabindex="0">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-chrome)" stroke="#fff" name="0" tabindex="-1" data-recharts-item-index="0" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 236,100 A 76,76,0, 0,0, 137.7455,27.3313 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-safari)" stroke="#fff" name="1" tabindex="-1" data-recharts-item-index="1" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 137.7455,27.3313 A 76,76,0, 0,0, 84.2738,106.4452 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-firefox)" stroke="#fff" name="2" tabindex="-1" data-recharts-item-index="2" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 84.2738,106.4452 A 76,76,0, 0,0, 143.7361,174.2394 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-edge)" stroke="#fff" name="3" tabindex="-1" data-recharts-item-index="3" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 143.7361,174.2394 A 76,76,0, 0,0, 222.2349,143.6213 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-other)" stroke="#fff" name="4" tabindex="-1" data-recharts-item-index="4" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 222.2349,143.6213 A 76,76,0, 0,0, 236,100.0001 L 160,100 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+<g class="recharts-layer recharts-label-list">
+<text stroke="none" font-size="12" offset="5" x="182.59606069956288" y="69.44810904605626" class="recharts-text fill-background" text-anchor="middle" fill="var(--color-chrome)">
+<tspan x="182.59606069956288" dy="0.355em">Chrome</tspan>
+</text>
+<text stroke="none" font-size="12" offset="5" x="128.516633328734" y="78.72095812677136" class="recharts-text fill-background" text-anchor="middle" fill="var(--color-safari)">
+<tspan x="128.516633328734" dy="0.355em">Safari</tspan>
+</text>
+<text stroke="none" font-size="12" offset="5" x="131.43186020368472" y="125.0571624207169" class="recharts-text fill-background" text-anchor="middle" fill="var(--color-firefox)">
+<tspan x="131.43186020368472" dy="0.355em">Firefox</tspan>
+</text>
+<text stroke="none" font-size="12" offset="5" x="173.8085567901925" y="135.402312909922" class="recharts-text fill-background" text-anchor="middle" fill="var(--color-edge)">
+<tspan x="173.8085567901925" dy="0.355em">Edge</tspan>
+</text>
+<text stroke="none" font-size="12" offset="5" x="196.2385480442502" y="111.43536775292205" class="recharts-text fill-background" text-anchor="middle" fill="var(--color-other)">
+<tspan x="196.2385480442502" dy="0.355em">Other</tspan>
+</text>
+</g>
+</g>
+</svg>

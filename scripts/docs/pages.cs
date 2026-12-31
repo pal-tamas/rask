@@ -936,8 +936,8 @@ string KitCatalog()
         code.Append("    /// <summary>What the kit is, before its components.</summary>\n    public static KitPageEntry Introduction { get; } =\n").Append(Row(front, ";"));
     }
 
-    code.Append("\n    /// <summary>Every page: what holds for all components, then each of them by its title.</summary>\n    public static IReadOnlyList<KitPageEntry> All { get; } =\n    [\n");
-    components.Where(static p => p.Name != PageOfCode.Front).OrderBy(static p => p.Said("group") is null).ToList().ForEach(p => code.Append(Row(p, ",")));
+    code.Append("\n    /// <summary>Every page: what holds for all components, then each of them by its title, then what is drawn with one.</summary>\n    public static IReadOnlyList<KitPageEntry> All { get; } =\n    [\n");
+    components.Where(static p => p.Name != PageOfCode.Front).OrderBy(static p => p.Said("group") switch { "Get Started" => 0, null => 1, _ => 2 }).ToList().ForEach(p => code.Append(Row(p, ",")));
     return code.Append("    ];\n}\n").ToString();
 
     string Row(PageOfCode page, string end)

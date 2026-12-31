@@ -319,6 +319,8 @@ public abstract partial class Component
             return false;
         }
 
+        HandlerRecord.Ran(handler);
+
         // What the browser sent is written back beside the field by the render that answers it (HeardValues).
         RenderHandle?.HeardValues?.Hear(id, payload);
 

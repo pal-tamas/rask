@@ -27,7 +27,7 @@ public sealed partial class UiInputOTPSlot : UiBlock
         }
 
         var letters = scope.Pattern != Ui.InputOTPPattern.Digits;
-        return Drawn(Input.Of<string>().Type(InputType.Text).Id(Cell == 0 ? scope.FirstId : Id).Class("ui-otp-cell").Style(Style).Disabled(scope.Locked).Attributes(Pairs.Of(Pairs.When(scope.Required, "required", null)))
+        return Drawn(Input.Of<string>().Type(InputType.Text).Id(Cell == 0 ? scope.FirstId : Id).Class("ui-otp-cell").Style(Style).Disabled(scope.Locked).Attributes(Pairs.Of(Pairs.When(scope.Required, "required", null))).Attributes(Attributes)
             .TabIndex(Cell == Math.Min(scope.Filled, scope.Total - 1) ? 0 : -1).InputMode(letters ? null : InputMode.Numeric).Autocomplete(Cell == 0 ? "one-time-code" : "off")
             .Aria(Pairs.With(Aria, ("label", RaskStrings.Get(RaskString.OtpCharacter, "Character {0} of {1}", Cell + 1, scope.Total)), Pairs.When(scope.Invalid, "invalid", "true")))
             .Data(Pairs.With(Data)), Class);

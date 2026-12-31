@@ -68,6 +68,6 @@ Rask.Old's icons, flags and engines are made by `scripts/tools/KitBundle` (`Prog
 
 ## shadcn
 
-Its place is the last entry of `manual`. To switch it on, once `scripts/shadcn/` takes the latest release with no
-argument, exits 75 when shadcn does not answer, and stops with a name for whatever it does not know: move the entry to
-`followers`, give it `run` (one script) and `"setup": "dotnet"`, and drop `generator` and `why`. Nothing else changes.
+`scripts/shadcn/follow.cs`: it fetches, generates and holds the charts to recharts. What its generator does not know (a
+component, a class, a sentence, an example that says something new) stops it by name before it writes: teach the script
+the message names, then run it again.

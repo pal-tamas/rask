@@ -197,6 +197,7 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Calendar](https://rask.sh/ui/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
 - [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
 - [Carousel](https://rask.sh/ui/components/carousel.md): A carousel with motion and swipe.
+- [Chart](https://rask.sh/ui/components/chart.md): Beautiful charts.
 - [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
 - [Code Block](https://rask.sh/ui/components/code-block.md): Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
 - [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
@@ -247,3 +248,10 @@ shadcn/ui's components in C#, one page each: its examples as they compile, and e
 - [Tooltip](https://rask.sh/ui/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
 - [Trace](https://rask.sh/ui/components/trace.md): The building block for reasoning, tool calls, sources and more.
 - [Typography](https://rask.sh/ui/components/typography.md): Styles for headings, paragraphs, lists, etc.
+- [Area Charts](https://rask.sh/ui/components/area-charts.md): Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more.
+- [Bar Charts](https://rask.sh/ui/components/bar-charts.md): Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more.
+- [Line Charts](https://rask.sh/ui/components/line-charts.md): Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more.
+- [Pie Charts](https://rask.sh/ui/components/pie-charts.md): Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more.
+- [Radar Charts](https://rask.sh/ui/components/radar-charts.md): Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more.
+- [Radial Charts](https://rask.sh/ui/components/radial-charts.md): Ready-to-use radial charts: label, grid, text, shape, stacked.
+- [Tooltip Charts](https://rask.sh/ui/components/tooltip-charts.md): Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more.

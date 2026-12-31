@@ -53,7 +53,7 @@ public sealed partial class ResetPasswordPage : AuthPage
         [
             Title("Choose a new password"),
             _error is AuthError.None ? null : Error("reset-error", _detail ?? AuthMessages.For(_error)),
-            Form.Model(_model).OnSubmit(Submit)[
+            Form.Model(_model).OnSubmit(Submit).ConfirmLeave(false)[
                 Ui.FieldGroup[
                     Ui.Field.Bind(() => _model.Password)[
                         Ui.FieldLabel["New password"],

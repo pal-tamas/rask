@@ -30,7 +30,6 @@ public partial class HookBundleContractTests
     // attribute, written by a hook, or the runtime's own.
     private static readonly Dictionary<string, string> _notAReasonToLoad = new(StringComparer.Ordinal)
     {
-        ["data-rask-discard"] = "a Cancel that only matters inside a form that asks before it is left, which is what loads the hooks",
         ["data-rask-discloses"] = "inside a data-rask-disclosure",
         ["data-rask-hover-if"] = "on a data-rask-hover",
         ["data-rask-hover-delay"] = "on a data-rask-hover",
@@ -51,6 +50,10 @@ public partial class HookBundleContractTests
         ["data-rask-messages-go"] = "on a data-rask-messages",
         ["data-rask-messages-scrollable"] = "inside a data-rask-messages",
         ["data-rask-messages-visible"] = "inside a data-rask-messages",
+        ["data-rask-chart-part"] = "inside a data-rask-chart",
+        ["data-rask-chart-row"] = "inside a data-rask-chart",
+        ["data-rask-chart-tip"] = "inside a data-rask-chart",
+        ["data-rask-chart-tips"] = "inside a data-rask-chart",
         ["data-rask-questionnaire-now"] = "inside a data-rask-questionnaire",
         ["data-rask-questionnaire-status"] = "inside a data-rask-questionnaire",
         ["data-rask-questionnaire-state"] = "inside a data-rask-questionnaire",
@@ -61,6 +64,7 @@ public partial class HookBundleContractTests
         ["data-rask-open-mark"] = "on a popover, which is what loads the hooks",
         ["data-rask-place"] = "on a popover, which is what loads the hooks",
         ["data-rask-placed"] = "written by the place hook",
+        ["data-rask-modal-focus"] = "on a data-rask-modal dialog, which is what loads the hooks",
         ["data-rask-modal-shown"] = "a field inside a lazy data-rask-modal dialog, which is what loads the hooks",
         ["data-rask-segment"] = "inside a data-rask-segments",
         ["data-rask-plot-area"] = "inside a data-rask-plot",
@@ -97,6 +101,8 @@ public partial class HookBundleContractTests
         ["data-rask-list-picked"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-sought"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-seek"] = "inside a data-rask-list",
+        ["data-rask-list-shut"] = "inside a data-rask-list",
+        ["data-rask-list-opens"] = "inside a data-rask-list",
         ["data-rask-list-sent"] = "inside a data-rask-list",
         ["data-rask-list-tick"] = "inside a data-rask-list's data-rask-list-sent",
         ["data-rask-list-chip"] = "inside a data-rask-list's data-rask-list-sent",

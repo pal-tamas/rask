@@ -33,10 +33,12 @@ internal sealed record PickerAsk
     /// <summary>What it is bound to, as the log names it.</summary>
     internal LambdaExpression? Bound { get; init; }
 
-    /// <summary>What the call site says of the control in <c>aria-*</c> and <c>data-*</c>: on what has its id, as on a plain one.</summary>
+    /// <summary>What the call site says of the control in <c>aria-*</c>, <c>data-*</c> and any other attribute: on what has its id, as on a plain one.</summary>
     internal IReadOnlyDictionary<string, string?>? Names { get; init; }
 
     internal IReadOnlyDictionary<string, string?>? Marks { get; init; }
+
+    internal IReadOnlyDictionary<string, string?>? Attributes { get; init; }
 
     /// <summary>The name its answers are posted under by a plain HTML form; null for none.</summary>
     internal string? Posts { get; init; }

@@ -32,13 +32,13 @@ public sealed partial class DarkModeTests
     {
         await using var journey = await StartAsync(nameof(On_a_light_machine_the_page_starts_light_and_the_moon_the_d_key_and_system_turn_it), ColorScheme.Light);
         var page = journey.Page;
-        await page.GotoAsync("/index.html");
-        await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
+        await page.GotoAsync("/docs/");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
 
         await journey.StepAsync("with nothing stored the light operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: false));
 
-        await journey.StepAsync("the landing page's bar carries one moon of forty pixels named by its tooltip", () =>
+        await journey.StepAsync("the bar carries one switch with a name", () =>
             AssertTheMoonAsync(page));
 
         await journey.StepAsync("the moon flips the page dark and the choice is stored", async () =>
@@ -60,12 +60,11 @@ public sealed partial class DarkModeTests
             Assert.True(await IsDarkAsync(page), "hydration dropped the dark class.");
         });
 
-        await journey.StepAsync("the choice survives a navigation, and the docs' bar carries the same moon", async () =>
+        await journey.StepAsync("the choice survives a navigation, and the next page's bar carries the same switch", async () =>
         {
             // A navigation morphs <html>, which strips what the app did not render.
-            await page.Locator("header a[data-rask-nav]", new PageLocatorOptions { HasTextString = "Docs" })
-                .First.ClickAsync();
-            await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+            await page.Locator("header a.ui-tab").ClickAsync();
+            await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
             Assert.True(await IsDarkAsync(page), "the navigation dropped the dark class.");
             await AssertTheMoonAsync(page);
         });
@@ -110,7 +109,7 @@ public sealed partial class DarkModeTests
 
         await journey.StepAsync("the d key flips it too, and Control+d leaves it", async () =>
         {
-            await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+            await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
 
             await page.Keyboard.PressAsync("d");
             await Expect(page.Locator("html")).ToHaveClassAsync(DarkClass());
@@ -125,8 +124,8 @@ public sealed partial class DarkModeTests
     {
         await using var journey = await StartAsync(nameof(On_a_dark_machine_the_page_starts_dark_and_a_kit_card_is_painted_by_its_dark_variant), ColorScheme.Dark);
         var page = journey.Page;
-        await page.GotoAsync("/index.html");
-        await Expect(page.Locator("h1")).ToContainTextAsync("The whole stack");
+        await page.GotoAsync("/docs/");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
 
         await journey.StepAsync("with nothing stored the dark operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: true));
@@ -172,7 +171,7 @@ public sealed partial class DarkModeTests
         Assert.Null(await StoredAsync(page));
         // Flux's class alone: no theme attribute, and the browser's own parts turn with it.
         Assert.Null(await page.Locator("html").GetAttributeAsync("data-theme"));
-        Assert.Equal(dark ? "dark" : "normal", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
+        Assert.Equal(dark ? "dark" : "light", await page.EvaluateAsync<string>("() => getComputedStyle(document.documentElement).colorScheme"));
         await AssertGroundAsync(page, dark);
 
         // Body text and the accent as text clear AA against whichever ground won.
@@ -183,15 +182,12 @@ public sealed partial class DarkModeTests
         }
     }
 
-    // One moon in the bar, named by its tooltip, shortcut and all, as on Flux's own header, and Flux's 40 pixels square.
-    // That it is in the prerendered document with no handler and no theme picker beside it is SiteHeaderTests'.
+    // One switch in the bar, with a name. That it is there before the runtime, with no handler, is SiteHeaderTests'.
     private static async Task AssertTheMoonAsync(IPage page)
     {
         var moon = page.Locator(Moon);
         await Expect(moon).ToHaveCountAsync(1);
-        await Expect(moon).ToHaveAccessibleNameAsync("Toggle dark mode D");
-        var box = await moon.BoundingBoxAsync();
-        Assert.Equal((40, 40), ((int)box!.Width, (int)box.Height));
+        await Expect(moon).ToHaveAccessibleNameAsync("Toggle dark mode");
     }
 
     private static Task<bool> IsDarkAsync(IPage page) =>

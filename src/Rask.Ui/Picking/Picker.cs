@@ -25,7 +25,12 @@ internal sealed partial class Picker : Component
     internal bool HasButton { get; private set; }
 
     /// <summary>What it says while nothing is chosen. A part the page wrote says the page's words or none, as shadcn's.</summary>
-    internal string? Waits => Ask.Placeholder ?? (_written ? null : RaskStrings.Get(RaskString.SelectChoose, "Choose..."));
+    internal string? Waits => IsNameOnItsWay ? RaskStrings.Get(RaskString.SelectLoading, "Loading...") : Ask.Placeholder ?? Chooses;
+
+    // An answer whose name is still on its way is no empty field.
+    private bool IsNameOnItsWay => AwaitsFirstAnswer && Ask.Current().Any(IsSaid);
+
+    private string? Chooses => _written ? null : RaskStrings.Get(RaskString.SelectChoose, "Choose...");
 
     /// <summary>The names assistive tech reads for what is not one of the browser's own controls.</summary>
     internal Dictionary<string, string?> Names(IReadOnlyDictionary<string, string?>? over)
@@ -46,9 +51,13 @@ internal sealed partial class Picker : Component
         return Pairs.With(over, [.. Pairs.With(Ask.Names, [.. names.Select(static n => (n.Key, n.Value))]).Select(static n => (n.Key, n.Value))]);
     }
 
-    /// <summary>What the call site says of the control in <c>data-*</c>, on the one that stands for it.</summary>
+    /// <summary>What the call site says of the control in <c>data-*</c> and any other attribute, on the one that stands for it.</summary>
     internal T Marked<T>(T control)
-        where T : Element => Ask.Marks is null ? control : control.Data(Pairs.With(Ask.Marks, [.. (control.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value))]));
+        where T : Element
+    {
+        control = Kit.Given(control, Ask.Attributes);
+        return Ask.Marks is null ? control : control.Data(Pairs.Over(Ask.Marks, control.Data));
+    }
 
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
@@ -65,6 +74,7 @@ internal sealed partial class Picker : Component
         return Div.Data("rask-list", Kind()).Class("ui-no-box")[
             Context.Provide(new PickerScope(this, view))[written.Length > 0 ? written : Drawn()],
             SeekField(view),
+            OpensField(),
             Ask.Many ? Drafts() : null,
             Ask.Posts is { } name && !Ask.Locked ? Fragment.Key("posts")[Posted(name, view)] : null
         ];

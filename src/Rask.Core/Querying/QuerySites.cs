@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Querying;
 
 namespace Rask.Core;
@@ -55,6 +56,18 @@ public static class QuerySites
         ArgumentNullException.ThrowIfNull(others);
         Paged.AddOrUpdate(component, [(paging, others)], (_, known) => [.. known, (paging, others)]);
     }
+
+    /// <summary>The rows a query holds, of a type the generated code cannot name.</summary>
+    /// <param name="query">The query, as its component's member hands it.</param>
+    /// <returns>What it read; null before the first read lands.</returns>
+    public static object? RowsOf(object? query) => (query as ILiveQuery)?.Drawn;
+
+    /// <summary>What <paramref name="member" /> of <paramref name="holder" /> holds, a component's state of a type the generated code cannot name.</summary>
+    /// <param name="holder">The object; null for none.</param>
+    /// <param name="member">A public property of it.</param>
+    /// <returns>Its value; null where there is no holder.</returns>
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "The generated code that calls it keeps the type's public properties by a DynamicDependency.")]
+    public static object? MemberOf(object? holder, string member) => holder?.GetType().GetProperty(member)?.GetValue(holder);
 
     /// <summary>
     ///     The paging members of <paramref name="component" /> that start over once <paramref name="written" /> have moved: a list

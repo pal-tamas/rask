@@ -91,6 +91,19 @@ public sealed partial class ToasterTests : ComponentTest
         Assert.Equal("/invoices", page.Find("[data-slot=\"toast-description\"] a").Attribute("href"));
     }
 
+    // sonner's setting, name and values.
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(Ui.ToasterPosition.BottomRight, null)]
+    [InlineData(Ui.ToasterPosition.TopCenter, "top-center")]
+    [InlineData(Ui.ToasterPosition.BottomLeft, "bottom-left")]
+    public void It_stands_where_it_is_told(Ui.ToasterPosition? position, string? told)
+    {
+        var page = Render(() => Ui.Toaster.Position(position), _visit);
+
+        Assert.Equal(told, page.Find("[data-slot=\"toast-viewport\"]").Attribute("data-position"));
+    }
+
     [Theory]
     [InlineData(0, null)]
     [InlineData(1, "30000")]

@@ -75,7 +75,7 @@ public sealed partial class UiFormButtons : Component
             OnRemove.HasValue ? UiRemoval.Asking(Ui.Button.Key("remove").Danger, OnRemove, RemoveHeading, RemoveQuestion, remove)[remove] : null,
             Ui.Spacer,
             Children is { } more ? Fragment[more] : null,
-            Ui.Button.Key("cancel").Ghost.Href(Back.AsLeft()).Attributes(("data-rask-discard", ""))[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")],
+            Ui.Button.Key("cancel").Ghost.Href(Back.AsLeft())[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")],
             Ui.Button.Key("save").Primary.Submit[Save ?? RaskStrings.Get(RaskString.FormButtonsSave, "Save")]
         ];
     }

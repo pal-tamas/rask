@@ -54,10 +54,31 @@ public partial class FormConfirmLeaveTests
     }
 
     [Fact]
-    public async Task A_form_never_told_to_confirm_leaving_carries_no_guard_even_after_a_save()
+    public void A_form_that_saves_a_model_asks_by_itself()
+    {
+        var model = new Draft();
+
+        var form = Form.Model(model).OnSubmit(_ => { }).ToHtml();
+
+        Assert.Contains("data-rask-confirm-leave=\"Leave without saving?\"", form, StringComparison.Ordinal);
+    }
+
+    // Nothing of either is saved by a submit: what is typed in it is a search, or goes with each field.
+    [Fact]
+    public void A_form_that_saves_nothing_asks_nothing()
+    {
+        var page = new DraftPage();
+
+        string[] forms = [Form.Model(new Draft()).ToHtml(), Form.Model(page).OnSubmit(_ => { }).ToHtml()];
+
+        Assert.All(forms, static form => Assert.DoesNotContain("data-rask-confirm-leave", form, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_form_told_not_to_ask_carries_no_guard_even_after_a_save()
     {
         var model = new Draft { Title = "Notes" };
-        var page = Rendered.Render(() => Form.Model(model).OnSubmit(_ => { })[Input.Bind(() => model.Title)]);
+        var page = Rendered.Render(() => Form.Model(model).OnSubmit(_ => { }).ConfirmLeave(false)[Input.Bind(() => model.Title)]);
 
         await page.On("form").Submit();
 

@@ -30,9 +30,8 @@
 // A navigation the server makes from a handler takes none of those paths, so a save that ends in
 // `Go.To(…)` is never asked about. A form that has left the document is not found, and guards nothing.
 //
-// CANCEL IS AN ANSWER. A press on what says `data-rask-discard` — the kit's Cancel (Mégse), in a form's buttons or
-// a dialog's — is the reader saying to drop what was typed: the forms it stands in (its dialog's, else the page's)
-// are let go before the navigation or the close it starts asks, so Cancel never asks.
+// EVERY WAY OUT ASKS, Cancel (Mégse) as the cross and Escape do: pressed by mistake it loses the same work. A form
+// nobody changed, and one just saved, has nothing to ask about.
 //
 // A DIALOG THAT HOLDS ONE. A form in a Ui.Modal is left when the modal closes, and no navigation is made: so
 // every way the READER closes one asks first — Escape, a press outside (both a `cancel`), and a button that
@@ -50,7 +49,6 @@ const GUARDED = "form[" + MESSAGE + "]";
 const SAVED = "data-rask-saved";
 const EDITED = "data-rask-edited";
 const UNGUARDED = "[data-rask-unguarded]";
-const DISCARD = "[data-rask-discard]";
 
 interface Field {
     /** What the field held when the form opened (or was last saved), as the reader sees it. */
@@ -318,13 +316,6 @@ if (page) {
         const dialog = e.target instanceof Element ? e.target : null;
         if (e.cancelable && dialog) {
             closes(e, dialog, function () { dismiss(dialog as HTMLDialogElement); });
-        }
-    }, true);
-    // Cancel: on the window, ahead of every listener on the document — a host's link, a dialog's close below.
-    window.addEventListener("click", function (e) {
-        const discard = near(e.target, DISCARD);
-        if (discard) {
-            letGo(discard.closest("dialog") || doc);
         }
     }, true);
     // A button that closes it, whether the engine runs its command or rask-overlay.ts does: refused before either.

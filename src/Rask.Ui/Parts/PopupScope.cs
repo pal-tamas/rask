@@ -9,6 +9,9 @@ internal sealed record PopupScope(string Id)
     /// <summary>Hears the browser open and shut it.</summary>
     internal Func<bool, Task>? Toggled { get; init; }
 
+    /// <summary>A popover nobody has opened yet, as far as the page knows, or one inside another such.</summary>
+    internal bool IsShut { get; init; }
+
     internal static PopupScope? Here => Context.Get<PopupScope>();
 
     /// <summary>Where the panel hangs: the browser's own anchor positioning. The runtime keeps it inside the viewport from <see cref="Told" />.</summary>

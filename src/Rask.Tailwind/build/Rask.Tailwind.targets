@@ -17,6 +17,8 @@
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
   <UsingTask TaskName="Rask.Tailwind.Tasks.WriteTailwindClassListTask"
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.ImportedStylesheetsTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
   <UsingTask TaskName="Rask.Tailwind.Tasks.WriteTailwindScanSourcesTask"
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
 
@@ -138,8 +140,10 @@
     <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);_RaskTailwindExcludeInputFromScopedCss</RaskGeneratePrerenderCompanionDependsOn>
   </PropertyGroup>
 
+  <!-- After the references, as _RaskTailwindResolve is: in this repository one of them builds the task it runs. -->
   <Target Name="_RaskTailwindExcludeInputFromScopedCss"
           BeforeTargets="CoreCompile"
+          DependsOnTargets="ResolveProjectReferences"
           Condition="'$(_RaskTailwindInput)' != ''">
     <ItemGroup>
       <!-- Both spellings: Rask.Core's glob adds it relative (Styles\app.css), but a project that named
@@ -147,6 +151,13 @@
            one form does not cover the other. -->
       <AdditionalFiles Remove="$(RaskTailwindInput)"/>
       <AdditionalFiles Remove="$(_RaskTailwindInput)"/>
+    </ItemGroup>
+    <!-- And what it imports is a part of it, wherever it stands: Features\Print\print.css. -->
+    <ImportedStylesheetsTask Stylesheet="$(_RaskTailwindInput)" Files="@(AdditionalFiles)" Condition="Exists('$(_RaskTailwindInput)')">
+      <Output TaskParameter="Imported" ItemName="_RaskImportedStylesheet"/>
+    </ImportedStylesheetsTask>
+    <ItemGroup>
+      <AdditionalFiles Remove="@(_RaskImportedStylesheet)"/>
     </ItemGroup>
   </Target>
 

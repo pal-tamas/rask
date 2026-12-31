@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("questionnaire", Questions), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("questionnaire", Questions), ("chart", Charts), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -181,6 +181,33 @@ async Task Traces()
     await page.GetByRole(AriaRole.Button, new() { Name = "Replay" }).ClickAsync();
     await Until(page, "it thinks", "() => document.querySelector('[data-status=running]')?.textContent.includes('Thinking')");
     await Until(page, "and has its answer", "() => document.body.textContent.includes('commit the lockfile.') && document.querySelectorAll('[data-status=error]').length === 1");
+}
+
+async Task Charts()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/chart-example-legend");
+    await Live(page);
+    const string Shown = "[...document.querySelectorAll('[data-rask-chart-tip]:not([hidden])')].map(t => t.textContent).join()";
+    const string Tips = "getComputedStyle(document.querySelector('[data-rask-chart-tips]')).visibility";
+    await Until(page, "it is drawn for the box it has", "() => { const svg = document.querySelector('svg.recharts-surface'), box = svg.getBoundingClientRect(); return Math.abs(svg.viewBox.baseVal.width - box.width) < 1 && Math.abs(svg.viewBox.baseVal.height - box.height) < 1; }");
+    await Shot(page, "chart");
+    var plot = (await page.Locator("svg.recharts-surface").BoundingBoxAsync())!;
+    await page.Mouse.MoveAsync(plot.X + (plot.Width * 0.25f), plot.Y + (plot.Height * 0.4f));
+    await Until(page, "the pointer shows its row's tooltip", $"() => {Tips} === 'visible' && {Shown} === 'FebruaryDesktop305Mobile200'");
+    await Until(page, "and the row is marked", "() => document.querySelector('[data-rask-chart-part=cursor]').getAttribute('visibility') === 'visible'");
+    await Shot(page, "chart-tooltip");
+    await page.Mouse.MoveAsync(1, 1);
+    await Until(page, "which goes with it", $"() => {Tips} === 'hidden'");
+    await page.Locator("svg.recharts-surface").FocusAsync();
+    await Until(page, "the keyboard begins at the first row", $"() => {Tips} === 'visible' && {Shown}.startsWith('January')");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "and its arrows go on", $"() => {Shown}.startsWith('March')");
+    await page.Keyboard.PressAsync("Escape");
+    await Until(page, "Escape puts it away", $"() => {Tips} === 'hidden'");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Until(page, "until another row is meant", $"() => {Tips} === 'visible' && {Shown}.startsWith('February')");
 }
 
 async Task Carousels()

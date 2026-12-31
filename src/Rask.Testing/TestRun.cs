@@ -20,7 +20,13 @@ public static class TestRun
     private static readonly AsyncLocal<IDisposable?> FixtureBinding = new();
     private static readonly AsyncLocal<Ambient.TokenScope?> TestCancellation = new();
 
+    // How many tests are between their Begin and their End.
+    private static int _open;
+
     internal static Run? Current => Open.Value;
+
+    /// <summary>How many tests run beside this one, by the hook that opens each.</summary>
+    internal static int RunningBeside => Volatile.Read(ref _open) - (Open.Value is null ? 0 : 1);
 
     /// <summary>
     ///     Makes the app's own settings the test process's: its language, the zone of its wall clock and how its database
@@ -35,6 +41,7 @@ public static class TestRun
     {
         Adopt(global::Rask.Core.AppLanguageAdoption.Adopt);
         Adopt(global::Rask.Core.AppClockAdoption.Adopt);
+        Pressed.Record();
     }
 
     /// <summary>Opens this test's app — not booted until something needs it.</summary>
@@ -47,6 +54,7 @@ public static class TestRun
 
         var run = new Run();
         Open.Value = run;
+        Interlocked.Increment(ref _open);
 
         // The test's static calls (Product.Create, Jobs.Enqueue) resolve through here, so the first one that needs the app boots it.
         _ = Ambient.Enter(run);
@@ -106,6 +114,10 @@ public static class TestRun
         {
             Open.Value = null;
             run.Dispose();
+            if (Interlocked.Decrement(ref _open) == 0)
+            {
+                PressedRecords.Save();
+            }
         }
     }
 

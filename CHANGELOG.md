@@ -10,6 +10,16 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
+- An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
+- `Ui.Field.Bind(() => r.Company).Required(r.Express)`: a field marked as one to be filled only when the page says so, for whatever control stands in it.
+- `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)`: where the toasts stand, with sonner's six places.
+- `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
+- `Ui.Toggle.Pressed(_bold).OnPressedChange(on => _bold = on)`: a toggle the page keeps, bound to nothing.
+- `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
+- `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
+- `.Attributes(…)` on every part and control of `Rask.Ui`, and on what is typed into `Autocapitalize`, `Autocorrect`, `Spellcheck`, `InputMode`, `EnterKeyHint`, `MinLength`, `Debounce`, `Defer`, `Ref`, `OnKeyDown`, `OnFocus` and `OnBlur`; on an input `Min`, `Max`, `Step` and `List` too.
+- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Pistols.Add()`, which returns the new row, and `r.Pistols.Remove(row)`.
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.
@@ -37,6 +47,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `await Toast.Promise(work, "Creating…", o => $"{o.Number} is created", "Not created")`: one toast that says work is going on and then how it ended. A refusal says its own sentence.
 - `Toast.Info("…").Close()` takes a toast back.
 - `Rask.Ui` has the parts of a chat: `Ui.Bubble`, `Ui.Message`, `Ui.Marker`, `Ui.Attachment`, `Ui.CodeBlock`, `Ui.Trace`, `Ui.MessageScroller` and `Ui.Questionnaire`.
+- `Rask.Ui` has shadcn's chart: `Ui.ChartContainer`, `Ui.ChartTooltip`, `Ui.ChartLegend` and their contents. What is drawn in it is written with the parts of `Chart`, under recharts' names: `Chart.BarChart.Data(rows)[Chart.Bar.DataKey((Row r) => r.Desktop)]`.
+- SVG attributes that are numbers take one: `Circle.Cx(5).Cy(2.5).StrokeWidth(1.5)`, with a decimal point in every language. Write it instead of `$"{x}"`; the text `.Cx("50%")` stays.
 - `data-rask-copied="Copied"` on a `data-rask-copy` button: what it is called, and a screen reader is told, once it has copied.
 - RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
@@ -47,6 +59,13 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - A published browser app that calls no web API downloads 875 KB less, and one with `UseRaskSqlite` or `UseRaskFullTextSearch` 0.6 MB less again. `SqliteDataReader.GetSchemaTable()`, which `DataTable.Load` calls, throws there: an app that needs it sets `<RaskSqliteSchemaTable>true</RaskSqliteSchemaTable>`.
 - A browser app whose stylesheet imports `Rask.Ui` no longer downloads what `Rask.Old` draws for the host.
+- **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
+- A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
+- Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
+- `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
+- A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
+- A decimal in `Ui.Input` shows as many decimals as its value object's `Scale` once the reader has left it and as it is first drawn, 10 000,50; without a `Scale`, none that is a zero at its end.
+- rask.sh: the home page is a whole todo app as its two files; follow what happens in it and the line that does it lights.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
 - Registering tells what is wrong with the address and the password before it asks for the first-run token.
@@ -92,6 +111,20 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Fixed
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
 - A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.
+- A page over a list (`[Over<…>]`) keeps what was typed in it when the list behind it reads its rows again, by anybody's save. It was made anew, and its Save said it had saved while it stored what the database already had.
+- A `Query` reads again as the state changes that a method of the component reads for it, also where that method is handed a count or a row of a read: `await PageIds(total)`.
+- A `Query` that reads by state of a type of the component's own, `private sealed record Kind(…)`, or of one the build generates, reads again as that state changes. It went on showing the rows of the values before.
+- A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
+- On a dark page the browser's own parts are dark too, a date field's icon among them: the theme switch sets `color-scheme`.
+- A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithPistols))`: a save of it did not draw the page again.
+- A sheet or a dialog of `Rask.Ui` opens on its first control. The box that scrolls in it took the focus, and its frame.
+- A picker's rows of `Rask.Ui` show their `Detail` under the words: two products of one name look different.
+- `Listbox.Choose` of `Rask.Testing.Playwright` picks in the field's own list while another one is still closing.
+- A `[QueryParam]` member written by a component on the page, a table's pager or heading, draws the page again. A page with no link in it moved the address and stayed as it was.
+- `12.5` typed or pasted into an amount is twelve and a half in Hungarian too: where a dot groups no thousands it is the decimal mark. It became 125.
+- RASK015 no longer asks for a component beside a stylesheet that the app's own one imports, `@import "../Features/Print/print.css"`.
+- A control of `Rask.Ui` written plainly in its field, `Ui.Field.Bind(…)[Ui.Input.Aria(…)]`, keeps its `Aria`, `Data` and `Attributes`; `Ui.Textarea.Autofocus()` takes the focus; a handler may be the first step of a chain, `Ui.Input.OnFiles(files => …)`, `Ui.Checkbox.OnCheckedChange(on => …)`.
+- A computed property of an aggregate may read a constant of an enum: `public Autos Autos => All & ~AutoOff;` with `const Autos All = …`. Its read model didn't build.
 - A delete or a step is told of a colleague's save since also where a page's query hands over a record around its list: the version shown was looked for only three members deep, and a list and a page of rows counted as one each. A page that reads such rows and shows no version of the one it writes says so in development, as a warning.
 - What a component is told by a step written by hand, a method or an indexer that keeps it in a field, holds in a keyed row as a property does. A table made twice in one render was drawn empty, and a kept row's `Ui.Select.Items(…)`, `Ui.Combobox.Items(…)`, `Ui.Calendar.DayButton(…)` or `Cached` could show what the page had said before. RASK393 (warning) names a step whose field the component writes elsewhere too, or only adds to: that one can't go along.
 - The reconnect overlay waits 700 ms before it shows, in production too: a deploy or a blip of the network that is over by then shows nothing.

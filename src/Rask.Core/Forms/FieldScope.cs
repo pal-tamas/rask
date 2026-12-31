@@ -74,7 +74,7 @@ public sealed record FieldScope
     public bool Locked { get; }
 
     /// <summary>Whether the member has to be filled.</summary>
-    public bool Required { get; }
+    public bool Required { get; internal init; }
 
     /// <summary>Whether a help text stands in the field.</summary>
     public bool Described { get; }
@@ -95,6 +95,10 @@ public sealed record FieldScope
     /// <summary>The field around the control of <paramref name="id" />; <c>null</c> when the nearest one is another control's.</summary>
     /// <param name="id">The control's id.</param>
     public static FieldScope? For(string id) => Here is { } scope && string.Equals(scope.ControlId, id, StringComparison.Ordinal) ? scope : null;
+
+    /// <summary>Whether the member under the control of <paramref name="id" /> is to be filled: as the field around it says, else as its own rules do.</summary>
+    internal static bool Asks(ExpressionAccessor.Accessor bound, string? id) =>
+        id is not null && For(id) is { } scope ? scope.Required : RaskValidation.IsRequired(bound);
 
     /// <summary>The scope of a field around <paramref name="parts" />, for the first bound control among them; <c>null</c> when none is.</summary>
     /// <param name="parts">What stands in the field.</param>

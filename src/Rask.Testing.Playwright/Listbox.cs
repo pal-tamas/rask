@@ -63,7 +63,10 @@ public static class Listbox
     /// <returns>A task that completes once the button says the option.</returns>
     /// <exception cref="InvalidOperationException">The option was not chosen in three tries.</exception>
     public static Task ChooseExactly(ILocator scope, string field, string option) =>
-        Choosing(scope, field, option, options => options.Filter(new() { HasTextRegex = new Regex("^\\s*" + Regex.Escape(option) + "\\s*$", RegexOptions.None, TimeSpan.FromSeconds(1)) }));
+        Choosing(scope, field, option, options => options.Filter(new() { HasTextRegex = new Regex("^\\s*" + Regex.Escape(option) + "\\s*$", RegexOptions.None, TimeSpan.FromSeconds(1)) })
+
+            // a row with a detail under its words says both, and is called by its words
+            .Or(options.And(options.Page.Locator($"[data-rask-list-text='{option.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal)}']"))));
 
     private static async Task Choosing(ILocator scope, string field, string option, Func<ILocator, ILocator> matching)
     {
@@ -73,15 +76,19 @@ public static class Listbox
         var page = scope.Page;
         var button = await Button(scope, field).ConfigureAwait(false);
         var typed = await button.EvaluateAsync<bool>("control => control.localName === 'input'").ConfigureAwait(false);
-        var options = page.Locator("[role=option]:visible");
+
+        // Its own list and no other: one chosen in a moment ago is still on its way out, and holds the same rows as often as not.
+        var list = await button.GetAttributeAsync("aria-controls").ConfigureAwait(false);
+        var options = page.Locator(string.IsNullOrEmpty(list) ? "[role=option]:visible" : $"[id='{list}'] [role=option]:visible");
         var wanted = matching(options);
         for (var turn = 0; turn < Tries; turn++)
         {
-            if (await options.CountAsync().ConfigureAwait(false) == 0)
+            if (!string.Equals(await button.GetAttributeAsync("aria-expanded").ConfigureAwait(false), "true", StringComparison.Ordinal))
             {
                 await button.ClickAsync().ConfigureAwait(false);
-                await options.First.WaitForAsync().ConfigureAwait(false);
             }
+
+            await options.First.WaitForAsync().ConfigureAwait(false);
 
             // Searched only when the first page sent does not hold it: a search redraws the list under the pointer.
             var search = typed ? button : page.Locator("[data-ui-select-search] input:visible");

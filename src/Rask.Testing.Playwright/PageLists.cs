@@ -111,4 +111,28 @@ public static class PageLists
             ? page.Locator("dialog[open] " + Shown)
             : page.Locator(Shown);
     }
+
+    /// <summary>
+    ///     Opens the ⋯ of the row and clicks the item keyed <paramref name="item" />: <c>await (await page.RowOf("Ann")).ChooseInMenu("edit");</c> for
+    ///     <c>Ui.DropdownMenuItem.Key("edit")</c>. A key may name the row as well: <c>"choose"</c> finds <c>choose-17</c>. A delete that asks first is
+    ///     answered with <c>await Controls.Answer(page)</c>.
+    /// </summary>
+    /// <param name="row">The row: <c>page.Locator("tbody tr").Filter(new() { HasText = "Ann" })</c>.</param>
+    /// <param name="item">The item's key: <c>"edit"</c>.</param>
+    /// <returns>A task that completes once the item is clicked.</returns>
+    public static async Task ChooseInMenu(this ILocator row, string item)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentException.ThrowIfNullOrWhiteSpace(item);
+
+        // Every menu of the row is on the page, closed: the item says which one to open. Its key bare first, then keyed by
+        // the row; a group's own key (ask-17 over ask-missing-17) is never an item.
+        var exact = row.Locator($"[role=menu] [data-rask-key=\"{item}\"]:not([role=group])");
+        var keyed = row.Locator($"[role=menu] [data-rask-key^=\"{item}-\"]:not([role=group])");
+        await exact.Or(keyed).First.WaitForAsync(new() { State = WaitForSelectorState.Attached }).ConfigureAwait(false);
+        var target = await exact.CountAsync().ConfigureAwait(false) > 0 ? exact.First : keyed.First;
+        var menu = await target.EvaluateAsync<string>("found => found.closest('[role=menu]').id").ConfigureAwait(false);
+        await row.Locator($"[popovertarget=\"{menu}\"]").First.ClickAsync().ConfigureAwait(false);
+        await target.ClickAsync().ConfigureAwait(false);
+    }
 }

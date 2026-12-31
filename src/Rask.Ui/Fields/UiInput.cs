@@ -23,5 +23,9 @@ public sealed partial class UiInput : UiTextInput
         Drawn(OnFiles.HasValue ? input.Type(InputType.File).OnFiles(OnFiles).Accept(Accept).Multiple(Multiple == true) : input, Class);
 
     private protected override Component Over<T>(Expression<Func<T>> bind) =>
-        Ui.Input.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
+        Ui.Input.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled)
+            .Placeholder(Placeholder).ReadOnly(ReadOnly).Autofocus(Autofocus).MinLength(MinLength).MaxLength(MaxLength).Autocomplete(Autocomplete)
+            .Autocapitalize(Autocapitalize).Autocorrect(Autocorrect).Spellcheck(Spellcheck).InputMode(InputMode).EnterKeyHint(EnterKeyHint).Live(Live).Blur(Blur)
+            .Debounce(Debounce).Defer(Defer).Ref(Ref).OnKeyDown(OnKeyDown).OnFocus(OnFocus).OnBlur(OnBlur).Pattern(Pattern).Type(Type).Min(Min).Max(Max)
+            .Step(Step).List(List);
 }

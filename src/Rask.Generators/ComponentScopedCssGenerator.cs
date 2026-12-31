@@ -46,7 +46,7 @@ public sealed class ComponentScopedCssGenerator : IIncrementalGenerator
         true,
         description: "Scoped CSS is matched to its component by file name and folder, so a stylesheet with no "
                      + "component of that name beside it is scoped to nothing and would never be served. A global "
-                     + "stylesheet belongs under wwwroot/ (already excluded) or opts out via RaskScopedCssAutoInclude.",
+                     + "stylesheet belongs under wwwroot/ (already excluded), is imported by the app's own one, or opts out via RaskScopedCssAutoInclude.",
         helpLinkUri: DiagnosticHelp.Link("RASK015"));
 
     /// <summary>RASK016: Ambiguous scoped-CSS match.</summary>

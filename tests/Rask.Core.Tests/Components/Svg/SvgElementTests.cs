@@ -1,3 +1,4 @@
+using System.Globalization;
 using Rask.Core.ScopedAssets;
 using Rask.Core.ScopedCss;
 
@@ -20,6 +21,22 @@ public partial class SvgElementTests
         Assert.Equal(
             "<circle fill=\"red\" stroke=\"black\" stroke-width=\"2\"></circle>",
             Circle.Fill("red").Stroke("black").StrokeWidth("2").ToHtml());
+
+    [Fact]
+    public void A_number_is_written_with_a_point_whatever_the_language()
+    {
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");
+
+        var circle = Circle.Cx(5).Cy(2.5).R(-0.125).StrokeWidth(1.5).Opacity(0.5).PathLength(1).ToHtml();
+        CultureInfo.CurrentCulture = before;
+
+        Assert.Equal("<circle stroke-width=\"1.5\" opacity=\"0.5\" pathLength=\"1\" cx=\"5\" cy=\"2.5\" r=\"-0.125\"></circle>", circle);
+    }
+
+    [Fact]
+    public void A_text_with_a_unit_stands_beside_the_number() =>
+        Assert.Equal("<rect x=\"1.5\" width=\"50%\"></rect>", Rect.X(1.5).Width("50%").ToHtml());
 
     [Fact]
     public void Presentation_props_come_in_declared_order_before_the_geometry() =>

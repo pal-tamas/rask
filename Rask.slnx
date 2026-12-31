@@ -22,6 +22,7 @@
         <Project Path="src/Rask.Generators.CodeFixes/Rask.Generators.CodeFixes.csproj" />
         <Project Path="src/Rask.Server/Rask.Server.csproj" />
         <Project Path="src/Rask.Site/Rask.Site.csproj" />
+        <Project Path="src/Rask.Site.Frame/Rask.Site.Frame.csproj" />
         <Project Path="src/Rask.Site.Kit/Rask.Site.Kit.csproj" />
         <Project Path="src/Rask.Storage/Rask.Storage.csproj" />
         <Project Path="src/Rask.Spa.Hosting/Rask.Spa.Hosting.csproj" />
@@ -85,6 +86,7 @@
         <Project Path="tests/Rask.Generators.Tests/Rask.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Server.HotReload.Tests/Rask.Server.HotReload.Tests.csproj" />
         <Project Path="tests/Rask.Server.Tests/Rask.Server.Tests.csproj" />
+        <Project Path="tests/Rask.Site.Todo.Tests/Rask.Site.Todo.Tests.csproj" />
         <Project Path="tests/Rask.Site.Tests/Rask.Site.Tests.csproj" />
         <Project Path="tests/Rask.Storage.Tests/Rask.Storage.Tests.csproj" />
         <Project Path="tests/Rask.Templates.E2E.Tests/Rask.Templates.E2E.Tests.csproj" />

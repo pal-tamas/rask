@@ -6,6 +6,25 @@ namespace UiTests;
 
 public enum Kind { Letter, Box }
 
+/// <summary>What a new parcel and a changed one both have, as generated code writes it.</summary>
+public interface IParcel
+{
+    string? Label { get; set; }
+    Kind? Kind { get; set; }
+}
+
+public sealed class NewParcel : IParcel
+{
+    [Display(Name = "Its label", Description = "On the box")] public string? Label { get; set; }
+    [Display(Name = "Sort")] public Kind? Kind { get; set; }
+}
+
+public sealed class ChangedParcel : IParcel
+{
+    [Display(Name = "Its label")] public string? Label { get; set; }
+    [Display(Name = "Sort")] public Kind? Kind { get; set; }
+}
+
 public sealed class Order
 {
     [Display(Name = "Full name")] public string Name { get; set; } = "";
@@ -63,6 +82,52 @@ public sealed partial class FieldTests : ComponentTest
     private const string Days = "input[type=\"hidden\"]";
 
     private readonly Order _order = new();
+
+    // One method draws both windows; each field says what its own request says of it.
+    [Fact]
+    public async Task A_field_bound_through_an_interface_goes_by_the_object_behind_it()
+    {
+        RaskValidation.RegisterRequiredFields(typeof(NewParcel), static _ => true);
+        IParcel created = new NewParcel(), changed = new ChangedParcel();
+        static Component Fields(IParcel p) => Div[Ui.Field.Bind(() => p.Label), Ui.Field.Bind(() => p.Kind)[Ui.NativeSelect]];
+
+        var one = Render(() => Form.Model((NewParcel)created)[Fields(created)]);
+        var other = Render(() => Form.Model((ChangedParcel)changed)[Fields(changed)]);
+        await one.On("select").Change("Box");
+
+        Assert.Equal(["Its label", "Sort"], one.FindAll("label").Select(static l => l.TextContent));
+        Assert.Contains("On the box", one.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("On the box", other.Html, StringComparison.Ordinal);
+        Assert.Equal((2, 0), (one.FindAll("label[data-required]").Count, other.FindAll("label[data-required]").Count));
+        Assert.Contains("Letter", one.TextOf("select"), StringComparison.Ordinal);
+        Assert.Equal(Kind.Box, created.Kind);
+    }
+
+    // A member the form asks for only sometimes: the page says when, for whatever control stands in the field.
+    [Fact]
+    public void A_field_is_marked_as_required_when_the_page_says_so_whichever_control_stands_in_it()
+    {
+        ChoiceRow<string?>[] rows = [new("a", "A")];
+        IEnumerable<Component> Fields(bool? required) =>
+        [
+            Ui.Field.Bind(() => _order.HomeTown).Required(required),
+            Ui.Field.Bind(() => _order.HomeTown).Required(required)[Ui.Combobox.Items(rows)],
+            Ui.Field.Bind(() => _order.HomeTown).Required(required)[Ui.Select.Items(rows)],
+            Ui.Field.Required(required)[Ui.FieldLabel["Note"], Ui.Textarea.Bind(() => _order.HomeTown)],
+        ];
+
+        var said = Render(() => Div[Fields(true)]);
+        var unsaid = Render(() => Div[Fields(null)]);
+        var taken = Render(() => Ui.Field.Bind(() => _order.Kind).Required(false));
+        var plain = Render(() => Ui.Field.Bind(() => _order.HomeTown).Required());
+
+        Assert.Equal((4, 4), Marks(said));
+        Assert.Equal((0, 0), Marks(unsaid));
+        Assert.Equal((0, 0), Marks(taken));
+        Assert.Equal((1, 1), Marks(plain));
+
+        static (int Stars, int Heard) Marks(Rendered page) => (page.FindAll("label[data-required]").Count, page.FindAll("[aria-required=\"true\"]").Count);
+    }
 
     [Fact]
     public void A_bound_field_draws_the_label_and_a_control_that_the_label_names()

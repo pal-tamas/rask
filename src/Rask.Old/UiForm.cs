@@ -180,7 +180,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     {
         _look.ConfirmLeave = _asksBeforeLeaving
             ? _question ?? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?")
-            : null;
+            : string.Empty;
         if (_query is { } query)
         {
             var over = Form.Model(query)

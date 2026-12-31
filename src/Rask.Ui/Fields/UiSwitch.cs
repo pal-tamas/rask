@@ -15,9 +15,9 @@ public sealed partial class UiSwitch : UiPlain
 
     private protected override bool Beside => true;
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Switch.Bind(bind).Id(Id).Class(Class).Disabled(Disabled).Size(Size);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Switch.Bind(bind).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).Size(Size);
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Drawn(Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Name(Name).Aria(Aria).Checked(Checked).Disabled(Disabled == true).Data(Data ?? Pairs.None), Class, Size);
+        Drawn(Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Name(Name).Aria(Aria).Attributes(Attributes).Checked(Checked).Disabled(Disabled == true).Data(Data ?? Pairs.None), Class, Size);
 }

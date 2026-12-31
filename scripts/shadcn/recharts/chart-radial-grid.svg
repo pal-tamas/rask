@@ -1,0 +1,104 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-polar-grid">
+<g class="recharts-polar-grid-concentric">
+<circle stroke="#ccc" fill="none" cx="160" cy="100" radius="37" class="recharts-polar-grid-concentric-circle" r="37">
+</circle>
+<circle stroke="#ccc" fill="none" cx="160" cy="100" radius="51" class="recharts-polar-grid-concentric-circle" r="51">
+</circle>
+<circle stroke="#ccc" fill="none" cx="160" cy="100" radius="65" class="recharts-polar-grid-concentric-circle" r="65">
+</circle>
+<circle stroke="#ccc" fill="none" cx="160" cy="100" radius="79" class="recharts-polar-grid-concentric-circle" r="79">
+</circle>
+<circle stroke="#ccc" fill="none" cx="160" cy="100" radius="93" class="recharts-polar-grid-concentric-circle" r="93">
+</circle>
+</g>
+<g class="recharts-polar-grid-angle">
+<line stroke="#ccc" cx="160" cy="100" x1="190" y1="100" x2="260" y2="100">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="186.92195286074076" y1="86.76336696270336" x2="249.73984286913583" y2="55.87788987567787">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="178.31943638906316" y1="76.24293262233175" x2="221.06478796354384" y2="20.80977540777249">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="165.95771399937237" y1="70.59752316722819" x2="179.85904666457455" y2="1.9917438907606595">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="152.3734499741954" y1="70.98559435894128" x2="134.57816658065133" y2="3.285314529804282">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="140.35417798164144" y1="77.32751276937225" x2="94.5139266054715" y2="24.42504256457417">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="132.3662904065545" y1="88.32189681047825" x2="67.88763468851499" y2="61.072989368260835">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="130.04892688221594" y1="101.71266432588303" x2="60.16308960738644" y2="105.70888108627678">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="133.87761768640667" y1="114.7519877393681" x2="72.92539228802227" y2="149.17329246456035">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="143.06670343399693" y1="124.76415690888322" x2="103.55567811332308" y2="182.5471896962774">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="155.73055485180146" y1="129.69464325642798" x2="145.76851617267147" y2="198.9821441880933">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="169.2705098312484" y1="128.5316954888546" x2="190.90169943749473" y2="195.10565162951536">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="180.9081270596588" y1="121.51395414276891" x2="229.69375686552934" y2="171.71318047589637">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="188.25533090918574" y1="110.0814817964629" x2="254.1844363639525" y2="133.60493932154296">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="190" width="310">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+<g class="recharts-layer recharts-area">
+<g class="recharts-layer recharts-radial-bar-sectors">
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-chrome)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 202.4,100 A 42.4,42.4,0, 1,0, 202.4,100.0007 L 191.4,100.0005 A 31.4,31.4,0, 1,1, 191.4,100 Z">
+</path>
+</g>
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-safari)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 216.4,100 A 56.4,56.4,0, 1,0, 151.9734,155.8259 L 153.5389,144.9379 A 45.4,45.4,0, 1,1, 205.4,100 Z">
+</path>
+</g>
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-firefox)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 230.4,100 A 70.4,70.4,0, 1,0, 130.0251,163.6998 L 134.7087,153.7467 A 59.4,59.4,0, 1,1, 219.4,100 Z">
+</path>
+</g>
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-edge)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 244.4,100 A 84.4,84.4,0, 1,0, 101.8737,161.1939 L 109.4494,153.2184 A 73.4,73.4,0, 1,1, 233.4,100 Z">
+</path>
+</g>
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-other)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 258.4,100 A 98.4,98.4,0, 0,0, 114.0799,12.9718 L 119.2133,22.7006 A 87.4,87.4,0, 0,1, 247.4,100 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

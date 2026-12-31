@@ -48,9 +48,16 @@ internal static class Kit
     internal static HTMLInputElement<string> Hears(string field, Func<string, ValueTask> heard) =>
         Markup.Input.Value(string.Empty).Type(InputType.Hidden).Data((field, ""), ("rask-unguarded", "")).OnChange(new Callback<string>(heard));
 
+    /// <summary><paramref name="element" /> with the attributes the call site wrote, over its own.</summary>
+    internal static T Given<T>(T element, IReadOnlyDictionary<string, string?>? attributes)
+        where T : Element => attributes is null ? element : element.Attributes(Pairs.Over(attributes, element.Attributes));
+
     internal static T Said<T>(T element, string? slot, string? look, ReadOnlySpan<(string Name, string? Value)> marks, IReadOnlyDictionary<string, string?>? over = null)
         where T : Element => element.Class(look)
             .Data(Pairs.With(over, [.. (element.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value)), (slot is null ? "" : "slot", slot), .. marks]));
+
+    /// <summary>A value as a reader reads it: a number with the marks of their language, to three places at most.</summary>
+    internal static string? Words(object? value) => value is IFormattable number and not (DateTime or DateOnly or DateTimeOffset or TimeOnly) ? number.ToString("#,0.###", CultureInfo.CurrentCulture) : value?.ToString();
 
     internal static string? Joined(string? first, string? second, string between) => (first, second) switch
     {

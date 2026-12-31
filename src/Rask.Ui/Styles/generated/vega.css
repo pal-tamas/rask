@@ -1526,6 +1526,75 @@
     .ui-questionnaire-submit {
       @apply col-start-3 row-start-1 min-h-11 justify-self-end;
     }
+    .ui-chart {
+      @apply flex aspect-video justify-center text-xs;
+    }
+    .ui-chart-tooltip-content-div {
+      @apply font-medium;
+    }
+    .ui-chart-tooltip-content-div-2 {
+      @apply font-medium;
+    }
+    .ui-chart-tooltip {
+      @apply border-border/50 bg-background gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs shadow-xl grid min-w-32 items-start;
+    }
+    .ui-chart-tooltip-content-div-4 {
+      @apply grid gap-1.5;
+    }
+    .ui-chart-tooltip-content-div-5 {
+      @apply flex w-full flex-wrap items-stretch gap-2;
+    }
+    .ui-chart-tooltip-content-div-when {
+      @apply items-center;
+    }
+    .ui-chart-tooltip-content-div-7 {
+      @apply shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg);
+    }
+    .ui-chart-tooltip-content-div-when-8 {
+      @apply h-2.5 w-2.5;
+    }
+    .ui-chart-tooltip-content-div-when-9 {
+      @apply w-1;
+    }
+    .ui-chart-tooltip-content-div-when-10 {
+      @apply w-0 border-[1.5px] border-dashed bg-transparent;
+    }
+    .ui-chart-tooltip-content-div-when-11 {
+      @apply my-0.5;
+    }
+    .ui-chart-tooltip-content-div-12 {
+      @apply flex flex-1 justify-between leading-none;
+    }
+    .ui-chart-tooltip-content-div-when-13 {
+      @apply items-end;
+    }
+    .ui-chart-tooltip-content-div-else {
+      @apply items-center;
+    }
+    .ui-chart-tooltip-content-div-15 {
+      @apply grid gap-1.5;
+    }
+    .ui-chart-tooltip-content-span {
+      @apply text-muted-foreground;
+    }
+    .ui-chart-tooltip-content-span-17 {
+      @apply font-mono font-medium text-foreground tabular-nums;
+    }
+    .ui-chart-legend-content {
+      @apply flex items-center justify-center gap-4;
+    }
+    .ui-chart-legend-content-when {
+      @apply pb-3;
+    }
+    .ui-chart-legend-content-else {
+      @apply pt-3;
+    }
+    .ui-chart-legend-content-div {
+      @apply flex items-center gap-1.5;
+    }
+    .ui-chart-legend-content-div-5 {
+      @apply h-2 w-2 shrink-0 rounded-[2px];
+    }
   }
 }
 
@@ -2003,6 +2072,12 @@
   }
   .ui-questionnaire-submit {
     @apply own-sm:min-h-0;
+  }
+  .ui-chart-tooltip-content-div-5 {
+    @apply [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground;
+  }
+  .ui-chart-legend-content-div {
+    @apply [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2831,5 +2906,8 @@
   }
   :where(.ui-questionnaire-input):not(ui ui) {
     @apply dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 focus-visible:ring-3 aria-invalid:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  :where(.ui-chart):not(ui ui) {
+    @apply [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden;
   }
 }

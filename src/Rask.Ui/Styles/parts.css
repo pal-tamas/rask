@@ -309,12 +309,42 @@
     [data-rask-list-chips]:has(> [data-rask-list-coming="on"]) > input::placeholder {
       color: transparent;
     }
+    /* Toasts at the top (Ui.Toaster.Position, sonner's setting): shadcn's stack turned over, by the measures its own rules are worked out from. They come
+       from below by its rule, and go there: `translate` takes them past it, over the edge they stand at. */
+    [data-slot="toast-viewport"][data-position^="top"] {
+      top: 1rem;
+      bottom: auto;
+    }
+    [data-slot="toast-viewport"][data-position^="top"] > [data-slot="toast"] {
+      --offset-y: calc(var(--toast-offset-y) + var(--toast-index) * var(--gap) + var(--toast-swipe-movement-y));
+      --peek: -0.75rem;
+      --shrink: calc(var(--scale) - 1);
+      top: 0;
+      bottom: auto;
+      transform-origin: top;
+      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), translate 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms, height 150ms;
+      &[data-ending-style]:not([data-limited], [data-swipe-direction]) {
+        translate: 0 -300%;
+      }
+      @starting-style {
+        translate: 0 -300%;
+      }
+    }
     /* The words of a row of a list, on one line. */
     .ui-row {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    /* The muted line under them: what tells two rows of one name apart. */
+    .ui-row-detail {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+      line-height: 1rem;
     }
     /* The words Core says while an answer is on its way stand over the ones for no match. */
     [data-rask-list]:has([data-loading]) [data-rask-list-loading] {
@@ -446,6 +476,22 @@
     /* The words of a row stand beside its icon alone. */
     [data-slot="sidebar"]:not([data-collapsible="icon"]) .ui-sidebar-menu-button > [data-slot="tooltip-content"] {
       display: none;
+    }
+
+    /* A submit button's spinner, seen while its form saves: in the place of the icon before its words, spaced as shadcn spaces that. One written by hand stands instead. */
+    .ui-button > [data-rask-waits],
+    .ui-button[data-loading]:has(> [data-rask-waits]) > svg:not([data-slot="spinner"], [data-icon="inline-end"]),
+    .ui-button[data-loading]:has(> [data-slot="spinner"]:not([data-rask-waits])) > [data-rask-waits] {
+      display: none;
+    }
+    .ui-button[data-loading] > [data-rask-waits] {
+      display: block;
+    }
+    .ui-button[data-loading]:is(.ui-button-size-default, .ui-button-size-lg):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 2);
+    }
+    .ui-button[data-loading]:is(.ui-button-size-xs, .ui-button-size-sm):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 1.5);
     }
 
     /* The browser's own bars, thin and in shadcn's colour. */

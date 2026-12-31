@@ -79,6 +79,22 @@
     "original": "189882d795c07e90285b5021c2e50766b0c3fd9cde738674fd8a6a2f9798bdbe",
     "why": ""
   },
+  "ChartContainer": {
+    "original": "22a3c73cb1e0cabc6e2122484b98b12db067ecebd98074afe18523375d41206f",
+    "why": "the config its parts read, and the name its colours are said for"
+  },
+  "ChartLegendContent": {
+    "original": "96894b1e4e28f3e0862dc82965c0ebff59dd064d974ea4a7ee143a937be4fe81",
+    "why": "the series, by what the config calls them"
+  },
+  "ChartStyle": {
+    "original": "cdaa7c2e82aaf7b233c4764cf506cd9912aa1a49d5a02d4fd2f9a8c134687877",
+    "why": "the config's colours as a rule of CSS each"
+  },
+  "ChartTooltipContent": {
+    "original": "608f570907cb868431dd858877c38ce78914c0f2b2a56bdcccec98d51c883263",
+    "why": "one tooltip for each row, drawn at once: the browser shows the one that is meant"
+  },
   "Checkbox": {
     "original": "304b43b7d23206c11ce2135854fb88382feb2daf5a94ba4c1adfe72d6ef2ac5d",
     "why": "binding, and the browser's own control under the drawing"

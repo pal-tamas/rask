@@ -6,7 +6,7 @@
 // Rask.Server.E2E.Tests. The C# test (RuntimeHookShapingTests) runs this on Jint and asserts what it reports.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {maskMoney, maskPattern, COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
+import {maskMoney, maskPattern, settleMoney, COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
 import {otpChars} from "../../../src/Rask.Core/Resources/rask-hooks/otp.js";
 import {safeArea} from "../../../src/Rask.Core/Resources/rask-menu.js";
 import {disown, own, ownsAttr, ownsChecked} from "../../../src/Rask.Core/Resources/rask-owned.js";
@@ -74,8 +74,12 @@ report({
         // "9" typed after the first digit of "1,234,567.89": the caret was after it, at 2.
         inserted: maskMoney("19,234,567.89", "", 2),
         european: maskMoney("1234567,891", ",.2").value,
+        dots: ["12.5", "1 234.5", "0.05", ".5", "1.234", "1.234,56", "1.234.567", "-2.5", "12."].map((typed) => maskMoney(typed, ", 2").value)
+            .concat(maskMoney("12.5", ",.2").value, maskMoney("12.5", ", 0").value),
         whole: maskMoney("1234.5", ".,0").value,
         zeros: maskMoney("007", "").value,
+        settled: [["10 000,5", ", 2="], ["10 000", ", 2="], ["10 000,", ", 2="], ["-3,456", ", 2="], ["7", ", 0="], ["", ", 2="], ["-", ", 2="], ["10 000,50", ", 10-"], ["10 000,0", ", 10-"], ["0,050", ", 10-"], ["1.50", ".,2"]]
+            .map((t) => settleMoney(t[0], t[1])),
     },
     otp: {
         numeric: otpChars("98 76-5a4321", null, 6),

@@ -37,6 +37,7 @@ public sealed partial class UiBoundSlider<T> : UiBound<T>
         new SliderDrawing(Track, Held())
         {
             Data = Data,
+            Attributes = Attributes,
             Id = Bind is null && Id is null ? null : ControlId,
             Class = Class,
             Names = Pairs.With(Aria, [.. Names().Select(static n => (n.Key, n.Value))]),

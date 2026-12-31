@@ -11,7 +11,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
-    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
+    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Updating to Recharts v3", "Migrating from Vaul", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
 
     // What a search result says after shadcn's own sentence, the longest that fits.
     private static readonly string[] Endings =
@@ -24,6 +24,9 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
     ];
 
     private static readonly string[] GuideEndings = [" shadcn/ui's {0} guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui.", " shadcn/ui's {0} guide for C# apps, drawn with Rask.Ui."];
+
+    // Of a page that is many of one thing: Area Charts.
+    private static readonly string[] ManyEndings = [" shadcn/ui's {0} in C# for ASP.NET Core and WebAssembly, live and with their code.", " shadcn/ui's {0} in C#, live and with their code.", " In C#, with their code.", ""];
 
     private readonly HashSet<string> _steps = [.. parts.SelectMany(p => code.Steps(p, [])).Select(static s => s.Name)];
 
@@ -87,7 +90,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
             remarks.Append(Line("<para><b>API Reference</b></para>")).Append(itself is null ? "" : Line($"<para>{itself}</para>")).Append(about[page]);
         }
 
-        var said = (group is null ? Endings : GuideEndings).Select(ending => string.Format(System.Globalization.CultureInfo.InvariantCulture, ending, title)).First(ending => description.Length + ending.Length <= 160);
+        var said = (group switch { null => Endings, "Charts" => ManyEndings, _ => GuideEndings }).Select(ending => string.Format(System.Globalization.CultureInfo.InvariantCulture, ending, title)).First(ending => description.Length + ending.Length <= 160);
         var named = page is null ? "" : $" parts=\"{string.Join(' ', about.Keys)}\" shares=\"UiBlock\"";
         return ($"/// <summary>{Inline(description)}</summary>\n{Remarks(remarks.ToString())}/// <page address=\"/ui/components/{component}\" title=\"{Xml(title)}\"{named}{(group is null ? "" : $" group=\"{group}\"")} search=\"{Xml(title)}{(group is null ? " component" : "")} in C#, from shadcn/ui\"\n///     description=\"{Xml(description + said).Replace("\"", "&quot;", StringComparison.Ordinal)}\" />\n",
             about.Where(p => p.Key != page && p.Value.Length > 0).ToDictionary(static p => p.Key, static p => Remarks(p.Value), StringComparer.Ordinal));
@@ -106,11 +109,12 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
         var body = new StringBuilder();
         foreach (var block in Regex.Split(section, @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
         {
-            var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
-            body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value, at)
+            var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b(?:[^>""]|""[^""]*"")*?\bname=""([\w-]+)""(?:[^>""]|""[^""]*"")*/>\z", RegexOptions.Singleline);
+            body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value + Regex.Match(block, @"\bclassName=""[^""]*\[&_\.preview>div\](:w-full)").Groups[1].Value.Replace(":", " *:", StringComparison.Ordinal), at)
                 : block.StartsWith("```", StringComparison.Ordinal) ? Code(block)
                 : Regex.IsMatch(block, @"\A<ComponentSource\b") ? byHand(block) is { } sources ? Shows(sources) : throw new NotSupportedException($"{component} shows a file, and written.json has no line for it: {block.ReplaceLineEndings(" ")}")
                 : block.StartsWith('|') ? Table(block)
+                : block.StartsWith("<Step>", StringComparison.Ordinal) ? Step(prose.Say(component, block, _steps))
                 : Text(prose.Say(component, block, _steps)));
         }
 
@@ -199,6 +203,9 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
         string Row(string element, List<string> cells) => Line($"    <{element}><term>{Inline(prose.Say(component, cells[0], _steps))}</term><description>{Inline(prose.Say(component, cells[1], _steps))}</description></{element}>");
     }
+
+    // A step of a guide heads what it says to do.
+    private static string Step(string said) => said.Length == 0 ? "" : Line($"<para><b><i>{Xml(said.Replace("`", "", StringComparison.Ordinal).TrimEnd('.', ':'))}</i></b></para>");
 
     // A paragraph, or a list.
     private static string Text(string said) => said.Length == 0 ? ""

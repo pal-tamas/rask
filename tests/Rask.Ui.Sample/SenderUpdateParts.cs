@@ -13,7 +13,7 @@ public sealed partial class SenderUpdateParts : Component
         var r = _model ??= Senders.Edit(Id);
         return Ui.Sheet.OnClose(Close)[
             Ui.SheetHeader[Ui.SheetTitle[Words.Change]],
-            Form.Model(r).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save).Class("flex min-h-0 flex-1 flex-col")[
+            Form.Model(r).OnSubmit(Save).Class("flex min-h-0 flex-1 flex-col")[
                 Ui.FieldGroup.Class("min-h-0 flex-1 overflow-y-auto px-4")[
                     Ui.Field[Ui.FieldLabel[Words.Name], Ui.Input.Bind(() => r.Name)],
                     Ui.Field[Ui.FieldLabel[Words.Email], Ui.Input.Bind(() => r.Email)],

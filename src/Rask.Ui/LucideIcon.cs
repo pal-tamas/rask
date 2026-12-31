@@ -19,6 +19,9 @@ public sealed partial class LucideIcon : UiDrawing
         return icon;
     }
 
+    /// <summary>The same drawing once more: a component stands in one place.</summary>
+    internal LucideIcon Again() => Of(_name, _drawing);
+
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
     {
         base.Say(data, aria);

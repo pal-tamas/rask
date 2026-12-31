@@ -9,6 +9,9 @@ internal static class ListWindow
     /// <summary>A row's height in pixels until the browser has said it: nova's. A windowed row is held to its look's own height, <c>--list-row-height</c>.</summary>
     internal const int Row = 28;
 
+    /// <summary>What a second line, a row's detail, adds to it: a rem.</summary>
+    internal const int Detail = 16;
+
     /// <summary>The tallest row a browser is believed to have.</summary>
     internal const int TallestRow = 96;
 

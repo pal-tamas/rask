@@ -1,0 +1,64 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-polar-grid">
+<g class="recharts-polar-grid-concentric">
+<circle stroke="none" fill="none" cx="160" cy="100" class="recharts-polar-grid-concentric-circle first:fill-muted last:fill-background" radius="90" r="90">
+</circle>
+<circle stroke="none" fill="none" cx="160" cy="100" class="recharts-polar-grid-concentric-circle first:fill-muted last:fill-background" radius="80" r="80">
+</circle>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+<g class="recharts-layer recharts-shape">
+<path fill="#eee" cx="160" cy="100" class="recharts-sector recharts-radial-bar-background-sector undefined" d="M 244.9058,100 A4,4,0,0,0,248.9014,95.8118 A89,89,0,1,0,125.6583,182.1075 A4,4,0,0,0,130.9605,179.7854 L130.9605,179.7854 A4,4,0,0,0,128.7452,174.7271 A81,81,0,1,1,240.9103,96.1882 A4,4,0,0,0,244.9058,100Z">
+</path>
+</g>
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="190" width="310">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+<g class="recharts-layer recharts-area">
+<g class="recharts-layer recharts-radial-bar-background">
+</g>
+<g class="recharts-layer recharts-radial-bar-sectors">
+<g class="recharts-layer recharts-shape">
+<path fill="var(--color-safari)" cx="160" cy="100" class="recharts-sector recharts-radial-bar-sector undefined" d="M 244.9058,100 A4,4,0,0,0,248.9014,95.8118 A89,89,0,1,0,125.6583,182.1075 A4,4,0,0,0,130.9605,179.7854 L130.9605,179.7854 A4,4,0,0,0,128.7452,174.7271 A81,81,0,1,1,240.9103,96.1882 A4,4,0,0,0,244.9058,100Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-polar-radius-axis radiusAxis">
+<text x="160" y="100" text-anchor="middle" dominant-baseline="middle">
+<tspan x="160" y="100" class="fill-foreground text-4xl font-bold">200</tspan>
+<tspan x="160" y="124" class="fill-muted-foreground">Visitors</tspan>
+</text>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

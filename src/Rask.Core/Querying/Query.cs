@@ -272,6 +272,8 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
 
     Component ILiveQuery.Owner => _owner;
 
+    object? ILiveQuery.Drawn => Data;
+
     object? ILiveQuery.Shown => _shown;
 
     long ILiveQuery.ShownAt => _shownAt;

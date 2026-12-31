@@ -69,7 +69,23 @@ internal static class RaskDocument
             appStylesheetVersion: appStylesheetVersion,
             notFound: null,
             forbidden: null,
-            formRefused: null);
+            formRefused: null,
+            drawsQuestions: Metadata(app, UiStylesheetMetadata) is not null && KitIsThere());
+
+    // The kit says what it draws from its module initializer, which runs as something of it is first used: asked for here, before the first page.
+    private static bool KitIsThere()
+    {
+        try
+        {
+            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(Assembly.Load("Rask.Ui").ManifestModule.ModuleHandle);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            // The browser half of an app whose server half alone draws with the kit.
+            return false;
+        }
+    }
 
     private static string? Metadata(Assembly app, string key) =>
         app.GetCustomAttributes<AssemblyMetadataAttribute>()

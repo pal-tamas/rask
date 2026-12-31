@@ -254,5 +254,9 @@
   "questionnaire-validation": {
     "original": "27da778854dd9a9c507ff208e03c8d984a5cbbb2fbf0b534ae26175b3c7e56a0",
     "why": "checks its answers with Zod, a library for JavaScript"
+  },
+  "chart-tooltip": {
+    "original": "62c2676cc479f95765245e25a38f62ce5e10cd600dbbbda5ad32f413dad849f3",
+    "why": "draws a tooltip's pieces itself, with a component of its own that takes a list"
   }
 }

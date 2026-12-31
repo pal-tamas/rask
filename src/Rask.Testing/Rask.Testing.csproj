@@ -36,6 +36,7 @@
     <!-- For Page.Watching: the kit's tests watch every render they drive and fail on one a live session
          would answer with the whole page instead of a diff (tests/Rask.Old.Tests/Live/DiffGuard.cs). -->
     <InternalsVisibleTo Include="Rask.Old.Tests"/>
+    <InternalsVisibleTo Include="Rask.Testing.Host.Tests"/>
   </ItemGroup>
 
   <ItemGroup>

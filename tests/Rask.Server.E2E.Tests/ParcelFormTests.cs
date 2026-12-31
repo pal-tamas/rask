@@ -26,8 +26,18 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
         {
             await page.GotoAsync(app.BaseUrl + "/senders/3/update");
 
+            await Expect(name).ToBeFocusedAsync(); // and not the box that scrolls around it
             await Expect(name).ToHaveAttributeAsync("aria-required", "true");
             await Expect(sheet.GetByRole(AriaRole.Textbox, new() { Name = "Contract" })).ToHaveAttributeAsync("readonly", "");
+        });
+
+        await journey.StepAsync("untouched, Cancel closes it at once", async () =>
+        {
+            await sheet.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+            await page.WaitForURLAsync("**/senders");
+            await Expect(sheet).ToHaveCountAsync(0);
+
+            await page.GotoAsync(app.BaseUrl + "/senders/3/update");
         });
 
         await journey.StepAsync("a refusal stands under its field and describes it", async () =>
@@ -64,12 +74,15 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(day).ToHaveValueAsync("2027-01-15");
         });
 
-        await journey.StepAsync("Escape asks before the typed name is lost, and Stay keeps it", async () =>
+        await journey.StepAsync("every way out asks before the typed name is lost, and Stay keeps it", async () =>
         {
-            await page.Keyboard.PressAsync("Escape");
-            await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Leave without saving?" }).GetByRole(AriaRole.Button, new() { Name = "Stay" }).ClickAsync();
+            foreach (var way in new[] { "Escape", "Cancel", "Close" })
+            {
+                await (way is "Escape" ? page.Keyboard.PressAsync(way) : sheet.GetByRole(AriaRole.Button, new() { Name = way, Exact = true }).ClickAsync());
+                await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Stay" }).ClickAsync();
 
-            await Expect(name).ToHaveValueAsync("Szabó Ilona");
+                await Expect(name).ToHaveValueAsync("Szabó Ilona");
+            }
         });
 
         await journey.StepAsync("Save goes back to the list, which has the new name", async () =>

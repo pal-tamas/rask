@@ -62,7 +62,7 @@ internal static class RouteChainRenderer
         // property (`/todos` ↔ `/todos/new`, Id null on both), and whatever it derives from RouteState.Path
         // must still be rendered again and hear Updated.
         var navigator = ctx.Services?.GetService<Navigator>();
-        var propsChanged = PageBinder.Bind(page, route.Values, route.Query, route.Path, keepsWritten: navigator?.IsHandling is true);
+        var propsChanged = PageBinder.Bind(page, route.Values, route.Query, route.Path);
         navigator?.Route.Shows(index, page);
 
         LiveRenderContext.NotifyParameters(page, propsChanged);

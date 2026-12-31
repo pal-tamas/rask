@@ -153,6 +153,19 @@ public sealed class RuntimeHookFieldTests(PlaywrightFixture playwright) : IClass
             Assert.Equal("1,234,567.89", await page.InputValueAsync("#amount"));
         });
 
+        await session.StepAsync("A dot is the decimal mark where it groups no thousands, typed and pasted", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.Locator("#amount-hu").PressSequentiallyAsync("1234.5");
+            var typed = await page.InputValueAsync("#amount-hu");
+            await page.FillAsync("#amount-hu", "12.5");
+            var pasted = await page.InputValueAsync("#amount-hu");
+            await page.FillAsync("#amount-hu", "1.234,56");
+            var grouped = await page.InputValueAsync("#amount-hu");
+
+            Assert.Equal(("1 234,5", "12,5", "1 234,56"), (typed, pasted, grouped));
+        });
+
         await session.StepAsync("Enter toggles a switch and leaves a plain checkbox alone", async () =>
         {
             await session.LoadAgainAsync();
@@ -330,6 +343,7 @@ public sealed partial class FieldHookPage : Component
         <input id="secret" value="FLUX-1234" readonly>
         <button id="copy" type="button" data-rask-copy="secret">Copy</button>
         <input id="amount" data-rask-mask-money>
+        <input id="amount-hu" data-rask-mask-money=", 2">
         <input id="switch" type="checkbox" role="switch">
         <form onsubmit="return false"><input id="plain" type="checkbox"></form>
         <input id="range" type="range" min="0" max="1000" step="1" value="500" data-rask-big-step="100">

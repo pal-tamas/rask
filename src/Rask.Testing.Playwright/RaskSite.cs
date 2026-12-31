@@ -408,6 +408,7 @@ public partial class RaskSite : IAsyncDisposable
             }
         }
 
+        start.Environment[Rask.Core.HandlerRecord.Variable] = Rask.Core.HandlerRecord.ForHost();
         foreach (var (key, value) in Environment)
         {
             if (value is null)

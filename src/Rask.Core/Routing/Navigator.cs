@@ -504,9 +504,6 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         return new HandlerScope(this, previous);
     }
 
-    /// <summary>Whether a handler is running, or what stands for one.</summary>
-    internal bool IsHandling => _inHandler;
-
     /// <summary>
     ///     Moves the address to what the handler wrote into the <c>[QueryParam]</c> members of the pages on screen: the
     ///     member is the address. All of it in one move, which takes the place of the entry it is made from. Told by the host

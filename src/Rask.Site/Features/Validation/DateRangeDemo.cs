@@ -12,7 +12,7 @@ public sealed partial class DateRangeDemo : Component
 
     protected override Component? Render() =>
     [
-        Form.Model(_model).OnSubmit(m => _booked = m.Holiday).Class("flex flex-col gap-3")[
+        Form.Model(_model).OnSubmit(m => _booked = m.Holiday).ConfirmLeave(false).Class("flex flex-col gap-3")[
             Ui.Field.Bind(() => _model.Holiday).Label("Holiday"),
             Div[
                 Ui.Button.Primary.Icon(Ui.IconName.CheckCircle).Submit["Book"]

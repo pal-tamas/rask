@@ -68,7 +68,7 @@ internal static partial class DelegateOwner
         LiveRenderContext.RenderOwner(out _) is { } rendering and not Element ? rendering : null;
 
     // The handler as the call site wrote it, out of the adapters it is held in.
-    private static Delegate Written(Delegate handler)
+    internal static Delegate Written(Delegate handler)
     {
         for (var depth = 0; handler.Target is IHandlerAdapter adapter && depth <= MaxClosureDepth; depth++)
         {

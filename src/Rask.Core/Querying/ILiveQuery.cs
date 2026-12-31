@@ -6,6 +6,9 @@ internal interface ILiveQuery
     /// <summary>The component that declared it.</summary>
     Component Owner { get; }
 
+    /// <summary>Its rows as a render reads them: <see cref="Query{T}.Data" />.</summary>
+    object? Drawn => Held;
+
     /// <summary>Whether <paramref name="e" /> is one of the events it reads again on (<c>.On&lt;E&gt;()</c>).</summary>
     bool Hears(object e);
 

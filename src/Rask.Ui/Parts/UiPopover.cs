@@ -16,5 +16,5 @@ public sealed partial class UiPopover : UiPopup
 
     private protected override string Kind => "dialog";
 
-    private protected override PopupScope Scope(string id) => new(id) { Open = Open, Toggled = OnOpenChange.HasValue ? shown => OnOpenChange.Invoke(shown).AsTask() : null };
+    private protected override PopupScope Scope(string id) => new(id) { Open = Open, IsShut = Open != true || ModalScope.InsideAShutOne, Toggled = OnOpenChange.HasValue ? shown => OnOpenChange.Invoke(shown).AsTask() : null };
 }
