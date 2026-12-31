@@ -134,17 +134,21 @@ public partial class QueryParamInitializerTests
         Assert.Equal("name", page.Sort);
     }
 
+    // It stays while the address stands: put back by every render, a page that writes it as it hears of the address heard of it for ever. An
+    // address that moves and names no page is page 1, as the page was built, and not the 9 the page wrote.
     [Fact]
-    public void A_value_the_page_assigned_itself_is_not_the_initializer()
+    public void A_value_the_page_assigned_itself_stays_while_the_address_stands_and_is_not_the_initializer()
     {
         var page = new ListPage();
-        PageBinder.Bind(page, NoSegments, new QueryCollection());
+        PageBinder.Bind(page, NoSegments, Query(("page", "3")));
         page.Page = 9;
 
-        var changed = PageBinder.Bind(page, NoSegments, new QueryCollection());
+        var changed = PageBinder.Bind(page, NoSegments, Query(("page", "3")));
+        var held = page.Page;
+        var moved = PageBinder.Bind(page, NoSegments, new QueryCollection());
 
-        Assert.True(changed);
-        Assert.Equal(1, page.Page);
+        Assert.Equal((false, 9), (changed, held));
+        Assert.Equal((true, 1), (moved, page.Page));
     }
 
     [Fact]

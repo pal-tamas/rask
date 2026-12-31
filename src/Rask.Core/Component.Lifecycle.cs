@@ -16,7 +16,7 @@ public abstract partial class Component
     ///     <list type="table">
     ///         <listheader><term>Override</term><description>Runs</description></listheader>
     ///         <item><term><c>OnMount</c></term><description>once, before the first drawing</description></item>
-    ///         <item><term><c>OnUpdated</c></term><description>at first, and when a caller or the address hands it another value; not for a change of its own</description></item>
+    ///         <item><term><c>OnUpdated</c></term><description>at first, and when a caller or the address hands it another value; not for a change of its own, unless that moved the address</description></item>
     ///         <item><term><c>OnFirstRender</c></term><description>once, when its elements are in the page: for work in the browser that needs them</description></item>
     ///         <item><term><c>OnRendered</c></term><description>after every drawing</description></item>
     ///         <item><term><c>OnUnmount</c></term><description>once, as it leaves the page, its children first: let go of what it took</description></item>

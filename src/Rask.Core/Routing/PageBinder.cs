@@ -33,10 +33,6 @@ internal static class PageBinder
     /// <param name="values">What the path's segments hold.</param>
     /// <param name="query">The query.</param>
     /// <param name="path">The path, when it is to be told from the one before.</param>
-    /// <param name="keepsWritten">
-    ///     True while a handler of the page is running: a <c>[QueryParam]</c> it has written stays as it wrote it, unless the
-    ///     address moved to another value meanwhile. The address follows once the handler is done (<see cref="Written" />).
-    /// </param>
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "Page concrete type's public properties are preserved via the [DynamicDependency] entries " +
                         "emitted by RoutesGenerator into __RaskRoutesRegistry.Init().")]
@@ -46,7 +42,7 @@ internal static class PageBinder
                         "analyser (RASK011) statically guarantees every [RouteParam]/[QueryParam] property type is " +
                         "either string or IParsable<T> — both have their TryParse paths covered by the runtime.")]
     public static bool Bind(Component page, IReadOnlyDictionary<string, string?> values, IQueryCollection query,
-        string? path = null, bool keepsWritten = false)
+        string? path = null)
     {
         var properties = PropertiesOf(page.GetType());
         if (properties.Length == 0 && path is null && values.Count == 0
@@ -72,12 +68,17 @@ internal static class PageBinder
             var previous = property.Property.GetValue(page);
             if (property.IsQueryParam)
             {
-                if ((keepsWritten || bound.Waits(property, previous)) && bound.Held.TryGetValue(property.Property, out var held)
-                    && Same(property, held, converted) && !Same(property, held, previous))
+                var wasBound = bound.Held.TryGetValue(property.Property, out var held);
+                if (wasBound && Same(property, held, converted) && !Same(property, held, previous))
                 {
+                    // The address stands where it stood, and the page's own code wrote the member since: a handler, whose word the address follows once
+                    // it is done (Written), or OnUpdated, which would else be told the address again by every render and write it again.
                     continue;
                 }
 
+                // What the member holds already may have been written by a component on the page, a pager handed the member, and the
+                // address followed it: to the page, which nothing told, that is a new address all the same.
+                anyChanged |= wasBound && !Same(property, held, converted);
                 bound.Held[property.Property] = converted;
                 bound.Waiting.Remove(property.Property);
             }
