@@ -123,4 +123,9 @@
     <Using Include="Rask.Tests.Shared"/>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- How the size gate reads its baseline: one rule, held by ClientBundleBaselineTests. -->
+    <Compile Include="..\Rask.Benchmarks\ClientBundleBaseline.cs" Link="Resources\ClientBundleBaseline.cs"/>
+  </ItemGroup>
+
 </Project>

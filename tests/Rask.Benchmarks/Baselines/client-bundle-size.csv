@@ -842,9 +842,9 @@ rask-hooks/disclosure.js,2415
 rask-hooks/messages.js,20058
 rask-hooks/questionnaire.js,29146
 #
-# 2027-01-01, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
+# 2026-12-31, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
 # times), WebRTC comes with the first call to it (rtc.js), and the developer's panel only to a page in development (dev.js). The two rows
-# are the sizes measured after it, so that the room is not eaten unseen; dated a day on, since of two rows of one day the larger counts.
+# are the sizes measured after it, so that the room is not eaten unseen.
 # The other rows stand as they were.
 bundle,bytes
 rask.js,115320
