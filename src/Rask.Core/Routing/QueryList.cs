@@ -93,14 +93,40 @@ internal static class QueryList
     /// <remarks>Every form of the key goes first, so the list is what the address then says; no value takes the key out.</remarks>
     public static void Set(Dictionary<string, StringValues> query, string name, string[] values)
     {
-        foreach (var key in query.Keys.Where(key => IsKeyOf(key, name)).ToList())
+        Remove(query, name);
+        if (values.Length > 0)
+        {
+            query[name + "[]"] = values;
+        }
+    }
+
+    /// <summary>
+    ///     Writes the one value <paramref name="value" /> as <paramref name="name" />, in the place it has, and takes the forms of a list out: one value or
+    ///     several is one key to the page. None takes the key out in every form.
+    /// </summary>
+    public static void SetOne(Dictionary<string, StringValues> query, string name, string? value)
+    {
+        foreach (var key in query.Keys.Where(key => Classify(key, name, out _) is not (KeyForm.None or KeyForm.Plain)).ToList())
         {
             query.Remove(key);
         }
 
-        if (values.Length > 0)
+        if (value is null)
         {
-            query[name + "[]"] = values;
+            query.Remove(name);
+        }
+        else
+        {
+            query[name] = value;
+        }
+    }
+
+    /// <summary>Takes <paramref name="name" /> out of <paramref name="query" /> in every form it may have there, one value or a list.</summary>
+    public static void Remove(Dictionary<string, StringValues> query, string name)
+    {
+        foreach (var key in query.Keys.Where(key => IsKeyOf(key, name)).ToList())
+        {
+            query.Remove(key);
         }
     }
 

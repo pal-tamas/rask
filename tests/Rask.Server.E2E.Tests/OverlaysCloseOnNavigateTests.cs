@@ -94,6 +94,62 @@ public sealed class OverlaysCloseOnNavigateTests(PlaywrightFixture playwright) :
         });
     }
 
+    // One page's dialog open, the next page's own drawn in its place by the same frame: a press, a link, Back and Forward over both.
+    [Fact]
+    public async Task The_new_pages_own_dialog_is_open_when_a_navigation_leads_to_it()
+    {
+        await using var session = await HookSession.OpenAsync<ShutApp>(
+            playwright, path: "/shut/asks", journey: nameof(OverlaysCloseOnNavigateTests) + "New");
+        var page = session.Page;
+        var asks = page.Locator("dialog:modal #on");
+        var edits = page.Locator("dialog:modal #here");
+        await session.HooksLoadedAsync();
+        await Expect(asks).ToBeVisibleAsync();
+
+        await session.StepAsync("a handler leads to a page with its dialog open", async () =>
+        {
+            await page.ClickAsync("#on");
+
+            await Stays(edits, "/shut/edits?edit=new");
+        });
+
+        await session.StepAsync("Back shows the first page's again, and Forward the second's", async () =>
+        {
+            await page.GoBackAsync();
+            await Stays(asks, "/shut/asks");
+
+            await page.GoForwardAsync();
+            await Stays(edits, "/shut/edits?edit=new");
+        });
+
+        await session.StepAsync("a link leads there as well", async () =>
+        {
+            await page.GotoAsync(session.BaseUrl + "/shut/asks");
+            await session.HooksLoadedAsync();
+            await page.ClickAsync("#to-edits");
+
+            await Stays(edits, "/shut/edits?edit=5");
+        });
+
+        await session.StepAsync("closed by the reader it is told to its page, which takes it off the address", async () =>
+        {
+            await page.Keyboard.PressAsync("Escape");
+
+            await page.WaitForFunctionAsync("() => location.pathname + location.search === '/shut/edits'");
+            await Expect(edits).ToHaveCountAsync(0);
+            Assert.Empty(session.PageErrors);
+        });
+
+        // Seen, and still there once whatever the page would have heard of it has been answered.
+        async Task Stays(ILocator dialog, string address)
+        {
+            await Expect(dialog).ToBeVisibleAsync();
+            await page.WaitForTimeoutAsync(400);
+            await Expect(dialog).ToBeVisibleAsync();
+            Assert.Equal(address, await page.EvaluateAsync<string>("() => location.pathname + location.search"));
+        }
+    }
+
     private static async Task LoadAsync(HookSession session)
     {
         await session.Page.GotoAsync(session.BaseUrl + "/shut/one");
@@ -156,6 +212,28 @@ public sealed partial class ShutLayout : Component
         ],
         Main[Outlet]
     ];
+}
+
+/// <summary>A page that opens with a dialog, whose button and link lead to another one's.</summary>
+[Route("asks")]
+[ParentRoute(typeof(ShutLayout))]
+public sealed partial class ShutAsksPage : Component
+{
+    protected override Component? Render() => Dialog.Id("asks").Data(("rask-modal", "any"), ("rask-modal-open", "true"))[
+        Button.Id("on").OnClick(() => Routes.ShutEditsPage(Edit: "new").Go())["On"],
+        NavLink.Href(Routes.ShutEditsPage(Edit: "5")).Id("to-edits")["Edit 5"]];
+}
+
+/// <summary>A list whose editor is open while the address says so.</summary>
+[Route("edits")]
+[ParentRoute(typeof(ShutLayout))]
+public sealed partial class ShutEditsPage : Component
+{
+    [QueryParam] public string? Edit { get; set; }
+
+    protected override Component? Render() => Edit is null
+        ? P["The list"]
+        : Dialog.Id("edits").Data(("rask-modal", "any"), ("rask-modal-open", "true")).OnClose(() => Edit = null)[P.Id("here")[$"Editing {Edit}"]];
 }
 
 [Route("one")]

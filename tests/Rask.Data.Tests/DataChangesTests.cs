@@ -83,6 +83,32 @@ public sealed class DataChangesTests : IDisposable
         Assert.Equal((4, 4, 4, 4, 0), Told());
     }
 
+    // A read that depends on the tenant alone is kept for all of its pages. Kept past a save of the aggregate, a page opened afterwards, or loaded
+    // again, was handed what was read before it.
+    [Fact]
+    public async Task What_a_tenants_pages_share_of_an_aggregates_entities_is_read_again_for_a_page_opened_after_a_save()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var tenant = TenantInFlight.Use(Guid.NewGuid());
+        var ct = TestContext.Current.CancellationToken;
+        var shared = Core.Querying.QuerySite.SharedBy([typeof(LedgerEntry)]).Shared!;
+        var key = Core.Querying.SharedQueries.KeyNow(shared.Reads)!.Value;
+        using var open = ListeningQuery.Reading(typeof(LedgerEntry)); // the page that was there, holding what it read
+        var (reads, opened) = (0, new object());
+        Task<object?> Read(CancellationToken _) => Task.FromResult<object?>(++reads);
+        await shared.Hold(key, open).Get(Read, again: false, ct);
+        await shared.Hold(key, opened).Get(Read, again: false, ct);
+        Assert.Equal(1, reads);
+
+        var ledger = Ledger.For("L-1");
+        ledger.Add("opening balance");
+        database.Context.Add(ledger);
+        await database.Context.SaveChangesAsync(ct);
+        var fresh = await shared.Hold(key, opened).Get(Read, again: false, ct);
+
+        Assert.Equal((2, 2), (reads, (int)fresh.Value!));
+    }
+
     // One statement over many rows (UpdateWhere, DeleteWhere) is one write.
     [Fact]
     public async Task A_page_that_reads_entities_on_their_own_is_told_once_of_a_set_write()

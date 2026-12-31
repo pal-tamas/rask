@@ -854,3 +854,9 @@ rask.js,115320
 rask.wasm.js,99900
 rask-hooks/rtc.js,3527
 rask-hooks/dev.js,2373
+#
+# 2026-12-31, a pattern and an amount have a script of their own (rask-hooks/mask.ts), so a page without one no longer downloads it. rask-hooks.js
+# is the size measured after it, with a navigation telling the new page's own dialog from the old one's.
+bundle,bytes
+rask-hooks.js,57778
+rask-hooks/mask.js,2841

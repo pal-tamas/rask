@@ -103,6 +103,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- An address no page answers is a 404 for every app: with a not-found page of its own it could say 200.
+- `route.With(…)` in a list under an open page is the list's address, `/companies?page=2`, and no longer the open page's.
+- `route.With("companies", null)`, `Go.With("companies", null)` and `Go.Without("companies")` take a list out as well, `companies[]=…`.
+- What was typed into a form as it went, or its window closing, could reach the form that came in its place, on the next page or the next step of the same one. A field or window of another component is a new one in the browser too. Two fields one component swaps in one place still need a `Key`.
+- A page that opens with a dialog of its own keeps it when a navigation leads there from a page that had one open. It closed, and took `?edit=new` off the address.
 - A page over a list (`[Over<…>]`) keeps what was typed in it when the list behind it reads its rows again, by anybody's save. It was made anew, and its Save said it had saved while it stored what the database already had.
 - A `Query` reads again as the state changes that a method of the component reads for it, also where that method is handed a count or a row of a read: `await PageIds(total)`.
 - A `Query` that reads by state of a type of the component's own, `private sealed record Kind(…)`, or of one the build generates, reads again as that state changes. It went on showing the rows of the values before.
