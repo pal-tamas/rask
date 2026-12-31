@@ -704,8 +704,28 @@ document.addEventListener("click", (e) => {
     if (url) navigate(url, false);
 });
 
+// A page that never starts the app (main.ts): its links load the page they name, which is there, and the history is the browser's.
+let isStill = false;
+
+/** Called by main.js in place of the app's start, on a page finished as it was written: it is on, and nothing waits for a first frame. */
+export function still(): void {
+    isStill = true;
+    window.__raskPainted = true;
+    // As the app's first frame does: read, then taken out, so that a link to "#section" is this page's and not that of the address <base> names.
+    getBasePath();
+    document.querySelector("base")?.remove();
+    document.documentElement?.removeAttribute("data-rask-prerendered");
+    booting?.();
+    booting = null;
+    dropEarlyFolds();
+}
+
 // One in-app navigation, whoever asked: a click on a nav link, or front-end code through the bridge.
 function navigate(url: URL, replace: boolean): void {
+    if (isStill) {
+        if (replace) location.replace(url.href); else location.assign(url.href);
+        return;
+    }
     // A form with unsaved edits (ConfirmLeave): the reader stays, or is being asked and this runs again.
     if (!mayLeave(() => navigate(url, replace))) return;
     // Stash the "#fragment" so applyNavScroll can scroll to the anchor once the new page commits
@@ -719,7 +739,7 @@ function navigate(url: URL, replace: boolean): void {
 addressShown();
 window.addEventListener("popstate", () => {
     // A move between #fragments of this page is the browser's alone (rask-fragment.ts).
-    if (onlyFragmentMoved()) return;
+    if (isStill || onlyFragmentMoved()) return;
     // Its page is announced when it arrives, though Back and Forward leave focus and scroll where they are.
     backOrForward();
     send({type: "navigate", path: stripBase(location.pathname), query: location.search, replace: true});

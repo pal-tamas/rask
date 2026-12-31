@@ -107,7 +107,7 @@ public sealed class ShowcaseLayoutTests
     public void The_root_href_is_active_only_for_root_paths(string path, bool expected)
     {
         var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState, []);
+        var layout = new ShowcaseLayout(routeState);
 
         Assert.Equal(expected, InvokePrivateIsActive(layout, "/"));
     }
@@ -120,7 +120,7 @@ public sealed class ShowcaseLayoutTests
     public void A_non_root_href_matches_the_path_ignoring_case_and_trailing_slash(string path, string href, bool expected)
     {
         var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState, []);
+        var layout = new ShowcaseLayout(routeState);
 
         Assert.Equal(expected, InvokePrivateIsActive(layout, href));
     }
@@ -144,7 +144,7 @@ public sealed class ShowcaseLayoutTests
         string path, string href, string? matchPrefix, bool expected)
     {
         var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState, []);
+        var layout = new ShowcaseLayout(routeState);
 
         Assert.Equal(expected, InvokePrivateIsActive(layout, href, matchPrefix));
     }
@@ -160,7 +160,7 @@ public sealed class ShowcaseLayoutTests
         // RouteState.Changed instead, so it only re-renders when the route changes
         // (not on every keystroke in a child form).
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
-        var layout = new ShowcaseLayout(routeState, []);
+        var layout = new ShowcaseLayout(routeState);
 
         var prop = typeof(Component).GetProperty("BypassRenderCache",
             BindingFlags.Instance | BindingFlags.NonPublic);

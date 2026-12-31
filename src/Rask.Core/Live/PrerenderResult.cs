@@ -23,4 +23,8 @@ public readonly record struct PrerenderResult(
     bool TimedOut,
     bool Faulted,
     int Waves,
-    Exception? Error = null);
+    Exception? Error = null)
+{
+    /// <summary>Why the page has to start the app; null when it is finished as it is (<see cref="StillPage" />).</summary>
+    internal string? WhyLive { get; init; }
+}

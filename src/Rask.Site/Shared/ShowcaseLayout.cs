@@ -1,4 +1,5 @@
 using Rask.Core.Components;
+using Rask.Core.Live;
 using Rask.Core.Routing;
 
 namespace Rask.Site;
@@ -12,8 +13,7 @@ namespace Rask.Site;
 // nothing — every rask.sh/docs/... URL, every guide link and every reference in the docs still
 // resolves to the same page it did before the merge.
 [Route("/docs")]
-public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<ShowcaseNavEntry> extraNav)
-    : Component
+public sealed partial class ShowcaseLayout(RouteState route) : Component
 {
     // MatchPrefix: optional section prefix for parameterised links. When set, the
     // sidebar entry stays highlighted for any URL under that prefix (e.g. switching
@@ -24,7 +24,11 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         // Paths are type-safe, generator-emitted route URLs (Routes.*) — RouteUrl converts
         // implicitly to the string Path slot, so a renamed/removed [Route] is a compile error here, not a
         // dead link. MatchPrefix stays a bare string (it is a URL prefix, not a whole route).
-        (Routes.TodosPage(), "Todos", Ui.IconName.CheckCircle, "Apps", null)
+        (Routes.TodosPage(), "Todos", Ui.IconName.CheckCircle, "Apps", null),
+        // One row for all thirteen PWA and device-capability demos, whose old addresses PwaPage still answers.
+        (Routes.PwaPage(), "PWA & device APIs", Ui.IconName.DevicePhoneMobile, "PWA", null),
+        // The kit's own docs are the UI tab, one page per component; the docs keep a link to it.
+        (Routes.KitIndexPage(), "All UI components", Ui.IconName.Swatch, "UI kit", null)
         // Many example pages are now folded into their guides as inline live demos: HttpClient+DI /
         // upload / download → HTTP & files (https://rask.sh/docs/guides/http-and-files/); typed browser-API wrappers → Browser
         // APIs (https://rask.sh/docs/guides/browser-apis/); Events + Toast messages → Composition (https://rask.sh/docs/guides/building-components/); the
@@ -33,29 +37,17 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         // Composition (https://rask.sh/docs/guides/building-components/ keyed lists). See DemoRegistry.
     ];
 
-    // The search filter text, and the set of expanded sidebar groups (keyed by section + group): plain
-    // component fields. Whether the sidebar is slid over the page is the sidebar's own checkbox.
-    private string _filter = "";
+    private const string FilterWords = "Filter guides & examples…";
+
+    // The groups that stand open (keyed by section + group): the guides, and every one whose page has been read. What a reader folds is the browser's.
     private readonly HashSet<string> _openGroups = new(StringComparer.Ordinal);
 
-    // Subscribe to RouteState.Changed so the sidebar's active-class computation refreshes on every
-    // nav (including browser back/forward), the mobile drawer closes after navigating, and the group
-    // holding the active route auto-expands. NavLink does its own active styling; this only drives the
-    // drawer/expand side effects and the layout re-render.
-    protected override async Task OnMount()
-    {
-        route.Changed += OnRouteChanged;
-        OpenGuideGroups();
-        OpenActiveGroup();
-    }
+    // The entry of the page being read is marked, so it is drawn at every navigation. No lifecycle code, and nothing asked of the app's services: a page under this
+    // layout with nothing live in it never starts the app.
+    protected override bool BypassRenderCache => true;
 
-    protected override async Task OnUnmount() => route.Changed -= OnRouteChanged;
-
-    private void OnRouteChanged(object? sender, EventArgs e)
-    {
-        OpenActiveGroup();
-        StateHasChanged();
-    }
+    // Typing in the filter is the browser's alone (wwwroot/docs-nav.js).
+    protected override Component? HeadAssets => Script.Src($"{LiveOptions.PathBase}/docs-nav.js?v={Uri.EscapeDataString(SiteIdentity.Version)}").Defer(true);
 
     protected override Component? Render() =>
     [
@@ -83,11 +75,14 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
                        + "pt-[calc(var(--nav-h)+env(safe-area-inset-top))]! md:top-(--nav-h)! "
                        + "md:h-[calc(100dvh-var(--nav-h))] md:max-h-[calc(100dvh-var(--nav-h))]! md:w-[280px]! md:pt-4!")[
                 // The filter holds its place and the list below it scrolls: the sidebar itself does not.
-                Ui.SidebarSearch
-                    .Value(_filter)
-                    .Placeholder("Filter guides & examples…")
-                    .OnInput(v => _filter = v ?? "")
-                    .Class("side-nav-search shrink-0"),
+                // Ui.SidebarSearch is a field only with a handler of the app's; this one is the script's.
+                Ui.Input.Value("")
+                    .Filled
+                    .Type(InputType.Search)
+                    .Icon(Ui.IconName.MagnifyingGlass)
+                    .Placeholder(FilterWords)
+                    .Class("side-nav-search shrink-0")
+                    .Attributes(("data-ui-sidebar-search", null), ("aria-label", FilterWords)),
                 Ui.SidebarNav
                     .Class("side-nav-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain")[
                     BuildSections()
@@ -111,8 +106,7 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
     private IEnumerable<(string Section, IEnumerable<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> Links)> Sections()
     {
         yield return ("Guides", GuidesNav());
-        yield return ("Examples",
-            Links.Concat(extraNav.Select(e => (e.Path, e.Label, e.Icon, e.Group, e.MatchPrefix))));
+        yield return ("Examples", Links);
     }
 
     // The Guides section mirrors the GuideCatalog in the order the guides are read, led by the index.
@@ -125,43 +119,17 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         }
     }
 
-    private List<Component> BuildSections()
+    private IEnumerable<Component> BuildSections()
     {
-        var children = new List<Component>();
-        var filtering = _filter.Length > 0;
-
+        OpenGuideGroups();
+        OpenActiveGroup();
         foreach (var (section, links) in Sections())
         {
-            var groups = new List<Component>();
-            foreach (var (group, items) in GroupConsecutive(links))
-            {
-                var visible = filtering
-                    ? items.Where(i => i.Label.Contains(_filter, StringComparison.OrdinalIgnoreCase)).ToList()
-                    : items;
-                if (visible.Count == 0)
-                {
-                    continue;
-                }
-
-                var key = GroupKey(section, group);
-                var open = filtering || _openGroups.Contains(key);
-                groups.Add(GroupBlock(key, group, open, visible));
-            }
-
-            if (groups.Count == 0)
-            {
-                continue;
-            }
-
-            children.Add(Ui.SidebarGroup.Key(section).Heading(section).Class("side-nav-section")[groups]);
+            yield return Ui.SidebarGroup.Key(section).Heading(section).Class("side-nav-section")[
+                GroupConsecutive(links).Select(group => GroupBlock(GroupKey(section, group.Group), group.Group, _openGroups.Contains(GroupKey(section, group.Group)), group.Items))];
         }
 
-        if (children.Count == 0)
-        {
-            children.Add(Div.Class("side-nav-empty px-3 py-4 text-sm text-zinc-500")["Nothing matches that filter."]);
-        }
-
-        return children;
+        yield return Div.Key("none").Hidden(true).Class("side-nav-empty px-3 py-4 text-sm text-zinc-500")["Nothing matches that filter."];
     }
 
     // One expandable group of the kit's sidebar: a native <details>, so it folds with no round trip. The reader's own

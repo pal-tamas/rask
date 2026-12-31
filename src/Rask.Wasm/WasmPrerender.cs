@@ -151,6 +151,8 @@ public static class WasmPrerender
 
         Console.WriteLine($"[Rask.Prerender] wrote {written} page(s) to {outputDirectory}");
 
+        AnnounceStill(pass);
+
         WriteSitemap(outputDirectory, writtenPaths, writtenFiles, languages);
 
         // Last, because it reads back every file the pass wrote — including the sitemap and robots.txt
@@ -194,12 +196,23 @@ public static class WasmPrerender
                 var address = languages.Address(language, path);
                 languages.Enter(language);
                 if (await RenderPageAsync<TApp>(services, address, languages.Languages, trailingSlash, pass)
-                        .ConfigureAwait(false) is not { } rendered)
+                        .ConfigureAwait(false) is not ({ } rendered, var whyLive))
                 {
                     continue;
                 }
 
                 var merged = pass.Shell is null ? rendered : PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage);
+                if (whyLive is null && pass.Shell is not null)
+                {
+                    merged = PrerenderShell.Still(merged);
+                    pass.Still.Add(address);
+                }
+                else
+                {
+                    var reason = whyLive ?? "there is no boot shell to start it from";
+                    pass.Live[reason] = pass.Live.GetValueOrDefault(reason) + 1;
+                }
+
                 var html = languages.Annotate(merged, path, language, origin, trailingSlash);
                 await WritePageAsync(pass.OutputDirectory, address, html, pass.WrittenFiles).ConfigureAwait(false);
                 written++;
@@ -216,7 +229,31 @@ public static class WasmPrerender
 
     // Where a pass writes, what it splices into, and what it has written and listed so far.
     private sealed record PagePass(
-        string OutputDirectory, string? Shell, List<string> WrittenFiles, List<SitemapEntry> Listed, List<string> Failed, TimeSpan Budget);
+        string OutputDirectory, string? Shell, List<string> WrittenFiles, List<SitemapEntry> Listed, List<string> Failed, TimeSpan Budget)
+    {
+        // Why the pages that start the app do, each reason with how many it keeps live; and the pages that are finished as they are.
+        public Dictionary<string, int> Live { get; } = new(StringComparer.Ordinal);
+
+        public List<string> Still { get; } = [];
+    }
+
+    // Said at every publish: a page is left still by what it is made of, and nobody has written that it should be.
+    private static void AnnounceStill(PagePass pass)
+    {
+        var live = pass.Live.Values.Sum();
+        Console.WriteLine($"[Rask.Prerender] {pass.Still.Count} of {pass.Still.Count + live} page(s) are still: finished as they are written, they never start the app");
+        foreach (var (reason, pages) in pass.Live.OrderByDescending(static kept => kept.Value).ThenBy(static kept => kept.Key, StringComparer.Ordinal).Take(ReasonsSaid))
+        {
+            Console.WriteLine($"[Rask.Prerender]   {pages} start(s) it: {reason}");
+        }
+
+        if (pass.Live.Count > ReasonsSaid)
+        {
+            Console.WriteLine($"[Rask.Prerender]   … and {pass.Live.Values.OrderDescending().Skip(ReasonsSaid).Sum()} for {pass.Live.Count - ReasonsSaid} other reason(s)");
+        }
+    }
+
+    private const int ReasonsSaid = 12;
 
     // A second line, for the build rather than for a reader. The build cannot ask the filesystem
     // whether this pass produced anything: the root route's output IS index.html, which the boot
@@ -312,7 +349,7 @@ public static class WasmPrerender
     }
 
     // The page's markup, or null when it must not be written, with why among the pass's failures.
-    private static async Task<string?> RenderPageAsync<
+    private static async Task<(string Html, string? WhyLive)?> RenderPageAsync<
         [System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
             System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)] TApp>(
         IServiceProvider services, string path, UrlLanguages? languages, bool trailingSlash, PagePass pass)
@@ -337,10 +374,22 @@ public static class WasmPrerender
         // One deterministic id sequence for the page, opened before the app is constructed so a ref the root
         // holds in a field counts with the rest: the same commit publishes the same bytes (ElementRefIds).
         using var ids = ElementRefIds.Prerender(path);
-        var app = ActivatorUtilities.CreateInstance<TApp>(scope.ServiceProvider);
-        var result = await RaskPrerender
-            .RenderDocument(app, scope.ServiceProvider, pass.Budget)
-            .ConfigureAwait(false);
+        var watched = new WatchedServices(scope.ServiceProvider);
+        var app = ActivatorUtilities.CreateInstance<TApp>(watched);
+        var before = AmbientClock.Default;
+        var clock = new WatchedClock(before);
+        PrerenderResult result;
+        AmbientClock.Default = clock;
+        try
+        {
+            result = await RaskPrerender
+                .RenderDocument(app, watched, pass.Budget)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            AmbientClock.Default = before;
+        }
 
         // Both of these still hand back perfectly ordinary HTML — an error document, or the
         // placeholder that was on screen when the budget ran out. Writing either would publish it
@@ -360,7 +409,24 @@ public static class WasmPrerender
             return null;
         }
 
-        return result.Html;
+        return (result.Html, result.WhyLive ?? WhyLive(watched, clock, services, languages));
+    }
+
+    // What the page's components do not show of themselves: what they asked for as they drew it.
+    private static string? WhyLive(WatchedServices watched, WatchedClock clock, IServiceProvider services, UrlLanguages? languages)
+    {
+        if (watched.Asked is { } asked)
+        {
+            return $"it asks for {asked.Name.Split('`')[0]}{(asked.IsGenericType ? "<" + string.Join(", ", asked.GenericTypeArguments.Select(static of => of.Name)) + ">" : string.Empty)}";
+        }
+
+        if (clock.Asked > 0)
+        {
+            return "it says what time it is";
+        }
+
+        // One file for every reader, whose browser says which of the languages is theirs.
+        return languages is null && services.GetService<Core.Globalization.RaskCultureOptions>() is { SupportedCultures.Count: > 1 } ? "it is read in several languages at one address" : null;
     }
 
     /// <summary>

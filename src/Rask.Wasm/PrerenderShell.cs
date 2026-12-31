@@ -28,7 +28,7 @@ namespace Rask.Wasm;
 ///         placeholder that morph was always designed to replace — it is simply a useful one.
 ///     </para>
 /// </remarks>
-internal static class PrerenderShell
+internal static partial class PrerenderShell
 {
     /// <summary>
     ///     Marks a document whose body was spliced in by this pass, so the boot script can tell a page
@@ -251,6 +251,20 @@ internal static class PrerenderShell
     /// </remarks>
     private static string MergeBodyAttributes(string shellRegion, string document) =>
         MergeOpenTagAttributes(shellRegion, document, "body", stampPrerendered: false, []);
+
+    /// <summary>On &lt;html&gt; of a page that never starts the app (<see cref="Rask.Core.Live.StillPage" />): main.js reads it.</summary>
+    internal const string StillAttribute = "data-rask-still";
+
+    /// <summary><paramref name="html" />, a merged page, told to stay as it is: marked, and with nothing in its head that fetches the runtime ahead.</summary>
+    internal static string Still(string html)
+    {
+        var marked = MergeOpenTagAttributes(html, "<html " + StillAttribute + "></html>", "html", stampPrerendered: true, []);
+        return RuntimePreload().Replace(marked, string.Empty);
+    }
+
+    // What the SDK writes for the runtime's first file: <link href="_framework/dotnet.….js" rel="preload" …>.
+    [System.Text.RegularExpressions.GeneratedRegex("""<link\b(?=[^>]*\brel="?(?:module)?preload\b)(?=[^>]*\bhref="?[^">]*_framework/)[^>]*>\s*""", System.Text.RegularExpressions.RegexOptions.IgnoreCase, 1000)]
+    private static partial System.Text.RegularExpressions.Regex RuntimePreload();
 
     private static string MergeOpenTagAttributes(
         string shellPrefix, string document, string tag, bool stampPrerendered, string[] documentWins)

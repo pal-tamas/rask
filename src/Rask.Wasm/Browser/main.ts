@@ -2,8 +2,6 @@
 // to rask.wasm.js (which .NET also imports via JSHost.ImportAsync) so click /
 // input / submit handlers can dispatch into [JSExport] Dispatch.
 
-import {dotnet} from './_framework/dotnet.js';
-
 // The page is settling until the app has put its first frame on it (`data-rask-busy`, Rask.Core's rask-busy.ts).
 // Marked here, before the first await, so it is on <html> before the document's `load`: a browser test that opens
 // the page and waits for it (`page.WaitForRask()`) cannot look before the boot has begun. rask.wasm.js takes the
@@ -279,50 +277,71 @@ function whenPainted(): Promise<void> {
     });
 }
 
+// A page finished as it was written: nothing in it hears a press, reads data or runs code of its own, so the app would draw it again as it is, and the runtime
+// is not even asked for. What the browser does by itself, the overlays, the copy buttons, the keys, is the browser module's, and that comes. The publish decides
+// it, page by page (StillPage), and says how many there are. Its links load the page they name.
+const STILL = document.documentElement?.hasAttribute("data-rask-still") === true;
+
 if (PRERENDERED) await whenPainted();
 
-const runtime = await step(
-    "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
-    + "with the correct application/wasm content type.",
-    () => dotnet
-        .withApplicationArgumentsFromQuery()
-        .withModuleConfig({
-            onDownloadResourceProgress: (resourcesLoaded: number, totalResources: number) => {
-                // Best-effort UI; never let a progress hiccup break boot.
-                try {
-                    renderBootProgress(resourcesLoaded, totalResources);
-                } catch {
-                    // Best-effort UI; a progress hiccup must never break boot.
+if (STILL) {
+    const browser = await step(
+        "The Rask browser module (rask.wasm.js) could not be loaded.",
+        () => import('./rask.wasm.js'));
+    browser.still();
+} else {
+    await start();
+}
+
+async function start(): Promise<void> {
+    const {dotnet} = await step(
+        "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
+        + "with the correct application/wasm content type.",
+        () => import('./_framework/dotnet.js'));
+
+    const runtime = await step(
+        "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
+        + "with the correct application/wasm content type.",
+        () => dotnet
+            .withApplicationArgumentsFromQuery()
+            .withModuleConfig({
+                onDownloadResourceProgress: (resourcesLoaded: number, totalResources: number) => {
+                    // Best-effort UI; never let a progress hiccup break boot.
+                    try {
+                        renderBootProgress(resourcesLoaded, totalResources);
+                    } catch {
+                        // Best-effort UI; a progress hiccup must never break boot.
+                    }
                 }
-            }
-        })
-        .create());
-const {getAssemblyExports, runMain} = runtime;
+            })
+            .create());
+    const {getAssemblyExports, runMain} = runtime;
 
-// JSExport Dispatch lives in Rask.Wasm.dll, not the main assembly.
-const raskWasmExports = await step(
-    "The Rask.Wasm assembly exports could not be read.",
-    () => getAssemblyExports("Rask.Wasm"));
+    // JSExport Dispatch lives in Rask.Wasm.dll, not the main assembly.
+    const raskWasmExports = await step(
+        "The Rask.Wasm assembly exports could not be read.",
+        () => getAssemblyExports("Rask.Wasm"));
 
-const rask = await step(
-    "The Rask browser module (rask.wasm.js) could not be loaded.",
-    () => import('./rask.wasm.js'));
-rask.setExports(raskWasmExports);
-// The runtime loads an app's resource assemblies only for the cultures it is asked for (#1325).
-rask.setSatelliteLoader((cultures: string[]) => runtime.INTERNAL.loadSatelliteAssemblies(cultures));
+    const rask = await step(
+        "The Rask browser module (rask.wasm.js) could not be loaded.",
+        () => import('./rask.wasm.js'));
+    rask.setExports(raskWasmExports);
+    // The runtime loads an app's resource assemblies only for the cultures it is asked for (#1325).
+    rask.setSatelliteLoader((cultures: string[]) => runtime.INTERNAL.loadSatelliteAssemblies(cultures));
 
-await step("The app threw while starting.", () => runMain());
+    await step("The app threw while starting.", () => runMain());
 
-// runMain resolves only once Program.cs's `await host.Run<App>()` has returned, and the first frame
-// is pushed synchronously from inside it — so by now a frame has been applied and rask.wasm.js has set
-// this flag. Its absence means the app finished starting without ever painting, which is otherwise
-// indistinguishable from a hang.
-//
-// Asked of the render path rather than of the DOM. The obvious-looking test — "is the splash element
-// still in the document" — is wrong, because the morph patches the document in place and leaves it
-// connected, so it reports a boot failure for every successful boot.
-if (!window.__raskPainted) {
-    reportBootFailure(
-        "The app finished starting but never rendered. Check that Program.cs awaits "
-        + "host.Run<App>() and that the app has a route for this URL.");
+    // runMain resolves only once Program.cs's `await host.Run<App>()` has returned, and the first frame
+    // is pushed synchronously from inside it — so by now a frame has been applied and rask.wasm.js has set
+    // this flag. Its absence means the app finished starting without ever painting, which is otherwise
+    // indistinguishable from a hang.
+    //
+    // Asked of the render path rather than of the DOM. The obvious-looking test — "is the splash element
+    // still in the document" — is wrong, because the morph patches the document in place and leaves it
+    // connected, so it reports a boot failure for every successful boot.
+    if (!window.__raskPainted) {
+        reportBootFailure(
+            "The app finished starting but never rendered. Check that Program.cs awaits "
+            + "host.Run<App>() and that the app has a route for this URL.");
+    }
 }

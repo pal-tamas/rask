@@ -21,7 +21,8 @@ public sealed class OfflineComponentScriptTests(WasmExampleAppFixture app, Playw
     public Task The_first_calendar_drawn_offline_picks_a_day() => RunAsync(async () =>
     {
         // The first visit registers the worker; the second is the one it hears.
-        await OpenUiPageAsync("tooltip", "Tooltip");
+        // A page that starts the app: a still one brings no runtime for the pages after it.
+        await OpenUiPageAsync("button", "Button");
         await Page.WaitForFunctionAsync("() => navigator.serviceWorker.controller !== null");
         await Page.ReloadAsync();
         await WaitForInteractiveAsync();
@@ -42,7 +43,8 @@ public sealed class OfflineComponentScriptTests(WasmExampleAppFixture app, Playw
     [Fact]
     public Task An_address_never_seen_before_opens_offline_as_itself() => RunAsync(async () =>
     {
-        await OpenUiPageAsync("tooltip", "Tooltip");
+        // A page that starts the app: a still one brings no runtime for the pages after it.
+        await OpenUiPageAsync("button", "Button");
         await Page.WaitForFunctionAsync("() => navigator.serviceWorker.controller !== null");
         await Page.ReloadAsync();
         await WaitForInteractiveAsync();

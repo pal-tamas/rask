@@ -8,6 +8,7 @@ namespace Rask.Core.Routing;
 ///     root of the app; the pages themselves are registered by their <see cref="RouteAttribute" />, so
 ///     there is no table to maintain.
 /// </summary>
+[DrawnOnce]
 public sealed class Router : Component
 {
     private readonly RouteState _state;

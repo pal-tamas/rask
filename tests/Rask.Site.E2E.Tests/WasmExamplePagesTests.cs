@@ -16,7 +16,7 @@ public sealed class WasmExamplePagesTests(WasmExampleAppFixture app, PlaywrightF
     protected override string ServerLog => app.ServerLog;
 
     // The WASM-only PWA example page (PwaDemo) lives in the WASM host and is surfaced in the shared
-    // sidebar via a host-contributed ShowcaseNavEntry. Verify the entry routes and the page renders.
+    // sidebar from ShowcaseLayout. Verify the entry routes and the page renders.
     [Fact]
     public Task PWA_example_routes_and_renders() => RunAsync(async () =>
     {

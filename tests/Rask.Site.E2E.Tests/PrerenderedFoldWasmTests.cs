@@ -29,7 +29,7 @@ public sealed class PrerenderedFoldWasmTests(WasmExampleAppFixture app, Playwrig
             await fold.Task;
             await route.ContinueAsync();
         });
-        await Page.GotoAsync(Docs, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await Page.GotoAsync($"{Docs}/guides/forms/", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await Expect(Page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
 
         var group = Page.Locator(".side-nav .nav-group:has(> summary:has-text(\"Frontend\"))").First;

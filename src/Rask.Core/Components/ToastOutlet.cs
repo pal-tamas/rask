@@ -25,6 +25,7 @@ namespace Rask.Core.Components;
 ///         (even one whose element has no timer of its own) auto-dismisses without extra wiring.
 ///     </para>
 /// </summary>
+[DrawnOnce]
 public sealed partial class ToastOutlet : Component
 {
     // Own gate: the dismiss callback, Changed handler and auto-dismiss timers may run from a

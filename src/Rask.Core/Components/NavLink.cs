@@ -11,6 +11,7 @@ namespace Rask.Core.Components;
 ///     instead of the link.
 ///     <see href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a">MDN</see>
 /// </summary>
+[DrawnOnce]
 public sealed partial class NavLink : Element
 {
     // Re-renders itself when the route changes (StateHasChanged), unlike a plain tag.

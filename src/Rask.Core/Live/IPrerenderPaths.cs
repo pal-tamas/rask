@@ -28,6 +28,17 @@ namespace Rask.Core.Live;
 ///         The page can be read, and a link goes where it says, but a button does nothing yet. Until then <c>html</c> has the attribute
 ///         <c>data-rask-prerendered</c>, for a style that says so.
 ///     </para>
+///     <para><b>A page that never starts the app</b></para>
+///     <para>
+///         A page of words, pictures and links is finished as it is written, so its visitor downloads no .NET. The publish decides it page by
+///         page and prints how many there are, with what keeps the others live: a handler, a <c>Query</c>, an <c>OnMount</c> or another
+///         such method, a service of yours, the time from <c>Clock</c>. It cannot see <c>DateTime.Now</c> or <c>Random</c>, which would stay
+///         as they were at the publish: take <c>Clock</c>, or set the value in <c>OnMount</c>.
+///     </para>
+///     <para>
+///         Its copy buttons, dialogs, menus and tooltips work, for they are the browser's. A service worker keeps the app for offline from
+///         the first page that starts it.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A page that asks the browser for something while it is drawn. There is no browser when it is published, so it throws and is not

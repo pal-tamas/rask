@@ -242,6 +242,14 @@ public abstract partial class Component
         }
     }
 
+    /// <summary>Every component of the last render rooted here, this one first.</summary>
+    internal IReadOnlyCollection<Component> AliveInternal()
+    {
+        var alive = new HashSet<Component>(ReferenceEqualityComparer.Instance);
+        CollectAlive(this, alive);
+        return alive;
+    }
+
     private static void CollectAlive(Component root, HashSet<Component> seen)
     {
         Visit(root, seen);

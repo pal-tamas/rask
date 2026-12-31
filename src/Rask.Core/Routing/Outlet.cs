@@ -8,6 +8,7 @@ namespace Rask.Core.Routing;
 ///     belongs, and the layout's chrome — header, nav, footer — stays mounted across navigations while
 ///     only the outlet's contents change.
 /// </summary>
+[DrawnOnce]
 public sealed class Outlet : Component
 {
     // Cached at mount because LiveRenderContext.Current is null during disposal, so

@@ -240,6 +240,9 @@ public abstract partial class Component
 
     // Whether this component's lifecycle has started — read without allocating the live state, because the
     // serializer asks it of every component it walks.
+    /// <summary>Whether it has asked a <c>Query</c> for anything.</summary>
+    internal bool HasQueriesInternal => _live is { Queries: not null };
+
     internal bool HasInitializedInternal => _live is { HasInitialized: true };
 
     // Whether the walk has to register this component with its parent: never started (nothing registered it),

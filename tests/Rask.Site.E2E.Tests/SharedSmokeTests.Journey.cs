@@ -282,9 +282,12 @@ public abstract partial class SharedSmokeTests
         await filter.FillAsync("Getting started");
         await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Getting started\")").First)
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
-        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Long lists\")"))
-            .ToHaveCountAsync(0);
+        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Long lists\")")).ToBeHiddenAsync();
+        await filter.FillAsync("no guide is called this");
+        await Expect(Page.Locator(".side-nav .side-nav-empty")).ToBeVisibleAsync();
         await filter.FillAsync("");
+        await Expect(Page.Locator(".side-nav .side-nav-empty")).ToBeHiddenAsync();
+        await Expect(routingGuide).ToBeVisibleAsync();
 
         // Mobile: the sidebar collapses to an offcanvas drawer behind the hamburger. The static
         // desktop column gives way to an off-screen drawer toggled open, then dismissed by the backdrop.

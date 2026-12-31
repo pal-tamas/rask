@@ -89,7 +89,10 @@ public static class RaskPrerender
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         return new PrerenderResult(
-            render.Html, render.TimedOut, root.RenderedFallback, render.Waves, root.FallbackError);
+            render.Html, render.TimedOut, root.RenderedFallback, render.Waves, root.FallbackError)
+        {
+            WhyLive = StillPage.WhyLive(render.Html, root.AliveInternal(), render.Waves),
+        };
     }
     /// <summary>
     ///     Reads the registered route table and splits it into what a prerender pass can and cannot do.

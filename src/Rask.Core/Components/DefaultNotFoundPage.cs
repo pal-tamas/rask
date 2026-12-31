@@ -10,6 +10,7 @@ namespace Rask.Core.Components;
 ///     pages nest under), so the menu stays in reach. With the UI kit on it is <c>Ui.NotFound</c>. Replace it by
 ///     declaring your own <c>[NotFound]</c> page rather than editing this.
 /// </summary>
+[DrawnOnce]
 public sealed class DefaultNotFoundPage : Component
 {
     // Cached at mount because LiveRenderContext.Current is null during disposal, so
