@@ -10,6 +10,12 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Invoice.Select(Row).OrderBy(Sort, Dir).ThenBy(i => i.Number).Paginate(Page, 15)`: a projected list ordered by the member of its row the address names, `?sort=number`. No name, or one the row doesn't show, leaves the query's own order. Before a `Select` it doesn't compile, because the address could order by a column the page never shows.
+- `.Where(Name, (d, name) => d.Name.Value.Contains(name))`: a filter the reader may leave out, on every query. Null, a blank text or an empty list is every row. RASK394 (error) names a value that can never be missing: write a plain `Where`.
+- `Where`, `OrderBy`, `ThenBy` and `Distinct` after a `Select`: `await Invoice.Select(i => i.Currency).Distinct()`. Null is one of the values, as in LINQ.
+- Countries and currencies come in the order of their names in the reader's language: `OrderBy(i => i.Country)`. `i.Country.DisplayName()` works in a query too.
+- `.Choices(i => i.Id, i => Named(i), search: (i, words) => i.Number.Value.Contains(words))`: a picker whose words the app makes.
+- `OrderBy(Sort, Dir)` and `Paginate(Page, 15)` on a list in memory, `Paginate` on any `IQueryable`, and `page.Select(row => …)`, which keeps the total and the place.
 - `Ui.Field.Bind(() => r.Company).Required(r.Express)`: a field marked as one to be filled only when the page says so, for whatever control stands in it.
 - `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)`: where the toasts stand, with sonner's six places.
 - `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
@@ -55,6 +61,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- **BREAKING** `When`, `FilterIn`, `FilterBetween`, `SortBy`, `Distinct(key)`, `Query((rows, ct) => …)` and `Paginate(…, sum:)` of a query are gone, and RASK245 with them. Write `.Where(value, (row, value) => …)`, `.Where(ids, (row, ids) => ids.Contains(row.Id))`, `.Where(to, (row, to) => row.At.Day <= to)`, `.Select(Row).OrderBy(Sort, Dir)`, `.Select(key).Distinct()`, `.AsQueryable()` and `.Sum(…)`.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
