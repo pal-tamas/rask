@@ -20,15 +20,26 @@ public sealed partial class ChartsAsRechartsTests
     [MemberData(nameof(Charts))]
     public void A_chart_has_the_marks_recharts_draws(string chart)
     {
-        var before = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-
         var theirs = Marks(File.ReadAllText(Path.Combine(Answers, chart + ".svg"))).ToList();
-        var ours = Marks(Drawn(KitExampleOf.Name(chart).ToHtml())).ToList();
-        CultureInfo.CurrentCulture = before;
+        var ours = Marks(Drawn(InEnglish(() => KitExampleOf.Name(chart).ToHtml()))).ToList();
 
         var missing = theirs.Where(mark => !Taken(ours, mark)).ToList();
         Assert.True(missing.Count == 0 && ours.Count == 0, $"{chart}: recharts has\n  {string.Join("\n  ", missing)}\nand Rask\n  {string.Join("\n  ", ours)}");
+    }
+
+    // The words and numbers of an axis are written in the reader's culture; shadcn's page is an American's.
+    private static string InEnglish(Func<string> draw)
+    {
+        var before = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        try
+        {
+            return draw();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
     }
 
     // The chart's own <svg>: one a page puts in it, an icon, stands inside.
@@ -63,6 +74,7 @@ public sealed partial class ChartsAsRechartsTests
             {
                 "line" => ["x1", "y1", "x2", "y2", "stroke"],
                 "circle" => ["cx", "cy", "r", "fill", "stroke", "fill-opacity"],
+                "rect" => ["x", "y", "width", "height", "fill", "stroke"],
                 "text" => ["fill", "text-anchor", "transform", "font-size"],
                 "tspan" => ["x", "y", "dy"],
                 _ => ["d", "fill", "stroke", "fill-opacity", "stroke-width", "stroke-dasharray"],
