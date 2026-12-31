@@ -72,7 +72,7 @@ public sealed class EntryNotGivenAnalyzer : DiagnosticAnalyzer
         var model = context.SemanticModel;
         if (model.GetSymbolInfo(name, context.CancellationToken).Symbol is not INamedTypeSymbol { IsAbstract: false } type
             || !ComponentSymbols.InheritsFromComponent(type)
-            || model.GetSymbolInfo(access, context.CancellationToken) is not { Symbol: null, CandidateSymbols.IsEmpty: true })
+            || model.GetSymbolInfo(access, context.CancellationToken).Symbol is not null)
         {
             return;
         }

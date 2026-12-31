@@ -99,9 +99,9 @@ internal static class BuilderGeneratorHarness
             _compilation = compilation;
         }
 
-        internal static BuilderSession Start(params string[] files) => Start("Used", files);
+        internal static BuilderSession Start(params string[] files) => StartWith("Used", files);
 
-        internal static BuilderSession Start(string? entries, params string[] files)
+        internal static BuilderSession StartWith(string? entries, string[] files)
         {
             var parse = new CSharpParseOptions(LanguageVersion.Latest);
             var trees = files.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"File{i}.cs")).ToList();
