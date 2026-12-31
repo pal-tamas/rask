@@ -38,7 +38,7 @@ public sealed class DefaultErrorPage : Component
         "cursor:pointer;margin-top:1rem;font-size:0.85rem;font-weight:600;";
 
     private const string ReloadButtonStyle =
-        "margin:0.25rem 0 1rem;padding:0.5rem 1rem;border:1px solid #b42323;border-radius:0.375rem;"
+        "margin:0.25rem 0.5rem 1rem 0;padding:0.5rem 1rem;border:1px solid #b42323;border-radius:0.375rem;"
         + "background:#b42323;color:#fff;font:inherit;font-size:0.9rem;cursor:pointer;";
 
     private const string ReferenceStyle = "margin:0 0 1rem;font-size:0.9rem;";
