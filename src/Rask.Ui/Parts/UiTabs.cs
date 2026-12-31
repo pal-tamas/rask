@@ -23,7 +23,7 @@ public sealed partial class UiTabs : UiBlock
     /// <summary>The member that holds the chosen tab's <c>Value</c>.</summary>
     public Expression<Func<string>>? Bind { get; set; }
 
-    /// <summary>With <see cref="Bind" />: tells the page at once, not with the reader's next action.</summary>
+    /// <summary>With <see cref="Bind" />: tells the page at once, not with the reader's next action. So does <see cref="OnChange" />.</summary>
     public bool? Live { get; set; }
 
     /// <summary>Runs with the chosen tab's <c>Value</c>.</summary>
@@ -68,7 +68,7 @@ public sealed partial class UiTabs : UiBlock
         if (Bind is { } bind)
         {
             var bound = Input.Bind(bind).Type(InputType.Hidden).Data("rask-unguarded", "").AfterBind(Told).TakingOnly(offered);
-            return Live == true ? bound.Live() : bound;
+            return Live == true || OnChange.HasValue ? bound.Live() : bound; // who listens hears it now
         }
 
         return OnChange.HasValue

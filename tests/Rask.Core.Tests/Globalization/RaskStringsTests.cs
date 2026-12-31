@@ -56,10 +56,10 @@ public partial class RaskStringsTests : IDisposable
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
         // The highest number, above as many keys as there are while 232 and 233 stay retired.
-        var text = RaskStrings.Get(RaskString.ClearUndo, "Undo");
+        var text = RaskStrings.Get(RaskString.QuestionnaireSubmit, "Submit");
 
-        Assert.True((int)RaskString.ClearUndo >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
-        Assert.Equal("Undo", text);
+        Assert.True((int)RaskString.QuestionnaireSubmit >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Submit", text);
     }
 
     [Fact]
@@ -77,14 +77,14 @@ public partial class RaskStringsTests : IDisposable
     [Fact]
     public void The_english_of_the_highest_pinned_key_is_written()
     {
-        // The key's own English, as its one call site writes it (Ui.Toaster): a key's template is kept from the
+        // The key's own English, as its one call site writes it (Ui.QuestionnaireSubmit): a key's template is kept from the
         // first call that writes it, so a test that wrote other English here would read whichever call came first.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Notifications");
+        var text = RaskStrings.Get(highest, "Submit");
 
-        Assert.Equal(RaskString.ToastRegion, highest);
-        Assert.Equal("Notifications", text);
+        Assert.Equal(RaskString.QuestionnaireSubmit, highest);
+        Assert.Equal("Submit", text);
     }
 
     [Fact]

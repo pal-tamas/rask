@@ -44,6 +44,10 @@ internal static class Kit
         return element.Attributes(all);
     }
 
+    /// <summary>A hidden field a script of the runtime writes in, and what the page does with it. <paramref name="field" /> is the mark the script finds it by.</summary>
+    internal static HTMLInputElement<string> Hears(string field, Func<string, ValueTask> heard) =>
+        Markup.Input.Value(string.Empty).Type(InputType.Hidden).Data((field, ""), ("rask-unguarded", "")).OnChange(new Callback<string>(heard));
+
     internal static T Said<T>(T element, string? slot, string? look, ReadOnlySpan<(string Name, string? Value)> marks, IReadOnlyDictionary<string, string?>? over = null)
         where T : Element => element.Class(look)
             .Data(Pairs.With(over, [.. (element.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value)), (slot is null ? "" : "slot", slot), .. marks]));

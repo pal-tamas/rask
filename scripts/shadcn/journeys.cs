@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("code-block", CodeBlocks), ("trace", Traces), ("questionnaire", Questions), ("messages", Messages), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -39,6 +39,149 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
 }
 
 return failed;
+
+async Task CodeBlocks()
+{
+    var page = await Open(1280, false);
+    await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+    await page.GotoAsync(url + "/view/code-block-demo");
+    await Live(page);
+    await Shot(page, "code-block");
+    var copy = page.Locator("[data-slot=code-block-copy-button]");
+    await Until(page, "it shows the two sheets of paper", "() => getComputedStyle(document.querySelector('.ui-when-copied')).display === 'none' && getComputedStyle(document.querySelector('.ui-unless-copied')).display !== 'none'");
+    await copy.ClickAsync();
+    await Until(page, "the tick, its name and what a screen reader is told say it copied", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copied' && getComputedStyle(b.querySelector('.ui-when-copied')).display !== 'none' && document.querySelector('.rask-route-announcer').textContent === 'Copied'; }");
+    await Until(page, "through the one live region the page has", "() => document.querySelectorAll('.rask-route-announcer').length === 1");
+    await Until(page, "the whole code was copied, without its numbers", "async () => { const t = await navigator.clipboard.readText(); return t.startsWith('import { streamText }') && t.trimEnd().endsWith('}') && t.split('\\n').length === 13; }");
+    await copy.ClickAsync(); // a second press while it still says so
+    await Until(page, "it is a button that copies again", "() => { const b = document.querySelector('[data-slot=code-block-copy-button]'); return b.getAttribute('aria-label') === 'Copy' && !b.hasAttribute('data-copied') && !b.hasAttribute('data-copied-from'); }");
+    var wrap = page.GetByRole(AriaRole.Button, new() { Name = "Wrap lines" });
+    await wrap.ClickAsync();
+    await Until(page, "the lines wrap", "() => { const p = document.querySelector('pre'); return p.dataset.wrap === 'true' && getComputedStyle(p).whiteSpace.startsWith('pre-wrap') && p.scrollWidth <= p.clientWidth; }");
+    var saved = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Download" }).ClickAsync());
+    if (saved.SuggestedFilename != "route.ts")
+    {
+        throw new InvalidOperationException($"the file is called {saved.SuggestedFilename}");
+    }
+
+    foreach (var name in new[] { "ansi", "diff", "streaming", "tabs", "show-more", "destructive", "floating-actions" })
+    {
+        await page.GotoAsync($"{url}/view/code-block-{name}");
+        await Live(page);
+        await Shot(page, "code-block-" + name);
+    }
+}
+
+async Task Questions()
+{
+    const string Shown = "[...document.querySelectorAll('fieldset')].filter(f => !f.hidden && !f.inert).map(f => f.querySelector('[data-slot=questionnaire-title]').textContent).join()";
+    const string Buttons = "[...document.querySelectorAll('[data-slot=questionnaire-actions] button')].filter(b => !b.hidden).map(b => b.textContent.trim()).join()";
+    const string Line = "document.querySelector('[role=progressbar]').textContent.trim()";
+    const string Focus = "document.activeElement";
+    var page = await Open(1280, false);
+    // On the words, where the choice's own box lies over them and takes the click, as it does a person's.
+    Task Press(string words) => page.GetByText(words).ClickAsync(new() { Force = true });
+    await page.GotoAsync(url + "/view/questionnaire-demo");
+    Holds("the first drawing has the first question", await page.EvaluateAsync<bool>($"() => {Shown} === 'What should the agent build next?' && {Line} === 'Question 1 of 3' && {Buttons} === 'Next'"));
+    await Live(page);
+    await Until(page, "each answer has its key", "() => [...document.querySelectorAll('fieldset:not([hidden]) [data-slot=questionnaire-choice-shortcut]')].map(k => k.textContent).join('') === 'ABC' && document.querySelector('fieldset').dataset.status === 'unanswered'");
+    await Shot(page, "questionnaire");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "it asks for an answer, and is at the first", $"() => {Shown}.startsWith('What should the agent') && !document.querySelector('[data-slot=questionnaire-error]').hidden && {Focus}.value === 'tool-calls'");
+    await page.Keyboard.PressAsync("b");
+    await Until(page, "a key chooses", $"() => {Focus}.value === 'approvals' && {Focus}.checked && document.querySelector('[data-slot=questionnaire-error]').hidden");
+    await page.Keyboard.PressAsync("Enter");
+    await Until(page, "Enter goes on", $"() => {Shown}.startsWith('What should every') && {Line} === 'Question 2 of 3' && {Buttons} === 'Previous,Skip,Next' && {Focus}.tagName === 'FIELDSET'");
+    await Press("Decisions");
+    await Press("Risks");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Previous" }).ClickAsync();
+    await Until(page, "and back", $"() => {Line} === 'Question 1 of 3'");
+    await page.GetByPlaceholder("Describe another feature…").FillAsync("Memory");
+    await Until(page, "own words take the place of the answer chosen", "() => !document.querySelector('input[value=approvals]').checked");
+    await page.Keyboard.PressAsync("Control+Enter");
+    await Until(page, "what was chosen there is kept", $"() => {Line} === 'Question 2 of 3' && [...document.querySelectorAll('fieldset:not([hidden]) input:checked')].map(i => i.value).join() === 'decisions,risks'");
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "the arrows go too, and the last one can be sent", $"() => {Line} === 'Question 3 of 3' && {Buttons} === 'Previous,Save plan'");
+    await Press("Start now");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Save plan" }).ClickAsync();
+    await Until(page, "the page is handed the answers", "() => document.body.textContent.includes('Direction: Memory · Progress signals: decisions, risks · Timing: now')");
+
+    await page.GotoAsync(url + "/view/questionnaire-conditional");
+    await Live(page);
+    await Press("Cloud workspace");
+    await Until(page, "an answer brings a question in", $"() => {Line} === 'Question 1 of 3'");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "which comes next", $"() => {Shown} === 'Which cloud environment should it use?'");
+
+    await page.GotoAsync(url + "/view/questionnaire-validation");
+    await Live(page);
+    await Press("Concise summary");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await Until(page, "the page draws the line itself", "() => document.querySelector('fieldset:not([hidden]) [role=progressbar]').textContent.trim() === '2 / 2'");
+    await Press("Public audience");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Validate answers" }).ClickAsync();
+    await Until(page, "what the page refuses is shown at its question", $"() => {Shown}.startsWith('How much detail') && document.querySelector('[role=alert]').textContent.startsWith('Public answers need')");
+
+    await page.GotoAsync(url + "/view/questionnaire-resume");
+    await Live(page);
+    await Until(page, "saved answers are there", $"() => {Line} === 'Question 2 of 3' && document.querySelectorAll('fieldset:not([hidden]) input:checked').length === 2");
+    await Press("Run the typecheck");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Next" }).ClickAsync();
+    await page.GetByRole(AriaRole.Button, new() { Name = "Reset changes" }).ClickAsync();
+    await Until(page, "and are put back", $"() => {Line} === 'Question 2 of 3' && document.querySelectorAll('fieldset:not([hidden]) input:checked').length === 2");
+}
+
+async Task Messages()
+{
+    const string View = "document.querySelector('[data-slot=message-scroller-viewport]')";
+    const string Button = "document.querySelector('[data-slot=message-scroller-button]')";
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/message-scroller-opening-position");
+    await Live(page);
+    const string Anchor = "(() => { const v = " + View + ", a = document.querySelector('[data-message-id=open-3]'); return a.getBoundingClientRect().top - v.getBoundingClientRect().top; })()";
+    await Until(page, "it opens, seen, with the last turn at its top and the one before looking in", $"() => !{View}.hasAttribute('data-pending-scroll') && {Anchor} > 40 && {Anchor} < 110 && {View}.scrollTop > 0");
+    await Shot(page, "messages");
+    await Until(page, "there is more below: the button is there", $"() => {Button}.dataset.active === 'true' && !{Button}.inert && {View}.dataset.scrollable === 'start end'");
+    await page.Locator("[data-slot=message-scroller-button]").ClickAsync();
+    await Until(page, "it goes to the end, and is gone there", $"() => {{ const v = {View}; return Math.abs(v.scrollHeight - v.clientHeight - v.scrollTop) < 2 && {Button}.dataset.active === 'false' && {Button}.inert; }}");
+    await page.GetByRole(AriaRole.Tab, new() { Name = "start" }).ClickAsync();
+    await Until(page, "the page sends it to the start", $"() => {View}.scrollTop === 0 && {Button}.dataset.active === 'true'");
+    await page.GetByRole(AriaRole.Tab, new() { Name = "last-anchor" }).ClickAsync();
+    await Until(page, "and to a message", $"() => {Anchor} > 40 && {Anchor} < 110");
+
+    await page.GotoAsync(url + "/view/message-scroller-scrollable");
+    await Live(page);
+    await Until(page, "it opens at the start, and the page knows", $"() => {View}.scrollTop === 0 && document.body.textContent.includes('You can only scroll down.')");
+    await page.EvaluateAsync($"() => {{ {View}.scrollTop = 300; }}");
+    await Until(page, "in the middle", "() => document.body.textContent.includes('You can scroll both ways.')");
+    await page.EvaluateAsync($"() => {{ {View}.scrollTop = 1e6; }}");
+    await Until(page, "at the end", "() => document.body.textContent.includes('You can only scroll up.')");
+}
+
+async Task Traces()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/trace-collapsible");
+    await Live(page);
+    await Shot(page, "trace");
+    // Whatever it is at first, a press turns it, and it glides: some height between nothing and all of it is seen on the way.
+    const string Watch = "() => { const c = document.querySelector('[data-slot=trace-collapsible-content]'), all = window.seen = []; const f = () => { all.push(c.hidden ? 0 : c.offsetHeight); if (all.length < 60) requestAnimationFrame(f); else window.rests = true; }; window.rests = false; f(); }";
+    var button = page.Locator("[data-slot=trace-collapsible-trigger]").First;
+    for (var i = 0; i < 2; i++)
+    {
+        var open = await button.GetAttributeAsync("aria-expanded") == "true";
+        await page.EvaluateAsync(Watch);
+        await button.ClickAsync();
+        await Until(page, $"it glides {(open ? "shut" : "open")}", $"() => {{ const c = document.querySelector('[data-slot=trace-collapsible-content]'), full = Math.max(...window.seen); return window.rests && window.seen.some(h => h > 0 && h < full) && c.hidden === {(open ? "true" : "false")} && !c.hasAttribute('data-ending-style') && !c.style.getPropertyValue('--collapsible-panel-height'); }}");
+    }
+
+    await page.GotoAsync(url + "/view/trace-demo");
+    await Live(page);
+    await Shot(page, "trace-demo");
+    await page.GetByRole(AriaRole.Button, new() { Name = "Replay" }).ClickAsync();
+    await Until(page, "it thinks", "() => document.querySelector('[data-status=running]')?.textContent.includes('Thinking')");
+    await Until(page, "and has its answer", "() => document.body.textContent.includes('commit the lockfile.') && document.querySelectorAll('[data-status=error]').length === 1");
+}
 
 async Task Carousels()
 {
@@ -282,8 +425,8 @@ async Task EveryExampleOnAPhone()
         await page.GotoAsync($"{url}/view/{name}");
         // The room a page has around what it holds: shadcn's own hit areas and margins reach a few pixels past a part.
         await page.AddStyleTagAsync(new() { Content = "body { padding: 16px }" });
-        // An example that asks for more pixels than a phone has is as wide on shadcn's site.
-        var asks = await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[data-example] *')].some(e => [...e.classList].some(c => /^(min-)?w-\\[(\\d+)px\\]$/.test(c) && parseInt(c.match(/\\d+/)[0]) > 358 || c === 'w-96'))");
+        // An example that asks for more pixels than a phone has, or hangs a part outside its box, is as wide on shadcn's site.
+        var asks = await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[data-example] *')].some(e => [...e.classList].some(c => /^(min-)?w-\\[(\\d+)px\\]$/.test(c) && parseInt(c.match(/\\d+/)[0]) > 358 || c === 'w-96' || /^-(right|left)-(8|9|\\d\\d)$/.test(c) && getComputedStyle(e).position === 'absolute'))");
         if (!asks && await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth") is > 390 and var wide)
         {
             wrong.Add($"{name} is {wide} px wide");

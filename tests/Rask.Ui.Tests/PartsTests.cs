@@ -106,6 +106,17 @@ public sealed partial class PartsTests : ComponentTest
     }
 
     [Fact]
+    public void Who_listens_to_a_bound_row_of_tabs_hears_of_the_choice_at_once()
+    {
+        var plain = Render(Ui.Tabs.Bind(() => _wishes.Tab)[Ui.TabsList[Ui.TabsTrigger.Value("first")["A"]]]);
+        var heard = Render(Ui.Tabs.Bind(() => _wishes.Tab).OnChange(static _ => { })[Ui.TabsList[Ui.TabsTrigger.Value("first")["A"]]]);
+
+        // With the reader's next action, unless somebody waits for it.
+        Assert.Equal("action", plain.Find("input[type=\"hidden\"]").Attribute("data-rask-bind-on"));
+        Assert.NotEqual("action", heard.Find("input[type=\"hidden\"]").Attribute("data-rask-bind-on"));
+    }
+
+    [Fact]
     public void An_accordion_opens_one_item_at_a_time_unless_it_is_told_otherwise()
     {
         var one = Render(Ui.Accordion.Value("a")[Ui.AccordionItem.Value("a")[Ui.AccordionTrigger["A"], Ui.AccordionContent["1"]], Ui.AccordionItem.Value("b")[Ui.AccordionTrigger["B"], Ui.AccordionContent["2"]]]);

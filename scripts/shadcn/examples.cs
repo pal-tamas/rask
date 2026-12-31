@@ -11,7 +11,7 @@ using static Jsx;
 
 // What a person decided about the parts, as generate.cs has it.
 internal sealed record ExampleTables(
-    IReadOnlyDictionary<string, Part> Parts, string[] Nothing, string[] Later, string[] Links, string[] Plain,
+    IReadOnlyDictionary<string, Part> Parts, string[] Nothing, string[] Later, string[] Links, string[] Presses, string[] Plain,
     IReadOnlyDictionary<string, string> InputTypes, Func<string, string> IconName, Func<string, bool> HasIcon, IReadOnlyList<string> Documented);
 
 // What stands in the class of an example, and what a page shows: Render's own expression where there is nothing else.
@@ -40,12 +40,22 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // The example's own components that are a method already.
     private readonly HashSet<string> rows = [];
 
+    // Members of the rows that are a yes or a no.
+    private readonly HashSet<string> told = new(StringComparer.Ordinal);
+
+    // Names a block of a page's text speaks of and leaves to the reader, and what they are called here.
+    private static readonly Dictionary<string, string> Unsaid = new(StringComparer.Ordinal) { ["code"] = "Snippet", ["output"] = "Output" };
+
     // What not every row of a list has: Row.key.
     private readonly HashSet<string> sometimes = new(StringComparer.Ordinal);
 
     // Other functions of the file that draw, and what they became.
     private readonly Dictionary<string, FunctionDeclaration> helpers = [];
     private readonly List<string> methods = [];
+
+    // The file's function that has the browser save a text, and the ones that choose a word.
+    private string? downloads;
+    private readonly Dictionary<string, string> chooses = [];
 
     // The controls of a form, as properties of its model.
     private readonly List<(string Id, string Property, string Type, string? Preset)> controls = [];
@@ -80,7 +90,26 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var function = functions.Where(static f => f.Shown).ToList() is [var only] ? only.Function : throw new NotSupportedException("shows more than one function");
         foreach (var (_, helper) in functions.Where(f => f.Function != function))
         {
-            helpers[helper.Id!.Name] = helper.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment } ? helper : throw new NotSupportedException($"has a function of its own, {helper.Id.Name}");
+            if (helper.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment } || (helper.Body.Body is [ReturnStatement { Argument: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" } } } }] && char.IsUpper(helper.Id!.Name[0])))
+            {
+                helpers[helper.Id!.Name] = helper;
+            }
+            else if (Regex.IsMatch(original, $@"function {helper.Id!.Name}\((\w+): string, (\w+): string\) \{{\s*const url = URL\.createObjectURL\(new Blob\(\[\1\], \{{ type: ""text/plain"" \}}\)\)"))
+            {
+                downloads = helper.Id.Name;
+            }
+            else if (helper is { Params: [Identifier { Name: var of }], Body.Body: var asks } && Regex.IsMatch(original, $@"function {helper.Id.Name}\({of}: string\)") && asks is [.., ReturnStatement { Argument: var last }] && Text(last) is not null
+                     && asks.SkipLast(1).All(static a => a is IfStatement { Consequent: BlockStatement { Body: [ReturnStatement { Argument: var said }] }, Alternate: null } && Text(said) is not null))
+            {
+                // if (line.startsWith("+")) { return "added" } … return "default": which of several words.
+                var takes = new Dictionary<string, string>(StringComparer.Ordinal) { [of] = of };
+                kinds[of] = "string";
+                chooses.Add(helper.Id.Name, $"private static string {Pascal(helper.Id.Name)}(string {of}) =>\n    {string.Concat(asks.SkipLast(1).Cast<IfStatement>().Select(a => $"{Truth(a.Test, takes)} ? {Said(Text(((ReturnStatement)((BlockStatement)a.Consequent).Body[0]).Argument)!)} : "))}{Said(Text(last)!)};");
+            }
+            else
+            {
+                throw new NotSupportedException($"has a function of its own, {helper.Id.Name}");
+            }
         }
 
         spreads = function.Params is [ObjectPattern { Properties: [RestElement { Argument: Identifier { Name: var rest } }] }] ? rest : null;
@@ -126,6 +155,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             methods.Insert(0, $"private {(does.Contains("await ", StringComparison.Ordinal) ? "async Task" : "void")} {Pascal(method.Id!.Name)}()\n{{\n{does}\n}}");
         }
 
+        // function handleSubmit(event) { event.preventDefault(); const answers = new FormData(event.currentTarget) … }: a form's answers are handed to it.
+        foreach (var submits in function.Body.Body.OfType<FunctionDeclaration>().Where(f => f.Params is [Identifier] && original.Contains($"onSubmit={{{f.Id!.Name}}}", StringComparison.Ordinal)))
+        {
+            var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [((Identifier)submits.Params[0]).Name] = "#event" };
+            var does = Statements(submits.Body.Body, inner, 4);
+            methods.Insert(0, $"private {(states.Values.Any(state => Regex.IsMatch(does, $@"\b{state}\b(?!:)")) ? "" : "static ")}void {Pascal(submits.Id!.Name)}(FormData answers)\n{{\n{does}\n}}");
+            scope[submits.Id.Name] = Pascal(submits.Id.Name);
+        }
+
+        methods.AddRange(chooses.Values);
         var markup = function.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment returned } ? Whole(returned, 0, scope) : throw new NotSupportedException("returns no element");
         var render = before.Count == 0
             ? $"protected override Component? Render() =>\n    {Indented(markup, 4)};"
@@ -202,6 +241,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             // if (!row) return null: C# says by its type that there is one.
             case IfStatement { Consequent: BlockStatement { Body: [ReturnStatement { Argument: NullLiteral }] } }:
                 return;
+            // A text of several lines, or a name for the element that is spoken of.
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } lines }, Init: { } long_ }] } when Text(long_) is { } several && several.Contains('\n', StringComparison.Ordinal):
+                before.Add($"const string {lines} = {Said(several)};");
+                scope[lines] = lines;
+                return;
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } made }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useId" } } } }] }:
+                fields.Add($"private readonly string _{made} = ElementRef.New().Id;");
+                scope[made] = "_" + made;
+                kinds[made] = "string";
+                return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } word }, Init: { } text }] } when Text(text) is not null:
                 scope[word] = Value(text, scope);
                 return;
@@ -214,6 +263,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } anchor }, Init: CallExpression { Callee: Identifier { Name: "useComboboxAnchor" } } }] }:
                 scope[anchor] = ""; // the list hangs from its own box
+                return;
+            // const items = [{ name: "scope", required: true }]: the questions a questionnaire is told of, always the same or as an answer has it.
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } asked }, Init: ArrayExpression { Elements: var questions } }] } when Regex.IsMatch(source, $@"<Questionnaire\b[^>]*\bitems=\{{{asked}\}}") && !Regex.IsMatch(source, $@"\b{asked}\.map\("):
+                fields.Add($"private static readonly Ui.QuestionnaireItemDefinition[] {Pascal(asked)} =\n{Asked(questions, scope)};");
+                scope[asked] = Pascal(asked);
+                return;
+            case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } asked }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useMemo" } }, Arguments: [ArrowFunctionExpression { Body: ArrayExpression { Elements: var questions } }, _] } }] }:
+                fields.Add($"private Ui.QuestionnaireItemDefinition[] {Pascal(asked)} =>\n{Asked(questions, scope)};");
+                scope[asked] = Pascal(asked);
                 return;
             case VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: ArrowFunctionExpression made }] }:
                 Local(name, made, scope, before);
@@ -252,13 +310,22 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 }
 
                 var list = Listed(data, scope) ?? (data is ArrayExpression ? throw new NotSupportedException("has logic") : Value(data, scope));
-                before.Add((list.StartsWith('[') ? $"string[] {name} = {list}" : $"var {name} = {list}") + ";");
+                before.Add((list.StartsWith('[') ? $"{(data is ArrayExpression { Elements: [NumericLiteral, ..] } ? "int" : "string")}[] {name} = {list}" : $"var {name} = {list}") + ";");
                 scope[name] = name;
                 return;
             default:
                 throw new NotSupportedException("has logic");
         }
     }
+
+    private string Asked(NodeList<Expression?> questions, Dictionary<string, string> scope) => "[\n" + string.Concat(questions.Cast<ObjectExpression>().Select(question =>
+        "    new(" + string.Join(", ", question.Properties.OfType<Property>().OrderBy(static p => Key(p) switch { "name" => 0, "required" => 1, "disabled" => 2, _ => 3 }).Select(p => (Key(p), p.Value) switch
+        {
+            ("name", _) => Value(p.Value, scope),
+            ("required" or "disabled", _) => $"{Pascal(Key(p))}: {Truth(p.Value, scope)}",
+            ("choices", ArrayExpression { Elements: var choices }) => "Choices: [" + string.Join(", ", choices.Cast<ObjectExpression>().Select(c => c.Properties is [Property { Value: var value }] ? $"new({Value(value, scope)})" : throw new NotSupportedException("asks with more than the values of its answers"))) + "]",
+            var (other, _) => throw new NotSupportedException($"asks with {other}"),
+        })) + "),\n")) + "]";
 
     // const [open, setOpen] = React.useState(false): what the control binds to.
     private void State(string state, Node? starts, Dictionary<string, string> scope)
@@ -284,7 +351,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         void Keep(string key, string typed, Node? begins)
         {
             var type = typed.Contains("DateRange", StringComparison.Ordinal) ? "DateRange?" : typed.Contains("Date", StringComparison.Ordinal) || begins is NewExpression { Callee: Identifier { Name: "Date" } } ? "DateOnly?"
-                : typed.Contains("Set<string>", StringComparison.Ordinal) ? "HashSet<string>" : typed == "string[]" ? "List<string>"
+                : typed == "QuestionnaireItemStatus" ? "Ui.QuestionnaireItemStatus" : typed.Contains("Set<string>", StringComparison.Ordinal) ? "HashSet<string>" : typed == "string[]" ? "List<string>"
                 : begins switch
                 {
                     BooleanLiteral => "bool",
@@ -293,7 +360,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                     MemberExpression { Object: Identifier { Name: var of }, Computed: true } when kinds.TryGetValue(of, out var rows) => rows.TrimEnd('[', ']'),
                     _ => Text(begins) is not null ? "string" : throw new NotSupportedException("keeps " + (begins?.TypeText ?? "nothing known")),
                 };
-            var value = begins is null or BooleanLiteral { Value: false } or Identifier { Name: "undefined" } or NonUpdateUnaryExpression { Operator: Operator.Void } ? "" : $" = {Value(begins, scope)};";
+            var value = type.StartsWith("Ui.", StringComparison.Ordinal) ? Text(begins) is { } first && Pascal(first) != "Unanswered" ? $" = {type}.{Pascal(first)};" : "" : begins is null or BooleanLiteral { Value: false } or Identifier { Name: "undefined" } or NonUpdateUnaryExpression { Operator: Operator.Void } ? "" : $" = {Value(begins, scope)};";
             this.Keep(key, type, value);
             scope[key] = states[key];
         }
@@ -364,12 +431,18 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             // const id = toast.add(…): only its own button speaks of it, to close it, which a toast's button does by itself.
             VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: "add" } }, Arguments: var told } }] } => $"{pad}{Toast("add", told, scope, indent)};",
             // sonner's own: toast("…", { description: "…" })
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "toast" }, Arguments: [var alone] } } => $"{pad}Toast.Show({Value(alone, scope)});",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "toast" }, Arguments: [var heading, ObjectExpression { Properties: [Property { Value: var words } about] }] } } when Key(about) == "description" => $"{pad}Toast.Show({Value(words, scope)}).Heading({Value(heading, scope)});",
+            ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: var e }, Property: Identifier { Name: "preventDefault" } } } } when scope.GetValueOrDefault(e) == "#event" => "", // the page stays where it is
+            VariableDeclaration { Declarations: [{ Id: Identifier { Name: var posted }, Init: NewExpression { Callee: Identifier { Name: "FormData" } } }] } => Named(posted),
+            // const answers = { task: formData.get("task"), … }: only names for what is read once.
+            VariableDeclaration { Declarations: [{ Id: Identifier { Name: var several }, Init: ObjectExpression { Properties: var each } }] } => Named(several, each),
             // if (!selected) return: `First` has found one.
             IfStatement { Test: NonUpdateUnaryExpression { Operator: Operator.LogicalNot, Argument: Identifier }, Consequent: BlockStatement { Body: [ReturnStatement { Argument: null }] }, Alternate: null } => "",
             BlockStatement { Body: var all } => Statements(all, scope, indent),
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set }, Arguments: [var to] } } when setters.TryGetValue(set, out var state) && scope.TryGetValue(state, out var field) => $"{pad}{field} = {Value(to, scope)};",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var set } } } when setters.TryGetValue(set, out var state) && !scope.ContainsKey(state) => "", // state no control of Rask's needs
+            ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: var saves }, Arguments: [var kept, var called] } } when saves == downloads => $"{pad}Download.File({Value(called, scope)}, Encoding.UTF8.GetBytes({Value(kept, scope)}));",
             ExpressionStatement { Expression: CallExpression { Callee: Identifier { Name: "copyToClipboard" }, Arguments: [var copied] } } => $"{pad}await Navigator.Clipboard.WriteText({Value(copied, scope)});\n{pad}IsCopied = true;",
             ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: "add" or "delete" } does }, Arguments: [var which] } } when scope.ContainsKey(of) =>
                 $"{pad}{scope[of]}.{(does.Name == "add" ? "Add" : "Remove")}({Value(which, scope)});",
@@ -379,8 +452,26 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             _ => throw new NotSupportedException("has logic"),
         }).Where(static line => line.Length > 0));
 
+        string Named(string name, IEnumerable<Node>? each = null)
+        {
+            scope[name] = "answers";
+            foreach (var part in each?.OfType<Property>() ?? [])
+            {
+                scope[$"{name}.{Key(part)}"] = Value(part.Value, scope);
+                kinds[$"{name}.{Key(part)}"] = part.Value is Identifier { Name: var state } ? kinds.GetValueOrDefault(state, "") : "";
+            }
+
+            return "";
+        }
+
         string Local(string name, Node init)
         {
+            if (Posted(init, scope) is { } posted)
+            {
+                scope["#" + name] = posted; // said where it is read
+                return "";
+            }
+
             var value = Value(init, scope);
             scope[name] = name;
             return init is NewExpression { Callee: Identifier { Name: "Set" } } ? $"{pad}HashSet<string> {name} = {value};" : $"{pad}var {name} = {value};";
@@ -420,6 +511,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             return $"await Toast.Promise(Create(), {Value(loading, scope)}, {given} => {Value(success, inner)}, {Value(error, scope)})";
         }
 
+        if (says is "success" or "info" or "warning" or "error" && told is [var alone])
+        {
+            return $"Toast.{Pascal(says)}({Value(alone, scope)})";
+        }
+
         throw new NotSupportedException($"calls toast.{says} in a way that isn't known");
 
         static bool Closes(Node node) => node is ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "toast" }, Property: Identifier { Name: "close" } } } };
@@ -428,6 +524,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // onClick={() => setOpen(true)}, onCheckedChange={(checked) => row(id, checked === true)}, onCheckedChange={all}
     private string Handler(Node? handler, Dictionary<string, string> scope)
     {
+        if (handler is Identifier { Name: var sets } && setters.TryGetValue(sets, out var set) && scope.TryGetValue(set, out var into))
+        {
+            return $"{set} => {{ {into} = {set}; }}";
+        }
+
         if (handler is Identifier { Name: var named })
         {
             return scope.TryGetValue(named, out var method) ? method : throw new NotSupportedException($"calls {named}");
@@ -575,6 +676,40 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         return $"{name}({string.Join(", ", props.Select(Said).Append(inside))}){key}";
     }
 
+    // function DiffLines({ diff }: { diff: string }), given what a row of a list holds: a method that takes it.
+    private string? Typed(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope)
+    {
+        var name = helper.Id!.Name;
+        var takes = Regex.Matches(Regex.Match(source, $@"function {name}\(\{{[^}}]*\}}: \{{([^}}]*)\}}\)").Groups[1].Value, @"(\w+): (\w+)").Select(static m => (Name: m.Groups[1].Value, Type: m.Groups[2].Value switch { "string" => "string", "number" => "int", "boolean" => "bool", _ => "" })).ToList();
+        var said = given.OfType<JsxAttribute>().ToDictionary(static a => ((JsxIdentifier)a.Name).Name, a => Value(a.Value is JsxExpressionContainer { Expression: var e } ? e : a.Value!, scope), StringComparer.Ordinal);
+        if (takes.Count == 0 || takes.Exists(t => t.Type.Length == 0 || !said.ContainsKey(t.Name)) || !said.Values.Any(value => records.Any(row => value.StartsWith(row + ".", StringComparison.Ordinal))))
+        {
+            return null;
+        }
+
+        if (rows.Add(name))
+        {
+            var inner = takes.ToDictionary(static t => t.Name, static t => t.Name, StringComparer.Ordinal);
+            foreach (var (prop, type) in takes)
+            {
+                kinds[prop] = type;
+            }
+
+            var before = new List<string>();
+            foreach (var declared in helper.Body.Body.SkipLast(1))
+            {
+                Declare(declared, inner, before);
+            }
+
+            var last = ((ReturnStatement)helper.Body.Body[^1]).Argument!;
+            var drawn = last is JsxElementOrFragment one ? Whole(one, 0, inner) : Child(new JsxExpressionContainer(last), 0, inner)!;
+            var head = $"private static {(last is JsxElementOrFragment ? "Component" : "IEnumerable<Component?>")} {name}({string.Join(", ", takes.Select(static t => $"{t.Type} {t.Name}"))})";
+            methods.Add(before.Count == 0 ? $"{head} =>\n    {Indented(drawn, 4)};" : $"{head}\n{{\n    {Indented(string.Join('\n', before), 4)}\n\n    return {Indented(drawn, 4)};\n}}");
+        }
+
+        return $"{name}({string.Join(", ", takes.Select(t => said[t.Name]))}){(said.TryGetValue("key", out var key) ? $".Key({key})" : "")}";
+    }
+
     private string Helper(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope, int indent)
     {
         var name = helper.Id!.Name;
@@ -616,6 +751,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // teams: [{ name, logo, plan }]: a record for its rows, and the rows; by the name the page's data gives them.
     private string Record(string name, Node value)
     {
+        if (value is not (ObjectExpression or ArrayExpression) || value is ArrayExpression { Elements: var held } && !held.All(static e => e is ObjectExpression))
+        {
+            throw new NotSupportedException("keeps data that is no list of rows");
+        }
+
         var rows = value is ArrayExpression { Elements: var all } ? all.Cast<ObjectExpression>().ToList() : [(ObjectExpression)value];
         var field = helpers.ContainsKey(Pascal(name)) ? Pascal(name) + "Items" : Pascal(name); // a part of the example has the name already
         var type = Shape(field.EndsWith('s') && !setters.Values.Any(state => Pascal(state) == field[..^1]) ? field[..^1] : value is ArrayExpression ? field.TrimEnd('s') + "Row" : field, rows);
@@ -663,9 +803,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private bool IsTruth(Node node) => node switch
     {
         BooleanLiteral or NonUpdateUnaryExpression { Operator: Operator.LogicalNot } => true,
-        BinaryExpression sum => sum is LogicalExpression || Sign(sum) is "==" or "!=" or "<" or ">",
-        CallExpression { Callee: MemberExpression { Property: Identifier { Name: "has" or "includes" } } } => true,
+        BinaryExpression sum => sum is LogicalExpression || Sign(sum) is "==" or "!=" or "<" or ">" or "<=" or ">=",
+        CallExpression { Callee: MemberExpression { Property: Identifier { Name: "has" or "includes" or "startsWith" } } } => true,
         Identifier { Name: var name } => kinds.GetValueOrDefault(name) is "bool" || !kinds.ContainsKey(name),
+        MemberExpression { Object: Identifier { Name: var row }, Property: Identifier { Name: var member }, Computed: false } => records.Contains(row) && told.Contains(member),
         _ => false,
     };
 
@@ -684,10 +825,13 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var names = known ?? new Dictionary<string, string>(StringComparer.Ordinal);
         switch (data)
         {
+            case ArrayExpression { Elements: var counts } when counts.All(static e => e is NumericLiteral):
+                return "[" + string.Join(", ", counts.Select(static e => ((NumericLiteral)e!).Raw)) + "]";
             case ArrayExpression { Elements: var all } when all.All(static e => Text(e) is not null):
                 return "[" + string.Join(", ", all.Select(static e => Said(Text(e)!))) + "]";
             case ArrayExpression { Elements: var all } when all.All(static e => e is ObjectExpression):
                 var rows = all.Where(static e => Blank(e) is null).Select(static e => ((ObjectExpression)e!).Properties.ToDictionary(static p => Key(p), static p => ((Property)p).Value, StringComparer.Ordinal)).ToList();
+                told.UnionWith(rows.SelectMany(static r => r).Where(static m => m.Value is BooleanLiteral).Select(static m => m.Key));
                 var keys = rows.SelectMany(static r => r.Keys).Distinct(StringComparer.Ordinal).ToList();
                 return "new[]\n{\n" + string.Concat(rows.Select(row => "    new { " + string.Join(", ", keys.Select(key => $"{Pascal(key)} = {(row.TryGetValue(key, out var value) ? Held(value) : rows.Exists(r => r.GetValueOrDefault(key) is BooleanLiteral) ? "false" : "\"\"")}")) + " },\n")) + "}";
             case CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" } }, Arguments: [ObjectExpression { Properties: [Property { Value: NumericLiteral { Raw: var count } }] }] } }, Arguments: [ArrowFunctionExpression { Params: var given, Body: var made }] }:
@@ -735,6 +879,12 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private string Value(Node node, Dictionary<string, string> scope) => node switch
     {
         ChainExpression { Expression: var reached } => Value(reached, scope),
+        // What a form posted: formData.get("task") ?? "None", formData.getAll("checks").join(", ") || "None"
+        BinaryExpression { Operator: Operator.NullishCoalescing or Operator.LogicalOr, Left: var there, Right: var otherwise } when Posted(there, scope) is { } posted =>
+            posted.StartsWith("answers.GetAll", StringComparison.Ordinal) ? $"string.Join(\", \", {posted}.DefaultIfEmpty({Value(otherwise, scope)}))" : $"answers.GetValueOrDefault({posted["answers.Get(".Length..^1]}, {Value(otherwise, scope)})",
+        _ when Posted(node, scope) is { } posted => posted,
+        // status === "skipped"
+        BinaryExpression { Left: MemberExpression { Object: Identifier { Name: var its }, Property: Identifier { Name: var state } }, Right: var word } asks when kinds.GetValueOrDefault($"{its}.{state}") is { } type && type.StartsWith("Ui.", StringComparison.Ordinal) && Text(word) is { } called && Sign(asks) is { } how => $"{scope[$"{its}.{state}"]} {how} {type}.{Pascal(called)}",
         NonUpdateUnaryExpression { Operator: Operator.Void } => "null", // esbuild's undefined
         NonUpdateUnaryExpression { Operator: Operator.LogicalNot, Argument: var not } => IsTruth(not) ? "!" + Value(not, scope) : $"{Value(not, scope)} is null",
         Identifier { Name: "undefined" } or NullLiteral => "null",
@@ -759,6 +909,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         ConditionalExpression { Test: Identifier { Name: "isMobile" }, Alternate: var desktop } => Value(desktop, scope),
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"({Truth(test, scope)} ? {Value(yes, scope)} : {Value(no, scope)})",
         CallExpression { Callee: Identifier { Name: var style }, Arguments: [] } when style.EndsWith("Style", StringComparison.Ordinal) => "Ui." + Pascal(style),
+        CallExpression { Callee: Identifier { Name: "useHighlightedCode" }, Arguments: [var coloured, var language] } => $"Highlighter.HighlightCode({Value(coloured, scope)}, {Value(language, scope)})",
+        CallExpression { Callee: MemberExpression { Object: var cut, Property: Identifier { Name: "split" } }, Arguments: [var at] } when Text(at) is { Length: 1 } mark => $"{Value(cut, scope)}.Split({Letter(mark)})",
+        CallExpression { Callee: MemberExpression { Object: var begins, Property: Identifier { Name: "startsWith" } }, Arguments: [var with] } when Text(with) is { } start => $"{Value(begins, scope)}.StartsWith({(start.Length == 1 ? Letter(start) : Said(start) + ", StringComparison.Ordinal")})",
+        CallExpression { Callee: MemberExpression { Object: var from, Property: Identifier { Name: "at" } }, Arguments: [NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var back } }] } => $"{Value(from, scope)}[^{back}]",
+        CallExpression { Callee: MemberExpression { Object: var tail, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: var skipped }] } => $"{Value(tail, scope)}[{skipped}..]",
+        CallExpression { Callee: MemberExpression { Object: var text_, Property: Identifier { Name: "replace" } }, Arguments: [RegExpLiteral { RegExp.Pattern: var pattern, RegExp.Flags: "g" }, var by] } when Text(by) is { } instead => $"Regex.Replace({Value(text_, scope)}, @\"{pattern}\", {Said(instead)})",
+        CallExpression { Callee: Identifier { Name: "String" }, Arguments: [var spelt] } => Value(spelt, scope),
+        CallExpression { Callee: MemberExpression { Object: CallExpression { Callee: Identifier { Name: "String" }, Arguments: [var figure] }, Property: Identifier { Name: "padStart" } }, Arguments: [NumericLiteral { Raw: var places }, var zero] } when Text(zero) == "0" => $"({Value(figure, scope)}).ToString(\"D{places}\", CultureInfo.InvariantCulture)",
+        CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" }, Property: Identifier { Name: "from" } } } => Listed(node, scope) ?? throw new NotSupportedException("makes a list in a way that isn't known"),
+        CallExpression { Callee: Identifier { Name: var chooser }, Arguments: [var given] } when chooses.ContainsKey(chooser) => $"{Pascal(chooser)}({Value(given, scope)})",
         _ when Text(node) is { } text => Said(text),
         NumericLiteral or BooleanLiteral => ((Literal)node).Raw,
         Identifier { Name: var name } when scope.TryGetValue(name, out var held) => held,
@@ -769,13 +929,40 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         BinaryExpression { Left: var left, Right: var right } sum when Sign(sum) is { } sign => $"{Value(left, scope)} {sign} {Value(right, scope)}",
         NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var minus } } => "-" + minus,
         CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
-        TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
+        TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => Filled(w.Value.Cooked!) + (i < given.Count ? Text(given[i]) is null && Value(given[i], scope) is var said && !(Literal(said) && said[0] != '$') ? "{" + said + "}" : Filled(Regex.Unescape(Value(given[i], scope)[1..^1])) : ""))) + "\"",
         CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
         CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(a => Text(a) is not null || (a is Identifier { Name: "className" } && !scope.ContainsKey("className"))) => Said(string.Join(' ', all.Select(static a => Text(a)).OfType<string>())),
+        Identifier { Name: var unsaid } when loose && Unsaid.TryGetValue(unsaid, out var left) => Left(left),
         _ => throw new NotSupportedException("holds " + (node is Identifier { Name: var unknown } ? unknown : node.Type.ToString())),
     };
 
-    private static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addition => "+", Operator.Subtraction => "-", Operator.Division => "/", Operator.StrictEquality => "==", Operator.StrictInequality => "!=", Operator.LessThan => "<", Operator.GreaterThan => ">", _ => null };
+    // Words as they stand in $"…".
+    private static string Filled(string words) => words.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal);
+
+    private static string? Posted(Node node, Dictionary<string, string> scope) => node switch
+    {
+        CallExpression { Callee: MemberExpression { Object: NewExpression { Callee: Identifier { Name: "FormData" } } or Identifier, Property: Identifier { Name: "get" or "getAll" } reads } from, Arguments: [var name] }
+            when (from.Object is NewExpression || scope.GetValueOrDefault(((Identifier)from.Object).Name) == "answers") && Text(name) is { } asked => $"answers.{Pascal(reads.Name)}({Said(asked)})",
+        CallExpression { Callee: MemberExpression { Object: var several, Property: Identifier { Name: "join" } }, Arguments: [_] } => Posted(several, scope),
+        MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member } } when scope.GetValueOrDefault($"{of}.{member}") is { } held && held.StartsWith("answers.Get", StringComparison.Ordinal) => held,
+        Identifier { Name: var name } when scope.GetValueOrDefault("#" + name) is { } held => held,
+        _ => null,
+    };
+
+    private string Left(string called)
+    {
+        var field = $"private const string {called} = \"…\";";
+        if (!fields.Contains(field))
+        {
+            fields.Add(field);
+        }
+
+        return called;
+    }
+
+    private static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addition => "+", Operator.Subtraction => "-", Operator.Multiplication => "*", Operator.Remainder => "%", Operator.Division => "/", Operator.StrictEquality => "==", Operator.StrictInequality => "!=", Operator.LessThan => "<", Operator.GreaterThan => ">", Operator.LessThanOrEqual => "<=", Operator.GreaterThanOrEqual => ">=", Operator.LogicalAnd => "&&", Operator.LogicalOr => "||", _ => null };
+
+    private static string Letter(string one) => one == "\n" ? "'\\n'" : one == "'" ? "'\\''" : $"'{one}'";
 
     // An element, or several without one around them.
     private string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
@@ -789,6 +976,14 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     {
         var scope = names ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var name = Name(element);
+        if (name == "Markdown" && Solid(element) is [JsxExpressionContainer { Expression: TemplateLiteral { Expressions.Count: 0, Quasis: [var written_] } }])
+        {
+            // Text in Markdown's marks: its paragraphs, with what is bold and what is code in them.
+            var pad = new string(' ', indent);
+            return "Div[\n" + string.Join(",\n", written_.Value.Cooked!.Trim().Split("\n\n").Select(p => $"{pad}    P[" + string.Join(", ", Regex.Split(p, @"(\*\*[^*]+\*\*|`[^`]+`)").Where(static w => w.Length > 0)
+                .Select(static w => w.StartsWith("**", StringComparison.Ordinal) ? $"Strong[{Said(w[2..^2])}]" : w[0] == '`' ? $"Markup.Code[{Said(w[1..^1])}]" : Said(w))) + "]")) + $"\n{pad}]";
+        }
+
         if (name == "Dialog" && inside is null && Solid(element) is [JsxElement form] && Name(form) == "form" && Solid(form) is [JsxElement opener, JsxElement content] && Name(content) == "DialogContent")
         {
             // A form around the whole dialog: what it holds is in what opens, so there it stands, and lays out nothing of its own.
@@ -806,7 +1001,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         var attributes = element.OpeningElement.Attributes.Concat(more ?? []).ToList();
         var written = inside ?? element.Children;
-        if (!helpers.ContainsKey(name) && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "items" }) is { Value: JsxExpressionContainer { Expression: Identifier or MemberExpression or CallExpression } offered } items)
+        if (!helpers.ContainsKey(name) && name != "Questionnaire" && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "items" }) is { Value: JsxExpressionContainer { Expression: Identifier or MemberExpression or CallExpression } offered } items)
         {
             // items={frameworks}, and a list drawn by {(item) => …}: in C# the list is where its rows are drawn.
             scope = new Dictionary<string, string>(scope, StringComparer.Ordinal) { ["#items"] = Value(offered.Expression, scope) };
@@ -840,7 +1035,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             attributes.Remove(render);
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "nativeButton" } });
 
-            if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
+            if (tables.Presses.Contains(name) && Name(drawn) is "button")
+            {
+                attributes.AddRange(drawn.OpeningElement.Attributes.Where(static a => a is not JsxAttribute { Name: JsxIdentifier { Name: "type" } })); // a press makes it a button
+            }
+            else if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
             {
                 attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
             }
@@ -853,7 +1052,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 var holder = $"Ui.{Name(parted.Out)}" + string.Concat(parted.On.OfType<JsxAttribute>().Select(a => Step(Name(parted.Out), a, scope)));
                 return held.Contains('\n', StringComparison.Ordinal) ? $"{holder}[\n{new string(' ', indent + 4)}{held}\n{new string(' ', indent)}]" : $"{holder}[{held}]";
             }
-            else if (name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
+            else if (name is "QuestionnaireTitle" or "QuestionnaireDescription" || name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
             {
                 // What opens is the button written in it, drawn as it is.
                 var own = attributes.OfType<JsxAttribute>().Where(static a => a.Name is JsxIdentifier { Name: "delay" or "closeDelay" }).ToList(); // what the trigger waits is no button's
@@ -894,7 +1093,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
         else if (helpers.TryGetValue(name, out var helper))
         {
-            return Rows(helper, attributes, written, scope, indent) ?? Helper(helper, attributes, scope, indent);
+            return Rows(helper, attributes, written, scope, indent) ?? Typed(helper, attributes, scope) ?? Helper(helper, attributes, scope, indent);
         }
         else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
         {
@@ -934,6 +1133,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         Bindings(name, attributes, scope, chain);
+        var (aria, data) = (new List<string>(), new List<string>());
 
         // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
         foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "variant" or "size" ? 1 : n is "value" or "defaultValue" ? 2 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 4 : 3 : 3))
@@ -945,10 +1145,25 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 continue;
             }
 
+            // The later of two steps of one name is the one that holds, so what several attributes say of aria, or of data, is one step.
+            if (attribute is JsxAttribute { Name: JsxIdentifier { Name: var spoken } } one && (spoken.StartsWith("aria-", StringComparison.Ordinal) || spoken.StartsWith("data-", StringComparison.Ordinal)))
+            {
+                (spoken[0] == 'a' ? aria : data).Add(Indented(Step(name, one, scope), indent));
+                continue;
+            }
+
             chain.Append(attribute is JsxAttribute said ? Indented(Step(name, said, scope), indent) : attribute is JsxSpreadAttribute { Argument: Identifier { Name: var given } } && given == spreads ? "" : throw new NotSupportedException("spreads props"));
         }
+        chain.Append(Paired(data)).Append(Paired(aria));
 
         return chain + Inside(written, chain.ToString(), indent, scope);
+    }
+
+    // .Aria("label", "Wrap lines") and .Aria("pressed", …) as .Aria(("label", "Wrap lines"), ("pressed", …)).
+    private static string Paired(List<string> steps)
+    {
+        steps.RemoveAll(static s => s.Length == 0);
+        return steps.Count < 2 ? string.Concat(steps) : $"{steps[0][..steps[0].IndexOf('(', StringComparison.Ordinal)]}({string.Join(", ", steps.Select(static s => s[s.IndexOf('(', StringComparison.Ordinal)..] is var pair && pair.StartsWith("((", StringComparison.Ordinal) ? pair[1..^1] : pair))})";
     }
 
     private static List<JsxNode> Solid(JsxElement element) => [.. element.Children.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space))];
@@ -997,6 +1212,18 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         if (element == "InputOTP" && name == "pattern" && value is Identifier { Name: var made })
         {
             return made switch { "REGEXP_ONLY_DIGITS" => ".Digits", "REGEXP_ONLY_CHARS" => ".Chars", _ => ".DigitsAndChars" };
+        }
+
+        if (element.StartsWith("Questionnaire", StringComparison.Ordinal))
+        {
+            switch (name)
+            {
+                case "items" or "item": return $".{Pascal(name)}({Value(value!, scope)})";
+                case "defaultItem": return $".DefaultItem({Said(Text(value)!)})";
+                case "defaultChecked": return ".DefaultChecked()";
+                case "defaultValue": return $".DefaultValue({Value(value!, scope)})";
+                case "shortcuts" when Text(value) is { } keys: return $".Shortcuts(Ui.QuestionnaireShortcutMode.{Pascal(keys)})";
+            }
         }
 
         if (name == "defaultValue" && value is ArrayExpression { Elements: var several })
@@ -1083,9 +1310,14 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         var given = value is null ? "true" : Value(value, scope);
         var quoted = text is null ? given : Said(text);
         var isPlain = tables.Plain.Contains(element);
-        if (text is null && value is not ConditionalExpression { Test: Identifier { Name: "isMobile" } } && name is "variant" or "size" or "orientation" or "side" or "align" or "type" && value is not null && text is null)
+        if (text is null && value is not ConditionalExpression { Test: Identifier { Name: "isMobile" } } && name is "variant" or "size" or "orientation" or "side" or "align" or "type" or "status" && value is not null && text is null)
         {
-            return Chosen(element, name, given);
+            return value is ConditionalExpression && tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name) is { } among && Either(value) is { } either ? $".{Pascal(name)}({either})" : Chosen(element, name, given);
+
+            // index === 2 ? "highlighted" : "default": one choice or the other.
+            string? Either(Node side) => side is ConditionalExpression { Test: var asks, Consequent: var yes, Alternate: var no } ? Either(yes) is { } one && Either(no) is { } two ? $"{Truth(asks, scope)} ? {one} : {two}" : null
+                : side is Identifier { Name: "undefined" } or NonUpdateUnaryExpression { Operator: Operator.Void } ? "null"
+                : Text(side) is { } word && among.Values.Any(v => v.Value == word) ? word == among.Default ? "null" : $"Ui.{element}{Pascal(name)}.{Pascal(word)}" : null;
         }
 
         if (value is not null && text is null && IsTruth(value) && (name.StartsWith("data-", StringComparison.Ordinal) || name.StartsWith("aria-", StringComparison.Ordinal)))
@@ -1142,7 +1374,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "width" or "height" or "colSpan" or "ratio" or "min" or "max" or "maxLength" => $".{Pascal(name)}({(value is BinaryExpression { Operator: Operator.Division } ratio ? $"{Value(ratio.Left, scope)} / {Value(ratio.Right, scope)}.0" : given)})",
             "multiple" or "inset" or "isActive" or "showCloseButton" or "checked" or "defaultOpen" when text is "true" or "false" => text == "true" ? $".{(name == "defaultOpen" ? "Open" : Pascal(name))}()" : $".{Pascal(name)}(false)",
             "value" or "defaultValue" => $".Value({(value is NumericLiteral ? given : quoted)})",
-            "type" when element is "Button" or "InputGroupButton" => text == "button" ? "" : "." + Pascal(text!),
+            "type" when element is "Button" or "InputGroupButton" or "AttachmentAction" => text == "button" ? "" : "." + Pascal(text!),
             "type" when element is "Input" or "InputGroupInput" && tables.InputTypes.TryGetValue(text!, out var type) => $".Type(InputType.{type})",
             "defaultChecked" when element is not ("Checkbox" or "Switch") => "", // shadcn's slip: a label has none
             "disabled" or "required" or "defaultChecked" or "readOnly" => text == "true" ? "." + (name == "defaultChecked" ? "Checked" : Pascal(name)) + "()" : text == "false" ? "" : text is null && name != "defaultChecked" ? $".{Pascal(name)}({given})" : throw new NotSupportedException($"{name} is an expression"),
@@ -1152,6 +1384,13 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             _ when name.StartsWith("aria-", StringComparison.Ordinal) => isPlain ? $".Aria((\"{name[5..]}\", {quoted}))" : $".Aria(\"{name[5..]}\", {quoted})",
             "data-icon" => "", // the button marks its icons by where they stand
             _ when name.StartsWith("data-", StringComparison.Ordinal) => isPlain ? $".Data((\"{name[5..]}\", {quoted}))" : $".Data(\"{name[5..]}\", {quoted})",
+            "keepMounted" when element.EndsWith("CollapsibleContent", StringComparison.Ordinal) => "", // what is folded is always there
+            "rel" => $".Rel({quoted})",
+            // A choice of the part's own: state="error", side="top".
+            // A yes or a number the part takes: wrap, lineNumbers={numbered}, startLine={995}.
+            _ when tables.Parts.GetValueOrDefault(element)?.Truths.ContainsKey(name) == true => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}({given})",
+            _ when tables.Parts.GetValueOrDefault(element)?.Numbers.ContainsKey(name) == true => $".{Pascal(name)}({given})",
+            _ when text is not null && tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(c => c.Name == name) is { } choice => choice.Default == text ? "" : $".{Pascal(name)}(Ui.{element}{Pascal(name)}.{Pascal(text)})",
             _ => throw new NotSupportedException($"{element} takes {name}"),
         };
     }
@@ -1168,6 +1407,20 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
     private string? Child(Node child, int indent, Dictionary<string, string> scope)
     {
+        // {rows.map((line) => { if (…) { return <A /> } return <B /> })}: one or the other.
+        if (child is JsxExpressionContainer { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: var asked }, Arguments: [ArrowFunctionExpression { Params: var takes, Body: BlockStatement { Body: [IfStatement { Test: var test, Consequent: BlockStatement { Body: [ReturnStatement { Argument: JsxElement held }] }, Alternate: null }, ReturnStatement { Argument: JsxElement or_ }] } }] } })
+        {
+            var names = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [((Identifier)takes[0]).Name] = ((Identifier)takes[0]).Name };
+            records.Add(((Identifier)takes[0]).Name);
+            if (takes.Count > 1)
+            {
+                names[((Identifier)takes[1]).Name] = "i";
+            }
+
+            var pad = new string(' ', indent + 4);
+            return $"{Value(asked, scope)}.Select({(takes.Count > 1 ? $"({((Identifier)takes[0]).Name}, i)" : ((Identifier)takes[0]).Name)} => {Truth(test, names)}\n{pad}? {Markup(held, indent + 4, names)}\n{pad}: {Markup(or_, indent + 4, names)})";
+        }
+
         if (child is JsxExpressionContainer { Expression: ChainExpression { Expression: CallExpression reached } })
         {
             child = new JsxExpressionContainer(reached); // item.items?.map(…): a list with nothing in it draws nothing
