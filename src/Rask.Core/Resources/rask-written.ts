@@ -11,6 +11,7 @@
 // On the global, like rask-owned.ts's seam: the runtime and the hooks are separate bundles, and two watches would
 // each count the other's patches as the page's.
 
+import {replaceMoved} from "./rask-anew.js";
 import {seam} from "./rask-owned.js";
 
 interface Written {
@@ -78,6 +79,7 @@ export function patches(): number {
 /** The patch is done: the attributes it wrote were the server's. */
 export function endPatch(): void {
     if (--written.depth === 0) {
+        replaceMoved();
         written.done = patches() + 1;
         written.watch?.takeRecords();
         move("away");
