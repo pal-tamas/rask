@@ -137,7 +137,7 @@ internal static partial class ProjectGenerator
             steps.Append("\nThen `rask db add <Name>`; the app applies the migration to app.db when it starts. Read it off\n");
             steps.Append("its generated read face — Product.Where(...) — and write it through the entries its three\n");
             steps.Append("one-liners open — Product.Create(new() { Name = name }), Product.Update(id, version, request),\n");
-            steps.Append("Product.Delete(id, version) — or a form over a request: Ui.Form.Model(Model)\n");
+            steps.Append("Product.Delete(id, version) — or a form over a request: Form.Model(Model)\n");
             steps.Append(".OnSubmit(r => Product.Create(r))[r => …], Model a Product.CreateRequest of the page.\n");
         }
 

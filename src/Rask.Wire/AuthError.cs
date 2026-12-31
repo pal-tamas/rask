@@ -88,4 +88,7 @@ public enum AuthError
     ///     restored. Checked after the credentials, so a wrong password says nothing of it.
     /// </summary>
     AccountArchived = 13,
+
+    /// <summary>The device already holds a passkey of this account, so there was none to add.</summary>
+    PasskeyAlreadyAdded = 14,
 }

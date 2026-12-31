@@ -64,7 +64,7 @@ public sealed class TestProjectScaffoldTests
         Assert.Contains("public void Home_page_greets_the_visitor()", test, StringComparison.Ordinal);
         Assert.Contains("var page = Render(HomePage);", test, StringComparison.Ordinal);
         Assert.Contains("Assert.Contains(\"Hello, Rask!\", page.Html);", test, StringComparison.Ordinal);
-        Assert.Contains("[\"Hello, Rask!", files["Features/Home/HomePage.cs"], StringComparison.Ordinal);
+        Assert.Contains("\"Hello, Rask!", files["Features/Home/HomePage.cs"], StringComparison.Ordinal);
     }
 
     [Theory]

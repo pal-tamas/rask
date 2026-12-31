@@ -132,7 +132,7 @@ public class ResolveTypeScriptToolTaskTests
     ///         says <c>import { thing } from "./m.js"</c> — the bundle simply has no <c>m</c> in it.
     ///     </para>
     ///     <para>
-    ///         Two of the framework's own modules hit this: <c>rask-hotreload.ts</c> vanished from the
+    ///         Two of the framework's own modules hit this: the hot-reload pill vanished from the
     ///         WASM bundle because the host called <c>window.__raskHotReloadPill</c> instead of the
     ///         import it had taken, and <c>rask-host.ts</c> would have shipped with neither host
     ///         calling <c>setHost</c>. Both are browser-only failures that no C# test could see.

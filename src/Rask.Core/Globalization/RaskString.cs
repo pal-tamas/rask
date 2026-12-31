@@ -1386,6 +1386,9 @@ public enum RaskString
     /// <summary>What the dots of a row of pages stand for. English: <c>More pages</c></summary>
     PaginationMore = 407,
 
+    /// <summary>What adding a passkey on a device that has one says (Rask.Auth). English: <c>This device already has a passkey.</c></summary>
+    PasskeyAlreadyAdded = 409,
+
     /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
     SidebarName = 410,
 

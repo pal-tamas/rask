@@ -232,6 +232,26 @@ public sealed class AccountRecoveryTests
         Assert.Contains("/login", harness.Mail.LastTo(Owner)!.Html, StringComparison.Ordinal);
     }
 
+    // The fields are told before anything is asked about the address, so a password the policy refuses says the same of
+    // both, at the same cost, and tells the owner of a taken one nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_refused_password_says_the_same_of_a_taken_address_and_of_a_new_one(bool gate)
+    {
+        await using var harness = await ClaimedAsync(o => o.RequireConfirmedEmail = gate);
+        using var scope = harness.NewScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountService<TestUser, Guid>>();
+        var mailsBefore = harness.Mail!.LastTo(Owner);
+
+        var fresh = await accounts.RegisterAsync("someone@example.com", "short", firstRunToken: null, client: null, cancellationToken: TestContext.Current.CancellationToken);
+        var taken = await accounts.RegisterAsync(Owner, "short", firstRunToken: null, client: null, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(AuthError.WeakPassword, fresh.Result.Error);
+        Assert.Equal((fresh.Result.Error, fresh.Result.Message), (taken.Result.Error, taken.Result.Message));
+        Assert.Same(mailsBefore, harness.Mail.LastTo(Owner));
+    }
+
     [Fact]
     public async Task Behind_the_confirmation_gate_taken_and_new_addresses_are_throttled_alike()
     {

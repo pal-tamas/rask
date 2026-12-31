@@ -6,11 +6,13 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.
 - Files in `Rask.Ui`: `Ui.Field.Bind(() => r.Scan)` over an `Upload`, and `Ui.Input.OnFiles(…)` with `.Accept(…)` and `.Multiple()`.
 - The package `Rask.Ui`: shadcn/ui's components as typed C#, in its nova and vega looks. `dotnet add package Rask.Ui`, and `@import "./vendor/rask-ui/nova.css";` in `Styles/app.css`.
 - A control of your own stands in a field as it is: `Ui.Field.Bind(() => r.Price)[MoneyField]`. RASK391 (error) names one that holds another type, RASK392 (error) one that has neither a `Bind` nor a `Value`. Its other steps may come first: `MoneyField.Class("w-40").Bind(…)`.
+- `Fragment.Key(t.Id)[Dt[…], Dd[…]]`: several children under one key, with no element around them.
 - `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.
 - `b.Reference(m => m.Lamps)` says what Rask cannot know of that table: `.ToTable(…)` and `.KeepsRowId()` for one you have, with no migration, `.Unique()` for one owner a row, `.ClearsOnDelete()`, `.OnDelete("…")`. `HasOne<Mast> Mast { get; }` on a lamp then reads its one mast.
 - RASK386 (info): a class that only links two entities. Write `BelongsToMany<Lamp>`; the quick-fix does it and keeps the table.
@@ -40,6 +42,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - rask.sh: the home page is a whole todo app that runs in the page, with the code of its two files beside it; what you do lights the lines that did it.
+- Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
+- The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".
+- Registering tells what is wrong with the address and the password before it asks for the first-run token.
 - **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
 - **BREAKING** A second `.Aria(…)`, `.Data(…)` or `.Attributes(…)` adds its names, where it used to drop the ones before it: `.Aria("label", "Bold").Aria("pressed", "true")` says both. The same name again takes the later value.
 - `Routes.SuppliersPage().AsLeft()` is Core's, for an app with any kit or none: the same call, and every page a session shows is remembered.
@@ -80,6 +85,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The reconnect overlay waits 700 ms before it shows, in production too: a deploy or a blip of the network that is over by then shows nothing.
+- `rask new` of a nightly pins the packages published with it: it pinned the release before, and did not build.
+- `rask new`'s "Your devices" lists no device that was signed out. In an app you have, add `&& s.ExpiresAt > now` to its `Session.Where(…)`.
+- The built-in 404 and error pages are read on a dark page: they take the page's own colours.
 - The button of a toast, `Toast.Error("…").Action("Save anyway", () => Saved++)`, shows what it changed on the page that said the toast.
 - An app with no kit says the error page, the not-found page, a lost connection and a failed save in Hungarian too.
 - `.Aria("describedby", null)` writes no attribute; it wrote an empty one.

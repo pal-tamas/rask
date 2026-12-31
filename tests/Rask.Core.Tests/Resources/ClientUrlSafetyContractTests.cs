@@ -45,7 +45,7 @@ public class ClientUrlSafetyContractTests
     {
         // console.error reads %c, %o and %s in its first argument as directives, so an error title carrying them
         // would restyle or reshape the log line instead of appearing as written.
-        var js = Read("src", "Rask.Core", "Resources", "rask-deverror.ts");
+        var js = Read("src", "Rask.Core", "Resources", "rask-hooks", "alone", "lib", "dev-error.ts");
 
         Assert.Contains("console.error(\"%s\", \"[Rask] \"", js, StringComparison.Ordinal);
     }

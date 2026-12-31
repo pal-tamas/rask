@@ -18,10 +18,17 @@ public sealed class WebAuthn(IJSRuntime js) : IWebAuthn
         js.InvokeAsync<bool>("__raskWebAuthn.platformAuthenticatorAvailable");
 
     /// <inheritdoc />
-    public ValueTask<AttestationResult?> Create(PublicKeyCredentialCreationOptions options)
+    public async ValueTask<AttestationResult?> Create(PublicKeyCredentialCreationOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return js.InvokeAsync<AttestationResult?>("__raskWebAuthn.create", options);
+        try
+        {
+            return await js.InvokeAsync<AttestationResult?>("__raskWebAuthn.create", options).ConfigureAwait(false);
+        }
+        catch (JSException refused) when (refused.Message.Contains(CredentialAlreadyRegisteredException.Said, StringComparison.Ordinal))
+        {
+            throw new CredentialAlreadyRegisteredException("This authenticator already holds one of these credentials.", refused);
+        }
     }
 
     /// <inheritdoc />

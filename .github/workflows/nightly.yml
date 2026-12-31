@@ -148,7 +148,7 @@ jobs:
         continue-on-error: ${{ needs.pick.outputs.wait == 'true' }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: dotnet pack Rask.slnx -c Release -o ./artifacts -p:MinVerVersionOverride="$VERSION" -p:RunAnalyzers=false
+        run: dotnet pack Rask.slnx -c Release -o ./artifacts -p:MinVerVersionOverride="$VERSION" -p:RaskPublished=true -p:RunAnalyzers=false
 
       # Before the push, so a publish that fails still leaves the packages it was pushing on the run.
       - if: steps.pack.outcome == 'success' || steps.already.outputs.done == 'true'
@@ -253,6 +253,8 @@ jobs:
           && (needs.push.result == 'success' || needs.push.result == 'skipped' && needs.prepare.outputs.already == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    outputs:
+      served: ${{ steps.feed.outputs.served }}
     concurrency:
       group: nightly-release
       cancel-in-progress: true
@@ -320,6 +322,27 @@ jobs:
             --target "$anchor" \
             --title "Nightly $VERSION ($SHA)" \
             --notes "$notes"
+
+  # What a newcomer does with it: `rask new` of the version just published, each template, restored from nuget.org alone,
+  # built, and its own test run. Nobody saw it when a nightly's scaffold pinned the release before and did not build.
+  scaffold:
+    needs: [prepare, release]
+    if: ${{ !cancelled() && needs.release.outputs.served == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: |
+          cd "$RUNNER_TEMP"
+          dotnet tool install Rask.Cli --version "$VERSION" --tool-path tools
+          for template in server wasm; do
+            tools/rask new "Try$template" --template "$template" --no-git
+            grep -qF "Include=\"Rask.Ui\" Version=\"$VERSION\"" "Try$template/Try$template.csproj"
+            dotnet test "Try$template/Try$template.Tests" --nologo
+          done
 
   # The followers land upstream's releases with nobody watching (upstream.yml), so somebody has to notice when they do
   # not run: here, because this workflow runs every hour and a stopped one is seen the same day. It opens one issue once

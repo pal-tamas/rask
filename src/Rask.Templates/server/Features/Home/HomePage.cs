@@ -1,3 +1,7 @@
+// rask:if data
+using Company.RaskServer.Features.Shared;
+
+// rask:end
 namespace Company.RaskServer.Features.Home;
 
 [Route("/")]
@@ -13,13 +17,24 @@ public sealed partial class HomePage : Component
                     Ui.Button.Ghost.Href("https://rask.sh/docs")["Docs"]
                     // rask:end
                     // rask:if data
-                    Ui.Button.Sm.Href(Routes.LoginPage())["Sign in"]
+                    User.Current is null
+                        ? Ui.Button.Sm.Href(Routes.LoginPage())["Sign in"]
+                        : Nav.Class("flex items-center gap-1")[
+                            Ui.Button.Ghost.Sm.Href(Routes.DevicesPage())["Your devices"],
+                            Ui.Button.Outline.Sm.Href(Routes.LogoutPage())["Sign out"]
+                        ]
                     // rask:end
                 ]
             ],
             Main.Class("flex grow flex-col items-center gap-8 px-4 py-16")[
                 Div.Class("space-y-2 text-center")[
+                    // rask:ifnot data
                     H1.Class("text-4xl font-extrabold tracking-tight text-balance")["Hello, Rask! 👋"],
+                    // rask:end
+                    // rask:if data
+                    H1.Class("text-4xl font-extrabold tracking-tight text-balance")[
+                        User.Current is { } me ? $"Hello, {me.DisplayName?.Value ?? me.Email}! 👋" : "Hello, Rask! 👋"],
+                    // rask:end
                     P.Class("text-xl text-muted-foreground")["Your app is running."]
                 ],
                 Ui.Card.Class("w-full max-w-md")[

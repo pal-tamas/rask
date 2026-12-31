@@ -160,7 +160,8 @@ export async function create(options: CreateOptions): Promise<CreatedCredential 
         if (isCancel(e)) {
             return null;
         }
-        throw e;
+        // Only the message reaches C#, and each browser words it its own way: WebAuthn.cs goes by the name in front.
+        throw new Error(`${(e as Error).name}: ${(e as Error).message}`);
     }
     if (!cred) {
         return null;

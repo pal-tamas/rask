@@ -19,7 +19,7 @@ public sealed partial class ResetPasswordPage : AuthPage
 {
     private readonly ResetPasswordModel _model = new();
     private AuthError _error;
-    private string? _mismatch;
+    private string? _detail;
     private bool _done;
 
     [QueryParam]
@@ -52,35 +52,29 @@ public sealed partial class ResetPasswordPage : AuthPage
     private Component Ask =>
         [
             Title("Choose a new password"),
-            Message is null ? null : Error("reset-error", Message),
+            _error is AuthError.None ? null : Error("reset-error", _detail ?? AuthMessages.For(_error)),
             Form.Model(_model).OnSubmit(Submit)[
                 Ui.FieldGroup[
                     Ui.Field.Bind(() => _model.Password)[
                         Ui.FieldLabel["New password"],
-                        Ui.Input.Id("password").Type(InputType.Password).Autocomplete("new-password")],
+                        Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Autocomplete("new-password")
+                            .Validate(value => Filled(value, "Choose a password."))],
                     Ui.Field.Bind(() => _model.Confirm)[
                         Ui.FieldLabel["New password again"],
-                        Ui.Input.Id("confirm").Type(InputType.Password).Autocomplete("new-password")],
+                        Ui.Input.Bind(() => _model.Confirm).Id("confirm").Type(InputType.Password).Autocomplete("new-password")
+                            .Validate(again => again == _model.Password ? [] : ["Those two passwords do not match."])],
                     Ui.Button.Submit.Id("reset-submit")["Change my password"]
                 ]
             ]
         ];
 
-    private string? Message => _mismatch ?? (_error is AuthError.None ? null : AuthMessages.For(_error));
-
     private async Task Submit(ResetPasswordModel model)
     {
-        _mismatch = null;
-        _error = AuthError.None;
-
-        if (!string.Equals(model.Password, model.Confirm, StringComparison.Ordinal))
-        {
-            _mismatch = "Those two passwords do not match.";
-            return;
-        }
-
         var result = await User.ResetPassword(UserId!, Token!, model.Password);
         _error = result.Error;
+
+        // A policy failure carries the reason, such as the minimum length.
+        _detail = result.Message;
         _done = result.Succeeded;
     }
 }

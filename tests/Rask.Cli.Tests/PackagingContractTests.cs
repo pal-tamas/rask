@@ -204,6 +204,7 @@ public sealed partial class PackagingContractTests
         var packed = Transformed(project, directory, @"@(RaskHookTs->'Browser\rask-hooks\%(Filename).js')").ToList();
 
         Assert.Contains(@"Browser\rask-hooks\calendar.js", packed);
+        Assert.Contains(@"Browser\rask-hooks\rtc.js", packed);
         Assert.Contains("Browser/rask-hooks/", BundleOutputs(project));
         Assert.Throws<InvalidOperationException>(() => Transformed(project, directory, @"@(Nothing->'Browser\%(Filename).js')").ToList());
     }
@@ -370,7 +371,9 @@ public sealed partial class PackagingContractTests
 
         var item = transform.Groups["item"].Value;
         var files = Declaring(project, directory)
-            .SelectMany(file => file.Project.Descendants(item).Select(found => (file.Directory, Glob: found.Attribute("Include")!.Value.Replace("$(MSBuildThisFileDirectory)", "", StringComparison.Ordinal))))
+            .SelectMany(file => file.Project.Descendants(item)
+                .SelectMany(found => found.Attribute("Include")!.Value.Replace("$(MSBuildThisFileDirectory)", "", StringComparison.Ordinal).Split(';'))
+                .Select(glob => (file.Directory, Glob: glob)))
             .SelectMany(found => Directory.EnumerateFiles(Path.Combine(found.Directory, Path.GetDirectoryName(found.Glob.Replace('\\', '/'))!), Path.GetFileName(found.Glob.Replace('\\', '/'))))
             .Select(file => transform.Groups["before"].Value + Path.GetFileNameWithoutExtension(file) + transform.Groups["after"].Value)
             .ToList();

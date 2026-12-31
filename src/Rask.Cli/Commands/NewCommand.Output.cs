@@ -14,7 +14,7 @@ internal sealed partial class NewCommand
         var targetDirectory = Scaffold.TargetDirectory(_workingDirectory, output, name);
 
         // build() is pure (in-memory strings), so it's safe to run before the existence check.
-        var version = ResolvePackageVersion(CliMetadata.Version);
+        var version = ResolvePackageVersion(CliMetadata.Version, CliMetadata.IsPublished);
         var result = build(targetDirectory, version);
 
         // --dry-run previews the plan without touching disk or restoring.

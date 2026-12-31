@@ -62,6 +62,10 @@ internal static class CliMetadata
 {
     public static string Version { get; } = ResolveVersion();
 
+    /// <summary>Whether this very version was published with its packages: the nightly's pack says so of a prerelease.</summary>
+    internal static bool IsPublished { get; } = typeof(CliMetadata).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Any(static said => string.Equals(said.Key, "RaskPublished", StringComparison.Ordinal) && string.Equals(said.Value, "true", StringComparison.Ordinal));
+
     private static string ResolveVersion()
     {
         var informational = typeof(CliMetadata).Assembly

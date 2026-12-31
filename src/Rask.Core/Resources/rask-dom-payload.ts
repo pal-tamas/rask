@@ -3,7 +3,7 @@
 // event — rask-events.ts's delegation, the hosts' click listeners, rask-input.ts's coalesced scroll — so each
 // sends MDN's fields and none keeps a list of its own.
 
-import { domDataFormats, domEvents, domInterfaces, domTargetMedia, domTargetScroll, type DomField } from "./generated/rask-dom-events.js";
+import { domDataFormats, domEvents, domFields, domTargetMedia, domTargetScroll, type DomEventRow, type DomField } from "./generated/rask-dom-events.js";
 
 /**
  * The object a generated C# event type reads: MDN's own field names (clientX, shiftKey, …), taken off the
@@ -12,8 +12,7 @@ import { domDataFormats, domEvents, domInterfaces, domTargetMedia, domTargetScro
  */
 export type EventPayload = Record<string, unknown>;
 
-type DomRow = (typeof domEvents)[number];
-var raskDomRows = new Map<string, DomRow>(domEvents.map(function (row) { return [row[0], row] as [string, DomRow]; }));
+var raskDomRows = new Map<string, DomEventRow>(domEvents.map(function (row) { return [row[0], row] as [string, DomEventRow]; }));
 
 /** The listed fields of `source`: plain values as they are, a list of snapshots, or a DataTransfer's data. */
 function raskRead(source: unknown, fields: readonly DomField[]): EventPayload {
@@ -32,14 +31,14 @@ function raskRead(source: unknown, fields: readonly DomField[]): EventPayload {
         if (held === undefined || held === null) { continue; }
         out[name] = of === "DataTransfer"
             ? raskDataTransfer(held as DataTransfer)
-            : Array.from(held as ArrayLike<unknown>, function (item) { return raskRead(item, domInterfaces[of] ?? []); });
+            : Array.from(held as ArrayLike<unknown>, function (item) { return raskRead(item, domFields(of)); });
     }
     return out;
 }
 
 /** A DataTransfer's plain fields, and its data in each format the table lists, read while the event can. */
 function raskDataTransfer(dt: DataTransfer): EventPayload {
-    var out = raskRead(dt, domInterfaces.DataTransfer ?? []);
+    var out = raskRead(dt, domFields("DataTransfer"));
     var data: Record<string, string> = {};
     for (var format of domDataFormats) {
         try { var value = dt.getData(format); if (value) { data[format] = value; } } catch { /* access blocked */ }
@@ -64,7 +63,7 @@ function closes(el: EventTarget | null): boolean {
 export function raskDomPayload(e: Event, type: string): EventPayload {
     var row = raskDomRows.get(type);
     if (!row) { return {}; }
-    var payload = raskRead(e, domInterfaces[row[1]] ?? []);
+    var payload = raskRead(e, domFields(row[1]));
     var target = raskTargetState(e.target, row[4]);
     if (target) { payload.target = target; }
     if (type === "click" && closes(e.target)) { payload.closes = true; }

@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
 using Rask.Core.Browser;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth.Tests;
@@ -77,6 +79,28 @@ public sealed class ServerAuthTests
 
         Assert.Equal(AuthError.NotAllowed, refused.Error);
         Assert.Equal(0, webAuthn.Asked);
+    }
+
+    [Fact]
+    public async Task Adding_a_passkey_on_a_device_that_has_one_says_so()
+    {
+        await using var harness = new AuthHarness();
+        await harness.StartAsync();
+        using var scope = harness.NewScope();
+        var registered = new RecordingSignIn();
+        await Auth(scope, registered).Register(Email, Password, firstRunToken: AuthHarness.FirstRunTokenValue);
+        await using (var db = harness.NewContext())
+        {
+            (await db.Set<TestUser>().SingleAsync(u => u.Email == Email, TestContext.Current.CancellationToken)).ConfirmEmail(Moment.Now);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var webAuthn = new RecordingWebAuthn { HoldsOne = true };
+
+        var refused = await Auth(scope, new RecordingSignIn(), webAuthn: webAuthn, users: new Signed(Assert.Single(registered.SignedIn).Principal)).AddPasskey("laptop");
+
+        Assert.Equal((AuthError.PasskeyAlreadyAdded, "This device already has a passkey."), (refused.Error, refused.Message));
+        Assert.Equal(1, webAuthn.Asked);
     }
 
     [Fact]
@@ -199,6 +223,8 @@ public sealed class ServerAuthTests
     {
         public int Asked { get; private set; }
 
+        public bool HoldsOne { get; init; }
+
         public ValueTask<bool> IsSupported() => ValueTask.FromResult(true);
 
         public ValueTask<bool> IsPlatformAuthenticatorAvailable() => ValueTask.FromResult(true);
@@ -206,7 +232,7 @@ public sealed class ServerAuthTests
         public ValueTask<AttestationResult?> Create(PublicKeyCredentialCreationOptions options)
         {
             Asked++;
-            return ValueTask.FromResult<AttestationResult?>(null);
+            return HoldsOne ? throw new CredentialAlreadyRegisteredException() : ValueTask.FromResult<AttestationResult?>(null);
         }
 
         public ValueTask<AssertionResult?> Get(PublicKeyCredentialRequestOptions options)

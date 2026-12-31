@@ -50,6 +50,7 @@ public sealed class DefaultNotFoundPage : Component
     // What the app's frame shows of it — the last breadcrumb, the heading of a header bar — when its layout reads the title.
     protected override string? PageTitle => RaskStrings.Get(RaskString.NotFoundTitle, "Page not found");
 
+    // It names no colour: the page's own text on the page's own ground, light or dark, with a kit or none.
     protected override Component? Render()
     {
         // The kit's callout where the host has the kit on: one sentence and the way home, inside the app's frame.
@@ -60,13 +61,13 @@ public sealed class DefaultNotFoundPage : Component
 
         var route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
         return Div
-            .Style("max-width:640px;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif;color:#1f2937;")[
+            .Style("max-width:640px;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif;")[
             H1.Style("margin:0 0 0.75rem;font-size:2rem;")[
                 RaskStrings.Get(RaskString.NotFoundTitle, "Page not found")],
-            P.Style("margin:0 0 1.25rem;color:#4b5563;line-height:1.5;")[Said(route)],
+            P.Style("margin:0 0 1.25rem;line-height:1.5;")[Said(route)],
             A
                 .Href("/")
-                .Style("display:inline-block;padding:0.5rem 0.9rem;background:#2563eb;color:#fff;text-decoration:none;border-radius:0.375rem;")
+                .Style("display:inline-block;padding:0.5rem 0.9rem;border:1px solid;color:inherit;text-decoration:none;border-radius:0.375rem;")
                 [RaskStrings.Get(RaskString.NotFoundBackHome, "Back to home")]
         ];
     }
@@ -87,7 +88,7 @@ public sealed class DefaultNotFoundPage : Component
     // carried the path has no place for it, and gets it where it always stood: after the text.
     private static Component[] Sentence(string path)
     {
-        var shown = Code.Style("background:#f3f4f6;padding:0.1rem 0.35rem;border-radius:0.25rem;")[path];
+        var shown = Code.Style("background:color-mix(in srgb,currentColor 10%,transparent);padding:0.1rem 0.35rem;border-radius:0.25rem;")[path];
         var sentence = RaskStrings.Get(RaskString.NotFoundBody, "No route is registered for {0}.", PathPlace);
         var at = sentence.IndexOf(PathPlace, StringComparison.Ordinal);
 

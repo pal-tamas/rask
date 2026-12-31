@@ -209,6 +209,8 @@
     <RemoveDir Directories="$(MSBuildProjectDirectory)/Browser/rask-hooks"/>
     <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskAloneScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
     <Touch Files="$(IntermediateOutputPath)rask-bundles\rask.wasm.stamp" AlwaysCreate="true"/>
   </Target>

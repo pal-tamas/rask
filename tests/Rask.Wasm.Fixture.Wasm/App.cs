@@ -85,3 +85,10 @@ public sealed partial class IconPage : Component
 {
     protected override Component? Render() => P.Id("icon")[Lucide.FerrisWheel];
 }
+
+/// <summary>Two peers that talk over WebRTC, which the Server host draws too (<c>PeersPage</c>).</summary>
+[Route("/peers")]
+public sealed partial class TalkPage : Component
+{
+    protected override Component? Render() => PeersPage;
+}
