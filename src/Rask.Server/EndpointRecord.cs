@@ -8,8 +8,8 @@ using Rask.Core;
 namespace Rask.Server;
 
 // Which endpoints a test run asked for, for Rask.Testing's Pressed.Never: routing itself says each match, to whoever
-// listens, so nothing stands in the way of a request. Only a test process calls Keep, by name: Rask.Testing references
-// no server.
+// listens, so nothing stands in the way of a request. A test process calls Keep, by name: Rask.Testing references no server.
+// An app a browser test started keeps the whole record itself, in the file it was told (KeepIfTold).
 internal static class EndpointRecord
 {
     private const string Listener = "Microsoft.AspNetCore";
@@ -24,6 +24,26 @@ internal static class EndpointRecord
 
         record.Mapped = Mapped;
         DiagnosticListener.AllListeners.Subscribe(new Listeners(record));
+    }
+
+    /// <summary>Under a browser test: every handler and endpoint, written as it comes, since the test ends the process as it likes.</summary>
+    internal static void KeepIfTold()
+    {
+        if (Environment.GetEnvironmentVariable(HandlerRecord.Variable) is not { Length: > 0 } file || !HandlerRecord.Open())
+        {
+            return;
+        }
+
+        var writer = new StreamWriter(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
+        var writing = new Lock();
+        HandlerRecord.Active!.Told = (what, which) =>
+        {
+            lock (writing)
+            {
+                writer.WriteLine($"{what}\t{which}");
+            }
+        };
+        Keep();
     }
 
     private static IEnumerable<(string Address, MethodInfo Handler)> Mapped(IServiceProvider services) =>

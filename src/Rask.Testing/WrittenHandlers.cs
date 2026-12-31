@@ -31,6 +31,8 @@ internal static class WrittenHandlers
             .Where(handler => handler.Module.Assembly == app)
             .ToHashSet();
 
+    internal static IEnumerable<MethodInfo> MethodsOf(Assembly app) => TypesOf(app).SelectMany(static type => type.GetTypeInfo().DeclaredMethods);
+
     private static IEnumerable<Type> TypesOf(Assembly app)
     {
         try

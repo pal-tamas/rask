@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
-using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 
 namespace Rask.Testing;
@@ -38,39 +37,22 @@ internal sealed record HandlerPlace(string File, int Line, string Name)
         // An async method's own body only starts its state machine: the lines are the machine's.
         var body = method.GetCustomAttribute<StateMachineAttribute>()?.StateMachineType
             .GetRuntimeMethods().First(static of => of.Name.Equals("MoveNext", StringComparison.Ordinal)) ?? method;
-        using var symbols = Open(method.Module.Assembly.Location, out var file);
-        using (file)
+        using var symbols = AssemblySymbols.Open(method.Module.Assembly);
+        if (symbols?.Reader is not { } reader)
         {
-            if (symbols?.GetMetadataReader() is not { } reader)
-            {
-                return ("", 0);
-            }
-
-            var row = MetadataTokens.MethodDefinitionHandle(body.MetadataToken).ToDebugInformationHandle();
-            foreach (var point in reader.GetMethodDebugInformation(row).GetSequencePoints())
-            {
-                if (!point.IsHidden)
-                {
-                    return (Short(reader.GetString(reader.GetDocument(point.Document).Name), method.Module.Assembly), point.StartLine);
-                }
-            }
-
             return ("", 0);
         }
-    }
 
-    private static MetadataReaderProvider? Open(string assembly, out PEReader? file)
-    {
-        file = null;
-        if (!System.IO.File.Exists(assembly))
+        var row = MetadataTokens.MethodDefinitionHandle(body.MetadataToken).ToDebugInformationHandle();
+        foreach (var point in reader.GetMethodDebugInformation(row).GetSequencePoints())
         {
-            return null;
+            if (!point.IsHidden)
+            {
+                return (Short(reader.GetString(reader.GetDocument(point.Document).Name), method.Module.Assembly), point.StartLine);
+            }
         }
 
-        file = new PEReader(System.IO.File.OpenRead(assembly));
-        return file.TryOpenAssociatedPortablePdb(assembly, static path => System.IO.File.Exists(path) ? System.IO.File.OpenRead(path) : null, out var symbols, out _)
-            ? symbols
-            : null;
+        return ("", 0);
     }
 
     // From the project's own folder on, which carries its assembly's name; the file's name alone in a folder named otherwise.

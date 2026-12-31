@@ -82,10 +82,6 @@ Rask.Testing.PageScreens
 Rask.Testing.RaskSite.Database<TContext>() -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
 Rask.Testing.RaskSite.Journey(string! name) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
 Rask.Testing.RaskSite.Journey(string! name, string! user) -> System.Threading.Tasks.Task<Rask.Testing.Journey!>!
-Rask.Testing.RowMenu
-const Rask.Testing.RowMenu.Edit = ":is([data-ui-row-actions], [data-slot=table-cell]) [data-rask-key=edit]" -> string!
-const Rask.Testing.RowMenu.Opener = "[data-ui-row-actions] button[data-rask-key=more], [data-slot=table-cell] [data-slot=dropdown-menu-trigger]" -> string!
-const Rask.Testing.RowMenu.Remove = ":is([data-ui-row-actions], [data-slot=table-cell]) [data-rask-key=remove]" -> string!
 static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
 static Rask.Testing.Controls.Answer(Microsoft.Playwright.IPage! page, string! answer) -> System.Threading.Tasks.Task!
 static Rask.Testing.Controls.Download(Microsoft.Playwright.IPage! page, System.Func<System.Threading.Tasks.Task!>! press) -> System.Threading.Tasks.Task<(string! Name, byte[]! Bytes)>!
@@ -98,6 +94,7 @@ static Rask.Testing.Listbox.ChooseExactly(Microsoft.Playwright.ILocator! scope, 
 static Rask.Testing.PageForms.Fill(this Microsoft.Playwright.IPage! page, params (string! Field, string! Value)[]! fields) -> System.Threading.Tasks.Task!
 static Rask.Testing.PageForms.FormErrors(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 static Rask.Testing.PageForms.Submit(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task!
+static Rask.Testing.PageLists.ChooseInMenu(this Microsoft.Playwright.ILocator! row, string! item) -> System.Threading.Tasks.Task!
 static Rask.Testing.PageLists.NextPage(this Microsoft.Playwright.IPage! page) -> System.Threading.Tasks.Task<bool>!
 static Rask.Testing.PageLists.RowOf(this Microsoft.Playwright.IPage! page, string! text) -> System.Threading.Tasks.Task<Microsoft.Playwright.ILocator!>!
 static Rask.Testing.PageLists.Rows(this Microsoft.Playwright.IPage! page, int columns) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
@@ -112,6 +109,5 @@ static Rask.Testing.PageScreens.ScrollingSidewaysInDialog(this Microsoft.Playwri
 static Rask.Testing.PageScreens.Wide.get -> Microsoft.Playwright.ViewportSize!
 static Rask.Testing.PageSettling.Settled(this Microsoft.Playwright.IPage! page, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
 virtual Rask.Testing.RaskSite.Arrange() -> System.Threading.Tasks.Task!
-static Rask.Testing.RowMenu.Choose(Microsoft.Playwright.ILocator! row, string! item) -> System.Threading.Tasks.Task!
 Rask.Testing.RaskSite.Patience.get -> System.TimeSpan
 Rask.Testing.RaskSite.Patience.set -> void

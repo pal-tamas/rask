@@ -49,6 +49,56 @@ public sealed class PressedTests
         Assert.DoesNotContain(Listed(), line => line.EndsWith(" RosterPage.Reload", StringComparison.Ordinal));
     }
 
+    // Another test project's record, as its last test leaves it: what it pressed is not listed here, and what it only drew is drawn.
+    [Fact]
+    public void What_another_test_project_pressed_counts_once_it_is_named()
+    {
+        const string Wave = " GuestsPage.Greeting";
+        var file = PressedRecords.FileOf(typeof(App).Assembly, "Other.Tests");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var wave = Rask.Core.HandlerRecord.KeyOf(WrittenHandlers.In(typeof(App).Assembly).Single(static handler => HandlerPlace.Of(handler).Name == "GuestsPage.Greeting"));
+        try
+        {
+            File.WriteAllLines(file, ["ran\t" + wave, "asked\tPOST /api/auth/logout", "ran\tcut sho"]);
+
+            var alone = Listed();
+            var both = Pressed.Never(typeof(App).Assembly, with: "Other.Tests");
+
+            Assert.Contains(alone, line => line.Contains(Wave, StringComparison.Ordinal));
+            Assert.Contains("POST /api/auth/logout", alone);
+            Assert.DoesNotContain(both, line => line.Contains(Wave, StringComparison.Ordinal));
+            Assert.DoesNotContain("POST /api/auth/logout", both);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void A_project_that_left_no_record_is_named()
+    {
+        var missing = Assert.Throws<InvalidOperationException>(() => Pressed.Never(typeof(App).Assembly, with: "Nobody.Tests"));
+
+        Assert.Contains("Run Nobody.Tests first", missing.Message, StringComparison.Ordinal);
+    }
+
+    // This very project leaves its own as its tests end, for one that names it.
+    [Fact]
+    public async Task What_this_project_pressed_is_left_for_another()
+    {
+        TestRun.Begin();
+        var page = Rendered.Visit("/save");
+        await page.Click("Save");
+        TestRun.End();
+        PressedRecords.Save();
+
+        var left = await File.ReadAllTextAsync(PressedRecords.FileOf(typeof(App).Assembly, PressedRecords.ProjectName()!), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Rask.Testing.Host.Tests", PressedRecords.ProjectName());
+        Assert.Contains("ran\tRask.Testing.Fixture.App.SavePage", left, StringComparison.Ordinal);
+    }
+
     private static IReadOnlyList<string> Listed() => Pressed.Never(typeof(App).Assembly);
 }
 

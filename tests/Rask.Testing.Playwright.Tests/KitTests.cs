@@ -38,26 +38,26 @@ public sealed class KitTests(RaskSite<Program> site) : IClassFixture<RaskSite<Pr
 
         await journey.Step("edits a row", async () =>
         {
-            await RowMenu.Choose(ann, "edit");
+            await ann.ChooseInMenu("edit");
             await Controls.Said(page, "Editing Ann.");
         });
         await journey.Step("keeps it", async () =>
         {
-            await RowMenu.Choose(ann, "remove");
+            await ann.ChooseInMenu("remove");
             await Controls.Answer(page, "No");
             await page.Settled();
         });
         var kept = await ann.CountAsync();
         await journey.Step("deletes it", async () =>
         {
-            await RowMenu.Choose(ann, "remove");
+            await ann.ChooseInMenu("remove");
             await Controls.Answer(page);
             await ann.WaitForAsync(new() { State = WaitForSelectorState.Detached });
         });
 
         Assert.Equal(1, kept);
         Assert.Equal(1, await page.Locator("tbody tr").CountAsync());
-        Assert.Equal(1, await page.Locator(RowMenu.Remove).CountAsync());
+        Assert.Equal(1, await page.Locator("[data-slot=table-cell] [data-rask-key=remove]").CountAsync());
         Assert.Empty(journey.Problems);
     }
 

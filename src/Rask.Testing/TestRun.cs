@@ -113,8 +113,11 @@ public static class TestRun
         if (Open.Value is { } run)
         {
             Open.Value = null;
-            Interlocked.Decrement(ref _open);
             run.Dispose();
+            if (Interlocked.Decrement(ref _open) == 0)
+            {
+                PressedRecords.Save();
+            }
         }
     }
 
