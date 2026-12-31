@@ -152,6 +152,39 @@
     [data-rask-navigation-panel]:not(:popover-open) {
       pointer-events: none;
     }
+    /* A carousel's view: a finger scrolls it, a mouse drags it and no wheel moves it, as with Embla. The browser brings a slide to rest. */
+    [data-rask-slides-view] {
+      scrollbar-width: none;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+    }
+    [data-rask-slides-view="vertical"] {
+      scroll-snap-type: y mandatory;
+      overscroll-behavior: auto contain;
+    }
+    [data-rask-slides-view][data-dragging] {
+      scroll-snap-type: none;
+      user-select: none;
+    }
+    @media (any-pointer: coarse) {
+      [data-rask-slides-view] {
+        overflow-x: auto;
+      }
+      [data-rask-slides-view="vertical"] {
+        overflow: hidden auto;
+      }
+    }
+    [data-rask-slides-view] > * > * {
+      scroll-snap-align: center;
+      scroll-margin-block-start: var(--rask-slides-lead, 0px);
+      scroll-margin-inline-start: var(--rask-slides-lead, 0px);
+    }
+    [data-rask-slides-align="start"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: start;
+    }
+    [data-rask-slides-align="end"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: end;
+    }
     .ui-toast-link {
       text-decoration: underline;
       text-underline-offset: 4px;

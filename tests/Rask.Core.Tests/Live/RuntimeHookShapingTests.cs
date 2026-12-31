@@ -204,6 +204,21 @@ public sealed class RuntimeHookShapingTests
     }
 
     [Fact]
+    public void Slides_rest_where_neither_end_is_left_empty_and_a_fast_pull_goes_one_on()
+    {
+        var root = Run();
+
+        var slides = root.GetProperty("slides");
+        int[] Places(string name) => [.. slides.GetProperty(name).EnumerateArray().Select(static at => at.GetInt32())];
+
+        Assert.Equal([0, 100, 200, 300, 400], Places("one"));
+        Assert.Equal([0, 100, 200], Places("three"));
+        Assert.Equal([0], Places("few"));
+        Assert.Equal([0], Places("none"));
+        Assert.Equal([1, 1, 1, 2], new[] { "slow", "fast", "back", "past" }.Select(name => slides.GetProperty(name).GetInt32()));
+    }
+
+    [Fact]
     public void The_row_nearest_the_pointer_changes_at_the_midpoint_and_a_tooltip_flips_when_it_would_leave_the_frame()
     {
         var root = Run();

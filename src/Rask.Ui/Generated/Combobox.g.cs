@@ -142,3 +142,148 @@ public sealed partial class UiComboboxChipsInput
     protected override Component? Render() =>
         Box(Input(), "combobox-chip-input", "ui-combobox-chip-input");
 }
+
+/// <summary>Autocomplete input with a list of suggestions.</summary>
+/// <remarks>
+///     <code source="ComboboxDemoExample.cs">https://rask.sh/ui/components/combobox/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+///
+/// return Ui.Combobox[
+///     Ui.ComboboxInput.Placeholder("Select a framework"),
+///     Ui.ComboboxContent[
+///         Ui.ComboboxEmpty["No items found."],
+///         Ui.ComboboxList[
+///             frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+///         ]
+///     ]
+/// ];
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para><b><i>Simple</i></b></para>
+///     <para>A single-line input and a flat list (see <see href="#basic">Basic</see>).</para>
+///     <code lang="text"><![CDATA[
+/// Combobox
+/// ├── ComboboxInput
+/// └── ComboboxContent
+///     ├── ComboboxEmpty
+///     └── ComboboxList
+///         ├── ComboboxItem
+///         └── ComboboxItem
+///     ]]></code>
+///     <para><b><i>With chips</i></b></para>
+///     <para>Multi-select with <c>multiple</c>, chips, and a chips input (see <see href="#multiple">Multiple</see>).</para>
+///     <code lang="text"><![CDATA[
+/// Combobox
+/// ├── ComboboxChips
+/// │   ├── ComboboxValue
+/// │   │   └── ComboboxChip
+/// │   └── ComboboxChipsInput
+/// └── ComboboxContent
+///     ├── ComboboxEmpty
+///     └── ComboboxList
+///         ├── ComboboxItem
+///         └── ComboboxItem
+///     ]]></code>
+///     <para><b><i>With groups and collection</i></b></para>
+///     <para>Nested items per group using <c>ComboboxCollection</c> inside each <c>ComboboxGroup</c>, with a separator between groups (see
+///     <see href="#groups">Groups</see>).</para>
+///     <code lang="text"><![CDATA[
+/// Combobox
+/// ├── ComboboxInput
+/// └── ComboboxContent
+///     ├── ComboboxEmpty
+///     └── ComboboxList
+///         ├── ComboboxGroup
+///         │   ├── ComboboxLabel
+///         │   └── ComboboxCollection
+///         │       ├── ComboboxItem
+///         │       └── ComboboxItem
+///         ├── ComboboxSeparator
+///         └── ComboboxGroup
+///             ├── ComboboxLabel
+///             └── ComboboxCollection
+///                 ├── ComboboxItem
+///                 └── ComboboxItem
+///     ]]></code>
+///     <para><b>Custom Items</b></para>
+///     <para>Use <c>itemToStringValue</c> when your items are objects.</para>
+///     <code><![CDATA[
+/// private static Framework[] Frameworks =>
+/// [
+///     new("Next.js", "next"),
+///     new("SvelteKit", "sveltekit"),
+///     new("Nuxt", "nuxt"),
+/// ];
+///
+/// protected override Component? Render() =>
+///     Ui.Combobox[
+///         Ui.ComboboxInput.Placeholder("Select a framework"),
+///         Ui.ComboboxContent[
+///             Ui.ComboboxEmpty["No items found."],
+///             Ui.ComboboxList[
+///                 Frameworks.Select(framework => Ui.ComboboxItem.Key(framework.Value).Value(framework.Value).Text(framework.Label)[framework.Label])
+///             ]
+///         ]
+///     ];
+///
+/// private sealed record Framework(string Label, string Value);
+///     ]]></code>
+///     <para><b>Multiple Selection</b></para>
+///     <para>Use <c>multiple</c> with chips for multi-select behavior.</para>
+///     <code><![CDATA[
+/// private List<string> Value { get; set; } = [];
+///
+/// protected override Component? Render()
+/// {
+///     string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+///
+///     return Ui.Combobox.Bind(() => Value)[
+///         Ui.ComboboxChips[
+///             Ui.ComboboxValue[
+///                 Value.Select(item => Ui.ComboboxChip.Key(item)[item])
+///             ],
+///             Ui.ComboboxChipsInput.Placeholder("Add framework")
+///         ],
+///         Ui.ComboboxContent[
+///             Ui.ComboboxEmpty["No items found."],
+///             Ui.ComboboxList[
+///                 frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+///             ]
+///         ]
+///     ];
+/// }
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A simple combobox with a list of frameworks.</para>
+///     <code source="ComboboxBasicExample.cs">https://rask.sh/ui/components/combobox/#basic</code>
+///     <para><b>Multiple</b></para>
+///     <para>A combobox with multiple selection using <c>multiple</c> and <c>ComboboxChips</c>.</para>
+///     <code source="ComboboxMultipleExample.cs">https://rask.sh/ui/components/combobox/#multiple</code>
+///     <para><b>Clear Button</b></para>
+///     <para>Use <c>.ShowClear</c> to show a clear button.</para>
+///     <code source="ComboboxClearExample.cs">https://rask.sh/ui/components/combobox/#clear-button</code>
+///     <para><b>Groups</b></para>
+///     <para>Use <c>ComboboxGroup</c> and <c>ComboboxSeparator</c> to group items.</para>
+///     <code source="ComboboxGroupsExample.cs">https://rask.sh/ui/components/combobox/#groups</code>
+///     <para><b>Custom Items</b></para>
+///     <para>You can render a custom component inside <c>ComboboxItem</c>.</para>
+///     <code source="ComboboxCustomExample.cs">https://rask.sh/ui/components/combobox/#custom-items</code>
+///     <para><b>Invalid</b></para>
+///     <code source="ComboboxInvalidExample.cs">https://rask.sh/ui/components/combobox/#invalid</code>
+///     <para><b>Disabled</b></para>
+///     <para>Use <c>.Disabled</c> to disable the combobox.</para>
+///     <code source="ComboboxDisabledExample.cs">https://rask.sh/ui/components/combobox/#disabled</code>
+///     <para><b>Auto Highlight</b></para>
+///     <code source="ComboboxAutoHighlightExample.cs">https://rask.sh/ui/components/combobox/#auto-highlight</code>
+///     <para><b>Popup</b></para>
+///     <para>Move the <c>ComboboxInput</c> inside the <c>ComboboxContent</c>.</para>
+///     <code source="ComboboxPopupExample.cs">https://rask.sh/ui/components/combobox/#popup</code>
+///     <para><b>Input Group</b></para>
+///     <para>You can add an addon to the combobox by using the <c>InputGroupAddon</c> component inside the <c>ComboboxInput</c>.</para>
+///     <code source="ComboboxInputGroupExample.cs">https://rask.sh/ui/components/combobox/#input-group</code>
+/// </remarks>
+/// <page address="/ui/components/combobox" title="Combobox" parts="ComboboxValue ComboboxTrigger ComboboxClear ComboboxInput ComboboxContent ComboboxList ComboboxItem ComboboxGroup ComboboxLabel ComboboxEmpty ComboboxSeparator ComboboxChips ComboboxChip ComboboxChipsInput Combobox" shares="UiBlock" search="Combobox component in C#, from shadcn/ui"
+///     description="Autocomplete input with a list of suggestions. shadcn/ui's Combobox as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
+public partial class UiCombobox;

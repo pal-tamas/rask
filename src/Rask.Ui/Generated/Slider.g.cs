@@ -13,3 +13,29 @@ internal sealed partial class SliderDrawing
             ]
         ];
 }
+
+/// <summary>An input where the user selects a value from within a given range.</summary>
+/// <remarks>
+///     <code source="SliderDemoExample.cs">https://rask.sh/ui/components/slider/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Slider.Value(33).Max(100).Step(1)
+///     ]]></code>
+///     <para><b>Range</b></para>
+///     <para>Use an array with two values for a range slider.</para>
+///     <code source="SliderRangeExample.cs">https://rask.sh/ui/components/slider/#range</code>
+///     <para><b>Multiple Thumbs</b></para>
+///     <para>Use an array with multiple values for multiple thumbs.</para>
+///     <code source="SliderMultipleExample.cs">https://rask.sh/ui/components/slider/#multiple-thumbs</code>
+///     <para><b>Vertical</b></para>
+///     <para>Use <c>.Vertical</c> for a vertical slider.</para>
+///     <code source="SliderVerticalExample.cs">https://rask.sh/ui/components/slider/#vertical</code>
+///     <para><b>Controlled</b></para>
+///     <code source="SliderControlledExample.cs">https://rask.sh/ui/components/slider/#controlled</code>
+///     <para><b>Disabled</b></para>
+///     <para>Use <c>.Disabled</c> to disable the slider.</para>
+///     <code source="SliderDisabledExample.cs">https://rask.sh/ui/components/slider/#disabled</code>
+/// </remarks>
+/// <page address="/ui/components/slider" title="Slider" parts="Slider" shares="UiBlock" search="Slider component in C#, from shadcn/ui"
+///     description="An input where the user selects a value from within a given range. shadcn/ui's Slider in C# for ASP.NET Core and WebAssembly, with live examples." />
+public partial class UiSlider;

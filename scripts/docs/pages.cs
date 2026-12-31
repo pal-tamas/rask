@@ -1,10 +1,14 @@
+#!/usr/bin/env -S dotnet run
 #:package Microsoft.CodeAnalysis.CSharp
 #:property PublishAot=false
+#:include parts.cs
 // Writes the documentation's pages from the code: one for every type of src/, or method of one, whose /// comment has a <page>, and one for every
 // lesson, a folder of tests/Rask.Tutorial.Tests whose files are an app's own and whose /* */ comments are the text between them.
 //   dotnet run scripts/docs/pages.cs <out dir>
 // The site's build runs it (src/Rask.Site/DocPages.targets). <out dir> gets pages/{address}.md and sources.txt (the files the pages
 // are in, whose git dates are the pages'); the site gets their entries of its catalog, CodePages.g.cs.
+// The pages of the kit's components (an address that begins with /) are made the same way, into components/{name}.md and Rask.Site.Kit/KitPages.g.cs:
+// the generator of the kit writes their comments (scripts/shadcn/generate.cs), a page adds up those of a component's parts.
 // While docs/{address}.md still holds what has not moved into the code, it follows the page's own text.
 using System.Text;
 using System.Text.RegularExpressions;
@@ -15,6 +19,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 const string Site = "https://rask.sh/docs/guides/";
+const string Origin = "https://rask.sh";
 const string Lessons = "tests/Rask.Tutorial.Tests";
 
 var root = Directory.GetCurrentDirectory();
@@ -35,8 +40,12 @@ foreach (var bound in texts.SelectMany(static s => Regex.Matches(s.Text, @"AddRa
     problems.Add($"{bound.File}: {bound.Section} is read, and no options class says <settings section=\"{bound.Section}\" page=\"…\" />.");
 }
 
-var pages = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
-foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordinal).Where(static g => g.Count() > 1))
+var every = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
+var pages = every.Where(static p => !p.IsComponent).ToList();
+var components = every.Where(static p => p.IsComponent).OrderBy(static p => p.Name, StringComparer.Ordinal).ToList();
+var kit = new PartsCode(texts.Where(static s => s.File.StartsWith("src/Rask.Ui/", StringComparison.Ordinal) || s.File.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal))
+    .OrderBy(static s => !s.File.Contains("/Generated/", StringComparison.Ordinal)).Select(static s => s.Text), problems);
+foreach (var twice in every.GroupBy(static p => p.Address, StringComparer.Ordinal).Where(static g => g.Count() > 1))
 {
     problems.Add($"{string.Join(" and ", twice.Select(static p => p.File))} are both the page \"{twice.Key}\".");
 }
@@ -61,7 +70,17 @@ foreach (var place in entries.GroupBy(static e => (Group: e.Said("group"), Order
     problems.Add($"{string.Join(" and ", place.Select(static e => e.File))} both ask for place {place.Key.Order} of \"{place.Key.Group}\".");
 }
 
+var drawn = components.ToDictionary(static p => p.Name, p => p.Name == PageOfCode.Front ? OfType(p) : OfParts(p, p.Said("parts")?.Split(' ') ?? []), StringComparer.Ordinal);
+foreach (var page in components)
+{
+    foreach (var gone in Regex.Matches(drawn[page.Name], @"\]\(([\w-]+)\.md\)").Select(static m => m.Groups[1].Value).Where(name => !drawn.ContainsKey(name)))
+    {
+        problems.Add($"{page.File}: {Origin}/ui/components/{gone}/ is no page.");
+    }
+}
+
 var catalog = Catalog();
+var kitCatalog = KitCatalog();
 if (problems.Count > 0)
 {
     // In the shape MSBuild reads as an error of the build that runs this.
@@ -69,21 +88,27 @@ if (problems.Count > 0)
     return 1;
 }
 
-var folder = Directory.CreateDirectory(Path.Combine(output, "pages")).FullName;
-foreach (var old in Directory.EnumerateFiles(folder, "*.md").Where(f => !written.ContainsKey(Path.GetFileNameWithoutExtension(f))))
-{
-    File.Delete(old);
-}
-
-foreach (var (address, markdown) in written)
-{
-    Save(Path.Combine(folder, address + ".md"), markdown);
-}
-
+SaveAll("pages", written);
+SaveAll("components", drawn);
 Save(Path.Combine(root, "src/Rask.Site/Features/Guides/CodePages.g.cs"), catalog);
+Save(Path.Combine(root, "src/Rask.Site.Kit/KitPages.g.cs"), kitCatalog);
 Save(Path.Combine(output, "sources.txt"), string.Concat(entries.Select(static e => e.File).Distinct(StringComparer.Ordinal).Select(static f => f + "\n")));
-Console.WriteLine($"{written.Count} page(s) from the code.");
+Console.WriteLine($"{written.Count} page(s) from the code, and {drawn.Count} of the kit's.");
 return 0;
+
+void SaveAll(string kind, Dictionary<string, string> all)
+{
+    var folder = Directory.CreateDirectory(Path.Combine(output, kind)).FullName;
+    foreach (var old in Directory.EnumerateFiles(folder, "*.md").Where(f => !all.ContainsKey(Path.GetFileNameWithoutExtension(f))))
+    {
+        File.Delete(old);
+    }
+
+    foreach (var (name, markdown) in all)
+    {
+        Save(Path.Combine(folder, name + ".md"), markdown);
+    }
+}
 
 // What a build leaves beside the files it was made from.
 static bool IsBuilt(string folder) => Path.GetFileName(folder) is "bin" or "obj";
@@ -95,7 +120,8 @@ static IEnumerable<string> Sources(string folder)
         return [];
     }
 
-    return Directory.EnumerateFiles(folder, "*.cs").Where(static f => !f.EndsWith(".g.cs", StringComparison.Ordinal))
+    // What a build writes is no source; what a generator of ours wrote and the repository holds is, in its own folder.
+    return Directory.EnumerateFiles(folder, "*.cs").Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal) || Path.GetFileName(folder) is "Generated")
         .Concat(Directory.EnumerateDirectories(folder).SelectMany(Sources));
 }
 
@@ -109,7 +135,7 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
             continue;
         }
 
-        if (!Says(file, page, "address", "title", "group", "order", "search"))
+        if (!Says(file, page, page.Attribute("address")?.Value.StartsWith('/') == true ? ["address", "title", "search"] : ["address", "title", "group", "order", "search"]))
         {
             continue;
         }
@@ -233,15 +259,17 @@ string Rest(string address)
     return "\n" + text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..].Trim('\n') + "\n";
 }
 
-void Blocks(PageOfCode page, StringBuilder md, XElement parent)
+void Blocks(PageOfCode page, StringBuilder md, XElement parent) => Each(page, md, parent.Elements());
+
+void Each(PageOfCode page, StringBuilder md, IEnumerable<XElement> blocks)
 {
-    foreach (var block in parent.Elements())
+    foreach (var block in blocks)
     {
         switch (block.Name.LocalName)
         {
-            // A paragraph of one bold phrase is a heading: an IDE shows it bold, the page as a heading.
+            // A paragraph of one bold phrase is a heading, and in italics one under it: an IDE shows it bold, the page as a heading.
             case "para" when block.Elements().ToList() is [{ Name.LocalName: "b" } title] && title.Value.Trim() == block.Value.Trim():
-                md.Append($"## {Prose(page, title)}\n\n");
+                md.Append(title.Element("i") is { } under ? $"### {Prose(page, under)}\n\n" : $"## {Prose(page, title)}\n\n");
                 break;
             case "para":
                 md.Append(Prose(page, block)).Append("\n\n");
@@ -249,9 +277,15 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
             // A demo is a component of the site: compiled there, drawn live, its source shown beside it. An IDE shows what the element
             // says, so it says where the demo runs.
             case "code" when block.Attribute("source") is { } source:
-                if (!block.Value.Contains(Site + page.Address + "/", StringComparison.Ordinal))
+                if (!block.Value.Contains(page.Url, StringComparison.Ordinal))
                 {
-                    problems.Add($"{page.File}: <code source=\"{source.Value}\"> says {Site}{page.Address}/ inside, for whoever reads it in an IDE.");
+                    problems.Add($"{page.File}: <code source=\"{source.Value}\"> says {page.Url} inside, for whoever reads it in an IDE.");
+                }
+
+                if (page.IsComponent)
+                {
+                    Example(page, md, block, source.Value);
+                    break;
                 }
 
                 md.Append($"<!-- demo:{Kebab(Path.GetFileNameWithoutExtension(source.Value))} -->\n\n");
@@ -302,6 +336,107 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
                 break;
         }
     }
+}
+
+// An example of the kit's: the mark the site draws it at, with how high the box is and how wide what stands in it, and the code of its component.
+void Example(PageOfCode page, StringBuilder md, XElement block, string source)
+{
+    var type = Path.GetFileNameWithoutExtension(source);
+    if (!type.EndsWith("Example", StringComparison.Ordinal))
+    {
+        // A file to copy, as an app has it: under its name, without the lines that say where it stands here.
+        if (texts.FirstOrDefault(s => s.File.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal) && s.File.EndsWith("/" + source, StringComparison.Ordinal)).Text is { } file)
+        {
+            md.Append($"`{source}`:\n\n```csharp\n{Regex.Replace(file.ReplaceLineEndings("\n"), @"^namespace Rask\.Site\.Kit;\n\n", "", RegexOptions.Multiline).Trim()}\n```\n\n");
+            return;
+        }
+
+        problems.Add($"{page.File}: <code source=\"{source}\"> names no file of src/Rask.Site.Kit.");
+        return;
+    }
+
+    if (kit.Shown(type) is not { } code)
+    {
+        problems.Add($"{page.File}: <code source=\"{source}\"> names no example of src/Rask.Site.Kit.");
+        return;
+    }
+
+    if (block.Attribute("live")?.Value is "false")
+    {
+        md.Append($"```csharp\n{code}\n```\n\n");
+        return;
+    }
+
+    var kind = block.Attribute("window")?.Value is "true" ? "block" : "example"; // it fills a window of its own
+    md.Append($"<!-- {kind}:{Kebab(type[..^"Example".Length], whole: true)}{(block.Attribute("room") is { } room ? " " + room.Value : "")} -->\n\n```csharp\n{code}\n```\n\n");
+}
+
+// ---- A component's page: what its parts say, under one set of headings, and each part with its steps ----
+
+// The first comment has the headings and their order. What another half or another part says under one of them follows what is there.
+string OfParts(PageOfCode page, string[] parts)
+{
+    const string OfThePart = "API Reference";
+    var said = parts.ToDictionary(static p => p, p => kit.Sections("Ui" + p).ToList(), StringComparer.Ordinal);
+    var own = page.Type.Identifier.Text[2..];
+    var halves = kit.Sections(page.Type.Identifier.Text).ToList();
+    var sections = halves[0];
+    foreach (var more in halves.Skip(1).Concat(parts.Where(p => p != own).SelectMany(p => said[p])).SelectMany(static c => c).Where(static s => s.Heading.Length > 0))
+    {
+        if (sections.Find(s => s.Heading == more.Heading) is { } there)
+        {
+            there.Blocks.AddRange(more.Blocks);
+        }
+        else
+        {
+            sections.Add(more);
+        }
+    }
+
+    var md = new StringBuilder($"# {page.Said("title")}\n\n{Prose(page, page.Comment.Element("summary")!)}\n\n");
+    foreach (var section in sections.Where(static s => s.Heading != OfThePart && (s.Blocks.Count > 0 || s.Level == 2)))
+    {
+        md.Append(section.Heading.Length == 0 ? "" : $"{new string('#', section.Level)} {section.Heading}\n\n");
+        Each(page, md, section.Blocks);
+    }
+
+    if (parts.Length == 0)
+    {
+        return md.ToString().TrimEnd() + "\n"; // a recipe or a guide
+    }
+
+    // What holds for every part, and the steps all of them take.
+    var shared = page.Said("shares")!;
+    var common = kit.Steps(shared[2..], []).Select(static s => s.Name).ToList();
+    md.Append($"## {OfThePart}\n\n");
+    Each(page, md, kit.Sections(shared).SelectMany(static c => c[0].Blocks));
+    foreach (var part in parts)
+    {
+        md.Append($"### {part}\n\n");
+        if (part == own)
+        {
+            Each(page, md, sections.Where(static s => s.Heading == OfThePart).SelectMany(static s => s.Blocks));
+        }
+        else
+        {
+            md.Append(kit.Summary("Ui" + part) is { } summary ? Prose(page, summary) + "\n\n" : "");
+            Each(page, md, said[part].SelectMany(static c => c[0].Blocks));
+        }
+
+        var steps = kit.Steps(part, common);
+        if (steps.Count > 0)
+        {
+            md.Append("| Step | Takes | |\n|---|---|---|\n");
+            foreach (var step in steps)
+            {
+                md.Append($"| `.{step.Name}` | {InCell(step.Takes)} | {InCell(Prose(page, step.About))} |\n");
+            }
+
+            md.Append('\n');
+        }
+    }
+
+    return md.ToString().TrimEnd() + "\n";
 }
 
 void Table(PageOfCode page, StringBuilder md, XElement list)
@@ -670,7 +805,8 @@ string Reference(PageOfCode page, string cref, XElement see)
 {
     var names = Regex.Replace(cref, @"\{[^}]*\}|\(.*\)|^\w:", "").Split('.');
     var text = see.Value.Trim() is { Length: > 0 } said ? said : null;
-    if (names.Reverse().Take(2).SelectMany(name => byType[name]).FirstOrDefault() is not { } target || target.Address == page.Address)
+    // A name of the kit's is said, not linked: its parts have one page together.
+    if (page.IsComponent || names.Reverse().Take(2).SelectMany(name => byType[name]).FirstOrDefault() is not { } target || target.Address == page.Address)
     {
         return text ?? $"`{names[^1]}`";
     }
@@ -682,6 +818,11 @@ string Reference(PageOfCode page, string cref, XElement see)
 // A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
 string Href(string href)
 {
+    if (Regex.Match(href, $"^{Origin}/ui/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
+    {
+        return component.Groups["name"].Value + ".md";
+    }
+
     if (Regex.Match(href, $"^{Regex.Escape(Site)}(?<address>[a-z0-9-]+)/?(?<section>#.*)?$") is not { Success: true } page)
     {
         return href;
@@ -714,8 +855,8 @@ static string Code(XElement code)
     return string.Join('\n', lines.Select(l => l.Length > margin ? l[margin..] : "")).Trim('\n');
 }
 
-static string Kebab(string name) =>
-    Regex.Replace(name.EndsWith("Demo", StringComparison.Ordinal) ? name[..^4] : name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant();
+static string Kebab(string name, bool whole = false) =>
+    Regex.Replace(!whole && name.EndsWith("Demo", StringComparison.Ordinal) ? name[..^4] : name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant();
 
 // ---- What a page may not say ----
 
@@ -761,35 +902,74 @@ string Catalog()
         """);
     foreach (var page in entries)
     {
-        // What the page opens with, without its markup.
-        var opening = page.Text.Split("\n\n")[1].Replace('\n', ' ');
-        var plain = Regex.Replace(opening, @"\[(.*?)\]\(.*?\)|[`*\\]", "$1").Replace("&lt;", "<", StringComparison.Ordinal);
-        var sentences = Regex.Split(plain, @"(?<=[.!?]) (?=[A-Z<])");
+        var sentences = Regex.Split(Opening(page.Text), @"(?<=[.!?]) (?=[A-Z<])");
         var description = page.Said("description") ?? sentences.Aggregate((all, next) => all.Length + 1 + next.Length <= 160 ? $"{all} {next}" : all);
-        if (description.Length is < 110 or > 160)
-        {
-            problems.Add($"{page.File}: a search result shows 110 to 160 characters, and the summary's first sentences are {description.Length}. Say it in <page description>.");
-        }
-
-        if (page.Said("search")!.Length > 53)
-        {
-            problems.Add($"{page.File}: a search result shows 53 characters of a title, and <page search> is {page.Said("search")!.Length}.");
-        }
-
+        CheckResult(page.File, page.Said("search")!, description);
         code.Append($$"""
-                    ({{int.Parse(page.Said("order")!)}}, new({{Text(page.Address)}}, {{Text(page.Said("title")!)}}, {{Text(sentences[0])}}, {{Text(page.Said("group")!)}})
+                    ({{int.Parse(page.Said("order")!)}}, new({{Literal(page.Address)}}, {{Literal(page.Said("title")!)}}, {{Literal(sentences[0])}}, {{Literal(page.Said("group")!)}})
                     {
-                        SearchTitle = {{Text(page.Said("search")!)}},
-                        Description = {{Text(description)}},
-                        CodeFile = {{Text(page.File)}},
+                        SearchTitle = {{Literal(page.Said("search")!)}},
+                        Description = {{Literal(description)}},
+                        CodeFile = {{Literal(page.File)}},
                     }),
 
             """);
     }
 
     return code.Append("    ];\n}\n").ToString();
+}
 
-    static string Text(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+// The kit's pages for its menu, its search and the site's.
+string KitCatalog()
+{
+    var code = new StringBuilder("""
+        // Written by scripts/docs/pages.cs from the comments of src/Rask.Ui.
+        #nullable enable
+        namespace Rask.Site.Kit;
+
+        public static partial class KitPages
+        {
+
+        """);
+    foreach (var front in components.Where(static p => p.Name == PageOfCode.Front))
+    {
+        code.Append("    /// <summary>What the kit is, before its components.</summary>\n    public static KitPageEntry Introduction { get; } =\n").Append(Row(front, ";"));
+    }
+
+    code.Append("\n    /// <summary>Every page: what holds for all components, then each of them by its title.</summary>\n    public static IReadOnlyList<KitPageEntry> All { get; } =\n    [\n");
+    components.Where(static p => p.Name != PageOfCode.Front).OrderBy(static p => p.Said("group") is null).ToList().ForEach(p => code.Append(Row(p, ",")));
+    return code.Append("    ];\n}\n").ToString();
+
+    string Row(PageOfCode page, string end)
+    {
+        var text = drawn[page.Name];
+        var opening = Opening(text);
+        CheckResult(page.File, page.Said("search")!, page.Said("description") ?? opening);
+        // A heading said twice has a number after its id, as the page's own Markdown gives it.
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        var headings = Regex.Matches(Regex.Replace(text, "^```.*?^```", "", RegexOptions.Multiline | RegexOptions.Singleline), "^(###?) (.*)$", RegexOptions.Multiline)
+            .Select(m => (Level: m.Groups[1].Length, Words: m.Groups[2].Value, Id: Section(m.Groups[2].Value))).ToList()
+            .Select(h => $"new({h.Level}, {Literal(ids.TryAdd(h.Id, 0) ? h.Id : $"{h.Id}-{++ids[h.Id]}")}, {Literal(h.Words)})").ToList();
+        return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
+    }
+}
+
+static string Literal(string value) => SymbolDisplay.FormatLiteral(value, quote: true);
+
+// What a page opens with, without its markup.
+static string Opening(string page) => Regex.Replace(page.Split("\n\n")[1].Replace('\n', ' '), @"\[(.*?)\]\(.*?\)|[`*\\]", "$1").Replace("&lt;", "<", StringComparison.Ordinal);
+
+void CheckResult(string file, string title, string description)
+{
+    if (description.Length is < 110 or > 160)
+    {
+        problems.Add($"{file}: a search result shows 110 to 160 characters, and the summary's first sentences are {description.Length}. Say it in <page description>.");
+    }
+
+    if (title.Length > 53)
+    {
+        problems.Add($"{file}: a search result shows 53 characters of a title, and <page search> is {title.Length}.");
+    }
 }
 
 // ---- Reading and writing ----
@@ -822,7 +1002,20 @@ static void Save(string file, string text)
 }
 
 // A type that is a page, or a method that is one and its type.
-internal sealed record PageOfCode(string Address, string File, string Name, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
+internal sealed record PageOfCode(string Address, string File, string Called, TypeDeclarationSyntax Type, XElement Comment, XElement Page)
+{
+    // The kit's own first page, whose address is that of its section.
+    public const string Front = "introduction";
+
+    // A page of the kit's has its whole address: /ui/components/button.
+    public bool IsComponent => Address.StartsWith('/');
+
+    public string Name => !IsComponent ? Called : Address == "/ui/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
+
+    public string Url => (IsComponent ? "https://rask.sh" + Address : "https://rask.sh/docs/guides/" + Address) + "/";
+
+    public string? Said(string name) => Page.Attribute(name)?.Value;
+}
 
 // The options class of one section of appsettings.json, or of the file it names, and the page its table stands on.
 internal sealed record Settings(string Section, string Page, string About, string? InFile, string File, TypeDeclarationSyntax Type, XElement Comment);

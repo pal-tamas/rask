@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Parcels;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
+using Rask.Site.Kit;
 using Rask.Testing;
 
 namespace UiTests;
@@ -117,6 +117,40 @@ public sealed partial class DataTableTests : ComponentTest
         Assert.Equal([1, 2, 3, 4, 5], _chosen.Order());
         Assert.Equal(5, page.FindAll("tr[data-state=\"selected\"]").Count);
         Assert.Empty(page.FindAll("th[aria-sort]"));
+    }
+
+    [Fact]
+    public void The_box_over_the_rows_is_half_ticked_while_some_of_them_are_chosen()
+    {
+        _chosen.Add(2);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Select(_chosen, p => p.Id), t.Column(p => p.Email)]]);
+
+        var box = page.Find("thead input");
+
+        Assert.Equal("true", box.Attribute("data-rask-indeterminate"));
+        Assert.Null(box.Attribute("checked"));
+    }
+
+    [Fact]
+    public async Task A_row_unfolds_what_is_drawn_only_then_and_folds_again()
+    {
+        var drawn = new List<int>();
+        var page = Render(() => DataTable.Of(Five).Unfold(p =>
+        {
+            drawn.Add(p.Id);
+            return $"Paid by {p.Email}";
+        })[t => [t.Column(p => p.Email)]]);
+
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+        var under = page.FindAll("tbody tr")[2];
+        var button = page.Find("tbody tr:has-text(\"Abe\") button");
+        var open = (Expanded: button.Attribute("aria-expanded"), Controls: button.Attribute("aria-controls"));
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+
+        Assert.Equal("Paid by Abe@example.com", under.TextContent);
+        Assert.Equal(("true", under.Attribute("id")), open);
+        Assert.Equal([2], drawn.Distinct());
+        Assert.Equal(5, page.FindAll("tbody tr").Count);
     }
 
     [Fact]

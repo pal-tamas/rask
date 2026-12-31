@@ -1,9 +1,13 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Tabs</c>: panels one of which is shown, and the list to choose it from.</summary>
 /// <remarks>
-///     Choosing is the browser's: no round trip, and the arrows, Home and End walk the list. <see cref="Bind" /> or <see cref="OnChange" />
-///     hears which tab it is; with neither, the page isn't told. With no <see cref="Value" /> the first tab is shown.
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Tabs</c>: panels one of which is shown, and the list to choose it from.</para>
+///     <para><b>Usage</b></para>
+///     <para>
+///         Choosing is the browser's: no round trip, and the arrows, Home and End walk the list. <see cref="Bind" /> or <see cref="OnChange" />
+///         hears which tab it is; with neither, the page isn't told. With no <see cref="Value" /> the first tab is shown.
+///     </para>
 /// </remarks>
 public sealed partial class UiTabs : UiBlock
 {

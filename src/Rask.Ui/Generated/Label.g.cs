@@ -2,7 +2,30 @@
 #nullable enable
 namespace Rask;
 
-/// <summary>shadcn's <c>Label</c>: a <c>&lt;label&gt;</c>.</summary>
+/// <summary>Renders an accessible label associated with controls.</summary>
+/// <remarks>
+///     <code source="LabelDemoExample.cs">https://rask.sh/ui/components/label/</code>
+///     <para>For form fields, use the <see href="https://rask.sh/ui/components/field/">Field</see> component which includes built-in label,
+///     description, and error handling.</para>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Label.For("email")["Your email address"]
+///     ]]></code>
+///     <para><b>Label in Field</b></para>
+///     <para>For form fields, use the <see href="https://rask.sh/ui/components/field/">Field</see> component which includes built-in
+///     <c>FieldLabel</c>, <c>FieldDescription</c>, and <c>FieldError</c> components.</para>
+///     <code><![CDATA[
+/// Ui.Field[
+///     Ui.FieldLabel.For("email")["Your email address"],
+///     Ui.Input.Id("email")
+/// ]
+///     ]]></code>
+///     <code source="FieldDemoExample.cs" room="min-h-[44rem]">https://rask.sh/ui/components/label/#label-in-field</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Label</c>: a <c>&lt;label&gt;</c>.</para>
+/// </remarks>
+/// <page address="/ui/components/label" title="Label" parts="Label" shares="UiBlock" search="Label component in C#, from shadcn/ui"
+///     description="Renders an accessible label associated with controls. shadcn/ui's Label as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiLabel : UiPart
 {
     /// <inheritdoc />

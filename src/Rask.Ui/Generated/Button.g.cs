@@ -41,7 +41,7 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Button</c>: a <c>&lt;button&gt;</c>.</summary>
+/// <summary>What a <c>Button</c> and the parts that are one share.</summary>
 public abstract partial class UiButtonBase : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
@@ -63,5 +63,47 @@ public abstract partial class UiButtonBase : UiLinkPart
     private protected override string? Look => "ui-button group/button" + " " + (VariantDrawn switch { Ui.ButtonVariant.Outline => "ui-button-variant-outline", Ui.ButtonVariant.Secondary => "ui-button-variant-secondary", Ui.ButtonVariant.Ghost => "ui-button-variant-ghost", Ui.ButtonVariant.Destructive => "ui-button-variant-destructive", Ui.ButtonVariant.Link => "ui-button-variant-link", _ => "ui-button-variant-default" }) + " " + (SizeDrawn switch { Ui.ButtonSize.Xs => "ui-button-size-xs", Ui.ButtonSize.Sm => "ui-button-size-sm", Ui.ButtonSize.Lg => "ui-button-size-lg", Ui.ButtonSize.Icon => "ui-button-size-icon", Ui.ButtonSize.IconXs => "ui-button-size-icon-xs", Ui.ButtonSize.IconSm => "ui-button-size-icon-sm", Ui.ButtonSize.IconLg => "ui-button-size-icon-lg", _ => "ui-button-size-default" });
 }
 
-/// <inheritdoc />
+/// <summary>Displays a button or a component that looks like a button.</summary>
+/// <remarks>
+///     <code source="ButtonDemoExample.cs">https://rask.sh/ui/components/button/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Button.Outline["Button"]
+///     ]]></code>
+///     <para><b>Size</b></para>
+///     <para>Use <c>.Size</c> to change the size of the button.</para>
+///     <code source="ButtonSizeExample.cs">https://rask.sh/ui/components/button/#size</code>
+///     <para><b>Default</b></para>
+///     <code source="ButtonDefaultExample.cs">https://rask.sh/ui/components/button/#default</code>
+///     <para><b>Outline</b></para>
+///     <code source="ButtonOutlineExample.cs">https://rask.sh/ui/components/button/#outline</code>
+///     <para><b>Secondary</b></para>
+///     <code source="ButtonSecondaryExample.cs">https://rask.sh/ui/components/button/#secondary</code>
+///     <para><b>Ghost</b></para>
+///     <code source="ButtonGhostExample.cs">https://rask.sh/ui/components/button/#ghost</code>
+///     <para><b>Destructive</b></para>
+///     <code source="ButtonDestructiveExample.cs">https://rask.sh/ui/components/button/#destructive</code>
+///     <para><b>Link</b></para>
+///     <code source="ButtonLinkExample.cs">https://rask.sh/ui/components/button/#link</code>
+///     <para><b>Icon</b></para>
+///     <code source="ButtonIconExample.cs">https://rask.sh/ui/components/button/#icon</code>
+///     <para><b>With Icon</b></para>
+///     <code source="ButtonWithIconExample.cs">https://rask.sh/ui/components/button/#with-icon</code>
+///     <para><b>Rounded</b></para>
+///     <para>Use the <c>rounded-full</c> class to make the button rounded.</para>
+///     <code source="ButtonRoundedExample.cs">https://rask.sh/ui/components/button/#rounded</code>
+///     <para><b>Spinner</b></para>
+///     <para>Render a <c>Spinner</c> component inside the button to show a loading state.</para>
+///     <code source="ButtonSpinnerExample.cs">https://rask.sh/ui/components/button/#spinner</code>
+///     <para><b>Button Group</b></para>
+///     <para>To create a button group, use the <c>ButtonGroup</c> component. See the <see href="https://rask.sh/ui/components/button-group/">Button
+///     Group</see> documentation for more details.</para>
+///     <code source="ButtonGroupDemoExample.cs">https://rask.sh/ui/components/button/#button-group</code>
+///     <para><b>As Link</b></para>
+///     <code source="ButtonRenderExample.cs">https://rask.sh/ui/components/button/#as-link</code>
+///     <para><b>API Reference</b></para>
+///     <para>The <c>Button</c> component is a wrapper around the <c>button</c> element that adds a variety of styles and functionality.</para>
+/// </remarks>
+/// <page address="/ui/components/button" title="Button" parts="Button" shares="UiBlock" search="Button component in C#, from shadcn/ui"
+///     description="Displays a button or a component that looks like a button. shadcn/ui's Button in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiButton : UiButtonBase;

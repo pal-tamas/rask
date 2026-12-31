@@ -2,6 +2,57 @@
 #nullable enable
 namespace Rask;
 
+/// <summary>A calendar component that allows users to select a date or a range of dates.</summary>
+/// <remarks>
+///     <code source="CalendarDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/calendar/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// private DateOnly? ChosenDate { get; set; } = Clock.Today;
+///
+/// protected override Component? Render() =>
+///     Ui.Calendar.Bind(() => ChosenDate).Class("rounded-lg border");
+///     ]]></code>
+///     <para><b>About</b></para>
+///     <para><b>Date Picker</b></para>
+///     <para>You can use the <c>Calendar</c> component to build a date picker. See the <see href="https://rask.sh/ui/components/date-picker/">Date
+///     Picker</see> page for more information.</para>
+///     <para><b>Basic</b></para>
+///     <para>A basic calendar component. We used <c>.Class("rounded-lg border")</c> to style the calendar.</para>
+///     <code source="CalendarBasicExample.cs" room="min-h-96">https://rask.sh/ui/components/calendar/#basic</code>
+///     <para><b>Range Calendar</b></para>
+///     <code source="CalendarRangeExample.cs" room="min-h-[36rem] md:min-h-96">https://rask.sh/ui/components/calendar/#range-calendar</code>
+///     <para><b>Month and Year Selector</b></para>
+///     <para>Use <c>.Dropdown()</c> to show month and year dropdowns.</para>
+///     <code source="CalendarCaptionExample.cs" room="min-h-96">https://rask.sh/ui/components/calendar/#month-and-year-selector</code>
+///     <para><b>Presets</b></para>
+///     <code source="CalendarPresetsExample.cs" room="min-h-[650px]">https://rask.sh/ui/components/calendar/#presets</code>
+///     <para><b>Date and Time Picker</b></para>
+///     <code source="CalendarTimeExample.cs" room="min-h-[600px]">https://rask.sh/ui/components/calendar/#date-and-time-picker</code>
+///     <para><b>Booked dates</b></para>
+///     <code source="CalendarBookedDatesExample.cs" room="min-h-96">https://rask.sh/ui/components/calendar/#booked-dates</code>
+///     <para><b>Custom Cell Size</b></para>
+///     <code source="CalendarCustomDaysExample.cs">https://rask.sh/ui/components/calendar/#custom-cell-size</code>
+///     <para>You can customize the size of calendar cells using the <c>--cell-size</c> CSS variable. You can also make it responsive by using
+///     breakpoint-specific values:</para>
+///     <code><![CDATA[
+/// private DateOnly? ChosenDate { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Calendar.Bind(() => ChosenDate).Class("rounded-lg border [--cell-size:--spacing(11)] md:[--cell-size:--spacing(12)]");
+///     ]]></code>
+///     <para>Or use fixed values:</para>
+///     <code><![CDATA[
+/// private DateOnly? ChosenDate { get; set; }
+///
+/// protected override Component? Render() =>
+///     Ui.Calendar.Bind(() => ChosenDate).Class("rounded-lg border [--cell-size:2.75rem] md:[--cell-size:3rem]");
+///     ]]></code>
+///     <para><b>Week Numbers</b></para>
+///     <para>Use <c>showWeekNumber</c> to show week numbers.</para>
+///     <code source="CalendarWeekNumbersExample.cs" room="min-h-96">https://rask.sh/ui/components/calendar/#week-numbers</code>
+/// </remarks>
+/// <page address="/ui/components/calendar" title="Calendar" parts="Calendar CalendarDayButton" shares="UiBlock" search="Calendar component in C#, from shadcn/ui"
+///     description="A calendar component that allows users to select a date or a range of dates. shadcn/ui's Calendar in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiCalendar
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

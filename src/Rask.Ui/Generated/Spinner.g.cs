@@ -2,7 +2,32 @@
 #nullable enable
 namespace Rask;
 
-/// <summary>shadcn's <c>Spinner</c>: a <c>&lt;svg&gt;</c>.</summary>
+/// <summary>An indicator that can be used to show a loading state.</summary>
+/// <remarks>
+///     <code source="SpinnerDemoExample.cs">https://rask.sh/ui/components/spinner/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Spinner
+///     ]]></code>
+///     <para><b>Customization</b></para>
+///     <para>You can replace the default spinner icon with any other icon by editing the <c>Spinner</c> component.</para>
+///     <code source="SpinnerCustomExample.cs">https://rask.sh/ui/components/spinner/#customization</code>
+///     <para><b>Size</b></para>
+///     <para>Use the <c>size-*</c> utility class to change the size of the spinner.</para>
+///     <code source="SpinnerSizeExample.cs">https://rask.sh/ui/components/spinner/#size</code>
+///     <para><b>Button</b></para>
+///     <para>Add a spinner to a button to indicate a loading state.</para>
+///     <code source="SpinnerButtonExample.cs">https://rask.sh/ui/components/spinner/#button</code>
+///     <para><b>Badge</b></para>
+///     <para>Add a spinner to a badge to indicate a loading state.</para>
+///     <code source="SpinnerBadgeExample.cs">https://rask.sh/ui/components/spinner/#badge</code>
+///     <para><b>Input Group</b></para>
+///     <code source="SpinnerInputGroupExample.cs">https://rask.sh/ui/components/spinner/#input-group</code>
+///     <para><b>Empty</b></para>
+///     <code source="SpinnerEmptyExample.cs">https://rask.sh/ui/components/spinner/#empty</code>
+/// </remarks>
+/// <page address="/ui/components/spinner" title="Spinner" parts="Spinner" shares="UiBlock" search="Spinner component in C#, from shadcn/ui"
+///     description="An indicator that can be used to show a loading state. shadcn/ui's Spinner in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiSpinner : UiDrawing
 {
     private protected override string Drawing => """<path d="M21 12a9 9 0 1 1-6.219-8.56"/>""";

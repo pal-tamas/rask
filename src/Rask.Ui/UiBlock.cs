@@ -1,6 +1,7 @@
 namespace Rask;
 
 /// <summary>What a part of several elements takes of the one that stands for it.</summary>
+/// <remarks>A class at the call site wins over the part's own, whatever it says: <c>Ui.Button.Class("w-full")</c>.</remarks>
 public abstract partial class UiBlock : Component
 {
     /// <summary>Its id.</summary>

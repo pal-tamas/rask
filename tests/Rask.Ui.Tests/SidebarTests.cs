@@ -172,14 +172,16 @@ public sealed partial class SidebarTests : ComponentTest
     }
 
     [Fact]
-    public void The_trigger_has_a_name_and_a_button_written_in_it_takes_its_place()
+    public void The_trigger_is_a_button_named_by_its_words_and_takes_every_step_of_one()
     {
-        var page = Render(() => Div[Ui.SidebarTrigger, Ui.SidebarTrigger[Ui.Button.Outline["The menu"]]]);
+        var page = Render(() => Div[Ui.SidebarTrigger, Ui.SidebarTrigger.Outline.Disabled()]);
 
-        var triggers = page.FindAll("[data-sidebar=\"trigger\"]");
+        var triggers = page.FindAll("button[data-sidebar=\"trigger\"]");
 
-        Assert.Equal("Toggle Sidebar", triggers[0].Attribute("aria-label"));
-        Assert.Equal("The menu", triggers[1].TextContent);
+        Assert.Equal(["Toggle Sidebar", "Toggle Sidebar"], triggers.Select(static t => t.TextContent));
+        Assert.Contains("ui-button-variant-ghost", triggers[0].Attribute("class"), StringComparison.Ordinal);
+        Assert.Contains("ui-button-variant-outline", triggers[1].Attribute("class"), StringComparison.Ordinal);
+        Assert.NotNull(triggers[1].Attribute("disabled"));
     }
 
     [Fact]

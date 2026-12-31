@@ -1,16 +1,9 @@
 What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.
 
-## A block of code that ButtonGroupText is drawn as Label
+## React's theme provider: in Rask the page's head begins with the script that knows the theme
 
-- button-group: import { ButtonGroupText } from "@/components/ui/button-group" import { Label } from "@/components/ui/label"  export function ButtonGroupTextDemo() {   return (     <ButtonGroup>       <ButtonGroupText render={<Label htmlFor="name" />}>Text</ButtonGroupText>       <Input placeholder="Type something here..." id="name" />     </ButtonGroup>   ) }
-
-## A block of code that SidebarGroupLabel is drawn as CollapsibleTrigger
-
-- sidebar: <Collapsible defaultOpen className="group/collapsible">   <SidebarGroup>     <SidebarGroupLabel render={<CollapsibleTrigger />}>       Help       <ChevronDown className="ml-auto transition-transform group-data-open/collapsible:rotate-180" />     </SidebarGroupLabel>     <CollapsibleContent>       <SidebarGroupContent />     </CollapsibleContent>   </SidebarGroup> </Collapsible>
-
-## A block of code that ToggleGroup takes type
-
-- toggle-group: <ToggleGroup type="single">   <ToggleGroupItem value="a">A</ToggleGroupItem>   <ToggleGroupItem value="b">B</ToggleGroupItem>   <ToggleGroupItem value="c">C</ToggleGroupItem> </ToggleGroup>
+- theming: See the [dark mode docs](/docs/dark-mode/next) for adding a theme provider and toggling the `.dark` class.
+- dark-mode: Add the `ThemeProvider` to your root layout.
 
 ## A block of code that calls toggleSidebar
 
@@ -140,9 +133,9 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - field: <FieldError errors={errors.username} />
 
-## A block of code that holds children
+## A block of code that holds ObjectExpression
 
-- sidebar: <SidebarProvider>   <Sidebar variant="inset" />   <SidebarInset>     <main>{children}</main>   </SidebarInset> </SidebarProvider>
+- dark-mode: import { createContext, useContext, useEffect, useState } from "react"  type Theme = "dark" | "light" | "system"  type ThemeProviderProps = {   children: React.ReactNode   defaultTheme?: Theme   storageKey?: string }  type ThemeProviderState = {   theme: Theme   setTheme: (theme: Theme) => void }  const initialState: ThemeProviderState = {   theme: "system",   setTheme: () => null, }  const ThemeProviderContext = createContext<ThemeProviderState>(initialState)  export function ThemeProvider({   children,   defaultTheme = "system",   storageKey = "vite-ui-theme",   ...props }: ThemeProviderProps) {   const [theme, setTheme] = useState<Theme>(     () => (localStorage.getItem(storageKey) as Theme) || defaultTheme   )    useEffect(() => {     const root = window.document.documentElement      root.classList.remove("light", "dark")      if (theme === "system") {       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")         .matches         ? "dark"         : "light"        root.classList.add(systemTheme)       return     }      root.classList.add(theme)   }, [theme])    const value = {     theme,     setTheme: (theme: Theme) => {       localStorage.setItem(storageKey, theme)       setTheme(theme)     },   }    return (     <ThemeProviderContext.Provider {...props} value={value}>       {children}     </ThemeProviderContext.Provider>   ) }  export const useTheme = () => {   const context = useContext(ThemeProviderContext)    if (context === undefined)     throw new Error("useTheme must be used within a ThemeProvider")    return context }
 
 ## A block of code that holds projects
 
@@ -152,13 +145,14 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - calendar: export function CalendarWithTimezone() {   const [date, setDate] = React.useState<Date | undefined>(undefined)   const [timeZone, setTimeZone] = React.useState<string | undefined>(undefined)    React.useEffect(() => {     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)   }, [])    return (     <Calendar       mode="single"       selected={date}       onSelect={setDate}       timeZone={timeZone}     />   ) }
 
+## A block of code that keeps nothing known
+
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()   const [current, setCurrent] = React.useState(0)   const [count, setCount] = React.useState(0)    React.useEffect(() => {     if (!api) {       return     }      setCount(api.scrollSnapList().length)     setCurrent(api.selectedScrollSnap() + 1)      api.on("select", () => {       setCurrent(api.selectedScrollSnap() + 1)     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+- carousel: import { type CarouselApi } from "@/components/ui/carousel"  export function Example() {   const [api, setApi] = React.useState<CarouselApi>()    React.useEffect(() => {     if (!api) {       return     }      api.on("select", () => {       // Do something on select.     })   }, [api])    return (     <Carousel setApi={setApi}>       <CarouselContent>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>         <CarouselItem>...</CarouselItem>       </CarouselContent>     </Carousel>   ) }
+
 ## A block of code that needs AppSidebar
 
 - sidebar: import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar" import { AppSidebar } from "@/components/app-sidebar"  export default function Layout({ children }: { children: React.ReactNode }) {   return (     <SidebarProvider>       <AppSidebar />       <main>         <SidebarTrigger />         {children}       </main>     </SidebarProvider>   ) }
-
-## A block of code that needs User2
-
-- sidebar: <Sidebar>   <SidebarFooter>     <SidebarMenu>       <SidebarMenuItem>         <SidebarMenuButton>           <User2 /> Username         </SidebarMenuButton>       </SidebarMenuItem>     </SidebarMenu>   </SidebarFooter> </Sidebar>
 
 ## A block of code that returns no element
 
@@ -170,6 +164,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A block of code that shows more than one function
 
+- dark-mode: import { ThemeProvider } from "@/components/theme-provider"  function App() {   return (     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">       {children}     </ThemeProvider>   ) }  export default App
 - spinner: import { cn } from "cn" import { LoaderIcon } from "lucide-react"  function Spinner({ className, ...props }: React.ComponentProps<"svg">) {   return (     <LoaderIcon       role="status"       aria-label="Loading"       className={cn("size-4 animate-spin", className)}       {...props}     />   ) }  export { Spinner }
 
 ## A hook of React's
@@ -179,7 +174,11 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A page of shadcn's about React's form libraries or its other sites
 
+- theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
+- data-table: This is from the [Tasks](/examples/tasks) demo, which shares its features object (and the matching `TasksTableFeatures` type) across every component via a `data-table-features.ts` module — the same pattern we set up in [Set up Table Features](#set-up-table-features).
+- sidebar: [Browse the Blocks Library](/blocks).
+- table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
 
 ## A picture of shadcn's site
 
@@ -189,9 +188,20 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A prop no step of Rask's stands for
 
 - button-group: Control the size of buttons using the `size` prop on individual buttons.
-- combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
 - calendar: Use the `mode="range"` prop to enable range selection.
-- sidebar: For multiple sidebars in your application, you can use the `--sidebar-width` and `--sidebar-width-mobile` CSS variables in the `style` prop.
+- carousel: You can pass options to the carousel using the `opts` prop.
+- carousel: Use a state and the `setApi` prop to get an instance of the carousel API.
+- carousel: You can use the `plugins` prop to add plugins to the carousel.
+- combobox: Use the `autoHighlight` prop to automatically highlight the first item on filter.
+
+## A question whose answer is about React
+
+- calendar: **Why client-side?**
+
+## A sentence about one that is left out
+
+- theming: Want to build your theme visually?
+- theming: This is the default.
 
 ## A slot shadcn's CSS looks for
 
@@ -201,15 +211,42 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## A table of React's props: the reference is made of the C# members
 
+- alert: | Prop      | Type                         | Default     |
+- alert: | Prop        | Type     | Default |
+- alert: | Prop        | Type     | Default |
+- alert: | Prop        | Type     | Default |
+- aspect-ratio: | Prop        | Type     | Default | Required |
+- avatar: | Prop        | Type                        | Default     |
+- avatar: | Prop        | Type     | Default |
+- avatar: | Prop        | Type     | Default |
+- avatar: | Prop        | Type     | Default |
+- avatar: | Prop        | Type     | Default |
+- avatar: | Prop        | Type     | Default |
+- badge: | Prop        | Type                                                                          | Default     |
+- breadcrumb: | Prop        | Type     | Default |
+- breadcrumb: | Prop        | Type     | Default |
+- breadcrumb: | Prop        | Type     | Default |
+- breadcrumb: | Prop        | Type     | Default |
+- breadcrumb: | Prop        | Type     | Default |
+- breadcrumb: | Prop        | Type              | Default |
+- breadcrumb: | Prop        | Type     | Default |
 - button: | Prop      | Type                                                                                 | Default     |
-- input-group: | Prop        | Type     | Default |
-- input-group: | Prop        | Type                                                             | Default          |
-- input-group: | Prop        | Type                                                                          | Default   |
-- input-group: | Prop        | Type     | Default |
-- input-group: | Prop        | Type     | Default |
 - button-group: | Prop          | Type                         | Default        |
 - button-group: | Prop     | Type                 | Default |
 - button-group: | Prop          | Type                         | Default      |
+- card: | Prop        | Type                | Default     |
+- card: | Prop        | Type     | Default |
+- card: | Prop        | Type     | Default |
+- card: | Prop        | Type     | Default |
+- card: | Prop        | Type     | Default |
+- card: | Prop        | Type     | Default |
+- card: | Prop        | Type     | Default |
+- empty: | Prop        | Type     | Default |
+- empty: | Prop        | Type     | Default |
+- empty: | Prop        | Type                  | Default   |
+- empty: | Prop        | Type     | Default |
+- empty: | Prop        | Type     | Default |
+- empty: | Prop        | Type     | Default |
 - field: | Prop        | Type     | Default |
 - field: | Prop        | Type     | Default |
 - field: | Prop           | Type                                         | Default      |
@@ -220,104 +257,106 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - field: | Prop        | Type     | Default |
 - field: | Prop        | Type     | Default |
 - field: | Prop        | Type                                       | Default |
-- empty: | Prop        | Type     | Default |
-- empty: | Prop        | Type     | Default |
-- empty: | Prop        | Type                  | Default   |
-- empty: | Prop        | Type     | Default |
-- empty: | Prop        | Type     | Default |
-- empty: | Prop        | Type     | Default |
-- badge: | Prop        | Type                                                                          | Default     |
-- alert: | Prop      | Type                         | Default     |
-- alert: | Prop        | Type     | Default |
-- alert: | Prop        | Type     | Default |
-- alert: | Prop        | Type     | Default |
-- card: | Prop        | Type                | Default     |
-- card: | Prop        | Type     | Default |
-- card: | Prop        | Type     | Default |
-- card: | Prop        | Type     | Default |
-- card: | Prop        | Type     | Default |
-- card: | Prop        | Type     | Default |
-- card: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type     | Default |
-- breadcrumb: | Prop        | Type              | Default |
-- breadcrumb: | Prop        | Type     | Default |
+- input-group: | Prop        | Type     | Default |
+- input-group: | Prop        | Type                                                             | Default          |
+- input-group: | Prop        | Type                                                                          | Default   |
+- input-group: | Prop        | Type     | Default |
+- input-group: | Prop        | Type     | Default |
 - item: | Prop      | Type                                | Default     |
 - item: | Prop      | Type                             | Default     |
 - kbd: | Prop        | Type     | Default |
 - kbd: | Prop        | Type     | Default |
 - native-select: | Prop       | Type      | Default |
 - native-select: | Prop       | Type      | Default |
-- avatar: | Prop        | Type                        | Default     |
-- avatar: | Prop        | Type     | Default |
-- avatar: | Prop        | Type     | Default |
-- avatar: | Prop        | Type     | Default |
-- avatar: | Prop        | Type     | Default |
-- avatar: | Prop        | Type     | Default |
-- aspect-ratio: | Prop        | Type     | Default | Required |
 - sidebar: | Name           | Type                      | Description                                  |
 - sidebar: | Property      | Type                              | Description                       |
 - sidebar: | Prop        | Description                                                  |
 - sidebar: | Property        | Type                      | Description                                   |
 
+## An element of React's, alone
+
+- data-table: `<DataTable columns={columns} data={data} />`
+
 ## Drawing one element as another: in Rask an address makes a link, and a trigger holds its button
 
+- badge: Use the `render` prop to render a link as a badge.
+- breadcrumb: To use a custom link component from your routing library, you can use the `render` prop on `<BreadcrumbLink />`.
 - button: You can use the `buttonVariants` helper to make a link look like a button.
 - button: **Do not use `<Button render={<a />} nativeButton={false} />` for links.**
 - button: Use `buttonVariants` with a plain `<a>` tag instead.
 - button-group: Use the `render` prop to render a custom component as the text, for example a label.
 - combobox: You can trigger the combobox from a button or any other component by using the `render` prop.
-- badge: Use the `render` prop to render a link as a badge.
-- breadcrumb: To use a custom link component from your routing library, you can use the `render` prop on `<BreadcrumbLink />`.
 - item: Use the `render` prop to render the item as a link.
-- sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
 - navigation-menu: Use the `render` prop to compose a custom link component such as Next.js `Link`.
+- sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
+
+## How TanStack Table is written
+
+- data-table: [Set up Table Features](#set-up-table-features)
+- data-table: **`<table.FlexRender />` vs `flexRender`:** This guide uses v9's `<table.FlexRender header={header} />` and `<table.FlexRender cell={cell} />` component, available right on the table instance — no extra import needed.
+- data-table: The classic `flexRender(component, context)` helper from v8 still works too, if you prefer the function form (or need to render outside the component that owns `table`, where you can also import the standalone `<FlexRender />`).
+- data-table: Update the `header` and `cell` definitions for amount as follows:
+- data-table: Update our columns definition to add a new `actions` column.
+- data-table: The `actions` cell returns a `<DropdownMenu />` component.
+- data-table: You can access the row data using `row.original` in the `cell` function.
+- data-table: We can add pagination controls to our table using the `<Button />` component and the `table.previousPage()`, `table.nextPage()` API methods.
+- data-table: The `rowSortingFeature` and sorted row model are already registered in our features object, so all that's left is wiring up the sorting state.
+- data-table: The `columnFilteringFeature` and filtered row model are already part of our features object, so we only need to wire up the filter state and render an input.
+- data-table: You can show the number of selected rows using the `table.getFilteredSelectedRowModel()` API.
 
 ## Props handed on to Base UI
 
-- button: The Base UI `Button` component always applies `role="button"`, which overrides the semantic link role on `<a>` elements.
-- input-group: All other props are passed through to the underlying `<Input />` component.
-- input-group: All other props are passed through to the underlying `<Textarea />` component.
 - avatar: It accepts all Base UI Avatar Image props.
 - avatar: It accepts all Base UI Avatar Fallback props.
+- button: The Base UI `Button` component always applies `role="button"`, which overrides the semantic link role on `<a>` elements.
 - drawer: `DrawerContent` composes the portal, overlay, viewport, and popup from Base UI. For lower-level control, `DrawerPortal`, `DrawerOverlay`, and `DrawerSwipeHandle` are also exported.
+- input-group: All other props are passed through to the underlying `<Input />` component.
+- input-group: All other props are passed through to the underlying `<Textarea />` component.
 
 ## State kept in a pair of props: in Rask a member is bound
 
+- checkbox: Use `defaultChecked` for uncontrolled checkboxes, or `checked` and `onCheckedChange` to control the state.
+- collapsible: Use the `open` and `onOpenChange` props to control the state.
 - field: See the [Form](/docs/forms) documentation for building forms with the `Field` component and [React Hook Form](/docs/forms/react-hook-form), [Tanstack Form](/docs/forms/tanstack-form), or [Formisch](/docs/forms/formisch).
 - field: Accessible error container that accepts children or an `errors` array (e.g., from `react-hook-form`).
 - field: When the `errors` array contains multiple messages, the component renders a list automatically.
-- checkbox: Use `defaultChecked` for uncontrolled checkboxes, or `checked` and `onCheckedChange` to control the state.
-- collapsible: Use the `open` and `onOpenChange` props to control the state.
 - input-otp: Use the `value` and `onChange` props to control the input value.
 - sidebar: Use the `open` and `onOpenChange` props to control the sidebar.
 
 ## The documentation of the library under shadcn's component
 
-- table: Combine it with [@tanstack/react-table](https://tanstack.com/table/latest) to create tables with sorting, filtering and pagination.
+- aspect-ratio: For more information, see the [Base UI documentation](https://base-ui.com/react/components/aspect-ratio#api-reference).
+- avatar: For more information about Base UI Avatar props, see the [Base UI documentation](https://base-ui.com/react/components/avatar#api-reference).
 - calendar: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - calendar: The `Calendar` component is built on top of [React DayPicker](https://react-day-picker.js.org).
-- avatar: For more information about Base UI Avatar props, see the [Base UI documentation](https://base-ui.com/react/components/avatar#api-reference).
-- aspect-ratio: For more information, see the [Base UI documentation](https://base-ui.com/react/components/aspect-ratio#api-reference).
-- input-otp: Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-otp) by [@guilherme_rodz](https://twitter.com/guilherme_rodz).
 - command: The `<Command />` component uses the [`cmdk`](https://github.com/dip/cmdk) component by [Dip](https://www.dip.org/).
-- drawer: The drawer component now uses [Base UI](https://base-ui.com/react/components/drawer) instead of Vaul.
+- data-table: If we do that, we'll lose the flexibility that [headless UI](https://tanstack.com/table/latest/docs/overview#what-is-headless-ui) provides.
+- data-table: This guide will show you how to use [TanStack Table](https://tanstack.com/table) and the `<Table />` component to build your own custom data table.
+- data-table: See the [filtering docs](https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering) for more information on customizing filters.
+- data-table: Adding column visibility is fairly simple using `@tanstack/react-table` visibility API.
 - date-picker: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - date-picker: This component uses the `chrono-node` library to parse natural language dates.
+- drawer: The drawer component now uses [Base UI](https://base-ui.com/react/components/drawer) instead of Vaul.
+- input-otp: Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-otp) by [@guilherme_rodz](https://twitter.com/guilherme_rodz).
+- resizable: The `Resizable` component is built on top of [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) by [bvaughn](https://github.com/bvaughn).
+- table: Combine it with [@tanstack/react-table](https://tanstack.com/table/latest) to create tables with sorting, filtering and pagination.
 
 ## The file shadcn's CLI copies into an app: Rask's parts come in a package
 
+- theming: To use CSS variables for theming, set `tailwind.cssVariables` to `true` in your `components.json` file.
+- data-table: **Tip**: If you find yourself using `<DataTable />` in multiple places, this is the component you could make reusable by extracting it to `components/ui/data-table.tsx`.
 - sidebar: If you have a single sidebar in your application, you can use the `SIDEBAR_WIDTH` and `SIDEBAR_WIDTH_MOBILE` variables in `sidebar.tsx` to set the width of the sidebar.
+
+## The settings of shadcn's CLI
+
+- theming: {   "style": "base-nova",   "rsc": true,   "tailwind": {     "config": "",     "css": "app/globals.css",     "baseColor": "neutral",     "cssVariables": true   } }
 
 ## The space around an icon or a spinner: in Rask its place among the children says it
 
-- button: Remember to add the `data-icon="inline-start"` or `data-icon="inline-end"` attribute to the icon for the correct spacing.
-- button: Remember to add the `data-icon="inline-start"` or `data-icon="inline-end"` attribute to the spinner for the correct spacing.
 - badge: Use `data-icon="inline-start"` to render the icon on the left and `data-icon="inline-end"` to render the icon on the right.
 - badge: Remember to add the `data-icon="inline-start"` or `data-icon="inline-end"` prop to the spinner.
+- button: Remember to add the `data-icon="inline-start"` or `data-icon="inline-end"` attribute to the icon for the correct spacing.
+- button: Remember to add the `data-icon="inline-start"` or `data-icon="inline-end"` attribute to the spinner for the correct spacing.
 - spinner: Place the `<Spinner />` before the label with `data-icon="inline-start"` for a start position, or after the label with `data-icon="inline-end"` for an end position.
 - spinner: Place the `<Spinner />` before the label with `data-icon="inline-start"` for a start position, or after the label with `data-icon="inline-end"` for an end position.
 
@@ -329,24 +368,24 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 ## What a control and its field are marked with: in Rask the form marks them
 
+- checkbox: Set `aria-invalid` on the checkbox and `data-invalid` on the field wrapper to show the invalid styles.
+- checkbox: Use the `disabled` prop to prevent interaction and add the `data-disabled` attribute to the `<Field>` component for disabled styles.
+- combobox: Use the `aria-invalid` prop to make the combobox invalid.
+- field: Add `data-invalid` to `Field` to switch the entire block into an error state.
+- field: Add `aria-invalid` on the input itself for assistive technologies.
 - input: To style the disabled state, add the `data-disabled` attribute to the `Field` component.
 - input: Use the `aria-invalid` prop to mark the input as invalid.
 - input: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
-- textarea: To style the disabled state, add the `data-disabled` attribute to the `Field` component.
-- textarea: Use the `aria-invalid` prop to mark the textarea as invalid.
-- textarea: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
-- field: Add `data-invalid` to `Field` to switch the entire block into an error state.
-- field: Add `aria-invalid` on the input itself for assistive technologies.
+- input-otp: Use `aria-invalid` on the slots to show an error state.
+- native-select: Use `aria-invalid` to show validation errors and the `data-invalid` attribute to the `Field` component for styling.
+- radio-group: Use `aria-invalid` on `RadioGroupItem` and `data-invalid` on `Field` to show validation errors.
 - select: Add the `data-invalid` attribute to the `Field` component and the `aria-invalid` attribute to the `SelectTrigger` component to show an error state.
-- combobox: Use the `aria-invalid` prop to make the combobox invalid.
-- checkbox: Set `aria-invalid` on the checkbox and `data-invalid` on the field wrapper to show the invalid styles.
-- checkbox: Use the `disabled` prop to prevent interaction and add the `data-disabled` attribute to the `<Field>` component for disabled styles.
 - switch: Add the `data-disabled` prop to the `Field` component for styling.
 - switch: Add the `aria-invalid` prop to the `Switch` component to indicate an invalid state.
 - switch: Add the `data-invalid` prop to the `Field` component for styling.
-- radio-group: Use `aria-invalid` on `RadioGroupItem` and `data-invalid` on `Field` to show validation errors.
-- native-select: Use `aria-invalid` to show validation errors and the `data-invalid` attribute to the `Field` component for styling.
-- input-otp: Use `aria-invalid` on the slots to show an error state.
+- textarea: To style the disabled state, add the `data-disabled` attribute to the `Field` component.
+- textarea: Use the `aria-invalid` prop to mark the textarea as invalid.
+- textarea: To style the invalid state, add the `data-invalid` attribute to the `Field` component.
 
 ## What a toast is, said in an object: in Rask it is the method that says it, Toast.Success, and the steps after it
 

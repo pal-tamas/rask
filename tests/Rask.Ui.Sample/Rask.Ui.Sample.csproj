@@ -21,13 +21,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Markdig"/>
-    <!-- The kit's pages (scripts/shadcn/generate.cs), as the site draws them too. -->
-    <EmbeddedResource Include="Docs/Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
-    <!-- Written by hand: what scripts/shadcn/written.json lists, with why the generator can't. -->
-  </ItemGroup>
-
-  <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
     <Using Include="Rask.Web"/>
@@ -44,6 +37,7 @@
     <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
     <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>

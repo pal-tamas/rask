@@ -16,7 +16,68 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <summary>Add addons, buttons, and helper content to inputs.</summary>
+/// <remarks>
+///     <para>import { IconInfoCircle } from "@tabler/icons-react"</para>
+///     <code source="InputGroupDemoExample.cs" room="min-h-[26rem]">https://rask.sh/ui/components/input-group/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.InputGroup[
+///     Ui.InputGroupInput.Placeholder("Search..."),
+///     Ui.InputGroupAddon[Lucide.Search]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>InputGroup</c>:</para>
+///     <code lang="text"><![CDATA[
+/// InputGroup
+/// ├── InputGroupInput or InputGroupTextarea
+/// ├── InputGroupAddon
+/// ├── InputGroupButton
+/// └── InputGroupText
+///     ]]></code>
+///     <para><b>Align</b></para>
+///     <para>Use <c>.Align</c> on <c>InputGroupAddon</c> to position the addon relative to the input.</para>
+///     <para>For proper focus management, <c>InputGroupAddon</c> should always be placed after <c>InputGroupInput</c> or <c>InputGroupTextarea</c>
+///     in the DOM. Use <c>.Align</c> to visually position the addon.</para>
+///     <para><b><i>inline-start</i></b></para>
+///     <para>Use <c>.InlineStart</c> to position the addon at the start of the input. This is the default.</para>
+///     <code source="InputGroupInlineStartExample.cs" room="min-h-48">https://rask.sh/ui/components/input-group/#inline-start</code>
+///     <para><b><i>inline-end</i></b></para>
+///     <para>Use <c>.InlineEnd</c> to position the addon at the end of the input.</para>
+///     <code source="InputGroupInlineEndExample.cs" room="min-h-48">https://rask.sh/ui/components/input-group/#inline-end</code>
+///     <para><b><i>block-start</i></b></para>
+///     <para>Use <c>.BlockStart</c> to position the addon above the input.</para>
+///     <code source="InputGroupBlockStartExample.cs" room="min-h-96">https://rask.sh/ui/components/input-group/#block-start</code>
+///     <para><b><i>block-end</i></b></para>
+///     <para>Use <c>.BlockEnd</c> to position the addon below the input.</para>
+///     <code source="InputGroupBlockEndExample.cs" room="min-h-[26rem]">https://rask.sh/ui/components/input-group/#block-end</code>
+///     <para><b>Icon</b></para>
+///     <code source="InputGroupIconExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#icon</code>
+///     <para><b>Text</b></para>
+///     <code source="InputGroupTextExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#text</code>
+///     <para><b>Button</b></para>
+///     <code source="InputGroupButtonExample.cs" room="min-h-72">https://rask.sh/ui/components/input-group/#button</code>
+///     <para><b>Kbd</b></para>
+///     <code source="InputGroupKbdExample.cs" room="min-h-40">https://rask.sh/ui/components/input-group/#kbd</code>
+///     <para><b>Dropdown</b></para>
+///     <code source="InputGroupDropdownExample.cs" room="min-h-56">https://rask.sh/ui/components/input-group/#dropdown</code>
+///     <para><b>Spinner</b></para>
+///     <code source="InputGroupSpinnerExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#spinner</code>
+///     <para><b>Textarea</b></para>
+///     <code source="InputGroupTextareaExample.cs" room="min-h-96">https://rask.sh/ui/components/input-group/#textarea</code>
+///     <para><b>Custom Input</b></para>
+///     <para>Here's an example of a custom resizable textarea from a third-party library.</para>
+///     <code source="InputGroupCustomExample.cs" room="min-h-56">https://rask.sh/ui/components/input-group/#custom-input</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</para>
+///     <para>The main component that wraps inputs and addons.</para>
+///     <code><![CDATA[
+/// Ui.InputGroup[Ui.InputGroupInput, Ui.InputGroupAddon]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/input-group" title="Input Group" parts="InputGroup InputGroupAddon InputGroupButton InputGroupText InputGroupInput InputGroupTextarea" shares="UiBlock" search="Input Group component in C#, from shadcn/ui"
+///     description="Add addons, buttons, and helper content to inputs. shadcn/ui's Input Group in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiInputGroup : UiPart
 {
     /// <inheritdoc />
@@ -30,6 +91,23 @@ public sealed partial class UiInputGroup : UiPart
 }
 
 /// <summary>shadcn's <c>InputGroupAddon</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Displays icons, text, buttons, or other content alongside inputs.</para>
+///     <para>} title="Focus Navigation"&gt; For proper focus navigation, the <c>InputGroupAddon</c> component should be placed after the input. Set
+///     <c>.Align</c> to position the addon.</para>
+///     <code><![CDATA[
+/// Ui.InputGroupAddon.InlineEnd[Lucide.Search]
+///     ]]></code>
+///     <para>For <c>InputGroupInput</c>, use the <c>inline-start</c> or <c>inline-end</c> alignment. For <c>InputGroupTextarea</c>, use the
+///     <c>block-start</c> or <c>block-end</c> alignment.</para>
+///     <para>The <c>InputGroupAddon</c> component can have multiple <c>InputGroupButton</c> components and icons.</para>
+///     <code><![CDATA[
+/// Ui.InputGroupAddon[
+///     Ui.InputGroupButton["Button"],
+///     Ui.InputGroupButton["Button"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiInputGroupAddon : UiPart
 {
     /// <summary>shadcn's <c>align</c>; <c>inline-start</c> when unset.</summary>
@@ -58,6 +136,15 @@ public sealed partial class UiInputGroupText : UiPart
 }
 
 /// <summary>shadcn's <c>InputGroupButton</c>.</summary>
+/// <remarks>
+///     <para>Displays buttons within input groups.</para>
+///     <code><![CDATA[
+/// (Component)([
+///     Ui.InputGroupButton["Button"],
+///     Ui.InputGroupButton.IconXs.Aria("label", "Copy")[Lucide.Copy]
+/// ])
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiInputGroupButton : UiButtonBase
 {
     private string SizeLook => Size switch
@@ -85,6 +172,15 @@ public sealed partial class UiInputGroupButton : UiButtonBase
     private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeName)];
 }
 
+/// <remarks>
+///     <para>Replacement for <c>Input</c> when building input groups.</para>
+///     <code><![CDATA[
+/// Ui.InputGroup[
+///     Ui.InputGroupInput.Placeholder("Enter text..."),
+///     Ui.InputGroupAddon[Lucide.Search]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiInputGroupInput
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
@@ -93,6 +189,17 @@ public sealed partial class UiInputGroupInput
         Kit.Part(control, "input-group-control", Kit.Joined("ui-input ui-input-group-input", Class, " "));
 }
 
+/// <remarks>
+///     <para>Replacement for <c>Textarea</c> when building input groups.</para>
+///     <code><![CDATA[
+/// Ui.InputGroup[
+///     Ui.InputGroupTextarea.Placeholder("Enter message..."),
+///     Ui.InputGroupAddon.BlockEnd[
+///         Ui.InputGroupButton["Send"]
+///     ]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiInputGroupTextarea
 {
     /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>

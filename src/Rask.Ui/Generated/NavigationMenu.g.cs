@@ -35,6 +35,45 @@ public sealed partial class UiNavigationMenuIndicator : UiPart
     private protected override string? Look => "ui-navigation-menu-indicator";
 }
 
+/// <summary>A collection of links for navigating websites.</summary>
+/// <remarks>
+///     <code source="NavigationMenuDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/navigation-menu/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.NavigationMenu[
+///     Ui.NavigationMenuList[
+///         Ui.NavigationMenuItem[
+///             Ui.NavigationMenuTrigger["Item One"],
+///             Ui.NavigationMenuContent[
+///                 Ui.NavigationMenuLink["Link"]
+///             ]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>NavigationMenu</c>:</para>
+///     <code lang="text"><![CDATA[
+/// NavigationMenu
+/// ├── NavigationMenuList
+/// │   ├── NavigationMenuItem
+/// │   │   ├── NavigationMenuTrigger
+/// │   │   └── NavigationMenuContent
+/// │   │       ├── NavigationMenuLink
+/// │   │       └── NavigationMenuLink
+/// │   └── NavigationMenuItem
+/// │       └── NavigationMenuLink
+/// └── NavigationMenuIndicator
+///     ]]></code>
+///     <para><b>Link Component</b></para>
+///     <code><![CDATA[
+/// Ui.NavigationMenuItem[
+///     Ui.NavigationMenuLink.Class(Ui.NavigationMenuTriggerStyle).Href("/docs")["Documentation"]
+/// ]
+///     ]]></code>
+/// </remarks>
+/// <page address="/ui/components/navigation-menu" title="Navigation Menu" parts="NavigationMenu NavigationMenuList NavigationMenuItem NavigationMenuTrigger NavigationMenuContent NavigationMenuPositioner NavigationMenuLink NavigationMenuIndicator" shares="UiBlock" search="Navigation Menu component in C#, from shadcn/ui"
+///     description="A collection of links for navigating websites. shadcn/ui's Navigation Menu in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiNavigationMenu
 {
     /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>

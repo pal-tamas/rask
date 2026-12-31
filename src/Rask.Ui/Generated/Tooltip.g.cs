@@ -27,3 +27,35 @@ public sealed partial class UiTooltipContent
     protected override Component? Render() =>
         Portal(Box(Popup(Markup.Div.Role("tooltip"), align: Align ?? Ui.Align.Center, alignOffset: AlignOffset ?? 0, side: Side ?? Ui.Side.Top, sideOffset: SideOffset ?? 4), "tooltip-content", "ui-tooltip-content")[Children ?? [], Kit.Part(Arrow(Markup.Div), null, "ui-tooltip-arrow")]);
 }
+
+/// <summary>A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.</summary>
+/// <remarks>
+///     <code source="TooltipDemoExample.cs">https://rask.sh/ui/components/tooltip/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Tooltip[
+///     Ui.TooltipTrigger["Hover"],
+///     Ui.TooltipContent[
+///         P["Add to library"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Tooltip</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Tooltip
+/// ├── TooltipTrigger
+/// └── TooltipContent
+///     ]]></code>
+///     <para><b>Side</b></para>
+///     <para>Use <c>.Side</c> to change the position of the tooltip.</para>
+///     <code source="TooltipSidesExample.cs">https://rask.sh/ui/components/tooltip/#side</code>
+///     <para><b>With Keyboard Shortcut</b></para>
+///     <code source="TooltipKeyboardExample.cs">https://rask.sh/ui/components/tooltip/#with-keyboard-shortcut</code>
+///     <para><b>Disabled Button</b></para>
+///     <para>Show a tooltip on a disabled button by wrapping it with a span.</para>
+///     <code source="TooltipDisabledExample.cs">https://rask.sh/ui/components/tooltip/#disabled-button</code>
+/// </remarks>
+/// <page address="/ui/components/tooltip" title="Tooltip" parts="Tooltip TooltipTrigger TooltipContent" shares="UiBlock" search="Tooltip component in C#, from shadcn/ui"
+///     description="A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it. In C#, with live examples." />
+public partial class UiTooltip;

@@ -1,6 +1,10 @@
 {
   "BreadcrumbMore": "Továbbiak",
   "BreadcrumbNavigation": "morzsamenü",
+  "CarouselNext": "Következő dia",
+  "CarouselPrevious": "Előző dia",
+  "CarouselRole": "lapozó",
+  "CarouselSlideRole": "dia",
   "ComboboxChipRemove": "{0} törlése",
   "CommandDescription": "Keressen egy parancsot...",
   "CommandName": "Parancsok",

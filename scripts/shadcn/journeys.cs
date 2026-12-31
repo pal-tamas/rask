@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("phone", EveryExampleOnAPhone) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable), ("carousel", Carousels), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation), ("toast-dialog", ToastsOverADialog), ("phone", EveryExampleOnAPhone) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -39,6 +39,85 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
 }
 
 return failed;
+
+async Task Carousels()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/carousel-api");
+    await Live(page);
+    const string At = "(() => { const v = document.querySelector('[data-rask-slides-view]'), b = v.getBoundingClientRect(); return [...document.querySelectorAll('[data-slot=carousel-item] > *')].findIndex(s => Math.abs(s.getBoundingClientRect().left - b.left) < 3); })()";
+    var (previous, next) = (page.Locator("[data-slot=carousel-previous]"), page.Locator("[data-slot=carousel-next]"));
+    await Until(page, "it begins at the first, and there is nothing before it", $"() => {At} === 0 && document.querySelector('[data-slot=carousel-previous]').disabled && !document.querySelector('[data-slot=carousel-next]').disabled");
+    await Until(page, "the page knows how many there are", "() => document.body.textContent.includes('Slide 1 of 5')");
+    await Shot(page, "carousel");
+    await next.ClickAsync();
+    await Until(page, "the button goes to the next", $"() => {At} === 1 && document.body.textContent.includes('Slide 2 of 5')");
+    await next.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "an arrow key does too", $"() => {At} === 2");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await page.Keyboard.PressAsync("ArrowLeft");
+    await Until(page, "and back", $"() => {At} === 0 && document.body.textContent.includes('Slide 1 of 5')");
+
+    var box = (await page.Locator("[data-rask-slides-view]").BoundingBoxAsync())!;
+    await page.Mouse.MoveAsync(box.X + box.Width - 20, box.Y + 40);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X + 20, box.Y + 40, new() { Steps = 5 });
+    await page.Mouse.UpAsync();
+    await Until(page, "the mouse pulls the next one in", $"() => {At} === 1 && document.body.textContent.includes('Slide 2 of 5')");
+    for (var i = 0; i < 3; i++)
+    {
+        await next.ClickAsync();
+    }
+
+    await Until(page, "there is nothing after the last", $"() => {At} === 4 && document.querySelector('[data-slot=carousel-next]').disabled");
+
+    // One under another, two at a time: five slides have four places in nova. Vega's cards are higher than half the view, so the last place is one of its own.
+    await page.GotoAsync(url + "/view/carousel-orientation");
+    await Live(page);
+    await Shot(page, "carousel-vertical");
+    for (var i = 0; i < (look == "vega" ? 4 : 3); i++)
+    {
+        await page.Locator("[data-slot=carousel-next]").ClickAsync();
+    }
+
+    await Until(page, "it goes down to the last two", "() => document.querySelector('[data-slot=carousel-next]').disabled && (() => { const v = document.querySelector('[data-rask-slides-view]'); return v.scrollTop > 0 && v.scrollLeft === 0; })()");
+}
+
+async Task Resizable()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/resizable-demo");
+    await Live(page);
+    const string Wide = "document.querySelector('[data-slot=resizable-panel]').getBoundingClientRect().width / document.querySelector('[data-slot=resizable-panel-group]').getBoundingClientRect().width";
+    var line = page.Locator("[data-slot=resizable-handle][aria-orientation=vertical]").First;
+    await Until(page, "the panels begin as the page says", $"() => Math.abs({Wide} - 0.5) < 0.01");
+    await Until(page, "the line says where it stands", "() => document.querySelector('[data-slot=resizable-handle]').getAttribute('aria-valuenow') === '50'");
+    await Shot(page, "resizable");
+
+    var box = (await line.BoundingBoxAsync())!;
+    await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 40);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X - 60, box.Y + 40, new() { Steps = 5 });
+    await page.Mouse.UpAsync();
+    await Until(page, "the pointer moves it", $"() => {Wide} < 0.4 && {Wide} > 0.25");
+
+    await line.FocusAsync();
+    var before = await page.EvaluateAsync<double>("() => " + Wide);
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "an arrow moves it by five hundredths", FormattableString.Invariant($"() => Math.abs({Wide} - {before} - 0.05) < 0.01"));
+    await page.Keyboard.PressAsync("Home");
+    await Until(page, "Home closes the first", $"() => {Wide} < 0.01");
+    await page.Keyboard.PressAsync("End");
+    await Until(page, "End gives it all there is", $"() => {Wide} > 0.98");
+
+    // The group inside stands the other way, and its line is its own.
+    var lies = page.Locator("[data-slot=resizable-handle][aria-orientation=horizontal]");
+    await page.Keyboard.PressAsync("Home");
+    await lies.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Until(page, "the one inside moves down", "() => document.querySelector('[data-slot=resizable-handle][aria-orientation=horizontal]').getAttribute('aria-valuenow') === '30'");
+}
 
 async Task Sidebar()
 {
@@ -195,7 +274,7 @@ async Task Navigation()
 // Every example on a screen of 390 px: nothing makes the page wider than the screen, and what its first trigger opens is on the screen.
 async Task EveryExampleOnAPhone()
 {
-    var names = Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*.md").Order(StringComparer.Ordinal).SelectMany(static f => Regex.Matches(File.ReadAllText(f), @"^<!-- (?:example|block):([\w-]+) -->", RegexOptions.Multiline)).Select(static m => m.Groups[1].Value).Distinct().ToList();
+    var names = Regex.Matches(File.ReadAllText("src/Rask.Site.Kit/Generated/Examples.g.cs"), @"^\s+""([\w-]+)"" => ", RegexOptions.Multiline).Select(static m => m.Groups[1].Value).Distinct().ToList();
     var page = await Open(390, false);
     var wrong = new List<string>();
     foreach (var name in names)
@@ -465,6 +544,7 @@ async Task DataTables()
         await Live(page);
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select row" }).Nth(1).ClickAsync();
         await page.GetByText("1 of 5 row(s) selected.").WaitForAsync();
+        await Until(page, "the box over them is half ticked", "() => document.querySelector('thead input[type=checkbox]').indeterminate");
         await page.GetByRole(AriaRole.Button, new() { Name = "Email" }).ClickAsync();
         await Until(page, "sorted as people do", "() => document.querySelector('tbody tr').innerText.toLowerCase().includes('abe45')");
         await Shot(page, "table" + name);
@@ -495,6 +575,10 @@ async Task DataTables()
     await Until(list, "fifty rows", "() => document.querySelectorAll('tbody tr').length === 50");
     await list.GoBackAsync();
     await Until(list, "back is ten rows", "() => document.querySelectorAll('tbody tr').length === 10");
+
+    await list.GetByRole(AriaRole.Button, new() { Name = "Show details" }).First.ClickAsync();
+    await list.GetByText("on the first try.").WaitForAsync();
+    await Shot(list, "table-unfolded");
 
     var phone = await Open(390, false);
     await phone.GotoAsync(url + "/payments");

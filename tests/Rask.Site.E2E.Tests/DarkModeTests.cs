@@ -133,18 +133,13 @@ public sealed partial class DarkModeTests
 
         await journey.StepAsync("a kit card in the UI tab is painted by its dark variant, not by the site's own utility", async () =>
         {
-            // The bug one stylesheet ends. The kit's card writes `bg-white dark:bg-white/10`; the site writes
-            // `bg-white` on elements of its own. With the kit's precompiled sheet linked ahead of the site's,
-            // both rules sat in an `@layer utilities` of their own with equal specificity, link order decided,
-            // and every card on this page computed rgb(255, 255, 255) in dark mode.
-            //
-            // Reached the way a reader reaches it: the guides index, the bar's UI tab, then the card in its sidebar.
+            // Reached the way a reader reaches it: the guides index, the bar's UI tab, then the card in its menu.
             await page.GotoAsync("/docs/");
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
-            await Expect(page.Locator("main h1")).ToContainTextAsync("Introduction");
-            await page.Locator("nav[data-ui-navlist] a[href*='/ui/card']").ClickAsync();
+            await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
+            await page.Locator("aside[aria-label='Components'] a[href*='/ui/components/card']").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Card");
             Assert.True(await IsDarkAsync(page));
 
@@ -152,11 +147,10 @@ public sealed partial class DarkModeTests
             await Expect(page.Locator("head link[rel='stylesheet'][href*='/css/app.css']")).ToHaveCountAsync(1);
             await Expect(page.Locator("head link[rel='stylesheet'][href*='rask-ui.css']")).ToHaveCountAsync(0);
 
-            var card = page.Locator("[data-ui-card][class~='bg-white'][class~='dark:bg-white/10']").First;
+            var card = page.Locator("[data-example='card-demo'] [data-slot='card']");
             await Expect(card).ToBeVisibleAsync();
-            var painted = await card.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
-            Assert.NotEqual("rgb(255, 255, 255)", painted);
-            Assert.Contains("0.1", painted, StringComparison.Ordinal);
+            var painted = await card.EvaluateAsync<double>("e => { " + Rgb + " return lum(getComputedStyle(e).backgroundColor); }");
+            Assert.True(painted < 0.05, $"a card of a dark page has the luminance {painted:0.000}.");
         });
     }
 

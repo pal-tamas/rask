@@ -1,7 +1,10 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Drawer</c>: a panel from the edge of the screen, which a swipe puts away.</summary>
-/// <remarks>A drawer inside another one stands in front of it, and the one behind is seen to step back.</remarks>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Drawer</c>: a panel from the edge of the screen, which a swipe puts away.</para>
+///     <para>A drawer inside another one stands in front of it, and the one behind is seen to step back.</para>
+/// </remarks>
 public sealed partial class UiDrawer : UiModal
 {
     /// <summary>The swipe that puts it away, and so the side it stands on. <c>Down</c>, at the foot of the screen, when unset.</summary>

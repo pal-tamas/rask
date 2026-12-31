@@ -26,7 +26,8 @@ internal sealed class HandCode
 
     public string? Base(string type) => _types[type].Select(static t => t.BaseList?.Types.Select(static b => Regex.Replace(b.Type.ToString(), "<.*", "")).FirstOrDefault(static b => b.StartsWith("Ui", StringComparison.Ordinal) || b == "Component")).FirstOrDefault(static b => b is not null);
 
-    public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString().Contains("<summary>", StringComparison.Ordinal));
+    // What a component's page stands on says what it is under a heading: its summary is shadcn's sentence.
+    public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString() is var said && (said.Contains("<summary>", StringComparison.Ordinal) || said.Contains("<b>API Reference</b>", StringComparison.Ordinal)));
 
     // The member of that name in the type or in what it stands on.
     public bool Has(string? type, string member, string? until = null)
@@ -83,7 +84,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     // A prop that is not said by a type of the kit's own: what it is called in Base UI, and its type here.
     private static readonly Dictionary<string, string> Places = new(StringComparer.Ordinal) { ["side"] = "Ui.Side", ["align"] = "Ui.Align" };
 
-    private static readonly string[] Written = ["className", "children", "render", "key", "style", "nativeButton", "thumbAlignment"];
+    private static readonly string[] Written = ["ref", "className", "children", "render", "key", "style", "nativeButton", "thumbAlignment"];
 
     private readonly string _type = tables.DrawnIn.GetValueOrDefault(own.Name) ?? "Ui" + own.Name + (tables.Open.Contains(own.Name) ? "Base" : "");
     private string? _stands;
@@ -91,6 +92,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private int _within; // how deep in the elements of a part that is one element
     private string? _index; // what a part drawn once for each of several is told apart by
     private readonly HashSet<JsxElement> _handed = new(ReferenceEqualityComparer.Instance); // drawn inside the part it was handed to
+    private bool _earlier; // drawn in place of the part, with nothing of what it does
     private bool _element; // the part is one element, with every step an element takes; else a box that draws itself
     private readonly List<(string Name, string Value)> _place = [];
     private readonly SortedDictionary<string, string> _choices = new(StringComparer.Ordinal); // SizeName, SizeLook: a choice as a word and as a class
@@ -385,6 +387,13 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         var scoped = Hooked("Scoped");
         var whole = Drawn(root, 8);
+        foreach (var (test, drawn) in part.Earlier.Where(e => !Names(e.Test).Any(IsLeftOut)).Reverse())
+        {
+            _earlier = true;
+            whole = $"{Truth(test)}\n            ? {Drawn(drawn, 12)}\n            : {whole.Replace("\n", "\n    ", StringComparison.Ordinal)}";
+            _earlier = false;
+        }
+
         return $"    /// <inheritdoc />\n    protected override Component? Render() =>\n        {(Hooked("IsDrawn") ? "!IsDrawn ? null : " : "")}{(Hooked("Outlet") ? $"Outlet(() => {(scoped ? $"Scoped({whole})" : whole)})" : scoped ? $"Scoped({whole})" : whole)};\n";
     }
 
@@ -475,7 +484,9 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         }
 
         // A control is handed over with all it does.
-        var call = _control && Spreads(element) ? null : self ?? (char.IsLower(name[0]) && Spreads(element) && Hooked("Root") ? "Root" : null) ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
+        var call = _control && Spreads(element) ? null : self ?? (!_earlier && char.IsLower(name[0]) && Spreads(element) && Hooked("Root") ? "Root" : null)
+            // `ref={carouselRef}`: what React's library is handed the element for, by hand under the ref's name.
+            ?? (char.IsLower(name[0]) && Attribute(element, "ref") is Identifier { Name: var handle } && Hooked(Pascal(handle)) ? Pascal(handle) : null) ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
         var look = part.ClassOf.GetValueOrDefault(element) ?? (Attribute(element, "render") is JsxElement drawn ? part.ClassOf.GetValueOrDefault(drawn) : null);
         var looks = look is null ? null : Looks(element, look);
         var (slot, marks) = (Slot(written), Marks(written).ToList());
@@ -566,7 +577,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     // `style={{ "--gap": spacing }}`
     private string Styled(JsxElement element) => Attribute(element, "style") is ObjectExpression { Properties: var rules }
-        ? $".Style({string.Join(" + \";\" + ", rules.OfType<Property>().Select(r => $"\"{Key(r)}:\" + ({Value(r.Value)})"))})" : "";
+        ? $".Style({string.Join(" + \";\" + ", rules.OfType<Property>().Select(r => Value(r.Value) is ['"', .. var word, '"'] ? $"\"{Key(r)}:{word}\"" : $"\"{Key(r)}:\" + ({Value(r.Value)})")).Replace("\" + \";\" + \"", ";", StringComparison.Ordinal)})" : "";
 
     private string Step(Part kit, JsxAttribute attribute)
     {
@@ -761,6 +772,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         UnaryExpression { Operator: Acornima.Operator.LogicalNot, Argument: var not } => $"!({Truth(not)})",
         BinaryExpression { Left: Identifier { Name: var name }, Right: var right, Operator: var how } when part.Choices().FirstOrDefault(c => c.Name == name) is { } axis && Text(right) is { } value =>
             $"{Pascal(name)} is {(how is Acornima.Operator.StrictInequality ? "not " : "")}{(value == axis.Default ? "null" : $"Ui.{Owner(name)}{Pascal(name)}.{Pascal(value)}")}",
+        // What a person's half keeps under that name: `state === "collapsed"`.
+        BinaryExpression { Left: Identifier { Name: var kept }, Right: var is_, Operator: var how } when Hooked(Pascal(kept)) && Text(is_) is { } word => $"{Pascal(kept)} is {(how is Acornima.Operator.StrictInequality ? "not " : "")}\"{word}\"",
         LogicalExpression { Left: var left, Right: var right, Operator: var how } => $"({Truth(left)} {(how is Acornima.Operator.LogicalAnd ? "&&" : "||")} {Truth(right)})",
         _ => throw new NotSupportedException($"asks {node.Type}"),
     };
@@ -768,6 +781,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private string Value(Node node) => node switch
     {
         _ when Text(node) is { } words => tables.Spoken(words),
+        Identifier { Name: var name } when part.Words.TryGetValue(name, out var said) => Said(said),
         NumericLiteral { Raw: var raw } => raw,
         BooleanLiteral { Value: var truth } => truth ? "true" : "false",
         Identifier { Name: var name } when part.Choices().FirstOrDefault(c => c.Name == name) is { } axis => Switch(axis, "Name", static v => v),

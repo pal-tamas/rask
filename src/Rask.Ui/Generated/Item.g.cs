@@ -33,6 +33,12 @@ public static partial class Ui
 }
 
 /// <summary>shadcn's <c>ItemGroup</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>A container that groups related items together with consistent styling.</para>
+///     <code><![CDATA[
+/// Ui.ItemGroup[Ui.Item, Ui.Item]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemGroup : UiPart
 {
     /// <inheritdoc />
@@ -46,6 +52,12 @@ public sealed partial class UiItemGroup : UiPart
 }
 
 /// <summary>shadcn's <c>ItemSeparator</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>A separator between items in a group.</para>
+///     <code><![CDATA[
+/// Ui.ItemGroup[Ui.Item, Ui.ItemSeparator, Ui.Item]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemSeparator : UiPart
 {
     /// <inheritdoc />
@@ -60,7 +72,80 @@ public sealed partial class UiItemSeparator : UiPart
     private protected override string? Look => "ui-separator ui-item-separator";
 }
 
-/// <summary>shadcn's <c>Item</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <summary>A versatile component for displaying content with media, title, description, and actions.</summary>
+/// <remarks>
+///     <code source="ItemDemoExample.cs">https://rask.sh/ui/components/item/</code>
+///     <para>The <c>Item</c> component is a straightforward flex container that can house nearly any type of content. Use it to display a title,
+///     description, and actions. Group it with the <c>ItemGroup</c> component to create a list of items.</para>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Item[
+///     Ui.ItemMedia.Icon[Lucide.Package],
+///     Ui.ItemContent[
+///         Ui.ItemTitle["Title"],
+///         Ui.ItemDescription["Description"]
+///     ],
+///     Ui.ItemActions[
+///         Ui.Button["Action"]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>Item</c>:</para>
+///     <code lang="text"><![CDATA[
+/// ItemGroup
+/// └── Item
+///     ├── ItemHeader
+///     ├── ItemMedia
+///     ├── ItemContent
+///     │   ├── ItemTitle
+///     │   └── ItemDescription
+///     ├── ItemActions
+///     └── ItemFooter
+///     ]]></code>
+///     <para><b>Item vs Field</b></para>
+///     <para>Use <c>Field</c> if you need to display a form input such as a checkbox, input, radio, or select.</para>
+///     <para>If you only need to display content such as a title, description, and actions, use <c>Item</c>.</para>
+///     <para><b>Variant</b></para>
+///     <para>Use <c>.Variant</c> to change the visual style of the item.</para>
+///     <code source="ItemVariantExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#variant</code>
+///     <para><b>Size</b></para>
+///     <para>Use <c>.Size</c> to change the size of the item. Available sizes are <c>default</c>, <c>sm</c>, and <c>xs</c>.</para>
+///     <code source="ItemSizeExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#size</code>
+///     <para><b>Icon</b></para>
+///     <para>Use <c>ItemMedia</c> with <c>.Icon</c> to display an icon.</para>
+///     <code source="ItemIconExample.cs">https://rask.sh/ui/components/item/#icon</code>
+///     <para><b>Avatar</b></para>
+///     <para>You can use <c>ItemMedia</c> with <c>.Avatar</c> to display an avatar.</para>
+///     <code source="ItemAvatarExample.cs">https://rask.sh/ui/components/item/#avatar</code>
+///     <para><b>Image</b></para>
+///     <para>Use <c>ItemMedia</c> with <c>.Image</c> to display an image.</para>
+///     <code source="ItemImageExample.cs">https://rask.sh/ui/components/item/#image</code>
+///     <para><b>Group</b></para>
+///     <para>Use <c>ItemGroup</c> to group related items together.</para>
+///     <code source="ItemGroupExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#group</code>
+///     <para><b>Header</b></para>
+///     <para>Use <c>ItemHeader</c> to add a header above the item content.</para>
+///     <code source="ItemHeaderExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#header</code>
+///     <para><b>Link</b></para>
+///     <para>The hover and focus states will be applied to the anchor element.</para>
+///     <code source="ItemLinkExample.cs">https://rask.sh/ui/components/item/#link</code>
+///     <code><![CDATA[
+/// Ui.Item.Href("/dashboard")[
+///     Ui.ItemMedia.Icon[Lucide.Home],
+///     Ui.ItemContent[
+///         Ui.ItemTitle["Dashboard"],
+///         Ui.ItemDescription["Overview of your account and activity."]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Dropdown</b></para>
+///     <code source="ItemDropdownExample.cs">https://rask.sh/ui/components/item/#dropdown</code>
+///     <para><b>API Reference</b></para>
+///     <para>The main component for displaying content with media, title, description, and actions.</para>
+/// </remarks>
+/// <page address="/ui/components/item" title="Item" parts="ItemGroup ItemSeparator Item ItemMedia ItemContent ItemTitle ItemDescription ItemActions ItemHeader ItemFooter" shares="UiBlock" search="Item component in C#, from shadcn/ui"
+///     description="A versatile component for displaying content with media, title, description, and actions. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiItem : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
@@ -79,6 +164,15 @@ public sealed partial class UiItem : UiLinkPart
 }
 
 /// <summary>shadcn's <c>ItemMedia</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Use <c>ItemMedia</c> to display media content such as icons, images, or avatars.</para>
+///     <code><![CDATA[
+/// Ui.ItemMedia.Icon[Lucide.Package]
+///     ]]></code>
+///     <code><![CDATA[
+/// Ui.ItemMedia.Image[Img.Src("...").Alt("...")]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemMedia : UiPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>
@@ -95,6 +189,15 @@ public sealed partial class UiItemMedia : UiPart
 }
 
 /// <summary>shadcn's <c>ItemContent</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Wraps the title and description of the item.</para>
+///     <code><![CDATA[
+/// Ui.ItemContent[
+///     Ui.ItemTitle["Title"],
+///     Ui.ItemDescription["Description"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemContent : UiPart
 {
     /// <inheritdoc />
@@ -106,6 +209,12 @@ public sealed partial class UiItemContent : UiPart
 }
 
 /// <summary>shadcn's <c>ItemTitle</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Displays the title of the item.</para>
+///     <code><![CDATA[
+/// Ui.ItemTitle["Item Title"]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemTitle : UiPart
 {
     /// <inheritdoc />
@@ -117,6 +226,12 @@ public sealed partial class UiItemTitle : UiPart
 }
 
 /// <summary>shadcn's <c>ItemDescription</c>: a <c>&lt;p&gt;</c>.</summary>
+/// <remarks>
+///     <para>Displays the description of the item.</para>
+///     <code><![CDATA[
+/// Ui.ItemDescription["Item description"]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemDescription : UiPart
 {
     /// <inheritdoc />
@@ -128,6 +243,14 @@ public sealed partial class UiItemDescription : UiPart
 }
 
 /// <summary>shadcn's <c>ItemActions</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Container for action buttons or other interactive elements.</para>
+///     <code><![CDATA[
+/// Ui.ItemActions[
+///     Ui.Button["Action"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemActions : UiPart
 {
     /// <inheritdoc />
@@ -139,6 +262,15 @@ public sealed partial class UiItemActions : UiPart
 }
 
 /// <summary>shadcn's <c>ItemHeader</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Displays a header above the item content.</para>
+///     <code><![CDATA[
+/// Ui.Item[
+///     Ui.ItemHeader["Header"],
+///     Ui.ItemContent["..."]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemHeader : UiPart
 {
     /// <inheritdoc />
@@ -150,6 +282,15 @@ public sealed partial class UiItemHeader : UiPart
 }
 
 /// <summary>shadcn's <c>ItemFooter</c>: a <c>&lt;div&gt;</c>.</summary>
+/// <remarks>
+///     <para>Displays a footer below the item content.</para>
+///     <code><![CDATA[
+/// Ui.Item[
+///     Ui.ItemContent["..."],
+///     Ui.ItemFooter["Footer"]
+/// ]
+///     ]]></code>
+/// </remarks>
 public sealed partial class UiItemFooter : UiPart
 {
     /// <inheritdoc />

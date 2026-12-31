@@ -2,7 +2,7 @@
 #:property PublishAot=false
 // The kit's look in a layer under Tailwind's utilities, held against shadcn's own way (its classes in the markup, tailwind-merge) in a browser.
 //   dotnet run scripts/shadcn/generate.cs -- --yardstick <file>
-//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>] [--rest] [--phone]
+//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>] [--rest] [--phone] [--look=nova|vega] [--theme=light|dark]
 // 1. Same page twice, our classes and shadcn's: every computed property of every element is the same, at rest and in each state.
 //    With the folder, so is every example of the docs, as the site draws it.
 // 2. A class at the call site does to ours what it does to shadcn's, on every part it is tried on.
@@ -83,7 +83,10 @@ page.Append($"""
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
-foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) // --rest: only the examples, only at rest
+// --look=nova, --theme=light: only those, so that a run of its own can have each.
+string[] looks = [.. new[] { "nova", "vega" }.Where(look => !args.Any(static a => a.StartsWith("--look=", StringComparison.Ordinal)) || args.Contains("--look=" + look))];
+string[] themes = [.. new[] { "", "dark" }.Where(theme => !args.Any(static a => a.StartsWith("--theme=", StringComparison.Ordinal)) || args.Contains("--theme=" + (theme.Length == 0 ? "light" : theme)))];
+foreach (var look in args.Contains("--rest") ? [] : looks) // --rest: only the examples, only at rest
 {
     var ours = Fill(page.ToString(), name => (string)rules[name]!["ours"]!, "");
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
@@ -94,7 +97,7 @@ foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) //
     var classed = Sheet($"@import \"tailwindcss\" source(none);\n{Unmarked(Path.Combine(kit, ".."))}@source \"{work}/theirs.html\";\n@source inline(\"{words}\");");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
-    foreach (var dark in new[] { "", "dark" })
+    foreach (var dark in themes)
     {
         var a = await Open(ours, layered, dark);
         var b = await Open(theirs, classed, dark);
@@ -122,7 +125,10 @@ foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) //
         await merged.CloseAsync();
     }
 
-    Console.WriteLine($"{look}: {tried} call-site classes tried on {calls.Length} kinds, {lost.Count} not as shadcn's");
+    // `dark:bg-…` said of a switch that is off: shadcn's own colour for that state covers it, since both weigh the same and the state's comes later. Here the
+    // call site's counts. Weighing ours more would also cover `dark:data-unchecked:bg-…`, which shadcn's merge lets through.
+    var switches = lost.RemoveAll(static l => Regex.IsMatch(l, @"^dark:bg-[\w-]+: ui-switch"));
+    Console.WriteLine($"{look}: {tried} call-site classes tried on {calls.Length} kinds, {lost.Count} not as shadcn's, {switches} that count on a switch that is off, where shadcn's do nothing");
     foreach (var line in lost.Take(12))
     {
         Console.WriteLine("   " + line);
@@ -136,7 +142,7 @@ if (args.Length > 2)
 {
     var known = rules.Where(static r => r.Value is not null).ToDictionary(static r => ((string)r.Value!["ours"]!).Split(' ')[0], static r => r.Value!, StringComparer.Ordinal);
     var kit = Path.Combine(root, "src/Rask.Ui/Styles");
-    foreach (var look in new[] { "nova", "vega" })
+    foreach (var look in looks)
     {
         var drawn = Directory.EnumerateFiles(args[2], "nova-docs-*.txt").Order(StringComparer.Ordinal).SelectMany(File.ReadAllLines).Select(static l => l.Split('\t')).DistinctBy(static l => l[0]).ToList();
         var ours = string.Concat(drawn.Select(static l => $"<section data-example=\"{l[0]}\" style=\"padding:16px\">{Shown(l[1])}</section>"));
@@ -145,7 +151,7 @@ if (args.Length > 2)
         File.WriteAllText(Path.Combine(work, "examples-theirs.html"), System.Net.WebUtility.HtmlDecode(theirs));
         var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
         var classed = Sheet($"@import \"tailwindcss\" source(none);\n{Unmarked(kit)}@source \"{work}/examples-theirs.html\";");
-        foreach (var dark in new[] { "", "dark" })
+        foreach (var dark in themes)
         {
             var a = await Open(ours, layered, dark);
             var b = await Open(theirs, classed, dark);
@@ -210,9 +216,19 @@ async Task<IPage> Open(string html, string css, string mode)
 }
 
 // Every element's every property, custom ones left out: Tailwind's own variables differ where the look does not.
-static async Task<string[]> Styles(IPage opened) => await opened.EvaluateAsync<string[]>("""
-    () => [...document.body.querySelectorAll('*')].flatMap(el => ['', '::before', '::after', '::placeholder', '::file-selector-button'].map(p => { const s = getComputedStyle(el, p || null); return [...s].filter(n => !n.startsWith('--') && !n.startsWith('transition') && !n.startsWith('animation') && n !== 'will-change').map(n => n + ':' + s.getPropertyValue(n)).join('\n'); }))
-    """);
+// Some elements at a time: all of the examples' at once is more than the browser can hand over.
+static async Task<string[]> Styles(IPage opened)
+{
+    var all = new List<string>();
+    for (int count = await opened.EvaluateAsync<int>("() => document.body.querySelectorAll('*').length"), at = 0; at < count; at += 400)
+    {
+        all.AddRange(await opened.EvaluateAsync<string[]>("""
+            at => [...document.body.querySelectorAll('*')].slice(at, at + 400).flatMap(el => ['', '::before', '::after', '::placeholder', '::file-selector-button'].map(p => { const s = getComputedStyle(el, p || null); return [...s].filter(n => !n.startsWith('--') && !n.startsWith('transition') && !n.startsWith('animation') && n !== 'will-change').map(n => n + ':' + s.getPropertyValue(n)).join('\n'); }))
+            """, at));
+    }
+
+    return [.. all];
+}
 
 static async Task Force(IPage opened, string[] states)
 {
@@ -262,6 +278,7 @@ static (Regex Of, Regex What, string Why)[] Reasons() =>
 [
     (new(" ui-menu-flyout "), new("^(width|inline-size):"), "as wide as their rows by themselves: Base UI's positioner says it for shadcn"),
     (new(" ui-radio-group-item .*::before$"), new("."), "draw their dot in the browser's own radio, where shadcn's has an element"),
+    (new("^sidebar.* (ui-tooltip-(content|point)|svg lucide lucide-chevron)"), new("."), "are a row's bubble, unseen while the words beside its icon are: shadcn's stands at the end of the page"),
     (new(" ui-select-(trigger|value)"), new("^(width|inline-size|perspective-origin|transform-origin):"), "are as wide as their field, as shadcn's: the list's own box stands between"),
     (new(" BUTTON ui-(sheet|dialog|alert-dialog)-overlay"), new("^z-index:"), "behind the window by number: it is written after it, so that the window's first field has the focus"),
 ];
@@ -283,10 +300,10 @@ static string Merge(string classes)
 
         var (state, rest) = (word[..at] + (word.EndsWith('!') ? "!" : ""), word[at..].TrimEnd('!'));
         rest = rest.StartsWith("-m", StringComparison.Ordinal) ? rest[1..] : rest;
-        var kind = rest.StartsWith("[--", StringComparison.Ordinal) ? rest[..rest.IndexOf(':', StringComparison.Ordinal)] : text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" or "hidden" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
-            : Regex.Match(rest, "^(rounded|size|gap|whitespace|overflow-x|overflow-y|overflow|z|tracking|h|w|px|py|p|pl|pr|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
+        var kind = rest.StartsWith("[--", StringComparison.Ordinal) ? rest[..rest.IndexOf(':', StringComparison.Ordinal)] : text.Contains(rest.Split('/')[0]) ? "text" : Regex.IsMatch(rest, "^text-(left|center|right|justify|start|end)$") ? "text-align" : rest.StartsWith("gap-x-", StringComparison.Ordinal) ? "gap-x" : rest.StartsWith("gap-y-", StringComparison.Ordinal) ? "gap-y" : rest is "flex" or "inline-flex" or "grid" or "block" or "hidden" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
+            : Regex.Match(rest, "^(basis|rounded|size|gap|whitespace|overflow-x|overflow-y|overflow|z|tracking|h|w|px|py|p|pl|pr|pt|pb|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
             : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" && !rest.StartsWith("bg-blend-", StringComparison.Ordinal) ? "bg" : rest is "underline" or "no-underline" or "line-through" ? "decoration" : Regex.IsMatch(rest, "^font-(normal|medium|semibold|bold|light)$") ? "weight" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
-        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "overflow" ? ["overflow", "overflow-x", "overflow-y"] : kind == "gap" ? ["gap", "gap-x", "gap-y"] : kind == "px" ? ["px", "pl", "pr"] : kind == "border" ? ["border", "border-t", "border-b", "border-l", "border-r"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
+        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr", "pt", "pb"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "overflow" ? ["overflow", "overflow-x", "overflow-y"] : kind == "gap" ? ["gap", "gap-x", "gap-y"] : kind == "px" ? ["px", "pl", "pr"] : kind == "border" ? ["border", "border-t", "border-b", "border-l", "border-r"] : kind == "py" ? ["py", "pt", "pb"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "my" ? ["my", "mt", "mb"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));
     }

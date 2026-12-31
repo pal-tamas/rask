@@ -300,6 +300,26 @@ dotnet_diagnostic.CS0108.severity = none
 [{src/Rask.Core/**.cs,src/Rask.Old/**.cs,src/Rask.Ui/**.cs,src/Rask.Site/**.cs,src/Rask.Dashboard/Pages/**.cs}]
 dotnet_diagnostic.MA0004.severity = none
 
+# A part of the kit is one class in two files: its summary, shadcn's own sentence, stands in the half
+# scripts/shadcn/generate.cs writes, and the half by hand says the rest under headings. RCS1139 reads one file at a time;
+# a public type with no summary in either half is still CS1591.
+[src/Rask.Ui/{Fields,Parts}/Ui*.cs]
+dotnet_diagnostic.RCS1139.severity = none
+
+# The same of a page's guide and of an example with a page of its own: the generated half has the summary.
+[src/Rask.Site.Kit/{Examples,Guides}/*.cs]
+dotnet_diagnostic.RCS1139.severity = none
+
+# An example and a recipe are an app's code, shown on a page to be copied: judged as an app's build judges it, without the rules Rask holds its own
+# source to (a comparer and ConfigureAwait on every call, one type to a file, no nested choice).
+[src/Rask.Site.Kit/{Examples,Recipes}/**.cs]
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.MA0006.severity = none
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.S3358.severity = none
+dotnet_diagnostic.S3878.severity = none
+
 # CA1716 is about Visual Basic's keywords (Get, Set, Select, Option, Stop, Error, Module, Shared, …). Rask is a C#
 # framework — nothing consumes it from VB — so a name that is the HTML tag or the repo's verb stays that name.
 [src/**.cs]

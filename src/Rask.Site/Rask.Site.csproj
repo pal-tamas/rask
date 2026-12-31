@@ -119,6 +119,10 @@
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
+    <!-- The kit's pages and the code pane, drawn with the kit of today; it keeps that kit from this compiler, where Ui is the old one. -->
+    <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
+    <!-- Its sheet, which Styles/app.css takes in. -->
+    <RaskTailwindSource Include="..\..\src\Rask.Site.Kit\Styles\vendor\kit.css"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>

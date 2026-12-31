@@ -57,6 +57,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // date-fns's patterns the examples write a day in, and .NET's.
     private static readonly Dictionary<string, string> Days = new(StringComparer.Ordinal) { ["PPP"] = "MMMM d, yyyy", ["LLL dd, y"] = "MMM dd, yyyy" };
 
+    // Lists of objects, by name.
+    private readonly HashSet<string> rowsOf = [];
+
     // What the functions inside the function speak of.
     private readonly HashSet<string> heard = [];
 
@@ -174,10 +177,16 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             case VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: var starts } }] }:
                 State(state, starts.Count == 0 ? null : starts[0], scope);
                 return;
+            // const plugin = React.useRef(Autoplay(…)): said where the carousel is handed it.
+            case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useRef" } }, Arguments: [CallExpression { Callee: Identifier { Name: "Autoplay" } }] } }] }:
+                return;
+
             // React.useEffect(() => { const timer = setTimeout(() => …, 500) … }, []): once, some time after it is drawn.
             case ExpressionStatement { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useEffect" } }, Arguments: [ArrowFunctionExpression { Body: BlockStatement { Body: [VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "setTimeout" }, Arguments: [ArrowFunctionExpression { Body: Expression late }, NumericLiteral { Raw: var after }] } }] }, ReturnStatement] } }, ArrayExpression { Elements: [] }] } }:
                 methods.Add($"protected override async Task OnMount()\n{{\n    await Task.Delay({after});\n{Statements([new NonSpecialExpressionStatement(late)], scope, 4)}\n}}");
                 return;
+            case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "useTheme" } } }] }:
+                return; // the page knows its theme: Rask.appearance
             case VariableDeclaration { Declarations: [{ Init: CallExpression { Callee: Identifier { Name: "useCopyToClipboard" } } }] }:
                 Keep("isCopied", "bool");
                 scope["isCopied"] = states["isCopied"];
@@ -227,6 +236,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                         scope[name] = name; // only handed to the select, which reads the items written in it
                         return;
                     }
+                }
+
+                if (data is ArrayExpression { Elements: [ObjectExpression, ..] })
+                {
+                    rowsOf.Add(name);
                 }
 
                 if (data is ArrayExpression { Elements: [ObjectExpression, ..] } && heard.Contains(name))
@@ -712,6 +726,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         NonUpdateUnaryExpression { Operator: Operator.Void } => "null", // esbuild's undefined
         NonUpdateUnaryExpression { Operator: Operator.LogicalNot, Argument: var not } => IsTruth(not) ? "!" + Value(not, scope) : $"{Value(not, scope)} is null",
         Identifier { Name: "undefined" } or NullLiteral => "null",
+        Identifier { Name: "children" } when loose => "Children ?? []",
         Identifier { Name: var icon } when drawnIcons.Contains(icon) => "Lucide." + tables.IconName(icon),
         NewExpression { Callee: Identifier { Name: "Date" }, Arguments: [] } => "Clock.Today",
         NewExpression { Callee: Identifier { Name: "Date" }, Arguments: [var written] } when Text(written) is { } day && DateOnly.TryParse(day, CultureInfo.InvariantCulture, out var on) => $"new DateOnly({on.Year}, {on.Month}, {on.Day})",
@@ -807,6 +822,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "index" } }); // where it stands says it
         }
 
+        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "asChild" } }); // a trigger is always the button written in it
         if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
         {
             attributes.Remove(render);
@@ -815,6 +831,15 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             if (tables.Links.Contains(name) && Name(drawn) is "a" or "Link")
             {
                 attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
+            }
+            else if (Name(drawn) is "CollapsibleTrigger" or "Label")
+            {
+                // A heading that folds what is under it is held by what folds it; words that label a control hold the label.
+                var parted = Name(drawn) == "Label" ? (Out: element, In: drawn, Of: drawn.OpeningElement.Attributes.Cast<Node>().ToList(), On: attributes.Cast<Node>().ToList()) : (Out: drawn, In: element, Of: attributes.Cast<Node>().ToList(), On: drawn.OpeningElement.Attributes.Cast<Node>().ToList());
+                var held = $"Ui.{Name(parted.In)}" + string.Concat(parted.Of.OfType<JsxAttribute>().Select(a => Step(Name(parted.In), a, scope)));
+                held += Inside(written, held, indent + 4, scope);
+                var holder = $"Ui.{Name(parted.Out)}" + string.Concat(parted.On.OfType<JsxAttribute>().Select(a => Step(Name(parted.Out), a, scope)));
+                return held.Contains('\n', StringComparison.Ordinal) ? $"{holder}[\n{new string(' ', indent + 4)}{held}\n{new string(' ', indent)}]" : $"{holder}[{held}]";
             }
             else if (name.EndsWith("Trigger", StringComparison.Ordinal) || name.EndsWith("Close", StringComparison.Ordinal))
             {
@@ -972,9 +997,44 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";
         }
 
+        // What shadcn hands on to Embla: opts={{ align: "start", loop: true }}, plugins={[Autoplay({ delay: 2000 })]}, the plugin written there or kept in a ref.
+        if (element == "Carousel" && name == "opts" && value is ObjectExpression { Properties: var options })
+        {
+            return string.Concat(options.OfType<Property>().Select(o => (Key(o), o.Value) switch
+            {
+                ("align", _) when Text(o.Value) is "start" or "center" or "end" => Text(o.Value) == "center" ? "" : $".Align(Ui.Align.{Pascal(Text(o.Value)!)})",
+                ("loop", BooleanLiteral { Value: var loops }) => loops ? ".Loop()" : "",
+                var (option, _) => throw new NotSupportedException($"asks Embla for {option}"),
+            }));
+        }
+
+        if (element == "Carousel" && name == "plugins")
+        {
+            return Regex.Match(source, @"Autoplay\(\{\s*delay: (\d+)(?:,\s*stopOnInteraction: true)?,?\s*\}\)") is { Success: true } plays && Regex.Count(source, @"\bAutoplay\(") == 1
+                ? $".Autoplay({plays.Groups[1].Value})" : throw new NotSupportedException("has a plugin of Embla's that is not Autoplay");
+        }
+
+        // It waits under the pointer by itself.
+        if (element == "Carousel" && name is "onMouseEnter" or "onMouseLeave" && value is MemberExpression { Property: Identifier { Name: "stop" or "reset" } })
+        {
+            return "";
+        }
+
+        // defaultValue={countries[0]}: a row's own value, which is what the rows of the list are told apart by.
+        if (name == "defaultValue" && element is "Combobox" or "Select" && value is MemberExpression { Object: Identifier { Name: var listed }, Computed: true } && rowsOf.Contains(listed))
+        {
+            return $".Value({Value(value, scope)}.Value)";
+        }
+
         if (name == "style" && value is ObjectExpression { Properties: var rules } && rules.All(static r => Text(((Property)r).Value) is not null))
         {
             return $".Style({Said(string.Join(';', rules.Select(static r => $"{(Key(r).StartsWith("--", StringComparison.Ordinal) ? Key(r) : Kebab(Key(r)))}:{Text(((Property)r).Value)}")))})";
+        }
+
+        // The month of today, whatever is chosen; one a press turned to goes with the day the press chose.
+        if (element == "Calendar" && name == "month" && value is Identifier { Name: var turned } && Regex.IsMatch(source, $@"\[{turned}, \w+\] = React\.useState(?:<\w+>)?\(\s*new Date\(new Date\(\)\.getFullYear\(\), new Date\(\)\.getMonth\(\), 1\)"))
+        {
+            return ".Month(Clock.Today)";
         }
 
         if (element == "Calendar" && name is "mode" or "month" or "defaultMonth" or "onMonthChange" && element == "Calendar")
@@ -985,6 +1045,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         if (element == "Calendar" && name is "modifiers" or "modifiersClassNames")
         {
             return name == "modifiers" ? "" : Marked((ObjectExpression)value!);
+        }
+
+        if (value is ArrowFunctionExpression { Body: CallExpression { Callee: Identifier { Name: "setTheme" }, Arguments: [StringLiteral { Value: var theme }] } })
+        {
+            return $".Attributes((\"onclick\", \"Rask.appearance = '{theme}'\"))"; // the browser's own to do, so it answers before the page is live
         }
 
         if (value is ArrowFunctionExpression or Identifier && Regex.IsMatch(name, "^on[A-Z]"))
@@ -1018,6 +1083,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         return name switch
         {
+            "type" when element == "ToggleGroup" => "", // of one answer, as it is without `Multiple`
             "modal" when text is "true" or "false" => text == "true" ? "" : ".Modal(false)",
             "disablePointerDismissal" or "showSwipeHandle" or "snapToSequentialPoints" when text == "true" => $".{Pascal(name)}()",
             "swipeDirection" when given.Trim('"') is var way => way == "down" ? "" : $".SwipeDirection(Ui.SwipeDirection.{Pascal(way)})",
@@ -1032,9 +1098,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "defaultOpen" when text is null => $".Open({given})",
             "value" when element is "ComboboxItem" && value is Identifier { Name: var whole } && records.Contains(whole) => $".Value({given}.Value){(scope.TryGetValue("#text", out var called) ? $".Text({given}.{called})" : "")}",
             "anchor" or "ref" when given.Length == 0 => "",
-            "showClear" or "showTrigger" or "showRemove" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
+            "showClear" or "showTrigger" or "showRemove" or "withHandle" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
             "delay" or "closeDelay" or "spacing" => $".{Pascal(name)}({given})",
             "step" when element == "Slider" => $".Step({given})",
+            "defaultSize" or "minSize" or "maxSize" when text?.EndsWith('%') == true => $".{Pascal(name)}({text[..^1]})", // hundredths of the group
             "pressed" or "defaultPressed" => text == "true" ? ".Pressed()" : text == "false" ? ".Pressed(false)" : $".Pressed({given})",
             "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
             "key" => $".Key({given})",
@@ -1042,6 +1109,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "className" => $".Class({Classes(quoted)})",
             "variant" or "size" or "orientation" when tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
             "variant" or "size" or "orientation" when tables.Parts.GetValueOrDefault(element)?.Defaults.GetValueOrDefault(name) == text => "",
+            "orientation" when text!.Contains('|', StringComparison.Ordinal) => text.Contains("vertical", StringComparison.Ordinal) ? ".Vertical" : "", // a line that names both
             "variant" when text!.Contains('|', StringComparison.Ordinal) => "." + Pascal(text.Split('|')[1].Trim()), // a block of the text that names every choice
             "variant" or "size" or "orientation" => "." + Pascal(text!),
             "align" when tables.Parts.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),

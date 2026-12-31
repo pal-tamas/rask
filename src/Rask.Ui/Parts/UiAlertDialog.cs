@@ -1,6 +1,9 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>AlertDialog</c>: a question that has to be answered. A press outside doesn't close it.</summary>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>AlertDialog</c>: a question that has to be answered. A press outside doesn't close it.</para>
+/// </remarks>
 public sealed partial class UiAlertDialog : UiModal
 {
     private protected override string Dismissed => "escape";

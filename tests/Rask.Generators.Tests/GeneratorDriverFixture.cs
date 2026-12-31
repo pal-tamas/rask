@@ -323,7 +323,9 @@ internal static class GeneratorDriverFixture
     {
         var trustedAssemblies = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+        // The kit has an Ui too: an app has one of the two, and whoever compiles with this one asks for it (AssemblyReference).
         var refs = trustedAssemblies
+            .Where(static path => Path.GetFileName(path) is not "Rask.Ui.dll")
             .Select(path => MetadataReference.CreateFromFile(path))
             .Cast<MetadataReference>()
             .ToList();

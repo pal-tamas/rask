@@ -1,6 +1,15 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
+/// <remarks>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</para>
+///     <para><b>Checked State</b></para>
+///     <para><c>Ui.Checkbox.Bind(() =&gt; _isOpen)</c> keeps a member with the box. <c>.Checked()</c> ticks one that nothing keeps.</para>
+///     <para><b>Invalid State</b></para>
+///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
+///     <para><b>Disabled</b></para>
+///     <para><c>.Disabled()</c> on the control is enough: the field around it is drawn so too, as it is for a member this reader may not change.</para>
+/// </remarks>
 public sealed partial class UiCheckbox : UiPlain
 {
     /// <summary>Ticked at first.</summary>

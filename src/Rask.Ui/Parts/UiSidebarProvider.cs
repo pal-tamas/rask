@@ -5,11 +5,18 @@ namespace Rask;
 
 /// <summary>shadcn's <c>SidebarProvider</c>: what an app's layout is written in, its <c>Ui.Sidebar</c> and its page beside each other.</summary>
 /// <remarks>
+///     <para><b>Usage</b></para>
 ///     <para>
 ///         <c>Ui.SidebarTrigger</c>, <c>Ui.SidebarRail</c> and Ctrl+B or Cmd+B open and close the sidebar in the browser, with no wait. The
 ///         browser remembers it for a week, and the next page is drawn as it was left. On a phone the same sidebar is a sheet over the
 ///         page, which closes when a link in it is followed.
 ///     </para>
+///     <para><b>Width</b></para>
+///     <para><c>--sidebar-width</c> and <c>--sidebar-width-mobile</c> on the provider say how wide its sidebar is.</para>
+///     <para><b>Keyboard Shortcut</b></para>
+///     <para>Ctrl+B, or Cmd+B on a Mac, opens and closes it.</para>
+///     <para><b>Controlled Sidebar</b></para>
+///     <para>Bound, the member is written as the reader opens and closes the sidebar.</para>
 /// </remarks>
 /// <example>
 ///     <code><![CDATA[
@@ -18,7 +25,7 @@ namespace Rask;
 ///         Ui.SidebarContent[
 ///             Ui.SidebarGroup[
 ///                 Ui.SidebarMenu[
-///                     Ui.SidebarMenuItem[Ui.SidebarMenuButton.Href("/")[Lucide.House, Span["Home"]]]
+///                     Ui.SidebarMenuItem[Ui.SidebarMenuButton.Href("/")[Lucide.Home, Span["Home"]]]
 ///                 ]
 ///             ]
 ///         ]
@@ -66,17 +73,12 @@ public sealed partial class UiSidebarProvider : UiBlock
         await OnOpenChange.Invoke(open);
     }
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var open = IsOpen;
-        // The widths before what the call site says: its own win.
-        return Div.Id(Id).Class(UiLook.SidebarProvider, Class)
-            .Style("--sidebar-width:16rem;--sidebar-width-mobile:18rem;--sidebar-width-icon:3rem" + (Style is null ? "" : ";" + Style)).Aria(Aria)
-            .Data(Pairs.With(Data, ("slot", "sidebar-wrapper"), ("rask-sidebar", _state.Says(open, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")))[
-            // The browser's word on it, told with every press.
-            Input.Value(open ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)),
-            Context.Provide(new SidebarScope(open))[Children ?? []]
-        ];
-    }
+    // What the runtime reads and turns: whether it is open, by whose word, and whether it is this browser's to remember.
+    private HTMLDivElement Root(HTMLDivElement box) => box.Style(Kit.Joined(box.Style, "--sidebar-width-mobile:" + SidebarWords.SidebarWidthMobile, ";")).Data(Pairs.Of(("rask-sidebar", _state.Says(IsOpen, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")));
+
+    // The browser's word on it, told with every press.
+    private IEnumerable<Component?> Inside(IEnumerable<Component?> children) =>
+        [Input.Value(IsOpen ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)), .. children];
+
+    private Component Scoped(Component drawn) => Context.Provide(new SidebarScope(IsOpen))[drawn];
 }

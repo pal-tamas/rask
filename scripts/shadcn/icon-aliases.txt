@@ -3,3 +3,4 @@ MoreHorizontal ellipsis
 Refresh refresh-cw
 BrandJavascript braces
 InfoCircle info
+User2 user

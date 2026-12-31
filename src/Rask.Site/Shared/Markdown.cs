@@ -6,6 +6,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Rask.Core.Live;
+using Rask.Site.Kit;
 
 namespace Rask.Site;
 

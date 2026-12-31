@@ -2,7 +2,61 @@
 #nullable enable
 namespace Rask;
 
-/// <summary>shadcn's <c>Breadcrumb</c>: a <c>&lt;nav&gt;</c>.</summary>
+/// <summary>Displays the path to the current resource using a hierarchy of links.</summary>
+/// <remarks>
+///     <code source="BreadcrumbDemoExample.cs" room="p-2">https://rask.sh/ui/components/breadcrumb/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Breadcrumb[
+///     Ui.BreadcrumbList[
+///         Ui.BreadcrumbItem[
+///             Ui.BreadcrumbLink.Href("/")["Home"]
+///         ],
+///         Ui.BreadcrumbSeparator,
+///         Ui.BreadcrumbItem[
+///             Ui.BreadcrumbLink.Href("/components")["Components"]
+///         ],
+///         Ui.BreadcrumbSeparator,
+///         Ui.BreadcrumbItem[
+///             Ui.BreadcrumbPage["Breadcrumb"]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build a <c>Breadcrumb</c>:</para>
+///     <code lang="text"><![CDATA[
+/// Breadcrumb
+/// └── BreadcrumbList
+///     ├── BreadcrumbItem
+///     │   └── BreadcrumbLink
+///     ├── BreadcrumbSeparator
+///     ├── BreadcrumbItem
+///     │   └── BreadcrumbLink
+///     ├── BreadcrumbSeparator
+///     └── BreadcrumbItem
+///         └── BreadcrumbPage
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic breadcrumb with a home link and a components link.</para>
+///     <code source="BreadcrumbBasicExample.cs">https://rask.sh/ui/components/breadcrumb/#basic</code>
+///     <para><b>Custom separator</b></para>
+///     <para>Use a custom component as <c>children</c> for <c>BreadcrumbSeparator</c> to create a custom separator.</para>
+///     <code source="BreadcrumbSeparatorExample.cs">https://rask.sh/ui/components/breadcrumb/#custom-separator</code>
+///     <para><b>Dropdown</b></para>
+///     <para>You can compose <c>BreadcrumbItem</c> with a <c>DropdownMenu</c> to create a dropdown in the breadcrumb.</para>
+///     <code source="BreadcrumbDropdownExample.cs">https://rask.sh/ui/components/breadcrumb/#dropdown</code>
+///     <para><b>Collapsed</b></para>
+///     <para>We provide a <c>BreadcrumbEllipsis</c> component to show a collapsed state when the breadcrumb is too long.</para>
+///     <code source="BreadcrumbEllipsisExample.cs" room="p-2">https://rask.sh/ui/components/breadcrumb/#collapsed</code>
+///     <para><b>Link component</b></para>
+///     <code source="BreadcrumbLinkExample.cs">https://rask.sh/ui/components/breadcrumb/#link-component</code>
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Breadcrumb</c>: a <c>&lt;nav&gt;</c>.</para>
+///     <para>The <c>Breadcrumb</c> component is the root navigation element that wraps all breadcrumb components.</para>
+/// </remarks>
+/// <page address="/ui/components/breadcrumb" title="Breadcrumb" parts="Breadcrumb BreadcrumbList BreadcrumbItem BreadcrumbLink BreadcrumbPage BreadcrumbSeparator BreadcrumbEllipsis" shares="UiBlock" search="Breadcrumb component in C#, from shadcn/ui"
+///     description="Displays the path to the current resource using a hierarchy of links. shadcn/ui's Breadcrumb in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiBreadcrumb : UiPart
 {
     /// <inheritdoc />
@@ -16,6 +70,9 @@ public sealed partial class UiBreadcrumb : UiPart
 }
 
 /// <summary>shadcn's <c>BreadcrumbList</c>: a <c>&lt;ol&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbList</c> component displays the ordered list of breadcrumb items.</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbList : UiPart
 {
     /// <inheritdoc />
@@ -27,6 +84,9 @@ public sealed partial class UiBreadcrumbList : UiPart
 }
 
 /// <summary>shadcn's <c>BreadcrumbItem</c>: a <c>&lt;li&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbItem</c> component wraps individual breadcrumb items.</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbItem : UiPart
 {
     /// <inheritdoc />
@@ -37,7 +97,9 @@ public sealed partial class UiBreadcrumbItem : UiPart
     private protected override string? Look => "ui-breadcrumb-item";
 }
 
-/// <summary>shadcn's <c>BreadcrumbLink</c>: a <c>&lt;a&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbLink</c> component displays a clickable link in the breadcrumb.</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbLink : UiLinkPart
 {
     private protected override string PlainTag => "a";
@@ -48,6 +110,9 @@ public sealed partial class UiBreadcrumbLink : UiLinkPart
 }
 
 /// <summary>shadcn's <c>BreadcrumbPage</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbPage</c> component displays the current page in the breadcrumb (non-clickable).</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbPage : UiPart
 {
     /// <inheritdoc />
@@ -63,6 +128,10 @@ public sealed partial class UiBreadcrumbPage : UiPart
 }
 
 /// <summary>shadcn's <c>BreadcrumbSeparator</c>: a <c>&lt;li&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbSeparator</c> component displays a separator between breadcrumb items. You can pass custom children to override the
+///     default separator icon.</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbSeparator : UiPart
 {
     /// <inheritdoc />
@@ -83,6 +152,9 @@ public sealed partial class UiBreadcrumbSeparator : UiPart
 }
 
 /// <summary>shadcn's <c>BreadcrumbEllipsis</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <remarks>
+///     <para>The <c>BreadcrumbEllipsis</c> component displays an ellipsis indicator for collapsed breadcrumb items.</para>
+/// </remarks>
 public sealed partial class UiBreadcrumbEllipsis : UiPart
 {
     /// <inheritdoc />

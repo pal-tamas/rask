@@ -116,3 +116,57 @@ public sealed partial class UiAlertDialogCancel
 
     private protected override string? Look => base.Look + " ui-alert-dialog-cancel";
 }
+
+/// <summary>A modal dialog that interrupts the user with important content and expects a response.</summary>
+/// <remarks>
+///     <code source="AlertDialogDemoExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.AlertDialog[
+///     Ui.AlertDialogTrigger[Ui.Button.Outline["Show Dialog"]],
+///     Ui.AlertDialogContent[
+///         Ui.AlertDialogHeader[
+///             Ui.AlertDialogTitle["Are you absolutely sure?"],
+///             Ui.AlertDialogDescription["This action cannot be undone. This will permanently delete your account from our servers."]
+///         ],
+///         Ui.AlertDialogFooter[
+///             Ui.AlertDialogCancel["Cancel"],
+///             Ui.AlertDialogAction["Continue"]
+///         ]
+///     ]
+/// ]
+///     ]]></code>
+///     <para><b>Composition</b></para>
+///     <para>Use the following composition to build an <c>AlertDialog</c>:</para>
+///     <code lang="text"><![CDATA[
+/// AlertDialog
+/// ├── AlertDialogTrigger
+/// └── AlertDialogContent
+///     ├── AlertDialogHeader
+///     │   ├── AlertDialogMedia
+///     │   ├── AlertDialogTitle
+///     │   └── AlertDialogDescription
+///     └── AlertDialogFooter
+///         ├── AlertDialogCancel
+///         └── AlertDialogAction
+///     ]]></code>
+///     <para><b>Basic</b></para>
+///     <para>A basic alert dialog with a title, description, and cancel and continue buttons.</para>
+///     <code source="AlertDialogBasicExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/#basic</code>
+///     <para><b>Small</b></para>
+///     <para>Use <c>.Sm</c> to make the alert dialog smaller.</para>
+///     <code source="AlertDialogSmallExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/#small</code>
+///     <para><b>Media</b></para>
+///     <para>Use the <c>AlertDialogMedia</c> component to add a media element such as an icon or image to the alert dialog.</para>
+///     <code source="AlertDialogMediaExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/#media</code>
+///     <para><b>Small with Media</b></para>
+///     <para>Use <c>.Sm</c> to make the alert dialog smaller and the <c>AlertDialogMedia</c> component to add a media element such as an icon or
+///     image to the alert dialog.</para>
+///     <code source="AlertDialogSmallMediaExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/#small-with-media</code>
+///     <para><b>Destructive</b></para>
+///     <para>Use the <c>AlertDialogAction</c> component to add a destructive action button to the alert dialog.</para>
+///     <code source="AlertDialogDestructiveExample.cs" room="min-h-56">https://rask.sh/ui/components/alert-dialog/#destructive</code>
+/// </remarks>
+/// <page address="/ui/components/alert-dialog" title="Alert Dialog" parts="AlertDialog AlertDialogTrigger AlertDialogOverlay AlertDialogContent AlertDialogHeader AlertDialogFooter AlertDialogMedia AlertDialogTitle AlertDialogDescription AlertDialogAction AlertDialogCancel" shares="UiBlock" search="Alert Dialog component in C#, from shadcn/ui"
+///     description="A modal dialog that interrupts the user with important content and expects a response. In C#, with live examples of each use and every step it takes." />
+public partial class UiAlertDialog;

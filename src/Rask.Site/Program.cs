@@ -47,6 +47,8 @@ host.UsePwa(new WebAppManifest
 // the prerender pass skips it — and the guides are the site, so skipping it means every guide ships to
 // crawlers as an empty boot shell while the publish reports every page it knew about as written.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.GuidePrerenderPaths>();
+// The kit's pages, for the same reason.
+host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Components.KitPrerenderPaths>();
 // The app frame demo's driver pages, which its drivers list links: the same reason, one demo's worth.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.UiDocs.AppFrameDemoPrerenderPaths>();
 
@@ -64,8 +66,8 @@ host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Ui
 // find that twelve of them teach the same idea. PwaPage still answers all thirteen old URLs (repeated
 // [Route]), so nothing that was linked or bookmarked 404s.
 host.Services.AddSingleton(new ShowcaseNavEntry(Rask.Site.Routes.PwaPage(), "PWA & device APIs", Ui.IconName.DevicePhoneMobile, "PWA"));
-// The UI kit. Its own docs are the UI tab (/ui), one page per Flux component; the docs keep a link to it.
-host.Services.AddSingleton(new ShowcaseNavEntry(Rask.Site.Routes.UiIntroductionPage(), "All UI components", Ui.IconName.Swatch, "UI kit"));
+// The UI kit. Its own docs are the UI tab (/ui), one page per component; the docs keep a link to it.
+host.Services.AddSingleton(new ShowcaseNavEntry(Rask.Site.Routes.KitIndexPage(), "All UI components", Ui.IconName.Swatch, "UI kit"));
 // The docs' plain-text face for AI assistants: /llms.txt, /llms-full.txt and a .md twin beside every guide.
 // Only the prerender publish sets this variable, and it is the one run with a publish directory to write
 // into — a browser boot never takes this branch.

@@ -256,6 +256,9 @@ internal static class UiLook
     internal const string SidebarMenuSkeletonIcon = "ui-sidebar-menu-skeleton-icon";
     internal const string SidebarMenuSkeletonText = "ui-sidebar-menu-skeleton-text";
     internal const string SidebarMenuSubButton = "ui-sidebar-menu-sub-button";
+    internal const string ResizablePanelGroup = "ui-resizable-panel-group";
+    internal const string ResizableHandle = "ui-resizable-handle";
+    internal const string ResizableHandleIcon = "ui-resizable-handle-icon";
     internal const string ToastViewport = "ui-toast-viewport";
     internal const string ToastAction = "ui-toast-action";
     internal const string ToastClose = "ui-toast-close";
@@ -276,4 +279,22 @@ internal static class UiLook
     internal const string NavigationMenuPopup = "ui-navigation-menu-popup";
     internal const string NavigationMenuPositionerViewport = "ui-navigation-menu-positioner-viewport";
     internal const string NavigationMenuLink = "ui-navigation-menu-link";
+    internal const string Carousel = "ui-carousel";
+    internal const string CarouselContent = "ui-carousel-content";
+    internal const string CarouselContent2 = "ui-carousel-content-2";
+    internal const string CarouselContentWhen = "ui-carousel-content-when";
+    internal const string CarouselContentElse = "ui-carousel-content-else";
+    internal const string CarouselItem = "ui-carousel-item";
+    internal const string CarouselItemWhen = "ui-carousel-item-when";
+    internal const string CarouselItemElse = "ui-carousel-item-else";
+    internal const string CarouselPrevious = "ui-carousel-previous";
+    internal const string CarouselPreviousWhen = "ui-carousel-previous-when";
+    internal const string CarouselPreviousElse = "ui-carousel-previous-else";
+    internal const string CarouselPreviousIconPlaceholder = "ui-carousel-previous-icon-placeholder";
+    internal const string CarouselPreviousSpan = "ui-carousel-previous-span";
+    internal const string CarouselNext = "ui-carousel-next";
+    internal const string CarouselNextWhen = "ui-carousel-next-when";
+    internal const string CarouselNextElse = "ui-carousel-next-else";
+    internal const string CarouselNextIconPlaceholder = "ui-carousel-next-icon-placeholder";
+    internal const string CarouselNextSpan = "ui-carousel-next-span";
 }

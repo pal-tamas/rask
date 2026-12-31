@@ -1,9 +1,13 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>Accordion</c>: headings that open what stands under them, one at a time unless <see cref="Multiple" />.</summary>
 /// <remarks>
-///     Its items are the browser's own <c>&lt;details&gt;</c>: they open without a round trip and before the page is live, and find-in-page
-///     opens the one that holds the words.
+///     <para><b>API Reference</b></para>
+///     <para>shadcn's <c>Accordion</c>: headings that open what stands under them, one at a time unless <see cref="Multiple" />.</para>
+///     <para><b>Usage</b></para>
+///     <para>
+///         Its items are the browser's own <c>&lt;details&gt;</c>: they open without a round trip and before the page is live, and find-in-page
+///         opens the one that holds the words.
+///     </para>
 /// </remarks>
 public sealed partial class UiAccordion : UiBlock
 {

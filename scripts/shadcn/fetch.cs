@@ -60,6 +60,11 @@ foreach (var document in (await Listed("content/docs/components/base")).Where(st
     }
 }
 
+// What the theme's variables are, and how a page goes dark.
+await Take("shadcn/docs/theming.mdx", raw + "apps/v4/content/docs/(root)/theming.mdx");
+await Take("shadcn/docs/dark-mode.mdx", raw + "apps/v4/content/docs/dark-mode/index.mdx");
+await Take("shadcn/docs/dark-mode-vite.mdx", raw + "apps/v4/content/docs/dark-mode/vite.mdx");
+
 // The data table's own parts, which its page shows from the Tasks example.
 foreach (var part in new[] { "column-header", "pagination", "view-options" })
 {

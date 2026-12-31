@@ -20,7 +20,33 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>Badge</c>: a <c>&lt;span&gt;</c>.</summary>
+/// <summary>Displays a badge or a component that looks like a badge.</summary>
+/// <remarks>
+///     <code source="BadgeDemoExample.cs">https://rask.sh/ui/components/badge/</code>
+///     <para><b>Usage</b></para>
+///     <code><![CDATA[
+/// Ui.Badge.Outline["Badge"]
+///     ]]></code>
+///     <para><b>Variants</b></para>
+///     <para>Use <c>.Variant</c> to change the variant of the badge.</para>
+///     <code source="BadgeVariantsExample.cs">https://rask.sh/ui/components/badge/#variants</code>
+///     <para><b>With Icon</b></para>
+///     <para>You can render an icon inside the badge.</para>
+///     <code source="BadgeIconExample.cs">https://rask.sh/ui/components/badge/#with-icon</code>
+///     <para><b>With Spinner</b></para>
+///     <para>You can render a spinner inside the badge.</para>
+///     <code source="BadgeSpinnerExample.cs">https://rask.sh/ui/components/badge/#with-spinner</code>
+///     <para><b>Link</b></para>
+///     <code source="BadgeLinkExample.cs">https://rask.sh/ui/components/badge/#link</code>
+///     <para><b>Custom Colors</b></para>
+///     <para>You can customize the colors of a badge by adding custom classes such as <c>bg-green-50 dark:bg-green-800</c> to the <c>Badge</c>
+///     component.</para>
+///     <code source="BadgeColorsExample.cs">https://rask.sh/ui/components/badge/#custom-colors</code>
+///     <para><b>API Reference</b></para>
+///     <para>The <c>Badge</c> component displays a badge or a component that looks like a badge.</para>
+/// </remarks>
+/// <page address="/ui/components/badge" title="Badge" parts="Badge" shares="UiBlock" search="Badge component in C#, from shadcn/ui"
+///     description="Displays a badge or a component that looks like a badge. shadcn/ui's Badge in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiBadge : UiLinkPart
 {
     /// <summary>shadcn's <c>variant</c>; <c>default</c> when unset.</summary>

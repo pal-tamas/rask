@@ -208,7 +208,7 @@ public static partial class PageMeta
     private static readonly (string Tab, string Path)[] Tabs =
     [
         ("Docs", Routes.GuidesIndexPage()),
-        ("UI", Routes.UiIntroductionPage()),
+        ("UI", Routes.KitIndexPage()),
     ];
 
     /// <summary>
