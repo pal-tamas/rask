@@ -18,7 +18,10 @@
         "src/Rask.Cli/Commands/DeployCommand.cs",
         "src/Rask.Cli/Commands/DbCommand.Backup.cs",
         "tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs",
-        "tests/Rask.Providers.E2E.Tests/ProviderServer.cs"
+        "tests/Rask.Cli.Tests/Deploy*Tests*.cs",
+        "tests/Rask.Providers.E2E.Tests/ProviderServer.cs",
+        "tests/Rask.Benchmarks/PostgresBulkInsertReport.cs",
+        "scripts/run-providers-local.sh"
       ]
     },
     {
@@ -77,7 +80,8 @@
         "src/Rask.Core/Values/Currency.g.cs",
         "src/Rask.Core/Values/Country.g.cs",
         "src/Rask.Core/Values/Culture.g.cs",
-        "src/Rask.Core/build/cldr/*.json",
+        "src/Rask.Core/build/cldr/??.json",
+        "src/Rask.Core/build/cldr/???.json",
         "src/Rask.Core/build/cldr/LICENSE.txt",
         "src/Rask.Core/Globalization/HomeRegions.g.cs",
         "src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props"
@@ -112,7 +116,8 @@
       "maxGrowthBytes": 20480,
       "outputs": [
         "src/Rask.Core/Phones/PhoneMetadata.g.cs",
-        "src/Rask.Core/build/phonenumbers/LICENSE.txt"
+        "src/Rask.Core/build/phonenumbers/LICENSE.txt",
+        "CHANGELOG.md"
       ]
     },
     {

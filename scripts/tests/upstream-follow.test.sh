@@ -114,6 +114,17 @@ check "...both of them"                                       "down moved" "$(tr
 check "a broken follower is a failure, whatever else did not answer" 1 "$(exited "$agg/scripts/upstream/follow.sh" down broken)"
 check "nothing moved is 0"                                    0 "$(exited "$agg/scripts/upstream/follow.sh" moved)"
 
+# follow.sh --kept: a follower that changed another's file is stopped before its commit.
+git -C "$agg" init -q
+printf '{"followers":[{"name":"moved","run":"x","outputs":["src/*.g.cs","CHANGELOG.md"]}]}' > "$agg/scripts/upstream/followers.json"
+mkdir -p "$agg/src/deep"; touch "$agg/src/a.g.cs" "$agg/src/b.cs" "$agg/CHANGELOG.md"
+git -C "$agg" add -A && git -C "$agg" -c user.name=t -c user.email=t@t commit -qm t
+echo 1 > "$agg/src/a.g.cs"; echo 1 > "$agg/src/deep/new.g.cs"; echo 1 > "$agg/CHANGELOG.md"
+check "its own files, a new one among them, are its to change" 0 "$(exited "$agg/scripts/upstream/follow.sh" --kept moved)"
+echo 1 > "$agg/src/b.cs"; echo 1 > "$agg/stray"
+check "a file that is not among its outputs stops it, named" "2 1" \
+  "$("$agg/scripts/upstream/follow.sh" --kept moved | grep -cE 'src/b\.cs$|stray$') $("$agg/scripts/upstream/follow.sh" --kept moved >/dev/null && echo 0 || echo $?)"
+
 # report.sh: what the report job does with the follower's issue.
 # report <unanswered> <followed> <gated> <landed> [<sha> [<waits>]] — the issue.sh / gh calls it made, then "decided"
 issues='[{"number":12,"title":"Upstream: images could not be followed","state":"OPEN"}]'
@@ -171,6 +182,9 @@ ours completed success 1
 check "...one that landed (its branch is gone) is done"     0 "$(watch quiet)"
 ours completed success 13 ci/car
 check "...one nobody landed for half a day is not waited for" 0 "$(watch quiet)"
+ours completed success 1 ci/car
+reply repos/o/r/actions/runs "$(jq --arg now "$(ago 0)" '.workflow_runs += [.workflow_runs[1] | .id = 3 | .conclusion = "cancelled" | .updated_at = $now]' "$FAKE/repos_o_r_actions_runs.json")"
+check "...a run cancelled since is no verdict: the car still waits to land" 3 "$(watch quiet)"
 rm -rf "$FAKE"; mkdir -p "$FAKE"
 check "GitHub not answering is no quiet"                    3 "$(watch quiet)"
 
@@ -181,6 +195,13 @@ followers_jobs 'mdn / report=completed' 'images / gates / unit 1/6=in_progress'
 check "a car that starts beside them: the run ends"         0 "$(watch yield 5 mdn images chrome)"
 check "...is cancelled"                                     1 "$(grep -cx 'run cancel 5 --repo o/r' "$FAKE/calls")"
 check "...and what had not finished waits, what had does not" "upstream-waits/chrome upstream-waits/images" "$(grep -oE 'upstream-waits/[a-z]+' "$FAKE/calls" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+ours in_progress "" 0 ci/car
+followers_jobs 'mdn / land=in_progress' 'images / gates / unit 1/6=queued'
+# It looks again and again, and the jobs end only after its third look.
+(until [ "$(cat "$FAKE/calls" 2>/dev/null | grep -c 'runs/5/jobs')" -ge 3 ]; do sleep 0.1; done
+ jobs_json 'mdn / report=completed' 'images / report=completed' > "$tmp/done.json"; mv "$tmp/done.json" "$FAKE/repos_o_r_actions_runs_5_jobs.json") &
+check "a landing is not cut in half by a car that starts"   "0 0" "$(watch yield 5 mdn images) $(grep -c '^run cancel' "$FAKE/calls" || true)"
+wait
 ours in_progress "" 0 ci/car
 followers_jobs 'mdn / report=completed' 'images / report=completed'
 check "once every follower is done nothing is cancelled"    "0 0" "$(watch yield 5 mdn images) $(grep -c '^run cancel' "$FAKE/calls" || true)"

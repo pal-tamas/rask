@@ -35,6 +35,7 @@ switch (args)
 
 // What of ours is on its way, or null. A run queued or going; and, unless only that is asked, a branch whose last run passed within half a
 // day and which still stands: a car between its push run, its whole run and main has no run going, and a follower landing then takes its proof.
+// A cancelled run is no verdict: the one before it says where the car stands.
 string? Busy(bool betweenRuns)
 {
     var since = DateTimeOffset.UtcNow.AddHours(-24).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
@@ -63,7 +64,7 @@ string? Busy(bool betweenRuns)
     foreach (var (branch, sha) in Lines(standing).Select(static line => line.Split('\t')).Select(static f => (f[0], f[1])))
     {
         var last = runs.Where(r => r.Branch == branch && r.Sha == sha && r.Path is ".github/workflows/ci.yml" or ".github/workflows/full.yml")
-            .OrderByDescending(static r => r.Updated).FirstOrDefault();
+            .Where(static r => r.Conclusion is not ("cancelled" or "skipped")).OrderByDescending(static r => r.Updated).FirstOrDefault();
         if (last is { Id: not null, Conclusion: "success" } && last.Updated > DateTimeOffset.UtcNow.AddHours(-12))
         {
             return $"{branch} passed run {last.Id} and has not landed yet";
@@ -96,6 +97,8 @@ int Yield(string run, string[] names)
     var every = TimeSpan.FromSeconds(int.Parse(Environment.GetEnvironmentVariable("YIELD_EVERY") ?? "120", CultureInfo.InvariantCulture));
     while (DateTimeOffset.UtcNow < until)
     {
+        // Before the jobs are read, so that a land job not yet going in what they say sees this car itself.
+        var busy = Busy(betweenRuns: false);
         if (Gh("api", "--paginate", $"{api}/actions/runs/{run}/jobs?per_page=100", "--jq", """.jobs[] | [.name, .status] | @tsv""") is { } listed)
         {
             var jobs = Lines(listed).Select(static line => line.Split('\t')).Select(static f => (Name: f[0], Status: f[1])).ToArray();
@@ -107,7 +110,7 @@ int Yield(string run, string[] names)
 
             // Never in the middle of a landing: main would have the commit and nobody would have asked for its verdict. The land job looks for
             // itself before it pushes, so one that starts now pushes nothing.
-            if (Busy(betweenRuns: false) is { } busy && !jobs.Any(static job => job.Name.EndsWith(" / land", StringComparison.Ordinal) && job.Status == "in_progress"))
+            if (busy is not null && !jobs.Any(static job => job.Name.EndsWith(" / land", StringComparison.Ordinal) && job.Status == "in_progress"))
             {
                 Console.WriteLine($"::notice title=the followers make way::{busy}");
                 Wait(left);
