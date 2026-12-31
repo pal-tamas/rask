@@ -64,7 +64,7 @@ expect "artifact file" "$(cat "$RUNNER_TEMP/red-gate/red-gate.txt")" 'error RS00
 
 echo "red: a failed test"
 runner
-printf '%s\n' '  Passed A.B [3 ms]' \
+printf '%s\n' '  Passed A.B(line: "/src/C.cs(12,3): error CS0103:"···) [3 ms]' \
   '  Failed Rask.Core.Tests.Thing.Renders_the_title [12 ms]' \
   '  Error Message:' \
   '   Assert.Equal() Failure: Strings differ' \
