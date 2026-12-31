@@ -23,6 +23,7 @@
     <RunAOTCompilation Condition=" '$(WasmBuildNative)' != 'false' ">false</RunAOTCompilation>
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>full</TrimMode>
+    <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --substitutions "$(MSBuildThisFileDirectory)Trim.xml"</_ExtraTrimmerArgs>
     <!--
       EF Core builds its model and its queries by reflection the trimmer cannot follow, so it is kept whole below (https://rask.sh/docs/guides/sqlite/). IL2026 is
       the constructor of its options, called in Program.cs; IL2104 the warnings inside what is kept whole; WASM0001 two functions of SQLite's native build that

@@ -1,0 +1,8 @@
+<linker>
+  <!-- The one use of DataTable in the app, which nobody calls: with its body go DataSet and the XML library. -->
+  <assembly fullname="Microsoft.Data.Sqlite">
+    <type fullname="Microsoft.Data.Sqlite.SqliteDataReader">
+      <method signature="System.Data.DataTable GetSchemaTable()" body="remove"/>
+    </type>
+  </assembly>
+</linker>
