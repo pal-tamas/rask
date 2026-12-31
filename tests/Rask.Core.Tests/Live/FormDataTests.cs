@@ -45,7 +45,7 @@ public class FormDataTests
     }
 
     [Fact]
-    public void FromJson_reads_string_number_bool_null_and_array_values()
+    public void FromJson_reads_string_number_bool_and_null_values()
     {
         const string json = """
                             {
@@ -54,8 +54,7 @@ public class FormDataTests
                                 "age": 30,
                                 "active": true,
                                 "verified": false,
-                                "nickname": null,
-                                "tags": ["x", "y"]
+                                "nickname": null
                               }
                             }
                             """;
@@ -68,8 +67,19 @@ public class FormDataTests
         Assert.Equal("true", data["active"]);
         Assert.Equal("false", data["verified"]);
         Assert.Equal(string.Empty, data["nickname"]);
-        Assert.Contains("\"x\"", data["tags"]);
-        Assert.Contains("\"y\"", data["tags"]);
+    }
+
+    [Fact]
+    public void A_name_that_posted_several_values_gives_them_all_and_the_first_by_itself()
+    {
+        using var doc = JsonDocument.Parse("""{"form": {"tags": ["x", "y"], "name": "alice", "none": []}}""");
+
+        var data = FormData.FromJson(doc.RootElement);
+
+        Assert.Equal(["x", "y"], data.GetAll("tags"));
+        Assert.Equal("x", data.Get("tags"));
+        Assert.Equal(["alice"], data.GetAll("name"));
+        Assert.Empty(data.GetAll("nope"));
     }
 
     [Fact]

@@ -4334,6 +4334,7 @@ Rask.Core.Live.FormData.Files(string! key) -> System.Collections.Generic.IReadOn
 Rask.Core.Live.FormData.FormData(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values) -> void
 Rask.Core.Live.FormData.FormData(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.IRaskFile!>!>! files) -> void
 Rask.Core.Live.FormData.Get(string! key) -> string!
+Rask.Core.Live.FormData.GetAll(string! key) -> System.Collections.Generic.IReadOnlyList<string!>!
 Rask.Core.Live.FormData.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string!, string!>>!
 Rask.Core.Live.FormData.HasFiles(string! key) -> bool
 Rask.Core.Live.FormData.Keys.get -> System.Collections.Generic.IEnumerable<string!>!

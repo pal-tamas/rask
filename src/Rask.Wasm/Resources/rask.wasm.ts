@@ -794,7 +794,7 @@ document.addEventListener("submit", (e) => {
     fd.forEach((v, k) => {
         // File parts are carried by fileFields above, under a ref rather than inline.
         if (typeof v !== "string") return;
-        obj[k] = v;
+        obj[k] = Object.prototype.hasOwnProperty.call(obj, k) ? ([] as unknown[]).concat(obj[k], v) : v; // several boxes ticked under one name
     });
     if (Object.keys(fileFields).length > 0) obj.__files = fileFields;
     const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t, true, true);

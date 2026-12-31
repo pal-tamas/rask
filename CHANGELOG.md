@@ -31,6 +31,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
 
 ### Changed
+- **BREAKING** `Get("tags")` on a form's `FormData` is the first of several values posted under one name, as in a browser, not the last. `GetAll("tags")` gives them all. Where a hidden `false` stands ahead of a checkbox of the same name, take the hidden field out: `ContainsKey` says whether the box is ticked.
 - **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
 - A day or a time in an address is written as ISO: `?day=2026-03-05`, was `03/05/2026`, which is still read.
 - A picker over an id no row has says so: "No such depot."
