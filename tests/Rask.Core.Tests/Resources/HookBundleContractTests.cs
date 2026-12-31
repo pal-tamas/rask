@@ -151,6 +151,7 @@ public partial class HookBundleContractTests
         ["data-rask-drawer-sequential"] = "on a data-rask-drawer, which is what loads the hooks",
         ["data-rask-drawer-snapped"] = "the hidden field in a data-rask-drawer the page hears its height by",
         ["data-rask-otp-submit"] = "on a data-rask-otp group, which is what loads the hooks",
+        ["data-rask-key"] = "every keyed row's; the runtime asks for rows.ts itself when one goes that held focus (rask-row-focus.ts)",
         ["data-rask-virtual-to"] = "on a data-rask-virtual spacer, which is what loads the hooks",
         ["data-rask-virtual-anchor"] = "on a data-rask-virtual spacer, which is what loads the hooks",
         ["data-rask-on-scroll"] = "the runtime's own scroll mark (rask-input.ts); the box around a data-rask-virtual spacer",

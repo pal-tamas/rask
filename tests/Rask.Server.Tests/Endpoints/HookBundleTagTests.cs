@@ -67,7 +67,8 @@ public sealed class HookBundleTagTests
 
         var sent = HookBundleTag.AddTo(html, "/shop", Urls);
 
-        var tags = string.Concat(HookBundleTag.Scripts.Select(script => Tag(script.Name).Replace("src=\"", "src=\"/shop", StringComparison.Ordinal)));
+        // One script no attribute asks for: the browser fetches it when a row goes that held focus.
+        var tags = string.Concat(HookBundleTag.Scripts.Where(static script => script.Attributes.Length > 0).Select(script => Tag(script.Name).Replace("src=\"", "src=\"/shop", StringComparison.Ordinal)));
         Assert.Equal($"<html><body>{drawn}{drawn}{Runtime}{tags}</body></html>", sent);
     }
 

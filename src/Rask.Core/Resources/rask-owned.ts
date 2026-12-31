@@ -98,6 +98,22 @@ interface Seam {
      * Set by the runtime (rask-autofocus.ts `focusOpened`), asked by the hooks bundle's open (rask-overlay.ts).
      */
     focusOpened?: (dialog: Element) => void;
+    /** Loads the script of rask-hooks/ no attribute asks for. Set by rask-hook-loader.ts. */
+    fetch?: (script: string) => void;
+    /** Where focus is, for a row that goes with it. Set by rask-row-focus.ts, read by rask-hooks/rows.ts. */
+    rows?: Rows;
+}
+
+/** What had focus last and what took it away, until rask-hooks/rows.ts hands it on. */
+export interface Rows {
+    last: Element | null;
+    /** The path of the page it was on. */
+    on: string;
+    /** What the page's elements lost since a row that held focus went, for `heard` to read. */
+    gone: MutationRecord[];
+    /** The last focus, what its dialog or menu was opened from, and so on out. */
+    places: () => Element[];
+    heard?: () => void;
 }
 
 /**

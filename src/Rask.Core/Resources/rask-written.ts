@@ -20,6 +20,8 @@ interface Written {
     watch: MutationObserver | null;
     /** How many patches are running, one inside another. */
     depth: number;
+    /** How many have run. */
+    done?: number;
 }
 
 const scope = globalThis as typeof globalThis & {__raskWritten?: Written};
@@ -68,9 +70,15 @@ export function beginPatch(): void {
     }
 }
 
+/** How many renders the page has taken: what changed since the last one is a script's doing. */
+export function patches(): number {
+    return written.done || 0;
+}
+
 /** The patch is done: the attributes it wrote were the server's. */
 export function endPatch(): void {
     if (--written.depth === 0) {
+        written.done = patches() + 1;
         written.watch?.takeRecords();
         move("away");
     }
