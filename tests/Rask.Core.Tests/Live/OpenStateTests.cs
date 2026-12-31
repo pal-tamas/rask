@@ -114,6 +114,7 @@ public sealed class OpenStateTests
 
         Assert.Equal(["close"], Sent(dialog, "runtimeClose"));
         Assert.Equal(["close"], Sent(dialog, "readerClose"));
+        Assert.Empty(Sent(dialog, "closeOfTheLast"));
     }
 
     [Fact]

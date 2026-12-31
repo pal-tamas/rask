@@ -580,6 +580,13 @@ function expect(el: Element, before: boolean, after: boolean): void {
  */
 export const openedAs = new WeakMap<Element, string>();
 
+/** What was done to `el` was done to another: a render made it the dialog of the next page. */
+export function forget(el: Element): void {
+    seam.said.delete(el);
+    seam.waiting.delete(el);
+    seam.untold!.delete(el);
+}
+
 /** Runs `act`, the runtime opening or shutting `el` to match a render. */
 export function drive(el: Element, act: () => void): void {
     const before = isOpen(el);
