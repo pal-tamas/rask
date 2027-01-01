@@ -1,0 +1,41 @@
+using Rask.Site.Features;
+using Rask.Site.Frame;
+using Rask.Site.Kit;
+
+namespace Rask.Site;
+
+/// <summary>The documentation's menu and the search's index, made from the pages that exist: the guides by their groups, then the kit's pages by theirs. Nothing is listed by hand.</summary>
+internal static class SiteMenus
+{
+    /// <summary>The groups, in reading order: what holds for the whole kit, the guides by their groups, then the components and the charts.</summary>
+    internal static IReadOnlyList<SiteMenuGroup> Groups()
+    {
+        var groups = new List<SiteMenuGroup>();
+        foreach (var group in KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).GroupBy(static page => page.Group))
+        {
+            groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(Link)]));
+        }
+
+        foreach (var group in GuideCatalog.All.GroupBy(static guide => guide.Group).OrderBy(static group => Array.IndexOf(GuideCatalog.GroupOrder, group.Key)))
+        {
+            groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)))]));
+        }
+
+        groups.Add(new SiteMenuGroup("Components", [.. KitPages.All.Where(static page => page.IsComponent).Select(Link)]));
+        groups.Add(new SiteMenuGroup("Charts", [.. KitPages.All.Where(IsChart).Select(Link)]));
+        return groups;
+    }
+
+    /// <summary>The search's file: every page's name, group and address, the address under the site's base, as <c>[{"n":…,"g":…,"a":…}]</c>.</summary>
+    internal static string SearchIndex() =>
+        System.Text.Json.JsonSerializer.Serialize(
+            Groups().SelectMany(static group => group.Links.Select(link => new Dictionary<string, string>(StringComparer.Ordinal) { ["n"] = link.Name, ["g"] = group.Title, ["a"] = SiteAddress.Link(link.Address).Path })));
+
+    /// <summary>Writes <see cref="SiteAddress.SearchIndex" /> under <paramref name="root" />.</summary>
+    internal static void WriteSearchIndex(string root) =>
+        File.WriteAllText(Path.Combine(root, SiteAddress.SearchIndex.TrimStart('/')), SearchIndex());
+
+    private static bool IsChart(KitPageEntry page) => string.Equals(page.Group, "Charts", StringComparison.Ordinal);
+
+    private static SiteLink Link(KitPageEntry page) => new(page.Title, SiteAddress.Components + "/" + page.Address);
+}

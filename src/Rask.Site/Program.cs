@@ -84,6 +84,7 @@ if (Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length
     }
 
     Rask.Site.Features.LlmsText.WriteAll(publishRoot);
+    Rask.Site.SiteMenus.WriteSearchIndex(publishRoot);
 }
 
 await host.Run<App>();

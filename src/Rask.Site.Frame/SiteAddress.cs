@@ -15,6 +15,15 @@ public static class SiteAddress
     /// <summary>The kit's components.</summary>
     public const string Components = "/ui/components";
 
+    /// <summary>The kit's charts.</summary>
+    public const string Charts = Components + "/area-charts";
+
+    /// <summary>What the search reads: every page's title, group and address, written when the site is published.</summary>
+    public const string SearchIndex = "/search.json";
+
+    /// <summary>The id of the left menu's element, which the bar's menu button names.</summary>
+    public const string MenuElement = "site-menu";
+
     /// <summary>A guide.</summary>
     public static string Guide(string slug) => Docs + "/guides/" + slug;
 
