@@ -7,5 +7,5 @@ internal sealed partial class DevToolsFigures : Component
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Class("grid grid-cols-2 gap-3 sm:grid-cols-4")[Children ?? []];
+        Div.Class("grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3")[Children ?? []];
 }
