@@ -181,7 +181,7 @@ public class HandlerDispatchTests
     [Fact]
     public async Task A_handler_that_throws_trips_the_implicit_root_boundary_and_the_dispatcher_keeps_running()
     {
-        using var host = RaskTestHost.Create<ThrowingApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<ThrowingApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var initial = await host.Http.GetAsync("/start", TestContext.Current.CancellationToken);
         var initialHtml = await initial.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var sessionId = MarkupAssert.SessionId(initialHtml);

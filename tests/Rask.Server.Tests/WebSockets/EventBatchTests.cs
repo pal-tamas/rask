@@ -119,10 +119,10 @@ public class EventBatchTests
     [Fact]
     public async Task A_handler_that_throws_in_a_batch_leaves_the_page_where_a_frame_each_leaves_it()
     {
-        using var batched = RaskTestHost.Create<EventBatchApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var batched = RaskTestHost.Create<EventBatchApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var (batchedPage, batchedWs) = await OpenAsync(batched, LiveTransportKind.WebSocket);
         await using var batchedConnection = batchedWs;
-        using var single = RaskTestHost.Create<EventBatchApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var single = RaskTestHost.Create<EventBatchApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var (singlePage, singleWs) = await OpenAsync(single, LiveTransportKind.WebSocket);
         await using var singleConnection = singleWs;
 
