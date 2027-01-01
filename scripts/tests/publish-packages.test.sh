@@ -394,6 +394,34 @@ verify --wait 5; status=$?
 same "a whole set from two commits is not complete" "$status" "3"
 check "and says so, naming the strays" grep -q "MIXED VERSION.*verify.*Rask. from .$other.*Rask.Cli. from .$other.*Rask.Data. from .$other" <<< "$out"
 
+
+# ------------------------------------------------------------------ installable: the index `dotnet tool install` asks
+registration="$work/registration"; mkdir -p "$registration/rask.cli"
+# listed <version> [paged]   the registration index, compressed as nuget.org keeps it; `paged`: its leaves in a page of their own
+listed() {
+  python3 - "$registration/rask.cli" "$@" <<'PY'
+import gzip, json, sys
+where, version, paged = sys.argv[1], sys.argv[2], len(sys.argv) > 3
+leaves = [{"catalogEntry": {"version": version}}]
+page = {"@id": f"file://{where}/page.json"} if paged else {"items": leaves}
+open(f"{where}/page.json", "wb").write(gzip.compress(json.dumps({"items": leaves}).encode()))
+open(f"{where}/index.json", "wb").write(gzip.compress(json.dumps({"items": [page]}).encode()))
+PY
+}
+registered() {
+  : > "$work/output"
+  out="$(GITHUB_OUTPUT="$work/output" python3 "$publish" registered Rask.Cli "$version" --index "file://$registration/{id}/index.json" --poll 0.1 "$@" 2>&1)"
+}
+
+listed "$version"; registered --wait 5
+same "a version the index lists may be installed" "$(cat "$work/output")" "listed=true"
+listed "$version" paged; registered --wait 5
+same "...in a page of its own as well" "$(cat "$work/output")" "listed=true"
+listed 0.1.0; (sleep 0.6; listed "$version") & registered --wait 30; wait
+same "one it lists a moment later is waited for" "$(cat "$work/output")" "listed=true"
+listed 0.1.0; registered --wait 0.3; status=$?
+same "one it never lists is a warning, and nothing is installed" "$status $(cat "$work/output") $(grep -c '^::warning::' <<< "$out")" "0 listed=false 1"
+
 echo
 if [ "$failures" -gt 0 ]; then
   echo "publish-packages: $failures of $checked checks FAILED" >&2

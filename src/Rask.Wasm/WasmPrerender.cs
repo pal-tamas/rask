@@ -217,6 +217,7 @@ public static class WasmPrerender
                 }
                 else
                 {
+                    merged = EarlySubmit.AddTo(merged);
                     var reason = whyLive ?? "there is no boot shell to start it from";
                     pass.Live[reason] = pass.Live.GetValueOrDefault(reason) + 1;
                 }

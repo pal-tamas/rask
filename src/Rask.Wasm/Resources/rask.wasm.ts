@@ -441,6 +441,9 @@ function handle(reply: RaskFrameReply | null): void {
         // The folds the reader made on the prerendered page (main.ts) have had their frame: from here on the runtime hears
         // every toggle itself.
         _renderQueue.then(dropEarlyFolds, dropEarlyFolds);
+        // And what was typed and sent before it: only now do the forms name handlers of this app's (EarlySubmit.cs).
+        const early = () => window.__raskEarly?.();
+        _renderQueue.then(early, early);
         // What an image's `error` was dropped for, with no .NET there to hear it, is said again.
         const failed = () => tellFailedImages(true);
         _renderQueue.then(failed, failed);

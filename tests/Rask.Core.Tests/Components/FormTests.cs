@@ -30,6 +30,20 @@ public partial class FormTests
                 .Data(new Dictionary<string, string?> { ["k"] = "v" }).ToHtml());
     }
 
+    // Sent by the browser itself, before the runtime is there: as a GET it wrote what was typed into the address.
+    [Fact]
+    public void A_form_with_a_handler_is_a_post_and_one_that_says_its_method_keeps_it()
+    {
+        var model = new Person();
+
+        var posted = new StubComponent(() => Form.Model(model).OnSubmit(_ => { })).RenderAsLiveRoot();
+        var said = new StubComponent(() => Form.Model(model).OnSubmit(_ => { }).Attributes(("METHOD", "get"))).RenderAsLiveRoot();
+
+        Assert.Contains("<form method=\"post\" data-rask-on-submit=", posted, StringComparison.Ordinal);
+        Assert.Contains("METHOD=\"get\"", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("post", said, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_string_child_is_encoded_as_text() =>
         Assert.Equal("<form>&lt;x&gt;</form>", Form.Model(Empty)["<x>"].ToHtml());
@@ -46,7 +60,7 @@ public partial class FormTests
         var view = new StubComponent(() => Form.Model(Empty).OnAnySubmit(_ => { }));
 
         Assert.Equal(
-            "<form data-rask-on-submit=\"h0\" data-rask-unvalidated></form>",
+            "<form method=\"post\" data-rask-on-submit=\"h0\" data-rask-unvalidated></form>",
             view.RenderAsLiveRoot());
     }
 
@@ -56,7 +70,7 @@ public partial class FormTests
         var view = new StubComponent(() => Form.Model(Empty).OnAnySubmit(async _ => { await Task.Yield(); }));
 
         Assert.Equal(
-            "<form data-rask-on-submit=\"h0\" data-rask-unvalidated></form>",
+            "<form method=\"post\" data-rask-on-submit=\"h0\" data-rask-unvalidated></form>",
             view.RenderAsLiveRoot());
     }
 

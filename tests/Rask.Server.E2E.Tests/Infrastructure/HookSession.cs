@@ -67,6 +67,7 @@ internal sealed class HookSession : IAsyncDisposable
     /// <param name="services">What the app registers besides Rask: a query cache, a dispatcher.</param>
     /// <param name="blockWebSockets">True to refuse the socket, so the page runs over the HTTP stream.</param>
     /// <param name="journey">The journey's name: what its failure says and the folder its trace is kept in. The page's type name when null.</param>
+    /// <param name="waitUntil">What the browser is waited for, for a page whose script is held back; its load when null.</param>
     public static async Task<HookSession> OpenAsync<TPage>(
         PlaywrightFixture playwright, BrowserNewContextOptions? options = null, Func<IPage, Task>? beforeLoad = null,
         string path = "/", IBrowser? browser = null, Action<Rask.Core.Live.RaskLiveOptions>? live = null,
@@ -74,7 +75,7 @@ internal sealed class HookSession : IAsyncDisposable
         string? environment = null, bool endpointRouting = false, Action<RaskServerOptions>? server = null,
         Action<Rask.Core.Globalization.RaskCultureOptions>? cultures = null,
         Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? services = null,
-        bool blockWebSockets = false, string? journey = null)
+        bool blockWebSockets = false, string? journey = null, WaitUntilState? waitUntil = null)
         where TPage : Component
     {
         var host = await LiveServerHost.StartAsync<TPage>(
@@ -92,7 +93,7 @@ internal sealed class HookSession : IAsyncDisposable
             await beforeLoad(page);
         }
 
-        await page.GotoAsync(host.BaseUrl + path);
+        await page.GotoAsync(host.BaseUrl + path, new() { WaitUntil = waitUntil });
         return new HookSession(host, walk, pageErrors);
     }
 
