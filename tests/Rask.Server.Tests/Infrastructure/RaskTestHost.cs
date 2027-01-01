@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
@@ -52,6 +53,11 @@ internal sealed class RaskTestHost : IDisposable
         StopAsync().GetAwaiter().GetResult();
         _app.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
+
+    /// <summary>
+    ///     The document as an app mounted beside another has it (the console, the devtools' panel): no toast to say a fault in, so the page is replaced.
+    /// </summary>
+    public static void WithoutToasts(IServiceCollection services) => services.RemoveAll<RaskDocumentDefaults>();
 
     public static RaskTestHost Create<TApp>(
         Action<IServiceCollection>? configureServices = null,

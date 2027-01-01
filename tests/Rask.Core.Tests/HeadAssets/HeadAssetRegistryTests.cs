@@ -181,6 +181,36 @@ public partial class HeadAssetRegistryTests
         Assert.Equal(2, CountOccurrences(result, "rel=\"stylesheet\""));
     }
 
+    [Theory]
+    [InlineData("/app.css?v=abc", "/app.css", 1)]
+    [InlineData("/app.css?v=abc", "/app.css?v=def", 1)]
+    [InlineData("/css2?family=Inter", "/css2?family=Lora", 2)]
+    public void One_sheet_named_by_its_version_or_not_is_linked_once_as_it_was_last_said(string first, string second, int links)
+    {
+        var registry = new HeadAssetRegistry();
+        registry.Add(Link.Rel("stylesheet").Href(first));
+        registry.Add(Link.Rel("stylesheet").Href(second));
+
+        var result = registry.ApplyTo($"<head>{HeadAssetRegistry.Sentinel}</head>");
+
+        Assert.Equal(links, CountOccurrences(result, "rel=\"stylesheet\""));
+        Assert.Contains($"href=\"{second}\"", result);
+    }
+
+    [Fact]
+    public void A_page_has_one_charset_and_sheets_for_different_media_are_two()
+    {
+        var registry = new HeadAssetRegistry();
+        registry.Add(Meta.Charset("utf-8"));
+        registry.Add(Meta.Charset("UTF-8"));
+        registry.Add(Link.Rel("stylesheet").Href("/a.css").Media("screen"));
+        registry.Add(Link.Rel("stylesheet").Href("/a.css").Media("print"));
+
+        var result = registry.ApplyTo($"<head>{HeadAssetRegistry.Sentinel}</head>");
+
+        Assert.Equal((1, 2), (CountOccurrences(result, "charset="), CountOccurrences(result, "rel=\"stylesheet\"")));
+    }
+
     [Fact]
     public void The_appearance_script_is_one_per_document_the_last_writer_in_the_first_ones_place()
     {

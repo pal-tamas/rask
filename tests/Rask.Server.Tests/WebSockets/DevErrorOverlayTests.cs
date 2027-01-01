@@ -41,12 +41,40 @@ public sealed class DevErrorOverlayTests
     }
 
     [Fact]
+    public async Task In_production_the_same_fault_is_a_toast_beside_the_page_and_carries_nothing_of_the_exception()
+    {
+        using var host = RaskTestHost.Create<ThrowingApp>(diffMode: LiveDiffMode.DisabledFull, environment: "Production");
+
+        var payload = await FaultAsync(host);
+
+        Assert.Contains("aria-label=\\\"Notifications\\\"", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("InvalidOperationException", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("boom", payload, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_page_that_cannot_be_drawn_again_is_replaced_and_so_is_one_in_a_boundary_of_the_apps_own(bool ownBoundary)
+    {
+        using var host = ownBoundary
+            ? RaskTestHost.Create<BoundedThrowingApp>(diffMode: LiveDiffMode.DisabledFull, environment: "Production")
+            : RaskTestHost.Create<FailsToDrawApp>(diffMode: LiveDiffMode.DisabledFull, environment: "Production");
+
+        var payload = await FaultAsync(host);
+
+        Assert.DoesNotContain("the page as it was", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-label=\\\"Notifications\\\"", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("boom", payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task In_production_the_same_fault_replaces_the_page_and_carries_nothing_of_the_exception()
     {
         // Unchanged behaviour, deliberately: an end user gets the styled error page, and the payload must
         // not carry a stack trace to a browser that isn't a developer's.
         using var host = RaskTestHost.Create<ThrowingApp>(
-            diffMode: LiveDiffMode.DisabledFull, environment: "Production");
+            configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull, environment: "Production");
 
         var payload = await FaultAsync(host);
 
