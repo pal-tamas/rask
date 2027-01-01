@@ -148,6 +148,10 @@ public sealed partial class Markdown : Component
     protected override Component? Render() =>
         Div.Class("markdown-body")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
 
+    /// <summary>A run of a guide's Markdown as HTML, its links and pictures resolved against the file it is written in.</summary>
+    internal static string RenderProse(string text, string? sourcePath) =>
+        HtmlCache.GetOrAdd((sourcePath, text), static key => RenderHtml(key));
+
     internal static string RenderHtml((string? SourcePath, string Text) doc) =>
         HighlightCodeBlocks(RewriteImages(RewriteLinks(global::Markdig.Markdown.ToHtml(doc.Text, Pipeline), doc.SourcePath), doc.SourcePath));
 

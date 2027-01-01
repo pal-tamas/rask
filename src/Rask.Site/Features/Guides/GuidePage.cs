@@ -1,5 +1,6 @@
 using Rask.Core.Routing;
 using Rask.Site.Frame;
+using Rask.Site.Kit;
 
 namespace Rask.Site.Features;
 
@@ -53,6 +54,6 @@ public sealed partial class GuidePage : Component
         return DocArticle.Title(guide.Title).Lead(guide.Blurb).Address(SiteAddress.Guide(Slug)).Link(SiteRoutes.Of)
             .Headings([.. global::Rask.Site.Markdown.Headings(source).Where(static heading => heading.Level <= 3).Select(static heading => new SiteHeading(heading.Level, heading.Id, heading.Text))])
             .Before(at > 0 ? menu[at - 1] : null).After(at >= 0 && at < menu.Count - 1 ? menu[at + 1] : null)[
-            Markdown.Source(source).SourcePath(GuideCatalog.SourcePath(Slug))];
+            DocBody.Markdown(source).Prose(text => global::Rask.Site.Markdown.RenderProse(text, GuideCatalog.SourcePath(Slug)))];
     }
 }

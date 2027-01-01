@@ -21,7 +21,7 @@ public sealed partial class DocArticle : Component
     /// <summary>Its sections, for "On This Page".</summary>
     public required IReadOnlyList<SiteHeading> Headings { get; set; }
 
-    /// <summary>The page's own address, which a link to one of its sections goes under.</summary>
+    /// <summary>The page's own address, as <see cref="Link" /> takes it: a link to one of its sections and to its Markdown go under it.</summary>
     public required string Address { get; set; }
 
     /// <summary>The link to one of the site's addresses, as <see cref="SiteTabs.Address" /> takes it.</summary>
@@ -33,8 +33,24 @@ public sealed partial class DocArticle : Component
     /// <summary>The page after this one, if any.</summary>
     public SiteLink? After { get; set; }
 
+    /// <summary>Whether the page has no Markdown twin at its address plus <c>.md</c>, and so no "Copy Page".</summary>
+    public bool? Twinless { get; set; }
+
     /// <summary>Whether the page's own text is drawn by the page (the kit's, which set their own), and not styled here.</summary>
     public bool? Plain { get; set; }
+
+    // Once per page. Works before the app is alive, as the theme button does: fetches the page's Markdown and puts it on the clipboard.
+    private const string Copies = """
+        (function(){if(window.raskCopyPage)return;window.raskCopyPage=true;
+        document.addEventListener('click',function(e){
+          var b=e.target.closest&&e.target.closest('[data-copy-page]');if(!b)return;
+          fetch(b.dataset.copyPage).then(function(r){return r.text();}).then(function(t){return navigator.clipboard.writeText(t);}).then(function(){
+            b.setAttribute('data-copied','');setTimeout(function(){b.removeAttribute('data-copied');},1500);});
+        });})();
+        """;
+
+    /// <inheritdoc />
+    protected override Component? HeadAssets => Script[Raw.Value(Copies)];
 
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -43,7 +59,10 @@ public sealed partial class DocArticle : Component
                 Header.Class("flex flex-col gap-2")[
                     Div.Class("flex items-start justify-between gap-4")[
                         H1.Class("text-3xl font-semibold tracking-tight")[Title],
-                        Div.Class("flex shrink-0 gap-2 pt-1 max-sm:hidden")[Step(Before, Lucide.ArrowLeft, "Previous"), Step(After, Lucide.ArrowRight, "Next")]],
+                        Div.Class("flex shrink-0 gap-2 pt-1 max-sm:hidden")[
+                            Twinless == true ? null : Ui.Button.Secondary.Sm.Data("copy-page", Link(Address).Path.TrimEnd('/') + ".md")[
+                                Lucide.Copy.Class("in-data-copied:hidden"), Lucide.Check.Class("hidden in-data-copied:block"), "Copy Page"],
+                            Step(Before, Lucide.ArrowLeft, "Previous"), Step(After, Lucide.ArrowRight, "Next")]],
                     P.Class("text-[0.9375rem] text-muted-foreground sm:text-base")[Lead]],
                 Div.Class(Plain == true ? "mt-8" : "mt-8 text-[0.9375rem]").Class(Plain == true ? null : Text)[Children ?? []],
                 Nav.Class("mt-14 flex justify-between gap-4").Aria("label", "Pages before and after")[

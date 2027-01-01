@@ -23,7 +23,7 @@ public sealed partial class KitPage : Component
 
         var at = KitPages.All.TakeWhile(other => !ReferenceEquals(other, page)).Count();
         var (before, after) = (at > 0 ? KitPages.All[at - 1] : null, at < KitPages.All.Count - 1 ? KitPages.All[at + 1] : null);
-        return DocArticle.Title(page.Title).Lead(page.Description).Address(Address.Invoke(Name).ToString()).Link(Address)
+        return DocArticle.Title(page.Title).Lead(page.Description).Address(Name).Link(Address)
             .Headings([.. page.Headings.Select(static h => new SiteHeading(h.Level, h.Id, h.Text))]).Plain(true)
             .Before(before is null ? null : new SiteLink(before.Title, before.Address)).After(after is null ? null : new SiteLink(after.Title, after.Address))[
             KitDocument.Name(Name).Markdown(KitPages.Body(Name)).Address(Address).View(View)];

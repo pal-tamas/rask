@@ -154,7 +154,7 @@ public sealed partial class GuidesTests : ComponentTest
         // GuidePage delegates to GuideChrome (a DI-ctor component), so it renders through a live context.
         var html = Rendered.Render(new GuidePage { Slug = "routing" }, TestServices.Default()).Html;
 
-        Assert.Contains("markdown-body", html);
+        Assert.Contains("data-slot=\"code\"", html);
         Assert.Contains("On This Page", html);
     }
 

@@ -22,7 +22,7 @@ public sealed partial class GuidesIndexPage : Component
 
     protected override Component? Render() =>
         DocArticle.Title("Introduction").Address(SiteAddress.Docs).Link(SiteRoutes.Of).Headings([new(2, "start-a-project", "Start a project"), new(2, "guides", "Guides")])
-            .Lead("Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.")[
+            .Lead("Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.").Twinless(true)[
             H2.Id("start-a-project")["Start a project"],
             P["Nothing preinstalled: the installer brings the .NET SDK with it, under ", Code["$HOME"], ", with no ", Code["sudo"], "."],
             Pre.Class("overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-[0.8125rem] leading-6")[
