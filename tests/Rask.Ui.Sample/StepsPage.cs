@@ -57,7 +57,8 @@ public sealed partial class StepsPage : Component
             Ui.Field.Bind(() => _when.Day),
             Ui.Field.Bind(() => _when.Period),
             Ui.Button.Submit.Id("save")["Save"]],
-        P.Id("saved")[$"saved={_saved}"]];
+        P.Id("saved")[$"saved={_saved}"],
+        ConfirmQuestion];
 
     private Component Line(StepLine row) => Ui.TableRow.Key(row.Id)[
         Ui.TableCell[row.Name],
