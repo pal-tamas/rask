@@ -5,6 +5,8 @@ using Rask.DevTools.Probe;
 
 namespace Rask.DevTools.Panel;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The Perf tab: where each interaction's time went — the handler, the render, the diff, the bytes on the wire and the
 ///     page applying them — and which components take the longest to render.

@@ -89,10 +89,10 @@ internal sealed partial class DevToolsErrorsTab : Component
                     FilterButton(Page, "This page"),
                     FilterButton(App, "App-wide")
                 ],
-                Ui.Button.Sm.Title("Forget the errors listed").OnClick(Clear)["Clear"]
+                Ui.Button.Ghost.Sm.Title("Forget the errors listed").OnClick(Clear)["Clear"]
             ],
             errors.Count == 0
-                ? Ui.Callout.Success.Icon(Ui.IconName.CheckCircle).Heading(NothingText)
+                ? DevToolsNothing.Title(NothingText)
                 : Div.Class("flex flex-col gap-2")[
                     errors.Take(RowLimit).Select(Row).ToArray()
                 ]
@@ -116,7 +116,7 @@ internal sealed partial class DevToolsErrorsTab : Component
 
     private Component FilterButton(string id, string label) =>
         Ui.Button.Sm
-            .Variant(Showing(id) ? Ui.ButtonVariant.Primary : Ui.ButtonVariant.Outline)
+            .Variant(Showing(id) ? null : Ui.ButtonVariant.Outline)
             .AriaPressed(Showing(id) ? AriaPressed.True : AriaPressed.False)
             .OnClick(() => _filter = id)[label];
 
@@ -139,7 +139,7 @@ internal sealed partial class DevToolsErrorsTab : Component
 
     private Component? ShowInTree(DevToolsError error) =>
         error.ComponentId is { } id && OnShowInTree.HasValue
-            ? Ui.Button.Xs.OnClick(() => OnShowInTree.Invoke(id).AsTask())["Show in tree"]
+            ? Ui.Button.Outline.Xs.OnClick(() => OnShowInTree.Invoke(id).AsTask())["Show in tree"]
             : null;
 
     private static string RowKey(DevToolsError error) =>
@@ -147,30 +147,39 @@ internal sealed partial class DevToolsErrorsTab : Component
 
     private Component Row(DevToolsError error) =>
         Ui.Card.Key(RowKey(error)).Sm[
-                Div.Class("flex flex-col gap-1")[
-                    Div.Class("flex flex-wrap items-center gap-2")[
-                        Ui.Badge.Sm.Color(error.IsWarning ? Ui.Color.Yellow : Ui.Color.Red)[KindLabel(error)],
-                        Span.Class("font-mono font-semibold")[error.Title],
-                        error.Count > 1 ? Ui.Badge.Sm["×" + error.Count.ToString(CultureInfo.InvariantCulture)] : null,
-                        error.AppWide ? Ui.Badge.Sm["app-wide"] : null,
-                        CaughtLabel(error) is { } caught ? Span.Class("text-xs opacity-60")[caught] : null,
-                        Span.Class("text-xs opacity-60 tabular-nums")[TimeZoneInfo.ConvertTime(error.At, Clock.Zone).ToString("HH:mm:ss", CultureInfo.InvariantCulture)]
-                    ],
-                    P.Class("text-sm whitespace-pre-wrap")[error.Message],
-                    error.Path.Count == 0
-                        ? null
-                        : Div.Class("flex flex-wrap items-center gap-2 text-xs")[
-                            Span.Class("font-mono opacity-80")[string.Join(" › ", error.Path)],
-                            ShowInTree(error)
-                        ],
-                    error.Detail is { } detail
-                        ? Ui.Accordion[Ui.AccordionItem.Heading("Stack")[Pre.Class("text-xs whitespace-pre-wrap break-all")[detail]]]
-                        : null,
-                    error.LikelyFrameworkBug && ReportEnvironment is { } environment
-                        ? Report(error, environment)
-                        : null
+            Ui.CardHeader[
+                Ui.CardTitle.Class("flex flex-wrap items-center gap-2 text-sm")[
+                    Ui.Badge.Variant(error.IsWarning ? Ui.BadgeVariant.Outline : Ui.BadgeVariant.Destructive)[KindLabel(error)],
+                    Span.Class("font-mono break-all")[error.Title],
+                    error.Count > 1 ? Ui.Badge.Secondary["×" + error.Count.ToString(CultureInfo.InvariantCulture)] : null,
+                    error.AppWide ? Ui.Badge.Secondary["app-wide"] : null
+                ],
+                Ui.CardDescription.Class("text-xs")[
+                    Span.Class("tabular-nums")[TimeZoneInfo.ConvertTime(error.At, Clock.Zone).ToString("HH:mm:ss", CultureInfo.InvariantCulture)],
+                    CaughtLabel(error) is { } caught ? " · " + caught : null
                 ]
-            ];
+            ],
+            Ui.CardContent.Class("flex flex-col gap-2")[
+                P.Class("whitespace-pre-wrap")[error.Message],
+                error.Path.Count == 0
+                    ? null
+                    : Div.Class("flex flex-wrap items-center gap-2 text-xs")[
+                        Span.Class("font-mono text-muted-foreground")[string.Join(" › ", error.Path)],
+                        ShowInTree(error)
+                    ],
+                error.Detail is { } detail
+                    ? Ui.Accordion[
+                        Ui.AccordionItem.Value("stack")[
+                            Ui.AccordionTrigger.Class("py-1")["Stack"],
+                            Ui.AccordionContent[Pre.Class("rounded-md bg-muted p-2 text-xs break-all whitespace-pre-wrap")[detail]]
+                        ]
+                    ]
+                    : null,
+                error.LikelyFrameworkBug && ReportEnvironment is { } environment
+                    ? Report(error, environment)
+                    : null
+            ]
+        ];
 
     // An error whose stack points at Rask: a button, and once pressed, the report to review before GitHub sees any of it.
     private Component Report(DevToolsError error, DevToolsBugReport.Environment environment)
@@ -179,8 +188,8 @@ internal sealed partial class DevToolsErrorsTab : Component
         if (!string.Equals(_reporting, key, StringComparison.Ordinal))
         {
             return Div.Class("flex flex-wrap items-center gap-2 text-xs")[
-                Span.Class("opacity-60")["This looks like a bug in Rask itself."],
-                Ui.Button.Xs.OnClick(() => _reporting = key)["Report framework bug"]
+                Span.Class("text-muted-foreground")["This looks like a bug in Rask itself."],
+                Ui.Button.Outline.Xs.OnClick(() => _reporting = key)["Report framework bug"]
             ];
         }
 
@@ -191,18 +200,24 @@ internal sealed partial class DevToolsErrorsTab : Component
         }
 
         return Div.Class("flex flex-col gap-2")[
-            P.Class("text-xs opacity-60")[
+            P.Class("text-xs text-muted-foreground")[
                 "Check what it says and add what you can. Nothing leaves this machine until you submit the issue on GitHub; "
                 + "the exception's message, props, data and file paths are not in it."
             ],
-            Ui.Input.Value(draft.Title).Label("Title").OnInput(v => _drafts[key] = (v, _drafts[key].Body)),
-            Ui.Textarea.Value(draft.Body).Label("Issue").Rows(12).Class("font-mono text-xs")
-                .OnInput(v => _drafts[key] = (_drafts[key].Title, v)),
+            Ui.Field[
+                Ui.FieldLabel.For("report-title-" + key)["Title"],
+                Ui.Input.Value(draft.Title).Id("report-title-" + key).Live().OnChange(v => _drafts[key] = (v ?? "", _drafts[key].Body))
+            ],
+            Ui.Field[
+                Ui.FieldLabel.For("report-issue-" + key)["Issue"],
+                Ui.Textarea.Value(draft.Body).Id("report-issue-" + key).Rows(12).Class("font-mono text-xs").Live()
+                    .OnChange(v => _drafts[key] = (_drafts[key].Title, v ?? ""))
+            ],
             Div.Class("flex flex-wrap items-center gap-2")[
-                Ui.Button.Primary.Sm
+                Ui.Button.Sm
                     .Href(DevToolsBugReport.IssueUrl(draft.Title, draft.Body))
                     .Attributes(("target", "_blank"), ("rel", "noopener noreferrer"))["Open the issue on GitHub"],
-                Ui.Button.Sm.OnClick(() => _reporting = null)["Cancel"]
+                Ui.Button.Ghost.Sm.OnClick(() => _reporting = null)["Cancel"]
             ]
         ];
     }

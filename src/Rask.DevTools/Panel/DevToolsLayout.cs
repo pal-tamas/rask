@@ -8,9 +8,9 @@ namespace Rask.DevTools.Panel;
 ///     The panel's chrome, and the one place its stylesheet is contributed.
 /// </summary>
 /// <remarks>
-///     The kit's stylesheet is inlined rather than linked, for the operator console's reason: the panel is mounted into
-///     an app that may not reference Rask.Old itself, so no build ever wrote the sheet a <c>&lt;link&gt;</c> would point
-///     at. Panel markup uses kit components only, so the kit's sheet is the whole of it.
+///     The panel's own sheet (<see cref="DevToolsStylesheet" />), inlined rather than linked: the panel stands in a frame
+///     of its own, so the app's styles do not reach it and its own do not reach the app, and on a WASM page nothing serves
+///     a file for it.
 /// </remarks>
 [Route("_rask-devtools")]
 internal sealed partial class DevToolsLayout : Component
@@ -20,7 +20,7 @@ internal sealed partial class DevToolsLayout : Component
     [
         Title["Rask DevTools"],
         // Raw, because CSS is not HTML: encoding it would break every selector containing > or &.
-        Style[Raw.Value(UiStylesheet.Css)],
+        Style[Raw.Value(DevToolsStylesheet.Css)],
     ];
 
     /// <inheritdoc />
@@ -31,13 +31,9 @@ internal sealed partial class DevToolsLayout : Component
         // panel's own shell, which alone provides the root marker, it shows nothing of the session it names.
         if (!Context.Has<DevToolsPanelRoot>())
         {
-            return Ui.Callout.Secondary.Heading("The Rask DevTools panel opens only in its own frame.").Text("Open it from the page's Rask pill.");
+            return DevToolsNothing.Title("The Rask DevTools panel opens only in its own frame.").Text("Open it from the page's Rask pill.");
         }
 
-        return
-        [
-            Ui.Header[Ui.Brand.Name("Rask DevTools").Logo(Ui.Icon.Name(Ui.IconName.Squares2x2).Mini).Href("#")],
-            Ui.Main[Outlet]
-        ];
+        return Main.Class("p-3 text-sm sm:p-4")[Outlet];
     }
 }
