@@ -54,6 +54,16 @@ public sealed class ChoiceSourceTests : IDisposable
     }
 
     [Fact]
+    public void The_values_rows_hold_and_a_search_of_the_apps_own_name_what_they_read_too()
+    {
+        var values = (IReadsTables)RefCompany.Select(c => c.Name).Distinct().Choices();
+        var searched = (IReadsTables)RefCompany.OrderBy(c => c.Name).Choices(c => c.Id, c => c.Name, search: (c, typed) => c.Name.StartsWith(typed));
+
+        Assert.Equal([typeof(RefCompany)], values.Tables);
+        Assert.Equal([typeof(RefCompany)], searched.Tables);
+    }
+
+    [Fact]
     public async Task Choice_is_null_for_another_tenants_row_for_none_and_for_no_id()
     {
         await using var database = await Start();

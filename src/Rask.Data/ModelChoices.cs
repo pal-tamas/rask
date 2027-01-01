@@ -78,7 +78,7 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
 
     /// <inheritdoc />
     // Asked once rows are there and their list is opened, so not worked out in every render that builds a source.
-    IReadOnlyList<Type> IReadsTables.Tables => TablesRead.Of(((IAskedQuery)_rows).Asked, _text, _detail);
+    IReadOnlyList<Type> IReadsTables.Tables => TablesRead.Of(((IAskedQuery)_rows).Asked, _text, _detail, _search);
 
     /// <inheritdoc />
     public Task<ChoiceRowPage<TKey>> Page(
