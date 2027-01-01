@@ -37,7 +37,7 @@ public sealed class RaskAppDocumentTests
             charset >= 0 && appearance > charset && title > appearance,
             $"expected charset, the appearance script, then title:\n{html}");
         Assert.Contains("name=\"viewport\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("rel=\"stylesheet\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("/css/", html, StringComparison.Ordinal);
     }
 
     [Fact]
