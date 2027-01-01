@@ -142,7 +142,7 @@ public partial class StaleClickOnALoneRowTests
     {
         IReadOnlyList<ToastMessage> showing = [new ToastMessage(1, ToastLevel.Success, "Saved")];
         var dismissed = new List<int>();
-        var page = new StubComponent(() => [DefaultToasts.Render(showing, dismissed.Add, top: false, align: "end")]);
+        var page = new StubComponent(() => [DefaultToasts.Render(showing, dismissed.Add)]);
         using var cache = new SessionRenderCache();
         Render(cache, page);
         showing = [new ToastMessage(2, ToastLevel.Success, "Saved again")];
@@ -159,7 +159,7 @@ public partial class StaleClickOnALoneRowTests
     {
         IReadOnlyList<ToastMessage> showing = [new ToastMessage(1, ToastLevel.Success, "Saved")];
         var dismissed = new List<int>();
-        var page = new StubComponent(() => [DefaultToasts.Render(showing, dismissed.Add, top: false, align: "end")]);
+        var page = new StubComponent(() => [DefaultToasts.Render(showing, dismissed.Add)]);
         using var cache = new SessionRenderCache();
         Render(cache, page);
         showing = [new ToastMessage(2, ToastLevel.Info, "Sent"), showing[0]];

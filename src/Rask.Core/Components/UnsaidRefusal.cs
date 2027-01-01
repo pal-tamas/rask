@@ -1,5 +1,4 @@
 using Rask.Core.Forms;
-using Rask.Core.Live;
 
 namespace Rask.Core.Components;
 
@@ -19,7 +18,6 @@ internal sealed class UnsaidRefusal : Component
             return null;
         }
 
-        var said = Div.Role(AriaRole.Alert).Data((Name, ""));
-        return RaskDocumentDefaults.Current?.FormRefused is { } kit ? said[kit(unsaid)] : said[unsaid.Select(static message => P.Key(message)[message])];
+        return Div.Role(AriaRole.Alert).Data((Name, ""))[unsaid.Select(static message => P.Key(message)[message])];
     }
 }

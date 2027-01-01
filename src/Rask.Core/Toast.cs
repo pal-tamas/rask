@@ -9,8 +9,9 @@ namespace Rask.Core;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Where toasts stand and
-///         for how long is said once, in <c>Rask:Toasts</c> or <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
+///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Rask draws it plainly at the
+///         bottom of the page; an app that draws with Rask.Ui writes <c>Ui.Toaster</c> once in its layout, and says there where toasts stand and for how long:
+///         <c>Ui.Toaster.Position(Ui.ToasterPosition.TopCenter).Timeout(8.Seconds)</c>.
 ///     </para>
 ///     <code source="BuiltInToastDemo.cs">https://rask.sh/docs/guides/toasts/</code>
 ///     <para><b>What the app says by itself</b></para>

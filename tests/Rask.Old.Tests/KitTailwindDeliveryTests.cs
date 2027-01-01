@@ -58,18 +58,6 @@ public sealed class KitTailwindDeliveryTests
     }
 
     [Fact]
-    public void An_app_that_names_only_a_host_still_counts_as_drawing_with_the_kit()
-    {
-        // A scaffold references Rask.Server alone, which brings the kit. Recognising only Rask.Old skipped the
-        // copy, and Tailwind then failed on the import in every new app.
-        var gate = Regex.Match(_targets, @"<_RaskOldKitReference Include=""@\(PackageReference\)""\s+Condition=""([^""]*)""").Groups[1].Value;
-
-        var named = Regex.Matches(gate, @"== '([^']+)'").Select(m => m.Groups[1].Value).ToArray();
-
-        Assert.Equal(["Rask.Old", "Rask.Server", "Rask.Wasm"], named);
-    }
-
-    [Fact]
     public void The_copy_is_ordered_before_the_Tailwind_compile()
     {
         // Rask.Tailwind also hooks BeforeBuild, and the order between two targets sharing one

@@ -13,8 +13,8 @@ public sealed partial class DevToolsKitTestApp : Component
 
     protected override Component? Render() =>
         Div[
-            Ui.Header[Ui.Brand.Name("Kit").Href("#")],
-            Ui.Main[
+            Header["Kit"],
+            Main[
                 DevToolsKitBoard.Heading("Board")[
                     Ul.Class("divide-y")[_rows.Select(r => DevToolsKitRow.Key(r).Done(r == "one").Label(r))],
                     Ui.Button.OnClick(() => _rows.Add("more"))["Add"]
@@ -28,7 +28,7 @@ public sealed partial class DevToolsKitBoard : Component
 {
     public string? Heading { get; set; }
 
-    protected override Component? Render() => Ui.Card[Ui.CardHeader[Ui.CardHeading.Level(2)[Heading ?? ""]], Ui.CardBody[Children ?? []]];
+    protected override Component? Render() => Ui.Card[Ui.CardHeader[Ui.CardTitle[Heading ?? ""]], Ui.CardContent[Children ?? []]];
 }
 
 /// <summary>One row of the board.</summary>

@@ -11,6 +11,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
+### Removed
+- **BREAKING** `Rask.Server` and `Rask.Wasm` bring no components of their own any more: an app that draws names `Rask.Ui` (every new app does). `Rask.Old`'s look of the 404, the 403, a refused form and the toasts is gone from the host, and with it `/css/rask-ui.css` (an app still on `Rask.Old` with no Tailwind sheet sets `<RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>` and puts `UiStylesheet.Href()` in a `<link>` of its own); each is drawn plainly, in the app's own text.
+- **BREAKING** `c.Toasts.At(…).For(…)`, `Rask:Toasts` and, on a WASM host, `c.Ui.Off()`. Where toasts stand is said by the toaster: `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter).Timeout(8.Seconds)` once in the layout.
+
 ### Added
 - `Ui.Select.Items(Invoice.Select(i => i.Country).Distinct().Choices())`: a select takes a source of rows, as `Ui.Combobox` does, and names the chosen one when no row holds it any more.
 - `Job.Where(…).ExecuteUpdate(…)`: the rows of Rask's own models (jobs, mails, stored files, sessions) changed in one statement, as RASK187 tells.
@@ -77,6 +81,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - On a host wired by hand, in an app with no toaster of its own, a handler that fails leaves the page and says so in a toast with its reference, as on `RaskApp`. To have the page replaced, write `ErrorBoundary[Router]` in the root. A page that can't be drawn is replaced as ever.
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
+- **BREAKING** The devtools' panel is drawn with `Rask.Ui`, so an app that wants them references that package, as every new app does; without it they stay off and say so once at the start. The pill and its bar look the same in every app: they take over none of the page's colours.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.
 - A component test sees what a reader sees: what stands in a closed dialog, popover, `<details>` or tab, or under `hidden`, is found by nothing until what opens it is pressed, `await page.Click("Filters")`. The failure names the button. What is inert or waits behind an open window is seen and can't be pressed. `page.Html` and `page.Root` hold everything.
 - An app builds faster: the analyzers RASK316 and RASK297 asked the compiler about every member an app reads, and were the costliest of all. The publish's prerender takes the project's `<RaskEntries>Used</RaskEntries>` too.
