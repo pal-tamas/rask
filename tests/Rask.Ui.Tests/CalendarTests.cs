@@ -16,7 +16,7 @@ public sealed class Booking
     public List<DateOnly> Off { get; set; } = [];
 }
 
-public sealed partial class CalendarTests : ComponentTest
+public sealed partial class CalendarTests : MarkupTest
 {
     private const string Field = "input[type=\"hidden\"]";
 

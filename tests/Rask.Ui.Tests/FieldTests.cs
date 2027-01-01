@@ -77,7 +77,7 @@ public sealed partial class DayPage : Component
     }
 }
 
-public sealed partial class FieldTests : ComponentTest
+public sealed partial class FieldTests : MarkupTest
 {
     private const string Days = "input[type=\"hidden\"]";
 

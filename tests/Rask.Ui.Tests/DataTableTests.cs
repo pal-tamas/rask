@@ -52,7 +52,7 @@ public sealed partial class PaymentsPage(RouteState route) : Component
         ]]];
 }
 
-public sealed partial class DataTableTests : ComponentTest
+public sealed partial class DataTableTests : MarkupTest
 {
     private static readonly Payment[] Five =
         [new(1, "ken@example.com", 316), new(2, "Abe@example.com", 242), new(3, "monserrat@example.com", 837), new(4, "silas@example.com", 874), new(5, "carmella@example.com", 721)];
