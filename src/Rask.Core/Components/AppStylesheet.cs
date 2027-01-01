@@ -23,8 +23,8 @@ namespace Rask.Core.Components;
 /// .receipt { @apply font-mono text-sm; }
 ///     </code>
 ///     <para>
-///         The style of one component alone is a <c>.css</c> file beside it, with the component's name. A page links the sheet by itself;
-///         only a host assembled by hand names this component in its <c>HeadAssets</c>.
+///         The style of one component alone is a <c>.css</c> file beside it, with the component's name. A page links the sheet by itself.
+///         An app that writes its whole head itself names this component in its <c>HeadAssets</c>.
 ///     </para>
 ///     <para><b>In the project file</b></para>
 ///     <list type="table">
@@ -61,7 +61,7 @@ public sealed partial class AppStylesheet : Component
             ? Of(sheet.Path, sheet.Hash)
             : null;
 
-    // The link itself, for this entry and for the document RaskApp starts every page with (RootErrorBoundary).
+    // The link itself, for this entry and for the document the host starts every page with (RootErrorBoundary).
     internal static Component Of(string path, string? hash) =>
         Link.Rel("stylesheet").Href(LiveOptions.PathBase + "/" + path + (hash is null ? "" : "?v=" + hash));
 }

@@ -70,8 +70,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
+- A browser app downloads the JSON metadata of the web types it uses, not of every one there is: an app with one call through `Navigator` or `Window` downloads 21 KB (compressed) for it, where it was 885.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
 - A published browser app with `UseRaskSqlite` or `UseRaskFullTextSearch` downloads 608 KB less (compressed): `SqliteDataReader.GetSchemaTable()` is left out where neither the app nor a library of its names it, or `DataTable`. The publish says so.
+- A host wired by hand (`builder.AddRask()`, `app.MapRask<App>()`) writes the same document as `RaskApp`: charset and viewport, the script that starts a dark page dark, the app's stylesheet under its version, the built-in toasts, and the dialogs of `.Confirm("…")` and of an unsaved form. What the app's root writes itself stands in its place, once: its charset, its viewport, its `AppearanceScript`, its link to the same stylesheet, its toaster, its dialog.
+- On a host wired by hand, in an app with no toaster of its own, a handler that fails leaves the page and says so in a toast with its reference, as on `RaskApp`. To have the page replaced, write `ErrorBoundary[Router]` in the root. A page that can't be drawn is replaced as ever.
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.

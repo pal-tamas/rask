@@ -208,9 +208,8 @@ async function step<T>(what: string, run: () => Promise<T>): Promise<T> {
 // whose element was in the served HTML the whole time, 37.4s of it recorded as RENDER DELAY. The page
 // was complete and the browser was not allowed to draw it.
 //
-// So on a prerendered page, wait for the page to finish painting first: `load`, then two rAFs — the
-// first fires BEFORE the paint it belongs to, the second after that frame is composited — and then for the
-// browser to have nothing else to do. Its files are fetched at low priority.
+// So on a prerendered page, wait for the page to finish painting first: `load`, then the browser's word that
+// something of the page is on the screen (its first contentful paint), and then for the browser to have nothing else to do. Its files are fetched at low priority.
 //
 // `load` rather than a single frame, and that is measured rather than assumed. Deferring by one frame
 // scores WORSE than not deferring the boot at all: the runtime takes the thread while the stylesheets
@@ -224,7 +223,7 @@ async function step<T>(what: string, run: () => Promise<T>): Promise<T> {
 //   * A press, typing or the focus moving in boots at once. A visitor who reaches for something has stopped
 //     reading. A form he sends meanwhile is kept (EarlySubmit.cs); what the
 //     browser does by itself, links, folds, popovers, it does.
-//   * A ceiling, so a slow image, or a backgrounded tab where rAF never fires, cannot hold
+//   * A ceiling, so a slow image, or a backgrounded tab, which is never painted, cannot hold
 //     interactivity behind it.
 // Optional, because this runs at module top level in whatever document the host provides. A real
 // browser always has a documentElement; the framework's own script fixture did not, and the throw took
@@ -279,8 +278,19 @@ function whenIdle(): Promise<boolean> {
             if (window.requestIdleCallback) window.requestIdleCallback(() => go(false), {timeout: 5_000});
             else setTimeout(() => go(false), 200);
         };
-        // Two frames after `load`: the second comes when the first is on the screen.
-        const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(idle));
+        // Painted when the browser says so: two frames can pass before the first of them is on the screen. Where it doesn't say, two frames are the best guess.
+        const afterPaint = () => {
+            if (typeof PerformanceObserver !== "function" || !PerformanceObserver.supportedEntryTypes?.includes("paint")) {
+                requestAnimationFrame(() => requestAnimationFrame(idle));
+                return;
+            }
+            const painted = new PerformanceObserver(said => {
+                if (said.getEntriesByName("first-contentful-paint").length === 0) return;
+                painted.disconnect();
+                idle();
+            });
+            painted.observe({type: "paint", buffered: true}); // one painted before `load` is told of too
+        };
         if (document.readyState === "complete") afterPaint();
         else window.addEventListener("load", afterPaint, {once: true});
     });

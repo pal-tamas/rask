@@ -20,7 +20,7 @@ public class MidAwaitRenderFaultTests
         TwoStepSaveApp.Outside = 0;
         var socket = new LosingWebSocket();
         using var host = RaskTestHost.Create<TwoStepSaveApp>(
-            configureMiddleware: app => app.Use(socket.Wrap), diffMode: LiveDiffMode.DisabledFull);
+            configureServices: RaskTestHost.WithoutToasts, configureMiddleware: app => app.Use(socket.Wrap), diffMode: LiveDiffMode.DisabledFull);
         var html = await (await host.Http.GetAsync("/", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var sessionId = MarkupAssert.SessionId(html);
         using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);

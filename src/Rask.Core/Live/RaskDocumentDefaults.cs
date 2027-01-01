@@ -2,9 +2,8 @@ namespace Rask.Core.Live;
 
 // What a Rask-owned host writes into every document around the app, so App.cs does not have to: the
 // charset and viewport, the dark-mode script, the kit's stylesheet FIRST (it declares the @layer
-// order for the whole document) and the app's compiled stylesheet. RaskApp and the WASM host
-// register one and set it on the app's own root; a hand-wired MapRask host and a mounted app (the operator
-// console) register none and build their own.
+// order for the whole document) and the app's compiled stylesheet. AddRask and the WASM host
+// register one and set it on the app's own root; a mounted app (the operator console) has none and builds its own.
 //
 // Data, not markup: the root builds the tags (see RootErrorBoundary), so the hosts need no chain entries
 // and Rask.Core needs no reference to the kit.
