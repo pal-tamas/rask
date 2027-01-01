@@ -33,9 +33,6 @@ public sealed partial class DocArticle : Component
     /// <summary>The page after this one, if any.</summary>
     public SiteLink? After { get; set; }
 
-    /// <summary>Whether the page has no Markdown twin at its address plus <c>.md</c>, and so no "Copy Page".</summary>
-    public bool? Twinless { get; set; }
-
     /// <summary>Whether the page's own text is drawn by the page (the kit's, which set their own), and not styled here.</summary>
     public bool? Plain { get; set; }
 
@@ -60,7 +57,7 @@ public sealed partial class DocArticle : Component
                     Div.Class("flex items-start justify-between gap-4")[
                         H1.Class("text-3xl font-semibold tracking-tight")[Title],
                         Div.Class("flex shrink-0 gap-2 pt-1 max-sm:hidden")[
-                            Twinless == true ? null : Ui.Button.Secondary.Sm.Data("copy-page", Link(Address).Path.TrimEnd('/') + ".md")[
+                            Ui.Button.Secondary.Sm.Data("copy-page", Link(Address).Path.TrimEnd('/') + ".md")[
                                 Lucide.Copy.Class("in-data-copied:hidden"), Lucide.Check.Class("hidden in-data-copied:block"), "Copy Page"],
                             Step(Before, Lucide.ArrowLeft, "Previous"), Step(After, Lucide.ArrowRight, "Next")]],
                     P.Class("text-[0.9375rem] text-muted-foreground sm:text-base")[Lead]],

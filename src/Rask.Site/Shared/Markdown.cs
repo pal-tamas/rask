@@ -152,6 +152,30 @@ public sealed partial class Markdown : Component
     internal static string RenderProse(string text, string? sourcePath) =>
         HtmlCache.GetOrAdd((sourcePath, text), static key => RenderHtml(key));
 
+    /// <summary>
+    ///     A run of a page's Markdown whose headings carry ids that are unique over the whole page: <paramref name="seen" /> holds the ones the runs before it took, and a
+    ///     repeat is numbered as GitHub numbers it (<c>step</c>, <c>step-1</c>), which is also what <see cref="Headings" /> gives the page's sections.
+    /// </summary>
+    internal static string RenderProse(string text, string? sourcePath, Dictionary<string, int> seen) =>
+        HeadingTag().Replace(RenderProse(text, sourcePath), m =>
+        {
+            var slug = GitHubSlug(System.Net.WebUtility.HtmlDecode(TagInside().Replace(m.Groups["inner"].Value, "")));
+            if (slug.Length == 0)
+            {
+                return m.Value;
+            }
+
+            var count = seen.GetValueOrDefault(slug);
+            seen[slug] = count + 1;
+            return $"<h{m.Groups["level"].Value} id=\"{(count == 0 ? slug : $"{slug}-{count}")}\">{m.Groups["inner"].Value}</h{m.Groups["level"].Value}>";
+        });
+
+    [GeneratedRegex("<h(?<level>[1-6]) id=\"[^\"]*\">(?<inner>.*?)</h\\k<level>>", RegexOptions.Singleline, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex HeadingTag();
+
+    [GeneratedRegex("<[^>]+>", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex TagInside();
+
     internal static string RenderHtml((string? SourcePath, string Text) doc) =>
         HighlightCodeBlocks(RewriteImages(RewriteLinks(global::Markdig.Markdown.ToHtml(doc.Text, Pipeline), doc.SourcePath), doc.SourcePath));
 

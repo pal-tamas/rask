@@ -11,16 +11,14 @@ internal static class SiteMenus
     internal static IReadOnlyList<SiteMenuGroup> Groups()
     {
         var groups = new List<SiteMenuGroup>();
-        foreach (var group in KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).GroupBy(static page => page.Group, StringComparer.Ordinal))
-        {
-            groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(Link)]));
-        }
-
         foreach (var group in GuideCatalog.ReadingOrder().GroupBy(static guide => guide.Group, StringComparer.Ordinal))
         {
-            groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)))]));
+            var links = group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)));
+            groups.Add(new SiteMenuGroup(group.Key, [.. groups.Count == 0 ? links.Prepend(new SiteLink("Introduction", SiteAddress.Docs)) : links]));
         }
 
+        var theming = KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).Select(Link).ToList();
+        groups.Add(new SiteMenuGroup("Theming", theming));
         groups.Add(new SiteMenuGroup("Components", [.. KitPages.All.Where(static page => page.IsComponent).Select(Link)]));
         groups.Add(new SiteMenuGroup("Charts", [.. KitPages.All.Where(IsChart).Select(Link)]));
         return groups;

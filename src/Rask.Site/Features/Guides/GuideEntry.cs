@@ -34,30 +34,4 @@ public sealed record GuideEntry(string Slug, string Title, string Blurb, string 
 
     /// <summary>The source file whose comment is the guide, from the repository's root; <c>null</c> for a guide of <c>docs/</c>.</summary>
     public string? CodeFile { get; init; }
-
-    /// <summary>The group's icon.</summary>
-    /// <remarks>
-    /// Derived rather than stored. Every guide used to name its own, which meant dozens of distinct glyphs
-    /// across the guides — and the sidebar already groups them, so the icon only ever repeated what the
-    /// heading said. One per group is the information that was actually there, and a guide added later
-    /// cannot forget to pick one.
-    /// </remarks>
-    public Ui.IconName Icon => Group switch
-    {
-        "Start here" => Ui.IconName.RocketLaunch,
-        "Tutorial" => Ui.IconName.BookOpen,
-        "Data" => Ui.IconName.CircleStack,
-        "Auth" => Ui.IconName.LockClosed,
-        "Backend services" => Ui.IconName.ServerStack,
-        "Realtime" => Ui.IconName.Signal,
-        "Frontend" => Ui.IconName.CubeTransparent,
-        "Forms" => Ui.IconName.PencilSquare,
-        "Languages" => Ui.IconName.Language,
-        "Testing" => Ui.IconName.Beaker,
-        "Command line" => Ui.IconName.CommandLine,
-        "Deploy & operate" => Ui.IconName.GlobeAlt,
-        "Browser & devices" => Ui.IconName.DevicePhoneMobile,
-        "Advanced" => Ui.IconName.Sparkles,
-        _ => Ui.IconName.DocumentText,
-    };
 }

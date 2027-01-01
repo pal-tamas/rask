@@ -25,11 +25,12 @@ public sealed class GuideBodyTests
     }
 
     [Fact]
-    public async Task The_introduction_has_no_markdown_twin_to_copy()
+    public async Task The_introduction_too_offers_its_markdown_to_copy_and_has_it()
     {
         var html = await SiteDocument.At("/docs");
 
-        Assert.DoesNotContain("data-copy-page=", html, StringComparison.Ordinal);
+        Assert.Contains("data-copy-page=\"/docs.md\"", html, StringComparison.Ordinal);
+        Assert.Contains("# Introduction", global::Rask.Site.Features.GuidesIndexPage.MarkdownTwin(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -43,5 +44,22 @@ public sealed class GuideBodyTests
             Assert.Contains("id=\"site-search\"", html, StringComparison.Ordinal);
             Assert.Contains("data-menu-toggle", html, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task Every_guide_has_each_heading_id_once_and_every_section_link_leads_to_one()
+    {
+        var wrong = new List<string>();
+        foreach (var guide in global::Rask.Site.Features.GuideCatalog.All)
+        {
+            var html = await SiteDocument.At("/docs/" + guide.Slug);
+            var ids = System.Text.RegularExpressions.Regex.Matches(html, "<h[1-6] id=\"([^\"]+)\"").Select(static m => m.Groups[1].Value).ToList();
+            wrong.AddRange(ids.GroupBy(static id => id, StringComparer.Ordinal).Where(static g => g.Count() > 1).Select(g => $"{guide.Slug}: #{g.Key} twice"));
+            var toc = html[(html.IndexOf("aria-label=\"On This Page\"", StringComparison.Ordinal) is var at and >= 0 ? at : html.Length)..];
+            wrong.AddRange(System.Text.RegularExpressions.Regex.Matches(toc, "href=\"[^\"#]*#([^\"]+)\"").Select(static m => m.Groups[1].Value)
+                .Where(id => !ids.Contains(id, StringComparer.Ordinal)).Select(id => $"{guide.Slug}: the section list leads to #{id}, which is not there"));
+        }
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(20)));
     }
 }

@@ -40,10 +40,6 @@
     did before the merge. Program.cs is excluded because it is top-level statements: including it would
     give this assembly a second entry point.
   -->
-  <!-- How a test picks from a list the browser holds (one copy, shared with Rask.Old.Tests). -->
-  <ItemGroup>
-    <Compile Include="..\Rask.Old.Tests\HeldList.cs" Link="Shared/HeldList.cs"/>
-  </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\..\src\Rask.Site\**\*.cs">
@@ -124,7 +120,7 @@
          app author would. -->
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
     <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
@@ -147,7 +143,6 @@
        read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
-    <RaskTestReads Include="..\..\docs\**" />
     <RaskTestReads Include="..\..\contributing\**" />
     <RaskTestReads Include="..\..\llms.txt" />
     <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
@@ -155,16 +150,11 @@
     <RaskTestReads Include="..\..\NUGET.md" />
     <!-- Every address the packages name (FrameworkAddressTests). -->
     <RaskTestReads Include="..\..\src\**" />
-    <RaskTestReads Include="..\..\tests\Rask.Old.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
     <Using Include="Rask.Tests.Shared"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

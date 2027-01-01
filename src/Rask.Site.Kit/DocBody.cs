@@ -14,8 +14,7 @@ public sealed partial class DocBody : Component
     /// <inheritdoc />
     protected override Component? Render() => Div.Class("flex min-w-0 flex-col")[Pieces().OfType<Component>().ToArray()];
 
-    // The page's title stands over it, so a guide's own "# Title" line is not said twice.
-    private string Source => TitleLine().Replace(Markdown, "", 1);
+    private string Source => Markdown;
 
     private IEnumerable<Component?> Pieces()
     {
@@ -33,9 +32,6 @@ public sealed partial class DocBody : Component
 
     private Component? Text(string markdown, int at) =>
         string.IsNullOrWhiteSpace(markdown) ? null : Div.Key("text-" + at)[Raw.Value(Prose(markdown))];
-
-    [GeneratedRegex("\\A\\s*# [^\\n]*\\n", RegexOptions.None, 1000)]
-    private static partial Regex TitleLine();
 
     // A fence that begins a line and ends on a line of its own; one inside a list stays in the text, where the page's own highlighter colours it.
     [GeneratedRegex("^```(?<language>[\\w#+.-]*)[^\\n]*\\n(?<code>.*?)\\n```[ \\t]*$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]

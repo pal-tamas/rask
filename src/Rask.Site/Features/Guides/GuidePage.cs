@@ -49,11 +49,14 @@ public sealed partial class GuidePage : Component
             return SiteNotFound.Path(SiteAddress.Guide(Slug)).Address(SiteRoutes.Of);
         }
 
+        // The title stands over the page, so the guide's own "# Title" line is not said twice; the sections are counted without it.
+        source = System.Text.RegularExpressions.Regex.Replace(source, "\\A\\s*# [^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var menu = SiteMenus.Groups().SelectMany(static group => group.Links).ToList();
         var at = menu.FindIndex(link => string.Equals(link.Address, SiteAddress.Guide(Slug), StringComparison.Ordinal));
         return DocArticle.Title(guide.Title).Lead(guide.Blurb).Address(SiteAddress.Guide(Slug)).Link(SiteRoutes.Of)
             .Headings([.. global::Rask.Site.Markdown.Headings(source).Where(static heading => heading.Level <= 3).Select(static heading => new SiteHeading(heading.Level, heading.Id, heading.Text))])
             .Before(at > 0 ? menu[at - 1] : null).After(at >= 0 && at < menu.Count - 1 ? menu[at + 1] : null)[
-            DocBody.Markdown(source).Prose(text => global::Rask.Site.Markdown.RenderProse(text, GuideCatalog.SourcePath(Slug)))];
+            DocBody.Markdown(source).Prose(text => global::Rask.Site.Markdown.RenderProse(text, GuideCatalog.SourcePath(Slug), ids))];
     }
 }

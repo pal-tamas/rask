@@ -57,7 +57,7 @@ namespace Rask.Cli;
 /// irm https://rask.sh/rask.ps1 | iex
 ///     </code>
 /// </example>
-/// <page address="installation" description="Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder." title="Installing Rask" group="Start here" order="2" steps="none" search="Install the CLI and the .NET SDK with one command" />
+/// <page address="installation" description="Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder." title="Installation" group="Start here" order="2" steps="none" search="Install the CLI and the .NET SDK with one command" />
 internal static class CliMetadata
 {
     public static string Version { get; } = ResolveVersion();

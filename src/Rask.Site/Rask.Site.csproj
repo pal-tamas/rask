@@ -110,8 +110,8 @@
          that path. WASM apps that DO mark methods [JSInvokable] should add a
          [DynamicDependency] on those methods (standard Blazor WASM mitigation). -->
     <NoWarn>$(NoWarn);IL2104</NoWarn>
-    <!-- The showcase draws Ui.Flag: its drawings are files in wwwroot/flags, copied there at build. -->
-    <RaskUiWriteFlags>true</RaskUiWriteFlags>
+    <!-- As the kit's pages: hundreds of components, each given the chain entries its own code names. -->
+    <RaskEntries>Used</RaskEntries>
   </PropertyGroup>
 
   <ItemGroup>
@@ -123,14 +123,16 @@
          and the host reference does not flow it to the compiler — dropping it takes `Component` itself
          out of scope, which arrives as ~1,900 errors that all look like missing usings. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <!-- The kit's pages and the code pane, drawn with the kit of today; it keeps that kit from this compiler, where Ui is the old one. -->
     <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <!-- What both apps of the site have around their pages, and in their heads. -->
     <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
-    <!-- The kit's sheet, which Styles/app.css takes in. -->
-    <RaskTailwindSource Include="..\..\src\Rask.Site.Kit\Styles\vendor\kit.css"/>
+    <!-- The kit's sheets stand outside this project: without this an edit of one leaves app.css as it was. -->
+    <RaskTailwindSource Include="..\..\src\Rask.Ui\Styles\**\*.css"/>
+    <!-- What Rask.Ui's targets say of an app that imports its sheets from their source, which they don't look for. -->
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
@@ -200,7 +202,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

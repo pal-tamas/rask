@@ -15,19 +15,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- As the site: hundreds of components, each given the chain entries its own code names. -->
     <RaskEntries>Used</RaskEntries>
-    <!-- The kit's sheet for the site, a build of its own beside the site's: the two kits say different things under the same names. -->
-    <RaskTailwindInput>Styles/kit.css</RaskTailwindInput>
-    <RaskTailwindOutput>obj/$(TargetFramework)/kit.css</RaskTailwindOutput>
   </PropertyGroup>
-
-  <ItemGroup>
-    <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
-    <RaskTailwindSource Include="..\Rask.Site.Frame\**\*.cs"/>
-    <RaskTailwindSource Include="..\Rask.Site.Frame\Home\home.css"/>
-    <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
-    <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true"
-                      UndefineProperties="TargetFramework"/>
-  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Site"/>
@@ -79,16 +67,5 @@
     </ItemGroup>
   </Target>
 
-  <!-- Kept to what stands inside [data-kit], for src/Rask.Site/Styles/app.css to take in. Goes with Rask.Old (Styles/kit.css says how). -->
-  <Target Name="RaskKitSheet" AfterTargets="_RaskTailwindBuild" Condition=" '$(DesignTimeBuild)' != 'true' And '$(TargetFramework)' != '' "
-          Inputs="$(RaskTailwindOutput);..\..\scripts\docs\kit-css.cs" Outputs="Styles\vendor\kit.css">
-    <PropertyGroup>
-      <_Dotnet>$(DOTNET_HOST_PATH)</_Dotnet>
-      <_Dotnet Condition=" '$(_Dotnet)' == '' ">dotnet</_Dotnet>
-    </PropertyGroup>
-    <Exec Command="&quot;$(_Dotnet)&quot; run scripts/docs/kit-css.cs -- &quot;$(MSBuildProjectDirectory)/$(RaskTailwindOutput)&quot; &quot;$(MSBuildProjectDirectory)/Styles/vendor/kit.css&quot;"
-          WorkingDirectory="$(MSBuildThisFileDirectory)../.."/>
-    <Touch Files="Styles\vendor\kit.css"/>
-  </Target>
 
 </Project>

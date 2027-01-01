@@ -21,12 +21,12 @@ public sealed partial class DocsLayout(RouteState route) : Component
     protected override Component? Render()
     {
         var path = route.Path.Length > 1 ? route.Path.TrimEnd('/') : route.Path;
-        return Div.Data("kit", "")[
-            Div.Class("flex min-h-svh flex-col bg-background text-foreground")[
+        return
+            Div.Class("flex min-h-svh flex-col")[
                 SiteBar.Address(SiteRoutes.Of).Menu(true).Current(SiteMenus.Section(path)),
                 Div.Class("mx-auto flex w-full max-w-[1440px] flex-1 px-4 md:px-6")[
                     SiteMenu.Groups(Menu).Address(SiteRoutes.Of).Current(path),
                     Main.Id("main").Class("flex min-w-0 flex-1")[Outlet]],
-                SiteFoot.Address(SiteRoutes.Of)]];
+                SiteFoot.Address(SiteRoutes.Of)];
     }
 }

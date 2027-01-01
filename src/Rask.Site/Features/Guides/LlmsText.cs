@@ -62,7 +62,7 @@ public static partial class LlmsText
         + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAnyAsync<Conflict>(…)` and its `Sentence`, "
         + "`Test.FormShows`, `Test.Concurrently`).";
 
-    private static string Root => PageMeta.Origin + LiveOptions.PathBase;
+    internal static string Root => PageMeta.Origin + LiveOptions.PathBase;
 
     /// <summary>The guide's Markdown twin, as a path from the site root: <c>/docs/outbox.md</c>.</summary>
     /// <remarks>
@@ -196,7 +196,8 @@ public static partial class LlmsText
         File.WriteAllText(Path.Combine(root, IndexFileName), Index());
         File.WriteAllText(Path.Combine(root, FullFileName), Full());
 
-        var written = 0;
+        File.WriteAllText(Path.Combine(root, "docs.md"), GuidesIndexPage.MarkdownTwin());
+        var written = 1;
         var twins = GuideCatalog.All
             .Select(guide => (guide.Slug, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(twin => twin.Markdown is not null);
