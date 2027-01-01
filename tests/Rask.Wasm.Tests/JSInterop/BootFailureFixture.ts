@@ -151,6 +151,7 @@ addModule(dir + "/_framework/dotnet.js", `
 const chain = {
     withApplicationArgumentsFromQuery() { return chain; },
     withModuleConfig() { return chain; },
+    withResourceLoader(load) { globalThis.__raskFixtureLoader = typeof load; return chain; },
     create() { ${createBody} }
 };
 export const dotnet = chain;
@@ -186,6 +187,7 @@ report({
     detail: children.find(c => c.tagName === "PRE")?.textContent ?? "",
     styleInjected: head._children.some(c => c.tagName === "STYLE"),
     consoleErrors,
+    fetchesInTheBackground: (globalThis as { __raskFixtureLoader?: string }).__raskFixtureLoader === "function",
     unhandledRejectionHandlerRegistered: (listeners.get("unhandledrejection") ?? []).length > 0,
     errorHandlerRegistered: (listeners.get("error") ?? []).length > 0,
     bootFailedHookExposed: typeof globals.__raskBootFailed === "function"

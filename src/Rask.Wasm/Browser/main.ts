@@ -298,12 +298,11 @@ const {dotnet} = await step(
     "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
     + "with the correct application/wasm content type.",
     () => import('./_framework/dotnet.js'));
-if (isBackground) dotnet.withResourceLoader(inTheBackground);
 
 const runtime = await step(
     "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
     + "with the correct application/wasm content type.",
-    () => dotnet
+    () => (isBackground ? dotnet.withResourceLoader(inTheBackground) : dotnet)
         .withApplicationArgumentsFromQuery()
         .withModuleConfig({
             onDownloadResourceProgress: (resourcesLoaded: number, totalResources: number) => {
