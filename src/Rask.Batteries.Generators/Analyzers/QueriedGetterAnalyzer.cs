@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -6,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Analyzers;
@@ -90,33 +92,59 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
         {
             if (start.Compilation.GetTypeByMetadataName("Rask.Data.IEntity") is not null)
             {
-                start.RegisterSyntaxNodeAction(Analyze, SyntaxKind.SimpleMemberAccessExpression);
+                // Over what the compiler has bound already; a read that binds to nothing is asked about only when a getter with a body has its name.
+                start.RegisterOperationAction(Analyze, OperationKind.PropertyReference);
+                var written = new Lazy<HashSet<string>>(() => WrittenGetters(start.Compilation));
+                start.RegisterSyntaxNodeAction(c => AnalyzeUnbound(c, written), SyntaxKind.SimpleMemberAccessExpression);
             }
         });
     }
 
-    private static void Analyze(SyntaxNodeAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context)
     {
-        var access = (MemberAccessExpressionSyntax)context.Node;
-        var model = context.SemanticModel;
-        var token = context.CancellationToken;
-
-        (INamedTypeSymbol? Entity, IPropertySymbol? Property) read = model.GetSymbolInfo(access, token).Symbol switch
-        {
-            IPropertySymbol getter when getter.ContainingType is { } owner && AggregateShape.IsEntity(owner) && InQuery(access, model, token) =>
-                (model.GetTypeInfo(access.Expression, token).Type as INamedTypeSymbol ?? owner, getter),
-            null => OnReadFace(access, model, token),
-            _ => (null, null),
-        };
-
-        if (read.Entity is not { } entity || read.Property is not { } property ||
-            QueriedGetterBody.Unqueryable(property, entity, model.Compilation, token) is not { } problem)
+        if (context.Operation is not IPropertyReferenceOperation { Property: { ContainingType: { } owner } property, SemanticModel: { } model } read ||
+            read.Syntax is not MemberAccessExpressionSyntax access ||
+            !AggregateShape.IsEntity(owner) ||
+            !InQuery(access, model, context.CancellationToken))
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rask297, access.Name.GetLocation(), property.Name, problem));
+        Report(
+            context.ReportDiagnostic, access, property,
+            model.GetTypeInfo(access.Expression, context.CancellationToken).Type as INamedTypeSymbol ?? owner, model.Compilation, context.CancellationToken);
     }
+
+    private static void AnalyzeUnbound(SyntaxNodeAnalysisContext context, Lazy<HashSet<string>> written)
+    {
+        var access = (MemberAccessExpressionSyntax)context.Node;
+        if (!written.Value.Contains(access.Name.Identifier.ValueText) ||
+            context.SemanticModel.GetSymbolInfo(access, context.CancellationToken).Symbol is not null ||
+            OnReadFace(access, context.SemanticModel, context.CancellationToken) is not ({ } entity, { } property))
+        {
+            return;
+        }
+
+        Report(context.ReportDiagnostic, access, property, entity, context.Compilation, context.CancellationToken);
+    }
+
+    private static void Report(
+        Action<Diagnostic> report, MemberAccessExpressionSyntax access, IPropertySymbol property, INamedTypeSymbol entity, Compilation compilation, CancellationToken token)
+    {
+        if (QueriedGetterBody.Unqueryable(property, entity, compilation, token) is { } problem)
+        {
+            report(Diagnostic.Create(Rask297, access.Name.GetLocation(), property.Name, problem));
+        }
+    }
+
+    // By the syntax alone: the names of the getters this compilation writes a body for.
+    private static HashSet<string> WrittenGetters(Compilation compilation) =>
+        new(
+            compilation.SyntaxTrees.SelectMany(static tree => tree.GetRoot().DescendantNodes(static node => node is not (BaseMethodDeclarationSyntax or StatementSyntax)))
+                .OfType<PropertyDeclarationSyntax>()
+                .Where(static property => property.ExpressionBody is not null || property.AccessorList?.Accessors.Any(static a => a.Body is not null || a.ExpressionBody is not null) == true)
+                .Select(static property => property.Identifier.ValueText),
+            StringComparer.Ordinal);
 
     // `row.Display` on a read face, which carries no getter a query cannot hold: the entity's getter of that name. The
     // read does not bind, so the compiler's guess at a lambda's row may be another face (an overload it tried): the rows
