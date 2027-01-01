@@ -59,8 +59,6 @@
     <ProjectReference Include="..\Rask.Storage\Rask.Storage.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Outbox\Rask.Outbox.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Dashboard\Rask.Dashboard.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- The kit is the framework's own component vocabulary; an app builds with it, not merely the console. -->
-    <ProjectReference Include="..\Rask.Old\Rask.Old.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Logging\Rask.Logging.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.WebPush\Rask.WebPush.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- Every web API from MDN, on the server over the page's socket — and how a chosen culture is remembered. -->
@@ -242,9 +240,5 @@
   <!-- Tailwind's build integration, packed beside this package's own targets and imported from them. The core's
        integration and the analyzers arrive through the `Rask` dependency. -->
   <Import Project="..\RaskTailwindBuildPack.targets"/>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
-  </ItemGroup>
 
 </Project>
