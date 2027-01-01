@@ -9,6 +9,9 @@ namespace Rask.Site.Features.Components;
 public sealed partial class KitDocsLayout : Component
 {
     /// <inheritdoc />
+    protected override Component? HeadAssets => Script.Src(MenuSearch.Script).Defer(true);
+
+    /// <inheritdoc />
     protected override Component? Render() =>
     [
         SiteHeader.FullBleed(true).Current(SiteAddress.Components),

@@ -22,6 +22,30 @@ public sealed class CulturesFromAppSettingsTests
         Assert.Equal("false", properties["PredefinedCulturesOnly"]);
     }
 
+    // The SDK's loader takes one of three files by the visitor's browser, so Hungarian was written as English in an English one.
+    [Theory]
+    [InlineData("\"en\", \"de\", \"fr-FR\"", "icudt_EFIGS.dat")]
+    [InlineData("\"en\", \"hu\"", "icudt_no_CJK.dat")]
+    [InlineData("\"de\", \"de-AT\"", "icudt_no_CJK.dat")]
+    [InlineData("\"en_US\", \"ja\"", "icudt_CJK.dat")]
+    [InlineData("\"hu\", \"ja\"", "icudt.dat")]
+    public async Task The_culture_data_is_the_file_that_holds_every_language_of_the_app(string cultures, string file)
+    {
+        using var app = new TempApp($$"""{ "Rask": { "Cultures": [ {{cultures}} ] } }""");
+
+        Assert.Equal(file, (await app.Evaluate())["BlazorIcuDataFileName"]);
+    }
+
+    [Fact]
+    public async Task Languages_named_in_code_alone_bring_all_the_culture_data_unless_the_app_names_a_file()
+    {
+        using var app = new TempApp(settings: null);
+
+        Assert.Equal("icudt.dat", (await app.Evaluate("-p:RaskGlobalization=true"))["BlazorIcuDataFileName"]);
+        Assert.Equal("icudt_CJK.dat", (await app.Evaluate("-p:RaskGlobalization=true", "-p:BlazorIcuDataFileName=icudt_CJK.dat"))["BlazorIcuDataFileName"]);
+        Assert.Equal("", (await app.Evaluate())["BlazorIcuDataFileName"]);
+    }
+
     [Fact]
     public async Task English_alone_ships_no_ICU()
     {
@@ -182,7 +206,7 @@ public sealed class CulturesFromAppSettingsTests
             string[] names =
             [
                 "_RaskCultures", "_RaskCulturesNeedIcu", "_RaskAppGlobalization", "RaskGlobalization",
-                "InvariantGlobalization", "PredefinedCulturesOnly",
+                "InvariantGlobalization", "PredefinedCulturesOnly", "BlazorIcuDataFileName",
                 "_RaskTimeZone", "_RaskHomeLanguage", "_RaskHomeRegion", "_RaskHomeZoneMissing",
             ];
             var start = new ProcessStartInfo("dotnet")

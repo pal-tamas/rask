@@ -1,5 +1,4 @@
 using Rask.Core.Components;
-using Rask.Core.Live;
 using Rask.Core.Routing;
 
 namespace Rask.Site;
@@ -34,8 +33,7 @@ public sealed partial class DocsNav : Component
     // The groups that stand open (keyed by section + group): the guides, and every one whose page has been read. What a reader folds is the browser's.
     private readonly HashSet<string> _openGroups = new(StringComparer.Ordinal);
 
-    // Typing in the filter is the browser's alone (wwwroot/docs-nav.js).
-    protected override Component? HeadAssets => Script.Src($"{LiveOptions.PathBase}/docs-nav.js?v={Uri.EscapeDataString(SiteIdentity.Version)}").Defer(true);
+    protected override Component? HeadAssets => Script.Src(MenuSearch.Script).Defer(true);
 
     /// <summary>The address of the page being read, whose group stands open.</summary>
     public required string Path { get; set; }
@@ -87,7 +85,7 @@ public sealed partial class DocsNav : Component
                 GroupConsecutive(links).Select(group => GroupBlock(GroupKey(section, group.Group), group.Group, _openGroups.Contains(GroupKey(section, group.Group)), group.Items))];
         }
 
-        yield return Div.Key("none").Hidden(true).Class("side-nav-empty px-3 py-4 text-sm text-zinc-500")["Nothing matches that filter."];
+        yield return Div.Key("none").Hidden(true).Class("side-nav-empty menu-empty px-3 py-4 text-sm text-zinc-500")["Nothing matches that filter."];
     }
 
     // One expandable group of the kit's sidebar: a native <details>, so it folds with no round trip. The reader's own
