@@ -125,6 +125,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A save made elsewhere draws an open page once, when the new rows are there, not once before them too. A page that shows `IsFetching` is still drawn as the read begins.
 - The page of a record that is not there answers 404.
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
+- Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
 - `Ui.Sidebar.Side(Ui.SidebarSide.Right)` lay on the left on a wide screen.
