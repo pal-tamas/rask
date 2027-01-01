@@ -13,6 +13,9 @@ public abstract partial class MarkupTest : ComponentTest
     /// <inheritdoc cref="ComponentTest.Render(Func{Component}, IServiceProvider)" />
     protected static new Rendered Render(Func<Component?> factory, IServiceProvider? services = null) => Into(ComponentTest.Render(factory, services));
 
+    /// <inheritdoc cref="ComponentTest.Visit(string, IServiceProvider)" />
+    protected static new Rendered Visit(string url, IServiceProvider? services = null) => Into(ComponentTest.Visit(url, services));
+
     /// <summary>The same page, its closed parts found too.</summary>
     protected static T Into<T>(T page)
         where T : Rendered

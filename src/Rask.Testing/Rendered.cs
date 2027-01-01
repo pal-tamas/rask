@@ -38,6 +38,12 @@ namespace Rask.Testing;
 ///         Likewise <c>Jobs.Fake()</c>, <c>Cache.Fake()</c>, <c>Files.Fake()</c> and <c>Push.Fake()</c>. <c>Clock.Fake(at: …)</c> stops the
 ///         clock, and <c>Advance</c> moves it. <c>await page.Publish(new OrderPlaced(id))</c> lets the page hear an event.
 ///     </para>
+///     <para><b>What is closed</b></para>
+///     <para>
+///         A dialog, a menu, a folded part or another tab stands in the markup while it is closed. The test sees what a reader sees: press
+///         what opens it first, <c>await page.Click("Filters")</c>. What waits behind an open window is seen and can't be pressed.
+///         <see cref="Html" /> and <see cref="Root" /> hold everything.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading the form's object right after typing. What was typed reaches it with the next press, as in a browser: press Save, then
@@ -377,19 +383,30 @@ public partial class Rendered : IRenderHandle
     public readonly struct ElementActions(Rendered page, string selector)
     {
         /// <summary>Dispatches this element's <c>click</c> handler, then re-renders.</summary>
-        public Task<string> Click() => Dispatch("click", null);
+        public async Task<string> Click()
+        {
+            await page.SendWhatWaits().ConfigureAwait(false);
+            var pressed = page.Find(selector);
+            page.MustReach(pressed, $"'{selector}'");
+            if (!await page.Pressed(pressed).ConfigureAwait(false))
+            {
+                page.HandlerIdFor(selector, "click"); // none: says what is wired there
+            }
+
+            return page.Html;
+        }
 
         /// <summary>Raises <c>input</c> with <paramref name="value" /> as the event's value.</summary>
-        public Task<string> Input(string value) => Dispatch("input", JsonValuePayload(value));
+        public Task<string> Input(string value) => Reached().Dispatch("input", JsonValuePayload(value));
 
         /// <summary>Raises <c>change</c> with <paramref name="value" /> as the event's value.</summary>
-        public Task<string> Change(string value) => Dispatch("change", JsonValuePayload(value));
+        public Task<string> Change(string value) => Reached().Dispatch("change", JsonValuePayload(value));
 
         /// <summary>
         ///     Dispatches this element's <c>submit</c> handler, then re-renders. <paramref name="form" /> is the
         ///     posted form — <c>TestFileBackend.FormPayload(…)</c> for one that carries files.
         /// </summary>
-        public Task<string> Submit(string? form = null) => Dispatch("submit", form);
+        public Task<string> Submit(string? form = null) => Reached().Dispatch("submit", form);
 
         /// <summary>
         ///     Picks <paramref name="files" /> on this file input: raises its <c>files</c> handler with the
@@ -398,13 +415,13 @@ public partial class Rendered : IRenderHandle
         ///     handler is handed an empty list and the test silently proves nothing.
         /// </summary>
         public Task<string> Files(params TestFile[] files) =>
-            Dispatch("files", TestFileBackend.PayloadFor(files));
+            Reached().Dispatch("files", TestFileBackend.PayloadFor(files));
 
         /// <summary>Picks every file staged in <paramref name="backend" /> — the single-input case.</summary>
         public Task<string> Files(TestFileBackend backend)
         {
             ArgumentNullException.ThrowIfNull(backend);
-            return Dispatch("files", backend.Payload());
+            return Reached().Dispatch("files", backend.Payload());
         }
 
         /// <summary>
@@ -416,6 +433,15 @@ public partial class Rendered : IRenderHandle
         /// <summary>The element itself, re-resolved from the current render.</summary>
         public HtmlNode Element => page.Find(selector);
 
+        // What a person does, and not what a test raises by its name, needs the element within reach. Typing opens the list a field searches.
+        private ElementActions Reached()
+        {
+            var node = page.Find(selector);
+            page.MustReach(node, $"'{selector}'");
+            page._parts.Typed(page.Root, node);
+            return this;
+        }
+
         // Resolved per call, not captured: a handler re-renders, and the node from the previous render is
         // then stale. Re-resolving means `var save = page.On("#save")` keeps working across renders.
         // What page.Type(…) left waiting goes first, as it does in a browser — except ahead of the field's own
@@ -425,21 +451,6 @@ public partial class Rendered : IRenderHandle
             if (domEvent is not ("input" or "change" or "edit"))
             {
                 await page.SendWhatWaits().ConfigureAwait(false);
-            }
-
-            if (domEvent is "click" or "input" or "change" or "submit" or "files")
-            {
-                page.MustReach(page.Find(selector), $"'{selector}'");
-            }
-
-            if (domEvent is "input")
-            {
-                page._parts.Typed(page.Root, page.Find(selector));
-            }
-
-            if (domEvent is "click" && await page.Pressed(page.Find(selector)).ConfigureAwait(false))
-            {
-                return page.Html;
             }
 
             return await page.Invoke(page.HandlerIdFor(selector, domEvent), jsonPayload).ConfigureAwait(false);

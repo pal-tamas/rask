@@ -287,8 +287,11 @@ public partial class Rendered
             var (label, payload) = _waiting[0];
             _waiting.RemoveAt(0);
             // A field typed into stands where it stood, in a window closed since too.
-            await Raise(label.StartsWith(HeldBy, StringComparison.Ordinal) ? OpenParts.At(Root, label[HeldBy.Length..])! : Field(label, seen: false), "change", payload)
-                .ConfigureAwait(false);
+            var field = label.StartsWith(HeldBy, StringComparison.Ordinal) ? OpenParts.At(Root, label[HeldBy.Length..]) : Field(label, seen: false);
+            if (field is not null)
+            {
+                await Raise(field, "change", payload).ConfigureAwait(false);
+            }
         }
     }
 
@@ -316,7 +319,7 @@ public partial class Rendered
     // Seen, and out of reach: a part that is inert, or the page behind an open window.
     internal void MustReach(HtmlNode control, string what)
     {
-        if (OpenParts.Around(control).Any(static around => around.Attributes.ContainsKey("inert")))
+        if (!_parts.SeesClosed && OpenParts.Around(control).Any(static around => around.Attributes.ContainsKey("inert")))
         {
             throw new PageException($"{what} is in an inert part of the page, so a reader sees it and cannot use it.");
         }

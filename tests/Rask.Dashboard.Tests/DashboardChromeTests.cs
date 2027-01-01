@@ -59,6 +59,8 @@ public sealed partial class DashboardChromeTests : ComponentTest
         // The trail's last step is a dropdown: the queues beside this one.
         Assert.True(onQueue.Exists("header [data-ui-breadcrumbs]"));
 
+        await onQueue.On("header [data-ui-breadcrumbs] [popovertarget]").Click();
+
         // Ordered by title, and only the batteries actually available.
         var options = onQueue.FindAll("header [data-ui-breadcrumbs] [data-ui-navmenu-item]").Select(o => o.TextContent.Trim()).ToList();
         Assert.Equal(["Jobs", "Mail", "Outbox"], options);
