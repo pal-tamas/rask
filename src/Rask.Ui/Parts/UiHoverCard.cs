@@ -15,7 +15,7 @@ public sealed partial class UiHoverCard : Component
     {
         _own ??= "ui-hover-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
         Component?[] children = [.. Children ?? []];
-        var trigger = children.OfType<UiHoverCardTrigger>().FirstOrDefault();
+        var trigger = KitTriggers.Find<UiHoverCardTrigger>(children);
         var waits = string.Create(CultureInfo.InvariantCulture, $"{trigger?.Delay ?? 600} {trigger?.CloseDelay ?? 300}");
         return Span.Class("ui-no-box").Data(("slot", "hover-card"), ("rask-hover", _own), ("rask-hover-delay", waits))[Context.Provide(new PopupScope(_own))[children]];
     }
