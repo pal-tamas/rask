@@ -19,7 +19,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
 
             await page.Locator("details > summary").First.ClickAsync();
-            await Expect(page.Locator("details").First).ToHaveAttributeAsync("open", "");
+            Assert.True(await page.Locator("details").First.EvaluateAsync<bool>("d => d.open"));
             await page.Locator("[data-appearance-toggle]").ClickAsync();
             var dark = await page.EvaluateAsync<bool>("document.documentElement.classList.contains('dark')");
             await page.Locator("[data-copy-page]").ClickAsync();
@@ -40,7 +40,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             Assert.Equal("but", await page.Locator("#site-search input").InputValueAsync());
             Assert.True(await page.EvaluateAsync<bool>("document.activeElement === document.querySelector('#site-search input')"), "the search lost its focus");
             Assert.Equal(dark, await page.EvaluateAsync<bool>("document.documentElement.classList.contains('dark')"));
-            await Expect(page.Locator("details").First).ToHaveAttributeAsync("open", "");
+            Assert.True(await page.Locator("details").First.EvaluateAsync<bool>("d => d.open"), "View Code closed when the runtime arrived");
             Assert.InRange(await page.EvaluateAsync<double>("window.scrollY"), scrolled - 2, scrolled + 2);
         }
         finally

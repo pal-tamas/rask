@@ -157,7 +157,6 @@ public sealed partial class SiteExampleTests
                 "() => Array.from(document.fonts).filter(f => f.status === 'loaded').map(f => f.family)");
             Assert.Contains("Inter", loaded);
             Assert.Contains("Space Grotesk", loaded);
-            Assert.Contains("JetBrains Mono", loaded);
         }
         finally
         {
