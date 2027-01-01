@@ -5,6 +5,8 @@ using Rask.DevTools.Probe;
 
 namespace Rask.DevTools.Panel;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The Renders tab: which components of the inspected page actually ran <c>Render()</c>, how often and why — totalled per
 ///     component, or commit by commit.

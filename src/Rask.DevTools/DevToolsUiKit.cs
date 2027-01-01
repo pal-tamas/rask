@@ -6,8 +6,8 @@ namespace Rask.DevTools;
 ///     Whether the component kit the panel is drawn with is in the app.
 /// </summary>
 /// <remarks>
-///     Rask.DevTools references Rask.Old privately: the package declares no dependency on it, so a Release publish of an
-///     app that never referenced Rask.Old carries none of it. The app brings its own copy — every <c>rask new</c> template
+///     Rask.DevTools references Rask.Ui privately: the package declares no dependency on it, so a Release publish of an
+///     app that never referenced Rask.Ui carries none of it. The app brings its own copy — every <c>rask new</c> template
 ///     does — and without one the panel cannot render, so the devtools stay off on either
 ///     host.
 /// </remarks>
@@ -15,9 +15,9 @@ internal static class DevToolsUiKit
 {
     /// <summary>
     ///     A kit type, named rather than referenced, so asking never loads an assembly that is not there. A test pins it to
-    ///     the real type, so a rename in Rask.Old fails there rather than turning the devtools off in every app.
+    ///     the real type, so a rename in Rask.Ui fails there rather than turning the devtools off in every app.
     /// </summary>
-    internal const string ProbeTypeName = "Rask.Old.UiStylesheet, Rask.Old";
+    internal const string ProbeTypeName = "Rask.Ui, Rask.Ui";
 
     /// <summary>Whether the kit resolves in this process.</summary>
     internal static bool IsAvailable()
@@ -38,7 +38,7 @@ internal static class DevToolsUiKit
         RaskDiagnostics.Report(
             RaskLogLevel.Warning,
             "Rask.DevTools",
-            "Rask DevTools are off: their panel is drawn with Rask.Old, which this app does not reference. Add a "
-            + "PackageReference to Rask.Old to turn them on — apps created with `rask new` and the Rask package already "
+            "Rask DevTools are off: their panel is drawn with Rask.Ui, which this app does not reference. Add a "
+            + "PackageReference to Rask.Ui to turn them on — apps created with `rask new` and the Rask package already "
             + "have one.");
 }
