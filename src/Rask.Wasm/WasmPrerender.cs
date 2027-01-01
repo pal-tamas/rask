@@ -196,7 +196,7 @@ public static class WasmPrerender
                     continue;
                 }
 
-                var merged = pass.Shell is null ? rendered : PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage);
+                var merged = EarlySubmit.AddTo(pass.Shell is null ? rendered : PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage));
                 var html = languages.Annotate(merged, path, language, origin, trailingSlash);
                 await WritePageAsync(pass.OutputDirectory, address, html, pass.WrittenFiles).ConfigureAwait(false);
                 written++;
