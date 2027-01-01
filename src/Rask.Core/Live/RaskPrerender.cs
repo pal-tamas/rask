@@ -28,6 +28,12 @@ namespace Rask.Core.Live;
 /// </remarks>
 public static class RaskPrerender
 {
+    // Set by the publish of a browser app, for the desktop build of the app that draws its pages (Rask.Wasm.Prerender.targets).
+    internal const string BrowserAppVariable = "RASK_PRERENDER_OUT";
+
+    /// <summary>Whether this process draws the pages of a browser app: its one visitor is the page, as in the browser.</summary>
+    internal static bool DrawsBrowserApp => Environment.GetEnvironmentVariable(BrowserAppVariable) is { Length: > 0 };
+
     /// <summary>
     ///     Renders <paramref name="app" /> as a whole document, waiting for its async work to settle.
     /// </summary>

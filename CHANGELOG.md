@@ -7,14 +7,13 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Security
 - The page that answers a form sent too early links to itself, whatever path was asked for: `//elsewhere.example` led to that host.
-- A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
+- A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there, unless the words around it have changed by then: in a list without keys it may stand for another row. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
 - `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
 - `Ui.Select.Items(Invoice.Select(i => i.Country).Distinct().Choices())`: a select takes a source of rows, as `Ui.Combobox` does, and names the chosen one when no row holds it any more.
 - `Job.Where(…).ExecuteUpdate(…)`: the rows of Rask's own models (jobs, mails, stored files, sessions) changed in one statement, as RASK187 tells.
-- `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
 - `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
 - An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
 - `Invoice.Select(i => i.Country).Distinct().Choices()`: the values the rows hold as a picker's choices, by name in the reader's language. One the picker holds is named even when no row has it any more.
@@ -70,12 +69,13 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
+- A published browser app that calls no web API downloads 875 KB less (compressed).
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.
 - A component test sees what a reader sees: what stands in a closed dialog, popover, `<details>` or tab, or under `hidden`, is found by nothing until what opens it is pressed, `await page.Click("Filters")`. The failure names the button. What is inert or waits behind an open window is seen and can't be pressed. `page.Html` and `page.Root` hold everything.
 - An app builds faster: the analyzers RASK316 and RASK297 asked the compiler about every member an app reads, and were the costliest of all. The publish's prerender takes the project's `<RaskEntries>Used</RaskEntries>` too.
-- A form in `Ui.SheetContent`, `Ui.DialogContent` or `Ui.DrawerContent` of `Rask.Ui` lays itself out: what is in it scrolls, whatever it is, and its footer stays at the foot. Drop `flex min-h-0 flex-1 flex-col` from the form and `min-h-0 flex-1 overflow-y-auto px-4` from the `FieldGroup` in it, both together.
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
 - A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.
@@ -132,6 +132,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
+- Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
+- A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.
+- A row added to a form and taken away again refused every save, with the message of the row that was gone, where a press draws only a part of the page: a form in a dialog, written over its model as `Form.Model(Model)[r => …]`. Its rules, its message and what could not be read in it go with it now. A row that is only hidden is asked as ever.
+- A query that reads its own rows took the whole app down with a stack overflow. It is RASK398 (error) where the build sees it, and else an exception that names the query.
 - `Company.Choices(c => c.Id.Value, c => c.Name)`: a picker by the plain value of a typed id failed as it was asked.
 - An enum whose names come from a `ResourceType` is shown by them in a select.
 - A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.

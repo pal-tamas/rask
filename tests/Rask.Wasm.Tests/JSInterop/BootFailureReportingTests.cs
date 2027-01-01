@@ -116,6 +116,13 @@ public sealed class BootFailureReportingTests
         Assert.True(result.GetProperty("styleInjected").GetBoolean());
     }
 
+    /// <summary>On a prerendered page the runtime's files give way to what the reader asks for; a shell, which shows nothing without them, fetches them as the SDK does.</summary>
+    [Theory]
+    [InlineData("prerendered-already-painted", true)]
+    [InlineData("already-painted", false)]
+    public void Only_a_page_that_is_there_to_be_read_fetches_its_runtime_in_the_background(string scenario, bool inTheBackground) =>
+        Assert.Equal(inTheBackground, RunFixture(scenario).GetProperty("fetchesInTheBackground").GetBoolean());
+
     /// <summary>
     ///     The handlers have to be installed before the first <c>await</c>, or a failure inside
     ///     <c>dotnet.create()</c> — the step most likely to fail — would escape the very net meant to catch

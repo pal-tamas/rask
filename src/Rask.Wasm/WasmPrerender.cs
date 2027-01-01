@@ -37,7 +37,7 @@ public static class WasmPrerender
     ///     targets <c>net11.0</c> for its own tests, and those call <c>RunAsync</c> expecting a boot.
     ///     Prerendering has to be asked for, not inferred from the target framework.
     /// </remarks>
-    public const string OutputVariable = "RASK_PRERENDER_OUT";
+    public const string OutputVariable = RaskPrerender.BrowserAppVariable;
 
     internal static string? RequestedOutput => Environment.GetEnvironmentVariable(OutputVariable);
 
@@ -119,6 +119,9 @@ public static class WasmPrerender
         WasmCultureSeeder.PinWhenUnconfigured(services);
         WasmCultureSeeder.PinSessionCulture(services);
 
+        // As the live page does around its work: Rask.Data finds the app's database by it.
+        using var work = services.GetService<ISessionWorkScope>()?.Enter(services);
+
         var plan = RaskPrerender.PlanRoutes();
 
         // The FILES, as opposed to the routes: what the refresh step at the end has to bring the
@@ -196,7 +199,7 @@ public static class WasmPrerender
                     continue;
                 }
 
-                var merged = EarlySubmit.AddTo(pass.Shell is null ? rendered : PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage));
+                var merged = EarlySubmit.AddTo(pass.Shell is null ? rendered : PrerenderShell.WithNoRuntimeAhead(PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage)));
                 var html = languages.Annotate(merged, path, language, origin, trailingSlash);
                 await WritePageAsync(pass.OutputDirectory, address, html, pass.WrittenFiles).ConfigureAwait(false);
                 written++;

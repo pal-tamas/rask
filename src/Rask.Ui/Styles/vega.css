@@ -4,12 +4,3 @@
 @import "./kit.css";
 @import "./parts.css";
 @import "./generated/vega.css";
-
-/* What this look gives a dialog, for a form in it (parts.css): its padding, and a footer inside it. */
-@layer components {
-  [data-slot="dialog-content"] {
-    --ui-dialog-inset: 1.5rem;
-    --ui-dialog-foot-lift: 1rem;
-    --ui-dialog-foot-ground: var(--popover);
-  }
-}

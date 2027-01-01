@@ -52,15 +52,25 @@ public sealed partial class KitDocsTests
     }
 
     [Theory]
-    [InlineData("dialog", "dialog")]
     [InlineData("alert dialog", "alert-dialog")]
     [InlineData("loading indicator", "spinner")]
     [InlineData("spreadsheet", null)]
-    public void The_menus_search_finds_a_component_by_its_name_and_by_what_it_is(string typed, string? first)
+    public async Task The_menu_carries_what_a_component_is_found_by_beside_its_name_once_for_both_of_its_places(string typed, string? found)
     {
-        var found = KitPages.Search(typed);
+        var html = WebUtility.HtmlDecode(await SiteDocument.At(global::Rask.Site.Routes.KitIndexPage()));
 
-        Assert.Equal(first, found.Count == 0 ? null : found[0].Address);
+        var entries = Regex.Matches(html, "<a[^>]*data-words=\"([^\"]+)\"[^>]*>([^<]+)</a>");
+        Assert.Equal(KitPages.All.Count, entries.Count);
+        var left = entries.Where(entry => Array.TrueForAll(typed.Split(' '), word => (entry.Groups[1].Value + " " + entry.Groups[2].Value).Contains(word, StringComparison.OrdinalIgnoreCase)))
+            .Select(static entry => entry.Groups[1].Value.Split(' ')[0]).ToList();
+        if (found is null)
+        {
+            Assert.Empty(left);
+        }
+        else
+        {
+            Assert.Contains(found, left);
+        }
     }
 
     [Fact]

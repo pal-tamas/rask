@@ -333,7 +333,7 @@
 
   <Target Name="_RaskHomeZoneCheck" BeforeTargets="PrepareForBuild"
           Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskHomeZoneMissing)' == 'true' ">
-    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/localization/"/>
+    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/guides/localization/"/>
   </Target>
 
   <!--
@@ -388,28 +388,26 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <!--
-      Asks for FULL ICU. Read the next paragraph before believing it works.
+      WHICH culture data. The SDK ships three files and its loader takes one by the VISITOR'S browser: an app in English
+      and Hungarian, opened in an English browser, got the one without Hungarian, and hu-HU formatted as English with no
+      word said. So the app's languages decide it, and the one file that holds them all is the only one shipped and the
+      only one loaded, whoever visits. The SDK's own property, and its rule for a file in the runtime pack; one the app
+      sets itself wins.
 
-      This is spelled correctly as of #853 — it was `WasmIncludeFullIcu` before, and the SDK's property
-      is `WasmIncludeFullIcuData`. MSBuild has no unknown-property diagnostic, so the misspelling set a
-      name nobody read, silently, for as long as it existed. FullIcuPropertyNameTests pins the spelling
-      against the SDK's own targets so it cannot drift back.
-
-      It still does not change what a Rask app publishes, and that is MEASURED, not assumed: publishing
-      the WASM showcase with this true and false gives byte-identical output, three ICU shards either
-      way. The property is honoured in _GetWasmGenerateAppBundleDependencies (BrowserWasmApp.targets),
-      which belongs to the WasmAppBuilder bundle path; a Rask app publishes through
-      Microsoft.NET.Sdk.WebAssembly, whose static-web-assets pipeline never runs that target and has no
-      ICU handling of its own. Kept correctly spelled rather than removed, because it IS the right
-      request — nothing on this path grants it.
-
-      So the shard is still chosen at boot from navigator.languages[0], by the VISITOR'S BROWSER rather
-      than by the languages the app ships: an en+hu app opened in an English browser loads EFIGS, which
-      has no Hungarian, and with PredefinedCulturesOnly=false above hu-HU RESOLVES, does not throw, and
-      formats dates in English. That limitation is live and documented in https://rask.sh/docs/localization/; #853
-      carries the options for closing it, each with a size trade-off.
+      EFIGS holds English, French, Italian, German and Spanish, each in its first country. CJK holds Chinese, Japanese,
+      Korean and English. no_CJK holds everything else, those five among it. icudt.dat holds all of it: for languages
+      across the two, and for an app whose languages are named in code only, which no build can read. _RaskIcuByBrowser
+      leaves the choice to the SDK's loader: rask.sh's own, which has no languages of its own and follows the visitor's.
     -->
-    <WasmIncludeFullIcuData Condition=" '$(WasmIncludeFullIcuData)' == '' ">true</WasmIncludeFullIcuData>
+    <_RaskIcuEfigs>^(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?)(,(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?))*$</_RaskIcuEfigs>
+    <_RaskIcuCjk>^(en|zh|ja|ko)(-[A-Za-z0-9-]+)?(,(en|zh|ja|ko)(-[A-Za-z0-9-]+)?)*$</_RaskIcuCjk>
+    <_RaskIcuHasCjk>(^|,)(zh|ja|ko)(-|,|$)</_RaskIcuHasCjk>
+    <_RaskIcuLanguages>$(_RaskCultures.Replace('_', '-'))</_RaskIcuLanguages>
+    <_RaskIcuFile>icudt.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" '$(_RaskIcuLanguages)' != '' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuHasCjk))) ">icudt_no_CJK.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuCjk))) ">icudt_CJK.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuEfigs))) ">icudt_EFIGS.dat</_RaskIcuFile>
+    <BlazorIcuDataFileName Condition=" '$(BlazorIcuDataFileName)' == '' AND '$(BlazorWebAssemblyLoadAllGlobalizationData)' != 'true' AND '$(_RaskIcuByBrowser)' != 'true' ">$(_RaskIcuFile)</BlazorIcuDataFileName>
   </PropertyGroup>
 
   <!--

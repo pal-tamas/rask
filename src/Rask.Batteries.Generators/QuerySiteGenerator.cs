@@ -33,6 +33,36 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed partial class QuerySiteGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK398: A query reads its own rows, so to know whether it has to be read again is to ask that again, without end.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class NotesPage : Component
+    /// {
+    ///     private Query<string> Notes => Query(async () => Notes.Data + await File.ReadAllTextAsync("notes.txt"));   // RASK398
+    ///
+    ///     protected override Component? Render() => null;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class NotesPage : Component
+    /// {
+    ///     private Query<string> Notes => Query(() => File.ReadAllTextAsync("notes.txt"));
+    ///
+    ///     protected override Component? Render() => null;
+    /// }
+    ///     ]]></code>
+    /// </example>
+    private static readonly DiagnosticDescriptor Rask398 = new(
+        "RASK398",
+        "A query reads its own rows",
+        "'{0}' reads its own rows, so whether it has to be read again can't be told — read what the rows are made from, or keep the last ones in a field",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A query is read again when a value its lambda reads off the component changes, and another query's Data is such a value. "
+                     + "Its own, read straight or in a member the lambda calls, would be asked for in order to answer itself.",
+        helpLinkUri: DiagnosticHelp.Link("RASK398"));
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -66,7 +96,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         }
 
         var compilation = ctx.SemanticModel.Compilation;
-        var reading = new SiteReading(compilation, holder.Component, token);
+        var reading = new SiteReading(compilation, holder.Component, holder.Member, token);
         if (LambdaOf(ctx.SemanticModel, syntax, token) is { } lambda)
         {
             reading.Walk(lambda.Body, 0);
@@ -92,7 +122,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             new EquatableArray<string>(reading.PagedBy.OrderBy(static m => m, System.StringComparer.Ordinal)),
             new EquatableArray<string>(reading.Addressed.OrderBy(static m => m, System.StringComparer.Ordinal)),
             reading.UsesItems,
-            reading.TenantOnly && reading.Key.Count == 0 && reading.Reads.Count > 0);
+            reading.TenantOnly && reading.Key.Count == 0 && reading.Reads.Count > 0,
+            reading.ReadsItself ? SymbolLocation.From(syntax.GetLocation()) : null);
     }
 
     // A local or a parameter of the member the lambda is written in: a value of this component's, not the tenant's.
@@ -166,6 +197,11 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             .Concat(listeners.Select(static l => (l.ComponentFqn, l.ComponentName, l.Namespace)))
             .Distinct()
             .OrderBy(static c => c.ComponentFqn, System.StringComparer.Ordinal);
+
+        foreach (var site in sites.Where(static site => site.ReadsItself is not null))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask398, site.ReadsItself!.ToLocation(), site.Member));
+        }
 
         foreach (var (fqn, name, ns) in components)
         {
@@ -325,7 +361,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         EquatableArray<string> PagedBy,
         EquatableArray<string> Addressed,
         bool UsesItems,
-        bool Shared);
+        bool Shared,
+        SymbolLocation? ReadsItself);
 
     private sealed record ListenerModel(string ComponentFqn, string ComponentName, string Namespace, string EventFqn);
 }

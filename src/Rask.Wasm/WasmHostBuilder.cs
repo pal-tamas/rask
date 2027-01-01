@@ -86,9 +86,8 @@ public sealed class WasmHostBuilder
         // The options are a factory, registered before AddRaskCulture so its own TryAdd of them is a no-op:
         // AddRaskCulture runs its callback at once, and this constructor runs before Program.cs calls
         // UseCulture — a callback handed to it here configured nothing.
-        // Before AddRaskCulture, whose remember-nothing fallback is a TryAdd: the cookie is written through
-        // Rask.Web, which Core cannot see.
-        Services.TryAddSingleton<IRaskCulturePersistence, Rask.Web.CookieCulturePersistence>();
+        // Before AddRaskCulture, whose remember-nothing fallback is a TryAdd.
+        Services.TryAddSingleton<IRaskCulturePersistence, WasmCulturePersistence>();
         Services.AddSingleton(_ => CultureOptions());
         Services.AddRaskCulture(configure: null, ServiceLifetime.Singleton);
         // Typed browser API wrappers, Singleton (one per app instance). Registered via the shared helper

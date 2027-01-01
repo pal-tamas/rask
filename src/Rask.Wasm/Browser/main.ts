@@ -2,7 +2,7 @@
 // to rask.wasm.js (which .NET also imports via JSHost.ImportAsync) so click /
 // input / submit handlers can dispatch into [JSExport] Dispatch.
 
-import {dotnet} from './_framework/dotnet.js';
+export {}; // a module, for its `await`s: every import of it is made when it is needed
 
 // The page is settling until the app has put its first frame on it (`data-rask-busy`, Rask.Core's rask-busy.ts).
 // Marked here, before the first await, so it is on <html> before the document's `load`: a browser test that opens
@@ -209,7 +209,8 @@ async function step<T>(what: string, run: () => Promise<T>): Promise<T> {
 // was complete and the browser was not allowed to draw it.
 //
 // So on a prerendered page, wait for the page to finish painting first: `load`, then two rAFs — the
-// first fires BEFORE the paint it belongs to, the second after that frame is composited.
+// first fires BEFORE the paint it belongs to, the second after that frame is composited — and then for the
+// browser to have nothing else to do. Its files are fetched at low priority.
 //
 // `load` rather than a single frame, and that is measured rather than assumed. Deferring by one frame
 // scores WORSE than not deferring the boot at all: the runtime takes the thread while the stylesheets
@@ -220,8 +221,9 @@ async function step<T>(what: string, run: () => Promise<T>): Promise<T> {
 // interactive at all — and every millisecond of this wait is a millisecond the page looks finished and
 // answers nothing:
 //
-//   * ANY user input boots at once. A visitor who reaches for something has stopped reading, and a
-//     page that looks ready and does nothing is worse than one that took a moment longer to paint.
+//   * A press, typing or the focus moving in boots at once. A visitor who reaches for something has stopped
+//     reading. A form he sends meanwhile is kept (EarlySubmit.cs); what the
+//     browser does by itself, links, folds, popovers, it does.
 //   * A ceiling, so a slow image, or a backgrounded tab where rAF never fires, cannot hold
 //     interactivity behind it.
 // Optional, because this runs at module top level in whatever document the host provides. A real
@@ -249,42 +251,58 @@ if (PRERENDERED) {
     }, true);
 }
 
-// Not a delay — a ceiling on one that normally ends at `load`. It only matters when something on the
-// page never finishes, or when the tab is backgrounded and rAF does not fire.
-const BOOT_DEFER_CEILING_MS = 2000;
+// A ceiling for a page that never finishes loading, not a delay: the start waits for the page, however slow its line is.
+const BOOT_DEFER_CEILING_MS = 15_000;
 
-// Capture-phase so a handler on the page cannot swallow the signal before it is seen.
-const INPUT_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
+// A reader at work on the page, who wants the app now. Capture-phase, so that no handler of the page can swallow it first. Not the wheel, a finger put down or
+// the arrow keys: reading is what the page is there for already.
+const WORK_EVENTS = ["click", "input", "focusin"] as const;
 
-function whenPainted(): Promise<void> {
-    return new Promise<void>(resolve => {
+/** Resolves once the page is painted and the browser idle, or at once as the reader goes to work: whether he waits for the app. */
+function whenIdle(): Promise<boolean> {
+    return new Promise<boolean>(resolve => {
         let settled = false;
-        const go = () => {
+        const go = (isWaitedFor: boolean) => {
             if (settled) return;
             settled = true;
-            for (const event of INPUT_EVENTS) window.removeEventListener(event, go, true);
-            resolve();
+            for (const event of WORK_EVENTS) window.removeEventListener(event, work, true);
+            resolve(isWaitedFor);
         };
+        const work = () => go(true);
+        for (const event of WORK_EVENTS) window.addEventListener(event, work, {capture: true});
 
-        // Any sign of a visitor wanting the app, before anything else.
-        for (const event of INPUT_EVENTS) window.addEventListener(event, go, {capture: true, once: true});
+        setTimeout(() => go(false), BOOT_DEFER_CEILING_MS);
 
-        // The ceiling, for a page that never finishes loading or a tab that never gets a frame.
-        setTimeout(go, BOOT_DEFER_CEILING_MS);
-
-        const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(() => go()));
-
+        const idle = () => {
+            // What needs no .NET, the overlays, the folds, the keys, is there first. It is asked for again below, and told of there if it can't be had.
+            void import('./rask.wasm.js').catch(() => {});
+            if (window.requestIdleCallback) window.requestIdleCallback(() => go(false), {timeout: 5_000});
+            else setTimeout(() => go(false), 200);
+        };
+        // Two frames after `load`: the second comes when the first is on the screen.
+        const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(idle));
         if (document.readyState === "complete") afterPaint();
         else window.addEventListener("load", afterPaint, {once: true});
     });
 }
 
-if (PRERENDERED) await whenPainted();
+// Nothing the page shows waits for the runtime any more: its files give way to whatever the reader does ask for, a picture further down or the next page.
+function inTheBackground(type: string, _: string, uri: string, integrity: string): Promise<Response> | null {
+    return ["assembly", "dotnetwasm", "globalization"].includes(type) ? fetch(uri, {integrity, cache: "no-cache", priority: "low"}) : null; // else as the SDK asks
+}
+
+const isBackground = PRERENDERED && !await whenIdle();
+
+
+const {dotnet} = await step(
+    "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
+    + "with the correct application/wasm content type.",
+    () => import('./_framework/dotnet.js'));
 
 const runtime = await step(
     "The .NET runtime could not be loaded. Check that the _framework assets are being served, "
     + "with the correct application/wasm content type.",
-    () => dotnet
+    () => (isBackground ? dotnet.withResourceLoader(inTheBackground) : dotnet)
         .withApplicationArgumentsFromQuery()
         .withModuleConfig({
             onDownloadResourceProgress: (resourcesLoaded: number, totalResources: number) => {

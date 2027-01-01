@@ -96,14 +96,15 @@
          the bundle lacks Rask.Ui.wasm and every page of the kit fails: KitPagesTests. -->
     <_ResolveReferenceDependencies>true</_ResolveReferenceDependencies>
     <!-- This app hosts the guides, and the localization guide's demo formats the same values across
-         four languages — which needs real culture data. So it ships ICU (~2.6 MB of icudt*.dat under
-         _framework/) rather than dropping it. One property covers both halves: it also clears
+         four languages — which needs real culture data. So it ships ICU rather than dropping it. One property covers both halves: it also clears
          PredefinedCulturesOnly, which otherwise defaults to true under invariant globalization and
          makes CultureInfo.GetCultureInfo("hu-HU") THROW rather than fall back.
 
          This also makes the showcase the repo's ICU canary: the opt-in is exercised by the browser
          E2E gate on every push rather than only by an MSBuild property assertion. -->
     <RaskGlobalization>true</RaskGlobalization>
+    <!-- It names no languages and writes dates and numbers as each visitor's browser does, so the SDK's own choice is the right one here: the file by the browser's language. -->
+    <_RaskIcuByBrowser>true</_RaskIcuByBrowser>
     <!-- Suppress IL2104 from Microsoft.JSInterop. The underlying warnings (IL2065 / IL2111)
          live in DotNetDispatcher.ScanAssemblyForCallableMethods — Blazor's reflection-driven
          [JSInvokable] scanner. Rask apps that only INVOKE JS (the common case) never trigger

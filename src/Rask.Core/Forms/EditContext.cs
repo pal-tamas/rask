@@ -441,6 +441,8 @@ public sealed partial class EditContext : IDisposable
     ///     on every call.</param>
     public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate, Func<object?> valueGetter)
     {
+        // With no rule too: what can't be read in the field is asked about all the same.
+        Meet(field);
         if (validate is null)
         {
             _fieldDelegates.Remove(field);
