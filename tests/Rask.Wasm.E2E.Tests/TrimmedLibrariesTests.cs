@@ -6,14 +6,18 @@ namespace Rask.Wasm.E2E.Tests;
 /// <summary>What a trimmed publish leaves out: libraries the app calls nothing of, which one reference inside Rask or SQLite once kept.</summary>
 public sealed class TrimmedLibrariesTests
 {
-    // ProbePage asks how much the browser will store: that answer's metadata comes along, and not that of every other web type.
+    // ProbePage asks how much the browser will store: that answer's metadata comes along, and not that of every other web type, which was 885 KB. Compressed it is
+    // 20,742 bytes on 2027-01-01; the ceiling leaves room for the chain itself to grow, not for a second web type's metadata by accident.
     [Fact]
     public void An_app_that_makes_one_web_call_carries_the_wire_format_of_that_one()
     {
-        var web = File.ReadAllBytes(Assert.Single(Published(), static file => file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal)).FullName);
+        var web = Assert.Single(Published(), static file => file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal)).FullName;
+        var carried = File.ReadAllBytes(web);
+        var downloaded = new FileInfo(web + ".gz").Length;
 
-        Assert.True(Holds(web, "StorageEstimateJson"));
-        Assert.False(Holds(web, "MediaStreamConstraintsJson"), $"Rask.Web is {web.Length} bytes");
+        Assert.True(Holds(carried, "StorageEstimateJson"));
+        Assert.False(Holds(carried, "MediaStreamConstraintsJson"));
+        Assert.True(downloaded <= 24_000, $"{downloaded} bytes");
     }
 
     // What a visitor's browser downloads of it, compressed: 8,089,805 bytes on 2027-01-01, as the gate publishes it, with the runtime linked anew. The
