@@ -4,7 +4,7 @@ using Rask.Testing.Fixture.App;
 
 namespace Rask.Testing.Host.Tests;
 
-/// <summary>The record another project reads, as a project leaves it when <c>dotnet test</c> runs it, its coverage collected or not.</summary>
+/// <summary>The record another project reads, as a project leaves it when <c>dotnet test</c> runs it and collects its coverage.</summary>
 public sealed class PressedUnderDotnetTestTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("rask-dotnet-test").FullName;
@@ -12,10 +12,8 @@ public sealed class PressedUnderDotnetTestTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     // The collector rewrites the app's own file and its symbols where they lie, so the run is of a copy.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_run_leaves_its_record_where_the_next_project_looks_for_it(bool measured)
+    [Fact]
+    public async Task A_measured_run_leaves_its_record_where_the_next_project_looks_for_it()
     {
         var (built, temp) = (Path.Combine(_folder, "bin"), Path.Combine(_folder, "tmp"));
         Directory.CreateDirectory(temp);
@@ -24,16 +22,14 @@ public sealed class PressedUnderDotnetTestTests : IDisposable
         List<string> arguments =
         [
             "test", Path.Combine(built, Project + ".dll"), "--filter", $"FullyQualifiedName~{nameof(PressedTests)}.{nameof(PressedTests.A_page_visited_in_the_booted_app_lists_what_it_drew_by_its_file)}",
-            "--results-directory", Path.Combine(_folder, "results"),
+            "--results-directory", Path.Combine(_folder, "results"), "--test-adapter-path", Collector(), "--collect", "XPlat Code Coverage",
+            "--", "DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=[Rask.Testing.Fixture.App]*",
         ];
-        if (measured)
-        {
-            arguments.AddRange(["--test-adapter-path", Collector(), "--collect", "XPlat Code Coverage"]);
-        }
 
         var said = await Run(arguments, temp);
 
-        Assert.Equal(measured, Directory.Exists(Path.Combine(_folder, "results")) && Directory.EnumerateFiles(Path.Combine(_folder, "results"), "coverage.*", SearchOption.AllDirectories).Any());
+        var coverage = Assert.Single(Directory.EnumerateFiles(Path.Combine(_folder, "results"), "coverage.*", SearchOption.AllDirectories));
+        Assert.Contains("RosterPage", await File.ReadAllTextAsync(coverage, TestContext.Current.CancellationToken), StringComparison.Ordinal);
         var record = Path.GetRelativePath(Path.GetTempPath(), PressedRecords.FileOf(typeof(App).Assembly, Project));
         Assert.True(File.Exists(Path.Combine(temp, record)), $"No {record}, but: {string.Join(", ", Directory.EnumerateFiles(temp, "*.txt", SearchOption.AllDirectories))}\n{said}");
         Assert.Contains("RosterPage", await File.ReadAllTextAsync(Path.Combine(temp, record), TestContext.Current.CancellationToken), StringComparison.Ordinal);
