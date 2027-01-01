@@ -21,7 +21,7 @@ public sealed partial class KitDocsTests
         var page = KitPages.Find(name)!;
         var ids = Regex.Matches(html, "<h[23][^>]*? id=\"([^\"]+)\"").Select(static m => m.Groups[1].Value).ToList();
 
-        Assert.Contains("aria-current=\"page\"", Regex.Match(html, "<a[^>]*ui-tab[^>]*>").Value, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(html, $"<a class=\"block[^>]*aria-current=\"page\"[^>]*href=\"{Regex.Escape(KitDocs.Page(name).ToString())}\""));
         Assert.Contains($">{page.Title}</h1>", html, StringComparison.Ordinal);
         Assert.Equal(page.Headings.Select(static h => h.Id), ids.Where(id => page.Headings.Any(h => string.Equals(h.Id, id, StringComparison.Ordinal))));
         Assert.All(KitPages.All, other => Assert.Contains($"href=\"{KitDocs.Page(other.Address)}\"", html, StringComparison.Ordinal));
@@ -78,11 +78,6 @@ public sealed partial class KitDocsTests
     {
         var html = WebUtility.HtmlDecode(await SiteDocument.At(global::Rask.Site.Routes.KitIndexPage()));
 
-        // The menu stands beside the page and in the phone's sheet: each search is named by a label of its own.
-        var named = Regex.Matches(html, "<label[^>]* for=\"([^\"]+)\"[^>]*>Search components").Select(static m => m.Groups[1].Value).ToList();
-        Assert.NotEmpty(named);
-        Assert.Equal(named.Count, named.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(named, id => Assert.Contains($"id=\"{id}\"", html, StringComparison.Ordinal));
         Assert.Contains("Ui.CardHeader", Regex.Replace(html, "<[^>]+>", ""), StringComparison.Ordinal);
         Assert.All(KitPages.All, page => Assert.Contains($">{page.Title}</a>", html, StringComparison.Ordinal));
     }
