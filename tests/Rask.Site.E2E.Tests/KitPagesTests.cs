@@ -36,6 +36,8 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
 
             await search.FillAsync("otp");
             await Expect(Menu.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Input OTP"]);
+            await search.FillAsync("loading indicator");
+            await Expect(Menu.GetByRole(AriaRole.Link).Filter(new() { HasText = "Spinner" })).ToHaveCountAsync(1);
             await search.FillAsync("spreadsheet");
             await Expect(Menu.GetByRole(AriaRole.Status)).ToHaveTextAsync("No component matches.");
             await search.FillAsync("");

@@ -282,9 +282,12 @@ public abstract partial class SharedSmokeTests
         await filter.FillAsync("Getting started");
         await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Getting started\")").First)
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
-        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Long lists\")"))
-            .ToHaveCountAsync(0);
+        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Long lists\")")).ToBeHiddenAsync();
+        await filter.FillAsync("no guide is called this");
+        await Expect(Page.Locator(".side-nav .side-nav-empty")).ToBeVisibleAsync();
         await filter.FillAsync("");
+        await Expect(Page.Locator(".side-nav .side-nav-empty")).ToBeHiddenAsync();
+        await Expect(routingGuide).ToBeVisibleAsync();
 
         // Mobile: the sidebar collapses to an offcanvas drawer behind the hamburger. The static
         // desktop column gives way to an off-screen drawer toggled open, then dismissed by the backdrop.
@@ -813,18 +816,11 @@ public abstract partial class SharedSmokeTests
         {
             await Expect(rows).ToHaveCountAsync(4, new LocatorAssertionsToHaveCountOptions { Timeout = 15_000 });
 
-            // The point of the table: the SAME value reads differently per language.
-            //
-            // Compared against GERMAN rather than the Hungarian row above it, and that is not
-            // arbitrary. This gate builds WASM without the native relink (for speed), and ICU file
-            // selection needs that relink — so those bundles carry the runtime pack's default ICU
-            // shard, which covers EFIGS only: English, French, Italian, German, Spanish. Hungarian
-            // resolves there and formats in English, so asserting en != hu would fail for a reason
-            // that has nothing to do with the code under test. German is in the shard on every host,
-            // which makes this assertion mean the same thing everywhere it runs.
-            var english = await rows.Nth(0).Locator("td").Nth(1).InnerTextAsync();
-            var german = await rows.Nth(2).Locator("td").Nth(1).InnerTextAsync();
-            Assert.NotEqual(english.Trim(), german.Trim());
+            // The same value, as each language writes it, in this browser, which is an English one: its language once chose the
+            // culture data, and Hungarian was written as English.
+            await Expect(rows.Nth(0).Locator("td").Nth(1)).ToHaveTextAsync("3/14/2026");
+            await Expect(rows.Nth(1).Locator("td").Nth(1)).ToHaveTextAsync("2026. 03. 14.");
+            await Expect(rows.Nth(2).Locator("td").Nth(1)).ToHaveTextAsync("14.03.2026");
         }
         else
         {

@@ -16,7 +16,7 @@ public sealed class WasmExamplePagesTests(WasmExampleAppFixture app, PlaywrightF
     protected override string ServerLog => app.ServerLog;
 
     // The WASM-only PWA example page (PwaDemo) lives in the WASM host and is surfaced in the shared
-    // sidebar via a host-contributed ShowcaseNavEntry. Verify the entry routes and the page renders.
+    // sidebar from ShowcaseLayout. Verify the entry routes and the page renders.
     [Fact]
     public Task PWA_example_routes_and_renders() => RunAsync(async () =>
     {
@@ -210,6 +210,7 @@ public sealed class WasmExamplePagesTests(WasmExampleAppFixture app, PlaywrightF
 
         await Expect(Page.Locator("main h1")).ToContainTextAsync("PWA & device APIs",
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });
+        await WaitForInteractiveAsync();
 
         await Expect(Page.Locator($"main h2#{slug}")).ToContainTextAsync(title,
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });

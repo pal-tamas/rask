@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    A published browser app downloads what the trimmer keeps, and SqliteDataReader.GetSchemaTable alone keeps DataTable, DataSet and
+    System.Private.Xml, for a method neither EF Core nor Rask calls. Its body is taken out, so a call throws NotSupportedException. An app
+    that calls it (DataTable.Load does) sets RaskSqliteSchemaTable=true and keeps the three.
+
+    Asked of the assemblies about to be trimmed: the trimmer refuses a file that names one it was not given.
+  -->
+  <Target Name="_RaskSqliteTrimSchemaTable" AfterTargets="PrepareForILLink"
+          Condition=" '$(RuntimeIdentifier)' == 'browser-wasm' And '$(RaskSqliteSchemaTable)' != 'true' ">
+    <ItemGroup>
+      <_RaskSqliteTrimmed Include="@(ManagedAssemblyToLink)" Condition=" '%(Filename)' == 'Microsoft.Data.Sqlite' "/>
+    </ItemGroup>
+    <PropertyGroup Condition=" '@(_RaskSqliteTrimmed)' != '' ">
+      <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --substitutions &quot;$(MSBuildThisFileDirectory)Rask.SQLite.Trim.xml&quot;</_ExtraTrimmerArgs>
+    </PropertyGroup>
+  </Target>
+
+</Project>
