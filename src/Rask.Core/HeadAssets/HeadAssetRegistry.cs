@@ -167,11 +167,19 @@ internal sealed class HeadAssetRegistry
             return "tag:script:appearance";
         }
 
-        if (StartsWithOpenTag(html, "link")
-            && TryReadAttribute(html, "rel") is { } rel
-            && rel.Equals("canonical", StringComparison.OrdinalIgnoreCase))
+        if (StartsWithOpenTag(html, "link") && TryReadAttribute(html, "rel") is { } rel)
         {
-            return "tag:link:canonical";
+            if (rel.Equals("canonical", StringComparison.OrdinalIgnoreCase))
+            {
+                return "tag:link:canonical";
+            }
+
+            // One sheet at one address, named by its version or not: the host links the app's own (?v=…), and an app that writes the link itself has one.
+            if (rel.Equals("stylesheet", StringComparison.OrdinalIgnoreCase) && TryReadAttribute(html, "href") is { } href)
+            {
+                var version = href.IndexOf("?v=", StringComparison.Ordinal);
+                return "sheet:" + (version >= 0 && !href.Contains('&') ? href[..version] : href) + "|" + TryReadAttribute(html, "media");
+            }
         }
 
         return null;
@@ -194,7 +202,12 @@ internal sealed class HeadAssetRegistry
         var name = TryReadAttribute(html, "name") ?? TryReadAttribute(html, "property");
         if (name is null)
         {
-            // charset, http-equiv, and anything else that names itself some other way. Falls back to
+            if (TryReadAttribute(html, "charset") is not null)
+            {
+                return "tag:meta:charset";
+            }
+
+            // http-equiv, and anything else that names itself some other way. Falls back to
             // dedup on the verbatim HTML, which is what it did before.
             return null;
         }
@@ -363,7 +376,7 @@ internal sealed class HeadAssetRegistry
     {
         // Key each user-declared entry. Singleton entries (title, base) use the singleton key
         // so the morph matches them across renders even when their content/attrs change; other
-        // entries get a content-derived hash so an unchanged asset (Bootstrap link, viewport
+        // entries get a hash of what they are told apart by, their content or a sheet's address, so an unchanged asset (Bootstrap link, viewport
         // meta, …) keeps the same key across renders and is moved (not destroyed) when its
         // sibling count shifts. Appended directly — no per-asset string.Insert allocation.
         for (var i = 0; i < _orderedHtml.Count; i++)
@@ -371,7 +384,7 @@ internal sealed class HeadAssetRegistry
             var raw = _orderedHtml[i];
             var morphKey = _orderedKeys[i].StartsWith("tag:", StringComparison.Ordinal)
                 ? _orderedKeys[i]
-                : "h-" + ContentHash(raw);
+                : "h-" + ContentHash(_orderedKeys[i]);
             AppendWithRaskKey(sb, raw, morphKey);
         }
 

@@ -41,7 +41,7 @@ public sealed class RaskAppDocumentTests
     }
 
     [Fact]
-    public async Task A_hand_wired_host_keeps_the_document_its_App_writes()
+    public async Task A_hand_wired_host_writes_the_same_document_around_its_App()
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -61,8 +61,9 @@ public sealed class RaskAppDocumentTests
             await app.StopAsync(TestContext.Current.CancellationToken);
         }
 
-        Assert.DoesNotContain("data-rask-appearance", html, StringComparison.Ordinal);
-        Assert.DoesNotContain(UiStylesheet.Href(), html, StringComparison.Ordinal);
+        Assert.Contains("charset=\"utf-8\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"viewport\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-rask-appearance", html, StringComparison.Ordinal);
     }
 
     [Fact]

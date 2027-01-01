@@ -70,6 +70,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A host wired by hand (`builder.AddRask()`, `app.MapRask<App>()`) writes the same document as `RaskApp`: charset and viewport, the script that starts a dark page dark, the app's stylesheet under its version, the built-in toasts, and the dialogs of `.Confirm("…")` and of an unsaved form. What the app's root writes itself stands in its place, once: its charset, its viewport, its `AppearanceScript`, its link to the same stylesheet, its toaster, its dialog.
+- On a host wired by hand, in an app with no toaster of its own, a handler that fails leaves the page and says so in a toast with its reference, as on `RaskApp`. To have the page replaced, write `ErrorBoundary[Router]` in the root. A page that can't be drawn is replaced as ever.
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.

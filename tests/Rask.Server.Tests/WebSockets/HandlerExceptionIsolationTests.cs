@@ -22,7 +22,7 @@ public class HandlerExceptionIsolationTests
     [Fact]
     public async Task A_faulting_handler_trips_the_root_error_boundary_and_keeps_the_socket_open()
     {
-        using var host = RaskTestHost.Create<ThrowingHandlerApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<ThrowingHandlerApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var html = await (await host.Http.GetAsync("/", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var sessionId = MarkupAssert.SessionId(html);
         var boom = HandlerIdFor(html, "boom");
