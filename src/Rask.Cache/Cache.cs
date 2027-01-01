@@ -21,7 +21,7 @@ namespace Rask.Caching;
 ///     </para>
 ///     <para>
 ///         A list a page shows is better read through a query, which asks again by itself after a save. To keep what a part of a page
-///         draws, wrap it in <see href="https://rask.sh/docs/guides/cached-fragments/">Cached</see>.
+///         draws, wrap it in <see href="https://rask.sh/docs/cached-fragments/">Cached</see>.
 ///     </para>
 ///     <para><b>A trimmed app</b></para>
 ///     <para>

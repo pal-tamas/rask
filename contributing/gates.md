@@ -71,7 +71,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   test process that issues the sign-in cookie: a gate of its own because nothing else publishes the fixture.
 - **CLI build — `scripts/run-cli-build-e2e.sh`** (push set). The only thing proving the code the CLI
   *writes* compiles: it packs this commit's packages to a local feed, scaffolds every `rask new` flag
-  combination and the [tutorial](https://rask.sh/docs/guides/00-overview/) walk-through, and builds each with
+  combination and the [tutorial](https://rask.sh/docs/00-overview/) walk-through, and builds each with
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
   **SKIPPED** rather than passing silently, and the gate fails unless every class it opts into passed a test
   (`scripts/lib/opted_in_ran.sh`) — as do the template, watch, deploy and storage gates for their own variables.
@@ -102,7 +102,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   reports SKIPPED, never PASSED.
 - **Providers — `scripts/run-providers-local.sh`** (push set, when the data stack or its suite changed;
   daily in `full.yml`). `tests/Rask.Providers.E2E.Tests` against a real SQL Server 2022, PostgreSQL 19 and
-  PostgreSQL 18 (the floor `https://rask.sh/docs/guides/data/` supports, `RASK_PROVIDERS_POSTGRES=floor`), which the suite starts itself on
+  PostgreSQL 18 (the floor `https://rask.sh/docs/data/` supports, `RASK_PROVIDERS_POSTGRES=floor`), which the suite starts itself on
   Testcontainers — one container per server per run, on first use, stopped
   at the end; no service container or `docker run` in any workflow. **Local policy: no Docker by default.**
   Outside CI (`CI`/`GITHUB_ACTIONS` unset) the server facts report SKIPPED ("runs in CI on Testcontainers")
@@ -112,13 +112,13 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   (`RASK_PROVIDERS_SERVERS`): EF Core refuses a process its twenty-first internal service provider. Only
   what Rask writes or translates per provider is held to a server — collations, locks, sequences, the DDL
   the conventions write, decimals, constraint violations, the batteries' own SQL, migrations; everything
-  provider-independent runs on SQLite alone ([the conformance suite](https://rask.sh/docs/guides/tables/)).
+  provider-independent runs on SQLite alone ([the conformance suite](https://rask.sh/docs/tables/)).
   The numbered accounts have suites of their own, because an app declares one user type:
   `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
   `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server
   and PostgreSQL in one process each.
 - **Linux dev host — `scripts/run-devhost-linux-local.sh`** (push set, on a whole run only, behind `CLI image starts`).
-  Verifies the Linux half of [`https://<name>.test`](https://rask.sh/docs/guides/rask-dev/#httpsshoptest) where the CA anchors,
+  Verifies the Linux half of [`https://<name>.test`](https://rask.sh/docs/rask-dev/#httpsshoptest) where the CA anchors,
   NSS databases, `/etc/hosts` and the port sysctl are really modified, ending with a `curl` TLS handshake with no `--cacert`;
   and runs the real `rask dev` on a scaffolded app, in a terminal on its `.test` name and without one on the address of
   `--urls`. By hand it runs in a throwaway container, the first half alone. **Not covered:** macOS and Windows.

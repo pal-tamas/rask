@@ -103,7 +103,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
 
         // Only where a Unique<…> form says the same index: one value of the row, and beside it at most the tenant and one
         // key to each other row. More values (a record kept once over twelve columns), two keys to one aggregate, or a
-        // reference alone (one-to-one) is no value object's to say — https://rask.sh/docs/guides/domain/ keeps those as EF's own index.
+        // reference alone (one-to-one) is no value object's to say — https://rask.sh/docs/domain/ keeps those as EF's own index.
         var columns = Columns(argument);
         if (columns is null || !SaidByOneValue(entity, columns) || Filtered(index))
         {

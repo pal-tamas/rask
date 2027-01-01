@@ -18,13 +18,13 @@ public static partial class Ui
 
 /// <summary>The building block for reasoning, tool calls, sources and more.</summary>
 /// <remarks>
-///     <code source="TraceDemoExample.cs">https://rask.sh/ui/components/trace/</code>
+///     <code source="TraceDemoExample.cs">https://rask.sh/docs/components/trace/</code>
 ///     <para><c>Trace</c> is a list of lines. Each line has an icon, a title, and an optional description and status. A line can expand to show more
 ///     detail, link to a page, or open a dialog or sheet.</para>
 ///     <para>Every line has the same shape, so reasoning, tool calls, sources and plans built from <c>Trace</c> look and behave the same.</para>
 ///     <para>Use <c>Trace</c> for the steps an agent takes, like calling a tool, running a subagent or editing a file. Use
-///     <see href="https://rask.sh/ui/components/message/">Message</see> for its reply, and
-///     <see href="https://rask.sh/ui/components/marker/">Marker</see> for notes and dividers between turns.</para>
+///     <see href="https://rask.sh/docs/components/message/">Message</see> for its reply, and
+///     <see href="https://rask.sh/docs/components/marker/">Marker</see> for notes and dividers between turns.</para>
 ///     <para><b>Built with Trace</b></para>
 ///     <para>Every pattern below is a composition of <c>Trace</c> parts.</para>
 ///     <list type="table">
@@ -96,10 +96,10 @@ public static partial class Ui
 ///     </list>
 ///     <para><b>Trace Line</b></para>
 ///     <para>Use a <c>TraceLine</c> on its own for a step with no detail to show. It reads as plain text.</para>
-///     <code source="TraceStaticExample.cs">https://rask.sh/ui/components/trace/#trace-line</code>
+///     <code source="TraceStaticExample.cs">https://rask.sh/docs/components/trace/#trace-line</code>
 ///     <para><b>Status</b></para>
 ///     <para>Set <c>status</c> on <c>TraceLine</c> when a step is running, has failed or hasn't started yet.</para>
-///     <code source="TraceStatusExample.cs">https://rask.sh/ui/components/trace/#status</code>
+///     <code source="TraceStatusExample.cs">https://rask.sh/docs/components/trace/#status</code>
 ///     <list type="table">
 ///         <listheader><term>Status</term><description>Use for</description></listheader>
 ///         <item><term>none</term><description>Work that is done: "Ran pnpm install".</description></item>
@@ -111,18 +111,18 @@ public static partial class Ui
 ///     <para><b>Description</b></para>
 ///     <para>Put secondary text such as a diff stat, a duration or a count in a <c>TraceDescription</c> after the <c>TraceTitle</c>. It does not
 ///     truncate.</para>
-///     <code source="TraceDescriptionExample.cs">https://rask.sh/ui/components/trace/#description</code>
+///     <code source="TraceDescriptionExample.cs">https://rask.sh/docs/components/trace/#description</code>
 ///     <para><b>Collapsible</b></para>
 ///     <para>Wrap the line in a <c>TraceCollapsible</c> to show more detail when it expands. Put the <c>TraceLine</c> inside
 ///     <c>TraceCollapsibleTrigger</c> and the detail in <c>TraceCollapsibleContent</c>.</para>
-///     <code source="TraceCollapsibleExample.cs">https://rask.sh/ui/components/trace/#collapsible</code>
+///     <code source="TraceCollapsibleExample.cs">https://rask.sh/docs/components/trace/#collapsible</code>
 ///     <para><b>Open State</b></para>
 ///     <para>Rows start closed.</para>
-///     <code source="TraceOpenExample.cs">https://rask.sh/ui/components/trace/#open-state</code>
+///     <code source="TraceOpenExample.cs">https://rask.sh/docs/components/trace/#open-state</code>
 ///     <para>To open a row while it streams and let the reader's click win, pass <c>open ?? running</c>.</para>
 ///     <para><b>Link</b></para>
 ///     <para>Wrap the <c>TraceLine</c> in an anchor. For a new tab, use an arrow-up-right icon and sr-only "(opens in a new tab)".</para>
-///     <code source="TraceLinkExample.cs">https://rask.sh/ui/components/trace/#link</code>
+///     <code source="TraceLinkExample.cs">https://rask.sh/docs/components/trace/#link</code>
 ///     <code><![CDATA[
 /// A.Href("https://docs.astro.build").Target("_blank").Rel("noreferrer")[
 ///     Ui.TraceLine[
@@ -136,7 +136,7 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Dialog</b></para>
 ///     <para>Wrap the <c>TraceLine</c> in the dialog's trigger. The dialog owns its open state, Escape and focus return.</para>
-///     <code source="TraceDialogExample.cs">https://rask.sh/ui/components/trace/#dialog</code>
+///     <code source="TraceDialogExample.cs">https://rask.sh/docs/components/trace/#dialog</code>
 ///     <code><![CDATA[
 /// Ui.Dialog[
 ///     Ui.DialogTrigger[
@@ -150,29 +150,29 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Sheet</b></para>
 ///     <para>The same shape as the dialog. Drawer and Popover work the same way.</para>
-///     <code source="TraceSheetExample.cs">https://rask.sh/ui/components/trace/#sheet</code>
+///     <code source="TraceSheetExample.cs">https://rask.sh/docs/components/trace/#sheet</code>
 ///     <para><b>Group</b></para>
 ///     <para>Put rows that sit next to each other in a <c>Trace</c>. It also styles any trigger or link that wraps a <c>TraceLine</c>.</para>
-///     <code source="TraceGroupExample.cs">https://rask.sh/ui/components/trace/#group</code>
+///     <code source="TraceGroupExample.cs">https://rask.sh/docs/components/trace/#group</code>
 ///     <para><b>Sources</b></para>
 ///     <para>A collapsible row whose detail is a <c>Trace</c> of link rows.</para>
-///     <code source="TraceSourcesExample.cs">https://rask.sh/ui/components/trace/#sources</code>
+///     <code source="TraceSourcesExample.cs">https://rask.sh/docs/components/trace/#sources</code>
 ///     <para><b>Chain of Thought</b></para>
 ///     <para>A chain of thought is a collapsible row with step rows inside. Set the parent's status and title from its children.</para>
-///     <code source="TraceStepsExample.cs">https://rask.sh/ui/components/trace/#chain-of-thought</code>
+///     <code source="TraceStepsExample.cs">https://rask.sh/docs/components/trace/#chain-of-thought</code>
 ///     <para><b>Commit</b></para>
 ///     <para>A commit is a collapsible row with a line for each changed file. Say what changed in the title, Added, Edited or Deleted, and put the
 ///     line counts in the description. Each file opens its diff in a <see href="#sheet">Sheet</see>.</para>
-///     <code source="TraceCommitExample.cs">https://rask.sh/ui/components/trace/#commit</code>
+///     <code source="TraceCommitExample.cs">https://rask.sh/docs/components/trace/#commit</code>
 ///     <para><b>Whole Turn</b></para>
 ///     <para>Three levels: the turn, a summary, and the rows. Text between steps sits between two <c>Trace</c> lists.</para>
-///     <code source="TraceTurnExample.cs">https://rask.sh/ui/components/trace/#whole-turn</code>
+///     <code source="TraceTurnExample.cs">https://rask.sh/docs/components/trace/#whole-turn</code>
 ///     <para><b>Reasoning</b></para>
 ///     <para>Render a <c>reasoning</c> part from the AI SDK. The row is a <c>TraceLine</c> until the first text arrives. See
 ///     <see href="#open-state">Open State</see>.</para>
-///     <code source="TraceThinkingExample.cs">https://rask.sh/ui/components/trace/#reasoning</code>
+///     <code source="TraceThinkingExample.cs">https://rask.sh/docs/components/trace/#reasoning</code>
 ///     <para><b>Tool</b></para>
-///     <code source="TraceToolCallsExample.cs">https://rask.sh/ui/components/trace/#tool</code>
+///     <code source="TraceToolCallsExample.cs">https://rask.sh/docs/components/trace/#tool</code>
 ///     <para><b>Accessibility</b></para>
 ///     <para><c>Trace</c> adds no roles of its own. Each line gets its semantics from the element that wraps it.</para>
 ///     <list type="bullet">
@@ -185,7 +185,7 @@ public static partial class Ui
 ///         "Failed to run pnpm build" when it errors.</description></item>
 ///         <item><description>The shimmer on a running title stops when the reader prefers reduced motion. The title still says what is
 ///         happening.</description></item>
-///         <item><description>Inside a <see href="https://rask.sh/ui/components/message-scroller/">Message Scroller</see>, each line is announced
+///         <item><description>Inside a <see href="https://rask.sh/docs/components/message-scroller/">Message Scroller</see>, each line is announced
 ///         once when it is added.</description></item>
 ///         <item><description><c>TraceCollapsibleContent</c> mutes its text. If you put a block with a muted background inside it, give the block
 ///         <c>text-foreground</c> so it keeps its contrast. <c>CodeBlock</c> sets its own text color.</description></item>
@@ -194,7 +194,7 @@ public static partial class Ui
 ///     <para>shadcn's <c>Trace</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>A list of rows. It also styles any trigger or link that wraps a <c>TraceLine</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/trace" title="Trace" parts="Trace TraceLine TraceIcon TraceTitle TraceDescription TraceCollapsible TraceCollapsibleTrigger TraceCollapsibleContent" shares="UiBlock" search="Trace component in C#, from shadcn/ui"
+/// <page address="/docs/components/trace" title="Trace" parts="Trace TraceLine TraceIcon TraceTitle TraceDescription TraceCollapsible TraceCollapsibleTrigger TraceCollapsibleContent" shares="UiBlock" search="Trace component in C#, from shadcn/ui"
 ///     description="The building block for reasoning, tool calls, sources and more. shadcn/ui's Trace in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiTrace : UiPart
 {

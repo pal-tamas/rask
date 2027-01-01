@@ -38,13 +38,13 @@ namespace Rask.Core.Browser;
 ///         It keeps what is the shell and not what is private: a response marked <c>Cache-Control: no-store</c> or <c>private</c>
 ///         never, and a call such as <c>fetch("/api/orders")</c> only when the server marks it <c>public</c>. Rask's sign-out
 ///         empties the cache. Data the app must read offline belongs in
-///         <see href="https://rask.sh/docs/guides/indexeddb/">IndexedDB</see>.
+///         <see href="https://rask.sh/docs/indexeddb/">IndexedDB</see>.
 ///     </para>
 ///     <para>
 ///         Background sync is MDN's <c>SyncManager</c> from
-///         <see href="https://rask.sh/docs/guides/web-apis/">the browser's members</see>, registered at every start. The default
+///         <see href="https://rask.sh/docs/web-apis/">the browser's members</see>, registered at every start. The default
 ///         worker does not handle the <c>sync</c> event: register a worker of yours that drains your queue. Push is
-///         <c>worker.PushManager.Subscribe(…)</c>, sent from <see href="https://rask.sh/docs/guides/webpush/">your server</see>.
+///         <c>worker.PushManager.Subscribe(…)</c>, sent from <see href="https://rask.sh/docs/webpush/">your server</see>.
 ///     </para>
 ///     <para><b>Your own install button</b></para>
 ///     <para>

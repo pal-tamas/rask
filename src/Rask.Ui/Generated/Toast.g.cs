@@ -4,16 +4,16 @@ namespace Rask;
 
 /// <summary>A succinct message that is displayed temporarily.</summary>
 /// <remarks>
-///     <code source="ToastDemoExample.cs">https://rask.sh/ui/components/toast/</code>
+///     <code source="ToastDemoExample.cs">https://rask.sh/docs/components/toast/</code>
 ///     <para><b>Types</b></para>
-///     <code source="ToastTypesExample.cs">https://rask.sh/ui/components/toast/#types</code>
+///     <code source="ToastTypesExample.cs">https://rask.sh/docs/components/toast/#types</code>
 ///     <para><b>Promise</b></para>
 ///     <para>Use <c>Toast.Promise</c> to update one toast as an asynchronous task moves through loading, success, and error states.</para>
-///     <code source="ToastPromiseExample.cs">https://rask.sh/ui/components/toast/#promise</code>
+///     <code source="ToastPromiseExample.cs">https://rask.sh/docs/components/toast/#promise</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Toast</c>: a <c>&lt;div&gt;</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/toast" title="Toast" parts="ToastViewport Toast ToastContent ToastTitle ToastDescription ToastAction ToastClose Toaster" shares="UiBlock" search="Toast component in C#, from shadcn/ui"
+/// <page address="/docs/components/toast" title="Toast" parts="ToastViewport Toast ToastContent ToastTitle ToastDescription ToastAction ToastClose Toaster" shares="UiBlock" search="Toast component in C#, from shadcn/ui"
 ///     description="A succinct message that is displayed temporarily. shadcn/ui's Toast as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiToast : UiPart
 {

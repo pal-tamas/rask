@@ -59,7 +59,7 @@ public sealed partial class UiBubbleGroup : UiPart
 
 /// <summary>Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content.</summary>
 /// <remarks>
-///     <code source="BubbleDemoExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/</code>
+///     <code source="BubbleDemoExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/</code>
 ///     <para>The <c>Bubble</c> component displays framed conversational content. Use it for chat text, short structured output, quoted replies,
 ///     suggestions, and reactions.</para>
 ///     <para>For full-featured chat interfaces, use the [<c>Message</c>](message.md) component. <c>Bubble</c> is intentionally scoped to the bubble
@@ -98,7 +98,7 @@ public sealed partial class UiBubbleGroup : UiPart
 ///     </list>
 ///     <para><b>Variants</b></para>
 ///     <para>Use <c>variant</c> to change the visual treatment of the bubble.</para>
-///     <code source="BubbleVariantsExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#variants</code>
+///     <code source="BubbleVariantsExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#variants</code>
 ///     <list type="table">
 ///         <listheader><term>Variant</term><description>Description</description></listheader>
 ///         <item><term><c>default</c></term><description>A strong primary bubble, usually for the current user.</description></item>
@@ -113,7 +113,7 @@ public sealed partial class UiBubbleGroup : UiPart
 ///     rich content can span the full row.</para>
 ///     <para><b>Alignment</b></para>
 ///     <para>Use <c>align</c> on <c>Bubble</c> to align the bubble to the start or end of the conversation.</para>
-///     <code source="BubbleAlignmentExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#alignment</code>
+///     <code source="BubbleAlignmentExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#alignment</code>
 ///     <list type="table">
 ///         <listheader><term>align</term><description>Description</description></listheader>
 ///         <item><term><c>start</c></term><description>Align the bubble to the start of the conversation.</description></item>
@@ -131,9 +131,9 @@ public sealed partial class UiBubbleGroup : UiPart
 /// └── Bubble
 ///     └── BubbleContent
 ///     ]]></code>
-///     <code source="BubbleGroupDemoExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#bubble-group</code>
+///     <code source="BubbleGroupDemoExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#bubble-group</code>
 ///     <para><b>Links and Buttons</b></para>
-///     <code source="BubbleLinkButtonExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#links-and-buttons</code>
+///     <code source="BubbleLinkButtonExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#links-and-buttons</code>
 ///     <code><![CDATA[
 /// Ui.Bubble.Muted[
 ///     Ui.BubbleContent["Click here"]
@@ -143,18 +143,18 @@ public sealed partial class UiBubbleGroup : UiPart
 ///     <para>Use <c>BubbleReactions</c> for bubble reactions. You can use it to display reactions or quick action buttons. Use <c>side</c> and
 ///     <c>align</c> to position the row — <c>.Top</c> anchors it to the upper edge. Reactions overlap the bubble edge, so leave vertical space
 ///     between rows — the examples below use a larger <c>gap</c> for this reason.</para>
-///     <code source="BubbleReactionsExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#reactions</code>
+///     <code source="BubbleReactionsExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#reactions</code>
 ///     <para><b>Show More / Collapsible</b></para>
 ///     <para>Long bubble content can be composed with [<c>Collapsible</c>](collapsible.md) to allow for a show more or show less interaction. Use
 ///     the <c>CollapsibleTrigger</c> component to trigger the collapsible content.</para>
-///     <code source="BubbleCollapsibleExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#show-more--collapsible</code>
+///     <code source="BubbleCollapsibleExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#show-more--collapsible</code>
 ///     <para><b>Tooltip</b></para>
 ///     <para>Wrap a bubble in a [<c>Tooltip</c>](tooltip.md) to reveal metadata on hover, such as when a message was read.</para>
-///     <code source="BubbleTooltipExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#tooltip</code>
+///     <code source="BubbleTooltipExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#tooltip</code>
 ///     <para><b>Popover</b></para>
 ///     <para>Pair a bubble with a [<c>Popover</c>](popover.md) to surface more information on demand, such as the full error message for a failed
 ///     action.</para>
-///     <code source="BubblePopoverExample.cs" room="theme-blue">https://rask.sh/ui/components/bubble/#popover</code>
+///     <code source="BubblePopoverExample.cs" room="theme-blue">https://rask.sh/docs/components/bubble/#popover</code>
 ///     <para><b>Accessibility</b></para>
 ///     <para><c>Bubble</c> renders the presentational message surface. Keep conversation-level semantics on the surrounding container and follow the
 ///     guidelines below.</para>
@@ -185,7 +185,7 @@ public sealed partial class UiBubbleGroup : UiPart
 ///     <para>shadcn's <c>Bubble</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The root bubble wrapper.</para>
 /// </remarks>
-/// <page address="/ui/components/bubble" title="Bubble" parts="BubbleGroup Bubble BubbleContent BubbleReactions" shares="UiBlock" search="Bubble component in C#, from shadcn/ui"
+/// <page address="/docs/components/bubble" title="Bubble" parts="BubbleGroup Bubble BubbleContent BubbleReactions" shares="UiBlock" search="Bubble component in C#, from shadcn/ui"
 ///     description="Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content. In C#, with live examples." />
 public sealed partial class UiBubble : UiPart
 {

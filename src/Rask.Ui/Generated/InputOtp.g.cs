@@ -33,7 +33,7 @@ public sealed partial class UiInputOTPSeparator : UiPart
 
 /// <summary>Accessible one-time password component with copy-paste functionality.</summary>
 /// <remarks>
-///     <code source="InputOtpDemoExample.cs">https://rask.sh/ui/components/input-otp/</code>
+///     <code source="InputOtpDemoExample.cs">https://rask.sh/docs/components/input-otp/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.InputOTP.MaxLength(6)[
@@ -65,27 +65,27 @@ public sealed partial class UiInputOTPSeparator : UiPart
 ///     <code><![CDATA[
 /// Ui.InputOTP.MaxLength(6).DigitsAndChars["..."]
 ///     ]]></code>
-///     <code source="InputOtpPatternExample.cs">https://rask.sh/ui/components/input-otp/#pattern</code>
+///     <code source="InputOtpPatternExample.cs">https://rask.sh/docs/components/input-otp/#pattern</code>
 ///     <para><b>Separator</b></para>
 ///     <para>Use the <c>InputOTPSeparator</c> component to add a separator between input groups.</para>
-///     <code source="InputOtpSeparatorExample.cs">https://rask.sh/ui/components/input-otp/#separator</code>
+///     <code source="InputOtpSeparatorExample.cs">https://rask.sh/docs/components/input-otp/#separator</code>
 ///     <para><b>Disabled</b></para>
 ///     <para>Use <c>.Disabled</c> to disable the input.</para>
-///     <code source="InputOtpDisabledExample.cs">https://rask.sh/ui/components/input-otp/#disabled</code>
+///     <code source="InputOtpDisabledExample.cs">https://rask.sh/docs/components/input-otp/#disabled</code>
 ///     <para><b>Controlled</b></para>
-///     <code source="InputOtpControlledExample.cs">https://rask.sh/ui/components/input-otp/#controlled</code>
+///     <code source="InputOtpControlledExample.cs">https://rask.sh/docs/components/input-otp/#controlled</code>
 ///     <para><b>Invalid</b></para>
-///     <code source="InputOtpInvalidExample.cs">https://rask.sh/ui/components/input-otp/#invalid</code>
+///     <code source="InputOtpInvalidExample.cs">https://rask.sh/docs/components/input-otp/#invalid</code>
 ///     <para><b>Four Digits</b></para>
 ///     <para>A common pattern for PIN codes. This uses <c>.Pattern(REGEXP_ONLY_DIGITS)</c>.</para>
-///     <code source="InputOtpFourDigitsExample.cs">https://rask.sh/ui/components/input-otp/#four-digits</code>
+///     <code source="InputOtpFourDigitsExample.cs">https://rask.sh/docs/components/input-otp/#four-digits</code>
 ///     <para><b>Alphanumeric</b></para>
 ///     <para>Use <c>REGEXP_ONLY_DIGITS_AND_CHARS</c> to accept both letters and numbers.</para>
-///     <code source="InputOtpAlphanumericExample.cs">https://rask.sh/ui/components/input-otp/#alphanumeric</code>
+///     <code source="InputOtpAlphanumericExample.cs">https://rask.sh/docs/components/input-otp/#alphanumeric</code>
 ///     <para><b>Form</b></para>
-///     <code source="InputOtpFormExample.cs" room="min-h-[30rem]">https://rask.sh/ui/components/input-otp/#form</code>
+///     <code source="InputOtpFormExample.cs" room="min-h-[30rem]">https://rask.sh/docs/components/input-otp/#form</code>
 /// </remarks>
-/// <page address="/ui/components/input-otp" title="Input OTP" parts="InputOTP InputOTPGroup InputOTPSlot InputOTPSeparator" shares="UiBlock" search="Input OTP component in C#, from shadcn/ui"
+/// <page address="/docs/components/input-otp" title="Input OTP" parts="InputOTP InputOTPGroup InputOTPSlot InputOTPSeparator" shares="UiBlock" search="Input OTP component in C#, from shadcn/ui"
 ///     description="Accessible one-time password component with copy-paste functionality. shadcn/ui's Input OTP in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiInputOTP
 {

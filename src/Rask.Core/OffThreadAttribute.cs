@@ -16,7 +16,7 @@ namespace Rask;
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Marking a call that waits, on the network or on the database. Waiting holds nothing; only computing does. Work that must go on
-///         when the page is closed is a <see href="https://rask.sh/docs/guides/jobs/">job</see>.
+///         when the page is closed is a <see href="https://rask.sh/docs/jobs/">job</see>.
 ///     </para>
 /// </remarks>
 /// <example>

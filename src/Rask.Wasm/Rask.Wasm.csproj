@@ -43,7 +43,7 @@
       worker, which Rask.Core holds; host.Configure(c => c.Ui.Off()) is how an app does without the kit). What is deliberately NOT here: Rask.Data and Rask.Jobs both
       need EF Core, and EF Core survives the browser trimmer only with its three assemblies rooted — about 2 MB
       brotli on top of an app, measured. A local-first app references them itself and roots EF knowingly
-      (https://rask.sh/docs/guides/sqlite/). Everything here is source-generated and reflection-free, so the bundle stays trimmed.
+      (https://rask.sh/docs/sqlite/). Everything here is source-generated and reflection-free, so the bundle stays trimmed.
     -->
     <ProjectReference Include="..\Rask.Auth.Client\Rask.Auth.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The kit is on both hosts: this is markup, and the browser is where the surfaces that need it most run. -->

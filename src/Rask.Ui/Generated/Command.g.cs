@@ -28,7 +28,7 @@ public sealed partial class UiCommandShortcut : UiPart
 
 /// <summary>Command menu for search and quick actions.</summary>
 /// <remarks>
-///     <code source="CommandDemoExample.cs" room="min-h-[24.5rem]">https://rask.sh/ui/components/command/</code>
+///     <code source="CommandDemoExample.cs" room="min-h-[24.5rem]">https://rask.sh/docs/components/command/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Command.Class("max-w-sm rounded-lg border")[
@@ -66,17 +66,17 @@ public sealed partial class UiCommandShortcut : UiPart
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A simple command menu in a dialog.</para>
-///     <code source="CommandBasicExample.cs">https://rask.sh/ui/components/command/#basic</code>
+///     <code source="CommandBasicExample.cs">https://rask.sh/docs/components/command/#basic</code>
 ///     <para><b>Shortcuts</b></para>
-///     <code source="CommandShortcutsExample.cs">https://rask.sh/ui/components/command/#shortcuts</code>
+///     <code source="CommandShortcutsExample.cs">https://rask.sh/docs/components/command/#shortcuts</code>
 ///     <para><b>Groups</b></para>
 ///     <para>A command menu with groups, icons and separators.</para>
-///     <code source="CommandGroupsExample.cs">https://rask.sh/ui/components/command/#groups</code>
+///     <code source="CommandGroupsExample.cs">https://rask.sh/docs/components/command/#groups</code>
 ///     <para><b>Scrollable</b></para>
 ///     <para>Scrollable command menu with multiple items.</para>
-///     <code source="CommandScrollableExample.cs">https://rask.sh/ui/components/command/#scrollable</code>
+///     <code source="CommandScrollableExample.cs">https://rask.sh/docs/components/command/#scrollable</code>
 /// </remarks>
-/// <page address="/ui/components/command" title="Command" parts="Command CommandDialog CommandInput CommandList CommandEmpty CommandGroup CommandSeparator CommandItem CommandShortcut" shares="UiBlock" search="Command component in C#, from shadcn/ui"
+/// <page address="/docs/components/command" title="Command" parts="Command CommandDialog CommandInput CommandList CommandEmpty CommandGroup CommandSeparator CommandItem CommandShortcut" shares="UiBlock" search="Command component in C#, from shadcn/ui"
 ///     description="Command menu for search and quick actions. shadcn/ui's Command as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiCommand
 {

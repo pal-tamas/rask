@@ -43,7 +43,7 @@ namespace Rask.Data;
 ///     <para>
 ///         A query is a value: keep one in a static property, <c>Product.InStock</c>, and go on from it. A getter of the aggregate
 ///         may stand in a query, as <c>IsLow</c> does: the database runs its body. <c>Search(typed)</c> is
-///         <see href="https://rask.sh/docs/guides/full-text-search/">full-text search</see>.
+///         <see href="https://rask.sh/docs/full-text-search/">full-text search</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

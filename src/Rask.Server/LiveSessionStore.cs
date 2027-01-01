@@ -24,7 +24,7 @@ namespace Rask.Server;
 ///         problem, split it: a grid of 20 rows per page lowers the cost of every visitor. A page that was only fetched holds a
 ///         session for <c>UnconnectedSessionGracePeriod</c>, so a crawler sweeping a hundred routes holds a hundred.
 ///         <c>/health</c> goes <c>Degraded</c> at 80% of the limit: move traffic away then
-///         (<see href="https://rask.sh/docs/guides/observability/">Observability</see>).
+///         (<see href="https://rask.sh/docs/observability/">Observability</see>).
 ///     </para>
 ///     <para><b>What a visitor sees</b></para>
 ///     <list type="table">
@@ -41,16 +41,16 @@ namespace Rask.Server;
 ///     <para>
 ///         The rebuilds need the app's data-protection keys to outlive the host: <c>rask deploy</c> keeps them on its volume.
 ///         Where you keep them yourself, watch <c>rask.sessions.resume_rejected</c> after a deploy
-///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">What survives a deploy</see>).
+///         (<see href="https://rask.sh/docs/surviving-a-deploy/">What survives a deploy</see>).
 ///     </para>
 ///     <para><b>The wall is the single writer</b></para>
 ///     <para>
 ///         An app on SQLite has one writer, and jobs, the outbox, the cache, mail and the log all write to it. A second replica
 ///         against one file corrupts it, and <c>rask deploy</c> has no replicas option for that reason. In the order that buys
 ///         most for least effort: shrink the page; take slow work off the request path with
-///         <see href="https://rask.sh/docs/guides/jobs/">jobs</see> and <see href="https://rask.sh/docs/guides/outbox/">events</see>;
+///         <see href="https://rask.sh/docs/jobs/">jobs</see> and <see href="https://rask.sh/docs/outbox/">events</see>;
 ///         use a bigger box; move to PostgreSQL or SQL Server
-///         (<see href="https://rask.sh/docs/guides/sqlite/">SQLite in production</see>); only then, more than one host.
+///         (<see href="https://rask.sh/docs/sqlite/">SQLite in production</see>); only then, more than one host.
 ///     </para>
 ///     <para><b>More than one host</b></para>
 ///     <para>
@@ -61,7 +61,7 @@ namespace Rask.Server;
 ///         the pages of its own process.
 ///     </para>
 ///     <para>
-///         <see href="https://rask.sh/docs/guides/jobs/">Jobs</see>, <see href="https://rask.sh/docs/guides/mail/">mail</see> and
+///         <see href="https://rask.sh/docs/jobs/">Jobs</see>, <see href="https://rask.sh/docs/mail/">mail</see> and
 ///         the outbox lease what they claim, so a job runs on one instance. A processor that dies keeps nothing: its lease,
 ///         <c>LeaseDuration</c>, runs out and the work is claimable again. A lease does not make a side effect happen once: a
 ///         handler slower than the lease runs twice. Set <c>LeaseDuration</c> above your slowest handler and make handlers safe to

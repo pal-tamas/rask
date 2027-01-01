@@ -177,7 +177,7 @@ public partial class AsyncHandlerRenderingTests
     [Fact]
     public async Task State_an_async_handler_mutates_after_an_await_repaints_without_StateHasChanged()
     {
-        // The contract behind https://rask.sh/docs/guides/data/: an awaited DOM event handler needs no explicit
+        // The contract behind https://rask.sh/docs/data/: an awaited DOM event handler needs no explicit
         // StateHasChanged() — after the handler returns the framework re-marks the owner dirty, so the
         // dispatcher's unconditional post-handler render repaints mutations made past the mid-await
         // window. The render handle here consumes the dirty flag on every render exactly like the real

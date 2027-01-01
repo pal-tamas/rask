@@ -34,9 +34,9 @@ are underlined in red. Build, and they are there.
 
 | You want to | Read |
 |---|---|
-| build a whole product, step by step | [the tutorial](https://rask.sh/docs/guides/00-overview/) |
-| write components | [Writing components](https://rask.sh/docs/guides/building-components/) |
-| take input from a reader | [Forms](https://rask.sh/docs/guides/forms/) |
-| store something | [Saving and reading data](https://rask.sh/docs/guides/data/) |
-| put it on a server | [Deploying](https://rask.sh/docs/guides/deployment/) |
+| build a whole product, step by step | [the tutorial](https://rask.sh/docs/00-overview/) |
+| write components | [Writing components](https://rask.sh/docs/building-components/) |
+| take input from a reader | [Forms](https://rask.sh/docs/forms/) |
+| store something | [Saving and reading data](https://rask.sh/docs/data/) |
+| put it on a server | [Deploying](https://rask.sh/docs/deployment/) |
 */

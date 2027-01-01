@@ -179,7 +179,7 @@ public sealed partial class RaskApp
     /// <para>
     /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or one
     /// whose route was deleted, renders the app. Rask claims no address of the app's — see
-    /// <c>https://rask.sh/docs/guides/http-endpoints/</c>.
+    /// <c>https://rask.sh/docs/http-endpoints/</c>.
     /// </para>
     /// </remarks>
     public RaskApp MapEndpoints(Action<IEndpointRouteBuilder> map)

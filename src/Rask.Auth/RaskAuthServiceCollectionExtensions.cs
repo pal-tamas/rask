@@ -33,12 +33,12 @@ namespace Rask.Auth;
 ///         Say that this address is your sign-in page, <c>"Rask": { "Server": { "SignInPath": "/login" } }</c>, so that an open page goes there too.
 ///         Nothing else changes: <c>[Authorize]</c> sends a visitor to <c>/login</c>, which sends them on, and the roles are the ones the
 ///         service says. Keep the secret in the environment. How an open page learns that somebody's rights changed there is on
-///         <see href="https://rask.sh/docs/guides/live-user/">who a live page belongs to</see>.
+///         <see href="https://rask.sh/docs/live-user/">who a live page belongs to</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A second <c>AddCookie()</c>. The cookie is there and Rask sets it up, so yours changes nothing; what
-///         <see href="https://rask.sh/docs/guides/authentication/#settings">Rask:Auth</see> does not say goes into
+///         <see href="https://rask.sh/docs/authentication/#settings">Rask:Auth</see> does not say goes into
 ///         <c>services.Configure&lt;CookieAuthenticationOptions&gt;(…)</c>.
 ///     </para>
 /// </remarks>
@@ -251,7 +251,7 @@ public static class RaskAuthServiceCollectionExtensions
         // authenticates, so the battery owns the scheme rather than standing down when the app has
         // wired authentication of its own. An external provider still composes — it adds a CHALLENGE
         // scheme (AddOpenIdConnect, AddGoogle, …) beside this one and signs in through it, which is the
-        // ordinary ASP.NET arrangement and the one https://rask.sh/docs/guides/authentication-providers/ now documents. An
+        // ordinary ASP.NET arrangement and the one https://rask.sh/docs/authentication-providers/ now documents. An
         // app that needs a cookie knob AuthOptions does not carry configures the same named options
         // after AddRaskAuth.
         //

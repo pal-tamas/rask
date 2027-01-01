@@ -7,7 +7,7 @@ namespace Rask.Pdf.Tests.Host;
 
 /// <summary>
 /// A measurement, not a check: how long a long table takes to print, per look and length, and where the time goes.
-/// Opt-in — RASK_PDF_MEASURE=1 — so it never runs in CI. See https://rask.sh/docs/guides/pdf/, "Long documents", for the command.
+/// Opt-in — RASK_PDF_MEASURE=1 — so it never runs in CI. See https://rask.sh/docs/pdf/, "Long documents", for the command.
 /// </summary>
 public sealed class PrintMeasurements
 {

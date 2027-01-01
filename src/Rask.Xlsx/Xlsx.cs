@@ -28,7 +28,7 @@ namespace Rask.Xlsx;
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading a large upload in a page's handler. It computes and does not wait, so the page stands still: read it in an
-///         <see href="https://rask.sh/docs/guides/off-thread/">[OffThread]</see> method.
+///         <see href="https://rask.sh/docs/off-thread/">[OffThread]</see> method.
 ///     </para>
 /// </remarks>
 /// <example>

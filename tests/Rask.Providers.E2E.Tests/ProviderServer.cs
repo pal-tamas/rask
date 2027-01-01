@@ -24,7 +24,7 @@ namespace Rask.Providers.E2E.Tests;
 ///     </para>
 ///     <para>
 ///         <c>RASK_PROVIDERS_POSTGRES=floor</c> runs the PostgreSQL facts on the oldest server Rask supports instead of
-///         the newest: the script runs them once on each, so the floor https://rask.sh/docs/guides/data/ names stays proven.
+///         the newest: the script runs them once on each, so the floor https://rask.sh/docs/data/ names stays proven.
 ///     </para>
 ///     <para>
 ///         A container that fails to start FAILS the facts that need it rather than skipping them: where one was asked
@@ -85,7 +85,7 @@ internal sealed class ProviderServer : IAsyncDisposable
     /// <summary>Where the SQL Server container's backup directory is on this machine.</summary>
     internal static string SqlServerBackupStaging { get; } = Path.Combine(Path.GetTempPath(), "rask-mssql-backup-" + Environment.ProcessId);
 
-    // Set-group-id and open to all, as https://rask.sh/docs/guides/database-backups/ has the host's: the server (uid 10001 in the container)
+    // Set-group-id and open to all, as https://rask.sh/docs/database-backups/ has the host's: the server (uid 10001 in the container)
     // writes into it, and what it writes takes the directory's group — this process's — so it is readable here.
     private static string PrepareSqlServerBackupStaging()
     {

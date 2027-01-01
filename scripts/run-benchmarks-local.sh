@@ -119,7 +119,7 @@ echo "==> Client bundle-size gate (rask.js, rask.wasm.js, rask-hooks.js, the com
 "$standalone_bin" client-bundle-size --check || status=1
 
 # The live-session capacity reports, smoke-sized. They answer "how many sessions fit in a box", they
-# are documented in https://rask.sh/docs/guides/scaling/ as the way to size a host — and until
+# are documented in https://rask.sh/docs/scaling/ as the way to size a host — and until
 # now NOTHING ran them. The nightly job that did was deleted when GitHub was cut back to publishing,
 # and the two of them then died on startup for four days, unnoticed, because a host service AddRask
 # had started to require was missing from the benchmark harness (#922).

@@ -1702,10 +1702,10 @@ void WriteComments()
     // A page's line in the index an assistant reads (llms.txt), as the site writes it: its title, where it is, and what it opens with.
     void List(string whole)
     {
-        var page = Regex.Match(whole, @"<page address=""/ui/components/([\w-]+)"" title=""([^""]*)""");
+        var page = Regex.Match(whole, @"<page address=""/docs/components/([\w-]+)"" title=""([^""]*)""");
         var (address, title, group) = (page.Groups[1].Value, page.Groups[2].Value, Regex.Match(whole, @" group=""([^""]*)""").Groups[1].Value);
         var opens = Regex.Replace(Regex.Match(whole, "<summary>(.*?)</summary>").Groups[1].Value, "<[^>]*>|[*`]", "");
-        listed.Add((group switch { "Get Started" => 0, "" => 1, _ => 2 }, address, $"- [{System.Net.WebUtility.HtmlDecode(title)}](https://rask.sh/ui/components/{address}.md): {System.Net.WebUtility.HtmlDecode(opens)}\n"));
+        listed.Add((group switch { "Get Started" => 0, "" => 1, _ => 2 }, address, $"- [{System.Net.WebUtility.HtmlDecode(title)}](https://rask.sh/docs/components/{address}.md): {System.Net.WebUtility.HtmlDecode(opens)}\n"));
     }
 
     // The class of that name with the comment before it.

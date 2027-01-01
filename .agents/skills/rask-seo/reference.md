@@ -59,7 +59,7 @@ Fix the code, never the test. Each of these failed silently at least once before
 | Every guide: `SearchTitle` (≤ 53 — 60 with the ` — Rask` suffix — and no "Rask") + `Description` — `required`, so a new guide does not compile without them | `Features/Guides/GuideCatalog.cs` | `GuideSearchCopyTests` |
 | Guides are articles: `og:type=article`, `article:section`, `article:modified_time` from git, `rel=alternate type=text/markdown` | `GuidePage.cs`, `GuideHistory.cs` | `PageMetaTests`, `GuideHistoryTests` |
 | Sitemap `<lastmod>` = the page's `article:modified_time`, never the build time | `src/Rask.Wasm/WasmPrerender.cs` | `WasmPrerenderTests` |
-| `/llms.txt`, `/llms-full.txt`, `/docs/guides/{slug}.md` generated at publish, links rewritten to resolve on the site | `Features/Guides/LlmsText.cs`, `Program.cs` | `LlmsTextTests`, `SiteExampleTests` (E2E) |
+| `/llms.txt`, `/llms-full.txt`, `/docs/{slug}.md` generated at publish, links rewritten to resolve on the site | `Features/Guides/LlmsText.cs`, `Program.cs` | `LlmsTextTests`, `SiteExampleTests` (E2E) |
 | In-doc links route to guides (a `../guide.md` link included) and every anchor names a heading | `Shared/Markdown.cs` | `DocsLinkTests`, `GuidesTests` |
 | Site identity (title, description, author, repo) stated once | `Shared/SiteIdentity.cs` | — |
 | Every page: `og:image` = the 1200×630 card, `twitter:card=summary_large_image`; the committed PNG really is that size | `PageMeta.cs`, `wwwroot/img/og-card.png` | `PageMetaTests`, `SiteExampleTests` (E2E) |

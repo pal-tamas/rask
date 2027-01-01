@@ -147,7 +147,7 @@ public sealed partial class UiFieldDescription : UiPart
 
 /// <summary>Combine labels, controls, and help text to compose accessible form fields and grouped inputs.</summary>
 /// <remarks>
-///     <code source="FieldDemoExample.cs" room="min-h-[800px] p-6 md:min-h-[850px]">https://rask.sh/ui/components/field/</code>
+///     <code source="FieldDemoExample.cs" room="min-h-[800px] p-6 md:min-h-[850px]">https://rask.sh/docs/components/field/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.FieldSet[
@@ -228,28 +228,28 @@ public sealed partial class UiFieldDescription : UiPart
 ///         grouping.</description></item>
 ///     </list>
 ///     <para><b>Input</b></para>
-///     <code source="FieldInputExample.cs">https://rask.sh/ui/components/field/#input</code>
+///     <code source="FieldInputExample.cs">https://rask.sh/docs/components/field/#input</code>
 ///     <para><b>Textarea</b></para>
-///     <code source="FieldTextareaExample.cs">https://rask.sh/ui/components/field/#textarea</code>
+///     <code source="FieldTextareaExample.cs">https://rask.sh/docs/components/field/#textarea</code>
 ///     <para><b>Select</b></para>
-///     <code source="FieldSelectExample.cs">https://rask.sh/ui/components/field/#select</code>
+///     <code source="FieldSelectExample.cs">https://rask.sh/docs/components/field/#select</code>
 ///     <para><b>Slider</b></para>
-///     <code source="FieldSliderExample.cs">https://rask.sh/ui/components/field/#slider</code>
+///     <code source="FieldSliderExample.cs">https://rask.sh/docs/components/field/#slider</code>
 ///     <para><b>Fieldset</b></para>
-///     <code source="FieldFieldsetExample.cs">https://rask.sh/ui/components/field/#fieldset</code>
+///     <code source="FieldFieldsetExample.cs">https://rask.sh/docs/components/field/#fieldset</code>
 ///     <para><b>Checkbox</b></para>
-///     <code source="FieldCheckboxExample.cs" room="min-h-[32rem]">https://rask.sh/ui/components/field/#checkbox</code>
+///     <code source="FieldCheckboxExample.cs" room="min-h-[32rem]">https://rask.sh/docs/components/field/#checkbox</code>
 ///     <para><b>Radio</b></para>
-///     <code source="FieldRadioExample.cs">https://rask.sh/ui/components/field/#radio</code>
+///     <code source="FieldRadioExample.cs">https://rask.sh/docs/components/field/#radio</code>
 ///     <para><b>Switch</b></para>
-///     <code source="FieldSwitchExample.cs">https://rask.sh/ui/components/field/#switch</code>
+///     <code source="FieldSwitchExample.cs">https://rask.sh/docs/components/field/#switch</code>
 ///     <para><b>Choice Card</b></para>
 ///     <para>Wrap <c>Field</c> components inside <c>FieldLabel</c> to create selectable field groups. This works with <c>RadioItem</c>,
 ///     <c>Checkbox</c> and <c>Switch</c> components.</para>
-///     <code source="FieldChoiceCardExample.cs">https://rask.sh/ui/components/field/#choice-card</code>
+///     <code source="FieldChoiceCardExample.cs">https://rask.sh/docs/components/field/#choice-card</code>
 ///     <para><b>Field Group</b></para>
 ///     <para>Stack <c>Field</c> components with <c>FieldGroup</c>. Add <c>FieldSeparator</c> to divide them.</para>
-///     <code source="FieldGroupExample.cs" room="min-h-96">https://rask.sh/ui/components/field/#field-group</code>
+///     <code source="FieldGroupExample.cs" room="min-h-96">https://rask.sh/docs/components/field/#field-group</code>
 ///     <para><b>Responsive Layout</b></para>
 ///     <list type="bullet">
 ///         <item><description><b>Vertical fields:</b> Default orientation stacks label, control, and helper text—ideal for mobile-first
@@ -259,7 +259,7 @@ public sealed partial class UiFieldDescription : UiPart
 ///         <item><description><b>Responsive fields:</b> Set <c>.Responsive</c> for automatic column layouts inside container-aware parents. Apply
 ///         <c>@container/field-group</c> classes on <c>FieldGroup</c> to switch orientations at specific breakpoints.</description></item>
 ///     </list>
-///     <code source="FieldResponsiveExample.cs" room="min-h-[650px] p-6 md:min-h-[500px] md:p-10">https://rask.sh/ui/components/field/#responsive-layout</code>
+///     <code source="FieldResponsiveExample.cs" room="min-h-[650px] p-6 md:min-h-[500px] md:p-10">https://rask.sh/docs/components/field/#responsive-layout</code>
 ///     <para><b>Validation and Errors</b></para>
 ///     <list type="bullet">
 ///         <item><description>Render <c>FieldError</c> immediately after the control or inside <c>FieldContent</c> to keep error messages aligned
@@ -303,7 +303,7 @@ public sealed partial class UiFieldDescription : UiPart
 /// ]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/field" title="Field" parts="FieldSet FieldLegend FieldGroup Field FieldContent FieldLabel FieldTitle FieldDescription FieldSeparator FieldError" shares="UiBlock" search="Field component in C#, from shadcn/ui"
+/// <page address="/docs/components/field" title="Field" parts="FieldSet FieldLegend FieldGroup Field FieldContent FieldLabel FieldTitle FieldDescription FieldSeparator FieldError" shares="UiBlock" search="Field component in C#, from shadcn/ui"
 ///     description="Combine labels, controls, and help text to compose accessible form fields and grouped inputs. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiField
 {

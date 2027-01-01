@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
-// Which of a Create's rules each load of many rows asks, pinned so https://rask.sh/docs/guides/data-writes/ stays true. X.Import goes through
+// Which of a Create's rules each load of many rows asks, pinned so https://rask.sh/docs/data-writes/ stays true. X.Import goes through
 // the aggregate — every rule New + Save() asks, which is not the roles of Create: those guard the entry a user calls.
 // BulkInsert is not a Create either: it never asks the roles of Create; through the
 // change tracker the save's interceptors still stamp the tenant, ask Validate() and publish the events, and the fast

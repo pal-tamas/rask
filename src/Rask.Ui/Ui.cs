@@ -30,6 +30,6 @@ namespace Rask;
 ///         own, built of these.
 ///     </para>
 /// </remarks>
-/// <page address="/ui/components" title="Rask.Ui" steps="none" search="Rask.Ui: shadcn/ui components in C#"
+/// <page address="/docs/components" title="Rask.Ui" steps="none" search="Rask.Ui: shadcn/ui components in C#"
 ///     description="shadcn/ui's components as typed C# for ASP.NET Core and WebAssembly: the same parts, names, look and examples, with no npm and no JavaScript to write." />
 public static partial class Ui;

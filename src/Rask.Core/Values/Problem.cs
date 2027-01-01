@@ -18,8 +18,8 @@ namespace Rask.Values;
 ///     </list>
 ///     <para>
 ///         They are asynchronous, so a rule may ask the database. One that a value answers alone belongs in its
-///         <see href="https://rask.sh/docs/guides/value-objects/">value object</see>, and one of a single step in that step, as a
-///         <see href="https://rask.sh/docs/guides/refusals/">refusal</see>.
+///         <see href="https://rask.sh/docs/value-objects/">value object</see>, and one of a single step in that step, as a
+///         <see href="https://rask.sh/docs/refusals/">refusal</see>.
 ///     </para>
 ///     <para><b>Where it is shown</b></para>
 ///     <list type="table">

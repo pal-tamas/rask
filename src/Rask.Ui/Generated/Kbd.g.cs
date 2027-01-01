@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>Used to display textual user input from keyboard.</summary>
 /// <remarks>
-///     <code source="KbdDemoExample.cs">https://rask.sh/ui/components/kbd/</code>
+///     <code source="KbdDemoExample.cs">https://rask.sh/docs/components/kbd/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Kbd["Ctrl"]
@@ -19,16 +19,16 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Group</b></para>
 ///     <para>Use the <c>KbdGroup</c> component to group keyboard keys together.</para>
-///     <code source="KbdGroupExample.cs">https://rask.sh/ui/components/kbd/#group</code>
+///     <code source="KbdGroupExample.cs">https://rask.sh/docs/components/kbd/#group</code>
 ///     <para><b>Button</b></para>
 ///     <para>Use the <c>Kbd</c> component inside a <c>Button</c> component to display a keyboard key inside a button.</para>
-///     <code source="KbdButtonExample.cs">https://rask.sh/ui/components/kbd/#button</code>
+///     <code source="KbdButtonExample.cs">https://rask.sh/docs/components/kbd/#button</code>
 ///     <para><b>Tooltip</b></para>
 ///     <para>You can use the <c>Kbd</c> component inside a <c>Tooltip</c> component to display a tooltip with a keyboard key.</para>
-///     <code source="KbdTooltipExample.cs">https://rask.sh/ui/components/kbd/#tooltip</code>
+///     <code source="KbdTooltipExample.cs">https://rask.sh/docs/components/kbd/#tooltip</code>
 ///     <para><b>Input Group</b></para>
 ///     <para>You can use the <c>Kbd</c> component inside a <c>InputGroupAddon</c> component to display a keyboard key inside an input group.</para>
-///     <code source="KbdInputGroupExample.cs">https://rask.sh/ui/components/kbd/#input-group</code>
+///     <code source="KbdInputGroupExample.cs">https://rask.sh/docs/components/kbd/#input-group</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Kbd</c>: a <c>&lt;kbd&gt;</c>.</para>
 ///     <para>Use the <c>Kbd</c> component to display a keyboard key.</para>
@@ -36,7 +36,7 @@ namespace Rask;
 /// Ui.Kbd["Ctrl"]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/kbd" title="Kbd" parts="Kbd KbdGroup" shares="UiBlock" search="Kbd component in C#, from shadcn/ui"
+/// <page address="/docs/components/kbd" title="Kbd" parts="Kbd KbdGroup" shares="UiBlock" search="Kbd component in C#, from shadcn/ui"
 ///     description="Used to display textual user input from keyboard. shadcn/ui's Kbd as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiKbd : UiPart
 {

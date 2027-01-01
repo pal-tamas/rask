@@ -103,7 +103,7 @@ public sealed partial class UiSelectItem : UiPickItem
 
 /// <summary>Displays a list of options for the user to pick from—triggered by a button.</summary>
 /// <remarks>
-///     <code source="SelectDemoExample.cs">https://rask.sh/ui/components/select/</code>
+///     <code source="SelectDemoExample.cs">https://rask.sh/docs/components/select/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// var items = new[]
@@ -142,15 +142,15 @@ public sealed partial class UiSelectItem : UiPickItem
 ///     <para><b>Align Item With Trigger</b></para>
 ///     <para>Use <c>alignItemWithTrigger</c> on <c>SelectContent</c> to control whether the selected item aligns with the trigger. When <c>true</c>
 ///     (default), the popup positions so the selected item appears over the trigger. When <c>false</c>, the popup aligns to the trigger edge.</para>
-///     <code source="SelectAlignItemExample.cs">https://rask.sh/ui/components/select/#align-item-with-trigger</code>
+///     <code source="SelectAlignItemExample.cs">https://rask.sh/docs/components/select/#align-item-with-trigger</code>
 ///     <para><b>Groups</b></para>
 ///     <para>Use <c>SelectGroup</c>, <c>SelectLabel</c>, and <c>SelectSeparator</c> to organize items.</para>
-///     <code source="SelectGroupsExample.cs">https://rask.sh/ui/components/select/#groups</code>
+///     <code source="SelectGroupsExample.cs">https://rask.sh/docs/components/select/#groups</code>
 ///     <para><b>Scrollable</b></para>
 ///     <para>A select with many items that scrolls.</para>
-///     <code source="SelectScrollableExample.cs">https://rask.sh/ui/components/select/#scrollable</code>
+///     <code source="SelectScrollableExample.cs">https://rask.sh/docs/components/select/#scrollable</code>
 ///     <para><b>Disabled</b></para>
-///     <code source="SelectDisabledExample.cs">https://rask.sh/ui/components/select/#disabled</code>
+///     <code source="SelectDisabledExample.cs">https://rask.sh/docs/components/select/#disabled</code>
 ///     <para><b>Invalid</b></para>
 ///     <code><![CDATA[
 /// Ui.Field.Data(("invalid", "true"))[
@@ -158,8 +158,8 @@ public sealed partial class UiSelectItem : UiPickItem
 ///     Ui.SelectTrigger.Aria(("invalid", "true"))[Ui.SelectValue]
 /// ]
 ///     ]]></code>
-///     <code source="SelectInvalidExample.cs">https://rask.sh/ui/components/select/#invalid</code>
+///     <code source="SelectInvalidExample.cs">https://rask.sh/docs/components/select/#invalid</code>
 /// </remarks>
-/// <page address="/ui/components/select" title="Select" parts="SelectGroup SelectValue SelectTrigger SelectContent SelectLabel SelectItem SelectSeparator Select" shares="UiBlock" search="Select component in C#, from shadcn/ui"
+/// <page address="/docs/components/select" title="Select" parts="SelectGroup SelectValue SelectTrigger SelectContent SelectLabel SelectItem SelectSeparator Select" shares="UiBlock" search="Select component in C#, from shadcn/ui"
 ///     description="Displays a list of options for the user to pick from—triggered by a button. shadcn/ui's Select in C# for ASP.NET Core and WebAssembly, with live examples." />
 public partial class UiSelect;

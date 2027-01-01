@@ -1,6 +1,6 @@
 // The behaviour hooks load on demand.
 //
-// What an element asks of the runtime by carrying an attribute (https://rask.sh/docs/guides/element-refs/, "Behaviour hooks")
+// What an element asks of the runtime by carrying an attribute (https://rask.sh/docs/element-refs/, "Behaviour hooks")
 // is more than the runtime itself, and no page asks for all of it. The hooks are scripts of their own —
 // rask-hooks.js, and one per component that alone needs it (rask-hook-table.ts) — and what every page loads is this
 // file: the list of attributes that ask for each, one look at the page, and one observer for what is added later.

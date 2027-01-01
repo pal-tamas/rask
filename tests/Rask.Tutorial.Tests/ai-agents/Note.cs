@@ -9,7 +9,7 @@ An assistant writes good Rask code when it has read how Rask is written today. G
 |---|---|
 | `https://rask.sh/llms.txt` | every page with a line on each: the place to start |
 | `https://rask.sh/llms-full.txt` | all pages in one file |
-| `https://rask.sh/docs/guides/forms.md` | one page as Markdown: the address of the page, with `.md` |
+| `https://rask.sh/docs/forms.md` | one page as Markdown: the address of the page, with `.md` |
 
 In the instructions of your repository, `AGENTS.md` or whatever your tool reads:
 

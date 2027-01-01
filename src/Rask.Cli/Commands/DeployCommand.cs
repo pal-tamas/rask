@@ -28,7 +28,7 @@ namespace Rask.Cli.Commands;
 ///     <para>
 ///         <c>.rask/deploy.json</c> remembers the host, the domains and the settings below, so <c>rask deploy</c> alone ships
 ///         again. Commit it. It holds the names of the variables the app was given, never their values: pass those with
-///         <c>--env KEY=VALUE</c> or <c>--env-file</c> (<see href="https://rask.sh/docs/guides/secrets/">Secrets</see>), and a
+///         <c>--env KEY=VALUE</c> or <c>--env-file</c> (<see href="https://rask.sh/docs/secrets/">Secrets</see>), and a
 ///         deploy that leaves one out is refused. Every deploy is named for the UTC moment it began, which the app is given as
 ///         <c>Rask:Version</c> and <c>MapRaskVersion()</c> answers. <c>rask deploy rollback</c> brings the previous image back.
 ///     </para>
@@ -38,7 +38,7 @@ namespace Rask.Cli.Commands;
 ///         ring that keeps people signed in. Pending migrations run in a one-off container before the new version starts, and one
 ///         that fails stops the deploy with the old version serving. A rollback past a migration that rewrote rows is refused
 ///         unless you restored the database and say <c>--accept-rewritten-data</c>. On SQL Server and PostgreSQL
-///         <see href="https://rask.sh/docs/guides/database-backups/">a backup and a rehearsal</see> come first.
+///         <see href="https://rask.sh/docs/database-backups/">a backup and a rehearsal</see> come first.
 ///     </para>
 ///     <para><b>From GitHub Actions</b></para>
 ///     <para>
@@ -63,7 +63,7 @@ namespace Rask.Cli.Commands;
 ///         <c>.Uninterruptible()</c> are waited for up to <c>waitForWork</c> before anything changes; <c>--force</c> deploys over
 ///         them. A job cut at the end runs again from its start on the new version, so set <c>stopTimeout</c> above your longest
 ///         job. Open pages come back with the state they kept
-///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">What survives a deploy</see>).
+///         (<see href="https://rask.sh/docs/surviving-a-deploy/">What survives a deploy</see>).
 ///     </para>
 ///     <para><b>Several apps on one box</b></para>
 ///     <para>
@@ -85,7 +85,7 @@ namespace Rask.Cli.Commands;
 ///         Pointing a SQLite connection string somewhere other than <c>/data</c>, or dropping the volume with a Dockerfile of your
 ///         own. The app starts, passes its probe, and the next deploy replaces the container and the database with it. After the
 ///         first deploy restart the app once and check the data is still there, and back it up
-///         <see href="https://rask.sh/docs/guides/sqlite-backups/">off the box</see>.
+///         <see href="https://rask.sh/docs/sqlite-backups/">off the box</see>.
 ///     </para>
 /// </remarks>
 /// <example>

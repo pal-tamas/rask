@@ -21,7 +21,7 @@ namespace Rask.Cli;
 ///         <b>Why the inner rungs are not constants here.</b> They live in their own NuGet packages, and
 ///         <c>Rask.Cli</c> deliberately does not reference <c>Rask.Jobs</c> / <c>Rask.Mail</c> /
 ///         <c>Rask.SQLite.Litestream</c>. The app learns its budget from the environment the deploy starts it
-///         with, and the table in <c>https://rask.sh/docs/guides/deployment/</c> is the one place every rung appears together.
+///         with, and the table in <c>https://rask.sh/docs/deployment/</c> is the one place every rung appears together.
 ///     </para>
 ///     <para>
 ///         <b>The wait costs nothing in traffic.</b> The proxy points at the new colour before the old one is

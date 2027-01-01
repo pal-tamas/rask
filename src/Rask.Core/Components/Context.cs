@@ -11,7 +11,7 @@ namespace Rask.Core.Components;
 ///         one, and <c>Context.Required&lt;Theme&gt;()</c> throws. Whoever read it is drawn again when it changes. A value provided as a class
 ///         can be read as an interface of it, and a <c>Name</c> tells two values of one type apart.
 ///     </para>
-///     <code source="ContextThemeDemo.cs">https://rask.sh/docs/guides/context/</code>
+///     <code source="ContextThemeDemo.cs">https://rask.sh/docs/context/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading it in a handler or after an <c>await</c>. It is there while <c>Render</c> runs and no longer: read it there, and give the

@@ -74,5 +74,5 @@ it can place an order, and the button to ship one is not there.
 Writing the rule into the page. A page is one way to an order; an endpoint and a job are others. Say who may do something, and
 when, on the aggregate's own method.
 
-Next: [work that happens later](https://rask.sh/docs/guides/04-background-jobs/).
+Next: [work that happens later](https://rask.sh/docs/04-background-jobs/).
 */

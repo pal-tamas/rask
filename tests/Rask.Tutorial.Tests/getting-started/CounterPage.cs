@@ -1,5 +1,5 @@
 /*
-<page title="Getting started" group="Start here" order="1"
+<page title="Getting started" group="Start here" order="2" groups="Start here, Tutorial, Data, Auth, Backend services, Realtime, Frontend, Forms, Languages, Command line, Deploy &amp; operate, Testing, Browser &amp; devices, Advanced"
       search="Getting started: a full-stack C# web app in .NET" files="CounterPage Rating CounterPageTests" />
 
 From nothing to a page of your own that answers a click, and a test that proves it. You need to know C#, and nothing else yet.
@@ -14,7 +14,7 @@ rask dev
 ```
 
 The first line installs the .NET SDK, when there is none, and the `rask` tool ([on Windows, and by
-hand](https://rask.sh/docs/guides/installation/)). `rask dev` prints the address of the running app. Leave it running: what you save in
+hand](https://rask.sh/docs/installation/)). `rask dev` prints the address of the running app. Leave it running: what you save in
 the editor shows in the open page.
 
 ## A page

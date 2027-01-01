@@ -21,7 +21,7 @@ internal static class BackupWiring
     /// <summary>
     /// Wires backups for <paramref name="provider"/>: on SQL Server the app's own; on PostgreSQL only where the database is
     /// (<see cref="DatabaseWhere"/>), since the box takes its backups — the cluster's WAL archive and the server's own tools
-    /// (<c>rask db backup --remote</c>, https://rask.sh/docs/guides/database-backups/); nothing on SQLite.
+    /// (<c>rask db backup --remote</c>, https://rask.sh/docs/database-backups/); nothing on SQLite.
     /// </summary>
     internal static void Add(IServiceCollection services, IConfiguration configuration, RaskDatabaseProvider provider)
     {

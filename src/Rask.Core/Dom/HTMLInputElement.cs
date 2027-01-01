@@ -22,7 +22,7 @@ namespace Rask.Core;
 /// <remarks>
 ///     <para>
 ///         <c>Bind</c> is on <c>Select</c> and <c>Textarea</c> too, and on every control of the kit. What they do is the same.
-///         When the value is written is on <see href="https://rask.sh/docs/guides/forms/">forms</see>.
+///         When the value is written is on <see href="https://rask.sh/docs/forms/">forms</see>.
 ///     </para>
 ///     <para><b>What Bind reads</b></para>
 ///     <list type="table">
@@ -36,7 +36,7 @@ namespace Rask.Core;
 ///         <item><term>a fractional type</term>
 ///             <description><c>step="any"</c>, so <c>42.50</c> is accepted; <c>.Step("0.01")</c> says another</description></item>
 ///         <item><term>a value object</term><description>the value it holds, shaped by its rules: see
-///             <see href="https://rask.sh/docs/guides/value-objects/">value objects</see></description></item>
+///             <see href="https://rask.sh/docs/value-objects/">value objects</see></description></item>
 ///     </list>
 ///     <para>
 ///         Every <c>IParsable&lt;T&gt;</c> of .NET binds with no setup, and so does an enum, by its name. A type of
@@ -95,7 +95,7 @@ namespace Rask.Core;
 ///     <para>
 ///         A file input does not bind. Give it <c>OnFiles</c>, which receives the chosen files, and constrain it with
 ///         <c>Accept</c> and <c>Multiple</c>. Check a file's name, size and type again on the server: they come from the browser.
-///         Storing the bytes is on <see href="https://rask.sh/docs/guides/http-and-files/">files</see>.
+///         Storing the bytes is on <see href="https://rask.sh/docs/http-and-files/">files</see>.
 ///     </para>
 ///     <para><b>A model with parts and rows</b></para>
 ///     <para>
@@ -110,15 +110,15 @@ namespace Rask.Core;
 ///     <para><b>After a redeploy</b></para>
 ///     <para>
 ///         A field the reader typed into is put back when the page reloads after a redeploy
-///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">surviving a deploy</see>), if it has an <c>id</c> or a
+///         (<see href="https://rask.sh/docs/surviving-a-deploy/">surviving a deploy</see>), if it has an <c>id</c> or a
 ///         <c>name</c>; a bound input has its property's. Put <c>Data("rask-no-restore")</c> on a field, or on an element around
 ///         several, to keep them from being restored. A password, a file, a hidden field and a one-time code never are.
 ///     </para>
 ///     <para><b>To try</b></para>
-///     <code source="NestedSubObjectDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
-///     <code source="NestedListForeachDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
-///     <code source="NestedListIndexerDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
-///     <code source="NestedAsyncWithLiveTotalsDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
+///     <code source="NestedSubObjectDemo.cs">https://rask.sh/docs/form-binding/</code>
+///     <code source="NestedListForeachDemo.cs">https://rask.sh/docs/form-binding/</code>
+///     <code source="NestedListIndexerDemo.cs">https://rask.sh/docs/form-binding/</code>
+///     <code source="NestedAsyncWithLiveTotalsDemo.cs">https://rask.sh/docs/form-binding/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Writing <c>OnInput</c> or <c>OnChange</c> on a bound input and waiting for it. It compiles and is never called: the

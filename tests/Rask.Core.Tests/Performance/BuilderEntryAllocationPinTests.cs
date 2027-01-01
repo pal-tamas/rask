@@ -76,7 +76,7 @@ internal sealed partial class AllocHoistedBoundEntryProbe : Component
 
 // The expensive shape, hoisted. This is the pair that matters: AllocBoundToMarkupHostProbe pays 5011 B
 // and this pays what a hoisted PLAIN model pays, so hoisting does not merely help the bad case — it
-// ERASES the difference between the two. https://rask.sh/docs/guides/forms/ tells people to reach for this in a hot
+// ERASES the difference between the two. https://rask.sh/docs/forms/ tells people to reach for this in a hot
 // component, so the number it quotes is pinned here rather than left to drift (#803).
 internal sealed partial class AllocHoistedMarkupHostProbe : Component
 {
@@ -386,7 +386,7 @@ public class BuilderEntryAllocationPinTests
     ///     The pair this exists for: the same bind costs 5011 B built at the call site and this hoisted,
     ///     which is what a hoisted PLAIN model costs too (2721 B) — so the expensive shape and the
     ///     representative one CONVERGE once the tree stops being rebuilt per render. That is the whole
-    ///     advice in <c>https://rask.sh/docs/guides/forms/</c>, and a documented number with no test behind it is one that
+    ///     advice in <c>https://rask.sh/docs/forms/</c>, and a documented number with no test behind it is one that
     ///     drifts (#803).
     ///     <para>
     ///         Also the measurement that says where the remaining cost is: what is left after the tree

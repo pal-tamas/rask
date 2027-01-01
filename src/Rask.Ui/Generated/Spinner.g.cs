@@ -4,29 +4,29 @@ namespace Rask;
 
 /// <summary>An indicator that can be used to show a loading state.</summary>
 /// <remarks>
-///     <code source="SpinnerDemoExample.cs">https://rask.sh/ui/components/spinner/</code>
+///     <code source="SpinnerDemoExample.cs">https://rask.sh/docs/components/spinner/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Spinner
 ///     ]]></code>
 ///     <para><b>Customization</b></para>
 ///     <para>You can replace the default spinner icon with any other icon by editing the <c>Spinner</c> component.</para>
-///     <code source="SpinnerCustomExample.cs">https://rask.sh/ui/components/spinner/#customization</code>
+///     <code source="SpinnerCustomExample.cs">https://rask.sh/docs/components/spinner/#customization</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use the <c>size-*</c> utility class to change the size of the spinner.</para>
-///     <code source="SpinnerSizeExample.cs">https://rask.sh/ui/components/spinner/#size</code>
+///     <code source="SpinnerSizeExample.cs">https://rask.sh/docs/components/spinner/#size</code>
 ///     <para><b>Button</b></para>
 ///     <para>Add a spinner to a button to indicate a loading state.</para>
-///     <code source="SpinnerButtonExample.cs">https://rask.sh/ui/components/spinner/#button</code>
+///     <code source="SpinnerButtonExample.cs">https://rask.sh/docs/components/spinner/#button</code>
 ///     <para><b>Badge</b></para>
 ///     <para>Add a spinner to a badge to indicate a loading state.</para>
-///     <code source="SpinnerBadgeExample.cs">https://rask.sh/ui/components/spinner/#badge</code>
+///     <code source="SpinnerBadgeExample.cs">https://rask.sh/docs/components/spinner/#badge</code>
 ///     <para><b>Input Group</b></para>
-///     <code source="SpinnerInputGroupExample.cs">https://rask.sh/ui/components/spinner/#input-group</code>
+///     <code source="SpinnerInputGroupExample.cs">https://rask.sh/docs/components/spinner/#input-group</code>
 ///     <para><b>Empty</b></para>
-///     <code source="SpinnerEmptyExample.cs">https://rask.sh/ui/components/spinner/#empty</code>
+///     <code source="SpinnerEmptyExample.cs">https://rask.sh/docs/components/spinner/#empty</code>
 /// </remarks>
-/// <page address="/ui/components/spinner" title="Spinner" parts="Spinner" shares="UiBlock" search="Spinner component in C#, from shadcn/ui"
+/// <page address="/docs/components/spinner" title="Spinner" parts="Spinner" shares="UiBlock" search="Spinner component in C#, from shadcn/ui"
 ///     description="An indicator that can be used to show a loading state. shadcn/ui's Spinner in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiSpinner : UiDrawing
 {

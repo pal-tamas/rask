@@ -8,8 +8,8 @@ namespace Rask.Core.Browser;
 ///     <para>
 ///         Inject <see cref="IIndexedDb" /> through the constructor of a component, open a named store, and read and write. It
 ///         works the same on a server and in WebAssembly. For several tables, indexes or a cursor, call the browser's own
-///         <c>IndexedDB</c> from <see href="https://rask.sh/docs/guides/web-apis/">its members</see> instead: this is the key and
-///         value use of it. It runs <see href="https://rask.sh/docs/guides/browser-apis/">live among the browser
+///         <c>IndexedDB</c> from <see href="https://rask.sh/docs/web-apis/">its members</see> instead: this is the key and
+///         value use of it. It runs <see href="https://rask.sh/docs/browser-apis/">live among the browser
 ///         demos</see>.
 ///     </para>
 ///     <para><b>Text and bytes</b></para>

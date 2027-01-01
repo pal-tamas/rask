@@ -14,7 +14,7 @@ public static partial class Ui
 
 /// <summary>Displays a callout for user attention.</summary>
 /// <remarks>
-///     <code source="AlertDemoExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/</code>
+///     <code source="AlertDemoExample.cs" room="sm:min-h-72 p-6">https://rask.sh/docs/components/alert/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Alert[
@@ -37,22 +37,22 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A basic alert with an icon, title and description.</para>
-///     <code source="AlertBasicExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#basic</code>
+///     <code source="AlertBasicExample.cs" room="sm:min-h-72 p-6">https://rask.sh/docs/components/alert/#basic</code>
 ///     <para><b>Destructive</b></para>
 ///     <para>Use <c>.Destructive</c> to create a destructive alert.</para>
-///     <code source="AlertDestructiveExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#destructive</code>
+///     <code source="AlertDestructiveExample.cs" room="sm:min-h-72 p-6">https://rask.sh/docs/components/alert/#destructive</code>
 ///     <para><b>Action</b></para>
 ///     <para>Use <c>AlertAction</c> to add a button or other action element to the alert.</para>
-///     <code source="AlertActionExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#action</code>
+///     <code source="AlertActionExample.cs" room="sm:min-h-72 p-6">https://rask.sh/docs/components/alert/#action</code>
 ///     <para><b>Custom Colors</b></para>
 ///     <para>You can customize the alert colors by adding custom classes such as <c>bg-amber-50 dark:bg-amber-950</c> to the <c>Alert</c>
 ///     component.</para>
-///     <code source="AlertColorsExample.cs" room="sm:min-h-72 p-6">https://rask.sh/ui/components/alert/#custom-colors</code>
+///     <code source="AlertColorsExample.cs" room="sm:min-h-72 p-6">https://rask.sh/docs/components/alert/#custom-colors</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Alert</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The <c>Alert</c> component displays a callout for user attention.</para>
 /// </remarks>
-/// <page address="/ui/components/alert" title="Alert" parts="Alert AlertTitle AlertDescription AlertAction" shares="UiBlock" search="Alert component in C#, from shadcn/ui"
+/// <page address="/docs/components/alert" title="Alert" parts="Alert AlertTitle AlertDescription AlertAction" shares="UiBlock" search="Alert component in C#, from shadcn/ui"
 ///     description="Displays a callout for user attention. shadcn/ui's Alert as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiAlert : UiPart
 {
