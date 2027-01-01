@@ -10,12 +10,12 @@
     which looks for this version in the user's Rask cache (the assembly carries it as metadata).
   -->
   <PropertyGroup>
-    <RaskPdfChromeVersion>158.0.8127.107</RaskPdfChromeVersion>
-    <RaskPdfChromeSha256_linux64>a471489f6d63a8bf235009d2a74f4465e9adff3c79eb8620602775a284b999af</RaskPdfChromeSha256_linux64>
-    <RaskPdfChromeSha256_linux_arm64>efa5fb5763113b9ef27ca815ec53550e20626c033681a59a7f00bbbde7a59bcd</RaskPdfChromeSha256_linux_arm64>
-    <RaskPdfChromeSha256_mac_arm64>9ab7c86e4bee7ad5d0d6ae4eb7f23ebf82392cb404ed1e92664095bd152265e7</RaskPdfChromeSha256_mac_arm64>
-    <RaskPdfChromeSha256_mac_x64>342b6f94805bc36cfd19118e34991d8416956d79189cf027c6c1fd74d75b91b7</RaskPdfChromeSha256_mac_x64>
-    <RaskPdfChromeSha256_win64>8d16d67cab7cd6a45a90af8cb56446c02afad7e5d6f2e3741f026054607b7de8</RaskPdfChromeSha256_win64>
+    <RaskPdfChromeVersion>159.0.8154.112</RaskPdfChromeVersion>
+    <RaskPdfChromeSha256_linux64>698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802</RaskPdfChromeSha256_linux64>
+    <RaskPdfChromeSha256_linux_arm64>c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00</RaskPdfChromeSha256_linux_arm64>
+    <RaskPdfChromeSha256_mac_arm64>8f64b835cbc04ab0a6f6cf014fcf5b1acd97bc386045e96d5e3d8fddc9714a54</RaskPdfChromeSha256_mac_arm64>
+    <RaskPdfChromeSha256_mac_x64>07deeee4d25bd2e561f7c5c215dd777e0d691f2088956f73d473323a8d3075a8</RaskPdfChromeSha256_mac_x64>
+    <RaskPdfChromeSha256_win64>7ad3b156ffc0c19e6cb6ecb2767c00b4d97496425d1792688e1a98bed58e8ccd</RaskPdfChromeSha256_win64>
   </PropertyGroup>
 
 </Project>
