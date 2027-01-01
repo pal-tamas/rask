@@ -83,10 +83,8 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         });
         await journey.StepAsync("a period is picked from a preset and its message goes", async () =>
         {
-            var trigger = page.GetByRole(AriaRole.Button, new() { Name = "Choose a period" });
-            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), (await page.Locator("form").InnerHTMLAsync())[..Math.Min(6000, (await page.Locator("form").InnerHTMLAsync()).Length)] + "\nTRIGGERS " + await trigger.CountAsync());
-            await trigger.ClickAsync(new() { Timeout = 5000 });
-            await page.GetByRole(AriaRole.Button, new() { Name = "This month" }).ClickAsync(new() { Timeout = 5000 });
+            await page.GetByText("Choose a period").ClickAsync(new() { Timeout = 5000 });
+            await page.GetByText("This month", new() { Exact = true }).ClickAsync(new() { Timeout = 5000 });
             await page.WaitForTimeoutAsync(1500);
             await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), await page.Locator("form").InnerTextAsync());
 
