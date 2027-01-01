@@ -343,6 +343,7 @@ internal static class ReadModelShape
             new EquatableArray<ReadRelationship>(relationships),
             SymbolLocation.From(entity))
         {
+            Deletable = AggregateShape.IsDeletable(entity),
             Archives = AggregateShape.IsAggregate(entity) && AggregateShape.IsArchivable(entity) && !AggregateShape.IsAccount(entity) &&
                        !AggregateShape.IsInfrastructure(entity) && AggregateShape.Opens(entity, "Archive") && AggregateShape.Opens(entity, "Restore"),
             Versioned = AggregateShape.HasVersion(entity),

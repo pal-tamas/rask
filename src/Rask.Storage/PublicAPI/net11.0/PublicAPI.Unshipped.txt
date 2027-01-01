@@ -94,6 +94,8 @@ Rask.Storage.StoredFileRead.Size.init -> void
 Rask.Storage.StoredFileRead.StoredFileRead() -> void
 Rask.Storage.StoredFileRead.UpdatedAt.init -> void
 Rask.Storage.StoredFileReadAccess
+Rask.Storage.StoredFileReadAccess.extension(Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!)
+Rask.Storage.StoredFileReadAccess.extension(Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Storage.StoredFile!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!)
 const Rask.Storage.StorageOptions.DefaultMaxFileSize = 52428800 -> long
 static Rask.Storage.RaskStorageEndpointExtensions.MapRaskStorage(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
@@ -192,6 +194,7 @@ static Rask.Storage.Files.IsOn.get -> bool
 static Rask.Storage.StoredFileReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Storage.StoredFile!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!

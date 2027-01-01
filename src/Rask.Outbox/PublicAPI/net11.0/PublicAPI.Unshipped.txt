@@ -37,6 +37,8 @@ Rask.Outbox.OutboxMessageRead.UserId.get -> System.Guid?
 Rask.Outbox.OutboxMessageRead.UserId.init -> void
 Rask.Outbox.OutboxMessageRead.UpdatedAt.init -> void
 Rask.Outbox.OutboxMessageReadAccess
+Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!)
+Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Outbox.OutboxMessage!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)
 Rask.Outbox.OutboxMetrics
 Rask.Outbox.OutboxMetrics.DeadLettered(string! messageType) -> void
@@ -68,6 +70,7 @@ override Rask.Outbox.OutboxInterceptor.SavingChanges(Microsoft.EntityFrameworkCo
 override Rask.Outbox.OutboxInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
 override Rask.Outbox.OutboxProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, Rask.Values.Moment! occurredAt) -> Rask.Outbox.OutboxMessage!
+static Rask.Outbox.OutboxMessageReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Outbox.OutboxMessage!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!

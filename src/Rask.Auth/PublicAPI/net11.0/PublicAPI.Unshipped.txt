@@ -10,12 +10,17 @@ Rask.Auth.Passkey.LastUsedAt.get -> Rask.Values.Moment?
 Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Moment!
 Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Moment?
 Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Auth.PasskeyReadAccess.extension(Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!)
+Rask.Auth.PasskeyReadAccess.extension(Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!).ExecuteDelete(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Auth.PasskeyReadAccess.extension(Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Auth.Passkey!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Auth.Session.LastSeenAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Moment!
 Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Moment!
+Rask.Auth.SessionReadAccess.extension(Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!)
+Rask.Auth.SessionReadAccess.extension(Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Auth.Session!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 RaskBuilderSettersRask_Auth
 Rask.Auth.AuthEmailBodies
 Rask.Auth.AuthEmailBodies.AuthEmailBodies() -> void
@@ -258,6 +263,8 @@ static Rask.Auth.EmailConfirmed.operator !=(Rask.Auth.EmailConfirmed? left, Rask
 static Rask.Auth.EmailConfirmed.operator ==(Rask.Auth.EmailConfirmed? left, Rask.Auth.EmailConfirmed? right) -> bool
 static Rask.Auth.PasskeyAdded.operator !=(Rask.Auth.PasskeyAdded? left, Rask.Auth.PasskeyAdded? right) -> bool
 static Rask.Auth.PasskeyAdded.operator ==(Rask.Auth.PasskeyAdded? left, Rask.Auth.PasskeyAdded? right) -> bool
+static Rask.Auth.PasskeyReadAccess.ExecuteDelete(this Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Auth.PasskeyReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Auth.Passkey!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
@@ -273,6 +280,7 @@ static Rask.Auth.PasswordReset.operator ==(Rask.Auth.PasswordReset? left, Rask.A
 static Rask.Auth.RaskAuthEndpointExtensions.MapRaskAuth(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext, TUser>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Auth.SessionReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Auth.SessionRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Auth.Session!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
