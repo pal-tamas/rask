@@ -1,0 +1,22 @@
+name: proof late start (never lands)
+on:
+  push:
+    branches: ['proof/late*']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true --nologo -v q
+      - name: Rask.Wasm with its coverage
+        run: |
+          dotnet test tests/Rask.Wasm.Tests -c Release -p:MinVerSkip=true -p:DeterministicSourcePaths=false --nologo --settings "$(python3 scripts/lib/coverage.py settings artifacts/settings tests/Rask.Wasm.Tests/Rask.Wasm.Tests.csproj)" --collect "XPlat Code Coverage" --results-directory artifacts/test-results/Rask.Wasm.Tests
+          python3 scripts/lib/coverage.py shard artifacts/test-results artifacts/coverage/late.json --part late
+          grep -n '"Rask.Wasm"' -A4 tests/coverage-baseline.json scripts/lib/coverage-baseline.json 2>/dev/null || true
