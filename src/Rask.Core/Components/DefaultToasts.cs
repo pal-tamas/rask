@@ -3,10 +3,14 @@ using static Rask.Markup;
 
 namespace Rask.Core.Components;
 
-// Rask's own look for toasts, for an app with the UI kit off: small, legible, out of the way. Inline styles — Core
+// Rask's own look for toasts, for an app that places no toaster of its own: small, legible, out of the way. Inline styles — Core
 // takes no styling dependency, as DefaultErrorPage does not.
 internal static class DefaultToasts
 {
+    private const string StackStyle =
+        "position:fixed;z-index:1000;pointer-events:none;display:flex;flex-direction:column;gap:.5rem;padding:1rem;"
+        + "bottom:0;right:0;align-items:flex-end;";
+
     private const string BoxStyle =
         "pointer-events:auto;display:flex;gap:.75rem;align-items:flex-start;min-width:16rem;max-width:28rem;"
         + "padding:.75rem 1rem;border-radius:.5rem;box-shadow:0 4px 16px rgb(0 0 0/.18);"
@@ -21,13 +25,17 @@ internal static class DefaultToasts
     private const string CloseStyle =
         "background:none;border:none;color:inherit;font:inherit;cursor:pointer;opacity:.8;padding:0 .125rem;";
 
-    /// <summary>Draws <paramref name="messages" /> stacked against the given edge and alignment.</summary>
+    // The host's own, for an app that mounts none: Rask's plain toasts, at the bottom end for five seconds.
+    internal static ToastOutlet Outlet() => new()
+    {
+        Template = Render, BuiltIn = true, AutoDismissAfter = TimeSpan.FromSeconds(5), KeepsAcrossNavigation = false,
+    };
+
+    /// <summary>Draws <paramref name="messages" /> stacked at the bottom end.</summary>
     /// <param name="messages">The toasts showing now.</param>
     /// <param name="dismiss">Removes one by id.</param>
-    /// <param name="top">Stack against the top edge rather than the bottom.</param>
-    /// <param name="align">"start", "center" or "end".</param>
-    internal static Component Render(IReadOnlyList<ToastMessage> messages, Action<int> dismiss, bool top, string align) =>
-        Div.Style(StackStyle(top, align)).Role("region").Aria("label", "Notifications")[
+    internal static Component Render(IReadOnlyList<ToastMessage> messages, Action<int> dismiss) =>
+        Div.Style(StackStyle).Role("region").Aria("label", "Notifications")[
             messages.Select(m => Div.Key(m.Id).Style(BoxStyle + "background:" + Colour(m.Level) + ";")
                 .Role(m.Level == ToastLevel.Error ? "alert" : "status")[
                     Div[
@@ -49,16 +57,6 @@ internal static class DefaultToasts
                 await action.Run.Invoke();
                 dismiss();
             })[action.Label];
-
-    private static string StackStyle(bool top, string align) =>
-        "position:fixed;z-index:1000;pointer-events:none;display:flex;flex-direction:column;gap:.5rem;padding:1rem;"
-        + (top ? "top:0;" : "bottom:0;")
-        + align switch
-        {
-            "start" => "left:0;align-items:flex-start;",
-            "center" => "left:50%;transform:translateX(-50%);align-items:center;",
-            _ => "right:0;align-items:flex-end;",
-        };
 
     private static string Colour(ToastLevel level) => level switch
     {

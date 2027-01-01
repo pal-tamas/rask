@@ -34,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <!-- Rask:Database:Provider=postgres: the package a Postgres app adds; Rask.Server finds it by name (PostgresLoader). -->

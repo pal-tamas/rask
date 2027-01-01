@@ -109,7 +109,7 @@ public sealed partial class AppStylesheetEntryTests : IDisposable
             {
                 b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
                 b.Services.AddSingleton(sheet);
-                b.Services.AddSingleton(RaskDocument.For(styled, kit: false, appStylesheetVersion: () => sheet.Hash));
+                b.Services.AddSingleton(RaskDocument.For(styled, appStylesheetVersion: () => sheet.Hash));
             })
             .Build<TApp>();
     }

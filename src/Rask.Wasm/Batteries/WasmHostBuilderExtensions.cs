@@ -24,7 +24,7 @@ public static class WasmHostBuilderExtensions
     /// <code>
     /// var host = WasmHostBuilder.CreateDefault();
     ///
-    /// host.Configure(c => c.Ui.Off());
+    /// host.Configure(c => c.OffThread.Warm = true);
     ///
     /// await host.Run&lt;App&gt;();
     /// </code>
@@ -38,18 +38,11 @@ public static class WasmHostBuilderExtensions
         return host;
     }
 
-    // Whether the kit is applied to the document — read by RunAsync, which knows the App's assembly.
-    internal static bool UiEnabled(WasmHostBuilder host) =>
-        !Options.TryGetValue(host, out var configured) || configured.Ui.Enabled;
-
     // How long the session waits for a handler's page. A negative value is no wait, as zero is.
     internal static TimeSpan HandlerBudget(WasmHostBuilder host) =>
         Options.TryGetValue(host, out var configured)
             ? configured.HandlerQuiescenceTimeout
             : new RaskWasmOptions().HandlerQuiescenceTimeout;
-
-    internal static ToastOptions Toasts(WasmHostBuilder host) =>
-        Options.TryGetValue(host, out var configured) ? configured.Toasts : new ToastOptions();
 
     // Applied by the host just before it builds the provider, so everything Program.cs said has been said.
     // An app that never called Configure has no entry here and gets the defaults — every battery on.
