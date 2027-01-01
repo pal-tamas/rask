@@ -34,13 +34,16 @@ internal static class DefaultToasts
         KeepsAcrossNavigation = false,
     };
 
-    /// <summary>Draws <paramref name="messages" /> stacked at the bottom end.</summary>
+    /// <summary>
+    ///     Draws <paramref name="messages" /> stacked at the bottom end, each marked as Rask.Ui marks its own: what waits for a
+    ///     toast, as <c>Page.Submit</c> of Rask.Testing.Playwright, finds it whoever draws it.
+    /// </summary>
     /// <param name="messages">The toasts showing now.</param>
     /// <param name="dismiss">Removes one by id.</param>
     internal static Component Render(IReadOnlyList<ToastMessage> messages, Action<int> dismiss) =>
         Div.Style(StackStyle).Role("region").Aria("label", "Notifications")[
             messages.Select(m => Div.Key(m.Id).Style(BoxStyle + "background:" + Colour(m.Level) + ";")
-                .Role(m.Level == ToastLevel.Error ? "alert" : "status")[
+                .Data(("slot", "toast")).Role(m.Level == ToastLevel.Error ? "alert" : "status")[
                     Div[
                         m.Title is { } title ? Strong.Style("display:block;")[title] : null,
                         m.Message,
