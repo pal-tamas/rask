@@ -1,0 +1,63 @@
+name: proof home frame (never lands)
+on:
+  push:
+    branches: ['proof/home-frame*']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet run scripts/shadcn/generate.cs -- --check
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true --nologo -v q
+      - run: dotnet test tests/Rask.Wasm.Tests -c Release -p:MinVerSkip=true --nologo
+      - if: always()
+        run: for p in Rask.Data.Tests Rask.Web.Tests Rask.Ui.Tests Rask.Old.Tests Rask.SQLite.EntityFrameworkCore.Tests Rask.Core.Tests Rask.Site.Tests Rask.Generators.Tests Rask.Wasm.Tasks.Tests Rask.Wasm.Invariant.Tests; do dotnet test tests/$p -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo || bad=1; done; exit ${bad:-0}
+      - if: always()
+        run: dotnet test tests/Rask.Server.Tests -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-wasm-e2e-local.sh
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RASK_E2E_SUITE: site
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["OwnChoices|SameNames|KitForm|KitQuestion|FiltersInASheet|OverList|ParcelForm|ConfirmLeave|ConfirmDialog|ConfirmAsk|ConfirmInFlyout|SubmitOnce|FormSubmit|EditorDialog|GoOut|Toaster", "Select|Picker|BindTiming|DeferredBind|UiTabs|ArrivalAfterSave|KitDraws|ModalClosed|RuntimeHook|AddressList|FiltersJourney|SubmitAcross"]
+    env:
+      RASK_E2E_SUITE: server
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: |
+          f=""; IFS='|' read -ra p <<< "${{ matrix.part }}"; for x in "${p[@]}"; do f="$f|FullyQualifiedName~$x"; done
+          RASK_E2E_FILTER="${f:1}" scripts/run-e2e-local.sh
