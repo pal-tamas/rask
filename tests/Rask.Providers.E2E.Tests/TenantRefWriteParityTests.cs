@@ -71,7 +71,7 @@ public sealed class TenderDbContext(DbContextOptions<TenderDbContext> options) :
 /// <summary>
 ///     A tenant's write never points a reference at another tenant's row, on each provider: a save that sets a
 ///     <see cref="BelongsTo{TTarget}" /> or a child's reference to one is refused under its field, and so is an
-///     <c>UpdateWhere</c>, whose statement is rolled back — while the tenant's own rows are named freely.
+///     <c>ExecuteUpdate</c>, whose statement is rolled back — while the tenant's own rows are named freely.
 /// </summary>
 public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<TenderDbContext>(leg)
 {
@@ -126,7 +126,7 @@ public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<T
         {
             using var inAcme = TenantInFlight.Use(_acme);
             return await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-                Tender.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Berth, globexWharf.Id), Ct));
+                Tender.Where(t => t.Id == id).ExecuteUpdate(s => s.SetProperty(t => t.Berth, globexWharf.Id), Ct));
         });
 
         Assert.Equal(["Berth"], Assert.Single(refused.Failures).Fields);
@@ -144,7 +144,7 @@ public abstract class TenantRefWriteParityTests(ProviderLeg leg) : ParityTests<T
         var written = await OnTheSurface(async () =>
         {
             using var inAcme = TenantInFlight.Use(_acme);
-            return await Tender.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Berth, other.Id), Ct);
+            return await Tender.Where(t => t.Id == id).ExecuteUpdate(s => s.SetProperty(t => t.Berth, other.Id), Ct);
         });
 
         Assert.Equal(1, written);

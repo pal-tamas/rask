@@ -362,7 +362,7 @@ internal static class RetiredMigrations
         public SqlOperation RefuseStamped(string table, string? schema, string column) => Fail(
             $"SELECT 1 FROM {sql.DelimitIdentifier(table, schema)} WHERE {sql.DelimitIdentifier(column)} IS NOT NULL",
             $"{Shown(table, schema)} still holds rows its soft delete hid ({column} set), and this migration stops hiding them. "
-            + "Keep them archived (declare `public Moment? ArchivedAt { get; }`) or delete them (X.DeleteWhere(x => …)) first, then migrate again.");
+            + "Keep them archived (declare `public Moment? ArchivedAt { get; }`) or delete them (X.Where(x => …).ExecuteDelete()) first, then migrate again.");
 
         // Marks in the connection's session that this run retired the column (or table).
         public SqlOperation Mark(string table, string? schema, string? column, string? said)

@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK187 — EF Core's <c>ExecuteUpdate</c>/<c>ExecuteDelete</c> over an aggregate's rows:
-///     <c>await db.Pairings.Where(p =&gt; p.Stand == id).ExecuteDeleteAsync()</c> is <c>await Pairing.DeleteWhere(p =&gt; p.Stand == id)</c>.
+///     <c>await db.Pairings.Where(p =&gt; p.Stand == id).ExecuteDeleteAsync()</c> is <c>await Pairing.Where(p =&gt; p.Stand == id).ExecuteDelete()</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -28,7 +28,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>The write to call in its place, <c>UpdateWhere</c> or <c>DeleteWhere</c>; set only when the fix applies.</summary>
+    /// <summary>The write to call in its place, <c>ExecuteUpdate</c> or <c>ExecuteDelete</c> on its query; set only when the fix applies.</summary>
     public const string WriteProperty = "Write";
 
     /// <summary>The aggregate's name as the call site would write it.</summary>
@@ -64,22 +64,22 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
     ///
     /// public static class Cleanup
     /// {
-    ///     public static Task Purge() => Order.DeleteWhere(o => o.Quantity == 0);
+    ///     public static Task Purge() => Order.Where(o => o.Quantity == 0).ExecuteDelete();
     /// }
     ///     ]]></code>
     /// </example>
     private static readonly DiagnosticDescriptor Rask187 = new(
         "RASK187",
         "A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows",
-        "'{0}' writes {1} rows past what its set write keeps — UpdatedAt, Version, its locks, the live notices — call '{1}.{2}(…)'",
+        "'{0}' writes {1} rows past what its set write keeps — UpdatedAt, Version, its locks, the live notices — write '{1}.Where(…).{2}(…)'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Every aggregate has UpdateWhere and DeleteWhere: one statement over the rows a predicate matches, "
+        description: "An aggregate's own query has ExecuteUpdate and ExecuteDelete: one statement over the rows it matches, "
                      + "that stamps UpdatedAt and Version, asks its LockedBy, counts toward the one-aggregate rule and "
                      + "tells the pages showing the rows. It runs in a Db.Transaction of its own, or — inside "
                      + "Db.Transaction(…) — joins that one, committed or rolled back with everything else the work writes. "
-                     + "EF Core's ExecuteUpdate/ExecuteDelete does none of it. A suggestion by default; a warning under "
+                     + "EF Core's own, over a set, does none of it. A suggestion by default; a warning under "
                      + "<RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK187"));
 
@@ -131,7 +131,7 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
             Rask187, call.Syntax.GetLocation(), additional, properties, call.TargetMethod.Name, aggregate.Name, write));
     }
 
-    // ExecuteUpdate(Async) → UpdateWhere, ExecuteDelete(Async) → DeleteWhere; EF Core's own, nothing else of the name.
+    // ExecuteUpdate(Async) → ExecuteUpdate, ExecuteDelete(Async) → ExecuteDelete; EF Core's own, nothing else of the name.
     private static string? WriteOf(IMethodSymbol method)
     {
         if (!IsEfCore(method.ContainingNamespace))
@@ -141,8 +141,8 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
 
         return method.Name switch
         {
-            "ExecuteUpdate" or "ExecuteUpdateAsync" => "UpdateWhere",
-            "ExecuteDelete" or "ExecuteDeleteAsync" => "DeleteWhere",
+            "ExecuteUpdate" or "ExecuteUpdateAsync" => "ExecuteUpdate",
+            "ExecuteDelete" or "ExecuteDeleteAsync" => "ExecuteDelete",
             _ => null,
         };
     }

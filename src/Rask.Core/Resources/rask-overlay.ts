@@ -22,6 +22,7 @@
 //   * WHERE THE KEYBOARD STANDS AS IT OPENS (data-rask-modal-focus). The browser focuses the first thing that can take
 //     focus by script, a box that scrolls or a popup's list among them. This says the first control the Tab key meets,
 //     as shadcn's dialog does, a link only where there is nothing else. What says `autofocus` goes before it.
+//     A form that arrives after the dialog opened has its first field focused then, as long as the reader has pressed nothing.
 //   * A LAZY DIALOG (a field of its own with data-rask-modal-shown). The page sends what it holds only while it is
 //     open, so the field says "true" or "false" each time data-open comes or goes, and the page hears it change.
 //   * A SWIPE CLOSES NOTHING. A finger that starts outside an open popover and moves on leaves it open; a tap
@@ -204,15 +205,47 @@ function isTabbed(el: Element): el is HTMLElement {
     return el instanceof HTMLElement && el.tabIndex >= 0 && !el.matches(":disabled,[inert] *") && el.getClientRects().length > 0;
 }
 
+// The dialog whose form may still be on its way, and what was focused in it meanwhile: a window over a query opens with grey bars, and
+// the only control in it is its cross. Its first field takes the focus as it arrives, unless the reader has done anything by then.
+let waiting: {dialog: Element; at: Element | null} | null = null;
+
+function firstIn(dialog: Element): HTMLElement | undefined {
+    const all = Array.from(dialog.querySelectorAll(TABBED)).filter(isTabbed);
+    return all.find(function (el) { return !el.matches("a"); }) || all[0];
+}
+
+function give(dialog: Element, first: HTMLElement | undefined): void {
+    waiting = first && first.matches("input,select,textarea") ? null : {dialog, at: first || null};
+    if (first) {
+        unasked(function () { first.focus(); });
+    }
+}
+
 function focusFirst(dialog: Element): void {
     const at = dialog.ownerDocument.activeElement;
+    waiting = null;
     if (!dialog.hasAttribute(FIRST) || (at && at !== dialog && dialog.contains(at) && isTabbed(at) && !at.matches("a"))) {
         return;
     }
-    const all = Array.from(dialog.querySelectorAll(TABBED)).filter(isTabbed);
-    const first = all.find(function (el) { return !el.matches("a"); }) || all[0];
-    if (first) {
-        unasked(function () { first.focus(); });
+    give(dialog, firstIn(dialog));
+}
+
+// Something was drawn: into the dialog that waits, perhaps its first field.
+function arrived(doc: Document): void {
+    if (!waiting) {
+        return;
+    }
+    const {dialog, at} = waiting;
+    const now = doc.activeElement;
+    // Shut, or the focus is somewhere it was put since: on a field that asked for it, in another dialog.
+    if (!dialog.hasAttribute("data-open") || !dialog.isConnected
+        || (now && now !== at && now !== doc.body && (!dialog.contains(now) || isTabbed(now)))) {
+        waiting = null;
+        return;
+    }
+    const first = firstIn(dialog);
+    if (first && first !== at) {
+        give(dialog, first);
     }
 }
 
@@ -348,10 +381,16 @@ function installModal(doc: Document): void {
                     if (n instanceof Element) scan(n);
                 });
             }
+            arrived(doc);
             sweepSoon();
         }).observe(doc.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: [MODAL_OPEN]});
         scan(doc.documentElement);
         converges(function () { sweep(doc); });
+    }
+
+    // From here on the focus is the reader's to move.
+    for (const act of ["pointerdown", "keydown"] as const) {
+        listen(act, function () { waiting = null; }, {capture: true, passive: true});
     }
 
     // data-open follows the dialog, however it was opened or closed. `toggle` on a dialog is recent, so

@@ -58,13 +58,13 @@ public sealed class SlipDbContext(DbContextOptions<SlipDbContext> options) : DbC
 }
 
 /// <summary>
-///     <c>UpdateWhere</c> and <c>DeleteWhere</c>: the set statement keeps its stamps and asks its locks.
+///     <c>ExecuteUpdate</c> and <c>ExecuteDelete</c>: the set statement keeps its stamps and asks its locks.
 ///     The statements are EF Core's and the rules Rask's, the same on every provider, so this runs on SQLite alone.
 /// </summary>
 public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(leg)
 {
     [Fact]
-    public async Task DeleteWhere_deletes_an_open_months_slips_and_refuses_a_closed_ones()
+    public async Task ExecuteDelete_deletes_an_open_months_slips_and_refuses_a_closed_ones()
     {
         RequireServer();
         var open = await MonthAsync("April", close: false);
@@ -73,8 +73,8 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
         await CloseAsync(closed);
 
         var (deleted, refused) = await OnTheSurface(async () =>
-            (await Slip.DeleteWhere(s => s.Month == open, Ct),
-             await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Slip.DeleteWhere(s => s.Month == closed, Ct))));
+            (await Slip.Where(s => s.Month == open).ExecuteDelete(Ct),
+             await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Slip.Where(s => s.Month == closed).ExecuteDelete(Ct))));
 
         await using var db = Open();
         Assert.Equal(2, deleted);
@@ -83,7 +83,7 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
     }
 
     [Fact]
-    public async Task UpdateWhere_bumps_the_version_and_refuses_a_move_into_a_closed_month()
+    public async Task ExecuteUpdate_bumps_the_version_and_refuses_a_move_into_a_closed_month()
     {
         RequireServer();
         var open = await MonthAsync("April", close: false);
@@ -92,9 +92,9 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
 
         var refused = await OnTheSurface(async () =>
         {
-            await Slip.UpdateWhere(s => s.Label == "a1", s => s.SetProperty(x => x.Litres, 9), Ct);
+            await Slip.Where(s => s.Label == "a1").ExecuteUpdate(s => s.SetProperty(x => x.Litres, 9), Ct);
             return await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-                Slip.UpdateWhere(s => s.Label == "a1", s => s.SetProperty(x => x.Month, closed), Ct));
+                Slip.Where(s => s.Label == "a1").ExecuteUpdate(s => s.SetProperty(x => x.Month, closed), Ct));
         });
 
         await using var db = Open();

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Query;
 
 namespace Rask.Data;
 
-/// <summary>The columns an <c>UpdateWhere</c>'s setters write, for a lock that lets some be changed under it (<c>Except</c>).</summary>
+/// <summary>The columns an <c>ExecuteUpdate</c>'s setters write, for a lock that lets some be changed under it (<c>Except</c>).</summary>
 internal static class BulkSetters
 {
     /// <summary>

@@ -17,30 +17,40 @@ public sealed partial class ComponentFactoryGenerator
 {
     // A consumer's own components cannot ride on Component: a generator may not add members to a type
     // in a referenced assembly, and delivering entries via `using static` does not work either — a
-    // static-imported property loses to a same-named type in scope (CS0119). So each component gets the
+    // static-imported property loses to a same-named type in scope (CS0119). So a component gets the
     // entries injected into its OWN partial, where a member of the enclosing type wins outright.
     //
-    // That injection is per-HOST, so it is quadratic: N components in the assembly produce N×(N+M)
-    // members, where M is everything reachable from referenced libraries. So none of it carries the
-    // entry's actual body. Each assembly emits ONE canonical entry per component into a public
-    // `RaskEntries{Assembly}` class (EmitEntryHost below), and every injected member is a one-line
-    // forwarder onto it. That is what keeps the quadratic term a name and a delegation instead of a
-    // reset triple, and it is the same member a REFERENCED assembly's components are reached through —
-    // the two problems have one answer.
+    // Only the entries its own code names. Every entry in every host is N×(N+M) members, where M is
+    // everything reachable from referenced libraries, and a component names a handful of them. So a host's
+    // injection is the intersection of the entries this assembly and its libraries publish and the
+    // identifiers written in the host's declaration (every part, nested types, lambdas): see EntryUse.
+    // None of it carries the entry's body: each assembly publishes ONE canonical entry per component in a
+    // public `RaskEntries{Assembly}` class (EmitEntryHost below), and every injected member is a one-line
+    // forwarder onto it — the same member a REFERENCED assembly's components are reached through.
+    //
+    // This method publishes that class, the grouped entries and the diagnostics, all linear in the number of
+    // components. The injection itself is one output per host (PlanInjections), so a change in one
+    // component writes that component's file and no other.
     private static void EmitConsumerEntries(
         SourceProductionContext spc,
         ImmutableArray<Candidate> candidates,
-        bool injectEntries,
+        BuilderOptions options,
         ComponentHost host,
         ExternalEntrySet external,
         ImmutableArray<EntryHostDecl> extraHosts)
     {
+        if (options.IsUnknown)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Rask396, Location.None, options.Entries));
+        }
+
+        var injectEntries = options.InjectEntries;
         if (host.DeclaresComponent || (candidates.IsDefaultOrEmpty && extraHosts.IsDefaultOrEmpty))
         {
             return;
         }
 
-        var entries = EntryCandidates(spc, candidates, EmptyNames);
+        var entries = EntryCandidates(spc.ReportDiagnostic, candidates, EmptyNames);
         EmitEntryHost(spc, entries, host);
         EmitGroupedEntries(spc, entries, host.AssemblyName);
 
@@ -55,31 +65,43 @@ public sealed partial class ComponentFactoryGenerator
         }
 
         var refs = OwnEntryRefs(entries, "global::" + EntryHostName(host.AssemblyName));
-        refs.AddRange(UsableExternalEntries(spc, external, refs, OwnClaimedNames(candidates), host));
-
-        var hosts = EntryHostDecls(candidates, extraHosts);
-
-        // The framework entry names, for the hosts that INHERIT them — every component and every friend's
-        // `: RaskMarkup` type. An own or referenced entry of the same name is emitted with `new` rather than
-        // skipped, so the nearer component keeps the simple name.
-        var frameworkNames = new HashSet<string>(external.Framework.Select(static e => e.Name), StringComparer.Ordinal);
+        refs.AddRange(UsableExternalEntries(spc.ReportDiagnostic, external, refs, OwnClaimedNames(candidates), host));
         if (refs.Count == 0)
         {
             return;
         }
 
+        var hosts = EntryHostDecls(candidates, extraHosts);
+        foreach (var host2 in hosts)
+        {
+            ReportUninjectable(spc, host2);
+        }
+
+        var injectable = hosts.Where(static h => !Uninjectable(h)).ToList();
+        if (options.IsUsed)
+        {
+            // Each host's file is written by its own step (BuildInjectionTable, InjectInto).
+            return;
+        }
+
+        EmitAllEntries(spc, injectable, refs, new HashSet<string>(external.Framework.Select(static e => e.Name), StringComparer.Ordinal));
+    }
+
+    // RaskEntries=All (the default): every host is given every entry, in one file.
+    private static void EmitAllEntries(
+        SourceProductionContext spc, List<EntryHostDecl> hosts, List<EntryRef> refs, HashSet<string> frameworkNames)
+    {
         var sb = new StringBuilder();
         EmitGeneratedFileHeader(sb);
-
-        foreach (var host2 in hosts.Where(h => !ReportedUninjectable(spc, h)))
+        foreach (var host in hosts)
         {
-            EmitHostPartial(sb, host2, refs, frameworkNames);
+            EmitHostPartialAll(sb, host, refs, frameworkNames);
         }
 
         spc.AddSource("RaskBuilderConsumerEntries.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
-    private static void EmitHostPartial(
+    private static void EmitHostPartialAll(
         StringBuilder sb, EntryHostDecl host2, List<EntryRef> refs, HashSet<string> frameworkNames)
     {
         sb.AppendLine();
@@ -107,7 +129,7 @@ public sealed partial class ComponentFactoryGenerator
         sb.Append(host2.IsStatic ? "static partial class " : "partial class ")
             .Append(host2.TypeName).AppendLine(host2.TypeParameters);
         sb.AppendLine("{");
-        EmitHostForwarders(sb, host2, refs, frameworkNames);
+        EmitHostForwardersAll(sb, host2, refs, frameworkNames);
 
         sb.AppendLine("}");
         for (var i = 0; i < host2.EnclosingTypes.Count; i++)
@@ -121,7 +143,7 @@ public sealed partial class ComponentFactoryGenerator
         }
     }
 
-    private static void EmitHostForwarders(
+    private static void EmitHostForwardersAll(
         StringBuilder sb, EntryHostDecl host2, List<EntryRef> refs, HashSet<string> frameworkNames)
     {
         var declared = new HashSet<string>(host2.MemberNames, StringComparer.Ordinal);
@@ -136,6 +158,135 @@ public sealed partial class ComponentFactoryGenerator
             }
 
             EmitEntryForwarder(sb, e, host2.TypeParameters, frameworkNames.Contains(e.Name));
+        }
+    }
+
+    // What the hosts are given from: every entry this assembly and its libraries publish, by name, and the hosts
+    // that can be injected into. Built once per change of either; each host's own step reads it.
+    //
+    // The framework entry names matter for the hosts that INHERIT them — every component and every friend's
+    // `: RaskMarkup` type. An own or referenced entry of the same name is emitted with `new` rather than
+    // skipped, so the nearer component keeps the simple name.
+    private static InjectionTable BuildInjectionTable(
+        ImmutableArray<Candidate> candidates,
+        bool injectEntries,
+        ComponentHost host,
+        ExternalEntrySet external,
+        ImmutableArray<EntryHostDecl> extraHosts)
+    {
+        if (!injectEntries || host.DeclaresComponent || (candidates.IsDefaultOrEmpty && extraHosts.IsDefaultOrEmpty))
+        {
+            return InjectionTable.Empty;
+        }
+
+        static void Ignore(Diagnostic diagnostic)
+        {
+            // The diagnostics are reported once, by EmitConsumerEntries.
+        }
+
+        var entries = EntryCandidates(Ignore, candidates, EmptyNames);
+        var refs = OwnEntryRefs(entries, "global::" + EntryHostName(host.AssemblyName));
+        refs.AddRange(UsableExternalEntries(Ignore, external, refs, OwnClaimedNames(candidates), host));
+        if (refs.Count == 0)
+        {
+            return InjectionTable.Empty;
+        }
+
+        var hosts = EntryHostDecls(candidates, extraHosts).Where(static h => !Uninjectable(h))
+            .Select(static h => new InjectableHost(
+                TypeKey(h.Key), HintOf(h.Key), h.Namespace, h.TypeName, h.TypeParameters, h.IsStatic, h.EnclosingTypes, h.MemberNames));
+        return new InjectionTable(
+            new EquatableArray<EntryRef>(refs),
+            new EquatableArray<InjectableHost>(hosts),
+            new EquatableArray<string>(external.Framework.Select(static e => e.Name).Distinct(StringComparer.Ordinal)
+                .OrderBy(static n => n, StringComparer.Ordinal)));
+    }
+
+    // One host's file: the entries its own code names (every part of it), or nothing when it is no host, names none,
+    // or is a part another part answers for.
+    private static HostInjection? InjectInto(TypeWords part, InjectionTable table, WordIndex index)
+    {
+        if (!table.HostByKey.TryGetValue(part.Key, out var host) || !index.ByKey.TryGetValue(part.Key, out var parts)
+            || !parts.Primary.SameDeclaration(part))
+        {
+            return null;
+        }
+
+        var forwarders = ForwardersFor(host, parts.Names, table);
+        return forwarders.Count == 0
+            ? null
+            : new HostInjection(
+                new InjectionHost(host.HintName, host.Namespace, host.TypeName, host.TypeParameters, host.IsStatic, host.EnclosingTypes),
+                new EquatableArray<Forwarder>(forwarders));
+    }
+
+    // The entries a host names, as the members it is given: its own members and its own name stay with the host.
+    private static List<Forwarder> ForwardersFor(InjectableHost host, HashSet<string> said, InjectionTable table)
+    {
+        var own = new HashSet<string>(host.MemberNames, StringComparer.Ordinal);
+        var forwarders = new List<Forwarder>();
+        foreach (var name in said.OrderBy(static n => n, StringComparer.Ordinal))
+        {
+            // A member may not share its enclosing type's name (CS0542) — and a component never
+            // needs an entry for itself anyway.
+            if (!table.ByName.TryGetValue(name, out var named)
+                || string.Equals(name, host.TypeName, StringComparison.Ordinal)
+                || own.Contains(name))
+            {
+                continue;
+            }
+
+            forwarders.AddRange(named.Select(e => new Forwarder(e, table.Framework.Contains(name))));
+        }
+
+        return forwarders;
+    }
+
+    private static void EmitHostFile(SourceProductionContext spc, HostInjection injection)
+    {
+        var sb = new StringBuilder();
+        EmitGeneratedFileHeader(sb);
+        EmitHostPartial(sb, injection);
+        spc.AddSource(injection.Host.HintName, SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private static void EmitHostPartial(StringBuilder sb, HostInjection injection)
+    {
+        var host2 = injection.Host;
+        sb.AppendLine();
+        var hasNs = !string.IsNullOrEmpty(host2.Namespace);
+        if (hasNs)
+        {
+            sb.Append("namespace ").AppendLine(host2.Namespace);
+            sb.AppendLine("{");
+        }
+
+        // Re-open the enclosing types, outermost first. Each header carries the accessibility and
+        // `static` the original declared: partial declarations may omit `sealed`/`abstract`, but
+        // conflicting accessibility is CS0262 and a missing `static` is CS0261.
+        foreach (var enclosing in host2.EnclosingTypes)
+        {
+            sb.AppendLine(enclosing);
+            sb.AppendLine("{");
+        }
+
+        sb.Append(host2.IsStatic ? "static partial class " : "partial class ")
+            .Append(host2.TypeName).AppendLine(host2.TypeParameters);
+        sb.AppendLine("{");
+        foreach (var forwarder in injection.Forwarders)
+        {
+            EmitEntryForwarder(sb, forwarder.Entry, host2.TypeParameters, forwarder.Hides);
+        }
+
+        sb.AppendLine("}");
+        for (var i = 0; i < host2.EnclosingTypes.Count; i++)
+        {
+            sb.AppendLine("}");
+        }
+
+        if (hasNs)
+        {
+            sb.AppendLine("}");
         }
     }
 
@@ -287,7 +438,7 @@ public sealed partial class ComponentFactoryGenerator
             if (members.Select(static c => c.EntryName).Distinct(StringComparer.Ordinal).Count() > 1
                 || !CanShareEntry(members))
             {
-                ReportEntryCollision(spc, members);
+                ReportEntryCollision(spc.ReportDiagnostic, members);
                 continue;
             }
 
@@ -371,7 +522,7 @@ public sealed partial class ComponentFactoryGenerator
     //  * the same name from two unrelated libraries is not resolvable here at all, so neither is used and
     //    RASK040 says which types collided — the same answer two same-named local components get.
     private static List<EntryRef> UsableExternalEntries(
-        SourceProductionContext spc, ExternalEntrySet externalSet, List<EntryRef> own, HashSet<string> claimed,
+        Action<Diagnostic> report, ExternalEntrySet externalSet, List<EntryRef> own, HashSet<string> claimed,
         ComponentHost host)
     {
         var result = new List<EntryRef>();
@@ -418,7 +569,7 @@ public sealed partial class ComponentFactoryGenerator
                 var names = string.Join("', '",
                     pair.Value.Select(static e => e.ReturnTypeFqn).Distinct(StringComparer.Ordinal)
                         .OrderBy(static n => n, StringComparer.Ordinal));
-                spc.ReportDiagnostic(Diagnostic.Create(Rask040, Location.None, pair.Key, names));
+                report(Diagnostic.Create(Rask040, Location.None, pair.Key, names));
                 continue;
             }
 
@@ -928,7 +1079,15 @@ public sealed partial class ComponentFactoryGenerator
     ///     host partials, and whether it re-emits the universal setter surface. Off for a component library,
     ///     which publishes both for consumers but does not hand them to itself a second time.
     /// </param>
-    private readonly record struct BuilderOptions(bool InjectEntries);
+    /// <param name="Entries">RaskEntries as written, trimmed; empty when absent. All is the default, Used gives a class only the entries its code names.</param>
+    private readonly record struct BuilderOptions(bool InjectEntries, string Entries = "")
+    {
+        /// <summary>RaskEntries=Used: a component is given only the entries its own code names.</summary>
+        public bool IsUsed => string.Equals(Entries, EntriesUsed, StringComparison.Ordinal);
+
+        /// <summary>RaskEntries is set to something that is neither of the two (RASK396).</summary>
+        public bool IsUnknown => Entries.Length != 0 && !IsUsed && !string.Equals(Entries, EntriesAll, StringComparison.Ordinal);
+    }
 
     // One canonical entry, as a forwarder needs to restate it. Covers both shapes: a property
     // (TypeParameters/Parameters/Arguments all empty) and a generic form control's method overload

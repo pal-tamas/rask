@@ -51,6 +51,8 @@
     -->
     <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
     <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
+    <!-- RaskEntries (All | Used): whether a component is given every chain entry (All, the default) or only those its own code names (Used). -->
+    <CompilerVisibleProperty Include="RaskEntries"/>
     <!--
       RaskAppServices (default true): whether the generator registers the app's own classes a page or a component asks
       for in its constructor (AppServiceRegistry), so Program.cs does not have to. Rask's own shipped libraries turn it

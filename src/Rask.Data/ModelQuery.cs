@@ -32,9 +32,10 @@ namespace Rask.Data;
 ///     <para><b>A list with filters</b></para>
 ///     <list type="table">
 ///         <listheader><term>Step</term><description>What it does</description></listheader>
-///         <item><term><c>.When(value, (q, v) => …)</c></term><description>applies the step only when there is a value; a text is trimmed first</description></item>
-///         <item><term><c>.FilterBetween(o => o.Placed, from, to)</c></term><description>the days from one to the other, both included; either may be missing</description></item>
-///         <item><term><c>.FilterIn(o => o.ProductId, ids)</c></term><description>one of these; an empty list filters nothing</description></item>
+///         <item><term><c>.Where(value, (o, v) => …)</c></term><description>every row when there is no value: null, a blank text, an empty list; a text is trimmed first</description></item>
+///         <item><term><c>.Where(to, (o, to) => o.Placed.Day &lt;= to)</c></term><description>up to a day, all of it, on the app's clock</description></item>
+///         <item><term><c>.Where(ids, (o, ids) => ids.Contains(o.ProductId))</c></term><description>one of these</description></item>
+///         <item><term><c>.Select(Row).OrderBy(Sort, Dir)</c></term><description>the column of the row the address names; <c>ThenBy</c> decides between equal ones</description></item>
 ///         <item><term><c>.OrderBy(p => p.Name, direction)</c></term><description>the way the page's <c>SortDirection</c> says</description></item>
 ///         <item><term><c>.Paginate(page, 20)</c></term><description>one page of <c>Rows</c> with the <c>Total</c>; past the last it is the last</description></item>
 ///         <item><term><c>.Archived()</c>, <c>.WithArchived()</c></term><description>only the archived rows, or those as well; without either they are left out</description></item>
@@ -93,7 +94,7 @@ namespace Rask.Data;
 ///     [QueryParam] public int? Page { get; set; }
 ///
 ///     private Query<RowPage<ProductRead>> Listed => Query(() => Product.All
-///         .When(Name, (q, name) => q.Where(p => p.Name.Contains(name)))
+///         .Where(Name, (p, name) => p.Name.Contains(name))
 ///         .OrderBy(p => p.Name)
 ///         .Paginate(Page ?? 1, 20));
 ///
@@ -120,6 +121,12 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
 
     // Archived() / WithArchived(): an archivable aggregate's archived rows are left out unless the read asks for them.
     private readonly ArchivedRows _archived;
+
+    /// <summary>
+    ///     Whether a filter of it may be left out, <c>Where(value, …)</c>: a value that happens to be missing makes it every row, so no set write
+    ///     runs over it.
+    /// </summary>
+    internal bool LeavesOut { get; private protected init; }
 
     /// <summary>Which of an archivable aggregate's rows the query reads.</summary>
     internal ArchivedRows ArchivedMode => _archived;
@@ -161,7 +168,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
             return Then(q => q.Search(text), ordered: true);
         }
 
-        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate, _archived);
+        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate, _archived) { LeavesOut = LeavesOut };
     }
 
     /// <summary>Orders the query ascending, replacing any ordering already applied.</summary>
@@ -189,7 +196,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         }
 
         RequireOrdering(nameof(ThenBy));
-        return Then(q => ((IOrderedQueryable<TEntity>)q).ThenBy(keySelector), ordered: true);
+        return Then(q => RowPaging.Continued(q, keySelector, descending: false) ?? throw Cut(nameof(ThenBy)), ordered: true);
     }
 
     /// <summary>Adds a secondary descending ordering.</summary>
@@ -203,7 +210,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         }
 
         RequireOrdering(nameof(ThenByDescending));
-        return Then(q => ((IOrderedQueryable<TEntity>)q).ThenByDescending(keySelector), ordered: true);
+        return Then(q => RowPaging.Continued(q, keySelector, descending: true) ?? throw Cut(nameof(ThenByDescending)), ordered: true);
     }
 
     /// <summary>Skips <paramref name="count" /> rows.</summary>
@@ -233,7 +240,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     The archived rows alone — what a list's "Archived" filter shows: <c>await Folder.Where(…).Archived()</c>.
     /// </summary>
     /// <remarks>On a read face whose aggregate declares no <c>ArchivedAt</c> there is nothing archived: every row.</remarks>
-    public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only);
+    public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     The archived rows alone when <paramref name="only" /> is true — a list's "Archived" filter, switched on — and
@@ -241,13 +248,13 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// </summary>
     /// <param name="only">Whether the list shows the archived rows rather than the ones in use.</param>
     public ModelQuery<TEntity> Archived(bool only) =>
-        new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden);
+        new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     The rows in use and the archived ones together. Every read of an aggregate that declares <c>Moment? ArchivedAt</c> leaves its
     ///     archived rows out unless it says this or <see cref="Archived()" />.
     /// </summary>
-    public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);
+    public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown) { LeavesOut = LeavesOut };
 
     /// <summary>
     ///     Reads every tenant's rows, for the one query this says it of:
@@ -306,7 +313,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// </remarks>
     /// <exception cref="InvalidOperationException">The query runs outside a <c>Db.Transaction</c>.</exception>
     public ModelQuery<TEntity> ForUpdate() =>
-        new(_compose, _ordered, _unrankedSearch, forUpdate: true, _archived);
+        new(_compose, _ordered, _unrankedSearch, forUpdate: true, _archived) { LeavesOut = LeavesOut };
 
     /// <summary>Projects each row, giving a query that returns <typeparamref name="TResult" />.</summary>
     /// <remarks>
@@ -317,7 +324,9 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     public Projection<TEntity, TResult> Select<TResult>(Expression<Func<TEntity, TResult>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
-        return new Projection<TEntity, TResult>(Apply, selector, _forUpdate ? Subject : null);
+        return new Projection<TEntity, TResult>(
+            context => context is null ? QuestionRows<TEntity>.Table.CreateQuery<TEntity>(((IAskedQuery)this).Asked) : Apply(context),
+            selector, _forUpdate ? Subject : null, _ordered || _unrankedSearch);
     }
 
     /// <summary>
@@ -487,27 +496,6 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     Runs <paramref name="query" /> against the live <see cref="IQueryable{T}" />, for the shapes this
-    ///     type does not wrap — a group-by, a join, an aggregate.
-    /// </summary>
-    /// <remarks>
-    ///     The escape hatch, and it is a real one: the operators composed so far are applied first, and the
-    ///     context is opened for the call and disposed after it. Do not let the <see cref="IQueryable{T}" />
-    ///     escape the callback — it dies with the context; <see cref="AsQueryable" /> is the one that
-    ///     outlives a call.
-    /// </remarks>
-    public async Task<TResult> Query<TResult>(
-        Func<IQueryable<TEntity>, CancellationToken, Task<TResult>> query,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-
-        var context = ReadDb.OpenFor<TEntity>();
-        await using var contextScope = context.ConfigureAwait(false);
-        return await query(Open(context), Ambient.Or(cancellationToken)).ConfigureAwait(false);
-    }
-
-    /// <summary>
     ///     The rows as a picker's choices: a page at a time for what was typed — searched case and accents aside, in the
     ///     app's text order, then by <paramref name="id" /> — and one row by its id, through the tenant in flight.
     /// </summary>
@@ -530,6 +518,31 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(text);
         return new ModelChoices<TEntity, TKey>(this, id, text, detail);
+    }
+
+    /// <summary>
+    ///     The rows as a picker's choices whose words the app writes — an invoice with its day, a period by its name — found by what
+    ///     <paramref name="search" /> says and in the query's own order:
+    ///     <c>Invoice.OrderBy(i =&gt; i.Number).Choices(i =&gt; i.Id, i =&gt; Named(i), search: (i, words) =&gt; i.Number.Value.Contains(words))</c>.
+    /// </summary>
+    /// <typeparam name="TKey">The id's type.</typeparam>
+    /// <param name="id">The id each row stands for: <c>i =&gt; i.Id</c>.</param>
+    /// <param name="text">The words a row shows, made in the app of the columns it reads.</param>
+    /// <param name="search">Whether a row is found by what was typed, trimmed. Runs in the database; not asked while nothing is typed.</param>
+    /// <param name="detail">The muted line under the words, made in the app too; null for none.</param>
+    /// <returns>The source, which reads nothing until it is asked.</returns>
+    /// <remarks>Rows equal in the query's order come in the order of their key, and a query with no order in that alone.</remarks>
+    public IChoiceSource<TKey> Choices<TKey>(
+        Expression<Func<TEntity, TKey>> id,
+        Expression<Func<TEntity, string>> text,
+        Expression<Func<TEntity, string, bool>> search,
+        Expression<Func<TEntity, string?>>? detail = null)
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(search);
+        return new ModelChoices<TEntity, TKey>(this, id, text, detail, search);
     }
 
     /// <summary>
@@ -607,7 +620,10 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     private protected ModelQuery<TEntity, TIncluded> Including<TIncluded>(Func<IQueryable<TEntity>, IQueryable<TEntity>> step)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate, _archived);
+        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate, _archived)
+        {
+            LeavesOut = LeavesOut,
+        };
     }
 
     private ModelQuery<TEntity> Then(
@@ -616,8 +632,14 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         bool unrankedSearch = false)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived);
+        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived)
+        {
+            LeavesOut = LeavesOut,
+        };
     }
+
+    private static InvalidOperationException Cut(string member) =>
+        new($"{member} adds to the order of a query whose Skip or Take came after it — order it first, then cut it.");
 
     private void RequireOrdering(string member)
     {

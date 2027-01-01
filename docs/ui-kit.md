@@ -677,7 +677,7 @@ Ui.Table.Of(Listed)
 ]
 
 // and the read (docs/data.md#a-list-with-filters):
-// Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat, s => s.Vat))
+// Supplier.Select(s => new SupplierRow(s.Id, s.Name, s.Vat)).OrderBy(Sort.ToString(), Dir)
 //     .Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```
 

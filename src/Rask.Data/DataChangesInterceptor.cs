@@ -178,7 +178,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     }
 
     /// <summary>
-    ///     Tells what a set write (<c>UpdateWhere</c>, <c>DeleteWhere</c>) of <paramref name="type" /> wrote on
+    ///     Tells what a set write (<c>ExecuteUpdate</c>, <c>ExecuteDelete</c>) of <paramref name="type" /> wrote on
     ///     <paramref name="context" />, as a save's are told: once its <c>Db.Transaction</c> commits.
     /// </summary>
     internal void SetWritten(DbContext context, IEntityType type)

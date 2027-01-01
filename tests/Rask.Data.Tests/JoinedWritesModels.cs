@@ -32,7 +32,7 @@ public sealed partial class HayLoad : Aggregate<HayLoadId>
     }
 }
 
-// A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with DeleteWhere.
+// A bale of a load, tagged: the rows an app adds on its own context after the load's entry, or clears with ExecuteDelete.
 public sealed class HayBale : Aggregate<Guid>
 {
     public global::Rask.Values.Moment CreatedAt { get; }

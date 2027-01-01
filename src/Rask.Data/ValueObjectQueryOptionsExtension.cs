@@ -46,6 +46,7 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(UtcMomentConventionSetPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqliteGuidTextConventionSetPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(LowerGuidTypeMappingPlugin))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(CodeNames.Translator))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RangeQueryCompiler))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
@@ -59,8 +60,9 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
             .TryAdd<IConventionSetPlugin, UtcMomentConventionSetPlugin>()
             .TryAdd<IConventionSetPlugin, SqliteGuidTextConventionSetPlugin>()
             .TryAdd<IRelationalTypeMappingSourcePlugin, LowerGuidTypeMappingPlugin>()
-            // X.UpdateWhere moves each row's Version on in its statement: RowVersion.Next() is "Version" + 1.
-            .TryAdd<IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>();
+            // ExecuteUpdate moves each row's Version on in its statement: RowVersion.Next() is "Version" + 1.
+            .TryAdd<IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>()
+            .TryAdd<IMethodCallTranslatorPlugin, CodeNames.Translator>();
 
         // `f.Vehicle == vehicleId` compares the reference's column.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(BelongsToQueryRewrite.Instance));

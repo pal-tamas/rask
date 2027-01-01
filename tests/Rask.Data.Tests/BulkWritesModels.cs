@@ -35,7 +35,7 @@ public sealed class Firkin : Aggregate<int>
     public new void Delete() => base.Delete();
 }
 
-// A tun: a firkin with no rule of its own, so a set statement may change it (UpdateWhere refuses a ruled aggregate).
+// A tun: a firkin with no rule of its own, so a set statement may change it (ExecuteUpdate refuses a ruled aggregate).
 public sealed class Tun : Aggregate<int>
 {
     public global::Rask.Values.Moment CreatedAt { get; }

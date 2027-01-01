@@ -7,6 +7,8 @@
     <UseAppHost>false</UseAppHost>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- Each component is given the chain entries its own code names: the site has over a thousand components. -->
+    <RaskEntries>Used</RaskEntries>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Rask WASM marker: gates the framework's build/Rask.Wasm.targets (wwwroot staging +
          scoped-asset bake). Replaces the old WasmGenerateAppBundle marker. -->

@@ -88,6 +88,37 @@ public sealed class ChoiceSourceTests : IDisposable
         }
     }
 
+    // The words are made here, in the app: the database searches by what it is told to, and keeps the query's own order.
+    [Fact]
+    public async Task Rows_whose_words_the_app_makes_are_found_by_the_search_given_and_come_in_the_querys_order()
+    {
+        await using var database = await Start();
+        foreach (var name in new[] { "Kovacs", "Bodnar", "Kovats", "Szabo" })
+        {
+            await Company(Acme, name);
+        }
+
+        var hidden = await Company(Globex, "Kovari");
+
+        using (TenantInFlight.Use(Acme))
+        {
+            var offered = RefCompany.OrderByDescending(c => c.Name)
+                .Choices(c => c.Id, c => Worded(c.Name), search: (c, words) => c.Name.StartsWith(words), detail: c => Worded(c.Name + "!"));
+            var every = await offered.Page("  ", 0, 10, cancellationToken: Token);
+            var typed = await offered.Page(" Kov ", 0, 1, [every.Rows[^1].Id, hidden], Token);
+            var next = await offered.Page("Kov", 1, 1, cancellationToken: Token);
+            var held = await offered.Find(every.Rows[0].Id, Token);
+
+            Assert.Equal(["<Szabo>", "<Kovats>", "<Kovacs>", "<Bodnar>"], every.Rows.Select(r => r.Text));
+            Assert.Equal(("<Kovats>", "<Kovats!>", 2), (typed.Rows.Single().Text, typed.Rows.Single().Detail, typed.Total));
+            Assert.Equal(["<Bodnar>"], typed.Picked.Select(r => r.Text));
+            Assert.Equal(["<Kovacs>"], next.Rows.Select(r => r.Text));
+            Assert.Equal("<Szabo>", held?.Text);
+        }
+    }
+
+    private static string Worded(string name) => $"<{name}>";
+
     [Fact]
     public async Task Pages_follow_on_without_a_row_on_two_of_them()
     {

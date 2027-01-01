@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace Rask.Data;
 
 /// <summary>
-///     The interceptor of a kind a context was built with, for a write no save surrounds (<c>UpdateWhere</c>,
-///     <c>DeleteWhere</c>) to tell it what a save would have: what was written, and to whom.
+///     The interceptor of a kind a context was built with, for a write no save surrounds (<c>ExecuteUpdate</c>,
+///     <c>ExecuteDelete</c>) to tell it what a save would have: what was written, and to whom.
 /// </summary>
 internal static class BulkInterceptors
 {

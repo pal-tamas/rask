@@ -107,7 +107,7 @@ public sealed class RuntimeHookDatetimeTests(PlaywrightFixture playwright) : ICl
             Assert.Equal((true, true), crossed);
             Assert.Equal("0", heard);
             await Expect(page.Locator("#range-value")).ToHaveTextAsync("2026-01-20T10:00/2026-01-20T17:00");
-            await Expect(page.Locator("#range")).ToHaveTextAsync("Jan 20, 10:00 AM – 5:00 PM");
+            await Expect(page.Locator("#range")).ToHaveTextAsync("Jan 20, 2026, 10:00 AM – 5:00 PM");
         });
 
         await session.StepAsync("On the mins day the earlier times cannot be picked and the window lists no other", async () =>

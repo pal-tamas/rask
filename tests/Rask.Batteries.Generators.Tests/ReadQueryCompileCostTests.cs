@@ -40,11 +40,11 @@ public class ReadQueryCompileCostTests
             public static class Queries
             {
                 public static System.Threading.Tasks.Task<System.Collections.Generic.List<string>> Regions() =>
-                    Silo.Query((q, ct) => System.Threading.Tasks.Task.FromResult(q
+                    System.Threading.Tasks.Task.FromResult(Silo.AsQueryable()
                         .Where(s => s.Region != "")
                         .GroupBy(s => s.Region)
                         .Select(g => g.Key + ":" + g.Count())
-                        .ToList()));
+                        .ToList());
 
                 public static object ByBin() =>
                     Silo.OrderBy(s => Bin.AsQueryable().Where(b => b.SiloId == s.Id).Select(b => b.Name).FirstOrDefault())

@@ -20,6 +20,17 @@ public partial class ModelQuery<TEntity>
             _ => throw Undirected(direction),
         };
 
+    /// <summary>Refused as it is compiled: select the row the page shows first, <c>.Select(Row).OrderBy(Sort, Dir)</c>.</summary>
+    /// <param name="name">What the address names.</param>
+    /// <param name="direction">The direction.</param>
+    /// <returns>Nothing: it does not compile.</returns>
+#pragma warning disable S1133 // refused for good, not on its way out
+    [Obsolete(ListQueryableExtensions.SelectFirst, true)]
+#pragma warning restore S1133
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public ModelQuery<TEntity> OrderBy(string? name, SortDirection direction) =>
+        throw new NotSupportedException(ListQueryableExtensions.SelectFirst);
+
     /// <summary>Adds a secondary ordering by <paramref name="keySelector" /> in <paramref name="direction" />.</summary>
     /// <exception cref="InvalidOperationException">Nothing has been ordered yet.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction" /> is neither of the two.</exception>
@@ -32,47 +43,46 @@ public partial class ModelQuery<TEntity>
         };
 
     /// <summary>
-    ///     Applies <paramref name="apply" /> only when a text was given — <c>.When(Name, (q, name) =&gt; q.Where(s =&gt;
-    ///     s.Name.Contains(name)))</c> — and hands it the text trimmed. Null, empty or only spaces is not given: the query
-    ///     is left as it is.
+    ///     Every row when <paramref name="value" /> is null, empty or only spaces; else the rows <paramref name="predicate" /> lets through:
+    ///     <c>.Where(Name, (d, name) =&gt; d.Name.Value.Contains(name))</c>.
     /// </summary>
+    /// <remarks>
+    ///     For what a reader may leave out of a filter. What a row must always meet, whose it is or what the page is about, is a plain
+    ///     <c>Where(d =&gt; …)</c>. Neither opens the tenant's filter or an aggregate's gates.
+    /// </remarks>
     /// <param name="value">The text, as the page read it from its address or a field.</param>
-    /// <param name="apply">What the text does to the query; it gets the text trimmed.</param>
+    /// <param name="predicate">Which rows it lets through; the text comes to it trimmed.</param>
     /// <returns>The query, narrowed or as it was.</returns>
-    public ModelQuery<TEntity> When(string? value, Func<ModelQuery<TEntity>, string, ModelQuery<TEntity>> apply)
-    {
-        ArgumentNullException.ThrowIfNull(apply);
-        return string.IsNullOrWhiteSpace(value) ? this : apply(this, value.Trim());
-    }
+    public ModelQuery<TEntity> Where(string? value, Expression<Func<TEntity, string, bool>> predicate) =>
+        LeftOut(GivenFilter.OfText(value, predicate));
 
     /// <summary>
-    ///     Applies <paramref name="apply" /> only when <paramref name="value" /> was given (is not null):
-    ///     <c>.When(Category, (q, c) =&gt; q.Where(p =&gt; p.Category == c))</c>.
+    ///     Every row when <paramref name="value" /> is null or a list with nothing in it; else the rows <paramref name="predicate" /> lets
+    ///     through: <c>.Where(Drivers, (f, drivers) =&gt; drivers.Contains(f.DriverId))</c>.
     /// </summary>
     /// <typeparam name="TValue">The value: a value object, a list, anything held by reference.</typeparam>
     /// <param name="value">The value, or null for none.</param>
-    /// <param name="apply">What the value does to the query.</param>
+    /// <param name="predicate">Which rows it lets through.</param>
     /// <returns>The query, narrowed or as it was.</returns>
-    public ModelQuery<TEntity> When<TValue>(TValue? value, Func<ModelQuery<TEntity>, TValue, ModelQuery<TEntity>> apply)
-        where TValue : class
-    {
-        ArgumentNullException.ThrowIfNull(apply);
-        return value is null ? this : apply(this, value);
-    }
+    /// <inheritdoc cref="Where(string, Expression{Func{TEntity, string, bool}})" path="/remarks" />
+    public ModelQuery<TEntity> Where<TValue>(TValue? value, Expression<Func<TEntity, TValue, bool>> predicate)
+        where TValue : class =>
+        LeftOut(GivenFilter.Of(value, predicate));
 
     /// <summary>
-    ///     Applies <paramref name="apply" /> only when <paramref name="value" /> has a value:
-    ///     <c>.When(From, (q, from) =&gt; q.Where(f =&gt; f.Day &gt;= from))</c>.
+    ///     Every row when <paramref name="value" /> is null; else the rows <paramref name="predicate" /> lets through:
+    ///     <c>.Where(Company, (d, company) =&gt; d.CompanyId == company)</c>.
     /// </summary>
     /// <typeparam name="TValue">The value: a number, a date, an enum, a typed id.</typeparam>
     /// <param name="value">The value, or null for none.</param>
-    /// <param name="apply">What the value does to the query.</param>
+    /// <param name="predicate">Which rows it lets through.</param>
     /// <returns>The query, narrowed or as it was.</returns>
-    public ModelQuery<TEntity> When<TValue>(TValue? value, Func<ModelQuery<TEntity>, TValue, ModelQuery<TEntity>> apply)
+    /// <inheritdoc cref="Where(string, Expression{Func{TEntity, string, bool}})" path="/remarks" />
+    public ModelQuery<TEntity> Where<TValue>(TValue? value, Expression<Func<TEntity, TValue, bool>> predicate)
         where TValue : struct
     {
-        ArgumentNullException.ThrowIfNull(apply);
-        return value is { } given ? apply(this, given) : this;
+        ArgumentNullException.ThrowIfNull(predicate);
+        return LeftOut(value is { } held ? GivenFilter.Of(held, predicate) : null);
     }
 
     /// <summary>
@@ -130,6 +140,10 @@ public partial class ModelQuery<TEntity>
             },
             cancellationToken);
     }
+
+    // Narrowed by a filter that was given, or as it was; either way one of its filters may be left out from here on.
+    private ModelQuery<TEntity> LeftOut(Expression<Func<TEntity, bool>>? given) =>
+        new(given is null ? _compose : Where(given)._compose, _ordered, _unrankedSearch, _forUpdate, _archived) { LeavesOut = true };
 
     // The rows of one page: the query's order made total by the key, from the row `skip` on.
     internal ModelQuery<TEntity> Window(int skip, int size) =>
