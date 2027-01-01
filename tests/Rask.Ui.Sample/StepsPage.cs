@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Values;
 
 namespace Parcels;
@@ -70,10 +69,8 @@ public sealed partial class StepsPage : Component
 
     private sealed class DayModel
     {
-        [Required]
-        public DateOnly? Day { get; set; }
+        public DateOnly Day { get; set; }
 
-        [Required]
-        public DateRange? Period { get; set; }
+        public DateRange Period { get; set; }
     }
 }

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rask.Testing;
@@ -7,14 +6,11 @@ namespace UiTests;
 
 public sealed class RequiredDays
 {
-    [Required]
-    public string? Name { get; set; }
+    public string Name { get; set; } = "";
 
-    [Required]
-    public DateOnly? Day { get; set; }
+    public DateOnly Day { get; set; }
 
-    [Required]
-    public Rask.Values.DateRange? Period { get; set; }
+    public Rask.Values.DateRange Period { get; set; }
 }
 
 public sealed record Billing(int Id, string Name, int Number);
