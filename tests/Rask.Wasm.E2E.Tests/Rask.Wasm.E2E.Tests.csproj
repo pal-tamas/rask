@@ -48,6 +48,9 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\ToastActionJourneys.cs" Link="Infrastructure\ToastActionJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\DeletedRowJourneys.cs" Link="Infrastructure\DeletedRowJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOnceJourneys.cs" Link="Infrastructure\SubmitOnceJourneys.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyFormJourneys.cs" Link="Infrastructure\EarlyFormJourneys.cs"/>
+    <!-- The script a publish writes into a page with a form: the journeys bake such a page by hand. -->
+    <Compile Include="..\..\src\Rask.Core\Live\EarlySubmit.cs" Link="Infrastructure\EarlySubmit.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PressedJourneys.cs" Link="Infrastructure\PressedJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\PeersJourneys.cs" Link="Infrastructure\PeersJourneys.cs"/>
   </ItemGroup>
