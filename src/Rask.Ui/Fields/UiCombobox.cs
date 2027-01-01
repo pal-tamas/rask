@@ -57,7 +57,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
     /// <typeparam name="TKey">The type of a row's id.</typeparam>
     public UiCombobox Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(new AskedRows<TKey>(source, draw));
 
-    /// <summary>The rows, all here: the browser narrows them as the reader types.</summary>
+    /// <summary>The rows, all here: the browser narrows them as the reader types. Of a list the page holds: <c>categories.Select(c =&gt; new ChoiceRow&lt;CategoryId&gt;(c.Id, $"{c.Code} {c.Name}"))</c>.</summary>
     /// <param name="rows">Each row's id and words.</param>
     /// <typeparam name="TKey">The type of a row's id.</typeparam>
     public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(Held(rows, null));

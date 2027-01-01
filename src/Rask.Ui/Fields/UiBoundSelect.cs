@@ -8,6 +8,9 @@ public sealed partial class UiBoundSelect<T> : UiBoundPick<T>
 {
     private protected override string Called => "Ui.Select";
 
+    /// <inheritdoc cref="UiSelect.Items{TKey}(IChoiceSource{TKey}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
+    public UiBoundSelect<T> Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(new AskedRows<TKey>(source, draw));
+
     /// <inheritdoc cref="UiSelect.Items{TKey}(IEnumerable{ChoiceRow{TKey}})" />
     public UiBoundSelect<T> Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows, null));
 
@@ -26,15 +29,21 @@ public sealed partial class UiBoundSelect<T> : UiBoundPick<T>
     private string Prompt => Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
 
     // The rows handed over, or the member's own values; before them the one that chooses nothing, where nothing is an answer.
-    private HeldRows<T> Rows()
+    private IOffered Rows()
     {
+        var chooseNone = !Several && Answers.MayBeNone(typeof(T), Bind);
+        if (Offered is { Whole: null } asked)
+        {
+            return chooseNone ? new RowsAfterNone(asked, new PickRow(null, Prompt)) : asked;
+        }
+
         var rows = Offered?.Whole ?? [.. OwnValues.Of(Bind, typeof(T), Answers.In(Current(), Several)).Select(static option => new PickRow(option.Value, option.Label))];
         if (Offered is null && rows.Count == 0)
         {
             throw new InvalidOperationException("Ui.Select has no rows to pick from, and its member no values of its own: write .Items(years), or its items inside.");
         }
 
-        return new HeldRows<T>(!Several && Answers.MayBeNone(typeof(T), Bind) ? [new PickRow(null, Prompt), .. rows] : rows);
+        return new HeldRows<T>(chooseNone ? [new PickRow(null, Prompt), .. rows] : rows);
     }
 
     /// <inheritdoc />

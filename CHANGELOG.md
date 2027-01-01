@@ -11,6 +11,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
+- `Ui.Select.Items(Invoice.Select(i => i.Country).Distinct().Choices())`: a select takes a source of rows, as `Ui.Combobox` does, and names the chosen one when no row holds it any more.
+- `Job.Where(…).ExecuteUpdate(…)`: the rows of Rask's own models (jobs, mails, stored files, sessions) changed in one statement, as RASK187 tells.
 - `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
 - `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
 - An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
@@ -67,6 +69,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
+- The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.
 - A component test sees what a reader sees: what stands in a closed dialog, popover, `<details>` or tab, or under `hidden`, is found by nothing until what opens it is pressed, `await page.Click("Filters")`. The failure names the button. What is inert or waits behind an open window is seen and can't be pressed. `page.Html` and `page.Root` hold everything.
 - An app builds faster: the analyzers RASK316 and RASK297 asked the compiler about every member an app reads, and were the costliest of all. The publish's prerender takes the project's `<RaskEntries>Used</RaskEntries>` too.
@@ -127,6 +131,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- `Company.Choices(c => c.Id.Value, c => c.Name)`: a picker by the plain value of a typed id failed as it was asked.
+- An enum whose names come from a `ResourceType` is shown by them in a select.
 - A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.
 - `Pressed.Never` knows a handler written in a generic helper, and one a helper is handed and calls in its own, `OnCheckedChange(on => set(on))`. It called them never drawn.
 - `Pressed.Never(…, with: "Shop.Tests")` finds the record of a run that collected its coverage. It said there was none.
