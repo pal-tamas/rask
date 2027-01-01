@@ -20,8 +20,8 @@ public sealed partial class BlocksView : Component
     /// <summary>The address a block has the window to itself at.</summary>
     public required Func<string, RouteUrl> Alone { get; set; }
 
-    /// <summary>The kinds there are, in shadcn's order.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = [.. KitBlocks.All.Select(static block => block.Kind).Distinct(StringComparer.Ordinal)];
+    /// <summary>The kinds there are; the sidebars first, as shadcn has them.</summary>
+    public static IReadOnlyList<string> Kinds { get; } = [.. KitBlocks.All.Select(static block => block.Kind).Distinct(StringComparer.Ordinal).OrderBy(static kind => kind is not "sidebar")];
 
     /// <inheritdoc />
     protected override Component? Render() =>

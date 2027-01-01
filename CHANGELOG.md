@@ -12,6 +12,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 ### Security
 - The page that answers a form sent too early links to itself, whatever path was asked for: `//elsewhere.example` led to that host.
 - A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there, unless the words around it have changed by then: in a list without keys it may stand for another row. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
+- A form on a prerendered WebAssembly page, sent before the app was up, was sent by the browser itself: the page loaded again with what was typed in its address, a password too. Such a press now sends nothing.
 - `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
@@ -151,6 +152,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 - A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
 - On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.
 - A prerendered page that shows the app's version said `1.0.0` until the app took over. The pages are now built with the version of the app they belong to.
+- `Ui.Sidebar.Side(Ui.SidebarSide.Right)` lay on the left on a wide screen.
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
 - A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.

@@ -63,9 +63,12 @@ internal static class Jsx
     }
 
     // esbuild takes the types out and leaves the JSX; Acornima reads the rest.
-    public static Acornima.Ast.Module Parse(string source)
+    public static Acornima.Ast.Module Parse(string source) => Parse(source, out _);
+
+    /// <param name="lines">For each line of what is read, the line of the original it came from: esbuild writes the script anew, and its map says so.</param>
+    public static Acornima.Ast.Module Parse(string source, out int[] lines)
     {
-        using var process = Process.Start(new ProcessStartInfo(Binary.Value, "--jsx=preserve --loader=tsx --charset=utf8") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
+        using var process = Process.Start(new ProcessStartInfo(Binary.Value, "--jsx=preserve --loader=tsx --charset=utf8 --sourcemap=inline") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
         process.StandardInput.Write(source);
         process.StandardInput.Close();
         var script = process.StandardOutput.ReadToEnd();
@@ -75,7 +78,41 @@ internal static class Jsx
             throw new NotSupportedException("can't be read: " + process.StandardError.ReadToEnd());
         }
 
-        return new JsxParser(new JsxParserOptions()).ParseModule(script);
+        var map = Regex.Match(script, @"^//# sourceMappingURL=data:application/json;base64,(\S+)\s*\z", RegexOptions.Multiline);
+        lines = Lines((string)System.Text.Json.Nodes.JsonNode.Parse(Convert.FromBase64String(map.Groups[1].Value))!["mappings"]!);
+        return new JsxParser(new JsxParserOptions()).ParseModule(script[..map.Index]);
+    }
+
+    // A source map's `mappings`: a line between two semicolons, its places between commas, each of numbers that count on from the one before. The third is the line.
+    private static int[] Lines(string mappings)
+    {
+        const string Digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        var (at, lines) = (0, new List<int>());
+        foreach (var line in mappings.Split(';'))
+        {
+            int? first = null;
+            foreach (var place in line.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var (numbers, value, shift) = (new List<int>(), 0, 0);
+                foreach (var digit in place.Select(static c => Digits.IndexOf(c)))
+                {
+                    value |= (digit & 31) << shift;
+                    shift += 5;
+                    if ((digit & 32) == 0)
+                    {
+                        numbers.Add((value & 1) == 1 ? -(value >> 1) : value >> 1);
+                        (value, shift) = (0, 0);
+                    }
+                }
+
+                at += numbers.Count > 2 ? numbers[2] : 0;
+                first ??= at + 1;
+            }
+
+            lines.Add(first ?? at + 1);
+        }
+
+        return [.. lines];
     }
 
     private static string Esbuild()

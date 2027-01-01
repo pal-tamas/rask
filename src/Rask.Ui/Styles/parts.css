@@ -413,6 +413,10 @@
       background: transparent;
       color: inherit;
     }
+    /* The browser puts a popover at every edge, and of two the left one wins. */
+    [data-slot="sidebar-container"][data-side="right"] {
+      left: auto;
+    }
     /* On a phone it is shadcn's sheet. Its frame draws nothing there, and a popover can't be shown inside one that is hidden. */
     @media (width < 48rem) {
       .ui-sidebar-frame {
