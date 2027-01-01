@@ -175,6 +175,7 @@ public sealed partial class EditContext : IDisposable
 
     private readonly List<IAsyncFieldValidator> _asyncValidators = new();
     private readonly Dictionary<FieldIdentifier, DelegateRegistration> _fieldDelegates = new();
+    private readonly Dictionary<FieldIdentifier, Type> _fieldDelegateKinds = new();
     private readonly Dictionary<FieldIdentifier, FieldState> _states = new();
     private readonly List<IFieldValidator> _validators = new();
 
@@ -450,7 +451,21 @@ public sealed partial class EditContext : IDisposable
         _fieldDelegates[field] = new DelegateRegistration(validate, valueGetter);
     }
 
-    private readonly Dictionary<FieldIdentifier, Type> _fieldDelegateKinds = new();
+    /// <summary>
+    ///     <see cref="RegisterFieldValidator(FieldIdentifier, Delegate?, Func{object?})" /> for callers with
+    ///     no getter to hand, such as a test driving the context directly. Reads the value by reflection
+    ///     instead, so under trimming the model's properties must be preserved.
+    /// </summary>
+    /// <param name="field">The field the rule guards.</param>
+    /// <param name="validate">The rule, or <see langword="null" /> to remove it.</param>
+    // Convenience overload for callers that don't have a getter handy (tests, direct API
+    // use). Uses reflection over the model's runtime type to resolve the value.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "GetProperty on the model's runtime type — same constraint as a form's model: " +
+                        "the user-owned model's public properties are preserved by their binding setup.")]
+    public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate) =>
+        RegisterFieldValidator(field, validate, () =>
+            field.Model.GetType().GetProperty(field.FieldName)?.GetValue(field.Model));
 
     // A control's own registration: a control with no rule of its own (`null`) takes away only a rule that a control of ITS kind
     // registered, so a calendar bound to the same member as a typed input, and given no rule, leaves the input's rule in place.
@@ -472,22 +487,6 @@ public sealed partial class EditContext : IDisposable
 
         RegisterFieldValidator(field, validate, valueGetter);
     }
-
-    /// <summary>
-    ///     <see cref="RegisterFieldValidator(FieldIdentifier, Delegate?, Func{object?})" /> for callers with
-    ///     no getter to hand, such as a test driving the context directly. Reads the value by reflection
-    ///     instead, so under trimming the model's properties must be preserved.
-    /// </summary>
-    /// <param name="field">The field the rule guards.</param>
-    /// <param name="validate">The rule, or <see langword="null" /> to remove it.</param>
-    // Convenience overload for callers that don't have a getter handy (tests, direct API
-    // use). Uses reflection over the model's runtime type to resolve the value.
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "GetProperty on the model's runtime type — same constraint as a form's model: " +
-                        "the user-owned model's public properties are preserved by their binding setup.")]
-    public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate) =>
-        RegisterFieldValidator(field, validate, () =>
-            field.Model.GetType().GetProperty(field.FieldName)?.GetValue(field.Model));
 
     /// <summary>
     ///     Registers the form-level rule — the one for checks that span several fields, such as confirming
