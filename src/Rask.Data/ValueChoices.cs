@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Rask.Core.Forms;
 using Rask.Core.Globalization;
+using Rask.Core.Querying;
 
 namespace Rask.Data;
 
@@ -11,12 +12,15 @@ namespace Rask.Data;
 /// <param name="asked">The projection that reads them, for what it asks.</param>
 /// <param name="read">Reads them.</param>
 internal sealed class ValueChoices<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] TValue>(
-    IAskedQuery asked, Func<CancellationToken, Task<List<TValue>>> read) : IChoiceSource<TValue>
+    IAskedQuery asked, Func<CancellationToken, Task<List<TValue>>> read) : IChoiceSource<TValue>, IReadsTables
 {
     private const CompareOptions Loosely = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
 
     /// <inheritdoc />
     public object? Question { get; } = (QueryQuestion.Of(asked.Asked), RaskCulture.Current.Name);
+
+    /// <inheritdoc />
+    IReadOnlyList<Type> IReadsTables.Tables => TablesRead.Of(asked.Asked);
 
     /// <inheritdoc />
     public async Task<ChoiceRowPage<TValue>> Page(

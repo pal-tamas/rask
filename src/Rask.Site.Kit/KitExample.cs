@@ -19,6 +19,6 @@ public sealed partial class KitExample : Component
         Div.Class("overflow-hidden rounded-xl border").Data("slot", "example")[
             View is not null
                 ? Iframe.Src(View).Title(Name).Class("h-150 w-full").Data("example", Name)
-                : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data("example", Name)[KitExampleOf.Name(Name)],
+                : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data(("example", Name), ("rask-unguarded", ""))[KitExampleOf.Name(Name)],
             CodePane.Source(Code).IsUnder()];
 }

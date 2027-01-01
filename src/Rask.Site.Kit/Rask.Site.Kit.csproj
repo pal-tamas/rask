@@ -13,6 +13,8 @@
     <RaskPublicApiTracked>false</RaskPublicApiTracked>
     <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- As the site: hundreds of components, each given the chain entries its own code names. -->
+    <RaskEntries>Used</RaskEntries>
     <!-- The kit's sheet for the site, a build of its own beside the site's: the two kits say different things under the same names. -->
     <RaskTailwindInput>Styles/kit.css</RaskTailwindInput>
     <RaskTailwindOutput>obj/$(TargetFramework)/kit.css</RaskTailwindOutput>
@@ -20,6 +22,8 @@
 
   <ItemGroup>
     <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
+    <RaskTailwindSource Include="..\Rask.Site.Frame\**\*.cs"/>
+    <RaskTailwindSource Include="..\Rask.Site.Frame\Home\home.css"/>
     <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
     <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true"
                       UndefineProperties="TargetFramework"/>

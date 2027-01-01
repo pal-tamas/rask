@@ -31,10 +31,6 @@ public static class Words
     public static string Actions => Say("Actions", "Műveletek");
     public static string RemoveHeading => Say("Delete this sender?", "Törlöd a feladót?");
     public static string RemoveHelp => Say("It can't be undone.", "Nem vonható vissza.");
-    public static string LeaveHeading => Say("Leave without saving?", "Mentés nélkül kilépsz?");
-    public static string LeaveHelp => Say("What you typed is lost.", "Amit beírtál, elvész.");
-    public static string Stay => Say("Stay", "Maradok");
-    public static string Leave => Say("Leave", "Kilépek");
     public static string NoneHeading => Say("No sender found", "Nincs találat");
     public static string NoneHelp => Say("Try another name.", "Próbálj más nevet.");
     public static string Previous => Say("Previous", "Előző");

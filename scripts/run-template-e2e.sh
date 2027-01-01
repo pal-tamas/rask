@@ -61,7 +61,7 @@ if [ "${RASK_PREBUILT:-}" = "1" ]; then
   echo "    build: none — an earlier run built these very inputs (scripts/lib/build_cache.sh, verified)"
   dotnet restore "$project" -p:MinVerSkip=true
 else
-  dotnet build "$project" -c Release -p:MinVerSkip=true
+  dotnet build "$project" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
   if [ -n "${RASK_BUILD_PACK:-}" ]; then
     echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
     "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"

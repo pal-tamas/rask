@@ -32,6 +32,9 @@ public sealed partial class CodeSample : Component
     // the tree with files of its own, and starts on its first.
     private string? _chosen;
 
+    // What is typed into an example is nobody's work: leaving the page doesn't ask about it, but in the examples of asking.
+    private bool IsTriedOut => !Files.Any(static file => file.Contains("ConfirmLeave", StringComparison.Ordinal));
+
     // The (raw source, ColorCode language, <code> class) tuple for a file. The
     // highlight language is inferred from the file extension; an unknown extension falls back
     // to plain (un-tokenized) text rendered through the Text-encoding code path.
@@ -136,7 +139,7 @@ public sealed partial class CodeSample : Component
                     Span.Class("sample-dot size-2 rounded-full bg-accent motion-safe:animate-pulse").Aria("hidden", "true"),
                     "Live result"
                 ],
-                Div.Class("sample-result-body flex-1")[Result ?? null]
+                Div.Class("sample-result-body flex-1").Data(IsTriedOut ? [("rask-unguarded", "")] : [])[Result ?? null]
             ]
         ];
     }

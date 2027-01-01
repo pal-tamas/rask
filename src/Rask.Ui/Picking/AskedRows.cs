@@ -1,3 +1,5 @@
+using Rask.Core.Querying;
+
 namespace Rask;
 
 /// <summary>Rows searched and paged where they are kept: a read face's <c>Choices</c>, or a source of the app's own.</summary>
@@ -5,6 +7,8 @@ internal sealed class AskedRows<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow
 {
     // Read as the source is handed over: a source says what it asks as it is built.
     public object? Question { get; } = source.Question;
+
+    public IReadOnlyList<Type> Tables => (source as IReadsTables)?.Tables ?? [];
 
     public async Task<OfferedPage> Page(string typed, int skip, int take, IReadOnlyList<object?> held)
     {

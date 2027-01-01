@@ -21,8 +21,7 @@ For whoever changes Rask itself. An app built on Rask needs [the documentation](
 A change lands when its `ci/<topic>` run is green (`rask-ship`, then `land-on-main`). Nothing is built, tested or
 formatted on the owner's machine: the commands below are what CI runs.
 
-1. **Format and analyzers**: `dotnet format src/Rask.X/Rask.X.csproj --include <files>`, never `--no-restore` (without a
-   restore the generated symbols are missing and it rewrites files it was only asked to check).
+1. **Format**: `dotnet run scripts/format.cs`, with `-- --fix` to write. It loads no project, so it takes seconds.
 2. **Build, warnings as errors**: `dotnet build src/Rask.X -c Release -warnaserror`. A public member added, renamed or
    removed fails until `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` says so ([API style](api-style.md)).
 3. **Tests**: a unit test for every feature and fix; E2E only for what a unit test cannot reach; an E2E journey for every

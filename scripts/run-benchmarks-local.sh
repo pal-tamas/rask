@@ -52,14 +52,14 @@ echo "==> Building the benchmark projects (Release)"
 if [ "${RASK_PREBUILT:-}" = "1" ]; then
   echo "    (none — an earlier run built these very inputs: scripts/lib/build_cache.sh, verified)"
 else
-  dotnet build "$standalone" -c Release -p:MinVerSkip=true
-  dotnet build "$vsblazor" -c Release -p:MinVerSkip=true
+  dotnet build "$standalone" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
+  dotnet build "$vsblazor" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
   # The client bundles the bundle-size gate below measures, rebuilt in Release (why the stamp goes: at that gate), so
   # the shared build holds them too.
   rm -rf src/Rask.Wasm/Browser/rask.wasm.js src/Rask.Wasm/Browser/rask-hooks.js src/Rask.Wasm/Browser/rask-hooks
   rm -f src/Rask.Wasm/obj/Release/net11.0-browser/rask-bundles/rask.wasm.stamp
-  dotnet build src/Rask.Server/Rask.Server.csproj -c Release -p:MinVerSkip=true >/dev/null
-  dotnet build src/Rask.Wasm/Rask.Wasm.csproj -c Release -p:MinVerSkip=true >/dev/null
+  dotnet build src/Rask.Server/Rask.Server.csproj -c Release -p:RunAnalyzers=false -p:MinVerSkip=true >/dev/null
+  dotnet build src/Rask.Wasm/Rask.Wasm.csproj -c Release -p:RunAnalyzers=false -p:MinVerSkip=true >/dev/null
   if [ -n "${RASK_BUILD_PACK:-}" ]; then
     echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
     "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
@@ -195,7 +195,7 @@ if [ "$status" -ne 0 ]; then
   editing a benchmark component lands in a gated number. Refresh the baseline in the same commit, and
   say why:
 
-    dotnet build tests/Rask.Benchmarks/Rask.Benchmarks.csproj -c Release -p:MinVerSkip=true
+    dotnet build tests/Rask.Benchmarks/Rask.Benchmarks.csproj -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
     dotnet run -c Release --project tests/Rask.Benchmarks --no-build -- payload-bytes \
       > tests/Rask.Benchmarks/Baselines/payload-bytes.csv
 

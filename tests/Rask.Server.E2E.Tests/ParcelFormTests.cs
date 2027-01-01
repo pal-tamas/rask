@@ -79,7 +79,7 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
             foreach (var way in new[] { "Escape", "Cancel", "Close" })
             {
                 await (way is "Escape" ? page.Keyboard.PressAsync(way) : sheet.GetByRole(AriaRole.Button, new() { Name = way, Exact = true }).ClickAsync());
-                await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Leave without saving?" }).GetByRole(AriaRole.Button, new() { Name = "Stay" }).ClickAsync();
+                await page.GetByRole(AriaRole.Alertdialog, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Stay" }).ClickAsync();
 
                 await Expect(name).ToHaveValueAsync("Szabó Ilona");
             }

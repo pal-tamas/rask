@@ -163,20 +163,15 @@ jobs:
           # nothing they do not, and held a runner for 7 minutes of every run. The nightly is pushed the
           # moment every analyzer and unit shard is green (nightly.yml, scripts/lib/nightly_wait.sh — keep
           # the names). "analyzers" is the gate script
-          # tests, the same build with the analyzers on, and the formatter over the .cs files the change
-          # touched (every file when it touched the rules), each shard over its own projects' files
-          # (scripts/lib/format-scope.sh). The tests and the
-          # formatter had five jobs of their own until 2026-11-03, each building the solution again, and
-          # then one job with the analyzers ahead of the tests. run-unit-local.sh says why at
-          # RASK_UNIT_PART. Restore at 1.0: one job, analyzers on, and the whole tree formatted in the
-          # daily full run (contributing/ci.md, "Loosened until 1.0").
+          # tests and the same build with the analyzers on; run-unit-local.sh says why they are apart from the
+          # tests at RASK_UNIT_PART. Restore at 1.0: one job, analyzers on (contributing/ci.md, "Loosened until 1.0").
+          # "format" checks every .cs file (scripts/format.cs) and builds nothing.
           # The analyzer build is cut by project into shards, "analyzers K/N" (part analyzers-K), dealt
           # by measured analyzer seconds in scripts/lib/analyzer-shards.txt — one job per shard number it
           # uses, N the highest (scripts/tests/affected-gates.test.sh holds the two together). Each builds
           # only its own projects, their references with the analyzers off, and ends at once when the
           # scope reaches none of them (so every shard is "code": the script, not the plan, knows which
-          # projects are its own). Shard 1 holds every project the list does not name and the formatting of the
-          # files in no project's directory; the gate script tests are the `gate scripts` job's since 2026-12-18.
+          # projects are its own). Shard 1 holds every project the list does not name; the gate script tests are the `gate scripts` job's since 2026-12-18.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
           # five ways (four until 2026-12-19) by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
@@ -193,13 +188,9 @@ jobs:
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
           #
-          # The two small browser suites are a job each again since 2026-12-18 ("devtools E2E", "WASM E2E"): each takes its
-          # fixture's publish from an earlier run of the same inputs (scripts/lib/build_cache.sh), so neither is the
-          # 4-7 minutes of publishing that once made them share a runner (2026-12-01 to 2026-12-18). Since 2026-12-19 they
-          # share ONE job again, with the benchmarks and CLI build 1/2, each a part (so a scoped run runs only the parts it
-          # reaches) and one build family over the four (bench+cli+devtools+wasm-e2e): the job is a minute of journeys and
-          # three of the rest on a warm run, and a warm run keeps to twenty runners. The benchmarks come after the two
-          # fixtures, so the Release client bundles they rebuild over the devtools' Debug ones are what the build shares.
+          # The two small browser suites share a job, and the benchmarks one with CLI build 1/2, each a part (so a scoped run
+          # runs only the parts it reaches) and each job one build family. All four shared one runner until 2027-01-01: a cold
+          # run built for 15 minutes there, one part after another, and ended twice as late as any other job.
           #
           # The benchmark gate is the byte and allocation budgets only — exact counts, the same on a
           # shared runner as anywhere. No time is measured here: a runner's clock proves nothing.
@@ -228,8 +219,10 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 3/3 + PostgreSQL", "run": "RASK_PROVIDERS_LEG='sqlserver-3 pg-newest' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
-              {"set": "push", "deps": true, "name": "devtools E2E + WASM E2E + benchmarks + CLI build 1/2", "build": "bench+cli+devtools+wasm-e2e", "pack": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "wasm": true}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "browser": true, "wasm": true}, {"when": "bench", "run": "scripts/run-benchmarks-local.sh"}, {"when": "packaging", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "wasm": true}]},
+              {"set": "push", "deps": true, "name": "devtools E2E + WASM E2E", "build": "devtools+wasm-e2e", "pack": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "wasm": true}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "browser": true, "wasm": true}]},
+              {"set": "push", "deps": true, "name": "benchmarks + CLI build 1/2", "build": "bench+cli", "pack": true, "parts": [{"when": "bench", "run": "scripts/run-benchmarks-local.sh"}, {"when": "packaging", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "wasm": true}]},
               {"set": "push", "when": "code",      "name": "reached projects compile", "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "reached"},
+              {"set": "push", "when": "code",      "name": "format",             "run": "dotnet run scripts/format.cs", "part": "format"},
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "deps": true, "when": "whole", "name": "CLI image starts + dev host", "wasm": true, "run": "RASK_CLI_SHARD=3 scripts/run-cli-build-e2e.sh && scripts/run-devhost-linux-local.sh", "feed": true, "build": "cli"},
@@ -259,7 +252,7 @@ jobs:
 
           if [ "$SCOPE" = "affected" ] && [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             answer="$(git diff --name-only "$BASE" HEAD | python3 scripts/lib/affected_gates.py . --lane "${LANE:-full}")"
-            # The change's own range, on a whole run too: the formatter checks the files it changed.
+            # The change's own range, on a whole run too: whether it moves the rules is read off it.
             range="$BASE..$(git rev-parse HEAD)"
             case "$answer" in
               FULL*)
@@ -275,7 +268,7 @@ jobs:
             echo "gates: the whole set — no usable base commit ('$BASE') to measure the change from"
           fi
 
-          # A Dependabot pull request runs unscoped, with no base: its formatter checks what it changed.
+          # A Dependabot pull request runs unscoped, with no base: this is what it changed.
           if [ -z "$range" ] && [ -n "$PR_BASE" ] && git cat-file -e "$PR_BASE^{commit}" 2>/dev/null; then
             range="$PR_BASE..$(git rev-parse HEAD)"
           fi
@@ -310,13 +303,13 @@ jobs:
           fi
 
           # CHANGED-ONLY ANALYSIS (owner, 2026-12-10; Laravel Pint's --dirty): a car runs no analyzer shard. Its one
-          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED, and
-          # the formatter over the .cs files it changed (run-unit-local.sh, RASK_ANALYZE=changed); every project is
+          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED
+          # (run-unit-local.sh, RASK_ANALYZE=changed); every project is
           # analysed on the train. Not when the change moves the rules (.editorconfig, Directory.*.props/targets,
           # global.json — scripts/lib/format-scope.sh): every project's findings can move then, so the shards stay.
           analyze=""
           if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && jq -e 'any(.[]; (.part // "") | startswith("analyzers-"))' <<<"$gates" >/dev/null; then
-            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_format_scope | sed -n 's/^ALL\t//p')"
+            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_rules_moved)"
             if [ -z "$rules" ]; then
               analyze=changed
               gates="$(jq -c 'map(select((.part // "") | startswith("analyzers-") | not))' <<<"$gates")"
@@ -900,8 +893,7 @@ jobs:
           RASK_BUILD_PACK: ${{ steps.bcache.outputs.pack == 'true' && steps.bcached.outputs.ok != '1' && format('{0}/build-pack/build.tar.zst', runner.temp) || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
-          # which builds and tests everything. The formatter checks the files the range changed on
-          # either kind (every file when it changed the rules); with no range, none.
+          # which builds and tests everything.
           RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
@@ -1269,7 +1261,7 @@ jobs:
   # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
   #
   # On a car it is the run's analysis (CHANGED-ONLY ANALYSIS, plan's `analyze`): the projects the change touched,
-  # compiled with the analyzers on, the formatter over the .cs files it changed, no analyzer shard. It packs nothing
+  # compiled with the analyzers on, no analyzer shard. It packs nothing
   # there: a car's unit shards build their own, at once (plan_cache.sh, `build` empty on a car).
   build:
     needs: plan
@@ -1333,7 +1325,6 @@ jobs:
           RASK_ANALYZE: ${{ needs.plan.outputs.analyze }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
-          RASK_NO_FORMAT: '1'   # after the pack is handed on, below
           RASK_COVERAGE: '1'
           RASK_BUILD_SLOTS: 4
           MSBUILDDISABLENODEREUSE: 1
@@ -1360,7 +1351,7 @@ jobs:
           if-no-files-found: error
 
       # The pack is ready: the unit shards, waiting beside this job since the plan (scripts/lib/await_build.sh), go on
-      # now — before this job's formatter. The marker names the run whose pack it is: this one, or an earlier one.
+      # now. The marker names the run whose pack it is: this one, or an earlier one.
       - name: Hand on the pack
         if: needs.plan.outputs.build != ''
         env:
@@ -1376,24 +1367,6 @@ jobs:
           name: ${{ steps.ready.outputs.name }}
           path: ${{ runner.temp }}/unit-build-ready/run
           retention-days: 1
-
-      # A car's formatter, over the .cs files it changed, on what the build above left: no second build.
-      - name: changed files' formatter
-        if: needs.plan.outputs.analyze == 'changed' && needs.plan.outputs.range != ''
-        env:
-          RASK_UNIT_PART: prebuild
-          RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
-          RASK_ANALYZE: changed
-          RASK_FORMAT_ONLY: '1'
-          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
-          RASK_FORMAT_SCOPE: range
-          RASK_COVERAGE: '1'
-          MSBUILDDISABLENODEREUSE: 1
-          GATE_NAME: unit build
-          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
-          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
-        timeout-minutes: 30
-        run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Record the build
         if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
@@ -1433,7 +1406,7 @@ jobs:
   # of its own projects at once (plan_cache.sh). A shard whose pack is missing or not this checkout's
   # builds its own projects, as before; one whose build job failed stops, pointing at that job's log.
   unit-gate:
-    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh), not for its formatter
+    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh)
     if: ${{ !cancelled() && needs.plan.outputs.unit_gates != '[]' && needs.plan.outputs.unit_gates != '' }}
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04

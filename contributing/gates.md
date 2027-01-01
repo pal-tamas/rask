@@ -10,12 +10,10 @@ scripts/run-all-gates.sh --only 'E2E|CLI' # several, by label
 ```
 
 - `RASK_TEST_SCOPE=affected` builds and tests only what the staged files reach, `RASK_SCOPE_RANGE=origin/main...HEAD` what a
-  range reaches; `RASK_FORMAT_SCOPE=staged|range` narrows the formatter. `RASK_GATE_REUSE=0` ignores earlier passes.
+  range reaches. `RASK_GATE_REUSE=0` ignores earlier passes.
   `scripts/lib/affected_projects.py` answers FULL for whatever it cannot map.
-- The unit gate builds `src/*.Generators` in **Debug** before it formats: `dotnet format` reads the default configuration,
-  and without those DLLs no generator runs.
-- In CI each analyzer shard formats its own projects' files (`scripts/lib/format-scope.sh`); files in no project's directory
-  are shard 1's, and get the whitespace pass only.
+- The formatting check is `dotnet run scripts/format.cs`, a gate of its own (`format`) over every `.cs` file under `src` and
+  `tests`: it loads no project and compiles nothing. `-- --fix` writes. The code-style rules are the build's.
 - A red CLI, template or browser gate prints what kind of failure it was (`scripts/lib/build-failure.sh`): `code` is your
   branch, `workload` and `sdk` are the machine.
 - `run-all-gates.sh --parallel` needs a clean tree: it checks out a second worktree at HEAD.

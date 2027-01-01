@@ -34,8 +34,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
-    <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
+    <!-- What Rask.Ui's targets say of an app that imports it: this one imports its sheets from their source, which they don't look for. -->
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>

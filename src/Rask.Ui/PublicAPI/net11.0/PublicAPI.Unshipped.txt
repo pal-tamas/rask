@@ -11916,3 +11916,4 @@ static RaskBuilderSettersRask_Ui.X(this Rask.UiSpinner! __b, double? value) -> R
 static RaskBuilderSettersRask_Ui.Y(this Rask.LucideIcon! __b, double? value) -> Rask.LucideIcon!
 static RaskBuilderSettersRask_Ui.Y(this Rask.UiSpinner! __b, double? value) -> Rask.UiSpinner!
 ~override Rask.Ui.SnapPoint.Equals(object obj) -> bool
+override Rask.UiButtonBase.RenderChildren() -> System.Collections.Generic.IEnumerable<Rask.Core.Component?>!

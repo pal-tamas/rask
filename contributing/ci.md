@@ -11,13 +11,13 @@ forward, first.
 | `pre-commit` hook | `front-doors.test.sh` when `README.md` or `NUGET.md` is staged; `prose-comments.test.sh` over staged `src/*.cs` |
 | `pre-push` hook | the attribution guard over the commits pushed |
 | `ci.yml`: a push to `main` or `ci/**`, a pull request | the **push** set, only the gates the change can reach (`scripts/lib/affected_gates.py`), fail fast |
-| `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache, no formatter |
+| `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache |
 | `release.yml` on a `v*` tag, `ci.yml` on `ci/release/**` | the push set plus the **release** set: watch hot reload, deploy, storage providers, installer |
 | only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh` |
 
 The gates are listed once, in `.github/workflows/gates.yml`, which the three workflows call. In the push set: `unit K/N`
-(by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors, and the formatter;
-`scripts/lib/analyzer-shards.txt`), browser, server, devtools and WASM E2E, CLI build, templates, `providers`, the
+(by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors;
+`scripts/lib/analyzer-shards.txt`), `format` (`scripts/format.cs`), browser, server, devtools and WASM E2E, CLI build, templates, `providers`, the
 benchmark budgets, `coverage`, `gate scripts`. One gate alone: `gh workflow run ci.yml --ref <branch> -f only='<name>'`
 (a pattern over job names).
 
@@ -122,7 +122,6 @@ Until 1.0, CI speed comes before caution. Each loosening is marked `restore at 1
 | `main`'s run is measured from the newest earlier run that STARTED its gates, red or green — a red gate is not run again under the pushes after it. | `scripts/lib/green_base.sh main` | measure from the newest GREEN push run (`status=success`) |
 | No soak: the release set no longer runs against `main` every three hours (`soak.yml` deleted), so an image or a download that disappears is found on a `ci/release/**` branch or at the release. | — | `soak.yml` (`schedule: '23 */3 * * *'`, `gates.yml` with `set: release`), from the history |
 | A nightly is pushed in one wave: a package can be served ahead of a dependency while nuget.org validates. | `nightly.yml` (`--waves 1 --jobs 8`) | level by level: drop `--waves`/`--jobs`, as `release.yml` |
-| The formatter checks only the `.cs` files a change touched (every file when it touches an `.editorconfig`, a `Directory.*.props`/`.targets` or `global.json`), inside the `analyzers K/N` jobs, each over its own projects' files; with no scope base — the daily whole run, a release — it checks nothing. | `scripts/run-unit-local.sh` (the `analyzers-K` parts), `scripts/lib/format-scope.sh` | the whole tree in the daily `full` run: a job there running `dotnet format Rask.slnx --verify-no-changes` |
 | A nightly is pushed the moment `main`'s `ci` run has green `analyzers K/N` (the build) and `unit K/N` shards, not when the run has passed: browser E2E, templates and the CLI build may still be going, and a red one is fixed forward. It is packed while the run builds. | `nightly.yml` (`workflow_run` `requested`), `scripts/lib/nightly_pick.sh`, `scripts/lib/nightly_wait.sh` | `workflow_run` `completed` of `full`, and `pick` taking only a commit whose whole run passed |
-| The `unit K/N` shards build with the analyzers off (`-p:RunAnalyzers=false`) and run the unit tests (`scripts/lib/unit-shards.txt`), each building only its own test projects; the build itself, the analyzers, the formatter and the gate script tests are the `analyzers K/N` jobs beside them, cut by project (`scripts/lib/analyzer-shards.txt`, `-p:RaskAnalyzerShard=K` in `Directory.Build.targets`). The nightly pack skips the analyzers too. | `gates.yml` (`analyzers K/N`, `unit K/N`), `scripts/run-unit-local.sh` (`RASK_UNIT_PART`), `Directory.Build.targets` (`RaskAnalyzerShard`), `scripts/lib/analyzer-shards.txt`, `scripts/lib/nightly_pack.sh` | one `build` job, analyzers on, ahead of the tests; the pack with the analyzers |
+| The `unit K/N` shards build with the analyzers off (`-p:RunAnalyzers=false`) and run the unit tests (`scripts/lib/unit-shards.txt`), each building only its own test projects; the build itself, the analyzers and the gate script tests are the `analyzers K/N` jobs beside them, cut by project (`scripts/lib/analyzer-shards.txt`, `-p:RaskAnalyzerShard=K` in `Directory.Build.targets`). The nightly pack skips the analyzers too. | `gates.yml` (`analyzers K/N`, `unit K/N`), `scripts/run-unit-local.sh` (`RASK_UNIT_PART`), `Directory.Build.targets` (`RaskAnalyzerShard`), `scripts/lib/analyzer-shards.txt`, `scripts/lib/nightly_pack.sh` | one `build` job, analyzers on, ahead of the tests; the pack with the analyzers |
 

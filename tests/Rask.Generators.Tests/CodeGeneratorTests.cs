@@ -101,6 +101,34 @@ public class CodeGeneratorTests
         Assert.Contains("order by 'o.PackageType' itself", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
+    // Each way of reading it, at any depth of the query, in a lambda the kit is handed (no query) and in one over rows in memory.
+    [Theory]
+    [InlineData("orders.Where(o => o.PackageType.Code == \"D\")", "o.PackageType.Code")]
+    [InlineData("orders.Where(o => orders.Any(other => other.PackageType.Name == \"x\"))", "other.PackageType.Name")]
+    [InlineData("orders.Select(o => o.PackageType.ToString())", "o.PackageType.ToString")]
+    [InlineData("orders.Select(o => o.PackageType.Loud())", "o.PackageType.Loud")]
+    [InlineData("orders.Where(o => o.PackageType.Equals(PackageType.Box))", null)]
+    [InlineData("orders.ToList().Select(o => o.PackageType.Name)", null)]
+    [InlineData("new Func<Order, string>(o => o.PackageType.Name)", null)]
+    [InlineData("Rask.Kit.Column<Order>(o => o.PackageType.Name)", null)]
+    public async Task What_a_query_reads_of_a_code_is_RASK316_and_nothing_else_is(string read, string? said)
+    {
+        var found = await Rask316($$"""
+            using System;
+            using System.Linq;
+            using System.Linq.Expressions;
+            namespace Rask { public static class Kit { public static int Column<T>(Expression<Func<T, object>> of) => 0; } }
+            namespace Shop
+            {
+                public sealed class Order { public PackageType PackageType { get; set; } = PackageType.Box; }
+                public static class Said { public static string Loud(this PackageType type) => ""; }
+                public static class Reads { public static object Of(IQueryable<Order> orders) => {{read}}; }
+            }
+            """);
+
+        Assert.Equal(said is null ? [] : [said], found.Select(static d => d.GetMessage().Split('\'')[1]));
+    }
+
     [Fact]
     public async Task Comparing_ordering_and_listing_by_the_code_itself_and_naming_it_in_memory_are_left_alone()
     {

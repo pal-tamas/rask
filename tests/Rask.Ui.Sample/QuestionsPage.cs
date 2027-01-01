@@ -15,6 +15,14 @@ public sealed partial class QuestionsPage : Component
             {
                 await Confirm.Heading("Kilometres").No("Nem").Yes("Igen").Primary().Require("Is it 120 000?");
                 _answer = "required";
-            })["Ask in its own words"]
+            })["Ask in its own words"],
+            Ui.Button.Id("typed").Destructive.OnClick(() => _answer = "typed").Confirm("Type oak to delete it.", expect: "oak")["Delete oak"]
         ];
+}
+
+/// <summary>The same in an app that draws the dialog itself: its own is the one that asks.</summary>
+[Route("/questions/own")]
+public sealed partial class OwnQuestionPage : Component
+{
+    protected override Component? Render() => [QuestionsPage, ConfirmQuestion];
 }

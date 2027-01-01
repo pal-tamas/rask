@@ -199,7 +199,7 @@ public static partial class PageMeta
         // Raw, because a script's content is not HTML: encoding it would turn every quote into an entity
         // and the JSON into something no parser reads. The writer already escaped '<', so it cannot close
         // the element early.
-        head.Add(Script.Type("application/ld+json")[Raw.Value(graph)]);
+        head.Add(Script.Type("application/ld+json")[Markup.Raw.Value(graph)]);
 
         return [.. head];
     }
@@ -207,8 +207,8 @@ public static partial class PageMeta
     // The site bar's tabs, each with the index its pages sit under.
     private static readonly (string Tab, string Path)[] Tabs =
     [
-        ("Docs", Routes.GuidesIndexPage()),
-        ("UI", Routes.KitIndexPage()),
+        ("Docs", SiteAddress.Docs),
+        ("UI", SiteAddress.Components),
     ];
 
     /// <summary>

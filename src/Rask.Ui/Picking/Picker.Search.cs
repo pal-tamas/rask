@@ -1,5 +1,6 @@
 using Rask.Core.Diagnostics;
 using Rask.Core.Live;
+using Rask.Core.Querying;
 
 namespace Rask;
 
@@ -49,11 +50,55 @@ internal sealed partial class Picker
 
     /// <inheritdoc />
     // A server page waits for it, so the first HTML already carries the rows and the chosen one's name.
-    protected override Task OnMount() => Asks ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
+    // In a panel that is shut it asks nothing: nobody sees the rows, and most who open the page never do (OpensField).
+    protected override Task OnMount() => Asks && !ModalScope.InsideAShutOne ? AnswerOutsideTheWalk(string.Empty) : Task.CompletedTask;
 
     /// <inheritdoc />
     // A search handed over in a later render is asked again what the last one was asked: the page may have read since what its rows are filtered by.
-    protected override Task OnUpdated() => Asks && !Equals(Ask.Items!.Question, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+    // One that has asked nothing yet asks as the page opens the panel itself.
+    protected override Task OnUpdated()
+    {
+        if (HasAskedNothing)
+        {
+            return OnMount();
+        }
+
+        return Asks && !Equals(Ask.Items!.Question, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+    }
+
+    private bool HasAskedNothing => _asked == 0;
+
+    // The last change there had been as the rows were asked for: a save since leaves them old.
+    private long _readAt;
+
+    // What the browser writes in as the list is opened (rask-hooks/list.ts). While the first rows wait for the panel around the picker it is written in once that
+    // is open, and they are asked for then.
+    private HTMLInputElement<string>? OpensField()
+    {
+        if (!Asks || LiveRenderContext.CurrentSync is not { } live)
+        {
+            return null;
+        }
+
+        var waits = HasAskedNothing ? "rask-list-shut" : "rask-list-opens";
+        return Input.Key("opens").Value(string.Empty).Type(InputType.Hidden).Data((waits, null), ("rask-unguarded", ""), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Opened)));
+    }
+
+    // Rows a save has left old are read again as the list is opened, and by nobody who doesn't open it; the ones there stand until then.
+    private Task Opened(string said)
+    {
+        if (!Asks)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (HasAskedNothing)
+        {
+            return Answer(string.Empty, Asking(string.Empty));
+        }
+
+        return _answered == _asked && LastSaves.Any(Ask.Items!.Tables, _readAt) ? Answer(_question, Asking(_question), again: true) : Task.CompletedTask;
+    }
 
     /// <summary>What the list's input tells the page.</summary>
     internal Dictionary<string, string?> HearingMarks() => SearchPause.Marks(Asks, NarrowsItself, Hear);
@@ -142,7 +187,8 @@ internal sealed partial class Picker
         return ++_asked;
     }
 
-    private async Task Answer(string typed, int asked)
+    // `again`: the same rows as they are now, as many as there were, and the list stays where it is.
+    private async Task Answer(string typed, int asked, bool again = false)
     {
         if (Ask.Items is not { } items || asked != _asked)
         {
@@ -153,9 +199,12 @@ internal sealed partial class Picker
         Interlocked.Increment(ref _unanswered);
         OfferedPage page;
         var held = Ask.Current();
+        LastSaves.Keep(items.Tables);
+        _readAt = QueryChanges.Latest;
+        var take = again ? Math.Clamp(_brought, ListWindow.Page, ListWindow.MostAsked) : ListWindow.Page;
         try
         {
-            page = await ReadUnder(reading, () => items.Page(typed.Trim(), 0, ListWindow.Page, held));
+            page = await ReadUnder(reading, () => items.Page(typed.Trim(), 0, take, held));
         }
         catch (Exception) when (reading.IsCancellationRequested)
         {
@@ -174,7 +223,7 @@ internal sealed partial class Picker
         PickRow[] outside = typed.Trim().Length > 0 ? [] : [.. page.Held.Where(named => !page.Rows.Any(row => Equals(row.Value, named.Value)))];
         _askedFor = held;
         (_named, _outside, _found) = (page.Held, outside.Length, [.. outside, .. page.Rows]);
-        _answers++;
+        _answers += again ? 0 : 1;
         _answered = asked;
         _brought = 0;
         TakeLeft(page.Total, page.Rows.Length);

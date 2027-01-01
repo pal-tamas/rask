@@ -176,6 +176,20 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <returns>The same form.</returns>
     public QueryForm<T> ConfirmLeave() => ConfirmLeave(BuilderRuntime.LeaveQuestion);
 
+    /// <summary>Whether it asks before the reader leaves it changed and not saved. With an <c>OnSubmit</c> it does by itself; <c>.ConfirmLeave(false)</c> asks nothing.</summary>
+    /// <param name="asks">Whether it asks, in the framework's own words.</param>
+    /// <returns>This form.</returns>
+    public QueryForm<T> ConfirmLeave(bool asks) => ConfirmLeave(asks ? BuilderRuntime.LeaveQuestion : string.Empty);
+
+    /// <summary>What a toast says once a save went through, as a hand form's <c>.Saved("…")</c>: never for one that was refused, that met a colleague's change or that failed.</summary>
+    /// <param name="words">What it says; null says nothing.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Saved(string? words)
+    {
+        _look.Saved = words;
+        return this;
+    }
+
     /// <summary>The <c>&lt;form&gt;</c>'s <c>id</c>.</summary>
     /// <param name="id">The id; null for none.</param>
     /// <returns>The same form.</returns>

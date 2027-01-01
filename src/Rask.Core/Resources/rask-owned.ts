@@ -206,6 +206,11 @@ export function mayLeave(again: () => void): boolean {
 }
 
 /** Whether a guarded form on the page holds edits no accepted submit carried; false on a page that has none. */
+/** Every guarded form is let go: the page is loaded anew because the app or the reader said so, and is not asked about. */
+export function letFormsGo(): void {
+    page?.querySelectorAll("form[data-rask-confirm-leave]").forEach((form) => form.removeAttribute("data-rask-confirm-leave"));
+}
+
 export function holdsUnsaved(): boolean {
     return !!seam.unsaved && seam.unsaved();
 }

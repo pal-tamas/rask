@@ -4,3 +4,12 @@
 @import "./kit.css";
 @import "./parts.css";
 @import "./generated/nova.css";
+
+/* What this look gives a dialog, for a form in it (parts.css): its padding, and a footer that stands on the edge, on a ground of its own. */
+@layer components {
+  [data-slot="dialog-content"] {
+    --ui-dialog-inset: 1rem;
+    --ui-dialog-foot-lift: 0rem;
+    --ui-dialog-foot-ground: color-mix(in srgb, var(--muted) 50%, var(--popover));
+  }
+}

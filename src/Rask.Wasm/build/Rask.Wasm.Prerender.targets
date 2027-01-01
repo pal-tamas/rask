@@ -156,6 +156,7 @@
       <_RaskPrerenderLine Include="    &lt;LangVersion&gt;$(LangVersion)&lt;/LangVersion&gt;"/>
       <_RaskPrerenderLine Include="    &lt;RootNamespace&gt;$(RootNamespace)&lt;/RootNamespace&gt;"/>
       <_RaskPrerenderLine Include="    &lt;AssemblyName&gt;$(RaskPrerenderCompanionName)&lt;/AssemblyName&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(RaskEntries)' != '' " Include="    &lt;RaskEntries&gt;$(RaskEntries)&lt;/RaskEntries&gt;"/>
       <_RaskPrerenderLine Include="    &lt;EnableDefaultCompileItems&gt;false&lt;/EnableDefaultCompileItems&gt;"/>
       <!-- The app's EmbeddedResource items are carried over explicitly below. The SDK's default glob is
            relative to the COMPANION's directory, which is inside the app's obj\ — so leaving it on would

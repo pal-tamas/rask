@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
 
 namespace Rask.Generators.Analyzers;
@@ -93,47 +93,58 @@ public sealed class CodeInQueryAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            start.RegisterSyntaxNodeAction(Analyze, SyntaxKind.SimpleMemberAccessExpression);
+            // Over what the compiler has bound already, for every analyzer at once: asked of the syntax, each member access of a project was bound again.
+            start.RegisterOperationAction(
+                Analyze, OperationKind.PropertyReference, OperationKind.FieldReference, OperationKind.MethodReference, OperationKind.Invocation);
         });
     }
 
-    private static void Analyze(SyntaxNodeAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context)
     {
-        var access = (MemberAccessExpressionSyntax)context.Node;
-        var model = context.SemanticModel;
-        if (model.GetSymbolInfo(access, context.CancellationToken).Symbol is not { IsStatic: false } member ||
-            member.Kind is not (SymbolKind.Property or SymbolKind.Field or SymbolKind.Method) ||
-            string.Equals(member.Name, nameof(Equals), StringComparison.Ordinal) ||
-            model.GetTypeInfo(access.Expression, context.CancellationToken).Type is not { } held ||
-            !AggregateShape.IsCode(held) ||
-            !InExpressionTree(access, model, context))
+        var (receiver, member) = Read(context.Operation);
+        if (receiver?.Type is not { } held || !AggregateShape.IsCode(held)
+            || string.Equals(member, nameof(Equals), StringComparison.Ordinal)
+            || AccessOf(context.Operation.Syntax) is not { } access
+            || !InExpressionTree(context.Operation))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask316, access.Name.GetLocation(), access.ToString(), held.Name, member.Name, access.Expression.ToString()));
+            Rask316, access.Name.GetLocation(), access.ToString(), held.Name, member, access.Expression.ToString()));
     }
+
+    // What is read, and of what: an extension method is read of its first argument.
+    private static (IOperation? Receiver, string Member) Read(IOperation operation) => operation switch
+    {
+        IInvocationOperation { TargetMethod: { IsExtensionMethod: true } extension, Instance: null, Arguments: { Length: > 0 } arguments } =>
+            (Written(arguments[0].Value), extension.Name),
+        IInvocationOperation call => (Written(call.Instance), call.TargetMethod.Name),
+        IMemberReferenceOperation { Member: { IsStatic: false } read } reference => (Written(reference.Instance), read.Name),
+        _ => (null, ""),
+    };
+
+    // A code handed to what takes its base or its interface is that code still.
+    private static IOperation? Written(IOperation? receiver) =>
+        receiver is IConversionOperation { IsImplicit: true } converted ? Written(converted.Operand) : receiver;
+
+    private static MemberAccessExpressionSyntax? AccessOf(SyntaxNode syntax) => syntax switch
+    {
+        MemberAccessExpressionSyntax access => access,
+        InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax called } => called,
+        _ => null,
+    };
 
     // Inside a lambda C# makes an expression tree of — a query's — at any depth: a lambda nested in one is part of it. One
     // handed to a method of the Rask namespace (the kit's columns, a bound field) names a member, and is no query.
-    private static bool InExpressionTree(SyntaxNode node, SemanticModel model, SyntaxNodeAnalysisContext context)
+    private static bool InExpressionTree(IOperation operation)
     {
-        for (var current = node.Parent; current is not null; current = current.Parent)
+        for (var at = operation.Parent; at is not null; at = at.Parent)
         {
-            if (current is LambdaExpressionSyntax or AnonymousMethodExpressionSyntax &&
-                model.GetTypeInfo(current, context.CancellationToken).ConvertedType is INamedTypeSymbol
-                {
-                    Name: "Expression", Arity: 1,
-                } tree &&
-                string.Equals(tree.ContainingNamespace?.ToDisplayString(), ExpressionNamespace, StringComparison.Ordinal))
+            if (at is IAnonymousFunctionOperation && at.Parent is { Type: INamedTypeSymbol { Name: "Expression", Arity: 1 } tree } quoted
+                && string.Equals(tree.ContainingNamespace?.ToDisplayString(), ExpressionNamespace, StringComparison.Ordinal))
             {
-                return !HandedToTheKit(current, model, context);
-            }
-
-            if (current is MemberDeclarationSyntax)
-            {
-                return false;
+                return !HandedToTheKit(quoted);
             }
         }
 
@@ -141,8 +152,7 @@ public sealed class CodeInQueryAnalyzer : DiagnosticAnalyzer
     }
 
     // A lambda handed to a method of Rask's own markup namespace — the kit's columns and bound controls.
-    private static bool HandedToTheKit(SyntaxNode lambda, SemanticModel model, SyntaxNodeAnalysisContext context) =>
-        lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax call } } &&
-        model.GetSymbolInfo(call, context.CancellationToken).Symbol is IMethodSymbol { ContainingNamespace: { } called } &&
-        string.Equals(called.ToDisplayString(), "Rask", StringComparison.Ordinal);
+    private static bool HandedToTheKit(IOperation quoted) =>
+        quoted.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod.ContainingNamespace: { } called } }
+        && string.Equals(called.ToDisplayString(), "Rask", StringComparison.Ordinal);
 }

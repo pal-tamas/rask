@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Querying;
 
 namespace UiTests;
 
@@ -9,6 +10,9 @@ internal sealed class Companies(int count)
 
     /// <summary>The rows no list offers and a chosen one is still named by.</summary>
     public HashSet<int> Archived { get; } = [];
+
+    /// <summary>What a save names to leave the rows old.</summary>
+    public Type? Table { get; init; }
 
     /// <summary>The answer waits for this one, when it is set.</summary>
     public TaskCompletionSource? Gate { get; set; }
@@ -24,8 +28,10 @@ internal sealed class Companies(int count)
     /// <summary>A source that asks something else in every render.</summary>
     public IChoiceSource<int> AsOf(object moment) => new Rows(this, null, moment);
 
-    private sealed class Rows(Companies companies, int[]? among, object? moment) : IChoiceSource<int>
+    private sealed class Rows(Companies companies, int[]? among, object? moment) : IChoiceSource<int>, IReadsTables
     {
+        public IReadOnlyList<Type> Tables => companies.Table is { } table ? [table] : [];
+
         public object? Question { get; } = moment ?? (among is null ? null : string.Join(',', among));
 
         public async Task<ChoiceRowPage<int>> Page(string typed, int skip, int take, IReadOnlyCollection<int>? picked = null, CancellationToken cancellationToken = default)

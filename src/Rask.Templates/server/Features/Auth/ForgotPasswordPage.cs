@@ -37,7 +37,7 @@ public sealed partial class ForgotPasswordPage : AuthPage
                 Ui.FieldDescription["Tell us the address you signed up with and we will send you a link."]
             ],
             _error is AuthError.None ? null : Error("forgot-error", AuthMessages.For(_error)),
-            Form.Model(_model).OnSubmit(Submit)[
+            Form.Model(_model).OnSubmit(Submit).ConfirmLeave(false)[
                 Ui.FieldGroup[
                     Ui.Field.Bind(() => _model.Email)[
                         Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Autocomplete("username")
