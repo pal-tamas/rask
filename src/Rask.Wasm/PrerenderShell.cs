@@ -28,7 +28,7 @@ namespace Rask.Wasm;
 ///         placeholder that morph was always designed to replace — it is simply a useful one.
 ///     </para>
 /// </remarks>
-internal static class PrerenderShell
+internal static partial class PrerenderShell
 {
     /// <summary>
     ///     Marks a document whose body was spliced in by this pass, so the boot script can tell a page
@@ -251,6 +251,16 @@ internal static class PrerenderShell
     /// </remarks>
     private static string MergeBodyAttributes(string shellRegion, string document) =>
         MergeOpenTagAttributes(shellRegion, document, "body", stampPrerendered: false, []);
+
+    /// <summary>
+    ///     <paramref name="html" />, a merged page, with nothing in its head that fetches the runtime ahead: the page is there to be read, and main.js asks for the
+    ///     runtime once it is painted and the browser has nothing else to do. The shell alone, which shows nothing without it, keeps its own.
+    /// </summary>
+    internal static string WithNoRuntimeAhead(string html) => RuntimePreload().Replace(html, string.Empty);
+
+    // What the SDK writes for the runtime's first file: <link href="_framework/dotnet.….js" rel="preload" …>.
+    [System.Text.RegularExpressions.GeneratedRegex("""<link\b(?=[^>]*\brel="?(?:module)?preload\b)(?=[^>]*\bhref="?[^">]*_framework/)[^>]*>\s*""", System.Text.RegularExpressions.RegexOptions.IgnoreCase, 1000)]
+    private static partial System.Text.RegularExpressions.Regex RuntimePreload();
 
     private static string MergeOpenTagAttributes(
         string shellPrefix, string document, string tag, bool stampPrerendered, string[] documentWins)

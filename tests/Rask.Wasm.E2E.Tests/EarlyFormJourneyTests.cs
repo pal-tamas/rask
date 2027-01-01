@@ -60,6 +60,12 @@ public sealed class EarlyFormJourneyTests(PlaywrightFixture playwright) : IClass
             Assert.Equal("Ada", await page.InputValueAsync("#name"));
             EarlyFormJourneys.NothingTypedIsInAnAddress(page, _asked);
         });
+        await journey.StepAsync("what the browser opens by itself it opens, in a panel with a handler too", async () =>
+        {
+            await Expect(page.Locator("#extra")).ToBeHiddenAsync();
+            await page.ClickAsync("#more");
+            await Expect(page.Locator("#extra")).ToBeVisibleAsync();
+        });
     }
 
     // The page as a publish bakes it: the markup of its own first drawing, in the shell's body, and the script of the page's head.
