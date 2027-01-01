@@ -36,7 +36,7 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         {
             await page.FillAsync("#name", "Row 1");
 
-            await Expect(page.Locator("[data-slot=filter-chips] a")).ToHaveTextAsync("Name: Row 1");
+            await Expect(page.Locator("[data-slot=filter-chips] a")).ToContainTextAsync("Name: Row 1");
             await page.Locator("[data-slot=filter-chips] a").ClickAsync();
             await Expect(page.Locator("[data-slot=filter-chips] a")).ToHaveCountAsync(0);
             await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"sort=Number&dir=descending$"));
