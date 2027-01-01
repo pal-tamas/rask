@@ -6,6 +6,8 @@ using Rask.Storage;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// What is stored: how many files, how many bytes, where they are, and the newest of them. Read-only — a file
 /// deleted from here would leave the entity that refers to it pointing at nothing.
@@ -95,7 +97,7 @@ public sealed partial class StoragePage(
 
     // The one state in which only a manual backup covers the files, which an operator should not have to go and
     // read the docs to find out.
-    private UiCallout? DiskNotice() =>
+    private Rask.Old.UiCallout? DiskNotice() =>
         _stats.ActiveProvider == StorageProvider.Disk || _stats.ByProvider.Any(p => p.Provider == StorageProvider.Disk)
             ? Ui.Callout.Warning.Icon(Ui.IconName.ExclamationTriangle)
                 .Heading("Files on disk live on this host only.")
@@ -148,7 +150,7 @@ public sealed partial class StoragePage(
             .Class("w-full min-w-120 md:min-w-240")
             .AriaLabel("Stored files, newest first")
             .Paginate(Ui.Pagination
-                .Paginator(new UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
+                .Paginator(new Rask.Old.UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
                 .OnPage(page => GoAsync(page - 1)))[
             Ui.TableColumns[
                 Ui.TableColumn["Name"],
