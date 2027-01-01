@@ -136,25 +136,7 @@ public sealed partial class RaskApp
         // assembly would say the same in production and lie under `dotnet ef`, whose entry point is ef.dll.
         var app = new RaskApp(builder) { _args = args ?? [] };
         app._options.AppAssembly = Assembly.GetCallingAssembly();
-
-        // Before any Configure, so what Program.cs says about toasts wins over appsettings.
-        ReadToasts(builder.Configuration.GetSection("Rask:Toasts"), app._options.Toasts);
         return app;
-    }
-
-    private static void ReadToasts(IConfigurationSection section, ToastOptions toasts)
-    {
-        if (Enum.TryParse<Ui.ToastPosition>(section["Position"], ignoreCase: true, out var position))
-        {
-            toasts.Position = position;
-        }
-
-
-        if (TimeSpan.TryParse(section["Duration"], System.Globalization.CultureInfo.InvariantCulture, out var duration) &&
-            duration > TimeSpan.Zero)
-        {
-            toasts.Duration = duration;
-        }
     }
 
     /// <summary>Says how this app differs from a default one — which batteries it does without, and how the rest are set up.</summary>
@@ -208,12 +190,6 @@ public sealed partial class RaskApp
         // has to have run before AddRask reads the list — an App in a library Program.cs has not touched yet included.
         RuntimeHelpers.RunModuleConstructor(typeof(TApp).Module.ModuleHandle);
 
-        // Ahead of AddRask's own: the old kit's look for the document's parts, and where its toasts stand.
-        _builder.Services.TryAddSingleton(sp =>
-        {
-            var stylesheet = sp.GetRequiredService<Rask.Server.Http.AppStylesheet>();
-            return RaskDocument.For(typeof(TApp).Assembly, kit: true, _options.Toasts, () => stylesheet.Hash);
-        });
         var app = BuildHost(static _ => { });
 
         MapEndpoints<TApp>(app, pathBase);
