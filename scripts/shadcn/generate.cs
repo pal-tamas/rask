@@ -3,6 +3,7 @@
 #:package Microsoft.CodeAnalysis.CSharp@5.3.0
 #:property PublishAot=false
 #:include jsx.cs
+#:include props.cs
 #:include examples.cs
 #:include ../docs/parts.cs
 #:include prose.cs
@@ -363,7 +364,7 @@ string[] cliWords = ["cn-menu-target", "cn-menu-translucent", "cn-rtl-flip"];
 var merged = new HashSet<(string Look, string Part, string Word)>();
 
 // The blocks examples.cs can't read yet. One it can is taken out of here, which the run asks for.
-string[] blocksLater = ["dashboard-01", .. Enumerable.Range(1, 16).Select(static n => $"sidebar-{n:00}")];
+string[] blocksLater = ["dashboard-01", "sidebar-09", "sidebar-10", "sidebar-11"];
 
 // The drawing on shadcn's card is no code a phone can read. This one is: https://rask.sh, in version 1 at level L.
 string[] qrCode =
@@ -442,7 +443,7 @@ output["src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx"] = Behaviour.O
     [.. new[] { "Root", "Progress", "Item", "Title", "Description", "Choices", "Choice", "ChoiceInput", "ChoiceLabel", "ChoiceShortcut", "Input", "Error", "Previous", "Skip", "Next", "Submit" }.Select(static part => "Questionnaire" + part)]);
 var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
     .Concat(output.Where(static o => o.Key.EndsWith(".cs", StringComparison.Ordinal)).Select(static o => o.Value)), stops);
-var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon, documented);
+var tables = new ExampleTables(byName, nothing, later, [.. links, "DropdownMenuItem"], presses, plain, inputTypes, IconName, HasIcon, documented);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
 var front = WriteCards();
@@ -1645,11 +1646,24 @@ int WriteBlocks()
     var written = 0;
     foreach (var about in JsonNode.Parse(File.ReadAllText($"{Snapshot}/shadcn/blocks/blocks.json"))!.AsArray().Where(static b => b!["description"] is not null))
     {
-        var (block, says, kind) = ((string)about!["name"]!, (string)about["description"]!, (string)about["categories"]!.AsArray()[^1]!);
+        var (block, says, kind) = ((string)about!["name"]!, (string)about["description"]!, (string)about["categories"]!.AsArray().First(static c => (string)c! != "authentication")!); // as the site's own pages divide them
         var folder = $"{Snapshot}/shadcn/blocks/{block}";
         var files = Directory.EnumerateFiles($"{folder}/components", "*.tsx").Order(StringComparer.Ordinal).Prepend($"{folder}/page.tsx").Select(static f => (Path: f.Replace('\\', '/'), Text: InLucide(File.ReadAllText(f)))).ToList();
         var beside = files.SelectMany(static f => Regex.Matches(f.Text, @"^export (?:default )?function (\w+)", RegexOptions.Multiline)).Select(static m => m.Groups[1].Value)
             .ToDictionary(static name => name, name => name == "Page" ? Pascal(kind) + "Page" : name, StringComparer.Ordinal);
+        // What each takes, and, under its name after a dot, that a class is said of it somewhere in the block.
+        Dictionary<string, Shape> Shapes(Dictionary<string, string> names)
+        {
+            var shapes = files.SelectMany(static f => Regex.Matches(f.Text, @"^export (?:default )?function (\w+)", RegexOptions.Multiline), static (f, m) => (f.Text, Name: m.Groups[1].Value))
+                .ToDictionary(static f => f.Name, f => Shape.Of(f.Text, f.Name, names[f.Name]).With(files.SelectMany(g => Regex.Matches(g.Text, $@"<{f.Name}\b[^>]*?\b(side|variant)=""")).Select(static m => m.Groups[1].Value).Distinct()), StringComparer.Ordinal);
+            foreach (var said in names.Keys.Where(name => files.Exists(f => Regex.IsMatch(f.Text, $@"<{name}\b[^>]*?\bclassName="))))
+            {
+                shapes["." + said] = new([], [], false);
+            }
+
+            return shapes;
+        }
+
         var whole = beside.ToDictionary(static b => b.Key, b => Pascal(block) + b.Value, StringComparer.Ordinal);
         var classes = new List<(string Name, string Code, string Compiled)>();
         var unread = new List<string>();
@@ -1660,12 +1674,17 @@ int WriteBlocks()
                 var called = Regex.Match(text, @"^export (?:default )?function (\w+)", RegexOptions.Multiline).Groups[1].Value;
                 classes.Add((beside[called], Class(beside), Class(whole)));
 
-                string Class(Dictionary<string, string> names) => $"public sealed partial class {names[called]} : Component\n{{\n    {Indented(new ExampleTranslator(tables, names).Translate(text).Class, 4)}\n}}";
+                string Class(Dictionary<string, string> names) => string.Concat(Shapes(names)[called].Rows.Select(static r => r.Declared + "\n\n")) + $"public sealed partial class {names[called]} : Component\n{{\n    {Indented(new ExampleTranslator(tables, names, Shapes(names)).Translate(text).Class, 4)}\n}}";
             }
             catch (NotSupportedException why)
             {
                 unread.Add($"{path}{(why is Unread { Line: var line } ? $"({line})" : "")}: the block {block} {why.Message}: teach examples.cs, or put it in blocksLater.");
             }
+        }
+
+        if (args.Contains("--unread"))
+        {
+            unread.ForEach(Console.WriteLine);
         }
 
         var waits = blocksLater.Contains(block);

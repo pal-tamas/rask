@@ -254,7 +254,8 @@ const BOOT_DEFER_CEILING_MS = 2000;
 // Capture-phase so a handler on the page cannot swallow the signal before it is seen.
 const INPUT_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
 
-// A page in a frame that says `data-rask-rests`, a preview beside others, is looked at first: its app starts as the reader goes to work in it, not before.
+// Internal, and rask.sh's own: nobody else is told of it. A page in a frame that says `data-rask-rests`, a preview beside others, is looked at first. What needs
+// no .NET, the overlays, the sidebar, the keys, is there as soon as it is painted; its app starts when the reader goes to work in it.
 function rests(): boolean {
     try {
         return window.frameElement?.hasAttribute("data-rask-rests") === true;
@@ -263,20 +264,39 @@ function rests(): boolean {
     }
 }
 
+// A press, a key, or the focus moving in. Not the wheel or a finger put down: both pass over a frame on the way down the page.
+const REST_EVENTS = ["click", "keydown", "focusin"] as const;
+
+// Until the app is up a form has nobody to take it, and the browser would send it by itself: to this address, with what was typed, a password too, written into it.
+if (PRERENDERED) {
+    window.addEventListener("submit", e => {
+        if (!window.__raskPainted && e.target instanceof Element && e.target.hasAttribute("data-rask-on-submit")) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
+}
+
 function whenPainted(): Promise<void> {
     return new Promise<void>(resolve => {
         let settled = false;
+        const resting = rests();
+        const signs = resting ? REST_EVENTS : INPUT_EVENTS;
         const go = () => {
             if (settled) return;
             settled = true;
-            for (const event of INPUT_EVENTS) window.removeEventListener(event, go, true);
+            for (const event of signs) window.removeEventListener(event, go, true);
             resolve();
         };
 
         // Any sign of a visitor wanting the app, before anything else.
-        for (const event of INPUT_EVENTS) window.addEventListener(event, go, {capture: true, once: true});
+        for (const event of signs) window.addEventListener(event, go, {capture: true, once: true});
 
-        if (rests()) return;
+        if (resting) {
+            // Fetched again by the start, and told of there if it can't be had.
+            window.addEventListener("load", () => void import('./rask.wasm.js').catch(() => {}), {once: true});
+            return;
+        }
 
         // The ceiling, for a page that never finishes loading or a tab that never gets a frame.
         setTimeout(go, BOOT_DEFER_CEILING_MS);

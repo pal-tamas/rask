@@ -368,6 +368,2322 @@ public sealed partial class Login05LoginForm : Component
     }
 }
 
+public sealed partial class Sidebar01SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar01AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar01AppSidebar : Component
+{
+    private static string[] Versions =>
+        [
+            "1.0.1",
+            "1.1.0-alpha",
+            "2.0.0-beta1"
+        ];
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader[
+                Sidebar01VersionSwitcher.Versions(Versions).DefaultVersion(Versions[0]),
+                Sidebar01SearchForm
+            ],
+            Ui.SidebarContent[
+                NavMain.Select(item => Ui.SidebarGroup.Key(item.Title)[
+                    Ui.SidebarGroupLabel[item.Title],
+                    Ui.SidebarGroupContent[
+                        Ui.SidebarMenu[
+                            item.Items.Select(item2 => Ui.SidebarMenuItem.Key(item2.Title)[
+                                Ui.SidebarMenuButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                            ])
+                        ]
+                    ]
+                ])
+            ],
+            Ui.SidebarRail
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar01SearchForm : Component
+{
+    private readonly Answers _answers = new();
+
+    protected override Component? Render() =>
+        Form.Model(_answers).OnSubmit(_ => { })[
+            Ui.SidebarGroup.Class("py-0")[
+                Ui.SidebarGroupContent.Class("relative")[
+                    Ui.Label.For("search").Class("sr-only")["Search"],
+                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                ]
+            ]
+        ];
+
+    private sealed class Answers
+    {
+        public string? Search { get; set; }
+    }
+}
+
+public sealed partial class Sidebar01VersionSwitcher : Component
+{
+    public required string[] Versions { get; set; }
+
+    public required string DefaultVersion { get; set; }
+
+    private string? _selectedVersion;
+    private string SelectedVersion => _selectedVersion ?? DefaultVersion;
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v", SelectedVersion]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Align(Ui.Align.Start)[
+                        Versions.Select(version => Ui.DropdownMenuItem.Key(version).OnSelect(() => { _selectedVersion = version; })[
+                            "v",
+                            version,
+                            " ",
+                            version == SelectedVersion ? Lucide.Check.Class("ml-auto") : null
+                        ])
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar02SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar02AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Enumerable.Range(0, 24).Select(i => Div.Key(i).Class("aspect-video h-12 w-full rounded-lg bg-muted/50"))
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar02AppSidebar : Component
+{
+    private static string[] Versions =>
+        [
+            "1.0.1",
+            "1.1.0-alpha",
+            "2.0.0-beta1"
+        ];
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+        new("Community", "#", [new("Contribution Guide", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader[
+                Sidebar02VersionSwitcher.Versions(Versions).DefaultVersion(Versions[0]),
+                Sidebar02SearchForm
+            ],
+            Ui.SidebarContent.Class("gap-0")[
+                NavMain.Select(item => Ui.Collapsible.Key(item.Title).Attributes(("title", item.Title)).Open().Class("group/collapsible")[
+                    Ui.SidebarGroup[
+                        Ui.CollapsibleTrigger[
+                            Ui.SidebarGroupLabel.Class("group/label text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                item.Title,
+                                " ",
+                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                            ]
+                        ],
+                        Ui.CollapsibleContent[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    item.Items.Select(item2 => Ui.SidebarMenuItem.Key(item2.Title)[
+                                        Ui.SidebarMenuButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                    ])
+                                ]
+                            ]
+                        ]
+                    ]
+                ])
+            ],
+            Ui.SidebarRail
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar02SearchForm : Component
+{
+    private readonly Answers _answers = new();
+
+    protected override Component? Render() =>
+        Form.Model(_answers).OnSubmit(_ => { })[
+            Ui.SidebarGroup.Class("py-0")[
+                Ui.SidebarGroupContent.Class("relative")[
+                    Ui.Label.For("search").Class("sr-only")["Search"],
+                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                ]
+            ]
+        ];
+
+    private sealed class Answers
+    {
+        public string? Search { get; set; }
+    }
+}
+
+public sealed partial class Sidebar02VersionSwitcher : Component
+{
+    public required string[] Versions { get; set; }
+
+    public required string DefaultVersion { get; set; }
+
+    private string? _selectedVersion;
+    private string SelectedVersion => _selectedVersion ?? DefaultVersion;
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v", SelectedVersion]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Align(Ui.Align.Start)[
+                        Versions.Select(version => Ui.DropdownMenuItem.Key(version).OnSelect(() => { _selectedVersion = version; })[
+                            "v",
+                            version,
+                            " ",
+                            version == SelectedVersion ? Lucide.Check.Class("ml-auto") : null
+                        ])
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar03SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar03AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b")[
+                    Div.Class("flex items-center gap-2 px-3")[
+                        Ui.SidebarTrigger,
+                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                        Ui.Breadcrumb[
+                            Ui.BreadcrumbList[
+                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                ],
+                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                Ui.BreadcrumbItem[
+                                    Ui.BreadcrumbPage["Data Fetching"]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar03AppSidebar : Component
+{
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+        new("Community", "#", [new("Contribution Guide", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v1.0.0"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarContent[
+                Ui.SidebarGroup[
+                    Ui.SidebarMenu[
+                        NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                            Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                            item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub[
+                                item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                    Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                ])
+                            ] : null
+                        ])
+                    ]
+                ]
+            ],
+            Ui.SidebarRail
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar04SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider.Style("--sidebar-width:19rem")[
+            Sidebar04AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar04AppSidebar : Component
+{
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+        new("Community", "#", [new("Contribution Guide", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Floating[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v1.0.0"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarContent[
+                Ui.SidebarGroup[
+                    Ui.SidebarMenu.Class("gap-2")[
+                        NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                            Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                            item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub.Class("ml-0 border-l-0 px-1.5")[
+                                item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                    Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                ])
+                            ] : null
+                        ])
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar05SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar05AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar05AppSidebar : Component
+{
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+        new("Community", "#", [new("Contribution Guide", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v1.0.0"]
+                            ]
+                        ]
+                    ]
+                ],
+                Sidebar05SearchForm
+            ],
+            Ui.SidebarContent[
+                Ui.SidebarGroup[
+                    Ui.SidebarMenu[
+                        NavMain.Select((item, i) => Ui.Collapsible.Key(item.Title).Open(i == 1).Class("group/collapsible")[
+                            Ui.SidebarMenuItem[
+                                Ui.CollapsibleTrigger[
+                                    Ui.SidebarMenuButton[
+                                        item.Title,
+                                        " ",
+                                        Lucide.Plus.Class("ml-auto group-aria-expanded/menu-button:hidden"),
+                                        Lucide.Minus.Class("ml-auto hidden group-aria-expanded/menu-button:block")
+                                    ]
+                                ],
+                                item.Items is { Length: > 0 } ? (Component)Ui.CollapsibleContent[
+                                    Ui.SidebarMenuSub[
+                                        item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                            Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                        ])
+                                    ]
+                                ] : null
+                            ]
+                        ])
+                    ]
+                ]
+            ],
+            Ui.SidebarRail
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar05SearchForm : Component
+{
+    private readonly Answers _answers = new();
+
+    protected override Component? Render() =>
+        Form.Model(_answers).OnSubmit(_ => { })[
+            Ui.SidebarGroup.Class("py-0")[
+                Ui.SidebarGroupContent.Class("relative")[
+                    Ui.Label.For("search").Class("sr-only")["Search"],
+                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                ]
+            ]
+        ];
+
+    private sealed class Answers
+    {
+        public string? Search { get; set; }
+    }
+}
+
+public sealed partial class Sidebar06SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar06AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar06AppSidebar : Component
+{
+    private static Sidebar06NavMainItem[] NavMainItems =>
+        [
+            new("Getting Started", "#", Items: [
+                new("Installation", "#"),
+                new("Project Structure", "#")
+            ]),
+            new("Build Your Application", "#", Items: [
+                new("Routing", "#"),
+                new("Data Fetching", "#"),
+                new("Rendering", "#"),
+                new("Caching", "#"),
+                new("Styling", "#"),
+                new("Optimizing", "#"),
+                new("Configuring", "#"),
+                new("Testing", "#"),
+                new("Authentication", "#"),
+                new("Deploying", "#"),
+                new("Upgrading", "#"),
+                new("Examples", "#")
+            ]),
+            new("API Reference", "#", Items: [
+                new("Components", "#"),
+                new("File Conventions", "#"),
+                new("Functions", "#"),
+                new("next.config.js Options", "#"),
+                new("CLI", "#"),
+                new("Edge Runtime", "#")
+            ]),
+            new("Architecture", "#", Items: [
+                new("Accessibility", "#"),
+                new("Fast Refresh", "#"),
+                new("Next.js Compiler", "#"),
+                new("Supported Browsers", "#"),
+                new("Turbopack", "#")
+            ])
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.GalleryVerticalEnd.Class("size-4")
+                            ],
+                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                Span.Class("font-medium")["Documentation"],
+                                Span["v1.0.0"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarContent[Sidebar06NavMain.Items(NavMainItems)],
+            Ui.SidebarFooter[
+                Div.Class("p-1")[Sidebar06SidebarOptInForm]
+            ],
+            Ui.SidebarRail
+        ];
+}
+
+public sealed record Sidebar06NavMainItemPart(string Title, string Url);
+
+public sealed record Sidebar06NavMainItem(string Title, string Url, Component? Icon = null, bool IsActive = false, Sidebar06NavMainItemPart[]? Items = null);
+
+public sealed partial class Sidebar06NavMain : Component
+{
+    public required Sidebar06NavMainItem[] Items { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup[
+            Ui.SidebarMenu[
+                Items.Select(item => Ui.DropdownMenu.Key(item.Title)[
+                    Ui.SidebarMenuItem[
+                        Ui.DropdownMenuTrigger[Ui.SidebarMenuButton.Class("aria-expanded:bg-muted")[item.Title, " ", Lucide.Ellipsis.Class("ml-auto")]],
+                        item.Items is { Length: > 0 } ? (Component)Ui.DropdownMenuContent.Side(Ui.Side.Right).Align(Ui.Align.Start).Class("min-w-56 rounded-lg")[
+                            item.Items.Select(item2 => Ui.DropdownMenuItem.Key(item2.Title).Href(item2.Url)[item2.Title])
+                        ] : null
+                    ]
+                ])
+            ]
+        ];
+}
+
+public sealed partial class Sidebar06SidebarOptInForm : Component
+{
+    private readonly Answers _answers = new();
+
+    protected override Component? Render() =>
+        Ui.Card.Class("gap-2 py-4 shadow-none")[
+            Ui.CardHeader.Class("px-4")[
+                Ui.CardTitle.Class("text-sm")["Subscribe to our newsletter"],
+                Ui.CardDescription["Opt-in to receive updates and news about the sidebar."]
+            ],
+            Ui.CardContent.Class("px-4")[
+                Form.Model(_answers).OnSubmit(_ => { })[
+                    Div.Class("grid gap-2.5")[
+                        Ui.SidebarInput.Bind(() => _answers.Email).Type(InputType.Email).Placeholder("Email"),
+                        Ui.Button.Class("w-full bg-sidebar-primary text-sidebar-primary-foreground shadow-none")["Subscribe"]
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed class Answers
+    {
+        public string? Email { get; set; }
+    }
+}
+
+public sealed partial class Sidebar07SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar07AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12")[
+                    Div.Class("flex items-center gap-2 px-4")[
+                        Ui.SidebarTrigger.Class("-ml-1"),
+                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                        Ui.Breadcrumb[
+                            Ui.BreadcrumbList[
+                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                ],
+                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                Ui.BreadcrumbItem[
+                                    Ui.BreadcrumbPage["Data Fetching"]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar07AppSidebar : Component
+{
+    private static Sidebar07NavUserInfo UserShown =>
+        new("shadcn", "m@example.com", "/img/person.svg");
+    private static Sidebar07TeamSwitcherTeam[] Teams =>
+        [
+            new("Acme Inc", Lucide.GalleryVerticalEnd, "Enterprise"),
+            new("Acme Corp.", Lucide.AudioLines, "Startup"),
+            new("Evil Corp.", Lucide.Terminal, "Free")
+        ];
+    private static Sidebar07NavMainItem[] NavMainItems =>
+        [
+            new("Playground", "#", Icon: Lucide.TerminalSquare, IsActive: true, Items: [
+                new("History", "#"),
+                new("Starred", "#"),
+                new("Settings", "#")
+            ]),
+            new("Models", "#", Icon: Lucide.Bot, Items: [
+                new("Genesis", "#"),
+                new("Explorer", "#"),
+                new("Quantum", "#")
+            ]),
+            new("Documentation", "#", Icon: Lucide.BookOpen, Items: [
+                new("Introduction", "#"),
+                new("Get Started", "#"),
+                new("Tutorials", "#"),
+                new("Changelog", "#")
+            ]),
+            new("Settings", "#", Icon: Lucide.Settings2, Items: [
+                new("General", "#"),
+                new("Team", "#"),
+                new("Billing", "#"),
+                new("Limits", "#")
+            ])
+        ];
+    private static Sidebar07NavProjectsProject[] Projects =>
+        [
+            new("Design Engineering", "#", Lucide.Frame),
+            new("Sales & Marketing", "#", Lucide.PieChart),
+            new("Travel", "#", Lucide.Map)
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.Icon)[
+            Ui.SidebarHeader[Sidebar07TeamSwitcher.Teams(Teams)],
+            Ui.SidebarContent[Sidebar07NavMain.Items(NavMainItems), Sidebar07NavProjects.Projects(Projects)],
+            Ui.SidebarFooter[Sidebar07NavUser.User(UserShown)],
+            Ui.SidebarRail
+        ];
+}
+
+public sealed record Sidebar07NavMainItemPart(string Title, string Url);
+
+public sealed record Sidebar07NavMainItem(string Title, string Url, Component? Icon = null, bool IsActive = false, Sidebar07NavMainItemPart[]? Items = null);
+
+public sealed partial class Sidebar07NavMain : Component
+{
+    public required Sidebar07NavMainItem[] Items { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup[
+            Ui.SidebarGroupLabel["Platform"],
+            Ui.SidebarMenu[
+                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                    Ui.Collapsible.Open(item.IsActive).Class("group/collapsible")[
+                        Ui.CollapsibleTrigger[
+                            Ui.SidebarMenuButton.Tooltip(item.Title)[
+                                item.Icon,
+                                Span[item.Title],
+                                Lucide.ChevronRight.Class("ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90")
+                            ]
+                        ],
+                        Ui.CollapsibleContent[
+                            Ui.SidebarMenuSub[
+                                (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                    Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                        Span[subItem.Title]
+                                    ]
+                                ])
+                            ]
+                        ]
+                    ]
+                ])
+            ]
+        ];
+}
+
+public sealed record Sidebar07NavProjectsProject(string Name, string Url, Component Icon);
+
+public sealed partial class Sidebar07NavProjects : Component
+{
+    public required Sidebar07NavProjectsProject[] Projects { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+            Ui.SidebarGroupLabel["Projects"],
+            Ui.SidebarMenu[
+                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                    Ui.SidebarMenuButton.Href(item.Url)[
+                        item.Icon,
+                        Span[item.Name]
+                    ],
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[
+                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                Lucide.Ellipsis,
+                                Span.Class("sr-only")["More"]
+                            ]
+                        ],
+                        Ui.DropdownMenuContent.Class("w-fit").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                            Ui.DropdownMenuItem[
+                                Lucide.Folder,
+                                Span["View Project"]
+                            ],
+                            Ui.DropdownMenuItem[
+                                Lucide.ArrowRight,
+                                Span["Share Project"]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem.Destructive[
+                                Lucide.Trash2,
+                                Span["Delete Project"]
+                            ]
+                        ]
+                    ]
+                ]),
+                Ui.SidebarMenuItem[
+                    Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                        Lucide.Ellipsis.Class("text-sidebar-foreground/70"),
+                        Span["More"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar07NavUserInfo(string Name, string Email, string Avatar);
+
+public sealed partial class Sidebar07NavUser : Component
+{
+    public required Sidebar07NavUserInfo User { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                            Ui.Avatar[
+                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                Ui.AvatarFallback["CN"]
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[User.Name],
+                                Span.Class("truncate text-xs")[User.Email]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("w-fit").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                    Ui.Avatar[
+                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                        Ui.AvatarFallback["CN"]
+                                    ],
+                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                        Span.Class("truncate font-medium")[User.Name],
+                                        Span.Class("truncate text-xs")[User.Email]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar07TeamSwitcherTeam(string Name, Component Logo, string Plan);
+
+public sealed partial class Sidebar07TeamSwitcher : Component
+{
+    public required Sidebar07TeamSwitcherTeam[] Teams { get; set; }
+
+    private Sidebar07TeamSwitcherTeam? _activeTeam;
+    private Sidebar07TeamSwitcherTeam ActiveTeam => _activeTeam ?? Teams[0];
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                ActiveTeam.Logo
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[ActiveTeam.Name],
+                                Span.Class("truncate text-xs")[ActiveTeam.Plan]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("w-fit").Align(Ui.Align.Start).Side(Ui.Side.Right).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
+                            Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { _activeTeam = team; }).Class("gap-2 p-2")[
+                                Div.Class("flex size-6 items-center justify-center rounded-md border")[team.Logo],
+                                team.Name,
+                                Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
+                            ])
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem.Class("gap-2 p-2")[
+                                Div.Class("flex size-6 items-center justify-center rounded-md border bg-transparent")[
+                                    Lucide.Plus.Class("size-4")
+                                ],
+                                Div.Class("font-medium text-muted-foreground")["Add team"]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar08SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar08AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2")[
+                    Div.Class("flex items-center gap-2 px-4")[
+                        Ui.SidebarTrigger.Class("-ml-1"),
+                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                        Ui.Breadcrumb[
+                            Ui.BreadcrumbList[
+                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                ],
+                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                Ui.BreadcrumbItem[
+                                    Ui.BreadcrumbPage["Data Fetching"]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar08AppSidebar : Component
+{
+    private static Sidebar08NavUserInfo UserShown =>
+        new("shadcn", "m@example.com", "/img/person.svg");
+    private static Sidebar08NavMainItem[] NavMainItems =>
+        [
+            new("Playground", "#", Lucide.TerminalSquare, IsActive: true, Items: [
+                new("History", "#"),
+                new("Starred", "#"),
+                new("Settings", "#")
+            ]),
+            new("Models", "#", Lucide.Bot, Items: [
+                new("Genesis", "#"),
+                new("Explorer", "#"),
+                new("Quantum", "#")
+            ]),
+            new("Documentation", "#", Lucide.BookOpen, Items: [
+                new("Introduction", "#"),
+                new("Get Started", "#"),
+                new("Tutorials", "#"),
+                new("Changelog", "#")
+            ]),
+            new("Settings", "#", Lucide.Settings2, Items: [
+                new("General", "#"),
+                new("Team", "#"),
+                new("Billing", "#"),
+                new("Limits", "#")
+            ])
+        ];
+    private static Sidebar08NavSecondaryItem[] NavSecondaryItems =>
+        [
+            new("Support", "#", Lucide.LifeBuoy),
+            new("Feedback", "#", Lucide.Send)
+        ];
+    private static Sidebar08NavProjectsProject[] Projects =>
+        [
+            new("Design Engineering", "#", Lucide.Frame),
+            new("Sales & Marketing", "#", Lucide.PieChart),
+            new("Travel", "#", Lucide.Map)
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Inset[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.Terminal.Class("size-4")
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")["Acme Inc"],
+                                Span.Class("truncate text-xs")["Enterprise"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarContent[
+                Sidebar08NavMain.Items(NavMainItems),
+                Sidebar08NavProjects.Projects(Projects),
+                Sidebar08NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+            ],
+            Ui.SidebarFooter[Sidebar08NavUser.User(UserShown)]
+        ];
+}
+
+public sealed record Sidebar08NavMainItemPart(string Title, string Url);
+
+public sealed record Sidebar08NavMainItem(string Title, string Url, Component Icon, bool IsActive = false, Sidebar08NavMainItemPart[]? Items = null);
+
+public sealed partial class Sidebar08NavMain : Component
+{
+    public required Sidebar08NavMainItem[] Items { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup[
+            Ui.SidebarGroupLabel["Platform"],
+            Ui.SidebarMenu[
+                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                    Ui.Collapsible.Open(item.IsActive)[
+                        Ui.SidebarMenuButton.Tooltip(item.Title).Href(item.Url)[
+                            item.Icon,
+                            Span[item.Title]
+                        ],
+                        item.Items is { Length: > 0 } ? (Component)([
+                            Ui.CollapsibleTrigger[
+                                Ui.SidebarMenuAction.Class("aria-expanded:rotate-90")[
+                                    Lucide.ChevronRight,
+                                    Span.Class("sr-only")["Toggle"]
+                                ]
+                            ],
+                            Ui.CollapsibleContent[
+                                Ui.SidebarMenuSub[
+                                    (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                        Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                            Span[subItem.Title]
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ]) : null
+                    ]
+                ])
+            ]
+        ];
+}
+
+public sealed record Sidebar08NavProjectsProject(string Name, string Url, Component Icon);
+
+public sealed partial class Sidebar08NavProjects : Component
+{
+    public required Sidebar08NavProjectsProject[] Projects { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+            Ui.SidebarGroupLabel["Projects"],
+            Ui.SidebarMenu[
+                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                    Ui.SidebarMenuButton.Href(item.Url)[
+                        item.Icon,
+                        Span[item.Name]
+                    ],
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[
+                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                Lucide.Ellipsis,
+                                Span.Class("sr-only")["More"]
+                            ]
+                        ],
+                        Ui.DropdownMenuContent.Class("w-48").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                            Ui.DropdownMenuItem[
+                                Lucide.Folder.Class("text-muted-foreground"),
+                                Span["View Project"]
+                            ],
+                            Ui.DropdownMenuItem[
+                                Lucide.Share.Class("text-muted-foreground"),
+                                Span["Share Project"]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem[
+                                Lucide.Trash2.Class("text-muted-foreground"),
+                                Span["Delete Project"]
+                            ]
+                        ]
+                    ]
+                ]),
+                Ui.SidebarMenuItem[
+                    Ui.SidebarMenuButton[
+                        Lucide.Ellipsis,
+                        Span["More"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar08NavSecondaryItem(string Title, string Url, Component Icon);
+
+public sealed partial class Sidebar08NavSecondary : Component
+{
+    public required Sidebar08NavSecondaryItem[] Items { get; set; }
+
+    public string? Class { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class(Class)[
+            Ui.SidebarGroupContent[
+                Ui.SidebarMenu[
+                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                        Ui.SidebarMenuButton.Sm.Href(item.Url)[
+                            item.Icon,
+                            Span[item.Title]
+                        ]
+                    ])
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar08NavUserInfo(string Name, string Email, string Avatar);
+
+public sealed partial class Sidebar08NavUser : Component
+{
+    public required Sidebar08NavUserInfo User { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                            Ui.Avatar[
+                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                Ui.AvatarFallback["CN"]
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[User.Name],
+                                Span.Class("truncate text-xs")[User.Email]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                    Ui.Avatar[
+                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                        Ui.AvatarFallback["CN"]
+                                    ],
+                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                        Span.Class("truncate font-medium")[User.Name],
+                                        Span.Class("truncate text-xs")[User.Email]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar12SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar12AppSidebar,
+            Ui.SidebarInset[
+                Header.Class("sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["October 2024"]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-5")[
+                        Enumerable.Range(0, 20).Select(i => Div.Key(i).Class("aspect-square rounded-xl bg-muted/50"))
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar12AppSidebar : Component
+{
+    private static Sidebar12NavUserInfo UserShown =>
+        new("shadcn", "m@example.com", "/img/person.svg");
+    private static Sidebar12CalendarsCalendar[] CalendarsItems =>
+        [
+            new("My Calendars", [
+                "Personal",
+                "Work",
+                "Family"
+            ]),
+            new("Favorites", [
+                "Holidays",
+                "Birthdays"
+            ]),
+            new("Other", [
+                "Travel",
+                "Reminders",
+                "Deadlines"
+            ])
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar[
+            Ui.SidebarHeader.Class("h-16 border-b border-sidebar-border")[Sidebar12NavUser.User(UserShown)],
+            Ui.SidebarContent[Sidebar12DatePicker, Ui.SidebarSeparator.Class("mx-0"), Sidebar12Calendars.Calendars(CalendarsItems)],
+            Ui.SidebarFooter[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton[
+                            Lucide.Plus,
+                            Span["New Calendar"]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarRail
+        ];
+}
+
+public sealed record Sidebar12CalendarsCalendar(string Name, string[] Items);
+
+public sealed partial class Sidebar12Calendars : Component
+{
+    public required Sidebar12CalendarsCalendar[] Calendars { get; set; }
+
+    protected override Component? Render() =>
+        (Component)([
+            .. Calendars.Select((calendar, i) => (Component)([
+                Ui.SidebarGroup.Key(calendar.Name)[
+                    Ui.Collapsible.Open(i == 0).Class("group/collapsible")[
+                        Ui.CollapsibleTrigger[
+                            Ui.SidebarGroupLabel.Class("group/label w-full text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                calendar.Name,
+                                " ",
+                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                            ]
+                        ],
+                        Ui.CollapsibleContent[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    calendar.Items.Select((item, i) => Ui.SidebarMenuItem.Key(item)[
+                                        Ui.SidebarMenuButton[
+                                            Div.Class("group/calendar-item flex aspect-square size-4 shrink-0 items-center justify-center rounded-sm border border-sidebar-border text-sidebar-primary-foreground data-[active=true]:border-sidebar-primary data-[active=true]:bg-sidebar-primary").Data("active", (i < 2) ? "true" : "false")[
+                                                Lucide.Check.Class("hidden size-3 group-data-[active=true]/calendar-item:block")
+                                            ],
+                                            item
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.SidebarSeparator.Class("mx-0")
+            ]))
+        ]);
+}
+
+public sealed partial class Sidebar12DatePicker : Component
+{
+    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("px-0")[
+            Ui.SidebarGroupContent[
+                Ui.Calendar.Bind(() => ChosenDate).Dropdown().Class("bg-transparent [--cell-size:2.1rem]")
+            ]
+        ];
+}
+
+public sealed record Sidebar12NavUserInfo(string Name, string Email, string Avatar);
+
+public sealed partial class Sidebar12NavUser : Component
+{
+    public required Sidebar12NavUserInfo User { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                            Ui.Avatar[
+                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                Ui.AvatarFallback["CN"]
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[User.Name],
+                                Span.Class("truncate text-xs")[User.Email]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                    Ui.Avatar[
+                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                        Ui.AvatarFallback["CN"]
+                                    ],
+                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                        Span.Class("truncate font-medium")[User.Name],
+                                        Span.Class("truncate text-xs")[User.Email]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar13SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Div.Class("flex h-svh items-center justify-center")[Sidebar13SettingsDialog];
+}
+
+public sealed partial class Sidebar13SettingsDialog : Component
+{
+    private static NavRow[] Nav =>
+    [
+        new("Notifications", Lucide.Bell),
+        new("Navigation", Lucide.Menu),
+        new("Home", Lucide.Home),
+        new("Appearance", Lucide.Paintbrush),
+        new("Messages & media", Lucide.MessageCircle),
+        new("Language & region", Lucide.Globe),
+        new("Accessibility", Lucide.Keyboard),
+        new("Mark as read", Lucide.Check),
+        new("Audio & video", Lucide.Video),
+        new("Connected accounts", Lucide.Link),
+        new("Privacy & visibility", Lucide.Lock),
+        new("Advanced", Lucide.Settings),
+    ];
+    private bool Open { get; set; } = true;
+
+    protected override Component? Render() =>
+        Ui.Dialog.Open(Open).OnOpenChange(open => { Open = open; })[
+            Ui.DialogTrigger[Ui.Button.Sm["Open Dialog"]],
+            Ui.DialogContent.Class("overflow-hidden p-0 md:max-h-[500px] md:max-w-[700px] lg:max-w-[800px]")[
+                Ui.DialogTitle.Class("sr-only")["Settings"],
+                Ui.DialogDescription.Class("sr-only")["Customize your settings here."],
+                Ui.SidebarProvider.Class("items-start")[
+                    Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.None).Class("hidden md:flex")[
+                        Ui.SidebarContent[
+                            Ui.SidebarGroup[
+                                Ui.SidebarGroupContent[
+                                    Ui.SidebarMenu[
+                                        Nav.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                            Ui.SidebarMenuButton.IsActive(item.Name == "Messages & media").Href("#")[
+                                                item.Icon,
+                                                Span[item.Name]
+                                            ]
+                                        ])
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    Main.Class("flex h-[480px] flex-1 flex-col overflow-hidden")[
+                        Header.Class("flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12")[
+                            Div.Class("flex items-center gap-2 px-4")[
+                                Ui.Breadcrumb[
+                                    Ui.BreadcrumbList[
+                                        Ui.BreadcrumbItem.Class("hidden md:block")[
+                                            Ui.BreadcrumbLink.Href("#")["Settings"]
+                                        ],
+                                        Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                        Ui.BreadcrumbItem[
+                                            Ui.BreadcrumbPage["Messages & media"]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Div.Class("flex flex-1 flex-col gap-4 overflow-y-auto p-4 pt-0")[
+                            Enumerable.Range(0, 10).Select(i => Div.Key(i).Class("aspect-video max-w-3xl rounded-xl bg-muted/50"))
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed record NavRow(string Name, Component Icon);
+}
+
+public sealed partial class Sidebar14SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Ui.SidebarInset[
+                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                    Ui.Breadcrumb[
+                        Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                            ],
+                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                            Ui.BreadcrumbItem[
+                                Ui.BreadcrumbPage["Data Fetching"]
+                            ]
+                        ]
+                    ],
+                    Ui.SidebarTrigger.Class("-mr-1 ml-auto rotate-180")
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                    ],
+                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                ]
+            ],
+            Sidebar14AppSidebar.Side(Ui.SidebarSide.Right)
+        ];
+}
+
+public sealed partial class Sidebar14AppSidebar : Component
+{
+    public Ui.SidebarSide? Side { get; set; }
+
+    private static NavMainRow[] NavMain =>
+    [
+        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+        new("Community", "#", [new("Contribution Guide", "#")]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Side(Side)[
+            Ui.SidebarContent[
+                Ui.SidebarGroup[
+                    Ui.SidebarGroupLabel["Table of Contents"],
+                    Ui.SidebarGroupContent[
+                        Ui.SidebarMenu[
+                            NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                                item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub[
+                                    item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                        Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                    ])
+                                ] : null
+                            ])
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarRail
+        ];
+
+    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+}
+
+public sealed partial class Sidebar15SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Ui.SidebarProvider[
+            Sidebar15SidebarLeft,
+            Ui.SidebarInset[
+                Header.Class("sticky top-0 flex h-14 shrink-0 items-center gap-2 bg-background")[
+                    Div.Class("flex flex-1 items-center gap-2 px-3")[
+                        Ui.SidebarTrigger,
+                        Ui.Separator.Vertical.Class("mr-2 data-[orientation=vertical]:h-4"),
+                        Ui.Breadcrumb[
+                            Ui.BreadcrumbList[
+                                Ui.BreadcrumbItem[
+                                    Ui.BreadcrumbPage.Class("line-clamp-1")["Project Management & Task Tracking"]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                    Div.Class("mx-auto h-24 w-full max-w-3xl rounded-xl bg-muted/50"),
+                    Div.Class("mx-auto h-[100vh] w-full max-w-3xl rounded-xl bg-muted/50")
+                ]
+            ],
+            Sidebar15SidebarRight
+        ];
+}
+
+public sealed record Sidebar15CalendarsCalendar(string Name, string[] Items);
+
+public sealed partial class Sidebar15Calendars : Component
+{
+    public required Sidebar15CalendarsCalendar[] Calendars { get; set; }
+
+    protected override Component? Render() =>
+        (Component)([
+            .. Calendars.Select((calendar, i) => (Component)([
+                Ui.SidebarGroup.Key(calendar.Name)[
+                    Ui.Collapsible.Open(i == 0).Class("group/collapsible")[
+                        Ui.CollapsibleTrigger[
+                            Ui.SidebarGroupLabel.Class("group/label w-full text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                calendar.Name,
+                                " ",
+                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                            ]
+                        ],
+                        Ui.CollapsibleContent[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    calendar.Items.Select((item, i) => Ui.SidebarMenuItem.Key(item)[
+                                        Ui.SidebarMenuButton[
+                                            Div.Class("group/calendar-item flex aspect-square size-4 shrink-0 items-center justify-center rounded-xs border border-sidebar-border text-sidebar-primary-foreground data-[active=true]:border-sidebar-primary data-[active=true]:bg-sidebar-primary").Data("active", (i < 2) ? "true" : "false")[
+                                                Lucide.Check.Class("hidden size-3 group-data-[active=true]/calendar-item:block")
+                                            ],
+                                            item
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                Ui.SidebarSeparator.Class("mx-0")
+            ]))
+        ]);
+}
+
+public sealed partial class Sidebar15DatePicker : Component
+{
+    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("px-0")[
+            Ui.SidebarGroupContent[
+                Ui.Calendar.Bind(() => ChosenDate).Dropdown().Class("bg-transparent [--cell-size:2.1rem]")
+            ]
+        ];
+}
+
+public sealed record Sidebar15NavFavoritesFavorite(string Name, string Url, string Emoji);
+
+public sealed partial class Sidebar15NavFavorites : Component
+{
+    public required Sidebar15NavFavoritesFavorite[] Favorites { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+            Ui.SidebarGroupLabel["Favorites"],
+            Ui.SidebarMenu[
+                Favorites.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                    Ui.SidebarMenuButton.Href(item.Url).Title(item.Name)[
+                        Span[item.Emoji],
+                        Span[item.Name]
+                    ],
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[
+                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                Lucide.Ellipsis,
+                                Span.Class("sr-only")["More"]
+                            ]
+                        ],
+                        Ui.DropdownMenuContent.Class("w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                            Ui.DropdownMenuItem[
+                                Lucide.StarOff.Class("text-muted-foreground"),
+                                Span["Remove from Favorites"]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem[
+                                Lucide.Link.Class("text-muted-foreground"),
+                                Span["Copy Link"]
+                            ],
+                            Ui.DropdownMenuItem[
+                                Lucide.ArrowUpRight.Class("text-muted-foreground"),
+                                Span["Open in New Tab"]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem[
+                                Lucide.Trash2.Class("text-muted-foreground"),
+                                Span["Delete"]
+                            ]
+                        ]
+                    ]
+                ]),
+                Ui.SidebarMenuItem[
+                    Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                        Lucide.Ellipsis,
+                        Span["More"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar15NavMainItem(string Title, string Url, Component Icon, bool IsActive = false);
+
+public sealed partial class Sidebar15NavMain : Component
+{
+    public required Sidebar15NavMainItem[] Items { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                Ui.SidebarMenuButton.IsActive(item.IsActive).Href(item.Url)[
+                    item.Icon,
+                    Span[item.Title]
+                ]
+            ])
+        ];
+}
+
+public sealed record Sidebar15NavSecondaryItem(string Title, string Url, Component Icon, Component? Badge = null);
+
+public sealed partial class Sidebar15NavSecondary : Component
+{
+    public required Sidebar15NavSecondaryItem[] Items { get; set; }
+
+    public string? Class { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class(Class)[
+            Ui.SidebarGroupContent[
+                Ui.SidebarMenu[
+                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                        Ui.SidebarMenuButton.Href(item.Url)[
+                            item.Icon,
+                            Span[item.Title]
+                        ],
+                        item.Badge is not null ? Ui.SidebarMenuBadge[item.Badge] : null
+                    ])
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar15NavUserInfo(string Name, string Email, string Avatar);
+
+public sealed partial class Sidebar15NavUser : Component
+{
+    public required Sidebar15NavUserInfo User { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                            Ui.Avatar[
+                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                Ui.AvatarFallback["CN"]
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[User.Name],
+                                Span.Class("truncate text-xs")[User.Email]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                    Ui.Avatar[
+                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                        Ui.AvatarFallback["CN"]
+                                    ],
+                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                        Span.Class("truncate font-medium")[User.Name],
+                                        Span.Class("truncate text-xs")[User.Email]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar15NavWorkspacesWorkspacePage(string Name, Component Emoji);
+
+public sealed record Sidebar15NavWorkspacesWorkspace(string Name, Component Emoji, Sidebar15NavWorkspacesWorkspacePage[] Pages);
+
+public sealed partial class Sidebar15NavWorkspaces : Component
+{
+    public required Sidebar15NavWorkspacesWorkspace[] Workspaces { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup[
+            Ui.SidebarGroupLabel["Workspaces"],
+            Ui.SidebarGroupContent[
+                Ui.SidebarMenu[
+                    Workspaces.Select(workspace => Ui.Collapsible.Key(workspace.Name)[
+                        Ui.SidebarMenuItem[
+                            Ui.SidebarMenuButton.Href("#")[
+                                Span[workspace.Emoji],
+                                Span[workspace.Name]
+                            ],
+                            Ui.CollapsibleTrigger[
+                                Ui.SidebarMenuAction.Class("left-2 bg-sidebar-accent text-sidebar-accent-foreground data-open:rotate-90").ShowOnHover()[
+                                    Lucide.ChevronRight
+                                ]
+                            ],
+                            Ui.SidebarMenuAction.ShowOnHover()[Lucide.Plus],
+                            Ui.CollapsibleContent[
+                                Ui.SidebarMenuSub[
+                                    workspace.Pages.Select(page => Ui.SidebarMenuSubItem.Key(page.Name)[
+                                        Ui.SidebarMenuSubButton.Href("#")[
+                                            Span[page.Emoji],
+                                            Span[page.Name]
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ]
+                    ]),
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                            Lucide.Ellipsis,
+                            Span["More"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar15SidebarLeft : Component
+{
+    private static Sidebar15TeamSwitcherTeam[] Teams =>
+        [
+            new("Acme Inc", Lucide.Terminal, "Enterprise"),
+            new("Acme Corp.", Lucide.AudioLines, "Startup"),
+            new("Evil Corp.", Lucide.Terminal, "Free")
+        ];
+    private static Sidebar15NavMainItem[] NavMainItems =>
+        [
+            new("Search", "#", Lucide.Search),
+            new("Ask AI", "#", Lucide.Sparkles),
+            new("Home", "#", Lucide.Home, IsActive: true),
+            new("Inbox", "#", Lucide.Inbox)
+        ];
+    private static Sidebar15NavSecondaryItem[] NavSecondaryItems =>
+        [
+            new("Calendar", "#", Lucide.Calendar),
+            new("Settings", "#", Lucide.Settings2),
+            new("Templates", "#", Lucide.Blocks),
+            new("Trash", "#", Lucide.Trash2),
+            new("Help", "#", Lucide.MessageCircleQuestion)
+        ];
+    private static Sidebar15NavFavoritesFavorite[] Favorites =>
+        [
+            new("Project Management & Task Tracking", "#", "📊"),
+            new("Family Recipe Collection & Meal Planning", "#", "🍳"),
+            new("Fitness Tracker & Workout Routines", "#", "💪"),
+            new("Book Notes & Reading List", "#", "📚"),
+            new("Sustainable Gardening Tips & Plant Care", "#", "🌱"),
+            new("Language Learning Progress & Resources", "#", "🗣️"),
+            new("Home Renovation Ideas & Budget Tracker", "#", "🏠"),
+            new("Personal Finance & Investment Portfolio", "#", "💰"),
+            new("Movie & TV Show Watchlist with Reviews", "#", "🎬"),
+            new("Daily Habit Tracker & Goal Setting", "#", "✅")
+        ];
+    private static Sidebar15NavWorkspacesWorkspace[] Workspaces =>
+        [
+            new("Personal Life Management", "🏠", [
+                new("Daily Journal & Reflection", "📔"),
+                new("Health & Wellness Tracker", "🍏"),
+                new("Personal Growth & Learning Goals", "🌟")
+            ]),
+            new("Professional Development", "💼", [
+                new("Career Objectives & Milestones", "🎯"),
+                new("Skill Acquisition & Training Log", "🧠"),
+                new("Networking Contacts & Events", "🤝")
+            ]),
+            new("Creative Projects", "🎨", [
+                new("Writing Ideas & Story Outlines", "✍️"),
+                new("Art & Design Portfolio", "🖼️"),
+                new("Music Composition & Practice Log", "🎵")
+            ]),
+            new("Home Management", "🏡", [
+                new("Household Budget & Expense Tracking", "💰"),
+                new("Home Maintenance Schedule & Tasks", "🔧"),
+                new("Family Calendar & Event Planning", "📅")
+            ]),
+            new("Travel & Adventure", "🧳", [
+                new("Trip Planning & Itineraries", "🗺️"),
+                new("Travel Bucket List & Inspiration", "🌎"),
+                new("Travel Journal & Photo Gallery", "📸")
+            ])
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Class("border-r-0")[
+            Ui.SidebarHeader[Sidebar15TeamSwitcher.Teams(Teams), Sidebar15NavMain.Items(NavMainItems)],
+            Ui.SidebarContent[
+                Sidebar15NavFavorites.Favorites(Favorites),
+                Sidebar15NavWorkspaces.Workspaces(Workspaces),
+                Sidebar15NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+            ],
+            Ui.SidebarRail
+        ];
+}
+
+public sealed partial class Sidebar15SidebarRight : Component
+{
+    private static Sidebar15NavUserInfo UserShown =>
+        new("shadcn", "m@example.com", "/img/person.svg");
+    private static Sidebar15CalendarsCalendar[] CalendarsItems =>
+        [
+            new("My Calendars", [
+                "Personal",
+                "Work",
+                "Family"
+            ]),
+            new("Favorites", [
+                "Holidays",
+                "Birthdays"
+            ]),
+            new("Other", [
+                "Travel",
+                "Reminders",
+                "Deadlines"
+            ])
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.None).Class("sticky top-0 hidden h-svh border-l lg:flex")[
+            Ui.SidebarHeader.Class("h-16 border-b border-sidebar-border")[Sidebar15NavUser.User(UserShown)],
+            Ui.SidebarContent[Sidebar15DatePicker, Ui.SidebarSeparator.Class("mx-0"), Sidebar15Calendars.Calendars(CalendarsItems)],
+            Ui.SidebarFooter[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton[
+                            Lucide.Plus,
+                            Span["New Calendar"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar15TeamSwitcherTeam(string Name, Component Logo, string Plan);
+
+public sealed partial class Sidebar15TeamSwitcher : Component
+{
+    public required Sidebar15TeamSwitcherTeam[] Teams { get; set; }
+
+    private Sidebar15TeamSwitcherTeam? _activeTeam;
+    private Sidebar15TeamSwitcherTeam ActiveTeam => _activeTeam ?? Teams[0];
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Class("w-fit px-1.5 aria-expanded:bg-muted aria-expanded:text-foreground")[
+                            Div.Class("flex aspect-square size-5 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground")[
+                                ActiveTeam.Logo
+                            ],
+                            Span.Class("truncate font-medium")[ActiveTeam.Name],
+                            Lucide.ChevronDown.Class("opacity-50")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("w-64 rounded-lg").Align(Ui.Align.Start).Side(Ui.Side.Bottom).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
+                            Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { _activeTeam = team; }).Class("gap-2 p-2")[
+                                Div.Class("flex size-6 items-center justify-center rounded-xs border")[team.Logo],
+                                team.Name,
+                                Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
+                            ])
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem.Class("gap-2 p-2")[
+                                Div.Class("flex size-6 items-center justify-center rounded-md border bg-background")[
+                                    Lucide.Plus.Class("size-4")
+                                ],
+                                Div.Class("font-medium text-muted-foreground")["Add team"]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar16SidebarPage : Component
+{
+    protected override Component? Render() =>
+        Div.Class("[--header-height:calc(--spacing(14))]")[
+            Ui.SidebarProvider.Class("flex flex-col")[
+                Sidebar16SiteHeader,
+                Div.Class("flex flex-1")[
+                    Sidebar16AppSidebar,
+                    Ui.SidebarInset[
+                        Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                            Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                Div.Class("aspect-video rounded-xl bg-muted/50")
+                            ],
+                            Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar16AppSidebar : Component
+{
+    private static Sidebar16NavUserInfo UserShown =>
+        new("shadcn", "m@example.com", "/img/person.svg");
+    private static Sidebar16NavMainItem[] NavMainItems =>
+        [
+            new("Playground", "#", Lucide.TerminalSquare, IsActive: true, Items: [
+                new("History", "#"),
+                new("Starred", "#"),
+                new("Settings", "#")
+            ]),
+            new("Models", "#", Lucide.Bot, Items: [
+                new("Genesis", "#"),
+                new("Explorer", "#"),
+                new("Quantum", "#")
+            ]),
+            new("Documentation", "#", Lucide.BookOpen, Items: [
+                new("Introduction", "#"),
+                new("Get Started", "#"),
+                new("Tutorials", "#"),
+                new("Changelog", "#")
+            ]),
+            new("Settings", "#", Lucide.Settings2, Items: [
+                new("General", "#"),
+                new("Team", "#"),
+                new("Billing", "#"),
+                new("Limits", "#")
+            ])
+        ];
+    private static Sidebar16NavSecondaryItem[] NavSecondaryItems =>
+        [
+            new("Support", "#", Lucide.LifeBuoy),
+            new("Feedback", "#", Lucide.Send)
+        ];
+    private static Sidebar16NavProjectsProject[] Projects =>
+        [
+            new("Design Engineering", "#", Lucide.Frame),
+            new("Sales & Marketing", "#", Lucide.PieChart),
+            new("Travel", "#", Lucide.Map)
+        ];
+
+    protected override Component? Render() =>
+        Ui.Sidebar.Class("top-(--header-height) h-[calc(100svh-var(--header-height))]!")[
+            Ui.SidebarHeader[
+                Ui.SidebarMenu[
+                    Ui.SidebarMenuItem[
+                        Ui.SidebarMenuButton.Lg.Href("#")[
+                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                Lucide.Terminal.Class("size-4")
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")["Acme Inc"],
+                                Span.Class("truncate text-xs")["Enterprise"]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            Ui.SidebarContent[
+                Sidebar16NavMain.Items(NavMainItems),
+                Sidebar16NavProjects.Projects(Projects),
+                Sidebar16NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+            ],
+            Ui.SidebarFooter[Sidebar16NavUser.User(UserShown)]
+        ];
+}
+
+public sealed record Sidebar16NavMainItemPart(string Title, string Url);
+
+public sealed record Sidebar16NavMainItem(string Title, string Url, Component Icon, bool IsActive = false, Sidebar16NavMainItemPart[]? Items = null);
+
+public sealed partial class Sidebar16NavMain : Component
+{
+    public required Sidebar16NavMainItem[] Items { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup[
+            Ui.SidebarGroupLabel["Platform"],
+            Ui.SidebarMenu[
+                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                    Ui.Collapsible.Open(item.IsActive)[
+                        Ui.SidebarMenuButton.Tooltip(item.Title).Href(item.Url)[
+                            item.Icon,
+                            Span[item.Title]
+                        ],
+                        item.Items is { Length: > 0 } ? (Component)([
+                            Ui.CollapsibleTrigger[
+                                Ui.SidebarMenuAction.Class("aria-expanded:rotate-90")[
+                                    Lucide.ChevronRight,
+                                    Span.Class("sr-only")["Toggle"]
+                                ]
+                            ],
+                            Ui.CollapsibleContent[
+                                Ui.SidebarMenuSub[
+                                    (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                        Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                            Span[subItem.Title]
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ]) : null
+                    ]
+                ])
+            ]
+        ];
+}
+
+public sealed record Sidebar16NavProjectsProject(string Name, string Url, Component Icon);
+
+public sealed partial class Sidebar16NavProjects : Component
+{
+    public required Sidebar16NavProjectsProject[] Projects { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+            Ui.SidebarGroupLabel["Projects"],
+            Ui.SidebarMenu[
+                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                    Ui.SidebarMenuButton.Href(item.Url)[
+                        item.Icon,
+                        Span[item.Name]
+                    ],
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[
+                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                Lucide.Ellipsis,
+                                Span.Class("sr-only")["More"]
+                            ]
+                        ],
+                        Ui.DropdownMenuContent.Class("w-48").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                            Ui.DropdownMenuItem[
+                                Lucide.Folder.Class("text-muted-foreground"),
+                                Span["View Project"]
+                            ],
+                            Ui.DropdownMenuItem[
+                                Lucide.Share.Class("text-muted-foreground"),
+                                Span["Share Project"]
+                            ],
+                            Ui.DropdownMenuSeparator,
+                            Ui.DropdownMenuItem[
+                                Lucide.Trash2.Class("text-muted-foreground"),
+                                Span["Delete Project"]
+                            ]
+                        ]
+                    ]
+                ]),
+                Ui.SidebarMenuItem[
+                    Ui.SidebarMenuButton[
+                        Lucide.Ellipsis,
+                        Span["More"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar16NavSecondaryItem(string Title, string Url, Component Icon);
+
+public sealed partial class Sidebar16NavSecondary : Component
+{
+    public required Sidebar16NavSecondaryItem[] Items { get; set; }
+
+    public string? Class { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarGroup.Class(Class)[
+            Ui.SidebarGroupContent[
+                Ui.SidebarMenu[
+                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                        Ui.SidebarMenuButton.Sm.Href(item.Url)[
+                            item.Icon,
+                            Span[item.Title]
+                        ]
+                    ])
+                ]
+            ]
+        ];
+}
+
+public sealed record Sidebar16NavUserInfo(string Name, string Email, string Avatar);
+
+public sealed partial class Sidebar16NavUser : Component
+{
+    public required Sidebar16NavUserInfo User { get; set; }
+
+    protected override Component? Render() =>
+        Ui.SidebarMenu[
+            Ui.SidebarMenuItem[
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[
+                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted aria-expanded:text-foreground")[
+                            Ui.Avatar[
+                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                Ui.AvatarFallback["CN"]
+                            ],
+                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                Span.Class("truncate font-medium")[User.Name],
+                                Span.Class("truncate text-xs")[User.Email]
+                            ],
+                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                        ]
+                    ],
+                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                    Ui.Avatar[
+                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                        Ui.AvatarFallback["CN"]
+                                    ],
+                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                        Span.Class("truncate font-medium")[User.Name],
+                                        Span.Class("truncate text-xs")[User.Email]
+                                    ]
+                                ]
+                            ]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                        ],
+                        Ui.DropdownMenuSeparator,
+                        Ui.DropdownMenuGroup[
+                            Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class Sidebar16SearchForm : Component
+{
+    private readonly Answers _answers = new();
+    public string? Class { get; set; }
+
+    protected override Component? Render() =>
+        Form.Model(_answers).OnSubmit(_ => { }).Class(Class)[
+            Div.Class("relative")[
+                Ui.Label.For("search").Class("sr-only")["Search"],
+                Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Type to search...").Class("h-8 pl-7"),
+                Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+            ]
+        ];
+
+    private sealed class Answers
+    {
+        public string? Search { get; set; }
+    }
+}
+
+public sealed partial class Sidebar16SiteHeader : Component
+{
+    protected override Component? Render() =>
+        Header.Class("sticky top-0 z-50 flex w-full items-center border-b bg-background")[
+            Div.Class("flex h-(--header-height) w-full items-center gap-2 px-4")[
+                Ui.SidebarTrigger.Icon.Class("h-8 w-8"),
+                Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                Ui.Breadcrumb.Class("hidden sm:block")[
+                    Ui.BreadcrumbList[
+                        Ui.BreadcrumbItem[
+                            Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                        ],
+                        Ui.BreadcrumbSeparator,
+                        Ui.BreadcrumbItem[
+                            Ui.BreadcrumbPage["Data Fetching"]
+                        ]
+                    ]
+                ],
+                Sidebar16SearchForm.Class("w-full sm:ml-auto sm:w-auto")
+            ]
+        ];
+}
+
 public sealed partial class Signup01SignupPage : Component
 {
     protected override Component? Render() =>
@@ -774,6 +3090,19 @@ public sealed partial class KitBlockOf : Component
         "login-03" => Login03LoginPage,
         "login-04" => Login04LoginPage,
         "login-05" => Login05LoginPage,
+        "sidebar-01" => Sidebar01SidebarPage,
+        "sidebar-02" => Sidebar02SidebarPage,
+        "sidebar-03" => Sidebar03SidebarPage,
+        "sidebar-04" => Sidebar04SidebarPage,
+        "sidebar-05" => Sidebar05SidebarPage,
+        "sidebar-06" => Sidebar06SidebarPage,
+        "sidebar-07" => Sidebar07SidebarPage,
+        "sidebar-08" => Sidebar08SidebarPage,
+        "sidebar-12" => Sidebar12SidebarPage,
+        "sidebar-13" => Sidebar13SidebarPage,
+        "sidebar-14" => Sidebar14SidebarPage,
+        "sidebar-15" => Sidebar15SidebarPage,
+        "sidebar-16" => Sidebar16SidebarPage,
         "signup-01" => Signup01SignupPage,
         "signup-02" => Signup02SignupPage,
         "signup-03" => Signup03SignupPage,
@@ -1174,6 +3503,2420 @@ public static partial class KitBlocks
                     {
                         public string Email { get; set; } = "";
                     }
+                }
+                """),
+        ]),
+        new("sidebar-01", "A simple sidebar with navigation grouped by section.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static string[] Versions =>
+                        [
+                            "1.0.1",
+                            "1.1.0-alpha",
+                            "2.0.0-beta1"
+                        ];
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader[
+                                VersionSwitcher.Versions(Versions).DefaultVersion(Versions[0]),
+                                SearchForm
+                            ],
+                            Ui.SidebarContent[
+                                NavMain.Select(item => Ui.SidebarGroup.Key(item.Title)[
+                                    Ui.SidebarGroupLabel[item.Title],
+                                    Ui.SidebarGroupContent[
+                                        Ui.SidebarMenu[
+                                            item.Items.Select(item2 => Ui.SidebarMenuItem.Key(item2.Title)[
+                                                Ui.SidebarMenuButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                            ])
+                                        ]
+                                    ]
+                                ])
+                            ],
+                            Ui.SidebarRail
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+            new("SearchForm.cs", """
+                public sealed partial class SearchForm : Component
+                {
+                    private readonly Answers _answers = new();
+
+                    protected override Component? Render() =>
+                        Form.Model(_answers).OnSubmit(_ => { })[
+                            Ui.SidebarGroup.Class("py-0")[
+                                Ui.SidebarGroupContent.Class("relative")[
+                                    Ui.Label.For("search").Class("sr-only")["Search"],
+                                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                                ]
+                            ]
+                        ];
+
+                    private sealed class Answers
+                    {
+                        public string? Search { get; set; }
+                    }
+                }
+                """),
+            new("VersionSwitcher.cs", """
+                public sealed partial class VersionSwitcher : Component
+                {
+                    public required string[] Versions { get; set; }
+
+                    public required string DefaultVersion { get; set; }
+
+                    private string? _selectedVersion;
+                    private string SelectedVersion => _selectedVersion ?? DefaultVersion;
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v", SelectedVersion]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Align(Ui.Align.Start)[
+                                        Versions.Select(version => Ui.DropdownMenuItem.Key(version).OnSelect(() => { _selectedVersion = version; })[
+                                            "v",
+                                            version,
+                                            " ",
+                                            version == SelectedVersion ? Lucide.Check.Class("ml-auto") : null
+                                        ])
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-02", "A sidebar with collapsible sections.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Enumerable.Range(0, 24).Select(i => Div.Key(i).Class("aspect-video h-12 w-full rounded-lg bg-muted/50"))
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static string[] Versions =>
+                        [
+                            "1.0.1",
+                            "1.1.0-alpha",
+                            "2.0.0-beta1"
+                        ];
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                        new("Community", "#", [new("Contribution Guide", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader[
+                                VersionSwitcher.Versions(Versions).DefaultVersion(Versions[0]),
+                                SearchForm
+                            ],
+                            Ui.SidebarContent.Class("gap-0")[
+                                NavMain.Select(item => Ui.Collapsible.Key(item.Title).Attributes(("title", item.Title)).Open().Class("group/collapsible")[
+                                    Ui.SidebarGroup[
+                                        Ui.CollapsibleTrigger[
+                                            Ui.SidebarGroupLabel.Class("group/label text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                                item.Title,
+                                                " ",
+                                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                                            ]
+                                        ],
+                                        Ui.CollapsibleContent[
+                                            Ui.SidebarGroupContent[
+                                                Ui.SidebarMenu[
+                                                    item.Items.Select(item2 => Ui.SidebarMenuItem.Key(item2.Title)[
+                                                        Ui.SidebarMenuButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ])
+                            ],
+                            Ui.SidebarRail
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+            new("SearchForm.cs", """
+                public sealed partial class SearchForm : Component
+                {
+                    private readonly Answers _answers = new();
+
+                    protected override Component? Render() =>
+                        Form.Model(_answers).OnSubmit(_ => { })[
+                            Ui.SidebarGroup.Class("py-0")[
+                                Ui.SidebarGroupContent.Class("relative")[
+                                    Ui.Label.For("search").Class("sr-only")["Search"],
+                                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                                ]
+                            ]
+                        ];
+
+                    private sealed class Answers
+                    {
+                        public string? Search { get; set; }
+                    }
+                }
+                """),
+            new("VersionSwitcher.cs", """
+                public sealed partial class VersionSwitcher : Component
+                {
+                    public required string[] Versions { get; set; }
+
+                    public required string DefaultVersion { get; set; }
+
+                    private string? _selectedVersion;
+                    private string SelectedVersion => _selectedVersion ?? DefaultVersion;
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v", SelectedVersion]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Align(Ui.Align.Start)[
+                                        Versions.Select(version => Ui.DropdownMenuItem.Key(version).OnSelect(() => { _selectedVersion = version; })[
+                                            "v",
+                                            version,
+                                            " ",
+                                            version == SelectedVersion ? Lucide.Check.Class("ml-auto") : null
+                                        ])
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-03", "A sidebar with submenus.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b")[
+                                    Div.Class("flex items-center gap-2 px-3")[
+                                        Ui.SidebarTrigger,
+                                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                        Ui.Breadcrumb[
+                                            Ui.BreadcrumbList[
+                                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                                ],
+                                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                                Ui.BreadcrumbItem[
+                                                    Ui.BreadcrumbPage["Data Fetching"]
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                        new("Community", "#", [new("Contribution Guide", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v1.0.0"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarContent[
+                                Ui.SidebarGroup[
+                                    Ui.SidebarMenu[
+                                        NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                            Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                                            item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub[
+                                                item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                                    Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                                ])
+                                            ] : null
+                                        ])
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarRail
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+        ]),
+        new("sidebar-04", "A floating sidebar with submenus.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider.Style("--sidebar-width:19rem")[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                        new("Community", "#", [new("Contribution Guide", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Floating[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v1.0.0"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarContent[
+                                Ui.SidebarGroup[
+                                    Ui.SidebarMenu.Class("gap-2")[
+                                        NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                            Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                                            item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub.Class("ml-0 border-l-0 px-1.5")[
+                                                item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                                    Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                                ])
+                                            ] : null
+                                        ])
+                                    ]
+                                ]
+                            ]
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+        ]),
+        new("sidebar-05", "A sidebar with collapsible submenus.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                        new("Community", "#", [new("Contribution Guide", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v1.0.0"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                SearchForm
+                            ],
+                            Ui.SidebarContent[
+                                Ui.SidebarGroup[
+                                    Ui.SidebarMenu[
+                                        NavMain.Select((item, i) => Ui.Collapsible.Key(item.Title).Open(i == 1).Class("group/collapsible")[
+                                            Ui.SidebarMenuItem[
+                                                Ui.CollapsibleTrigger[
+                                                    Ui.SidebarMenuButton[
+                                                        item.Title,
+                                                        " ",
+                                                        Lucide.Plus.Class("ml-auto group-aria-expanded/menu-button:hidden"),
+                                                        Lucide.Minus.Class("ml-auto hidden group-aria-expanded/menu-button:block")
+                                                    ]
+                                                ],
+                                                item.Items is { Length: > 0 } ? (Component)Ui.CollapsibleContent[
+                                                    Ui.SidebarMenuSub[
+                                                        item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                                            Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                                        ])
+                                                    ]
+                                                ] : null
+                                            ]
+                                        ])
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarRail
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+            new("SearchForm.cs", """
+                public sealed partial class SearchForm : Component
+                {
+                    private readonly Answers _answers = new();
+
+                    protected override Component? Render() =>
+                        Form.Model(_answers).OnSubmit(_ => { })[
+                            Ui.SidebarGroup.Class("py-0")[
+                                Ui.SidebarGroupContent.Class("relative")[
+                                    Ui.Label.For("search").Class("sr-only")["Search"],
+                                    Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Search the docs...").Class("pl-8"),
+                                    Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                                ]
+                            ]
+                        ];
+
+                    private sealed class Answers
+                    {
+                        public string? Search { get; set; }
+                    }
+                }
+                """),
+        ]),
+        new("sidebar-06", "A sidebar with submenus as dropdowns.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavMainItem[] NavMainItems =>
+                        [
+                            new("Getting Started", "#", Items: [
+                                new("Installation", "#"),
+                                new("Project Structure", "#")
+                            ]),
+                            new("Build Your Application", "#", Items: [
+                                new("Routing", "#"),
+                                new("Data Fetching", "#"),
+                                new("Rendering", "#"),
+                                new("Caching", "#"),
+                                new("Styling", "#"),
+                                new("Optimizing", "#"),
+                                new("Configuring", "#"),
+                                new("Testing", "#"),
+                                new("Authentication", "#"),
+                                new("Deploying", "#"),
+                                new("Upgrading", "#"),
+                                new("Examples", "#")
+                            ]),
+                            new("API Reference", "#", Items: [
+                                new("Components", "#"),
+                                new("File Conventions", "#"),
+                                new("Functions", "#"),
+                                new("next.config.js Options", "#"),
+                                new("CLI", "#"),
+                                new("Edge Runtime", "#")
+                            ]),
+                            new("Architecture", "#", Items: [
+                                new("Accessibility", "#"),
+                                new("Fast Refresh", "#"),
+                                new("Next.js Compiler", "#"),
+                                new("Supported Browsers", "#"),
+                                new("Turbopack", "#")
+                            ])
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.GalleryVerticalEnd.Class("size-4")
+                                            ],
+                                            Div.Class("flex flex-col gap-0.5 leading-none")[
+                                                Span.Class("font-medium")["Documentation"],
+                                                Span["v1.0.0"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarContent[NavMain.Items(NavMainItems)],
+                            Ui.SidebarFooter[
+                                Div.Class("p-1")[SidebarOptInForm]
+                            ],
+                            Ui.SidebarRail
+                        ];
+                }
+                """),
+            new("NavMain.cs", """
+                public sealed record NavMainItemPart(string Title, string Url);
+
+                public sealed record NavMainItem(string Title, string Url, Component? Icon = null, bool IsActive = false, NavMainItemPart[]? Items = null);
+
+                public sealed partial class NavMain : Component
+                {
+                    public required NavMainItem[] Items { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup[
+                            Ui.SidebarMenu[
+                                Items.Select(item => Ui.DropdownMenu.Key(item.Title)[
+                                    Ui.SidebarMenuItem[
+                                        Ui.DropdownMenuTrigger[Ui.SidebarMenuButton.Class("aria-expanded:bg-muted")[item.Title, " ", Lucide.Ellipsis.Class("ml-auto")]],
+                                        item.Items is { Length: > 0 } ? (Component)Ui.DropdownMenuContent.Side(Ui.Side.Right).Align(Ui.Align.Start).Class("min-w-56 rounded-lg")[
+                                            item.Items.Select(item2 => Ui.DropdownMenuItem.Key(item2.Title).Href(item2.Url)[item2.Title])
+                                        ] : null
+                                    ]
+                                ])
+                            ]
+                        ];
+                }
+                """),
+            new("SidebarOptInForm.cs", """
+                public sealed partial class SidebarOptInForm : Component
+                {
+                    private readonly Answers _answers = new();
+
+                    protected override Component? Render() =>
+                        Ui.Card.Class("gap-2 py-4 shadow-none")[
+                            Ui.CardHeader.Class("px-4")[
+                                Ui.CardTitle.Class("text-sm")["Subscribe to our newsletter"],
+                                Ui.CardDescription["Opt-in to receive updates and news about the sidebar."]
+                            ],
+                            Ui.CardContent.Class("px-4")[
+                                Form.Model(_answers).OnSubmit(_ => { })[
+                                    Div.Class("grid gap-2.5")[
+                                        Ui.SidebarInput.Bind(() => _answers.Email).Type(InputType.Email).Placeholder("Email"),
+                                        Ui.Button.Class("w-full bg-sidebar-primary text-sidebar-primary-foreground shadow-none")["Subscribe"]
+                                    ]
+                                ]
+                            ]
+                        ];
+
+                    private sealed class Answers
+                    {
+                        public string? Email { get; set; }
+                    }
+                }
+                """),
+        ]),
+        new("sidebar-07", "A sidebar that collapses to icons.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12")[
+                                    Div.Class("flex items-center gap-2 px-4")[
+                                        Ui.SidebarTrigger.Class("-ml-1"),
+                                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                        Ui.Breadcrumb[
+                                            Ui.BreadcrumbList[
+                                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                                ],
+                                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                                Ui.BreadcrumbItem[
+                                                    Ui.BreadcrumbPage["Data Fetching"]
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavUserInfo UserShown =>
+                        new("shadcn", "m@example.com", "/img/person.svg");
+                    private static TeamSwitcherTeam[] Teams =>
+                        [
+                            new("Acme Inc", Lucide.GalleryVerticalEnd, "Enterprise"),
+                            new("Acme Corp.", Lucide.AudioLines, "Startup"),
+                            new("Evil Corp.", Lucide.Terminal, "Free")
+                        ];
+                    private static NavMainItem[] NavMainItems =>
+                        [
+                            new("Playground", "#", Icon: Lucide.TerminalSquare, IsActive: true, Items: [
+                                new("History", "#"),
+                                new("Starred", "#"),
+                                new("Settings", "#")
+                            ]),
+                            new("Models", "#", Icon: Lucide.Bot, Items: [
+                                new("Genesis", "#"),
+                                new("Explorer", "#"),
+                                new("Quantum", "#")
+                            ]),
+                            new("Documentation", "#", Icon: Lucide.BookOpen, Items: [
+                                new("Introduction", "#"),
+                                new("Get Started", "#"),
+                                new("Tutorials", "#"),
+                                new("Changelog", "#")
+                            ]),
+                            new("Settings", "#", Icon: Lucide.Settings2, Items: [
+                                new("General", "#"),
+                                new("Team", "#"),
+                                new("Billing", "#"),
+                                new("Limits", "#")
+                            ])
+                        ];
+                    private static NavProjectsProject[] Projects =>
+                        [
+                            new("Design Engineering", "#", Lucide.Frame),
+                            new("Sales & Marketing", "#", Lucide.PieChart),
+                            new("Travel", "#", Lucide.Map)
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.Icon)[
+                            Ui.SidebarHeader[TeamSwitcher.Teams(Teams)],
+                            Ui.SidebarContent[NavMain.Items(NavMainItems), NavProjects.Projects(Projects)],
+                            Ui.SidebarFooter[NavUser.User(UserShown)],
+                            Ui.SidebarRail
+                        ];
+                }
+                """),
+            new("NavMain.cs", """
+                public sealed record NavMainItemPart(string Title, string Url);
+
+                public sealed record NavMainItem(string Title, string Url, Component? Icon = null, bool IsActive = false, NavMainItemPart[]? Items = null);
+
+                public sealed partial class NavMain : Component
+                {
+                    public required NavMainItem[] Items { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup[
+                            Ui.SidebarGroupLabel["Platform"],
+                            Ui.SidebarMenu[
+                                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                    Ui.Collapsible.Open(item.IsActive).Class("group/collapsible")[
+                                        Ui.CollapsibleTrigger[
+                                            Ui.SidebarMenuButton.Tooltip(item.Title)[
+                                                item.Icon,
+                                                Span[item.Title],
+                                                Lucide.ChevronRight.Class("ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90")
+                                            ]
+                                        ],
+                                        Ui.CollapsibleContent[
+                                            Ui.SidebarMenuSub[
+                                                (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                                    Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                                        Span[subItem.Title]
+                                                    ]
+                                                ])
+                                            ]
+                                        ]
+                                    ]
+                                ])
+                            ]
+                        ];
+                }
+                """),
+            new("NavProjects.cs", """
+                public sealed record NavProjectsProject(string Name, string Url, Component Icon);
+
+                public sealed partial class NavProjects : Component
+                {
+                    public required NavProjectsProject[] Projects { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+                            Ui.SidebarGroupLabel["Projects"],
+                            Ui.SidebarMenu[
+                                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                    Ui.SidebarMenuButton.Href(item.Url)[
+                                        item.Icon,
+                                        Span[item.Name]
+                                    ],
+                                    Ui.DropdownMenu[
+                                        Ui.DropdownMenuTrigger[
+                                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                                Lucide.Ellipsis,
+                                                Span.Class("sr-only")["More"]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuContent.Class("w-fit").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Folder,
+                                                Span["View Project"]
+                                            ],
+                                            Ui.DropdownMenuItem[
+                                                Lucide.ArrowRight,
+                                                Span["Share Project"]
+                                            ],
+                                            Ui.DropdownMenuSeparator,
+                                            Ui.DropdownMenuItem.Destructive[
+                                                Lucide.Trash2,
+                                                Span["Delete Project"]
+                                            ]
+                                        ]
+                                    ]
+                                ]),
+                                Ui.SidebarMenuItem[
+                                    Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                                        Lucide.Ellipsis.Class("text-sidebar-foreground/70"),
+                                        Span["More"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavUser.cs", """
+                public sealed record NavUserInfo(string Name, string Email, string Avatar);
+
+                public sealed partial class NavUser : Component
+                {
+                    public required NavUserInfo User { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                                            Ui.Avatar[
+                                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                Ui.AvatarFallback["CN"]
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[User.Name],
+                                                Span.Class("truncate text-xs")[User.Email]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("w-fit").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                                    Ui.Avatar[
+                                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                        Ui.AvatarFallback["CN"]
+                                                    ],
+                                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                        Span.Class("truncate font-medium")[User.Name],
+                                                        Span.Class("truncate text-xs")[User.Email]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("TeamSwitcher.cs", """
+                public sealed record TeamSwitcherTeam(string Name, Component Logo, string Plan);
+
+                public sealed partial class TeamSwitcher : Component
+                {
+                    public required TeamSwitcherTeam[] Teams { get; set; }
+
+                    private TeamSwitcherTeam? _activeTeam;
+                    private TeamSwitcherTeam ActiveTeam => _activeTeam ?? Teams[0];
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                ActiveTeam.Logo
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[ActiveTeam.Name],
+                                                Span.Class("truncate text-xs")[ActiveTeam.Plan]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("w-fit").Align(Ui.Align.Start).Side(Ui.Side.Right).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
+                                            Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { _activeTeam = team; }).Class("gap-2 p-2")[
+                                                Div.Class("flex size-6 items-center justify-center rounded-md border")[team.Logo],
+                                                team.Name,
+                                                Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
+                                            ])
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem.Class("gap-2 p-2")[
+                                                Div.Class("flex size-6 items-center justify-center rounded-md border bg-transparent")[
+                                                    Lucide.Plus.Class("size-4")
+                                                ],
+                                                Div.Class("font-medium text-muted-foreground")["Add team"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-08", "An inset sidebar with secondary navigation.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2")[
+                                    Div.Class("flex items-center gap-2 px-4")[
+                                        Ui.SidebarTrigger.Class("-ml-1"),
+                                        Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                        Ui.Breadcrumb[
+                                            Ui.BreadcrumbList[
+                                                Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                    Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                                ],
+                                                Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                                Ui.BreadcrumbItem[
+                                                    Ui.BreadcrumbPage["Data Fetching"]
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4 pt-0")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavUserInfo UserShown =>
+                        new("shadcn", "m@example.com", "/img/person.svg");
+                    private static NavMainItem[] NavMainItems =>
+                        [
+                            new("Playground", "#", Lucide.TerminalSquare, IsActive: true, Items: [
+                                new("History", "#"),
+                                new("Starred", "#"),
+                                new("Settings", "#")
+                            ]),
+                            new("Models", "#", Lucide.Bot, Items: [
+                                new("Genesis", "#"),
+                                new("Explorer", "#"),
+                                new("Quantum", "#")
+                            ]),
+                            new("Documentation", "#", Lucide.BookOpen, Items: [
+                                new("Introduction", "#"),
+                                new("Get Started", "#"),
+                                new("Tutorials", "#"),
+                                new("Changelog", "#")
+                            ]),
+                            new("Settings", "#", Lucide.Settings2, Items: [
+                                new("General", "#"),
+                                new("Team", "#"),
+                                new("Billing", "#"),
+                                new("Limits", "#")
+                            ])
+                        ];
+                    private static NavSecondaryItem[] NavSecondaryItems =>
+                        [
+                            new("Support", "#", Lucide.LifeBuoy),
+                            new("Feedback", "#", Lucide.Send)
+                        ];
+                    private static NavProjectsProject[] Projects =>
+                        [
+                            new("Design Engineering", "#", Lucide.Frame),
+                            new("Sales & Marketing", "#", Lucide.PieChart),
+                            new("Travel", "#", Lucide.Map)
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Inset[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.Terminal.Class("size-4")
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")["Acme Inc"],
+                                                Span.Class("truncate text-xs")["Enterprise"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarContent[
+                                NavMain.Items(NavMainItems),
+                                NavProjects.Projects(Projects),
+                                NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+                            ],
+                            Ui.SidebarFooter[NavUser.User(UserShown)]
+                        ];
+                }
+                """),
+            new("NavMain.cs", """
+                public sealed record NavMainItemPart(string Title, string Url);
+
+                public sealed record NavMainItem(string Title, string Url, Component Icon, bool IsActive = false, NavMainItemPart[]? Items = null);
+
+                public sealed partial class NavMain : Component
+                {
+                    public required NavMainItem[] Items { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup[
+                            Ui.SidebarGroupLabel["Platform"],
+                            Ui.SidebarMenu[
+                                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                    Ui.Collapsible.Open(item.IsActive)[
+                                        Ui.SidebarMenuButton.Tooltip(item.Title).Href(item.Url)[
+                                            item.Icon,
+                                            Span[item.Title]
+                                        ],
+                                        item.Items is { Length: > 0 } ? (Component)([
+                                            Ui.CollapsibleTrigger[
+                                                Ui.SidebarMenuAction.Class("aria-expanded:rotate-90")[
+                                                    Lucide.ChevronRight,
+                                                    Span.Class("sr-only")["Toggle"]
+                                                ]
+                                            ],
+                                            Ui.CollapsibleContent[
+                                                Ui.SidebarMenuSub[
+                                                    (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                                        Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                                            Span[subItem.Title]
+                                                        ]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]) : null
+                                    ]
+                                ])
+                            ]
+                        ];
+                }
+                """),
+            new("NavProjects.cs", """
+                public sealed record NavProjectsProject(string Name, string Url, Component Icon);
+
+                public sealed partial class NavProjects : Component
+                {
+                    public required NavProjectsProject[] Projects { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+                            Ui.SidebarGroupLabel["Projects"],
+                            Ui.SidebarMenu[
+                                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                    Ui.SidebarMenuButton.Href(item.Url)[
+                                        item.Icon,
+                                        Span[item.Name]
+                                    ],
+                                    Ui.DropdownMenu[
+                                        Ui.DropdownMenuTrigger[
+                                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                                Lucide.Ellipsis,
+                                                Span.Class("sr-only")["More"]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuContent.Class("w-48").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Folder.Class("text-muted-foreground"),
+                                                Span["View Project"]
+                                            ],
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Share.Class("text-muted-foreground"),
+                                                Span["Share Project"]
+                                            ],
+                                            Ui.DropdownMenuSeparator,
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Trash2.Class("text-muted-foreground"),
+                                                Span["Delete Project"]
+                                            ]
+                                        ]
+                                    ]
+                                ]),
+                                Ui.SidebarMenuItem[
+                                    Ui.SidebarMenuButton[
+                                        Lucide.Ellipsis,
+                                        Span["More"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavSecondary.cs", """
+                public sealed record NavSecondaryItem(string Title, string Url, Component Icon);
+
+                public sealed partial class NavSecondary : Component
+                {
+                    public required NavSecondaryItem[] Items { get; set; }
+
+                    public string? Class { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class(Class)[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                        Ui.SidebarMenuButton.Sm.Href(item.Url)[
+                                            item.Icon,
+                                            Span[item.Title]
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavUser.cs", """
+                public sealed record NavUserInfo(string Name, string Email, string Avatar);
+
+                public sealed partial class NavUser : Component
+                {
+                    public required NavUserInfo User { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                                            Ui.Avatar[
+                                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                Ui.AvatarFallback["CN"]
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[User.Name],
+                                                Span.Class("truncate text-xs")[User.Email]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                                    Ui.Avatar[
+                                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                        Ui.AvatarFallback["CN"]
+                                                    ],
+                                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                        Span.Class("truncate font-medium")[User.Name],
+                                                        Span.Class("truncate text-xs")[User.Email]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-12", "A sidebar with a calendar.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            AppSidebar,
+                            Ui.SidebarInset[
+                                Header.Class("sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4")[
+                                    Ui.SidebarTrigger.Class("-ml-1"),
+                                    Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["October 2024"]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-5")[
+                                        Enumerable.Range(0, 20).Select(i => Div.Key(i).Class("aspect-square rounded-xl bg-muted/50"))
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavUserInfo UserShown =>
+                        new("shadcn", "m@example.com", "/img/person.svg");
+                    private static CalendarsCalendar[] CalendarsItems =>
+                        [
+                            new("My Calendars", [
+                                "Personal",
+                                "Work",
+                                "Family"
+                            ]),
+                            new("Favorites", [
+                                "Holidays",
+                                "Birthdays"
+                            ]),
+                            new("Other", [
+                                "Travel",
+                                "Reminders",
+                                "Deadlines"
+                            ])
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar[
+                            Ui.SidebarHeader.Class("h-16 border-b border-sidebar-border")[NavUser.User(UserShown)],
+                            Ui.SidebarContent[DatePicker, Ui.SidebarSeparator.Class("mx-0"), Calendars.Calendars(CalendarsItems)],
+                            Ui.SidebarFooter[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton[
+                                            Lucide.Plus,
+                                            Span["New Calendar"]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarRail
+                        ];
+                }
+                """),
+            new("Calendars.cs", """
+                public sealed record CalendarsCalendar(string Name, string[] Items);
+
+                public sealed partial class Calendars : Component
+                {
+                    public required CalendarsCalendar[] Calendars { get; set; }
+
+                    protected override Component? Render() =>
+                        (Component)([
+                            .. Calendars.Select((calendar, i) => (Component)([
+                                Ui.SidebarGroup.Key(calendar.Name)[
+                                    Ui.Collapsible.Open(i == 0).Class("group/collapsible")[
+                                        Ui.CollapsibleTrigger[
+                                            Ui.SidebarGroupLabel.Class("group/label w-full text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                                calendar.Name,
+                                                " ",
+                                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                                            ]
+                                        ],
+                                        Ui.CollapsibleContent[
+                                            Ui.SidebarGroupContent[
+                                                Ui.SidebarMenu[
+                                                    calendar.Items.Select((item, i) => Ui.SidebarMenuItem.Key(item)[
+                                                        Ui.SidebarMenuButton[
+                                                            Div.Class("group/calendar-item flex aspect-square size-4 shrink-0 items-center justify-center rounded-sm border border-sidebar-border text-sidebar-primary-foreground data-[active=true]:border-sidebar-primary data-[active=true]:bg-sidebar-primary").Data("active", (i < 2) ? "true" : "false")[
+                                                                Lucide.Check.Class("hidden size-3 group-data-[active=true]/calendar-item:block")
+                                                            ],
+                                                            item
+                                                        ]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Ui.SidebarSeparator.Class("mx-0")
+                            ]))
+                        ]);
+                }
+                """),
+            new("DatePicker.cs", """
+                public sealed partial class DatePicker : Component
+                {
+                    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("px-0")[
+                            Ui.SidebarGroupContent[
+                                Ui.Calendar.Bind(() => ChosenDate).Dropdown().Class("bg-transparent [--cell-size:2.1rem]")
+                            ]
+                        ];
+                }
+                """),
+            new("NavUser.cs", """
+                public sealed record NavUserInfo(string Name, string Email, string Avatar);
+
+                public sealed partial class NavUser : Component
+                {
+                    public required NavUserInfo User { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                                            Ui.Avatar[
+                                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                Ui.AvatarFallback["CN"]
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[User.Name],
+                                                Span.Class("truncate text-xs")[User.Email]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                                    Ui.Avatar[
+                                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                        Ui.AvatarFallback["CN"]
+                                                    ],
+                                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                        Span.Class("truncate font-medium")[User.Name],
+                                                        Span.Class("truncate text-xs")[User.Email]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-13", "A sidebar in a dialog.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Div.Class("flex h-svh items-center justify-center")[SettingsDialog];
+                }
+                """),
+            new("SettingsDialog.cs", """
+                public sealed partial class SettingsDialog : Component
+                {
+                    private static NavRow[] Nav =>
+                    [
+                        new("Notifications", Lucide.Bell),
+                        new("Navigation", Lucide.Menu),
+                        new("Home", Lucide.Home),
+                        new("Appearance", Lucide.Paintbrush),
+                        new("Messages & media", Lucide.MessageCircle),
+                        new("Language & region", Lucide.Globe),
+                        new("Accessibility", Lucide.Keyboard),
+                        new("Mark as read", Lucide.Check),
+                        new("Audio & video", Lucide.Video),
+                        new("Connected accounts", Lucide.Link),
+                        new("Privacy & visibility", Lucide.Lock),
+                        new("Advanced", Lucide.Settings),
+                    ];
+                    private bool Open { get; set; } = true;
+
+                    protected override Component? Render() =>
+                        Ui.Dialog.Open(Open).OnOpenChange(open => { Open = open; })[
+                            Ui.DialogTrigger[Ui.Button.Sm["Open Dialog"]],
+                            Ui.DialogContent.Class("overflow-hidden p-0 md:max-h-[500px] md:max-w-[700px] lg:max-w-[800px]")[
+                                Ui.DialogTitle.Class("sr-only")["Settings"],
+                                Ui.DialogDescription.Class("sr-only")["Customize your settings here."],
+                                Ui.SidebarProvider.Class("items-start")[
+                                    Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.None).Class("hidden md:flex")[
+                                        Ui.SidebarContent[
+                                            Ui.SidebarGroup[
+                                                Ui.SidebarGroupContent[
+                                                    Ui.SidebarMenu[
+                                                        Nav.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                                            Ui.SidebarMenuButton.IsActive(item.Name == "Messages & media").Href("#")[
+                                                                item.Icon,
+                                                                Span[item.Name]
+                                                            ]
+                                                        ])
+                                                    ]
+                                                ]
+                                            ]
+                                        ]
+                                    ],
+                                    Main.Class("flex h-[480px] flex-1 flex-col overflow-hidden")[
+                                        Header.Class("flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12")[
+                                            Div.Class("flex items-center gap-2 px-4")[
+                                                Ui.Breadcrumb[
+                                                    Ui.BreadcrumbList[
+                                                        Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                            Ui.BreadcrumbLink.Href("#")["Settings"]
+                                                        ],
+                                                        Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                                        Ui.BreadcrumbItem[
+                                                            Ui.BreadcrumbPage["Messages & media"]
+                                                        ]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Div.Class("flex flex-1 flex-col gap-4 overflow-y-auto p-4 pt-0")[
+                                            Enumerable.Range(0, 10).Select(i => Div.Key(i).Class("aspect-video max-w-3xl rounded-xl bg-muted/50"))
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+
+                    private sealed record NavRow(string Name, Component Icon);
+                }
+                """),
+        ]),
+        new("sidebar-14", "A sidebar on the right.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            Ui.SidebarInset[
+                                Header.Class("flex h-16 shrink-0 items-center gap-2 border-b px-4")[
+                                    Ui.Breadcrumb[
+                                        Ui.BreadcrumbList[
+                                            Ui.BreadcrumbItem.Class("hidden md:block")[
+                                                Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                            ],
+                                            Ui.BreadcrumbSeparator.Class("hidden md:block"),
+                                            Ui.BreadcrumbItem[
+                                                Ui.BreadcrumbPage["Data Fetching"]
+                                            ]
+                                        ]
+                                    ],
+                                    Ui.SidebarTrigger.Class("-mr-1 ml-auto rotate-180")
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                        Div.Class("aspect-video rounded-xl bg-muted/50")
+                                    ],
+                                    Div.Class("min-h-[100vh] flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                ]
+                            ],
+                            AppSidebar.Side(Ui.SidebarSide.Right)
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    public Ui.SidebarSide? Side { get; set; }
+
+                    private static NavMainRow[] NavMain =>
+                    [
+                        new("Getting Started", "#", [new("Installation", "#"), new("Project Structure", "#")]),
+                        new("Build Your Application", "#", [new("Routing", "#"), new("Data Fetching", "#", IsActive: true), new("Rendering", "#"), new("Caching", "#"), new("Styling", "#"), new("Optimizing", "#"), new("Configuring", "#"), new("Testing", "#"), new("Authentication", "#"), new("Deploying", "#"), new("Upgrading", "#"), new("Examples", "#")]),
+                        new("API Reference", "#", [new("Components", "#"), new("File Conventions", "#"), new("Functions", "#"), new("next.config.js Options", "#"), new("CLI", "#"), new("Edge Runtime", "#")]),
+                        new("Architecture", "#", [new("Accessibility", "#"), new("Fast Refresh", "#"), new("Next.js Compiler", "#"), new("Supported Browsers", "#"), new("Turbopack", "#")]),
+                        new("Community", "#", [new("Contribution Guide", "#")]),
+                    ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Side(Side)[
+                            Ui.SidebarContent[
+                                Ui.SidebarGroup[
+                                    Ui.SidebarGroupLabel["Table of Contents"],
+                                    Ui.SidebarGroupContent[
+                                        Ui.SidebarMenu[
+                                            NavMain.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                                Ui.SidebarMenuButton.Href(item.Url).Class("font-medium")[item.Title],
+                                                item.Items is { Length: > 0 } ? (Component)Ui.SidebarMenuSub[
+                                                    item.Items.Select(item2 => Ui.SidebarMenuSubItem.Key(item2.Title)[
+                                                        Ui.SidebarMenuSubButton.IsActive(item2.IsActive).Href(item2.Url)[item2.Title]
+                                                    ])
+                                                ] : null
+                                            ])
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarRail
+                        ];
+
+                    private sealed record NavMainRowItem(string Title, string Url, bool IsActive = false);
+
+                    private sealed record NavMainRow(string Title, string Url, NavMainRowItem[] Items);
+                }
+                """),
+        ]),
+        new("sidebar-15", "A left and right sidebar.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Ui.SidebarProvider[
+                            SidebarLeft,
+                            Ui.SidebarInset[
+                                Header.Class("sticky top-0 flex h-14 shrink-0 items-center gap-2 bg-background")[
+                                    Div.Class("flex flex-1 items-center gap-2 px-3")[
+                                        Ui.SidebarTrigger,
+                                        Ui.Separator.Vertical.Class("mr-2 data-[orientation=vertical]:h-4"),
+                                        Ui.Breadcrumb[
+                                            Ui.BreadcrumbList[
+                                                Ui.BreadcrumbItem[
+                                                    Ui.BreadcrumbPage.Class("line-clamp-1")["Project Management & Task Tracking"]
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                    Div.Class("mx-auto h-24 w-full max-w-3xl rounded-xl bg-muted/50"),
+                                    Div.Class("mx-auto h-[100vh] w-full max-w-3xl rounded-xl bg-muted/50")
+                                ]
+                            ],
+                            SidebarRight
+                        ];
+                }
+                """),
+            new("Calendars.cs", """
+                public sealed record CalendarsCalendar(string Name, string[] Items);
+
+                public sealed partial class Calendars : Component
+                {
+                    public required CalendarsCalendar[] Calendars { get; set; }
+
+                    protected override Component? Render() =>
+                        (Component)([
+                            .. Calendars.Select((calendar, i) => (Component)([
+                                Ui.SidebarGroup.Key(calendar.Name)[
+                                    Ui.Collapsible.Open(i == 0).Class("group/collapsible")[
+                                        Ui.CollapsibleTrigger[
+                                            Ui.SidebarGroupLabel.Class("group/label w-full text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")[
+                                                calendar.Name,
+                                                " ",
+                                                Lucide.ChevronRight.Class("ml-auto transition-transform group-data-open/collapsible:rotate-90")
+                                            ]
+                                        ],
+                                        Ui.CollapsibleContent[
+                                            Ui.SidebarGroupContent[
+                                                Ui.SidebarMenu[
+                                                    calendar.Items.Select((item, i) => Ui.SidebarMenuItem.Key(item)[
+                                                        Ui.SidebarMenuButton[
+                                                            Div.Class("group/calendar-item flex aspect-square size-4 shrink-0 items-center justify-center rounded-xs border border-sidebar-border text-sidebar-primary-foreground data-[active=true]:border-sidebar-primary data-[active=true]:bg-sidebar-primary").Data("active", (i < 2) ? "true" : "false")[
+                                                                Lucide.Check.Class("hidden size-3 group-data-[active=true]/calendar-item:block")
+                                                            ],
+                                                            item
+                                                        ]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]
+                                    ]
+                                ],
+                                Ui.SidebarSeparator.Class("mx-0")
+                            ]))
+                        ]);
+                }
+                """),
+            new("DatePicker.cs", """
+                public sealed partial class DatePicker : Component
+                {
+                    private DateOnly? ChosenDate { get; set; } = new DateOnly(Clock.Today.Year, Clock.Today.Month, 12);
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("px-0")[
+                            Ui.SidebarGroupContent[
+                                Ui.Calendar.Bind(() => ChosenDate).Dropdown().Class("bg-transparent [--cell-size:2.1rem]")
+                            ]
+                        ];
+                }
+                """),
+            new("NavFavorites.cs", """
+                public sealed record NavFavoritesFavorite(string Name, string Url, string Emoji);
+
+                public sealed partial class NavFavorites : Component
+                {
+                    public required NavFavoritesFavorite[] Favorites { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+                            Ui.SidebarGroupLabel["Favorites"],
+                            Ui.SidebarMenu[
+                                Favorites.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                    Ui.SidebarMenuButton.Href(item.Url).Title(item.Name)[
+                                        Span[item.Emoji],
+                                        Span[item.Name]
+                                    ],
+                                    Ui.DropdownMenu[
+                                        Ui.DropdownMenuTrigger[
+                                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                                Lucide.Ellipsis,
+                                                Span.Class("sr-only")["More"]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuContent.Class("w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                                            Ui.DropdownMenuItem[
+                                                Lucide.StarOff.Class("text-muted-foreground"),
+                                                Span["Remove from Favorites"]
+                                            ],
+                                            Ui.DropdownMenuSeparator,
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Link.Class("text-muted-foreground"),
+                                                Span["Copy Link"]
+                                            ],
+                                            Ui.DropdownMenuItem[
+                                                Lucide.ArrowUpRight.Class("text-muted-foreground"),
+                                                Span["Open in New Tab"]
+                                            ],
+                                            Ui.DropdownMenuSeparator,
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Trash2.Class("text-muted-foreground"),
+                                                Span["Delete"]
+                                            ]
+                                        ]
+                                    ]
+                                ]),
+                                Ui.SidebarMenuItem[
+                                    Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                                        Lucide.Ellipsis,
+                                        Span["More"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavMain.cs", """
+                public sealed record NavMainItem(string Title, string Url, Component Icon, bool IsActive = false);
+
+                public sealed partial class NavMain : Component
+                {
+                    public required NavMainItem[] Items { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                Ui.SidebarMenuButton.IsActive(item.IsActive).Href(item.Url)[
+                                    item.Icon,
+                                    Span[item.Title]
+                                ]
+                            ])
+                        ];
+                }
+                """),
+            new("NavSecondary.cs", """
+                public sealed record NavSecondaryItem(string Title, string Url, Component Icon, Component? Badge = null);
+
+                public sealed partial class NavSecondary : Component
+                {
+                    public required NavSecondaryItem[] Items { get; set; }
+
+                    public string? Class { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class(Class)[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                        Ui.SidebarMenuButton.Href(item.Url)[
+                                            item.Icon,
+                                            Span[item.Title]
+                                        ],
+                                        item.Badge is not null ? Ui.SidebarMenuBadge[item.Badge] : null
+                                    ])
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavUser.cs", """
+                public sealed record NavUserInfo(string Name, string Email, string Avatar);
+
+                public sealed partial class NavUser : Component
+                {
+                    public required NavUserInfo User { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted")[
+                                            Ui.Avatar[
+                                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                Ui.AvatarFallback["CN"]
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[User.Name],
+                                                Span.Class("truncate text-xs")[User.Email]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.Start).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                                    Ui.Avatar[
+                                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                        Ui.AvatarFallback["CN"]
+                                                    ],
+                                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                        Span.Class("truncate font-medium")[User.Name],
+                                                        Span.Class("truncate text-xs")[User.Email]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavWorkspaces.cs", """
+                public sealed record NavWorkspacesWorkspacePage(string Name, Component Emoji);
+
+                public sealed record NavWorkspacesWorkspace(string Name, Component Emoji, NavWorkspacesWorkspacePage[] Pages);
+
+                public sealed partial class NavWorkspaces : Component
+                {
+                    public required NavWorkspacesWorkspace[] Workspaces { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup[
+                            Ui.SidebarGroupLabel["Workspaces"],
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    Workspaces.Select(workspace => Ui.Collapsible.Key(workspace.Name)[
+                                        Ui.SidebarMenuItem[
+                                            Ui.SidebarMenuButton.Href("#")[
+                                                Span[workspace.Emoji],
+                                                Span[workspace.Name]
+                                            ],
+                                            Ui.CollapsibleTrigger[
+                                                Ui.SidebarMenuAction.Class("left-2 bg-sidebar-accent text-sidebar-accent-foreground data-open:rotate-90").ShowOnHover()[
+                                                    Lucide.ChevronRight
+                                                ]
+                                            ],
+                                            Ui.SidebarMenuAction.ShowOnHover()[Lucide.Plus],
+                                            Ui.CollapsibleContent[
+                                                Ui.SidebarMenuSub[
+                                                    workspace.Pages.Select(page => Ui.SidebarMenuSubItem.Key(page.Name)[
+                                                        Ui.SidebarMenuSubButton.Href("#")[
+                                                            Span[page.Emoji],
+                                                            Span[page.Name]
+                                                        ]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]
+                                    ]),
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Class("text-sidebar-foreground/70")[
+                                            Lucide.Ellipsis,
+                                            Span["More"]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("SidebarLeft.cs", """
+                public sealed partial class SidebarLeft : Component
+                {
+                    private static TeamSwitcherTeam[] Teams =>
+                        [
+                            new("Acme Inc", Lucide.Terminal, "Enterprise"),
+                            new("Acme Corp.", Lucide.AudioLines, "Startup"),
+                            new("Evil Corp.", Lucide.Terminal, "Free")
+                        ];
+                    private static NavMainItem[] NavMainItems =>
+                        [
+                            new("Search", "#", Lucide.Search),
+                            new("Ask AI", "#", Lucide.Sparkles),
+                            new("Home", "#", Lucide.Home, IsActive: true),
+                            new("Inbox", "#", Lucide.Inbox)
+                        ];
+                    private static NavSecondaryItem[] NavSecondaryItems =>
+                        [
+                            new("Calendar", "#", Lucide.Calendar),
+                            new("Settings", "#", Lucide.Settings2),
+                            new("Templates", "#", Lucide.Blocks),
+                            new("Trash", "#", Lucide.Trash2),
+                            new("Help", "#", Lucide.MessageCircleQuestion)
+                        ];
+                    private static NavFavoritesFavorite[] Favorites =>
+                        [
+                            new("Project Management & Task Tracking", "#", "📊"),
+                            new("Family Recipe Collection & Meal Planning", "#", "🍳"),
+                            new("Fitness Tracker & Workout Routines", "#", "💪"),
+                            new("Book Notes & Reading List", "#", "📚"),
+                            new("Sustainable Gardening Tips & Plant Care", "#", "🌱"),
+                            new("Language Learning Progress & Resources", "#", "🗣️"),
+                            new("Home Renovation Ideas & Budget Tracker", "#", "🏠"),
+                            new("Personal Finance & Investment Portfolio", "#", "💰"),
+                            new("Movie & TV Show Watchlist with Reviews", "#", "🎬"),
+                            new("Daily Habit Tracker & Goal Setting", "#", "✅")
+                        ];
+                    private static NavWorkspacesWorkspace[] Workspaces =>
+                        [
+                            new("Personal Life Management", "🏠", [
+                                new("Daily Journal & Reflection", "📔"),
+                                new("Health & Wellness Tracker", "🍏"),
+                                new("Personal Growth & Learning Goals", "🌟")
+                            ]),
+                            new("Professional Development", "💼", [
+                                new("Career Objectives & Milestones", "🎯"),
+                                new("Skill Acquisition & Training Log", "🧠"),
+                                new("Networking Contacts & Events", "🤝")
+                            ]),
+                            new("Creative Projects", "🎨", [
+                                new("Writing Ideas & Story Outlines", "✍️"),
+                                new("Art & Design Portfolio", "🖼️"),
+                                new("Music Composition & Practice Log", "🎵")
+                            ]),
+                            new("Home Management", "🏡", [
+                                new("Household Budget & Expense Tracking", "💰"),
+                                new("Home Maintenance Schedule & Tasks", "🔧"),
+                                new("Family Calendar & Event Planning", "📅")
+                            ]),
+                            new("Travel & Adventure", "🧳", [
+                                new("Trip Planning & Itineraries", "🗺️"),
+                                new("Travel Bucket List & Inspiration", "🌎"),
+                                new("Travel Journal & Photo Gallery", "📸")
+                            ])
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Class("border-r-0")[
+                            Ui.SidebarHeader[TeamSwitcher.Teams(Teams), NavMain.Items(NavMainItems)],
+                            Ui.SidebarContent[
+                                NavFavorites.Favorites(Favorites),
+                                NavWorkspaces.Workspaces(Workspaces),
+                                NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+                            ],
+                            Ui.SidebarRail
+                        ];
+                }
+                """),
+            new("SidebarRight.cs", """
+                public sealed partial class SidebarRight : Component
+                {
+                    private static NavUserInfo UserShown =>
+                        new("shadcn", "m@example.com", "/img/person.svg");
+                    private static CalendarsCalendar[] CalendarsItems =>
+                        [
+                            new("My Calendars", [
+                                "Personal",
+                                "Work",
+                                "Family"
+                            ]),
+                            new("Favorites", [
+                                "Holidays",
+                                "Birthdays"
+                            ]),
+                            new("Other", [
+                                "Travel",
+                                "Reminders",
+                                "Deadlines"
+                            ])
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.None).Class("sticky top-0 hidden h-svh border-l lg:flex")[
+                            Ui.SidebarHeader.Class("h-16 border-b border-sidebar-border")[NavUser.User(UserShown)],
+                            Ui.SidebarContent[DatePicker, Ui.SidebarSeparator.Class("mx-0"), Calendars.Calendars(CalendarsItems)],
+                            Ui.SidebarFooter[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton[
+                                            Lucide.Plus,
+                                            Span["New Calendar"]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("TeamSwitcher.cs", """
+                public sealed record TeamSwitcherTeam(string Name, Component Logo, string Plan);
+
+                public sealed partial class TeamSwitcher : Component
+                {
+                    public required TeamSwitcherTeam[] Teams { get; set; }
+
+                    private TeamSwitcherTeam? _activeTeam;
+                    private TeamSwitcherTeam ActiveTeam => _activeTeam ?? Teams[0];
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Class("w-fit px-1.5 aria-expanded:bg-muted aria-expanded:text-foreground")[
+                                            Div.Class("flex aspect-square size-5 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                ActiveTeam.Logo
+                                            ],
+                                            Span.Class("truncate font-medium")[ActiveTeam.Name],
+                                            Lucide.ChevronDown.Class("opacity-50")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("w-64 rounded-lg").Align(Ui.Align.Start).Side(Ui.Side.Bottom).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("text-xs text-muted-foreground")["Teams"],
+                                            Teams.Select((team, i) => Ui.DropdownMenuItem.Key(team.Name).OnClick(() => { _activeTeam = team; }).Class("gap-2 p-2")[
+                                                Div.Class("flex size-6 items-center justify-center rounded-xs border")[team.Logo],
+                                                team.Name,
+                                                Ui.DropdownMenuShortcut[$"⌘{i + 1}"]
+                                            ])
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem.Class("gap-2 p-2")[
+                                                Div.Class("flex size-6 items-center justify-center rounded-md border bg-background")[
+                                                    Lucide.Plus.Class("size-4")
+                                                ],
+                                                Div.Class("font-medium text-muted-foreground")["Add team"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+        ]),
+        new("sidebar-16", "A sidebar with a sticky site header.", "sidebar",
+        [
+            new("SidebarPage.cs", """
+                public sealed partial class SidebarPage : Component
+                {
+                    protected override Component? Render() =>
+                        Div.Class("[--header-height:calc(--spacing(14))]")[
+                            Ui.SidebarProvider.Class("flex flex-col")[
+                                SiteHeader,
+                                Div.Class("flex flex-1")[
+                                    AppSidebar,
+                                    Ui.SidebarInset[
+                                        Div.Class("flex flex-1 flex-col gap-4 p-4")[
+                                            Div.Class("grid auto-rows-min gap-4 md:grid-cols-3")[
+                                                Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                                Div.Class("aspect-video rounded-xl bg-muted/50"),
+                                                Div.Class("aspect-video rounded-xl bg-muted/50")
+                                            ],
+                                            Div.Class("min-h-screen flex-1 rounded-xl bg-muted/50 md:min-h-min")
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("AppSidebar.cs", """
+                public sealed partial class AppSidebar : Component
+                {
+                    private static NavUserInfo UserShown =>
+                        new("shadcn", "m@example.com", "/img/person.svg");
+                    private static NavMainItem[] NavMainItems =>
+                        [
+                            new("Playground", "#", Lucide.TerminalSquare, IsActive: true, Items: [
+                                new("History", "#"),
+                                new("Starred", "#"),
+                                new("Settings", "#")
+                            ]),
+                            new("Models", "#", Lucide.Bot, Items: [
+                                new("Genesis", "#"),
+                                new("Explorer", "#"),
+                                new("Quantum", "#")
+                            ]),
+                            new("Documentation", "#", Lucide.BookOpen, Items: [
+                                new("Introduction", "#"),
+                                new("Get Started", "#"),
+                                new("Tutorials", "#"),
+                                new("Changelog", "#")
+                            ]),
+                            new("Settings", "#", Lucide.Settings2, Items: [
+                                new("General", "#"),
+                                new("Team", "#"),
+                                new("Billing", "#"),
+                                new("Limits", "#")
+                            ])
+                        ];
+                    private static NavSecondaryItem[] NavSecondaryItems =>
+                        [
+                            new("Support", "#", Lucide.LifeBuoy),
+                            new("Feedback", "#", Lucide.Send)
+                        ];
+                    private static NavProjectsProject[] Projects =>
+                        [
+                            new("Design Engineering", "#", Lucide.Frame),
+                            new("Sales & Marketing", "#", Lucide.PieChart),
+                            new("Travel", "#", Lucide.Map)
+                        ];
+
+                    protected override Component? Render() =>
+                        Ui.Sidebar.Class("top-(--header-height) h-[calc(100svh-var(--header-height))]!")[
+                            Ui.SidebarHeader[
+                                Ui.SidebarMenu[
+                                    Ui.SidebarMenuItem[
+                                        Ui.SidebarMenuButton.Lg.Href("#")[
+                                            Div.Class("flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground")[
+                                                Lucide.Terminal.Class("size-4")
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")["Acme Inc"],
+                                                Span.Class("truncate text-xs")["Enterprise"]
+                                            ]
+                                        ]
+                                    ]
+                                ]
+                            ],
+                            Ui.SidebarContent[
+                                NavMain.Items(NavMainItems),
+                                NavProjects.Projects(Projects),
+                                NavSecondary.Items(NavSecondaryItems).Class("mt-auto")
+                            ],
+                            Ui.SidebarFooter[NavUser.User(UserShown)]
+                        ];
+                }
+                """),
+            new("NavMain.cs", """
+                public sealed record NavMainItemPart(string Title, string Url);
+
+                public sealed record NavMainItem(string Title, string Url, Component Icon, bool IsActive = false, NavMainItemPart[]? Items = null);
+
+                public sealed partial class NavMain : Component
+                {
+                    public required NavMainItem[] Items { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup[
+                            Ui.SidebarGroupLabel["Platform"],
+                            Ui.SidebarMenu[
+                                Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                    Ui.Collapsible.Open(item.IsActive)[
+                                        Ui.SidebarMenuButton.Tooltip(item.Title).Href(item.Url)[
+                                            item.Icon,
+                                            Span[item.Title]
+                                        ],
+                                        item.Items is { Length: > 0 } ? (Component)([
+                                            Ui.CollapsibleTrigger[
+                                                Ui.SidebarMenuAction.Class("aria-expanded:rotate-90")[
+                                                    Lucide.ChevronRight,
+                                                    Span.Class("sr-only")["Toggle"]
+                                                ]
+                                            ],
+                                            Ui.CollapsibleContent[
+                                                Ui.SidebarMenuSub[
+                                                    (item.Items ?? []).Select(subItem => Ui.SidebarMenuSubItem.Key(subItem.Title)[
+                                                        Ui.SidebarMenuSubButton.Href(subItem.Url)[
+                                                            Span[subItem.Title]
+                                                        ]
+                                                    ])
+                                                ]
+                                            ]
+                                        ]) : null
+                                    ]
+                                ])
+                            ]
+                        ];
+                }
+                """),
+            new("NavProjects.cs", """
+                public sealed record NavProjectsProject(string Name, string Url, Component Icon);
+
+                public sealed partial class NavProjects : Component
+                {
+                    public required NavProjectsProject[] Projects { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class("group-data-[collapsible=icon]:hidden")[
+                            Ui.SidebarGroupLabel["Projects"],
+                            Ui.SidebarMenu[
+                                Projects.Select(item => Ui.SidebarMenuItem.Key(item.Name)[
+                                    Ui.SidebarMenuButton.Href(item.Url)[
+                                        item.Icon,
+                                        Span[item.Name]
+                                    ],
+                                    Ui.DropdownMenu[
+                                        Ui.DropdownMenuTrigger[
+                                            Ui.SidebarMenuAction.ShowOnHover().Class("aria-expanded:bg-muted")[
+                                                Lucide.Ellipsis,
+                                                Span.Class("sr-only")["More"]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuContent.Class("w-48").Side(Ui.Side.Right).Align(Ui.Align.Start)[
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Folder.Class("text-muted-foreground"),
+                                                Span["View Project"]
+                                            ],
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Share.Class("text-muted-foreground"),
+                                                Span["Share Project"]
+                                            ],
+                                            Ui.DropdownMenuSeparator,
+                                            Ui.DropdownMenuItem[
+                                                Lucide.Trash2.Class("text-muted-foreground"),
+                                                Span["Delete Project"]
+                                            ]
+                                        ]
+                                    ]
+                                ]),
+                                Ui.SidebarMenuItem[
+                                    Ui.SidebarMenuButton[
+                                        Lucide.Ellipsis,
+                                        Span["More"]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavSecondary.cs", """
+                public sealed record NavSecondaryItem(string Title, string Url, Component Icon);
+
+                public sealed partial class NavSecondary : Component
+                {
+                    public required NavSecondaryItem[] Items { get; set; }
+
+                    public string? Class { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarGroup.Class(Class)[
+                            Ui.SidebarGroupContent[
+                                Ui.SidebarMenu[
+                                    Items.Select(item => Ui.SidebarMenuItem.Key(item.Title)[
+                                        Ui.SidebarMenuButton.Sm.Href(item.Url)[
+                                            item.Icon,
+                                            Span[item.Title]
+                                        ]
+                                    ])
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("NavUser.cs", """
+                public sealed record NavUserInfo(string Name, string Email, string Avatar);
+
+                public sealed partial class NavUser : Component
+                {
+                    public required NavUserInfo User { get; set; }
+
+                    protected override Component? Render() =>
+                        Ui.SidebarMenu[
+                            Ui.SidebarMenuItem[
+                                Ui.DropdownMenu[
+                                    Ui.DropdownMenuTrigger[
+                                        Ui.SidebarMenuButton.Lg.Class("aria-expanded:bg-muted aria-expanded:text-foreground")[
+                                            Ui.Avatar[
+                                                Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                Ui.AvatarFallback["CN"]
+                                            ],
+                                            Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                Span.Class("truncate font-medium")[User.Name],
+                                                Span.Class("truncate text-xs")[User.Email]
+                                            ],
+                                            Lucide.ChevronsUpDown.Class("ml-auto size-4")
+                                        ]
+                                    ],
+                                    Ui.DropdownMenuContent.Class("min-w-56 rounded-lg").Side(Ui.Side.Right).Align(Ui.Align.End).SideOffset(4)[
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuLabel.Class("p-0 font-normal")[
+                                                Div.Class("flex items-center gap-2 px-1 py-1.5 text-left text-sm")[
+                                                    Ui.Avatar[
+                                                        Ui.AvatarImage.Src(User.Avatar).Alt(User.Name),
+                                                        Ui.AvatarFallback["CN"]
+                                                    ],
+                                                    Div.Class("grid flex-1 text-left text-sm leading-tight")[
+                                                        Span.Class("truncate font-medium")[User.Name],
+                                                        Span.Class("truncate text-xs")[User.Email]
+                                                    ]
+                                                ]
+                                            ]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.Sparkles, "Upgrade to Pro"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.BadgeCheck, "Account"],
+                                            Ui.DropdownMenuItem[Lucide.CreditCard, "Billing"],
+                                            Ui.DropdownMenuItem[Lucide.Bell, "Notifications"]
+                                        ],
+                                        Ui.DropdownMenuSeparator,
+                                        Ui.DropdownMenuGroup[
+                                            Ui.DropdownMenuItem[Lucide.LogOut, "Log out"]
+                                        ]
+                                    ]
+                                ]
+                            ]
+                        ];
+                }
+                """),
+            new("SearchForm.cs", """
+                public sealed partial class SearchForm : Component
+                {
+                    private readonly Answers _answers = new();
+                    public string? Class { get; set; }
+
+                    protected override Component? Render() =>
+                        Form.Model(_answers).OnSubmit(_ => { }).Class(Class)[
+                            Div.Class("relative")[
+                                Ui.Label.For("search").Class("sr-only")["Search"],
+                                Ui.SidebarInput.Bind(() => _answers.Search).Id("search").Placeholder("Type to search...").Class("h-8 pl-7"),
+                                Lucide.Search.Class("pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 opacity-50 select-none")
+                            ]
+                        ];
+
+                    private sealed class Answers
+                    {
+                        public string? Search { get; set; }
+                    }
+                }
+                """),
+            new("SiteHeader.cs", """
+                public sealed partial class SiteHeader : Component
+                {
+                    protected override Component? Render() =>
+                        Header.Class("sticky top-0 z-50 flex w-full items-center border-b bg-background")[
+                            Div.Class("flex h-(--header-height) w-full items-center gap-2 px-4")[
+                                Ui.SidebarTrigger.Icon.Class("h-8 w-8"),
+                                Ui.Separator.Vertical.Class("mr-2 data-vertical:h-4 data-vertical:self-auto"),
+                                Ui.Breadcrumb.Class("hidden sm:block")[
+                                    Ui.BreadcrumbList[
+                                        Ui.BreadcrumbItem[
+                                            Ui.BreadcrumbLink.Href("#")["Build Your Application"]
+                                        ],
+                                        Ui.BreadcrumbSeparator,
+                                        Ui.BreadcrumbItem[
+                                            Ui.BreadcrumbPage["Data Fetching"]
+                                        ]
+                                    ]
+                                ],
+                                SearchForm.Class("w-full sm:ml-auto sm:w-auto")
+                            ]
+                        ];
                 }
                 """),
         ]),
