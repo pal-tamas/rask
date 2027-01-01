@@ -39,6 +39,20 @@ public sealed partial class RoutesGenerator
 
         sb.AppendLine("        });");
 
+        foreach (var c in candidates.OrderBy(x => x.FullyQualifiedName, StringComparer.Ordinal))
+        {
+            foreach (var writer in c.Writers)
+            {
+                sb.Append("        global::Rask.Core.Routing.RouteRegistry.Writes(typeof(").Append(c.FullyQualifiedName).Append("), \"").Append(writer.Member).Append('"');
+                foreach (var member in writer.Writes)
+                {
+                    sb.Append(", \"").Append(member).Append('"');
+                }
+
+                sb.AppendLine(");");
+            }
+        }
+
         AppendParsableRegistrations(sb, candidates);
 
         sb.AppendLine("    }");

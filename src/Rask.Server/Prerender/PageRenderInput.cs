@@ -16,6 +16,7 @@ namespace Rask.Server.Prerender;
 ///     Rendered for a printer: nothing finishes what the render leaves out, so <see cref="PageRenderResult.Unsettled" />
 ///     reports it (see <c>LiveSession.RenderInitialRootAsync</c>).
 /// </param>
+/// <param name="IsFollowed">A browser opens the page and hears what comes after the answer, so the answer needn't hold everything.</param>
 internal readonly record struct PageRenderInput(
     string Path,
     QueryCollection Query,
@@ -24,4 +25,5 @@ internal readonly record struct PageRenderInput(
     IReadOnlyList<Type> Chain,
     Type? NotFoundPage,
     Type? Forbidden = null,
-    bool ForPrint = false);
+    bool ForPrint = false,
+    bool IsFollowed = false);

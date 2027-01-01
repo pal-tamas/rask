@@ -8410,6 +8410,7 @@ static Rask.Core.Routing.RouteRegistry.BuildTreeExcept(System.Collections.Generi
 static Rask.Core.Routing.RouteRegistry.BuildTreeExcept(System.Reflection.Assembly! assembly) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>!
 static Rask.Core.Routing.RouteRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.Core.Routing.RouteRegistration>! registrations) -> void
 static Rask.Core.Routing.RouteRegistry.SetDefaultFallback(System.Type! pageType) -> void
+static Rask.Core.Routing.RouteRegistry.Writes(System.Type! page, string! member, params string![]! writes) -> void
 static Rask.Core.Routing.RouteResolver.TryResolve(System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>! roots, string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain, out bool isNotFound) -> bool
 static Rask.Core.Routing.RouteResolver.TryResolve(string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain) -> bool
 static Rask.Core.Routing.RouteResolver.TryResolve(string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain, out bool isNotFound) -> bool

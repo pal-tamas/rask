@@ -63,6 +63,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.
 - A component test sees what a reader sees: what stands in a closed dialog, popover, `<details>` or tab, or under `hidden`, is found by nothing until what opens it is pressed, `await page.Click("Filters")`. The failure names the button. What is inert or waits behind an open window is seen and can't be pressed. `page.Html` and `page.Root` hold everything.
 - **BREAKING** `X.DeleteWhere(p)` and `X.UpdateWhere(p, set)` are EF Core's words on the query: `X.Where(p).ExecuteDelete()` and `X.Where(p).ExecuteUpdate(s => s.SetProperty(…))`, with the same stamps, refusals and pages told. The filter may read the rows another one points at. Every row is `X.All.ExecuteDelete()`, and a filter that may be left out, `Where(value, …)`, is refused. RASK187's quick-fix writes the new ones.
 - A query result a tenant's pages share is read again by a page that opens a minute after it: what was written past Rask, by raw SQL or by the container before a deploy, is seen then.
@@ -115,6 +116,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.
+- `Pressed.Never` knows a handler written in a generic helper, and one a helper is handed and calls in its own, `OnCheckedChange(on => set(on))`. It called them never drawn.
 - `Pressed.Never(…, with: "Shop.Tests")` finds the record of a run that collected its coverage. It said there was none.
 - An address no page answers is a 404 for every app: with a not-found page of its own it could say 200.
 - `route.With(…)` in a list under an open page is the list's address, `/companies?page=2`, and no longer the open page's.
