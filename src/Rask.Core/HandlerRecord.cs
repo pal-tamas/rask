@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Rask.Core.Forms;
 
 namespace Rask.Core;
@@ -17,6 +19,7 @@ internal sealed class HandlerRecord
 
     private readonly ConcurrentDictionary<MethodInfo, byte> _drawn = new();
     private readonly ConcurrentDictionary<MethodInfo, byte> _ran = new();
+    private readonly ConcurrentDictionary<MethodInfo, FieldInfo[][]> _handsOn = new();
     private readonly ConcurrentDictionary<string, byte> _asked = new(StringComparer.Ordinal);
 
     /// <summary>The files the apps this process started for its browser tests write to.</summary>
@@ -63,14 +66,25 @@ internal sealed class HandlerRecord
         return true;
     }
 
-    internal static string KeyOf(MethodInfo handler) => handler.DeclaringType?.FullName + "." + handler;
+    // A lambda in a generic helper is another method for every type it is drawn for, and one in the code.
+    internal static string KeyOf(MethodInfo handler)
+    {
+        var written = AsWritten(handler);
+        return written.DeclaringType?.FullName + "." + written;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Asked in a test process, or in an app a browser test starts: neither is trimmed.")]
+    private static MethodInfo AsWritten(MethodInfo handler) =>
+        handler.DeclaringType is { IsConstructedGenericType: true } || handler.IsConstructedGenericMethod
+            ? (MethodInfo)handler.Module.ResolveMethod(handler.MetadataToken)!
+            : handler;
 
     /// <summary>A handler enters a callback, or the step of a component.</summary>
     internal static void Given(Delegate handler)
     {
         if (Active is { } record)
         {
-            record.Note(record._drawn, DelegateOwner.Written(handler).Method, "drawn");
+            record.Note(record._drawn, DelegateOwner.Written(handler), "drawn");
         }
     }
 
@@ -80,7 +94,7 @@ internal sealed class HandlerRecord
         // A disabled control's is refused as it is pressed, and nothing of the page's runs.
         if (Active is { } record && handler is { Target: not DisabledHandler })
         {
-            record.Note(record._ran, DelegateOwner.Written(handler).Method, "ran");
+            record.Note(record._ran, DelegateOwner.Written(handler), "ran");
         }
     }
 
@@ -100,11 +114,94 @@ internal sealed class HandlerRecord
         }
     }
 
-    private void Note(ConcurrentDictionary<MethodInfo, byte> known, MethodInfo handler, string what)
+    private void Note(ConcurrentDictionary<MethodInfo, byte> known, Delegate handler, string what)
     {
-        if (known.TryAdd(handler, 0))
+        if (known.TryAdd(handler.Method, 0))
         {
-            Told?.Invoke(what, KeyOf(handler));
+            Told?.Invoke(what, KeyOf(handler.Method));
+        }
+
+        foreach (var within in HandedOn(handler))
+        {
+            Note(known, within, what);
+        }
+    }
+
+    // A handler a helper was handed and calls in one of its own, `OnCheckedChange(on => set(on))` over `Action<bool> set`: it is drawn and runs with
+    // that one. Of what the lambda's closure holds, the one its own code reads. Whether it was reached past an `if` nobody can tell from outside.
+    private IEnumerable<Delegate> HandedOn(Delegate handler)
+    {
+        if (handler.Target is not { } closure || !IsClosure(closure.GetType()))
+        {
+            return [];
+        }
+
+        return _handsOn.GetOrAdd(handler.Method, static (method, type) => HeldBy(type, method), closure.GetType())
+            .Select(path => path.Aggregate((object?)closure, static (at, field) => at is null ? null : field.GetValue(at)) as Delegate)
+            .OfType<Delegate>()
+            .Where(within => within.Method != handler.Method && within.Method.Module == handler.Method.Module);
+    }
+
+    private static bool IsClosure(Type type) => type.Name.StartsWith("<>c__DisplayClass", StringComparison.Ordinal);
+
+#pragma warning disable S3011 // a closure's captured fields are compiler-generated and private: reading them IS the lookup
+    // How to come from the closure to each delegate the method reads: a field of it, or one of a closure around it.
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Asked in a test process, or in an app a browser test starts: neither is trimmed.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "As above.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "As above.")]
+    private static FieldInfo[][] HeldBy(Type closure, MethodInfo handler)
+    {
+        // An async lambda's own body only starts its state machine.
+        var body = handler.GetCustomAttribute<AsyncStateMachineAttribute>()?.StateMachineType.GetMethod("MoveNext", BindingFlags.Instance | BindingFlags.NonPublic) ?? handler;
+        var code = body.GetMethodBody()?.GetILAsByteArray() ?? [];
+        return [.. Paths(closure, []).Where(path => Reads(body, code, path[^1]))];
+
+        static IEnumerable<FieldInfo[]> Paths(Type type, FieldInfo[] from)
+        {
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                FieldInfo[] path = [.. from, field];
+                if (typeof(Delegate).IsAssignableFrom(field.FieldType))
+                {
+                    yield return path;
+                }
+                else if (IsClosure(field.FieldType) && path.Length < 5)
+                {
+                    foreach (var further in Paths(field.FieldType, path))
+                    {
+                        yield return further;
+                    }
+                }
+            }
+        }
+    }
+#pragma warning restore S3011
+
+    // ldfld and the field's token, in the closure's own type or in the one it is built from.
+    private static bool Reads(MethodInfo body, byte[] code, FieldInfo field)
+    {
+        const byte Ldfld = 0x7B;
+        for (var at = 0; at + 4 < code.Length; at++)
+        {
+            if (code[at] == Ldfld && IsField(body, BitConverter.ToInt32(code, at + 1), field))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "As above.")]
+    private static bool IsField(MethodInfo body, int token, FieldInfo field)
+    {
+        try
+        {
+            return body.Module.ResolveField(token, body.DeclaringType?.GenericTypeArguments, null)?.MetadataToken == field.MetadataToken;
+        }
+        catch (Exception e) when (e is ArgumentException or BadImageFormatException)
+        {
+            return false; // these bytes were no instruction
         }
     }
 }

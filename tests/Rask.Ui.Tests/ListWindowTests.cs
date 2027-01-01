@@ -5,7 +5,7 @@ using Rask.Testing;
 namespace UiTests;
 
 /// <summary>A long list held whole: the rows its scroll shows, and what the browser can't do without the rest: narrowing and type-ahead.</summary>
-public sealed partial class ListWindowTests : ComponentTest
+public sealed partial class ListWindowTests : MarkupTest
 {
     private const string Box = "[data-rask-list-window]";
 

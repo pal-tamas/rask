@@ -1,5 +1,5 @@
 #:property PublishAot=false
-// What the followers ask GitHub before they run, while they run, and when they have not run (upstream.yml, upstream-follow.yml, nightly.yml, ci.yml).
+// What the followers ask GitHub before they run, while they run, and when they have not run (upstream.yml, nightly.yml, ci.yml).
 //
 //   dotnet run scripts/upstream/watch.cs -- due               names the followers no run has looked for in 20 hours
 //   dotnet run scripts/upstream/watch.cs -- may               0: what moved may take the runners and main now; 3: not now, and why
@@ -180,12 +180,12 @@ int Yield(string run)
             continue;
         }
 
-        // Nothing but this job goes on, twice: those that go on their own are listed only once the chain's landing has ended.
+        // Nothing but this job goes on, twice: those asked alone are listed only once the gates have ended.
         var going = Lines(listed).Select(static line => line.Split('\t')).Where(static f => f[1] != "completed" && f[0] != "yield").Select(static f => f[0]).ToArray();
         done = going.Length == 0 ? done + 1 : 0;
 
         // Only the gates make way: a look is done in minutes, and a landing is not cut in half.
-        if (going.Any(static name => name.Contains("gates / ", StringComparison.Ordinal)) && !going.Any(static name => name.Split(" / ")[^1] == "land")
+        if (going.Any(static name => name.StartsWith("gates / ", StringComparison.Ordinal)) && !going.Any(static name => name.Split(" / ")[^1] == "land")
             && Busy(betweenRuns: false) is { } busy && GoesFirst() is null)
         {
             Console.WriteLine($"::notice title=the followers make way::{busy}");
@@ -211,7 +211,7 @@ int Silent(int hours)
     }
 
     // The other one that asks may be the one that is switched off: nightly.yml and main's ci.yml each ask for both.
-    var off = new[] { "upstream.yml", "upstream-follow.yml", "nightly.yml" }.Where(file => Gh("api", $"{api}/actions/workflows/{file}", "--jq", ".state")?.Trim() is { } state && state != "active").ToArray();
+    var off = new[] { "upstream.yml", "nightly.yml" }.Where(file => Gh("api", $"{api}/actions/workflows/{file}", "--jq", ".state")?.Trim() is { } state && state != "active").ToArray();
     var stuck = Followers().Where(name => WaitsSince(name) < DateTimeOffset.UtcNow.AddHours(-2 * hours)).ToArray();
     if (off.Length == 0 && stuck.Length == 0 && (missing.Count == 0 || DateTimeOffset.Parse(listedAt.Trim(), CultureInfo.InvariantCulture) > limit))
     {

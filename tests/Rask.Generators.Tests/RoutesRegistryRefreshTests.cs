@@ -40,6 +40,39 @@ public class RoutesRegistryRefreshTests
     private static string Registry(string source) =>
         GeneratorDriverFixture.RunRoutes(source).GeneratedSource(RefreshTargetTypeName);
 
+    // A control over such a member writes the address, so it is heard as one over the address's own is.
+    [Fact]
+    public void A_member_whose_setter_writes_the_address_is_registered_with_what_it_writes()
+    {
+        var source = Registry("""
+            using System;
+            using Rask.Core;
+            using Rask.Core.Routing;
+            namespace Demo;
+
+            [Route("/")]
+            public sealed partial class HomePage : Component
+            {
+                private int _seen;
+                [QueryParam] public bool Open { get; set; }
+                [QueryParam] public string? From { get; set; }
+                [QueryParam] public string? To { get; set; }
+                private bool Closed { get => !Open; set => Open = !value; }
+                private (string?, string?) Span { get => (From, To); set { _seen++; (From, this.To) = value; } }
+                private int Own { get => _seen; set => _seen = value; }
+                private int Auto { get; set; }
+                protected override Component? Render() => null;
+            }
+            """);
+
+        Assert.Equal(
+            [
+                "global::Rask.Core.Routing.RouteRegistry.Writes(typeof(global::Demo.HomePage), \"Closed\", \"Open\");",
+                "global::Rask.Core.Routing.RouteRegistry.Writes(typeof(global::Demo.HomePage), \"Span\", \"From\", \"To\");",
+            ],
+            source.Split('\n').Select(static line => line.Trim()).Where(static line => line.Contains(".Writes(", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void Init_delegates_to_a_reinvocable_RefreshAll()
     {

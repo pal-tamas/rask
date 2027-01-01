@@ -71,6 +71,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A published browser app that calls no web API downloads 875 KB less (compressed), and one with `UseRaskSqlite` or `UseRaskFullTextSearch` 0.6 MB less again. `SqliteDataReader.GetSchemaTable()`, which `DataTable.Load` calls, throws there: an app that needs it sets `<RaskSqliteSchemaTable>true</RaskSqliteSchemaTable>`.
 - A browser app whose stylesheet imports `Rask.Ui` no longer downloads what `Rask.Old` draws for the host.
 - `ToastOptions` stands in `Rask.Core`, with a `ToastPosition` of its own: `c.Toasts.At(ToastPosition.TopEnd)`. `Ui.ToastPosition` of `Rask.Old` is still taken.
+- A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.
+- A component test sees what a reader sees: what stands in a closed dialog, popover, `<details>` or tab, or under `hidden`, is found by nothing until what opens it is pressed, `await page.Click("Filters")`. The failure names the button. What is inert or waits behind an open window is seen and can't be pressed. `page.Html` and `page.Root` hold everything.
 - An app builds faster: the analyzers RASK316 and RASK297 asked the compiler about every member an app reads, and were the costliest of all. The publish's prerender takes the project's `<RaskEntries>Used</RaskEntries>` too.
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
@@ -132,6 +134,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
 - A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.
+- A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.
+- `Pressed.Never` knows a handler written in a generic helper, and one a helper is handed and calls in its own, `OnCheckedChange(on => set(on))`. It called them never drawn.
+- `Pressed.Never(…, with: "Shop.Tests")` finds the record of a run that collected its coverage. It said there was none.
 - An address no page answers is a 404 for every app: with a not-found page of its own it could say 200.
 - `route.With(…)` in a list under an open page is the list's address, `/companies?page=2`, and no longer the open page's.
 - `route.With("companies", null)`, `Go.With("companies", null)` and `Go.Without("companies")` take a list out as well, `companies[]=…`.

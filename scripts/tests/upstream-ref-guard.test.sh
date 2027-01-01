@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# gate-inputs: ^\.github/workflows/upstream(-follow)?\.yml$
-# A dispatch of upstream.yml from any ref (a ci/ branch, to prove something in CI) must write nothing. This reads both workflows and fails when a step or job that writes — `git push`, `gh workflow run`,
+# gate-inputs: ^\.github/workflows/upstream\.yml$
+# A dispatch of upstream.yml from any ref (a ci/ branch, to prove something in CI) must write nothing. This reads the workflow and fails when a step or job that writes — `git push`, `gh workflow run`,
 # `gh pr`, `gh issue`, `gh api` with a write verb, scripts/upstream/issue.sh, report.sh or watch.cs's wait and yield — does not sit behind
-# `github.ref == 'refs/heads/main'` (its step's `if:`, or its job's), or when a job that calls
-# upstream-follow.yml lacks it. In a reusable workflow github.ref is the caller's ref.
+# `github.ref == 'refs/heads/main'` (its step's `if:`, or its job's).
 #
 # Usage:  scripts/tests/upstream-ref-guard.test.sh   (run by scripts/run-unit-local.sh)
 set -euo pipefail
@@ -12,7 +11,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 echo "==> upstream ref guard"
-python3 -I - .github/workflows/upstream.yml .github/workflows/upstream-follow.yml <<'PY'
+python3 -I - .github/workflows/upstream.yml <<'PY'
 import re, sys
 
 GUARD = "github.ref == 'refs/heads/main'"
@@ -42,10 +41,6 @@ for path in sys.argv[1:]:
         steps_at = next((k for k, (_, l) in enumerate(text) if re.match(r"^    steps:\s*$", l)), len(text))
         header = "\n".join(l for _, l in text[:steps_at])
         job_guarded = GUARD in header
-        if "uses: ./.github/workflows/upstream-follow.yml" in header:
-            checked += 1
-            if not job_guarded:
-                failures.append(f"{path}: job '{job['name']}' calls upstream-follow.yml without {GUARD}")
         # Split steps.
         steps, step = [], None
         for ln, l in text[steps_at:]:

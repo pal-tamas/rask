@@ -84,6 +84,41 @@ public class RouteGuardPipelineTests
         Assert.DoesNotContain("admin-content", body);
     }
 
+    // A browser has the page before it is read (FirstAnswerTests), and never the page of somebody else: who may open it is settled first.
+    [Theory]
+    [InlineData(false, HttpStatusCode.Found)]
+    [InlineData(true, HttpStatusCode.Forbidden)]
+    public async Task A_browser_is_sent_nothing_of_a_slow_page_its_reader_may_not_open(bool signedIn, HttpStatusCode status)
+    {
+        using var host = CreateHost();
+        var cookie = signedIn ? await SignInAsync(host, "alice", "user") : "";
+
+        var resp = await GetWithCookieAsync(host, "/e2e/slow-admin", cookie, asABrowser: true);
+
+        Assert.Equal(status, resp.StatusCode);
+        Assert.DoesNotContain("slow-admin-content", await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Forbidden)]
+    public async Task A_browser_waits_for_who_may_open_a_page_however_long_that_takes(bool may, HttpStatusCode status)
+    {
+        var asked = new AskedElsewhere();
+        using var host = CreateHost(asked);
+        var cookie = await SignInAsync(host, "alice", "user");
+
+        var answer = GetWithCookieAsync(host, "/e2e/asked", cookie, asABrowser: true);
+        await Task.WhenAny(answer, Task.Delay(TimeSpan.FromSeconds(1.5), TestContext.Current.CancellationToken));
+        var waited = !answer.IsCompleted;
+        asked.Answer.SetResult(may);
+        var resp = await answer;
+
+        Assert.True(waited, "It was answered before it was settled who may open it.");
+        Assert.Equal(status, resp.StatusCode);
+        Assert.Equal(may, (await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Contains("asked-content", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task A_forbidden_page_says_so_inside_its_layout()
     {
@@ -319,9 +354,14 @@ public class RouteGuardPipelineTests
     private static string CookieFrom(HttpResponseMessage resp) =>
         resp.Headers.TryGetValues("Set-Cookie", out var values) ? values.First().Split(';')[0] : "";
 
-    private static Task<HttpResponseMessage> GetWithCookieAsync(RaskTestHost host, string path, string cookie)
+    private static Task<HttpResponseMessage> GetWithCookieAsync(RaskTestHost host, string path, string cookie, bool asABrowser = false)
     {
         var req = new HttpRequestMessage(HttpMethod.Get, path);
+        if (asABrowser)
+        {
+            req.Headers.Add("Sec-Fetch-Mode", "navigate");
+        }
+
         if (!string.IsNullOrEmpty(cookie))
         {
             req.Headers.Add("Cookie", cookie);
@@ -330,7 +370,7 @@ public class RouteGuardPipelineTests
         return host.Http.SendAsync(req);
     }
 
-    private static RaskTestHost CreateHost() =>
+    private static RaskTestHost CreateHost(AskedElsewhere? asked = null) =>
         RaskTestHost.Create<RouteGuardTestApp>(
             services =>
             {
@@ -340,7 +380,9 @@ public class RouteGuardPipelineTests
                     o.LoginPath = "/login";
                     o.AccessDeniedPath = "/forbidden";
                 });
-                services.AddAuthorization();
+                asked ??= new AskedElsewhere();
+                services.AddSingleton<IAuthorizationHandler>(asked);
+                services.AddAuthorization(o => o.AddPolicy(AskedElsewhere.Policy, policy => policy.AddRequirements(asked)));
             },
             app =>
             {

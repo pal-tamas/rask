@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class NavigationMenuTests : ComponentTest
+public sealed partial class NavigationMenuTests : MarkupTest
 {
     private static Component Item(string name) => Ui.NavigationMenuItem[Ui.NavigationMenuTrigger[name], Ui.NavigationMenuContent[Ui.NavigationMenuLink.Href("#")[name + " in full"]]];
 

@@ -14,7 +14,7 @@ public sealed class Box
     public string? Colour { get; set; }
 }
 
-public sealed partial class SelectTests : ComponentTest
+public sealed partial class SelectTests : MarkupTest
 {
     private readonly Box _box = new();
 

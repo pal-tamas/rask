@@ -6,7 +6,7 @@ using static UiTests.Companies;
 namespace UiTests;
 
 /// <summary>A save leaves a picker's rows old: they are read again as its reader next opens it, and by nobody who doesn't. Counted by what the source was asked.</summary>
-public sealed partial class ListsAfterASaveTests : ComponentTest
+public sealed partial class ListsAfterASaveTests : MarkupTest
 {
     private readonly Companies _companies = new(200) { Table = typeof(Haulier) };
     private readonly Freight _order = new() { Company = 150 };
