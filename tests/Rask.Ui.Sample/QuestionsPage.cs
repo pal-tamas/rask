@@ -26,3 +26,22 @@ public sealed partial class OwnQuestionPage : Component
 {
     protected override Component? Render() => [QuestionsPage, ConfirmQuestion];
 }
+
+/// <summary>A form that asks before it is left, and a toast.</summary>
+[Route("/questions/leave")]
+public sealed partial class LeavePage : Component
+{
+    private readonly Note _note = new();
+
+    protected override Component? Render() =>
+        Main.Class("p-8")[
+            Form.Model(_note).OnSubmit(_ => { })[Ui.Input.Bind(() => _note.Text).Id("text"), Ui.Button.Submit["Save"]],
+            Ui.Button.Id("say").OnClick(() => Toast.Success("Said once"))["Say"],
+            Ui.Button.Link.Id("away").Href(Routes.HomePage())["Away"]
+        ];
+
+    private sealed class Note
+    {
+        public string Text { get; set; } = "";
+    }
+}

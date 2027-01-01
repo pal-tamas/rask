@@ -35,7 +35,7 @@ public class StaleEventTests
     [MemberData(nameof(LiveTestConnection.Transports), MemberType = typeof(LiveTestConnection))]
     public async Task A_second_click_on_the_bin_of_a_removed_row_is_acked_and_runs_nothing(LiveTransportKind transport)
     {
-        using var host = RaskTestHost.Create<LedgerApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<LedgerApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var (page, ws) = await OpenAsync(host, transport);
         await using var connection = ws;
         var asking = await ClickAsync(ws, Id(page, "bin1"), version: 0, seq: 1);

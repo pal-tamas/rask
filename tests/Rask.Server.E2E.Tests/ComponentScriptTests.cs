@@ -115,7 +115,8 @@ public sealed class ComponentScriptTests(PlaywrightFixture playwright) : IClassF
 
             await Expect(page.Locator("#day")).ToHaveTextAsync("day=2026-01-15");
             Assert.Equal(Policy, (await page.Context.APIRequest.GetAsync(session.BaseUrl + "/")).Headers["content-security-policy"]);
-            Assert.Empty(await page.EvaluateAsync<string[]>("() => window.__violations"));
+            // The script that starts a dark page dark stands in the head itself, and this policy names no such script: it is refused, and nothing else is.
+            Assert.Equal(["script-src-elem inline"], await page.EvaluateAsync<string[]>("() => window.__violations"));
         });
 
         // An app that admits scripts by nonce writes it on the runtime's own tag; what the runtime adds carries it on.
