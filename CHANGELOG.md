@@ -11,6 +11,14 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Added
 - Steps for a list of the kit, on shadcn's own parts: `Ui.TableHead.SortBy(nameof(Row.Number))["Number"]` (a heading a press orders by, `.Default()` the one it starts on), `Ui.TableBody.Rows(Rows, Line, empty: "No invoice yet.")` (reading, failed, empty or the rows of a `Query<RowPage<T>>` or `Query<List<T>>`), `Ui.Pagination.For(Rows)`, `Ui.Badge.Filter(Company, Companies)["Company"]` inside `Ui.FilterChips[…]` (a filter in force, let go by a press; a link that lets two or more go together), `Ui.Badge.Good`, `.Warning` and `.Bad`, and `Ui.DropdownMenuItem.Delete(() => Remove(s.Id), s.Name)`.
+- `Invoice.Select(i => i.Country).Distinct().Choices()`: the values the rows hold as a picker's choices, by name in the reader's language. One the picker holds is named even when no row has it any more.
+- RASK395 (warning): `Order.AsQueryable().Include(o => o.Lines)` loads no line, and EF Core says nothing. It names `Include`, `ThenInclude`, `AsSplitQuery`, `IgnoreQueryFilters`, `TagWith` and their like after `AsQueryable()`. Write `Order.Include(o => o.Lines).AsQueryable()`.
+- `Invoice.Select(Row).OrderBy(Sort, Dir).ThenBy(i => i.Number).Paginate(Page, 15)`: a projected list ordered by the member of its row the address names, `?sort=number`. No name, or one the row doesn't show, leaves the query's own order. Before a `Select` it doesn't compile, because the address could order by a column the page never shows.
+- `.Where(Name, (d, name) => d.Name.Value.Contains(name))`: a filter the reader may leave out, on every query. Null, a blank text or an empty list is every row. RASK394 (error) names a value that can never be missing: write a plain `Where`.
+- `Where`, `OrderBy`, `ThenBy` and `Distinct` after a `Select`: `await Invoice.Select(i => i.Currency).Distinct()`. Null is one of the values, as in LINQ.
+- Countries and currencies come in the order of their names in the reader's language: `OrderBy(i => i.Country)`. `i.Country.DisplayName()` works in a query too.
+- `.Choices(i => i.Id, i => Named(i), search: (i, words) => i.Number.Value.Contains(words))`: a picker whose words the app makes.
+- `OrderBy(Sort, Dir)` and `Paginate(Page, 15)` on a list in memory, `Paginate` on any `IQueryable`, and `page.Select(row => …)`, which keeps the total and the place.
 - `Ui.Field.Bind(() => r.Company).Required(r.Express)`: a field marked as one to be filled only when the page says so, for whatever control stands in it.
 - `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)`: where the toasts stand, with sonner's six places.
 - `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
@@ -57,6 +65,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** `Ui.Field.Bind(() => r.Day)` over a `DateOnly` draws a field the reader types a day into as they write one (`2027. 01. 05.`, `20270105`, `01.05`), with its calendar, and over a `DateRange` a period with its calendar of two months and the usual periods, instead of the browser's date input and an error. The browser's own is `Ui.Field.Bind(() => r.Day)[Ui.Input.Type(InputType.Date)]`. RASK390 no longer refuses a field over a `DateRange`.
+- **BREAKING** `X.DeleteWhere(p)` and `X.UpdateWhere(p, set)` are EF Core's words on the query: `X.Where(p).ExecuteDelete()` and `X.Where(p).ExecuteUpdate(s => s.SetProperty(…))`, with the same stamps, refusals and pages told. The filter may read the rows another one points at. Every row is `X.All.ExecuteDelete()`, and a filter that may be left out, `Where(value, …)`, is refused. RASK187's quick-fix writes the new ones.
+- A query result a tenant's pages share is read again by a page that opens a minute after it: what was written past Rask, by raw SQL or by the container before a deploy, is seen then.
+- **BREAKING** `When`, `FilterIn`, `FilterBetween`, `SortBy`, `Distinct(key)`, `Query((rows, ct) => …)` and `Paginate(…, sum:)` of a query are gone, and RASK245 with them. Write `.Where(value, (row, value) => …)`, `.Where(ids, (row, ids) => ids.Contains(row.Id))`, `.Where(to, (row, to) => row.At.Day <= to)`, `.Select(Row).OrderBy(Sort, Dir)`, `.Select(key).Distinct()`, `.AsQueryable()` and `.Sum(…)`.
 - `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK397); any other value is RASK396.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
@@ -116,7 +127,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
 - On a dark page the browser's own parts are dark too, a date field's icon among them: the theme switch sets `color-scheme`.
 - A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithPistols))`: a save of it did not draw the page again.
-- A sheet or a dialog of `Rask.Ui` opens on its first control. The box that scrolls in it took the focus, and its frame.
+- A sheet or a dialog of `Rask.Ui` opens on its first control, a form that arrives after it opened included. The box that scrolls in it took the focus, and its frame.
 - A picker's rows of `Rask.Ui` show their `Detail` under the words: two products of one name look different.
 - `Listbox.Choose` of `Rask.Testing.Playwright` picks in the field's own list while another one is still closing.
 - A `[QueryParam]` member written by a component on the page, a table's pager or heading, draws the page again. A page with no link in it moved the address and stayed as it was.

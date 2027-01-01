@@ -61,6 +61,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   (`contributing/code-analysis.md#design`).
 - **Warnings are errors** (CA, Meziantou, Roslynator, Sonar, `BannedSymbols.txt`). Fix a finding; silence
   one only when it cannot be fixed, at that site, with a `#pragma` reason (`contributing/code-analysis.md`).
+- **A query is written in LINQ's and EF Core's own words and shapes.** An overload of Rask's only where the standard one cannot say it (a name from
+  the address, a filter without a value), a word of its own only where neither has one (`contributing/api-style.md`, rule 15).
 - **Every public name obeys `contributing/api-style.md`.** A public member you add, rename or remove is recorded
   in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` (RS0016/RS0017) — that diff is the API review.
 - **A new feature is tested in process by default** — a unit test, or a Ui/server test through

@@ -109,7 +109,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "An app sends the database no SQL of its own: a read is a LINQ query over the model, a write is a "
-                     + "change through the aggregate (or UpdateWhere/DeleteWhere), an app lock is Db.Lock(name) and a "
+                     + "change through the aggregate (or ExecuteUpdate/ExecuteDelete), an app lock is Db.Lock(name) and a "
                      + "row lock is X.Where(…).ForUpdate() inside Db.Transaction — each of which Rask translates and "
                      + "proves on SQLite, SQL Server and PostgreSQL alike. FromSql*, ExecuteSql*, SqlQuery* and "
                      + "MigrationBuilder.Sql outside a migration are outside that proof. A suggestion by default; an "
@@ -233,7 +233,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
             "FromSql" or "FromSqlRaw" or "FromSqlInterpolated" or "SqlQuery" or "SqlQueryRaw"
                 => (method.Name, "one database's SQL", SqlReplacement(call, "a LINQ query over the model, which Rask translates for every database"), Rask209),
             "ExecuteSql" or "ExecuteSqlAsync" or "ExecuteSqlRaw" or "ExecuteSqlRawAsync" or "ExecuteSqlInterpolated" or "ExecuteSqlInterpolatedAsync"
-                => (method.Name, "one database's SQL", SqlReplacement(call, "a change through the aggregate, or X.UpdateWhere/X.DeleteWhere (ExecuteUpdate/ExecuteDelete off an aggregate) over a LINQ query"), Rask209),
+                => (method.Name, "one database's SQL", SqlReplacement(call, "a change through the aggregate, or X.Where(…).ExecuteUpdate/ExecuteDelete (EF Core's own ExecuteUpdate/ExecuteDelete off an aggregate) over a LINQ query"), Rask209),
             "ToSqlQuery" => (method.Name, "one database's SQL", "map the entity to a table or a view, and query it with LINQ", Rask177),
             "HasColumnType" => (method.Name, "one database's column types",
                 "declare the value object's facets (Number(Value, Scale: 2), Text(Value, MaxLength: 200)) or HasPrecision / HasMaxLength; "

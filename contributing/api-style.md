@@ -188,6 +188,13 @@ The only departures are the DOM's own JavaScript workarounds — `For` for `html
 `className` — and Rask's security and in-process policies (a form offers no `action`), each named in
 `src/Rask.Dom.Tasks/DomEmitter.cs` beside its reason.
 
+### 15. A query is written in LINQ's and EF Core's own words
+
+Their words and their shapes, on every receiver a query is written on: a model query, what it was projected to, an
+`IQueryable`, a list in memory. Rask adds an overload only where the standard one cannot say it — `OrderBy(Sort, Dir)` for a
+name from the address, `Where(value, (row, value) => …)` for a filter the reader may leave out — and a word of its own only
+where neither LINQ nor EF Core has one: `Paginate`, `Choices`, `Search`, `Archived`, `Across`.
+
 ## The vocabulary
 
 What the rules above settled, so a new package has one place to look rather than a precedent to guess at.

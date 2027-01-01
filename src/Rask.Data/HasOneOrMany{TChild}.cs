@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         Rows stored before the list was said to hold one at least stay as they are: one with none can still be read, archived,
-///         restored and deleted, and any other save of it asks for one. <c>UpdateWhere</c> writes columns alone and asks nothing.
+///         restored and deleted, and any other save of it asks for one. <c>ExecuteUpdate</c> writes columns alone and asks nothing.
 ///     </para>
 /// </remarks>
 /// <example>

@@ -150,13 +150,13 @@ public sealed class ReverseNavigationReadTests : IDisposable
         List<string> regions;
         using (TenantInFlight.Use(Acme))
         {
-            regions = await Silo.Query((q, ct) => q
+            regions = await Silo.AsQueryable()
                 .Where(s => s.TransfersTo.Any())
                 .GroupBy(s => s.Region)
                 .Select(g => new { Region = g.Key, Silos = g.Count() })
                 .OrderBy(g => g.Region)
                 .Select(g => g.Region + ":" + g.Silos)
-                .ToListAsync(ct), TestContext.Current.CancellationToken);
+                .ToListAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(["north:1", "south:1"], regions);
@@ -235,7 +235,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         int transfers;
         using (TenantInFlight.Use(Globex))
         {
-            transfers = await Silo.Query((q, ct) => q.SelectMany(s => s.TransfersFrom).CountAsync(ct), TestContext.Current.CancellationToken);
+            transfers = await Silo.AsQueryable().SelectMany(s => s.TransfersFrom).CountAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(1, transfers);

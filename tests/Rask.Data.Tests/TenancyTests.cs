@@ -468,7 +468,7 @@ public sealed class TenancyTests : IDisposable
         using (TenantInFlight.Use(_acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                Vault.UpdateWhere(v => v.Code == "V-1", s => s.SetProperty(v => v.TenantId, _globex), TestContext.Current.CancellationToken));
+                Vault.Where(v => v.Code == "V-1").ExecuteUpdate(s => s.SetProperty(v => v.TenantId, _globex), TestContext.Current.CancellationToken));
         }
 
         Assert.Contains("would move rows to another tenant", refused.Message, StringComparison.Ordinal);

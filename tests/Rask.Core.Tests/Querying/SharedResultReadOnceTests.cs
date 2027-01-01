@@ -41,4 +41,22 @@ public sealed class SharedResultReadOnceTests
 
         Assert.Equal(Rounds, reads);
     }
+
+    // A write no process here hears of, raw SQL or the container before a deploy, leaves what is kept old: a minute at most.
+    [Fact]
+    public async Task What_is_kept_is_read_again_by_a_page_that_opens_a_minute_later()
+    {
+        var clock = new ManualClock(DateTimeOffset.UnixEpoch);
+        using var ambient = AmbientClock.Use(clock);
+        var (result, reads) = (new SharedResult(), 0);
+        Task<object?> Read(CancellationToken _) => Task.FromResult<object?>(++reads);
+
+        await result.Get(Read, again: false, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(59));
+        var kept = await result.Get(Read, again: false, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var fresh = await result.Get(Read, again: false, TestContext.Current.CancellationToken);
+
+        Assert.Equal((1, 2), ((int)kept.Value!, (int)fresh.Value!));
+    }
 }

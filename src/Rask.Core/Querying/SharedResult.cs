@@ -11,12 +11,19 @@ namespace Rask.Core.Querying;
 ///         ask reads again.
 ///     </para>
 ///     <para>
+///         <b>A minute at most.</b> A result older than that is read again by the next page that opens.
+///     </para>
+///     <para>
 ///         <b>Held weakly.</b> A query holds it while its page is open; a page that went without leaving keeps nothing
 ///         alive, and a result nobody holds is dropped with the read on its way.
 ///     </para>
 /// </remarks>
 internal sealed class SharedResult
 {
+    // A write this process hears nothing of, raw SQL or the container before it while a deploy hands over, outdates no result here. A page that
+    // opens later than this reads again for all of them; the pages already open stay as they are until a save tells them.
+    private static readonly TimeSpan KeptFor = TimeSpan.FromMinutes(1);
+
     private readonly Lock _gate = new();
     private readonly List<WeakReference<object>> _holders = [];
     private object? _value;
@@ -139,7 +146,7 @@ internal sealed class SharedResult
     {
         lock (_gate)
         {
-            if (!again && _hasValue && !_stale)
+            if (!again && _hasValue && !_stale && Clock.Now - _readSince < KeptFor)
             {
                 return ((_value, _readSince), null, false);
             }
