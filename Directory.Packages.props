@@ -25,7 +25,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
-    <!-- Compiled against only: the MSBuild that runs Rask.Wasm.Tasks brings its own, and none still in use brings an older one. -->
+    <!-- Compiled against only, by Rask.Wasm.Tasks: what runs it is the copy of the MSBuild that runs the task. The SDK this repository asks for (global.json, 11.0) brings 11.0 to
+         `dotnet build`, and 10.0 to the tasks Visual Studio runs; raise this to no more than the lower of the two. -->
     <PackageVersion Include="System.Reflection.Metadata" Version="9.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
