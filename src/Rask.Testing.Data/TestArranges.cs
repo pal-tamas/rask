@@ -16,7 +16,7 @@ namespace Rask.Testing;
 ///         Setup, never the write under test: no tenant filter (every tenant's rows are matched), no
 ///         <c>LockedBy</c>, no <c>UpdatedAt</c> stamp or <c>Version</c> bump, no data-changed notice, and nothing counted
 ///         toward <c>manyAggregates:</c>. What the app does is written through the aggregate's own writes —
-///         <c>X.UpdateWhere(…)</c>, <c>X.DeleteWhere(…)</c>, its entries — which keep all of that.
+///         <c>X.Where(…).ExecuteUpdate(…)</c>, <c>X.Where(…).ExecuteDelete()</c>, its entries — which keep all of that.
 ///     </para>
 ///     <para>
 ///         The statement runs on <see cref="TestDatabase.Context" />, which then reads what the database has: a row it

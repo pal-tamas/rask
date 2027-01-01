@@ -110,7 +110,7 @@ internal sealed class RaskMigrationsModelDiffer(
     {
         services.AddScoped<IMigrationsModelDiffer, RaskMigrationsModelDiffer>();
 
-        // X.UpdateWhere moves each row's Version on in the statement: RowVersion.Next() is written as "Version" + 1.
+        // ExecuteUpdate moves each row's Version on in the statement: RowVersion.Next() is written as "Version" + 1.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>());
 
         // Keyed by name, not by a type: this file is compiled into Rask.SqlServer too, whose copy of a marker type would

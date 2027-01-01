@@ -14,13 +14,13 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK187 — a raw set write becomes the aggregate's own:
 ///     <c>await db.Pairings.Where(p =&gt; p.Stand == id).ExecuteDeleteAsync(token)</c> →
-///     <c>await Pairing.DeleteWhere(p =&gt; p.Stand == id, token)</c>, and <c>ExecuteUpdateAsync(s =&gt; …)</c> →
-///     <c>Pairing.UpdateWhere(p =&gt; …, s =&gt; …)</c>.
+///     <c>await Pairing.Where(p =&gt; p.Stand == id).ExecuteDelete(token)</c>, and <c>ExecuteUpdateAsync(s =&gt; …)</c> →
+///     <c>Pairing.Where(p =&gt; …).ExecuteUpdate(s =&gt; …)</c>.
 /// </summary>
 /// <remarks>
 ///     The analyzer (RawSetWriteAnalyzer) offers it only for the awaitable form on a set, straight or behind one
 ///     <c>Where</c>, and hands over the predicate, the setters and the token as additional locations; a set written
-///     straight is every row, <c>_ =&gt; true</c>.
+///     straight is every row, <c>Pairing.All</c>.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(SetWriteCodeFixProvider))]
 [Shared]
@@ -62,9 +62,12 @@ public sealed class SetWriteCodeFixProvider : CodeFixProvider
             arguments.Add(Argument(argument.WithoutTrivia()));
         }
 
-        if (!hasWhere)
+        // The predicate opens the query, `Pairing.Where(…)`; without one every row is said, `Pairing.All`.
+        ExpressionSyntax rows = Member(ParseExpression(aggregate), hasWhere ? "Where" : "All");
+        if (hasWhere)
         {
-            arguments.Insert(0, Argument(SimpleLambdaExpression(Parameter(Identifier("_")), LiteralExpression(SyntaxKind.TrueLiteralExpression))));
+            rows = InvocationExpression(rows, ArgumentList(SingletonSeparatedList(arguments[0])));
+            arguments.RemoveAt(0);
         }
 
         if (hasToken)
@@ -72,17 +75,17 @@ public sealed class SetWriteCodeFixProvider : CodeFixProvider
             arguments[arguments.Count - 1] = arguments[arguments.Count - 1].WithNameColon(NameColon("cancellationToken"));
         }
 
-        var replacement = InvocationExpression(
-                MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, ParseExpression(aggregate), IdentifierName(write)),
-                ArgumentList(SeparatedList(arguments)))
-            .WithTriviaFrom(call);
+        var replacement = InvocationExpression(Member(rows, write), ArgumentList(SeparatedList(arguments))).WithTriviaFrom(call);
         context.RegisterCodeFix(
             CodeAction.Create(
-                "Call '" + aggregate + "." + write + "'",
+                "Write '" + aggregate + (hasWhere ? ".Where(…)." : ".All.") + write + "(…)'",
                 _ => Task.FromResult(context.Document.WithSyntaxRoot(root.ReplaceNode(call, replacement))),
                 "RASK187_SetWrite"),
             diagnostic);
     }
+
+    private static MemberAccessExpressionSyntax Member(ExpressionSyntax of, string name) =>
+        MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, of, IdentifierName(name));
 
     private static ExpressionSyntax? Expression(SyntaxNode root, Location location) =>
         root.FindNode(location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<ExpressionSyntax>();

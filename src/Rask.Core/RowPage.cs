@@ -13,7 +13,7 @@ namespace Rask;
 /// <param name="total">How many rows the list has in all, this page's and every other page's.</param>
 /// <param name="number">Which page this is, counted from one.</param>
 /// <param name="size">How many rows a page holds.</param>
-public class RowPage<T>(IReadOnlyList<T> rows, int total, int number, int size)
+public sealed class RowPage<T>(IReadOnlyList<T> rows, int total, int number, int size)
 {
     /// <summary>The page's rows, in the list's order.</summary>
     public IReadOnlyList<T> Rows { get; } = rows ?? throw new ArgumentNullException(nameof(rows));
@@ -26,4 +26,14 @@ public class RowPage<T>(IReadOnlyList<T> rows, int total, int number, int size)
 
     /// <summary>How many rows a page holds, at least one.</summary>
     public int Size { get; } = Math.Max(1, size);
+
+    /// <summary>The same page with each row made into another, as LINQ's <c>Select</c>: <c>page.Select(chip =&gt; new ChipRow(chip))</c>. The total and the place are kept.</summary>
+    /// <typeparam name="TRow">What a row is made into.</typeparam>
+    /// <param name="selector">Makes it.</param>
+    /// <returns>The page of what they were made into.</returns>
+    public RowPage<TRow> Select<TRow>(Func<T, TRow> selector)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        return new RowPage<TRow>([.. Rows.Select(selector)], Total, Number, Size);
+    }
 }

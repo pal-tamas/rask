@@ -11,7 +11,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Writes a <see cref="RowVersion" />'s next — <c>EF.Property&lt;RowVersion&gt;(e, "Version").Next()</c> — as
-///     <c>"Version" + 1</c>: what <c>X.UpdateWhere</c> moves every row it changes on by, as a save moves the one it writes.
+///     <c>"Version" + 1</c>: what <c>ExecuteUpdate</c> moves every row it changes on by, as a save moves the one it writes.
 /// </summary>
 /// <remarks>
 ///     The column is an <see cref="int" /> through a converter, and a <see cref="RowVersion" /> has no arithmetic of its own,

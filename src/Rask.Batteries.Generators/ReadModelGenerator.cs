@@ -47,40 +47,15 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("Orders the rows by <paramref name=\"keySelector\" /> in <paramref name=\"direction\" />.",
             "{Q} OrderBy<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> keySelector, global::Rask.SortDirection direction)",
             "OrderBy(keySelector, direction)"),
-        ("Applies <paramref name=\"apply\" /> only when a text was given, handing it the text trimmed.",
-            "{Q} When(string? value, global::System.Func<{Q}, string, {Q}> apply)", "When(value, apply)"),
-        ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> is not null.",
-            "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : class", "When(value, apply)"),
-        ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> has a value.",
-            "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : struct", "When(value, apply)"),
+        ("Every row when <paramref name=\"value\" /> is null, empty or only spaces; else the rows <paramref name=\"predicate\" /> lets through, the text handed to it trimmed.",
+            "{Q} Where(string? value, global::System.Linq.Expressions.Expression<global::System.Func<{R}, string, bool>> predicate)", "Where(value, predicate)"),
+        ("Every row when <paramref name=\"value\" /> is null or a list with nothing in it; else the rows <paramref name=\"predicate\" /> lets through.",
+            "{Q} Where<TValue>(TValue? value, global::System.Linq.Expressions.Expression<global::System.Func<{R}, TValue, bool>> predicate) where TValue : class", "Where(value, predicate)"),
+        ("Every row when <paramref name=\"value\" /> is null; else the rows <paramref name=\"predicate\" /> lets through.",
+            "{Q} Where<TValue>(TValue? value, global::System.Linq.Expressions.Expression<global::System.Func<{R}, TValue, bool>> predicate) where TValue : struct", "Where(value, predicate)"),
         ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
             "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Paginate(int number, int size, " + Token + ")",
             "Paginate(number, size, cancellationToken)"),
-        ("The rows whose <paramref name=\"when\" /> falls on the days from <paramref name=\"from\" /> to <paramref name=\"to\" />, both included, on the app's wall clock.",
-            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.DateOnly? to)",
-            "FilterBetween(when, from, to)"),
-        ("The rows whose <paramref name=\"when\" /> falls from <paramref name=\"fromTime\" /> on <paramref name=\"from\" /> to the end of the minute <paramref name=\"toTime\" /> on <paramref name=\"to\" />, on the app's wall clock.",
-            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.TimeOnly? fromTime, global::System.DateOnly? to, global::System.TimeOnly? toTime)",
-            "FilterBetween(when, from, fromTime, to, toTime)"),
-        ("The rows whose <paramref name=\"key\" /> is one of <paramref name=\"values\" />; no values filter nothing.",
-            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, global::System.Collections.Generic.IEnumerable<TKey>? values)",
-            "FilterIn(key, values)"),
-        ("The rows whose nullable <paramref name=\"key\" /> holds one of <paramref name=\"values\" />; no values filter nothing.",
-            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, global::System.Collections.Generic.IEnumerable<TKey>? values) where TKey : struct",
-            "FilterIn(key, values)"),
-        ("Orders the rows by the column <paramref name=\"sort\" /> names, the way <paramref name=\"direction\" /> says; every member of <typeparamref name=\"TSort\" /> is given one.",
-            "{Q} SortBy<TSort>(TSort sort, global::Rask.SortDirection direction, params (TSort Column, global::System.Linq.Expressions.Expression<global::System.Func<{R}, object?>> Key)[] columns) where TSort : struct, global::System.Enum",
-            "SortBy(sort, direction, columns)"),
-        SummedPage("decimal"),
-        SummedPage("int"),
-        SummedPage("long"),
-        SummedPage("double"),
-        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
-            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, " + Token + ") where TKey : struct",
-            "Distinct(key, cancellationToken)"),
-        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
-            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, " + Token + ")",
-            "Distinct(key, cancellationToken)"),
         ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
             "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "
@@ -166,17 +141,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         .. TotalForwarders,
         ("Streams every row.", "global::System.Collections.Generic.IAsyncEnumerable<{R}> AsAsyncEnumerable(" + Token + ")",
             "AsAsyncEnumerable(cancellationToken)"),
-        ("Runs <paramref name=\"query\" /> over the rows, in a context opened and disposed around it.",
-            "global::System.Threading.Tasks.Task<TResult> Query<TResult>(global::System.Func<global::System.Linq.IQueryable<{R}>, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<TResult>> query, " + Token + ")",
-            "Query(query, cancellationToken)"),
     ];
-
-    // `Task<RowPage<ProductRead, decimal>> Paginate(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
-    private static (string Summary, string Signature, string Call) SummedPage(string number) =>
-        ("Page <paramref name=\"number\" /> of the rows, how many there are in all, and what <paramref name=\"sum\" /> adds up to over every page.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Paginate(int number, int size, "
-            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, " + number + "?>> sum, " + Token + ")",
-            "Paginate(number, size, sum, cancellationToken)");
 
     // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
     private static (string Summary, string Signature, string Call) Total(
@@ -907,6 +872,14 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             s.AppendLine();
         }
 
+        // `Invoice.OrderBy(Sort, Dir)`: refused as ModelQuery's own is, with the same sentence.
+        s.AppendLine("        /// <summary>Refused as it is compiled: select the row the page shows first.</summary>");
+        s.AppendLine("        [global::System.Obsolete(global::Rask.Data.ListQueryableExtensions.SelectFirst, true)]");
+        s.AppendLine("        [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+        s.Append("        public static ").Append(query).AppendLine(" OrderBy(string? name, global::Rask.SortDirection direction) =>");
+        s.AppendLine("            throw new global::System.NotSupportedException(global::Rask.Data.ListQueryableExtensions.SelectFirst);");
+        s.AppendLine();
+
         if (choices)
         {
             AppendById(s, shape, read, open);
@@ -961,7 +934,23 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
         s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
         s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
+        AppendSetWrites(s, aggregate, shape.FullyQualifiedName);
         s.AppendLine("    }");
+    }
+
+    // `Order.Where(…).ExecuteDelete()` and `.ExecuteUpdate(s => …)`, EF Core's own words: on a query alone, so every row is said, `Order.All`.
+    private static void AppendSetWrites(StringBuilder s, string aggregate, string read)
+    {
+        var writes = "global::Rask.Data.GeneratedSetWrites.";
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Deletes every row the query matches in one statement, and tells the pages showing them; an aggregate with a rule only code can ask is refused.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteDelete(").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(writes).Append("Delete<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Changes every row the query matches in one statement, stamping <c>UpdatedAt</c> and <c>Version</c> as a save would: <c>.ExecuteUpdate(s =&gt; s.SetProperty(x =&gt; x.Closed, true))</c>.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteUpdate(global::System.Action<global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<")
+            .Append(aggregate).Append(">> set, ").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(writes).Append("Update<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, set, cancellationToken);");
     }
 
     // One row by the read face's own Id: `await Driver.Single(id)` throws NotFound naming the id, `SingleOrDefault(id)`

@@ -40,9 +40,9 @@ public class RawSetWriteAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteDeleteAsync(token);", "DeleteWhere")]
-    [InlineData("await db.Set<Pairing>().ExecuteDeleteAsync();", "DeleteWhere")]
-    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteUpdateAsync(s => s.SetProperty(p => p.Sent, true));", "UpdateWhere")]
+    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteDeleteAsync(token);", "ExecuteDelete")]
+    [InlineData("await db.Set<Pairing>().ExecuteDeleteAsync();", "ExecuteDelete")]
+    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteUpdateAsync(s => s.SetProperty(p => p.Sent, true));", "ExecuteUpdate")]
     public async Task A_raw_set_write_on_an_aggregate_is_RASK187_with_its_fix(string work, string write)
     {
         var source = Source(work);
@@ -52,7 +52,7 @@ public class RawSetWriteAnalyzerTests
         var flagged = Assert.Single(diagnostics);
         Assert.Equal(DiagnosticSeverity.Info, flagged.Severity);
         Assert.Equal(write, flagged.Properties[RawSetWriteAnalyzer.WriteProperty]);
-        Assert.Contains("call 'Pairing." + write + "(…)'", flagged.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("write 'Pairing.Where(…)." + write + "(…)'", flagged.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

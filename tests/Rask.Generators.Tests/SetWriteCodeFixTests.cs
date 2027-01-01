@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>The RASK187 quick-fix: a raw ExecuteUpdate/ExecuteDelete on an aggregate becomes its UpdateWhere/DeleteWhere.</summary>
+/// <summary>The RASK187 quick-fix: a raw ExecuteUpdate/ExecuteDelete on an aggregate becomes its query's own.</summary>
 public class SetWriteCodeFixTests
 {
     private static string Source(string work) => $$"""
@@ -40,10 +40,10 @@ public class SetWriteCodeFixTests
 
     [Theory]
     [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteDeleteAsync(token);",
-        "await Pairing.DeleteWhere(p => p.Stand == stand, cancellationToken: token);")]
-    [InlineData("await db.Set<Pairing>().ExecuteDeleteAsync();", "await Pairing.DeleteWhere(_ => true);")]
+        "await Pairing.Where(p => p.Stand == stand).ExecuteDelete(cancellationToken: token);")]
+    [InlineData("await db.Set<Pairing>().ExecuteDeleteAsync();", "await Pairing.All.ExecuteDelete();")]
     [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteUpdateAsync(s => s.SetProperty(p => p.Sent, true), token);",
-        "await Pairing.UpdateWhere(p => p.Stand == stand, s => s.SetProperty(p => p.Sent, true), cancellationToken: token);")]
+        "await Pairing.Where(p => p.Stand == stand).ExecuteUpdate(s => s.SetProperty(p => p.Sent, true), cancellationToken: token);")]
     public async Task The_RASK187_fix_calls_the_aggregates_own_set_write(string written, string expected)
     {
         var source = Source(written);
@@ -51,6 +51,6 @@ public class SetWriteCodeFixTests
         var fixed_ = await Fix(source);
 
         Assert.Contains(expected, fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("Execute", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("Async(", fixed_, StringComparison.Ordinal);
     }
 }

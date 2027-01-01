@@ -13,14 +13,22 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
 - `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
 - An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
+- `Invoice.Select(i => i.Country).Distinct().Choices()`: the values the rows hold as a picker's choices, by name in the reader's language. One the picker holds is named even when no row has it any more.
+- RASK395 (warning): `Order.AsQueryable().Include(o => o.Lines)` loads no line, and EF Core says nothing. It names `Include`, `ThenInclude`, `AsSplitQuery`, `IgnoreQueryFilters`, `TagWith` and their like after `AsQueryable()`. Write `Order.Include(o => o.Lines).AsQueryable()`.
+- `Invoice.Select(Row).OrderBy(Sort, Dir).ThenBy(i => i.Number).Paginate(Page, 15)`: a projected list ordered by the member of its row the address names, `?sort=number`. No name, or one the row doesn't show, leaves the query's own order. Before a `Select` it doesn't compile, because the address could order by a column the page never shows.
+- `.Where(Name, (d, name) => d.Name.Value.Contains(name))`: a filter the reader may leave out, on every query. Null, a blank text or an empty list is every row. RASK394 (error) names a value that can never be missing: write a plain `Where`.
+- `Where`, `OrderBy`, `ThenBy` and `Distinct` after a `Select`: `await Invoice.Select(i => i.Currency).Distinct()`. Null is one of the values, as in LINQ.
+- Countries and currencies come in the order of their names in the reader's language: `OrderBy(i => i.Country)`. `i.Country.DisplayName()` works in a query too.
+- `.Choices(i => i.Id, i => Named(i), search: (i, words) => i.Number.Value.Contains(words))`: a picker whose words the app makes.
+- `OrderBy(Sort, Dir)` and `Paginate(Page, 15)` on a list in memory, `Paginate` on any `IQueryable`, and `page.Select(row => …)`, which keeps the total and the place.
 - `Ui.Field.Bind(() => r.Company).Required(r.Express)`: a field marked as one to be filled only when the page says so, for whatever control stands in it.
 - `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter)`: where the toasts stand, with sonner's six places.
 - `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
 - `Ui.Toggle.Pressed(_bold).OnPressedChange(on => _bold = on)`: a toggle the page keeps, bound to nothing.
 - `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
-- `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
+- `Ui.FieldError.Bind(() => r.Lines)`: what the form refuses a whole list for, under the list.
 - `.Attributes(…)` on every part and control of `Rask.Ui`, and on what is typed into `Autocapitalize`, `Autocorrect`, `Spellcheck`, `InputMode`, `EnterKeyHint`, `MinLength`, `Debounce`, `Defer`, `Ref`, `OnKeyDown`, `OnFocus` and `OnBlur`; on an input `Min`, `Max`, `Step` and `List` too.
-- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Pistols.Add()`, which returns the new row, and `r.Pistols.Remove(row)`.
+- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Lines.Add()`, which returns the new row, and `r.Lines.Remove(row)`.
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.
@@ -66,6 +74,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
 - A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.
+- **BREAKING** `X.DeleteWhere(p)` and `X.UpdateWhere(p, set)` are EF Core's words on the query: `X.Where(p).ExecuteDelete()` and `X.Where(p).ExecuteUpdate(s => s.SetProperty(…))`, with the same stamps, refusals and pages told. The filter may read the rows another one points at. Every row is `X.All.ExecuteDelete()`, and a filter that may be left out, `Where(value, …)`, is refused. RASK187's quick-fix writes the new ones.
+- A query result a tenant's pages share is read again by a page that opens a minute after it: what was written past Rask, by raw SQL or by the container before a deploy, is seen then.
+- **BREAKING** `When`, `FilterIn`, `FilterBetween`, `SortBy`, `Distinct(key)`, `Query((rows, ct) => …)` and `Paginate(…, sum:)` of a query are gone, and RASK245 with them. Write `.Where(value, (row, value) => …)`, `.Where(ids, (row, ids) => ids.Contains(row.Id))`, `.Where(to, (row, to) => row.At.Day <= to)`, `.Select(Row).OrderBy(Sort, Dir)`, `.Select(key).Distinct()`, `.AsQueryable()` and `.Sum(…)`.
+- `<RaskEntries>Used</RaskEntries>` in the project file: a component is given the chain entries its own code names, not every component's, so a large app's generated code, build and formatter take a fraction of the time and memory. Off by default (`All`), where nothing changes. A chain written by another generator needs the name in the component's own code too (RASK397); any other value is RASK396.
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
@@ -126,8 +138,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A `Query` that reads by state of a type of the component's own, `private sealed record Kind(…)`, or of one the build generates, reads again as that state changes. It went on showing the rows of the values before.
 - A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
 - On a dark page the browser's own parts are dark too, a date field's icon among them: the theme switch sets `color-scheme`.
-- A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithPistols))`: a save of it did not draw the page again.
-- A sheet or a dialog of `Rask.Ui` opens on its first control. The box that scrolls in it took the focus, and its frame.
+- A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithLines))`: a save of it did not draw the page again.
+- A sheet or a dialog of `Rask.Ui` opens on its first control, a form that arrives after it opened included. The box that scrolls in it took the focus, and its frame.
 - A picker's rows of `Rask.Ui` show their `Detail` under the words: two products of one name look different.
 - `Listbox.Choose` of `Rask.Testing.Playwright` picks in the field's own list while another one is still closing.
 - A `[QueryParam]` member written by a component on the page, a table's pager or heading, draws the page again. A page with no link in it moved the address and stayed as it was.

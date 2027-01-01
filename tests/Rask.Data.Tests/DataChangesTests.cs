@@ -109,7 +109,7 @@ public sealed class DataChangesTests : IDisposable
         Assert.Equal((2, 2), (reads, (int)fresh.Value!));
     }
 
-    // One statement over many rows (UpdateWhere, DeleteWhere) is one write.
+    // One statement over many rows (ExecuteUpdate, ExecuteDelete) is one write.
     [Fact]
     public async Task A_page_that_reads_entities_on_their_own_is_told_once_of_a_set_write()
     {
@@ -126,10 +126,10 @@ public sealed class DataChangesTests : IDisposable
         await database.Context.SaveChangesAsync(ct);
         using var entries = ListeningQuery.Reading(typeof(LedgerEntry));
 
-        await Ledger.UpdateWhere(l => l.Reference != "", s => s.SetProperty(l => l.Reference, "L-9"), ct);
+        await Ledger.Where(l => l.Reference != "").ExecuteUpdate(s => s.SetProperty(l => l.Reference, "L-9"), ct);
         Assert.Equal(1, entries.Outdates);
 
-        await Ledger.DeleteWhere(l => l.Reference == "L-9", ct);
+        await Ledger.Where(l => l.Reference == "L-9").ExecuteDelete(ct);
         Assert.Equal(2, entries.Outdates);
     }
 

@@ -22,7 +22,7 @@ public sealed partial class OperationGenerator
 
     private const string SharedRowsOverFqn = "global::Rask.Core.Forms.RequestRows";
 
-    // `IPistolsRow`: a request's nested class, as both have it.
+    // `ILinesRow`: a request's nested class, as both have it.
     private static string SharedNested(string model) => "I" + model;
 
     /// <summary>The interface of the two requests, or null where there is only one of them, they have nothing alike, or the aggregate has the name already.</summary>
@@ -95,7 +95,7 @@ public sealed partial class OperationGenerator
 
     private static string Escaped(string type) => type.Replace("global::", "").Replace("<", "&lt;").Replace(">", "&gt;");
 
-    // `public interface IRequest { string? ZipCode { get; set; } … interface IPistolsRow { … } }`, beside the two requests.
+    // `public interface IRequest { string? ZipCode { get; set; } … interface ILinesRow { … } }`, beside the two requests.
     private static void AppendShared(StringBuilder s, OperatedAggregate aggregate, SharedRequest shared)
     {
         s.Append("    /// <summary>What <c>").Append(aggregate.Name).Append(".CreateRequest</c> and <c>").Append(aggregate.Name)
@@ -131,7 +131,7 @@ public sealed partial class OperationGenerator
         }
     }
 
-    // `IRequestRows<IRequest.IPistolsRow>`, `IRequest.IStartFields`; null for a member that is alike as it stands.
+    // `IRequestRows<IRequest.ILinesRow>`, `IRequest.IStartFields`; null for a member that is alike as it stands.
     private static string? SharedTypeOf(SharedMember member) => member.Create switch
     {
         { Rows: { } rows } => SharedRowsFqn + "<" + SharedFace(rows.Model) + ">",
@@ -139,10 +139,10 @@ public sealed partial class OperationGenerator
         _ => null,
     };
 
-    // `IRequest`, or a nested class's `IRequest.IPistolsRow`.
+    // `IRequest`, or a nested class's `IRequest.ILinesRow`.
     private static string SharedFace(string? model) => model is null ? SharedName : SharedName + "." + SharedNested(model);
 
-    /// <summary><c>, IRequest</c> or <c>, IRequest.IPistolsRow</c>, where <paramref name="model" /> of a request is shared.</summary>
+    /// <summary><c>, IRequest</c> or <c>, IRequest.ILinesRow</c>, where <paramref name="model" /> of a request is shared.</summary>
     private static string SharedBase(SharedRequest? shared, string? model) =>
         shared?.Types.Exists(t => string.Equals(t.Model, model, StringComparison.Ordinal)) == true
             ? ", " + SharedFace(model)

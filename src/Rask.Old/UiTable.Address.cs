@@ -65,7 +65,7 @@ public sealed partial class UiTable
     ///         …
     ///     ]
     ///
-    ///     Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s =&gt; s.Name), (SupplierSort.Vat, s =&gt; s.Vat))
+    ///     Supplier.Select(s =&gt; new SupplierRow(s.Name, s.Vat)).OrderBy(Sort.ToString(), Dir)
     ///     </code>
     /// </remarks>
     /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>

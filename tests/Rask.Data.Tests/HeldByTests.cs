@@ -112,25 +112,25 @@ public sealed class HeldByTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_refuses_an_aggregate_whose_ValidateDelete_holds_it_and_deletes_nothing()
+    public async Task ExecuteDelete_refuses_an_aggregate_whose_ValidateDelete_holds_it_and_deletes_nothing()
     {
         await using var database = await StartDatabaseAsync();
         await HeldAsync(30m);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => HeldFill.DeleteWhere(f => f.Litres > 0, Token));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => HeldFill.Where(f => f.Litres > 0).ExecuteDelete(Token));
 
         Assert.Contains("HeldFill.Delete(id)", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, await database.Context.Set<HeldFill>().CountAsync(Token));
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_an_aggregate_whose_Validate_holds_it_and_changes_nothing()
+    public async Task ExecuteUpdate_refuses_an_aggregate_whose_Validate_holds_it_and_changes_nothing()
     {
         await using var database = await StartDatabaseAsync();
         var fill = await HeldAsync(30m);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            HeldFill.UpdateWhere(f => f.Id == fill.Id, s => s.SetProperty(f => f.Litres, 45m), Token));
+            HeldFill.Where(f => f.Id == fill.Id).ExecuteUpdate(s => s.SetProperty(f => f.Litres, 45m), Token));
 
         Assert.Contains("HeldFill.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(30m, (await database.Load<HeldFill>(fill.Id, Token))!.Litres);

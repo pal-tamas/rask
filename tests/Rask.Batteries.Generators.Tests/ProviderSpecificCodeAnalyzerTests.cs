@@ -76,7 +76,7 @@ public sealed class ProviderSpecificCodeAnalyzerTests
     [InlineData("_ = db.Notes.FromSqlRaw(\"SELECT * FROM Notes\");", "'FromSqlRaw'", "a LINQ query over the model")]
     [InlineData("_ = db.Notes.FromSql($\"SELECT * FROM Notes WITH (UPDLOCK)\");", "'FromSql'", "ForUpdate()")]
     [InlineData("await db.Database.ExecuteSqlRawAsync(\"EXEC sp_getapplock @Resource = 'x'\");", "'ExecuteSqlRawAsync'", "Db.Lock(name)")]
-    [InlineData("await db.Database.ExecuteSqlAsync($\"DELETE FROM Notes\");", "'ExecuteSqlAsync'", "X.UpdateWhere/X.DeleteWhere")]
+    [InlineData("await db.Database.ExecuteSqlAsync($\"DELETE FROM Notes\");", "'ExecuteSqlAsync'", "X.Where(…).ExecuteUpdate/ExecuteDelete")]
     [InlineData("_ = db.Database.SqlQueryRaw<int>(\"SELECT 1\");", "'SqlQueryRaw'", "a LINQ query")]
     public async Task Raw_SQL_in_app_code_is_RASK209_naming_the_Rask_way(string body, string named, string replacement)
     {

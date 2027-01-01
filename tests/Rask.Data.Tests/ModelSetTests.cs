@@ -248,17 +248,15 @@ public sealed class ModelSetTests : IDisposable
     }
 
     [Fact]
-    public async Task Query_is_a_real_escape_hatch_to_the_live_queryable()
+    public async Task A_group_by_is_written_over_the_queryable()
     {
         await SeedAsync("alpha", "beta", "gamma");
 
-        // The type argument is written: inferring it would bind this lambda once per model of the namespace
-        // (https://github.com/dotnet/roslyn/issues/86684).
-        var initials = await Widget.Query<List<InitialCount>>((q, ct) => q
+        var initials = await Widget.AsQueryable()
             .GroupBy(w => w.Name.Substring(0, 1))
             .Select(g => new InitialCount { Initial = g.Key, Count = g.Count() })
             .OrderBy(x => x.Initial)
-            .ToListAsync(ct), TestContext.Current.CancellationToken);
+            .ToListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["a", "b", "g"], initials.Select(x => x.Initial));
         Assert.All(initials, x => Assert.Equal(1, x.Count));

@@ -182,7 +182,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
     }
 
     [Fact]
-    public async Task UpdateWhere_and_DeleteWhere_take_a_reference_in_their_predicate_and_setters()
+    public async Task ExecuteUpdate_and_ExecuteDelete_take_a_reference_in_their_predicate_and_setters()
     {
         RequireServer();
         var (a, b) = (Tapline.Named("a"), Tapline.Named("b"));
@@ -191,8 +191,8 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         await SaveAsync([a, b], draws);
 
         var (moved, deleted) = await OnTheSurface(async () => (
-            await Draw.UpdateWhere(d => d.Tapline == a.Id && d.Fill == null, s => s.SetProperty(d => d.Tapline, b.Id), Ct),
-            await Draw.DeleteWhere(d => d.Fill != null && d.MergedInto == null, Ct)));
+            await Draw.Where(d => d.Tapline == a.Id && d.Fill == null).ExecuteUpdate(s => s.SetProperty(d => d.Tapline, b.Id), Ct),
+            await Draw.Where(d => d.Fill != null && d.MergedInto == null).ExecuteDelete(Ct)));
 
         Assert.Equal((2, 1), (moved, deleted));
         await using var db = Open();
@@ -217,7 +217,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
     }
 }
 
-// Db.Configure is process-wide (UpdateWhere), so the SQLite leg runs in a collection that runs alone, as the servers' do.
+// Db.Configure is process-wide (ExecuteUpdate), so the SQLite leg runs in a collection that runs alone, as the servers' do.
 [Collection(SqlServerCollection.Name)]
 public sealed class SqliteBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.Sqlite("belongs-helpers"));
 

@@ -19,7 +19,7 @@ internal abstract class ParentLock(string property)
         DbContext context, IReadOnlyList<LockTarget> writes, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     The failure of a set write (<c>UpdateWhere</c>, <c>DeleteWhere</c>) over <paramref name="rows" />, when one of
+    ///     The failure of a set write (<c>ExecuteUpdate</c>, <c>ExecuteDelete</c>) over <paramref name="rows" />, when one of
     ///     them holds a locked parent; <see langword="null" /> when none does. One query: the rows that have a locked parent.
     /// </summary>
     internal abstract Task<FieldFailure?> CheckSet(

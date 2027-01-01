@@ -36,7 +36,7 @@ namespace Rask.Data;
 ///         a note's author, an order's clerk must be one of the tenant's users, or an administrator of none.
 ///     </para>
 ///     <para>
-///         A set write — <c>X.UpdateWhere</c> — passes no save, so it asks the same of what it wrote: when its setters write
+///         A set write — <c>ExecuteUpdate</c> — passes no save, so it asks the same of what it wrote: when its setters write
 ///         a reference's column, the rows it changed are read back inside its transaction and refused the same way
 ///         (<see cref="RefuseWrittenAsync{T}" />), the statement rolling back with them.
 ///     </para>
@@ -129,7 +129,7 @@ internal static class ReferencedTenantCheck
         (await MissingAsync(context, key.PrincipalKey, [values], cancellationToken).ConfigureAwait(false)).Count > 0;
 
     /// <summary>
-    ///     The references an <c>UpdateWhere</c> may point elsewhere: those whose column its setters write — all of them when
+    ///     The references an <c>ExecuteUpdate</c> may point elsewhere: those whose column its setters write — all of them when
     ///     the setters cannot be read (<paramref name="touched" /> null). Empty with no tenant to read in, as for a save.
     /// </summary>
     internal static IForeignKey[] SetByStatement(IEntityType type, IReadOnlyCollection<string>? touched) =>
@@ -140,7 +140,7 @@ internal static class ReferencedTenantCheck
                 touched.Contains(BelongsToRelationships.FieldOf(p), StringComparer.Ordinal)))];
 
     /// <summary>
-    ///     Refuses what an <c>UpdateWhere</c> wrote when one of <paramref name="references" /> on <paramref name="rows" /> — the
+    ///     Refuses what an <c>ExecuteUpdate</c> wrote when one of <paramref name="references" /> on <paramref name="rows" /> — the
     ///     rows it wrote, read back inside its transaction — names no row the tenant in flight reads: the same question, and the
     ///     same sentence under the same field, a save asks of each row (<see cref="RefuseAsync" />). Thrown inside the write's
     ///     transaction, so the statement rolls back with it.
