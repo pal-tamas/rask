@@ -20,18 +20,16 @@ internal sealed partial class DevToolsShell : Component
     [
         Meta.Charset("utf-8"),
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
-        // Dark mode as Flux has it: the app's own appearance (same origin, same key), the system's until one is
-        // picked — so the panel matches the page it is docked to, as a browser's own devtools follow its setting.
+        // The app's own appearance (same origin, same key), the system's until one is picked — so the panel matches the
+        // page it is docked to, as a browser's own devtools follow its setting.
         AppearanceScript,
         // A developer tool has no business in a search index.
         Meta.Name("robots").Content("noindex, nofollow"),
     ];
 
-    /// <summary>
-    ///     A document drawn with the kit alone: its reset and its ground (<see cref="UiStylesheet.DocumentAttribute" />).
-    /// </summary>
+    /// <summary>A document of its own, whose whole sheet is the panel's.</summary>
     protected override Component Shell(Component head, Component body) =>
-        Html.Lang(HtmlLang).Dir(HtmlDir).Attributes((UiStylesheet.DocumentAttribute, ""))[
+        Html.Lang(HtmlLang).Dir(HtmlDir)[
             head,
             Body.Class(BodyClass)[body]
         ];

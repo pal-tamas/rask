@@ -96,7 +96,7 @@ internal sealed partial class DevToolsTreeTab : Component
     {
         if (Feed.TreeSnapshot() is not { } snapshot)
         {
-            return Ui.Callout.Secondary.Heading("No tree yet.").Text("It arrives with the page's first render.");
+            return DevToolsNothing.Title("No tree yet.").Text("It arrives with the page's first render.");
         }
 
         var root = View(snapshot);
@@ -109,14 +109,14 @@ internal sealed partial class DevToolsTreeTab : Component
 
         return Div.Class("flex flex-col gap-3")[
             Div.Class("flex flex-wrap items-center justify-between gap-2")[
-                P.Class("text-xs opacity-60")[$"{Count(root)} components, as of the page's last render."],
+                P.Class("text-xs text-muted-foreground")[$"{Count(root)} components, as of the page's last render."],
                 Div.Class("flex items-center gap-3")[
-                    Ui.Button.Sm.Icon(Ui.IconName.CursorArrowRays)
-                        .Variant(_picking ? Ui.ButtonVariant.Filled : Ui.ButtonVariant.Outline)
+                    Ui.Button.Sm
+                        .Variant(_picking ? null : Ui.ButtonVariant.Outline)
                         .Title(_picking ? "Click something on the page, or press Esc" : "Pick something on the page")
                         .AriaPressed(_picking ? AriaPressed.True : AriaPressed.False)
-                        .OnClick(() => _picking = !_picking)["Pick"],
-                    Ui.Switch.Value(_showTags).OnChange(v => _showTags = v).Label("Show HTML tags").Left
+                        .OnClick(() => _picking = !_picking)[Lucide.SquareMousePointer, "Pick"],
+                    DevToolsSwitch.Label("Show HTML tags").On(_showTags).OnChange(v => _showTags = v)
                 ]
             ],
             // Where the panel's script finds what to tell the page, and where it reports a pick back — with the prefix it
@@ -158,27 +158,27 @@ internal sealed partial class DevToolsTreeTab : Component
     {
         if (node is null)
         {
-            return P.Class("text-xs opacity-60")["Select a component to see its props."];
+            return P.Class("text-xs text-muted-foreground")["Select a component to see its props."];
         }
 
         if (node.IsTag)
         {
             return Div.Class("flex flex-col gap-1")[
                 Span.Class("font-mono font-semibold")[Label(node)],
-                P.Class("text-xs opacity-60")["An HTML element, rendered by the component above it."]
+                P.Class("text-xs text-muted-foreground")["An HTML element, rendered by the component above it."]
             ];
         }
 
         return Div.Class("flex flex-col gap-2").Data("rask-devtools-details", "")[
             Div.Class("flex flex-wrap items-center gap-2")[
                 Span.Class("font-mono font-semibold")[node.Type],
-                node.Key is { Length: > 0 } key ? Ui.Badge.Sm["key " + key] : null
+                node.Key is { Length: > 0 } key ? Ui.Badge.Secondary["key " + key] : null
             ],
             node.Props.Count == 0
-                ? P.Class("text-xs opacity-60")["No props."]
+                ? P.Class("text-xs text-muted-foreground")["No props."]
                 : Ui.Table[
-                    Ui.TableColumns[Ui.TableColumn["Prop"], Ui.TableColumn["Type"], Ui.TableColumn["Value"]],
-                    Ui.TableRows[node.Props.Select(PropRow).ToArray()]
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Prop"], Ui.TableHead["Type"], Ui.TableHead["Value"]]],
+                    Ui.TableBody[node.Props.Select(PropRow).ToArray()]
                 ],
             ContextDetails(node, open)
         ];
@@ -188,14 +188,14 @@ internal sealed partial class DevToolsTreeTab : Component
     {
         if (node.Provides is null || node.Reads is null)
         {
-            return P.Class("text-xs opacity-60").Data("rask-devtools-context", "")[
+            return P.Class("text-xs text-muted-foreground").Data("rask-devtools-context", "")[
                 "Context shows from the page's next render."
             ];
         }
 
         if (node.Provides.Count == 0 && node.Reads.Count == 0)
         {
-            return P.Class("text-xs opacity-60").Data("rask-devtools-context", "")[
+            return P.Class("text-xs text-muted-foreground").Data("rask-devtools-context", "")[
                 "Provides and reads no context."
             ];
         }
@@ -204,14 +204,14 @@ internal sealed partial class DevToolsTreeTab : Component
             node.Provides.Count == 0
                 ? null
                 : Ui.Table.Data("rask-devtools-provides", "")[
-                    Ui.TableColumns[Ui.TableColumn["Provides"], Ui.TableColumn["Name"], Ui.TableColumn["Value"]],
-                    Ui.TableRows[node.Provides.Select(ProvidedRow).ToArray()]
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Provides"], Ui.TableHead["Name"], Ui.TableHead["Value"]]],
+                    Ui.TableBody[node.Provides.Select(ProvidedRow).ToArray()]
                 ],
             node.Reads.Count == 0
                 ? null
                 : Ui.Table.Data("rask-devtools-reads", "")[
-                    Ui.TableColumns[Ui.TableColumn["Reads"], Ui.TableColumn["Name"], Ui.TableColumn["From"]],
-                    Ui.TableRows[node.Reads.Select(read => ReadRow(read, open)).ToArray()]
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Reads"], Ui.TableHead["Name"], Ui.TableHead["From"]]],
+                    Ui.TableBody[node.Reads.Select(read => ReadRow(read, open)).ToArray()]
                 ]
         ];
     }
@@ -219,7 +219,7 @@ internal sealed partial class DevToolsTreeTab : Component
     private static Component ProvidedRow(DevToolsProvidedContext provided, int index) =>
         Ui.TableRow.Key(index)[
             Ui.TableCell.Class("font-mono")[provided.Type],
-            Ui.TableCell.Class("font-mono text-xs!")[provided.Name is null ? Span.Class("opacity-60")["—"] : provided.Name],
+            Ui.TableCell.Class("font-mono text-xs")[provided.Name is null ? Span.Class("text-muted-foreground")["—"] : provided.Name],
             Ui.TableCell.Class("font-mono break-all whitespace-normal")[
                 ValueText(
                     provided.Value, provided.IsRedacted, "Not read: its name or type says it is a secret.", PropsDescriber.Redacted)
@@ -234,18 +234,18 @@ internal sealed partial class DevToolsTreeTab : Component
             return Span.Title(why)[value ?? mask];
         }
 
-        return value is null ? Span.Class("opacity-60")["null"] : value;
+        return value is null ? Span.Class("text-muted-foreground")["null"] : value;
     }
 
     private static Component Provider(DevToolsReadContext read, Action<long>? open)
     {
         if (!read.Found)
         {
-            return Span.Class("text-xs opacity-60")["none in scope"];
+            return Span.Class("text-xs text-muted-foreground")["none in scope"];
         }
 
         return read.ProviderId is { } provider && open is not null
-            ? Ui.Button.Subtle.Xs.Title("Select the component that provided it")
+            ? Ui.Button.Link.Xs.Class("px-0 font-mono").Title("Select the component that provided it")
                 .OnClick(() => open(provider))[read.ProviderType ?? "?"]
             : Span.Class("font-mono")[read.ProviderType ?? "a provider"];
     }
@@ -253,7 +253,7 @@ internal sealed partial class DevToolsTreeTab : Component
     private static Component ReadRow(DevToolsReadContext read, Action<long>? open) =>
         Ui.TableRow.Key(read.Type + "|" + read.Name)[
             Ui.TableCell.Class("font-mono")[read.Type],
-            Ui.TableCell.Class("font-mono text-xs!")[read.Name is null ? Span.Class("opacity-60")["—"] : read.Name],
+            Ui.TableCell.Class("font-mono text-xs")[read.Name is null ? Span.Class("text-muted-foreground")["—"] : read.Name],
             Ui.TableCell[
                 Provider(read, open)
             ]
@@ -262,7 +262,7 @@ internal sealed partial class DevToolsTreeTab : Component
     private static Component PropRow(DescribedProp prop) =>
         Ui.TableRow.Key(prop.Name)[
             Ui.TableCell.Class("font-mono")[prop.Name],
-            Ui.TableCell.Class("font-mono text-xs! opacity-60").Title(prop.Type)[ShortType(prop.Type)],
+            Ui.TableCell.Class("font-mono text-xs text-muted-foreground").Title(prop.Type)[ShortType(prop.Type)],
             Ui.TableCell.Class("font-mono break-all whitespace-normal")[
                 ValueText(prop.Value, prop.IsRedacted, "Not read: the build treats this prop as sensitive.", "••••")
             ]
