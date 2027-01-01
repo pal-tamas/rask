@@ -66,6 +66,11 @@ public sealed partial class SiteSearch : Component
           var typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
           if((e.key==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey)){e.preventDefault();open();}
         });
+        document.addEventListener('close',function(e){
+          if(e.target!==box)return;
+          var b=[].find.call(document.querySelectorAll('[data-search]'),function(x){return x.offsetParent!==null;});
+          if(b)b.focus();
+        },true);
         document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#site-search'))draw();});
         })();
         """;
