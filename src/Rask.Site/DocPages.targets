@@ -11,6 +11,18 @@
              RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
   </Target>
 
+  <!-- The changelog page: what the commits say since the hand-written lines ended. Nothing is written without git, and the page then says so. -->
+  <Target Name="RaskSiteChangelog" BeforeTargets="PrepareForBuild" Condition=" '$(DesignTimeBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)../../.git') ">
+    <PropertyGroup>
+      <_Dotnet>$(DOTNET_HOST_PATH)</_Dotnet>
+      <_Dotnet Condition=" '$(_Dotnet)' == '' ">dotnet</_Dotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_Dotnet)&quot; run scripts/changelog.cs -- --out artifacts/docs/changelog.md" WorkingDirectory="$(MSBuildThisFileDirectory)../.." IgnoreExitCode="true" StandardOutputImportance="low"/>
+    <ItemGroup>
+      <EmbeddedResource Include="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md'))" LogicalName="raskdoc/changelog.md" Condition=" Exists('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md') "/>
+    </ItemGroup>
+  </Target>
+
   <Target Name="RaskSiteDocPageItems" AfterTargets="RaskSiteDocPages" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <_RaskDocPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs'))</_RaskDocPages>

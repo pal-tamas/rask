@@ -51,7 +51,7 @@ public sealed partial class GuidesIndexPage : Component
     protected override Component? Render()
     {
         var source = Source();
-        var title = System.Text.RegularExpressions.Regex.Match(source, "\\A# (?<title>[^\\n]*)\\n\\n(?<lead>[^\\n]*)\\n").Groups;
+        var title = System.Text.RegularExpressions.Regex.Match(source, "\\A# (?<title>[^\\n]*)\\n\\n(?<lead>[^\\n]*)\\n", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Groups;
         var body = source[title[0].Length..];
         var headings = global::Rask.Site.Markdown.Headings(body).Select(static h => new SiteHeading(h.Level, h.Id, h.Text)).Append(new SiteHeading(2, "guides", "Guides")).ToList();
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);

@@ -171,7 +171,7 @@ public sealed partial class LlmsTextTests
         {
             var written = LlmsText.WriteAll(root);
 
-            Assert.Equal(1 + GuideCatalog.All.Length + global::Rask.Site.Kit.KitPages.All.Count, written);
+            Assert.Equal(2 + GuideCatalog.All.Length + global::Rask.Site.Kit.KitPages.All.Count, written);
             Assert.True(File.Exists(Path.Combine(root, "docs.md")));
             Assert.Equal(LlmsText.Index(), File.ReadAllText(Path.Combine(root, "llms.txt")));
             Assert.True(File.Exists(Path.Combine(root, "llms-full.txt")));

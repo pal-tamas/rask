@@ -197,7 +197,9 @@ public static partial class LlmsText
         File.WriteAllText(Path.Combine(root, FullFileName), Full());
 
         File.WriteAllText(Path.Combine(root, "docs.md"), GuidesIndexPage.MarkdownTwin());
-        var written = 1;
+        Directory.CreateDirectory(Path.Combine(root, "docs"));
+        File.WriteAllText(Path.Combine(root, "docs", "changelog.md"), ChangelogPage.Source());
+        var written = 2;
         var twins = GuideCatalog.All
             .Select(guide => (guide.Slug, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(twin => twin.Markdown is not null);

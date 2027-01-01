@@ -14,7 +14,7 @@ internal static class SiteMenus
         foreach (var group in GuideCatalog.ReadingOrder().GroupBy(static guide => guide.Group, StringComparer.Ordinal))
         {
             var links = group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)));
-            groups.Add(new SiteMenuGroup(group.Key, [.. groups.Count == 0 ? links.Prepend(new SiteLink("Introduction", SiteAddress.Docs)) : links]));
+            groups.Add(new SiteMenuGroup(group.Key, [.. groups.Count == 0 ? links.Prepend(new SiteLink("Introduction", SiteAddress.Docs)).Append(new SiteLink("Changelog", ChangelogPage.Address)) : links]));
         }
 
         var theming = KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).Select(Link).ToList();

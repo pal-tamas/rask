@@ -15,8 +15,10 @@ while (!File.Exists(Path.Combine(root, "Rask.slnx")))
     root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("No Rask.slnx above here.");
 }
 
-var named = args.Where(static a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
-var from = named.Count > 0 ? named[0] : Git("tag --list v* --sort=-v:refname").Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+var named = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i - 1] != "--out")).ToList();
+// Where the generated lines begin: the commit CHANGELOG.md names in `<!-- changelog.cs: generated from SHA -->`. What is before it is written by hand and stays as it is.
+var marker = Regex.Match(File.ReadAllText(Path.Combine(root, "CHANGELOG.md")), "<!-- changelog\\.cs: generated from (?<sha>[0-9a-f]{7,40}) -->", RegexOptions.None, TimeSpan.FromSeconds(1));
+var from = named.Count > 0 ? named[0] : marker.Success ? marker.Groups["sha"].Value : Git("tag --list v* --sort=-v:refname").Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
 var range = from is null ? (named.Count > 1 ? named[1] : "HEAD") : $"{from}..{(named.Count > 1 ? named[1] : "HEAD")}";
 var log = Git($"log --no-merges --format=%H%x1f%s%x1f%b%x1e {range}");
 var head = new Regex(@"^(?<type>[a-z]+)(\((?<scope>[^)]*)\))?(?<bang>!)?: (?<text>.+)$", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -48,7 +50,20 @@ foreach (var (name, lines) in sections.Values.Where(static s => s.Lines.Count > 
     result.Append("### ").Append(name).Append('\n').Append(string.Join('\n', lines.Distinct(StringComparer.Ordinal))).Append("\n\n");
 }
 
-if (args.Contains("--write"))
+var outAt = Array.IndexOf(args, "--out");
+if (outAt >= 0)
+{
+    // The site's page: what the commits say since the switch, and where the older lines are.
+    var page = "# Changelog\n\nWhat changed, written from the commits since the hand-written lines of [CHANGELOG.md](https://github.com/pal-tamas/rask/blob/main/CHANGELOG.md) ended. A line that breaks a call site starts with **BREAKING** and says what to write instead.\n\n## Unreleased\n\n"
+        + (result.Length == 0 ? "Nothing yet.\n" : result.ToString().Replace("### ", "### ", StringComparison.Ordinal).TrimEnd() + "\n");
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(args[outAt + 1]))!);
+    var existing = File.Exists(args[outAt + 1]) ? File.ReadAllText(args[outAt + 1]) : "";
+    if (!string.Equals(existing, page, StringComparison.Ordinal))
+    {
+        File.WriteAllText(args[outAt + 1], page);
+    }
+}
+else if (args.Contains("--write"))
 {
     var path = Path.Combine(root, "CHANGELOG.md");
     var file = File.ReadAllText(path);
