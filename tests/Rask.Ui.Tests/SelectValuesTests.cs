@@ -32,7 +32,7 @@ public sealed class Delivery
 }
 
 /// <summary>What a select is over beside enums and text: codes, countries, typed ids, a yes or no.</summary>
-public sealed partial class SelectValuesTests : ComponentTest
+public sealed partial class SelectValuesTests : MarkupTest
 {
     private static readonly ChoiceRow<DepotId>[] Depots = [new(new DepotId(3), "North"), new(new DepotId(5), "South")];
 

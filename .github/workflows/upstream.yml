@@ -9,8 +9,9 @@ name: upstream
 #                so does its issue. What moved waits on upstream/<follower>/<run>, marked on upstream-waits/<follower> since when.
 #   chain        everything that waits, one commit each, on main (scripts/upstream/chain.cs).
 #   gates, land  the whole push set ONCE over the chain, and exactly those commits onto main.
-#   apart        when the gates refuse the chain: each on its own (upstream-follow.yml), so that one source's release holds back itself alone,
-#                and its issue says what a person has to do. So is one whose issue is open already.
+#   refused      when the gates refuse the chain: each of them is asked under the gates that refused, alone, and where none is red alone the
+#   to blame     chain as far as each (beside). Who is refused has its issue, which says what a person has to do, and waits no longer; the
+#                others are chained again at once.
 #   yield        beside the gates: a ci/** run of ours that starts cancels this run, and what waited goes on waiting.
 #   phone-oracle (weekly) Rask.Core's phone engine against libphonenumber-csharp (PhoneOracleTests with
 #                RASK_PHONE_ORACLE=1): a disagreement opens an issue, never a gate — Google's release reaches the metadata
@@ -23,8 +24,7 @@ name: upstream
 # has not looked for 36 hours, or that this workflow or nightly.yml is switched off, is said by nightly.yml AND by main's ci.yml.
 #
 # Dispatching from a branch other than main (a ci/ branch, to prove something in CI) writes nothing: every step that
-# pushes to main or to upstream/, or that opens or closes an issue, sits behind `github.ref == 'refs/heads/main'` (the
-# follow jobs, whose upstream-follow.yml repeats the guard), and scripts/tests/upstream-ref-guard.test.sh keeps it so.
+# pushes to main or to upstream/, or that opens or closes an issue, sits behind `github.ref == 'refs/heads/main'`, and scripts/tests/upstream-ref-guard.test.sh keeps it so.
 on:
   schedule:
     - cron: '11 * * * *'     # off the hour (the top of the hour is when Actions queues), and hourly: GitHub drops some
@@ -33,7 +33,13 @@ on:
     workflows: [ci]
     types: [completed]
     branches: [main]
-  workflow_dispatch:         # every follower
+  workflow_dispatch:
+    inputs:
+      look:
+        description: all | due — all looks at every upstream now; due only at those not looked at for 20 hours
+        type: choice
+        options: [all, due]
+        default: all
 
 permissions:
   contents: read
@@ -70,7 +76,7 @@ jobs:
       - id: due
         env:
           GH_TOKEN: ${{ github.token }}
-          ASKED: ${{ github.event_name == 'workflow_dispatch' }}
+          ASKED: ${{ github.event_name == 'workflow_dispatch' && inputs.look == 'all' }}
         run: |
           set -eu
           if [ "$ASKED" = true ]; then names="$(scripts/upstream/follow.sh --list)"; else names="$(dotnet run scripts/upstream/watch.cs -- due)"; fi
@@ -151,7 +157,7 @@ jobs:
       issues: read
     outputs:
       names: ${{ steps.chain.outputs.names }}
-      apart: ${{ steps.chain.outputs.apart }}
+      commits: ${{ steps.chain.outputs.commits }}
       sha: ${{ steps.chain.outputs.sha }}
       base: ${{ steps.chain.outputs.base }}
     env:
@@ -168,9 +174,13 @@ jobs:
         run: if dotnet run scripts/upstream/watch.cs -- may; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
       - id: chain
         if: steps.may.outputs.go == 'true'
-        run: dotnet run scripts/upstream/chain.cs
+        run: dotnet run scripts/upstream/chain.cs -- make
       - if: steps.chain.outputs.sha != '' && github.ref == 'refs/heads/main'
-        run: git push -q origin "HEAD:refs/heads/upstream/chain/$GITHUB_RUN_ID"
+        run: |
+          set -eu
+          # One is going at a time: what stands is a stopped run's.
+          git ls-remote --heads origin 'refs/heads/upstream/chain/*' | awk '{ sub("refs/heads/", "", $2); print $2 }' | while read -r stale; do git push -q origin --delete "$stale"; done
+          git push -q origin "HEAD:refs/heads/upstream/chain/$GITHUB_RUN_ID"
 
   gates:
     needs: chain
@@ -189,7 +199,7 @@ jobs:
   # green at the first try.
   land:
     needs: [chain, gates]
-    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.chain.result == 'success'
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.gates.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -202,19 +212,16 @@ jobs:
       NAMES: ${{ needs.chain.outputs.names }}
       SHA: ${{ needs.chain.outputs.sha }}
       BASE: ${{ needs.chain.outputs.base }}
-    outputs:
-      apart: ${{ steps.apart.outputs.names }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.chain.outputs.sha || 'main' }}
+          ref: ${{ needs.chain.outputs.sha }}
           fetch-depth: 50
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
       - name: Land on main
         id: land
-        if: needs.gates.result == 'success'
         run: |
           set -eu
           [ "$(git rev-parse HEAD)" = "$SHA" ]
@@ -245,41 +252,137 @@ jobs:
             git ls-remote --heads origin "refs/heads/upstream/$FOLLOWER/*" | awk '{ sub("refs/heads/", "", $2); print $2 }' \
               | while read -r landed; do git push -q origin --delete "$landed"; done
           done
-      # A red chain says not whose: each is followed on its own then. Red for what main is red on too: they wait.
-      - name: Who goes on its own
-        id: apart
+      - if: steps.land.outputs.landed == 'true'
+        run: |
+          scripts/upstream/issue.sh --close "Upstream: a gate refused the chain once and not again" "The chain has landed."
+      - run: git push -q origin --delete "upstream/chain/$GITHUB_RUN_ID"
+
+  # A red chain says not whose. What main is red on too is nobody's here, and they all wait; else each of them is asked under the gates that
+  # refused, and no other, side by side: minutes, where the whole set for one after the other took sixteen each.
+  refused:
+    needs: [chain, gates]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.gates.result == 'failure'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      reds: ${{ steps.reds.outputs.reds }}
+      alone: ${{ steps.reds.outputs.alone }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - id: reds
         env:
-          GATED: ${{ needs.gates.result }}
-          APART: ${{ needs.chain.outputs.apart }}
+          GH_TOKEN: ${{ github.token }}
+          COMMITS: ${{ needs.chain.outputs.commits }}
         run: |
           set -eu
-          if [ "$GATED" = failure ] && ! scripts/upstream/main-already-red.sh "$GITHUB_RUN_ID" "gates / "; then
-            APART="$(jq -nc --argjson a "$NAMES" --argjson b "${APART:-[]}" '$a + $b')"
-          fi
-          echo "names=${APART:-[]}" >> "$GITHUB_OUTPUT"
-      - if: always() && needs.chain.outputs.sha != '' && github.ref == 'refs/heads/main'
-        run: git push -q origin --delete "upstream/chain/$GITHUB_RUN_ID"
+          if scripts/upstream/main-already-red.sh "$GITHUB_RUN_ID" "gates / "; then exit 0; fi
+          dotnet run scripts/upstream/chain.cs -- reds "$GITHUB_RUN_ID"
+          # One in the chain is asked already.
+          echo "alone=$(jq -c 'if length > 1 then . else [] end' <<<"$COMMITS")" >> "$GITHUB_OUTPUT"
 
-  apart:
-    needs: land
-    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.land.result == 'success' && needs.land.outputs.apart != '[]'
-    name: ${{ matrix.follower }}
-    concurrency:
-      group: upstream-look-${{ matrix.follower }}
-      cancel-in-progress: false
+  alone:
+    needs: refused
+    if: always() && !cancelled() && needs.refused.outputs.reds != '' && needs.refused.outputs.alone != '[]'
+    name: ${{ matrix.commit.follower }} alone
     strategy:
       fail-fast: false
-      max-parallel: 1    # each is generated from, and gated on, the main the one before it left
       matrix:
-        follower: ${{ fromJSON(needs.land.outputs.apart) }}
+        commit: ${{ fromJSON(needs.refused.outputs.alone) }}
+    uses: ./.github/workflows/gates.yml
     permissions:
-      contents: write
-      actions: write
-      checks: read
-      issues: write
-    uses: ./.github/workflows/upstream-follow.yml
+      actions: read
+      contents: read
     with:
-      follower: ${{ matrix.follower }}
+      set: push
+      ref: ${{ matrix.commit.own }}
+      only: ${{ needs.refused.outputs.reds }}
+      scope: full
+
+  # Nobody is refused alone: two go wrong only together. The chain is asked again as far as each of them; the first one it is red with is the one.
+  beside:
+    needs: [chain, refused, alone]
+    if: always() && !cancelled() && needs.alone.result == 'success'
+    name: ${{ matrix.commit.follower }} beside
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: ${{ fromJSON(needs.chain.outputs.commits) }}
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      set: push
+      ref: ${{ matrix.commit.chained }}
+      only: ${{ needs.refused.outputs.reds }}
+      scope: full
+
+  # The refused ones wait no longer, each with its issue, and the others are chained again without them by a run of their own.
+  blame:
+    needs: [chain, refused, alone, beside]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.refused.outputs.reds != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # the marks, and the chain's branch
+      actions: write    # the jobs of this run; start the next one
+      checks: read      # what a red gate said (its annotations)
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      COMMITS: ${{ needs.chain.outputs.commits }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - id: blame
+        run: dotnet run scripts/upstream/chain.cs -- blame "$GITHUB_RUN_ID" "$COMMITS"
+      - name: Say so to each
+        env:
+          ALONE: ${{ steps.blame.outputs.alone }}
+          BESIDE: ${{ steps.blame.outputs.beside }}
+          BEFORE: ${{ steps.blame.outputs.before }}
+          UNANSWERED: ''
+          FOLLOWED: success
+          GATED: failure
+          LANDED: skipped
+          WAITS: ''
+          SAID: ''
+        run: |
+          set -eu
+          many="$(jq 'length > 1' <<<"$COMMITS")"
+          for FOLLOWER in $ALONE $BESIDE; do
+            if [ "$many" = false ]; then UNDER=gates; elif [ -n "$BESIDE" ]; then UNDER="$FOLLOWER beside"; else UNDER="$FOLLOWER alone"; fi
+            BRANCH="$(git ls-remote --heads origin "refs/heads/upstream/$FOLLOWER/*" | awk '{ sub("refs/heads/", "", $2); print $2 }' | tail -1)"
+            FOLLOWER="$FOLLOWER" UNDER="$UNDER" BRANCH="$BRANCH" SHA="$(jq -r --arg f "$FOLLOWER" '.[] | select(.follower == $f) | .own' <<<"$COMMITS")" scripts/upstream/report.sh
+          done
+      # Red in the chain, and green when it was asked again: a gate that says both is a fault of ours, and no follower's.
+      - name: A gate that changed its mind
+        if: steps.blame.outputs.alone == '' && steps.blame.outputs.beside == ''
+        env:
+          REDS: ${{ needs.refused.outputs.reds }}
+        run: |
+          set -eu
+          {
+            echo "These gates refused the followers' chain and passed the same commits when they were asked again ($RUN): \`$REDS\`"
+            echo
+            echo "**To do:** find why such a gate is red at one try and green at the next. What was in the chain waits and is gated again within the hour."
+          } > "$RUNNER_TEMP/body.md"
+          scripts/upstream/issue.sh "Upstream: a gate refused the chain once and not again" "$RUNNER_TEMP/body.md"
+      - name: The others, chained again
+        if: steps.blame.outputs.alone != '' || steps.blame.outputs.beside != ''
+        run: gh workflow run upstream.yml --ref main -f look=due
+      - if: always()
+        run: git push -q origin --delete "upstream/chain/$GITHUB_RUN_ID"
 
   # Makes way for us: a ci/** run of ours that starts under the gates gets the runners and main to itself, and what waited goes on waiting.
   # Not between 01:00 and 05:00 UTC, nor once one of them has waited for a day.

@@ -4,7 +4,7 @@ using static UiTests.Companies;
 namespace UiTests;
 
 /// <summary>A list in a sheet, a dialog, a drawer or a popover asks for no rows until that is opened: counted by what the source was asked.</summary>
-public sealed partial class ListsInPanelsTests : ComponentTest
+public sealed partial class ListsInPanelsTests : MarkupTest
 {
     private const string Shut = "[data-rask-list-shut]";
 

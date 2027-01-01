@@ -57,14 +57,13 @@ public sealed class RaskServerOptions
     public TimeSpan UnconnectedSessionGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    ///     How long the initial <c>GET</c> waits for a page's async lifecycle work to settle before
-    ///     serving its HTML. <see cref="TimeSpan.Zero" /> disables the wait. Default 5&#160;seconds.
+    ///     How long a page is waited for, its queries and what <c>OnMount</c> loads, before it is answered or printed.
+    ///     <see cref="TimeSpan.Zero" /> disables the wait. Default 5&#160;seconds.
     /// </summary>
     /// <remarks>
-    ///     Without the wait, a page that loads its data in <c>OnMount</c> serves its
-    ///     placeholder as the first paint and as the whole document a crawler sees. Blowing the
-    ///     budget is not an error: the page is served as it stands and finishes loading over its live
-    ///     connection. A slow page does hold a request open for up to this long, so size it together
+    ///     A browser that opens the page waits one second at most, or this long where it is shorter: what isn't there by then is drawn as being
+    ///     read and follows over the page's live connection. All the time is for what hears nothing after the answer: a search engine, a link's
+    ///     preview, a check of the site, a print. Running out of it is no error: the page is served as it stands. A slow page does hold a request open for up to this long, so size it together
     ///     with the session cap — the two multiply. Bound from <c>Rask:Server:QuiescenceTimeout</c> like
     ///     the rest of these options.
     /// </remarks>

@@ -56,26 +56,25 @@ public sealed class HtmlNode
     public string Text => string.Concat(_content.OfType<string>());
 
     /// <summary>This element's text plus every descendant's, in document order. HTML-decoded.</summary>
-    public string TextContent
-    {
-        get
-        {
-            var sb = new StringBuilder();
-            Collect(this, sb);
-            return sb.ToString();
+    public string TextContent => ContentWhere(static _ => true);
 
-            static void Collect(HtmlNode node, StringBuilder into)
+    internal string ContentWhere(Func<HtmlNode, bool> isIn)
+    {
+        var sb = new StringBuilder();
+        Collect(this);
+        return sb.ToString();
+
+        void Collect(HtmlNode node)
+        {
+            foreach (var item in node._content)
             {
-                foreach (var item in node._content)
+                if (item is not HtmlNode child)
                 {
-                    if (item is HtmlNode child)
-                    {
-                        Collect(child, into);
-                    }
-                    else
-                    {
-                        into.Append((string)item);
-                    }
+                    sb.Append((string)item);
+                }
+                else if (isIn(child))
+                {
+                    Collect(child);
                 }
             }
         }

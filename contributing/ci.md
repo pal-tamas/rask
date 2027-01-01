@@ -24,7 +24,7 @@ benchmark budgets, `coverage`, `gate scripts`. One gate alone: `gh workflow run 
 The other workflows:
 
 - `nightly.yml`, `pages.yml`: publishing ([below](#what-a-red-main-stops)).
-- `upstream.yml`, `upstream-follow.yml`, `dependabot-merge.yml`: what follows upstream ([releases](releases.md#dependencies)). A
+- `upstream.yml`, `dependabot-merge.yml`: what follows upstream ([releases](releases.md#dependencies)). A
   follower waits while a `ci/**` run is on its way or a car that passed has not landed; `nightly.yml` opens an issue when
   one has not looked at its upstream for 36 hours.
 - `commitlint.yml`: the commits and the title of a pull request, the squash subject no local hook sees.

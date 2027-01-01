@@ -62,6 +62,19 @@ public sealed class AddressMemberTests
         Assert.Equal(" 9 Small open ", page.Says());
     }
 
+    // `bool Shut { get => !Open; set => Open = !value; }`: what the box writes is the address, so it is heard at once.
+    [Fact]
+    public async Task A_control_over_a_member_that_turns_one_round_is_heard_as_it_is_chosen()
+    {
+        await using var page = await Shown.At("/turned?open=false");
+
+        Assert.DoesNotContain("data-rask-bind-on", page.Tag("shut"), StringComparison.Ordinal);
+        Assert.Contains("data-rask-bind-on=\"action\"", page.Tag("own"), StringComparison.Ordinal);
+        var frames = await page.Send("shut", "change", "false");
+
+        Assert.Equal(["/turned"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
     // The page is drawn again while its handler waits: what the handler wrote before stands, and the address follows once.
     [Fact]
     public async Task What_a_handler_wrote_before_it_waited_is_still_there_when_the_page_is_drawn_meanwhile()
@@ -293,6 +306,23 @@ public sealed partial class BoxesPage(BoxesSeen seen) : Component
             P[seen.Line]
         ];
     }
+}
+
+/// <summary>A box over what the address says the other way round, and one over a member of the page's own.</summary>
+[Route("/turned")]
+public sealed partial class TurnedPage : Component
+{
+    [QueryParam] public bool Open { get; set; } = true;
+
+    private bool Shut { get => !Open; set => Open = !value; }
+
+    private bool Own { get; set; }
+
+    protected override Component? Render() =>
+    [
+        Input.Bind(() => Shut).Type(InputType.Checkbox).Id("shut"),
+        Input.Bind(() => Own).Type(InputType.Checkbox).Id("own")
+    ];
 }
 
 /// <summary>Two lists, each with a filter and a page of its own, and a member neither reads.</summary>

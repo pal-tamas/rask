@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
@@ -39,6 +40,23 @@ public static class RouteRegistry
 
     /// <summary>Adds <paramref name="registrations" /> to the process's routes, beside every group.</summary>
     public static void Add(IEnumerable<RouteRegistration> registrations) => RouteTable.Process.Add(registrations);
+
+    /// <summary>
+    ///     Says that <paramref name="member" /> of <paramref name="page" /> is no member of the address and writes one:
+    ///     <c>bool Closed { get =&gt; !Open; set =&gt; Open = !value; }</c>. A control bound to it is heard as one bound to the address's own is.
+    /// </summary>
+    /// <remarks>Machinery: called by the code Rask generates for the page.</remarks>
+    /// <param name="page">The page's type.</param>
+    /// <param name="member">The member a control is bound to.</param>
+    /// <param name="writes">The <c>[QueryParam]</c> members its setter writes.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void Writes(Type page, string member, params string[] writes)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(writes);
+        PageBinder.Writes(page, member, writes);
+    }
 
     /// <summary>
     ///     Installs <paramref name="registrations" /> as the complete set owned by

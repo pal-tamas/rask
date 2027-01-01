@@ -9,12 +9,13 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/scripts" "$tmp/src/A" "$tmp/tests/B" "$tmp/src/Rask.Templates/server"
+mkdir -p "$tmp/scripts" "$tmp/src/A" "$tmp/tests/B" "$tmp/src/Rask.Templates/server" "$tmp/src/A/obj/Debug"
 cp "$root/.editorconfig" "$root/global.json" "$tmp/"
 cp "$root/scripts/format.cs" "$tmp/scripts/"
 printf '<Project>\n  <PropertyGroup>\n    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>\n  </PropertyGroup>\n</Project>\n' >"$tmp/Directory.Build.props"
 cp "$root/Directory.Packages.props" "$tmp/"
 git -C "$tmp" init -q
+echo obj/ >"$tmp/.gitignore"
 
 good='using System.Text;
 using Zed;
@@ -43,6 +44,7 @@ fault src/A/Asked.cs "${good/    internal/#if DEBUG
   internal static int A=1;
 #endif
     internal}"
+fault src/A/obj/Debug/Built.cs "${good/    internal/  internal}"
 fault src/Rask.Templates/server/Theirs.cs "${good/    internal/  internal}"
 
 checked=0 failures=0

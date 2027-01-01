@@ -7,7 +7,7 @@ using static UiTests.Companies;
 namespace UiTests;
 
 /// <summary>When a list asks its source, what it asks, and which answer it keeps.</summary>
-public sealed partial class ListQuestionsTests : ComponentTest
+public sealed partial class ListQuestionsTests : MarkupTest
 {
     private const string Field = "[role=\"combobox\"]";
 
