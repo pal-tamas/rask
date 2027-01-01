@@ -2,7 +2,7 @@ namespace Rask.Dashboard.Pages;
 
 /// <summary>One figure: what it counts, the number, and a line under it — in a card of its own unless it sits in one.</summary>
 /// <remarks>
-/// Flux's dashboard figure: a line of text, the value as a heading under it, and Flux's text below. A colour
+/// A colour
 /// paints the line under the value, which is where the reason a figure is worth noticing is written.
 /// </remarks>
 internal sealed partial class DashboardMetric : Component
