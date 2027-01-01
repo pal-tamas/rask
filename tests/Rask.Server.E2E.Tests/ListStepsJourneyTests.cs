@@ -93,10 +93,21 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         });
         await journey.StepAsync("what is no day is said in words and nothing is saved", async () =>
         {
-            await day.FillAsync("zzz");
-            await day.PressAsync("Tab");
-            await page.WaitForTimeoutAsync(2000);
-            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), (await page.Locator("form").InnerTextAsync())[..200] + "\nVALUE " + await day.InputValueAsync() + "\n" + (await page.Locator("form").InnerHTMLAsync())[..1400]);
+            var said = Path.Combine(Path.GetTempPath(), "said.txt");
+            try
+            {
+                await day.FillAsync("zzz");
+                await day.PressAsync("Tab");
+                await page.WaitForTimeoutAsync(2000);
+                var text = await page.Locator("form").InnerTextAsync();
+                await File.WriteAllTextAsync(said, text[..Math.Min(200, text.Length)] + "\nVALUE " + await day.InputValueAsync());
+            }
+            catch (Exception failure)
+            {
+                await File.WriteAllTextAsync(said, "FAILED " + failure.Message);
+                throw;
+            }
+
             await Expect(refused).ToBeVisibleAsync();
 
             await page.Locator("#save").ClickAsync();
