@@ -2,6 +2,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// The console's own not-found page.
 /// </summary>

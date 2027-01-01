@@ -6,8 +6,5 @@ internal sealed partial class DashboardLoading : Component
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Class("flex items-center gap-2").Role("status")[
-            Ui.Icon.Name(Ui.IconName.Loading).Variant(Ui.IconVariant.Mini).Class("text-zinc-400 dark:text-white/50"),
-            Ui.Text["Reading…"]
-        ];
+        Div.Class("flex items-center gap-2 text-sm text-muted-foreground").Role("status")[Ui.Spinner, "Reading…"];
 }
