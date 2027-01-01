@@ -1,0 +1,83 @@
+name: Follow one upstream source
+description: >-
+  Regenerates one follower of scripts/upstream/followers.json in the checkout and commits what moved there, pushing nothing. It never
+  fails: what the follower ended with is an output, and the last lines it said are in $RUNNER_TEMP/said. Run it after actions/checkout.
+
+inputs:
+  follower:
+    description: A name from scripts/upstream/follow.sh --list
+    required: true
+  token:
+    description: Reads GitHub's release API, which allows an anonymous caller 60 requests an hour
+    required: true
+
+outputs:
+  status:
+    description: 0 followed, 75 its upstream did not answer and nothing was written (scripts/upstream/upstream.py, UNANSWERED), anything else broken
+    value: ${{ steps.follow.outputs.status }}
+  sha:
+    description: The commit of what moved, empty when nothing did
+    value: ${{ steps.commit.outputs.sha }}
+
+runs:
+  using: composite
+  steps:
+    # Only a follower that builds (`"setup": "dotnet"` in the registry) pays for the workload: MDN records the public
+    # surface from a build of the new snapshot. Every follower is Python or .NET: none needs Node.
+    - id: needs
+      shell: bash
+      env:
+        FOLLOWER: ${{ inputs.follower }}
+      run: echo "setup=$(jq -r --arg n "$FOLLOWER" '.followers[] | select(.name == $n) | .setup // ""' scripts/upstream/followers.json)" >> "$GITHUB_OUTPUT"
+    - uses: ./.github/actions/setup
+      if: steps.needs.outputs.setup == 'dotnet'
+      with:
+        workloads: wasm-tools
+    - uses: actions/setup-dotnet@v6
+      if: steps.needs.outputs.setup != 'dotnet'
+      with:
+        dotnet-version: 11.0.x
+
+    # A Python follower with a growth budget (maxGrowthBytes: phonenumbers) measures its output brotli-compressed,
+    # as a browser downloads it. Without the command it falls back to zlib, which is for a machine that has none.
+    - name: Brotli for the growth budget
+      shell: bash
+      env:
+        FOLLOWER: ${{ inputs.follower }}
+      run: |
+        set -eu
+        run="$(jq -r --arg n "$FOLLOWER" '.followers[] | select(.name == $n and has("maxGrowthBytes")) | .run' scripts/upstream/followers.json)"
+        [ -n "$run" ] || exit 0
+        command -v brotli >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q brotli; }
+        brotli --version
+
+    - name: Follow
+      id: follow
+      shell: bash
+      env:
+        FOLLOWER: ${{ inputs.follower }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        status=0
+        scripts/upstream/follow.sh "$FOLLOWER" > "$RUNNER_TEMP/said" 2>&1 || status=$?
+        # Only the files the registry says are its own.
+        [ "$status" -ne 0 ] || scripts/upstream/follow.sh --kept "$FOLLOWER" >> "$RUNNER_TEMP/said" 2>&1 || status=$?
+        cat "$RUNNER_TEMP/said"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+        [ "$status" -ne 75 ] || echo "::warning::upstream of $FOLLOWER did not answer; nothing is known about what moved, and the next run tries again."
+
+    - name: Commit what moved
+      id: commit
+      if: steps.follow.outputs.status == '0'
+      shell: bash
+      env:
+        FOLLOWER: ${{ inputs.follower }}
+      run: |
+        set -eu
+        git add -A
+        if git diff --cached --quiet; then echo "Nothing moved upstream of $FOLLOWER."; exit 0; fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -q -m "chore: follow upstream ($FOLLOWER)" -m "$(git diff --cached --stat)"
+        git show --stat --format=%s
+        echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
