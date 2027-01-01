@@ -15,6 +15,9 @@ public static class SiteAddress
     /// <summary>The kit's components.</summary>
     public const string Components = "/ui/components";
 
+    /// <summary>shadcn's blocks.</summary>
+    public const string Blocks = "/blocks";
+
     /// <summary>A guide.</summary>
     public static string Guide(string slug) => Docs + "/guides/" + slug;
 

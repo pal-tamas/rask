@@ -362,6 +362,9 @@ string[] cliWords = ["cn-menu-target", "cn-menu-translucent", "cn-rtl-flip"];
 // What tailwind-merge takes out of a part's classes because a later one says the same: read off the files shadcn's site serves.
 var merged = new HashSet<(string Look, string Part, string Word)>();
 
+// The blocks examples.cs can't read yet. One it can is taken out of here, which the run asks for.
+string[] blocksLater = ["dashboard-01", .. Enumerable.Range(1, 16).Select(static n => $"sidebar-{n:00}")];
+
 // The drawing on shadcn's card is no code a phone can read. This one is: https://rask.sh, in version 1 at level L.
 string[] qrCode =
 [
@@ -443,6 +446,7 @@ var tables = new ExampleTables(byName, nothing, later, links, presses, plain, in
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
 var front = WriteCards();
+var blocks = WriteBlocks();
 var listed = new List<(int Group, string Address, string Line)>();
 WriteComments();
 WriteIndex();
@@ -515,6 +519,7 @@ foreach (var orphan in folders.Where(Directory.Exists).SelectMany(static f => Di
 var generated = parts.Where(p => !known.Contains(p.Name)).ToList();
 Console.WriteLine($"parts: {parts.Count}, generated whole {generated.Count}, by hand over generated classes {parts.Count(p => hand.Contains(p.Name))}, classes only for now {parts.Count(p => later.Contains(p.Name))}");
 Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count}, not translated {examples.Skipped.Count}: {string.Join("; ", examples.Skipped)}");
+Console.WriteLine($"blocks: {blocks}, still to come {blocksLater.Length}");
 Console.WriteLine($"cards of the front page: {front.Written.Count}, left out {front.Skipped.Count}: {string.Join("; ", front.Skipped)}");
 Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; examples missing on a page {missing}");
 return check && changed > 0 ? 1 : 0;
@@ -1602,7 +1607,7 @@ void WriteIcons()
         {
             if (!byHand.Remove(name, out var line))
             {
-                stops.Add($"the example {name} {why.Message}: teach examples.cs, or give it a line in written.json that says why not.");
+                stops.Add($"{file}{(why is Unread { Line: var read } ? $"({read})" : "")}: the example {name} {why.Message}: teach examples.cs, or give it a line in written.json that says why not.");
                 continue;
             }
 
@@ -1628,6 +1633,73 @@ void WriteIcons()
 
     output[$"{Site}/Generated/Examples.g.cs"] = source.Append("        _ => null,\n    };\n}\n").ToString();
     return (written, skipped);
+}
+
+// shadcn's blocks (snapshot/shadcn/blocks): a page and the components beside it, each compiled under the block's name, Login01LoginForm, for ten have a
+// LoginForm and a project has room for one. What a reader copies is the same with the plain names.
+int WriteBlocks()
+{
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing System.Globalization;\n\nnamespace Rask.Site.Kit;\n");
+    var list = new StringBuilder();
+    var draws = new StringBuilder();
+    var written = 0;
+    foreach (var about in JsonNode.Parse(File.ReadAllText($"{Snapshot}/shadcn/blocks/blocks.json"))!.AsArray().Where(static b => b!["description"] is not null))
+    {
+        var (block, says, kind) = ((string)about!["name"]!, (string)about["description"]!, (string)about["categories"]!.AsArray()[^1]!);
+        var folder = $"{Snapshot}/shadcn/blocks/{block}";
+        var files = Directory.EnumerateFiles($"{folder}/components", "*.tsx").Order(StringComparer.Ordinal).Prepend($"{folder}/page.tsx").Select(static f => (Path: f.Replace('\\', '/'), Text: InLucide(File.ReadAllText(f)))).ToList();
+        var beside = files.SelectMany(static f => Regex.Matches(f.Text, @"^export (?:default )?function (\w+)", RegexOptions.Multiline)).Select(static m => m.Groups[1].Value)
+            .ToDictionary(static name => name, name => name == "Page" ? Pascal(kind) + "Page" : name, StringComparer.Ordinal);
+        var whole = beside.ToDictionary(static b => b.Key, b => Pascal(block) + b.Value, StringComparer.Ordinal);
+        var classes = new List<(string Name, string Code, string Compiled)>();
+        var unread = new List<string>();
+        foreach (var (path, text) in files)
+        {
+            try
+            {
+                var called = Regex.Match(text, @"^export (?:default )?function (\w+)", RegexOptions.Multiline).Groups[1].Value;
+                classes.Add((beside[called], Class(beside), Class(whole)));
+
+                string Class(Dictionary<string, string> names) => $"public sealed partial class {names[called]} : Component\n{{\n    {Indented(new ExampleTranslator(tables, names).Translate(text).Class, 4)}\n}}";
+            }
+            catch (NotSupportedException why)
+            {
+                unread.Add($"{path}{(why is Unread { Line: var line } ? $"({line})" : "")}: the block {block} {why.Message}: teach examples.cs, or put it in blocksLater.");
+            }
+        }
+
+        var waits = blocksLater.Contains(block);
+        if (unread.Count > 0 || waits)
+        {
+            stops.AddRange(unread.Count == 0 ? [$"the block {block} can be read whole: take it out of blocksLater."] : waits ? [] : unread);
+            continue;
+        }
+
+        written++;
+        source.Append(string.Concat(classes.Select(static c => $"\n{c.Compiled}\n")));
+        draws.Append(CultureInfo.InvariantCulture, $"        \"{block}\" => {Pascal(block)}{classes[0].Name},\n");
+        list.Append(CultureInfo.InvariantCulture, $"        new(\"{block}\", \"{says}\", \"{kind}\",\n        [\n{string.Concat(classes.Select(c => $"            new(\"{c.Name}.cs\", \"\"\"\n                {Indented(c.Code, 16)}\n                \"\"\"),\n"))}        ]),\n");
+    }
+
+    stops.AddRange(blocksLater.Where(static block => !Directory.Exists($"{Snapshot}/shadcn/blocks/{block}")).Select(static block => $"shadcn has no block {block} any more: take it out of blocksLater."));
+    output[$"{Site}/Generated/Blocks.g.cs"] = source
+        .Append("\n/// <summary>A block, by the name shadcn gives it.</summary>\npublic sealed partial class KitBlockOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n").Append(draws).Append("        _ => null,\n    };\n}\n")
+        .Append("\npublic static partial class KitBlocks\n{\n    /// <summary>Every block there is, in shadcn's order, with its files.</summary>\n    public static IReadOnlyList<KitBlock> All { get; } =\n    [\n").Append(list).Append("    ];\n}\n").ToString();
+    return written;
+
+    // <IconPlaceholder lucide="PlusIcon" tabler="…" className="size-4" />: one icon in several packages' names, of which Lucide's is ours. Its lines stay, so that
+    // what can't be read is named where it stands.
+    static string InLucide(string text)
+    {
+        var drawn = new SortedSet<string>(StringComparer.Ordinal);
+        var made = Regex.Replace(text, @"<IconPlaceholder\s([^>]*?)/>", icon =>
+        {
+            var name = Regex.Match(icon.Groups[1].Value, @"lucide=""(\w+)""").Groups[1].Value;
+            drawn.Add(name);
+            return $"<{name}{Regex.Replace(icon.Groups[1].Value, @"\b(?:lucide|tabler|hugeicons|phosphor|remixicon)=""\w+""", "").TrimEnd(' ').Insert(0, " ")}/>";
+        });
+        return Regex.Replace(made, @"import \{ IconPlaceholder \} from ""[^""]+""", $"import {{ {string.Join(", ", drawn)} }} from \"lucide-react\"");
+    }
 }
 
 // The cards of shadcn's front page (snapshot/shadcn/cards), each as a component, and the grid they stand in, whose columns index.tsx says. What examples.cs
@@ -1674,7 +1746,7 @@ void WriteIcons()
             }
             catch (NotSupportedException why)
             {
-                skipped.Add($"{file} ({why.Message})");
+                stops.Add($"{Snapshot}/shadcn/cards/{file}.tsx{(why is Unread { Line: var read } ? $"({read})" : "")}: the card {why.Message}: teach examples.cs.");
             }
         }
 

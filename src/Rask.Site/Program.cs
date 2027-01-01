@@ -49,6 +49,7 @@ host.UsePwa(new WebAppManifest
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.GuidePrerenderPaths>();
 // The kit's pages, for the same reason.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Components.KitPrerenderPaths>();
+host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Pages.BlockPrerenderPaths>();
 // The app frame demo's driver pages, which its drivers list links: the same reason, one demo's worth.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.UiDocs.AppFrameDemoPrerenderPaths>();
 

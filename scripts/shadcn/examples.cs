@@ -17,8 +17,17 @@ internal sealed record ExampleTables(
 // What stands in the class of an example, and what a page shows: Render's own expression where there is nothing else.
 internal sealed record Example(string Class, string Shown);
 
-internal sealed class ExampleTranslator(ExampleTables tables)
+// What can't be said in C#, and where it stands in the original.
+internal sealed class Unread(string what, int line) : NotSupportedException(what)
 {
+    public int Line => line;
+}
+
+internal sealed class ExampleTranslator(ExampleTables tables, IReadOnlyDictionary<string, string>? beside = null)
+{
+    // What is being read: where it stops is there, or right before it.
+    private Node? at;
+
     // recharts' parts, which Rask.Core has under the same names in one group: the group is said here, and nowhere else.
     private const string Charts = "Chart.";
     private static readonly string[] Recharts = ["AreaChart", "Area", "BarChart", "Bar", "LineChart", "Line", "PieChart", "Pie", "RadarChart", "Radar", "RadialBarChart", "RadialBar", "CartesianGrid", "PolarGrid", "XAxis", "YAxis", "PolarAngleAxis", "PolarRadiusAxis", "LabelList", "Cell", "Sector", "Rectangle"];
@@ -107,6 +116,18 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
     public Example Translate(string original)
     {
+        try
+        {
+            return Translated(original);
+        }
+        catch (NotSupportedException why) when (why is not Unread)
+        {
+            throw new Unread(why.Message, at?.Location.Start.Line ?? 1);
+        }
+    }
+
+    private Example Translated(string original)
+    {
         // One that runs on the site links to what is there; a block that is only shown speaks of the reader's own pages.
         original = loose ? original : Regex.Replace(original, @"(?<=\bhref(?:=|: ))""(/[^""]*)""", m => $"\"{Address(m.Groups[1].Value)}\"");
         source = original;
@@ -138,7 +159,8 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             }
         }
 
-        spreads = function.Params is [ObjectPattern { Properties: [RestElement { Argument: Identifier { Name: var rest } }] }] ? rest : null;
+        // ({ className, ...props }): what a page may say of it besides, which no page of these does.
+        spreads = function.Params is [ObjectPattern { Properties: var taken }] && taken.Count > 0 && taken[taken.Count - 1] is RestElement { Argument: Identifier { Name: var rest } } && taken.Take(taken.Count - 1).All(static n => Key(n) == "className") ? rest : null;
         drawnIcons = [.. program.Body.OfType<ImportDeclaration>().Where(static i => (string)i.Source.Value! is "lucide-react" or "@tabler/icons-react").SelectMany(static i => i.Specifiers).Select(static i => i.Local.Name)];
         labelIsRecharts = Regex.IsMatch(original, @"\bLabel\b[^}]*\} from ""recharts""");
         foreach (Match state in Regex.Matches(original, @"const \[(\w+), (\w+)\]\s*=\s*React\.useState"))
@@ -240,6 +262,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
     private void Declare(Node declared, Dictionary<string, string> scope, List<string> before)
     {
+        at = declared;
         switch (declared)
         {
             case VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: var starts } }] }:
@@ -989,7 +1012,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     };
 
     // A picture from another address isn't copied and isn't asked for: ours stands in.
-    private static string Picture(string address) => Regex.Match(address, @"\Ahttps://(github\.com/[\w-]+\.png|images\.unsplash\.com|avatar\.vercel\.sh)|\A/avatars/") is { Success: true } from ? from.Value.Contains("unsplash", StringComparison.Ordinal) ? "/img/picture.svg" : "/img/person.svg" : address;
+    private static string Picture(string address) => Regex.Match(address, @"\Ahttps://(github\.com/[\w-]+\.png|images\.unsplash\.com|avatar\.vercel\.sh)|\A/avatars/|\A/placeholder\.svg") is { Success: true } from ? from.Value.Contains("unsplash", StringComparison.Ordinal) || from.Value.Contains("placeholder", StringComparison.Ordinal) ? "/img/picture.svg" : "/img/person.svg" : address;
 
     // A value of an example: words, a number, a name the list gives, and words with either in them.
     private string Value(Node node, Dictionary<string, string> scope) => node switch
@@ -1123,6 +1146,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     {
         var scope = names ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var name = Name(element);
+        at = element;
         if (name == "Markdown" && Solid(element) is [JsxExpressionContainer { Expression: TemplateLiteral { Expressions.Count: 0, Quasis: [var written_] } }])
         {
             // Text in Markdown's marks: its paragraphs, with what is bold and what is code in them.
@@ -1271,6 +1295,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             {
                 coloured += $".Fill(({scope["#row"]} row) => row.Fill)";
             }
+        }
+        else if (beside?.TryGetValue(name, out var neighbour) == true)
+        {
+            chain.Append(neighbour);
         }
         else if (!helpers.ContainsKey(name) && tables.Parts.ContainsKey(name) && !tables.Later.Contains(name) && !drawnIcons.Contains(name))
         {
@@ -1578,6 +1606,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     {
         var name = ((JsxIdentifier)attribute.Name).Name;
         var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
+        at = attribute;
         if ((element.StartsWith("Chart", StringComparison.Ordinal) || Recharts.Contains(element) || (element == "Label" && labelIsRecharts)) && ChartStep(element, name, value, scope) is { } charted)
         {
             return charted;
@@ -1591,6 +1620,11 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         // A drawing of the page's own: viewBox="0 0 100 86", d={areaPath}, opacity="0.28".
+        if (element == "svg" && name == "xmlns")
+        {
+            return ""; // the browser knows
+        }
+
         if (element is "svg" or "path" or "rect" && name is not ("className" or "key" or "role") && !name.StartsWith("aria-", StringComparison.Ordinal))
         {
             var said_ = Value(value!, scope);

@@ -254,6 +254,15 @@ const BOOT_DEFER_CEILING_MS = 2000;
 // Capture-phase so a handler on the page cannot swallow the signal before it is seen.
 const INPUT_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
 
+// A page in a frame that says `data-rask-rests`, a preview beside others, is looked at first: its app starts as the reader goes to work in it, not before.
+function rests(): boolean {
+    try {
+        return window.frameElement?.hasAttribute("data-rask-rests") === true;
+    } catch {
+        return false; // another site's frame
+    }
+}
+
 function whenPainted(): Promise<void> {
     return new Promise<void>(resolve => {
         let settled = false;
@@ -266,6 +275,8 @@ function whenPainted(): Promise<void> {
 
         // Any sign of a visitor wanting the app, before anything else.
         for (const event of INPUT_EVENTS) window.addEventListener(event, go, {capture: true, once: true});
+
+        if (rests()) return;
 
         // The ceiling, for a page that never finishes loading or a tab that never gets a frame.
         setTimeout(go, BOOT_DEFER_CEILING_MS);
