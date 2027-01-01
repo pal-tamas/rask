@@ -17,8 +17,8 @@ public sealed partial class RequiredPeriodTests : ComponentTest
     {
         var model = new RequiredPeriods();
         var saved = 0;
-        var page = Render(() => Form.Model(model).OnSubmit(() => saved++)[Ui.Field.Bind(() => model.Period), Ui.Button.Submit["Save"]]);
-        var optional = Render(() => Form.Model(model).OnSubmit(() => saved += 10)[Ui.Field.Bind(() => model.Optional), Ui.Button.Submit["Save"]]);
+        var page = Render(() => Form.Model(model).OnSubmit(() => saved++)[Ui.Field.Bind(() => model.Period)[Ui.Calendar.NumberOfMonths(2)], Ui.Button.Submit["Save"]]);
+        var optional = Render(() => Form.Model(model).OnSubmit(() => saved += 10)[Ui.Field.Bind(() => model.Optional)[Ui.Calendar.NumberOfMonths(2)], Ui.Button.Submit["Save"]]);
 
         await page.On("form").Submit();
         await optional.On("form").Submit();
