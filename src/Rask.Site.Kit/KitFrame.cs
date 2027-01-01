@@ -8,7 +8,7 @@ public sealed partial class KitFrame : Component
 
     protected override Component? Render() =>
         Div.Class("mx-auto flex w-full max-w-[90rem] gap-10 px-4 py-6 md:px-8")[
-            Aside.Class("sticky top-20 h-[calc(100dvh-6rem)] w-56 shrink-0 self-start overflow-y-auto max-lg:hidden").Aria("label", "Components")[KitMenu.Address(Address)],
+            Aside.Class("sticky top-20 h-[calc(100dvh-6rem)] w-56 shrink-0 self-start overflow-y-auto max-lg:hidden").Aria("label", "Components")[KitMenu.Address(Address).Words(true)],
             Div.Class("min-w-0 flex-1")[
                 Div.Class("mb-6 lg:hidden")[
                     Ui.Sheet[

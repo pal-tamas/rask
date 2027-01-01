@@ -17,6 +17,16 @@ public static class RaskCultureCookie
     private const string CulturePrefix = "c=";
     private const string UICulturePrefix = "uic=";
 
+    // The whole cookie as document.cookie takes it: one wording for both hosts, whichever way each reaches the page. Lax, not Strict: a visitor following a
+    // link into the app from anywhere else should still arrive in their own language. The value is a language tag, never a credential.
+    internal static string Written(RaskCultureOptions options, string culture, string uiCulture)
+    {
+        var name = Uri.EscapeDataString(options.CookieName);
+        var value = Uri.EscapeDataString(Format(culture, uiCulture));
+        var maxAge = options.CookieMaxAgeDays * 24 * 60 * 60;
+        return string.Create(CultureInfo.InvariantCulture, $"{name}={value}; max-age={maxAge}; path=/; samesite=lax");
+    }
+
     /// <summary>Formats a cookie value for the given cultures.</summary>
     public static string Format(string culture, string? uiCulture = null) =>
         string.Create(

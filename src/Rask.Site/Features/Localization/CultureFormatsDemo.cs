@@ -20,6 +20,7 @@ namespace Rask.Site.Features.Localization;
 ///         the ambient culture here would reformat every other demo on the page, and the golden would
 ///         record it.
 ///     </para>
+///     <para><b>Languages of the smallest culture data</b>, icudt_EFIGS.dat, which is all this site ships (Rask.Site.csproj): another's would be written as English.</para>
 /// </remarks>
 public sealed partial class CultureFormatsDemo : Component
 {
@@ -27,7 +28,7 @@ public sealed partial class CultureFormatsDemo : Component
     private const decimal Price = 1234.56m;
     private const double Ratio = 0.4567;
 
-    private static readonly string[] Languages = ["en-US", "hu-HU", "de-DE", "ar-EG"];
+    private static readonly string[] Languages = ["en-US", "fr-FR", "de-DE", "es-ES"];
 
     protected override Component Render()
     {

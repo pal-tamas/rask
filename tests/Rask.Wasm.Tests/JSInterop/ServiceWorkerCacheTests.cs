@@ -94,6 +94,30 @@ public sealed class ServiceWorkerCacheTests
         Assert.Equal("shell", result.GetProperty("served").GetString());
     }
 
+    // index.html is a rendered page there, the home page: an address never seen before showed it.
+    [Fact]
+    public void Offline_on_a_prerendered_site_an_unknown_address_gets_the_empty_shell_and_not_the_home_page()
+    {
+        var results = Results();
+
+        var result = results.GetProperty("offlineNavigationOnPrerenderedSite");
+
+        Assert.Equal("neutral", result.GetProperty("served").GetString());
+    }
+
+    [Theory]
+    [InlineData("prerenderedPage", "network", 2)]
+    [InlineData("plainPage", null, 1)]
+    public void A_prerendered_page_brings_the_empty_shell_into_the_cache_and_any_other_asks_for_nothing_more(string request, string? shell, int fetches)
+    {
+        var results = Results();
+
+        var result = results.GetProperty(request);
+
+        Assert.Equal(shell, result.GetProperty("shell").GetString());
+        Assert.Equal(fetches, result.GetProperty("fetches").GetInt32());
+    }
+
     [Fact]
     public void A_network_failure_with_nothing_cached_still_fails_the_request()
     {

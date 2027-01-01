@@ -52,22 +52,6 @@ host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Co
 // The app frame demo's driver pages, which its drivers list links: the same reason, one demo's worth.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.UiDocs.AppFrameDemoPrerenderPaths>();
 
-// These pages contribute their sidebar entries here rather than in ShowcaseLayout's own table.
-//
-// The paths are the GENERATED route URLs, not literals. They WERE literals — "/pwa" among them — and
-// the day the showcase moved from / to /docs every one of them became a dead sidebar link pointing at a
-// URL with no route behind it. Nothing failed to build; the entries rendered, the links looked right,
-// and clicking one landed on "No route is registered for /pwa".
-//
-// ShowcaseLayout's own link table already had this right, and says so in a comment: a renamed or removed
-// [Route] is a compile error there rather than a dead link. These entries simply bypassed it.
-// ONE row for all thirteen PWA / device-capability demos. They were thirteen rows, each a page whose
-// whole body was a heading, a paragraph and one CodeSample — a list a reader had to read in full to
-// find that twelve of them teach the same idea. PwaPage still answers all thirteen old URLs (repeated
-// [Route]), so nothing that was linked or bookmarked 404s.
-host.Services.AddSingleton(new ShowcaseNavEntry(Rask.Site.Routes.PwaPage(), "PWA & device APIs", Ui.IconName.DevicePhoneMobile, "PWA"));
-// The UI kit. Its own docs are the UI tab (/ui), one page per component; the docs keep a link to it.
-host.Services.AddSingleton(new ShowcaseNavEntry(Rask.Site.Routes.KitIndexPage(), "All UI components", Ui.IconName.Swatch, "UI kit"));
 // The docs' plain-text face for AI assistants: /llms.txt, /llms-full.txt and a .md twin beside every guide.
 // Only the prerender publish sets this variable, and it is the one run with a publish directory to write
 // into — a browser boot never takes this branch.

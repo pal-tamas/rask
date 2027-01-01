@@ -29,7 +29,7 @@ public sealed class PrerenderedFoldWasmTests(WasmExampleAppFixture app, Playwrig
             await fold.Task;
             await route.ContinueAsync();
         });
-        await Page.GotoAsync(Docs, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await Page.GotoAsync($"{Docs}/guides/forms/", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await Expect(Page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
 
         var group = Page.Locator(".side-nav .nav-group:has(> summary:has-text(\"Frontend\"))").First;
@@ -48,5 +48,29 @@ public sealed class PrerenderedFoldWasmTests(WasmExampleAppFixture app, Playwrig
         // Still the reader's to unfold, and the next render leaves that alone too.
         await group.Locator("> summary").ClickAsync();
         await Expect(routing).ToBeVisibleAsync();
+    });
+
+    [Fact]
+    public Task A_menu_narrowed_before_the_app_takes_over_stays_narrowed_after() => RunAsync(async () =>
+    {
+        var typed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Page.RouteAsync("**/_framework/dotnet.native.*.wasm", async route =>
+        {
+            await typed.Task;
+            await route.ContinueAsync();
+        });
+        await Page.GotoAsync($"{Docs}/guides/forms/", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await Expect(Page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
+        var filter = Page.Locator(".side-nav .side-nav-search input");
+        var entries = Page.Locator(".side-nav").GetByRole(AriaRole.Link);
+
+        await filter.FillAsync("long lists");
+        await Expect(entries).ToHaveTextAsync(["Long lists"]);
+        typed.SetResult();
+        await WaitForInteractiveAsync();
+        await Expect(Page.Locator("html[data-rask-busy]")).ToHaveCountAsync(0);
+
+        await Expect(filter).ToHaveValueAsync("long lists");
+        await Expect(entries).ToHaveTextAsync(["Long lists"]);
     });
 }
