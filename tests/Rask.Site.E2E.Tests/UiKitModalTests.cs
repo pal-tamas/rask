@@ -343,16 +343,22 @@ public sealed class UiKitModalTests(WasmExampleAppFixture app, PlaywrightFixture
                 var cancel = (await booking.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Cancel", Exact = true }).BoundingBoxAsync())!;
                 var actionBox = (await action.BoundingBoxAsync())!;
                 var panel = (await booking.BoundingBoxAsync())!;
+                // Noted by the page itself: it is busy for as long as the handler runs, and the dialog then closes, before a slow machine may have looked.
+                await action.EvaluateAsync(
+                    """
+                    b => { window.__bookBusy = false; new MutationObserver(() => { if (b.hasAttribute('data-loading')) window.__bookBusy = true; })
+                        .observe(b, { attributes: true, attributeFilter: ['data-loading'] }); }
+                    """);
                 await action.ClickAsync();
 
                 // Flux's footer: Cancel, then the action against the panel's end, both inside the panel at either width.
                 Assert.True(cancel.X + cancel.Width <= actionBox.X, "Cancel does not stand before the action");
                 Assert.True(actionBox.X + actionBox.Width <= panel.X + panel.Width, "the action runs past the panel's edge");
-                await Expect(action).ToHaveAttributeAsync("data-loading", "", new LocatorAssertionsToHaveAttributeOptions { Timeout = 5_000 });
                 await Expect(booking).ToBeHiddenAsync(new LocatorAssertionsToBeHiddenOptions { Timeout = 10_000 });
                 // What stood there before was never this line (nothing booked yet, or the merge at the other width),
                 // so it is this booking's own.
                 await Expect(buttons).ToContainTextAsync("Last action: booked 12 pallets.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+                Assert.True(await Page.EvaluateAsync<bool>("() => window.__bookBusy"), "the action was never marked data-loading while its handler ran.");
                 await AssertNoGlobalCrashAsync();
             });
 
