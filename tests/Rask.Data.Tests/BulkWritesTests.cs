@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     F-25, F-24, F-69: the writes over many rows of one aggregate type — <c>UpdateWhere</c>/<c>DeleteWhere</c> as one
+///     F-25, F-24, F-69: the writes over many rows of one aggregate type — <c>Where(…).ExecuteUpdate(…)</c>/<c>.ExecuteDelete()</c> as one
 ///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>FindOrCreate</c> and
 ///     <c>Import</c> through the aggregate itself, its rules asked.
 /// </summary>
@@ -17,30 +17,50 @@ public sealed class BulkWritesTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task DeleteWhere_deletes_the_rows_it_matches_and_counts_them()
+    public async Task ExecuteDelete_deletes_the_rows_it_matches_and_counts_them()
     {
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2), ("B", "b1", 3));
 
-        var deleted = await Firkin.DeleteWhere(c => c.Shelf == "A", Token);
+        var deleted = await Firkin.Where(c => c.Shelf == "A").ExecuteDelete(Token);
 
         Assert.Equal(2, deleted);
         Assert.Equal(["b1"], await LabelsAsync(database));
     }
 
     [Fact]
-    public async Task DeleteWhere_refuses_an_aggregate_whose_ValidateDelete_asks_each_row()
+    public async Task Every_row_is_written_only_where_every_row_is_said()
+    {
+        await using var database = await StartAsync();
+        await FirkinsAsync(("A", "a1", 1), ("B", "b1", 3));
+        string? shelf = null;
+
+        var typed = await Record.ExceptionAsync(() => Firkin.Where(shelf, (c, s) => c.Shelf == s).ExecuteDelete(Token));
+        var given = await Record.ExceptionAsync(() => Firkin.Where("A", (c, s) => c.Shelf == s).Where(c => c.Units > 0).ExecuteDelete(Token));
+        var changed = await Record.ExceptionAsync(() => Firkin.All.Where(shelf, (c, s) => c.Shelf == s).ExecuteUpdate(s => s.SetProperty(c => c.Units, 0), Token));
+
+        Assert.Contains("Firkin.All", Assert.IsType<InvalidOperationException>(typed).Message, StringComparison.Ordinal);
+        Assert.IsType<InvalidOperationException>(given); // refused where it is written, not once a value is missing
+        Assert.IsType<InvalidOperationException>(changed);
+        Assert.Equal(["a1", "b1"], await LabelsAsync(database));
+
+        Assert.Equal(2, await Firkin.All.ExecuteDelete(Token));
+        Assert.Empty(await LabelsAsync(database));
+    }
+
+    [Fact]
+    public async Task ExecuteDelete_refuses_an_aggregate_whose_ValidateDelete_asks_each_row()
     {
         await using var database = await StartAsync();
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Voyage.DeleteWhere(v => v.Seats > 0, Token));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Voyage.Where(v => v.Seats > 0).ExecuteDelete(Token));
 
         Assert.Contains("Deleting()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Voyage.Delete(id)", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task DeleteWhere_refuses_rows_of_a_locked_parent_and_deletes_nothing()
+    public async Task ExecuteDelete_refuses_rows_of_a_locked_parent_and_deletes_nothing()
     {
         await using var database = await StartAsync();
         var closed = await PeriodAsync(database, "March", close: false);
@@ -50,20 +70,20 @@ public sealed class BulkWritesTests : IDisposable
         closed.Close();
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FirkinSlip.DeleteWhere(s => s.Text != "", Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FirkinSlip.Where(s => s.Text != "").ExecuteDelete(Token));
 
         Assert.Equal(TallyNote.PeriodClosed, Assert.Single(refused.Failures).Message);
         Assert.Equal(2, await database.Context.Set<FirkinSlip>().CountAsync(Token));
     }
 
     [Fact]
-    public async Task UpdateWhere_sets_the_columns_and_stamps_UpdatedAt_and_Version_as_a_save_would()
+    public async Task ExecuteUpdate_sets_the_columns_and_stamps_UpdatedAt_and_Version_as_a_save_would()
     {
         await using var database = await StartAsync();
         var tun = await GeneratedModelWrites.Create(Tun.On("A", 1), cancellationToken: Token);
         var before = (await database.Load<Tun>(tun.Id, Token))!;
 
-        var changed = await Tun.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 9), Token);
+        var changed = await Tun.Where(c => c.Shelf == "A").ExecuteUpdate(s => s.SetProperty(c => c.Units, 9), Token);
 
         var after = (await database.Load<Tun>(tun.Id, Token))!;
         Assert.Equal(1, changed);
@@ -72,13 +92,13 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_an_aggregate_whose_Saving_asks_each_row_and_changes_nothing()
+    public async Task ExecuteUpdate_refuses_an_aggregate_whose_Saving_asks_each_row_and_changes_nothing()
     {
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1));
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, -5), Token));
+            Firkin.Where(c => c.Shelf == "A").ExecuteUpdate(s => s.SetProperty(c => c.Units, -5), Token));
 
         Assert.Contains("overrides Saving()", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Firkin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
@@ -86,13 +106,13 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_an_aggregate_whose_only_rule_is_Updating_and_changes_nothing()
+    public async Task ExecuteUpdate_refuses_an_aggregate_whose_only_rule_is_Updating_and_changes_nothing()
     {
         await using var database = await StartAsync();
         await GeneratedModelWrites.Create(Pin.On("A", tapped: true), cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Pin.UpdateWhere(k => k.Shelf == "A", s => s.SetProperty(k => k.Shelf, "B"), Token));
+            Pin.Where(k => k.Shelf == "A").ExecuteUpdate(s => s.SetProperty(k => k.Shelf, "B"), Token));
 
         Assert.Contains("Pin overrides Updating(changed)", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Pin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
@@ -100,7 +120,7 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateWhere_refuses_a_row_moved_into_a_locked_parent_and_rolls_the_statement_back()
+    public async Task ExecuteUpdate_refuses_a_row_moved_into_a_locked_parent_and_rolls_the_statement_back()
     {
         await using var database = await StartAsync();
         var closed = await PeriodAsync(database, "March", close: true);
@@ -110,14 +130,14 @@ public sealed class BulkWritesTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-            TallyNote.UpdateWhere(n => n.Id == note.Id, s => s.SetProperty(n => n.Period, closed.Id), Token));
+            TallyNote.Where(n => n.Id == note.Id).ExecuteUpdate(s => s.SetProperty(n => n.Period, closed.Id), Token));
 
         Assert.Equal(["Period"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(open.Id, (await database.Load<TallyNote>(note.Id, Token))!.Period);
     }
 
     [Fact]
-    public async Task UpdateWhere_of_only_the_excepted_columns_passes_under_a_locked_parent_and_any_other_is_refused()
+    public async Task ExecuteUpdate_of_only_the_excepted_columns_passes_under_a_locked_parent_and_any_other_is_refused()
     {
         await using var database = await StartAsync();
         var refund = TallyRefund.Named("Spring 2026");
@@ -129,9 +149,9 @@ public sealed class BulkWritesTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         var foreign = Guid.CreateVersion7();
 
-        await TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.OtherRefundId, foreign), Token);
+        await TallyTransaction.Where(t => t.Id == transaction.Id).ExecuteUpdate(s => s.SetProperty(t => t.OtherRefundId, foreign), Token);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-            TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.Litres, 40m), Token));
+            TallyTransaction.Where(t => t.Id == transaction.Id).ExecuteUpdate(s => s.SetProperty(t => t.Litres, 40m), Token));
 
         var stored = (await database.Load<TallyTransaction>(transaction.Id, Token))!;
         Assert.Equal((foreign, 30m), (stored.OtherRefundId, stored.Litres));
@@ -146,7 +166,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
         {
-            await Tun.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, 2), Token);
+            await Tun.Where(c => c.Shelf == "A").ExecuteUpdate(s => s.SetProperty(c => c.Units, 2), Token);
             await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: Token);
         }, cancellationToken: Token));
 

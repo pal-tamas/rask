@@ -265,7 +265,7 @@ public sealed class ReferencedTenantTests : IDisposable
             await truck.Save(cancellationToken: Token);
 
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-                RefTruck.UpdateWhere(t => t.RefCompanyId == acmeCompany, s => s.SetProperty(t => t.RefCompanyId, (Guid?)globexCompany), Token));
+                RefTruck.Where(t => t.RefCompanyId == acmeCompany).ExecuteUpdate(s => s.SetProperty(t => t.RefCompanyId, (Guid?)globexCompany), Token));
 
             Assert.Equal(["No such ref company."], refused.Errors["RefCompanyId"]);
             Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
@@ -284,7 +284,7 @@ public sealed class ReferencedTenantTests : IDisposable
             var truck = RefTruck.Of("ABC-1", acmeCompany);
             await truck.Save(cancellationToken: Token);
 
-            var written = await RefTruck.UpdateWhere(t => t.Id == truck.Id, s => s.SetProperty(t => t.RefCompanyId, (Guid?)other), Token);
+            var written = await RefTruck.Where(t => t.Id == truck.Id).ExecuteUpdate(s => s.SetProperty(t => t.RefCompanyId, (Guid?)other), Token);
 
             Assert.Equal(1, written);
             Assert.Equal(other, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
@@ -300,7 +300,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (TenantInFlight.Use(Acme))
         {
-            await RefTruck.UpdateWhere(t => t.Id == id, s => s.SetProperty(t => t.Plate, "ABC-2"), Token);
+            await RefTruck.Where(t => t.Id == id).ExecuteUpdate(s => s.SetProperty(t => t.Plate, "ABC-2"), Token);
 
             Assert.Equal("ABC-2", (await RefTruck.First(t => t.Id == id, Token)).Plate);
         }

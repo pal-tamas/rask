@@ -9,6 +9,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- The names a country and a currency are ordered by, in two readers' languages. -->
+    <RaskCldrLanguages>en;hu</RaskCldrLanguages>
   </PropertyGroup>
 
   <!-- DatabaseStorageTests creates the adopted tables from the DDL the storage guide publishes. -->

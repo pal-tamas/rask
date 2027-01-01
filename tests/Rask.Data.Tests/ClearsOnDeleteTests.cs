@@ -199,13 +199,13 @@ public sealed class ClearsOnDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_on_a_target_of_a_clearing_reference_is_refused_up_front()
+    public async Task ExecuteDelete_on_a_target_of_a_clearing_reference_is_refused_up_front()
     {
         await using var database = await Start();
         await Seed(database, CdBerth.Named("north"));
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => CdBerth.DeleteWhere(b => b.Name == "north", Token));
+            () => CdBerth.Where(b => b.Name == "north").ExecuteDelete(Token));
 
         Assert.Contains("ClearsOnDelete()", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, await Count<CdBerth>(database));

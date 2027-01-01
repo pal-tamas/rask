@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data;
 
 /// <summary>
-///     An <c>UpdateWhere</c>'s setters with each <see cref="BelongsTo{TTarget}" /> written as its column:
+///     An <c>ExecuteUpdate</c>'s setters with each <see cref="BelongsTo{TTarget}" /> written as its column:
 ///     <c>s.SetProperty(t =&gt; t.Vehicle, vehicleId)</c> sets <c>VehicleId</c> to the id, and
 ///     <c>s.SetProperty(t =&gt; t.Vehicle, t =&gt; t.Previous)</c> copies the other reference's column.
 /// </summary>

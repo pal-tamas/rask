@@ -30,7 +30,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
     // B's writes that are no method B declares itself: its generated and Rask.Data entries.
     private static readonly ImmutableHashSet<string> Writes = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "Create", "Update", "Delete", "Save", "UpdateWhere", "DeleteWhere", "Import", "FindOrCreate");
+        "Create", "Update", "Delete", "Save", "ExecuteUpdate", "ExecuteDelete", "Import", "FindOrCreate");
 
     /// <summary>RASK322: A static method of one aggregate writes another.</summary>
     /// <example>

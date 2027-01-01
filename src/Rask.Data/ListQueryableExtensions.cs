@@ -1,117 +1,79 @@
+using System.ComponentModel;
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
 
-/// <summary>
-///     A list page's filters and order on any query of rows — a read face's <c>AsQueryable()</c>, an EF Core set:
-///     <c>FilterBetween</c>, <c>FilterIn</c> and <c>SortBy</c>, the same steps a model query takes.
-/// </summary>
+/// <summary>A filter by a value the reader may have left out, on any query of rows: a read face's <c>AsQueryable()</c>, an EF Core set.</summary>
 public static class ListQueryableExtensions
 {
-    /// <summary>
-    ///     The rows whose <paramref name="when" /> falls on the days from <paramref name="from" /> to <paramref name="to" />,
-    ///     both included, on the wall clock of <see cref="Clock.Zone" />: <c>.FilterBetween(f =&gt; f.Moment, From, To)</c>. A side
-    ///     left out (null) is open; neither given filters nothing.
-    /// </summary>
-    /// <typeparam name="T">A row.</typeparam>
-    /// <param name="rows">The query.</param>
-    /// <typeparam name="TWhen">A <see cref="Moment" /> or <see cref="Day" /> value object, or a <see cref="DateOnly" />.</typeparam>
-    /// <param name="when">The column the window is of.</param>
-    /// <param name="from">The first day, or null.</param>
-    /// <param name="to">The last day, included, or null.</param>
-    /// <returns>The rows in the window.</returns>
-    /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public static IQueryable<T> FilterBetween<T, TWhen>(this IQueryable<T> rows, Expression<Func<T, TWhen>> when, DateOnly? from, DateOnly? to) =>
-        rows.FilterBetween(when, from, null, to, null);
+    /// <summary>What the compiler says of an order named by the address on rows that were not selected.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public const string SelectFirst =
+        "The address could name any column here, one the page never shows too, and its order gives hidden values away. "
+        + "Select the row the page shows first: Product.Select(p => new ProductRow(…)).OrderBy(Sort, Dir).";
 
-    /// <summary>
-    ///     The rows whose moment <paramref name="when" /> falls from <paramref name="fromTime" /> on <paramref name="from" />
-    ///     to the end of the minute <paramref name="toTime" /> on <paramref name="to" />, on the wall clock of
-    ///     <see cref="Clock.Zone" />: <c>.FilterBetween(f =&gt; f.Moment, From, FromTime, To, ToTime)</c>. A time left out is the
-    ///     whole day; a day column reads the days alone.
-    /// </summary>
-    /// <remarks>
-    ///     The end is the wall clock's next minute, made an instant only then, so a window from <c>02:00</c> to
-    ///     <c>02:59</c> on the night the clocks go back holds both passes of the repeated hour, and one inside the hour
-    ///     skipped in spring holds nothing.
-    /// </remarks>
+    /// <summary>Refused as it is compiled: select the row the page shows first, off the read face itself.</summary>
     /// <typeparam name="T">A row.</typeparam>
     /// <param name="rows">The query.</param>
-    /// <typeparam name="TWhen">A <see cref="Moment" /> or <see cref="Day" /> value object, or a <see cref="DateOnly" />.</typeparam>
-    /// <param name="when">The column the window is of.</param>
-    /// <param name="from">The first day, or null.</param>
-    /// <param name="fromTime">The time the first day starts at, to the minute; midnight when null.</param>
-    /// <param name="to">The last day, included, or null.</param>
-    /// <param name="toTime">The last minute of the last day, included; the whole day when null.</param>
-    /// <returns>The rows in the window.</returns>
-    /// <exception cref="ArgumentException"><typeparamref name="TWhen" /> is none of the three.</exception>
-    public static IQueryable<T> FilterBetween<T, TWhen>(
-        this IQueryable<T> rows,
-        Expression<Func<T, TWhen>> when, DateOnly? from, TimeOnly? fromTime, DateOnly? to, TimeOnly? toTime)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        return ListQueries.Between(when, from, fromTime, to, toTime) is { } inside ? rows.Where(inside) : rows;
-    }
-
-    /// <summary>
-    ///     The rows whose <paramref name="key" /> is one of <paramref name="values" />, an <c>IN</c> in the SQL (<c>= ANY</c> on PostgreSQL):
-    ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c>. No values (null or empty) filters nothing.
-    /// </summary>
-    /// <typeparam name="T">A row.</typeparam>
-    /// <param name="rows">The query.</param>
-    /// <typeparam name="TKey">What the rows are chosen by.</typeparam>
-    /// <param name="key">The column.</param>
-    /// <param name="values">The values chosen, or null for none.</param>
-    /// <returns>The rows chosen.</returns>
-    public static IQueryable<T> FilterIn<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey>> key, IEnumerable<TKey>? values)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        return ListQueries.AnyOf(key, values) is { } chosen ? rows.Where(chosen) : rows;
-    }
-
-    /// <summary>
-    ///     The rows whose nullable <paramref name="key" /> holds one of <paramref name="values" />:
-    ///     <c>.FilterIn(f =&gt; f.DriverId, Drivers)</c> for a <c>DriverId?</c> column. No values filters nothing; a row
-    ///     holding none is not among the chosen.
-    /// </summary>
-    /// <typeparam name="T">A row.</typeparam>
-    /// <param name="rows">The query.</param>
-    /// <typeparam name="TKey">What the rows are chosen by.</typeparam>
-    /// <param name="key">The column.</param>
-    /// <param name="values">The values chosen, or null for none.</param>
-    /// <returns>The rows chosen.</returns>
-    public static IQueryable<T> FilterIn<T, TKey>(this IQueryable<T> rows, Expression<Func<T, TKey?>> key, IEnumerable<TKey>? values)
-        where TKey : struct
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        return ListQueries.AnyOf(key, values) is { } chosen ? rows.Where(chosen) : rows;
-    }
-
-    /// <summary>
-    ///     The rows by the column <paramref name="sort" /> names, the way <paramref name="direction" /> says, as a model
-    ///     query's <c>SortBy</c>: <c>.SortBy(Sort, Dir, (DriverSort.Name, d =&gt; d.Name))</c>. Rows of one value come in the
-    ///     order of their key, so no row is on two pages. Sort the rows themselves, before a <c>Select</c>: a selected row
-    ///     has no key to follow.
-    /// </summary>
-    /// <remarks>
-    ///     Unlike the model query's, it adds no tie-break by the row's key: rows that tie on the column have no fixed place,
-    ///     so a page cut with <c>Skip</c> and <c>Take</c> may show one twice or miss one. End the order with
-    ///     <c>.ThenBy(d =&gt; d.Id)</c>.
-    /// </remarks>
-    /// <typeparam name="T">A row.</typeparam>
-    /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>
-    /// <param name="rows">The query.</param>
-    /// <param name="sort">The column.</param>
+    /// <param name="name">What the address names.</param>
     /// <param name="direction">The direction.</param>
-    /// <param name="columns">Each member of <typeparamref name="TSort" /> and what it orders by; one left out is RASK245.</param>
-    /// <returns>The rows, ordered.</returns>
-    /// <exception cref="ArgumentException"><paramref name="sort" /> is given no column.</exception>
-    public static IOrderedQueryable<T> SortBy<T, TSort>(
-        this IQueryable<T> rows, TSort sort, SortDirection direction, params (TSort Column, Expression<Func<T, object?>> Key)[] columns)
-        where TSort : struct, Enum
+    /// <returns>Nothing: it does not compile.</returns>
+#pragma warning disable S1133 // refused for good, not on its way out
+    [Obsolete(SelectFirst, true)]
+#pragma warning restore S1133
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static IOrderedQueryable<T> OrderBy<T>(this IQueryable<T> rows, string? name, SortDirection direction) =>
+        throw new NotSupportedException(SelectFirst);
+
+    /// <summary>Page <paramref name="number" /> of the rows, <paramref name="size" /> to a page, and how many there are in all, read from the database.</summary>
+    /// <inheritdoc cref="ModelQuery{TEntity}.Paginate(int, int, CancellationToken)" />
+    /// <typeparam name="T">A row.</typeparam>
+    /// <param name="rows">The query, in its order; a table's rows that tie on it come in the order of their key.</param>
+    /// <param name="number">Which page, counted from one; below one is the first.</param>
+    /// <param name="size">How many rows a page holds.</param>
+    /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
+    public static Task<RowPage<T>> Paginate<T>(this IQueryable<T> rows, int number, int size, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        ArgumentNullException.ThrowIfNull(columns);
-        return ListQueries.Sorted(rows, sort, direction, columns);
+        var token = Ambient.Or(cancellationToken);
+        return RowPaging.Read(number, size, skip => RowPaging.Stable(rows).Skip(skip).Take(size).ToListAsync(token), () => rows.CountAsync(token));
+    }
+
+    /// <inheritdoc cref="ModelQuery{TEntity}.Where(string, Expression{Func{TEntity, string, bool}})" />
+    /// <typeparam name="T">A row.</typeparam>
+    /// <param name="rows">The query.</param>
+    /// <param name="value">The text, as the page read it from its address or a field.</param>
+    /// <param name="predicate">Which rows it lets through; the text comes to it trimmed.</param>
+    public static IQueryable<T> Where<T>(this IQueryable<T> rows, string? value, Expression<Func<T, string, bool>> predicate) =>
+        Narrowed(rows, GivenFilter.OfText(value, predicate));
+
+    /// <inheritdoc cref="ModelQuery{TEntity}.Where{TValue}(TValue, Expression{Func{TEntity, TValue, bool}})" />
+    /// <typeparam name="T">A row.</typeparam>
+    /// <typeparam name="TValue">The value: a value object, a list, anything held by reference.</typeparam>
+    /// <param name="rows">The query.</param>
+    /// <param name="value">The value, or null for none.</param>
+    /// <param name="predicate">Which rows it lets through.</param>
+    public static IQueryable<T> Where<T, TValue>(this IQueryable<T> rows, TValue? value, Expression<Func<T, TValue, bool>> predicate)
+        where TValue : class =>
+        Narrowed(rows, GivenFilter.Of(value, predicate));
+
+    /// <inheritdoc cref="ModelQuery{TEntity}.Where{TValue}(Nullable{TValue}, Expression{Func{TEntity, TValue, bool}})" />
+    /// <typeparam name="T">A row.</typeparam>
+    /// <typeparam name="TValue">The value: a number, a date, an enum, a typed id.</typeparam>
+    /// <param name="rows">The query.</param>
+    /// <param name="value">The value, or null for none.</param>
+    /// <param name="predicate">Which rows it lets through.</param>
+    public static IQueryable<T> Where<T, TValue>(this IQueryable<T> rows, TValue? value, Expression<Func<T, TValue, bool>> predicate)
+        where TValue : struct
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return Narrowed(rows, value is { } held ? GivenFilter.Of(held, predicate) : null);
+    }
+
+    private static IQueryable<T> Narrowed<T>(IQueryable<T> rows, Expression<Func<T, bool>>? given)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return given is null ? rows : rows.Where(given);
     }
 }

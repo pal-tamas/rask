@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///         (<see cref="IRefusal" />). A fault, and roles the caller does not hold, end the call as they end <c>X.Create(row)</c>.
 ///     </para>
 ///     <para>
-///         It counts as one write of the set (<see cref="SavedRows.Set" />), as <c>X.UpdateWhere(…)</c> does: one operation
+///         It counts as one write of the set (<see cref="SavedRows.Set" />), as <c>X.Where(…).ExecuteUpdate(…)</c> does: one operation
 ///         over many of one aggregate, whose rows are only wanted together.
 ///     </para>
 /// </remarks>

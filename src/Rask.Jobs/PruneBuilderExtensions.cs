@@ -39,7 +39,7 @@ public static class PruneBuilderExtensions
     ///     <para>
     ///         Rask.Jobs runs it as a recurring job named <c>Prune:{Aggregate}</c>, on the same schedules and in the same zone
     ///         as <c>o.Run&lt;T&gt;()</c>, and the operator console lists it beside them. Each run deletes the rows in batches,
-    ///         oldest key first, through the same statement as <c>X.DeleteWhere</c>: the pages showing them hear of it, and a
+    ///         oldest key first, through the same statement as <c>ExecuteDelete</c>: the pages showing them hear of it, and a
     ///         row another still refers to fails the run as it fails that statement.
     ///     </para>
     ///     <para>
