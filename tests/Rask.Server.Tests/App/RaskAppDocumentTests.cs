@@ -12,7 +12,7 @@ namespace Rask.Server.Tests.App;
 
 /// <summary>
 ///     A <see cref="RaskApp"/> writes the document around the App — the charset and viewport, the dark-mode
-///     script and the kit's stylesheet — so an App is a title and a router.
+///     script and the app's stylesheet — so an App is a title and a router.
 /// </summary>
 /// <remarks>
 ///     The dark-mode script is on every page, before the stylesheets, so a
@@ -23,7 +23,7 @@ namespace Rask.Server.Tests.App;
 public sealed class RaskAppDocumentTests
 {
     [Fact]
-    public async Task An_App_that_writes_only_its_title_still_draws_with_the_kit()
+    public async Task An_App_that_writes_only_its_title_gets_the_document_around_it()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0")).Build<MinimalApp>();
 
@@ -32,12 +32,12 @@ public sealed class RaskAppDocumentTests
         Assert.Contains("<html lang=\"en\">", html, StringComparison.Ordinal);
         var charset = html.IndexOf("charset=\"utf-8\"", StringComparison.Ordinal);
         var appearance = html.IndexOf("data-rask-appearance=\"", StringComparison.Ordinal);
-        var kit = html.IndexOf(UiStylesheet.Href(), StringComparison.Ordinal);
         var title = html.IndexOf("rask-server-tests</title>", StringComparison.Ordinal);
         Assert.True(
-            charset >= 0 && appearance > charset && kit > appearance && title > kit,
-            $"expected charset, the appearance script, the kit sheet, then title:\n{html}");
+            charset >= 0 && appearance > charset && title > appearance,
+            $"expected charset, the appearance script, then title:\n{html}");
         Assert.Contains("name=\"viewport\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("/css/", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public sealed class RaskAppDocumentTests
         Assert.Equal(1, scripts);
         Assert.Contains("K='app.look'", html, StringComparison.Ordinal);
         Assert.True(
-            html.IndexOf("data-rask-appearance", StringComparison.Ordinal) < html.IndexOf(UiStylesheet.Href(), StringComparison.Ordinal),
-            $"the app's script took the host's place ahead of the stylesheets:\n{html}");
+            html.IndexOf("data-rask-appearance", StringComparison.Ordinal) < html.IndexOf("</title>", StringComparison.Ordinal),
+            $"the app's script took the host's place ahead of what the app writes:\n{html}");
     }
 
     [Fact]
@@ -101,50 +101,11 @@ public sealed class RaskAppDocumentTests
         var assembly = AssemblyBuilder.DefineDynamicAssembly(
             new AssemblyName("StyledApp"), AssemblyBuilderAccess.Run, [metadata]);
 
-        var styled = RaskDocument.For(assembly, kit: true);
-        var unstyled = RaskDocument.For(typeof(MinimalApp).Assembly, kit: true);
+        var styled = RaskDocument.For(assembly);
+        var unstyled = RaskDocument.For(typeof(MinimalApp).Assembly);
 
         Assert.Equal("css/app.css", styled.AppStylesheet);
         Assert.Null(unstyled.AppStylesheet);
-    }
-
-    [Fact]
-    public void An_app_whose_stylesheet_carries_the_kit_links_no_second_kit_sheet()
-    {
-        // Rask.Old's build writes this when Styles/app.css imports rask-ui.css: the kit's classes are in
-        // the app's own sheet. The precompiled one linked beside it is two `@layer utilities` ranked by
-        // link order — the app's `bg-white` over the kit's `dark:bg-zinc-800`.
-        var compiledIn = AppWith(
-            (RaskDocument.StylesheetMetadata, "css/app.css"), (RaskDocument.KitStylesheetMetadata, "compiled-in"));
-        var linked = AppWith((RaskDocument.StylesheetMetadata, "css/app.css"));
-
-        var one = RaskDocument.For(compiledIn, kit: true);
-        var two = RaskDocument.For(linked, kit: true);
-
-        Assert.Null(one.KitStylesheet);
-        Assert.Equal("css/app.css", one.AppStylesheet);
-        Assert.NotNull(two.KitStylesheet);
-    }
-
-    [Fact]
-    public void An_app_drawn_with_the_other_kit_gets_nothing_of_the_old_one()
-    {
-        var app = AppWith((RaskDocument.StylesheetMetadata, "css/app.css"), (RaskDocument.UiStylesheetMetadata, "compiled-in"));
-
-        var document = RaskDocument.For(app, kit: true);
-
-        Assert.Equal((null, null, null), (document.KitStylesheet, document.NotFound, document.Forbidden));
-        Assert.False(document.ToastsTimeThemselves);
-        Assert.Equal("css/app.css", document.AppStylesheet);
-    }
-
-    private static AssemblyBuilder AppWith(params (string Key, string Value)[] metadata)
-    {
-        var constructor = typeof(AssemblyMetadataAttribute).GetConstructor([typeof(string), typeof(string)])!;
-        return AssemblyBuilder.DefineDynamicAssembly(
-            new AssemblyName("App" + Guid.NewGuid().ToString("N")[..8]),
-            AssemblyBuilderAccess.Run,
-            metadata.Select(m => new CustomAttributeBuilder(constructor, [m.Key, m.Value])));
     }
 
     private static async Task<string> PageAsync(WebApplication app)

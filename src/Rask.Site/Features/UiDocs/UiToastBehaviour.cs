@@ -22,9 +22,8 @@ internal sealed partial class UiToastBehaviour : Component
         UiDocsTopic.Key("outlet").Heading("Where toasts appear").Paragraphs([
             "`Toast.Success(\"Saved\")` from any handler raises one. A toast belongs to the session, not the page, so "
             + "one raised just before navigating shows once on the page the reader lands on.",
-            "`Ui.Toast` in the layout is where they appear. An app that places none gets the host's own, this one in "
-            + "the bottom end corner, moved with `c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)` or `Rask:Toasts` "
-            + "in appsettings; placing one replaces it.",
+            "`Ui.Toast` in the layout is where they appear. An app that places none gets the host's own, plain ones in "
+            + "the bottom end corner; placing one replaces it.",
             "A toast sits 24px from the two viewport edges it is against, which is where Flux puts one, and start and "
             + "end follow the reading direction, so a right-to-left page mirrors. `Ui.Toast.Class(\"pt-24\")` adds to "
             + "each toast's own classes, to clear a nav bar at the top.",

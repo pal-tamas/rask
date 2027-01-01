@@ -106,8 +106,8 @@ public partial class Rendered
 
         // The app's built-in toasts, drawn after the page as the host draws them — so a save's Toast.Success("Saved")
         // is on screen for page.Shows("Saved").
-        var page = services?.GetService(typeof(RaskDocumentDefaults)) is RaskDocumentDefaults { Toasts: { } toasts } defaults
-            ? Rendered.Render(Toasting(router, toasts, defaults.ToastDuration), routed)
+        var page = services?.GetService(typeof(RaskDocumentDefaults)) is RaskDocumentDefaults
+            ? Rendered.Render(Toasting(router), routed)
             : Rendered.Render(() => router, routed);
         if (visited)
         {
@@ -118,10 +118,9 @@ public partial class Rendered
         return page;
     }
 
-    private static Func<Component?> Toasting(
-        Router router, Func<IReadOnlyList<ToastMessage>, Action<int>, Component> toasts, TimeSpan duration)
+    private static Func<Component?> Toasting(Router router)
     {
-        var outlet = new ToastOutlet { Template = toasts, BuiltIn = true, AutoDismissAfter = duration, KeepsAcrossNavigation = false };
+        var outlet = DefaultToasts.Outlet();
         return () => [router, outlet];
     }
 
