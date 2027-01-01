@@ -1,6 +1,6 @@
 namespace Rask.Site.Kit;
 
-/// <summary>The menu of the kit's pages, with a search over their names, what they are and their sections: "delete" finds Alert Dialog.</summary>
+/// <summary>The menu of the kit's pages, with a search over their names, what they are and their sections: "loading indicator" finds Spinner.</summary>
 /// <remarks>Every page is in it. What the search leaves out is hidden by the site's menus.js, so a page needs no app started for its menu.</remarks>
 public sealed partial class KitMenu : Component
 {

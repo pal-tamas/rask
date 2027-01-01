@@ -13,7 +13,7 @@
   function narrow(menu) {
     const typed = typedIn(menu), words = typed.split(/\s+/).filter(Boolean), more = {};
     let found = 0;
-    document.querySelectorAll("[data-words]").forEach(link => { more[link.getAttribute("href")] = link.dataset.words; });
+    document.querySelectorAll('[data-words]:not([data-words=""])').forEach(link => { more[link.getAttribute("href")] = link.dataset.words; });
     menu.querySelectorAll(".nav-group, .menu-group").forEach(group => {
       let left = 0;
       group.querySelectorAll("a").forEach(link => {

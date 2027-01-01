@@ -55,6 +55,7 @@ public sealed class StillPagesTests(WasmExampleAppFixture app, PlaywrightFixture
     [InlineData("/docs/", 1280, 800)]
     [InlineData("/docs/guides/getting-started/", 1280, 800)]
     [InlineData("/docs/guides/getting-started/", 390, 844)]
+    [InlineData("/ui/components/tooltip/", 1280, 800)]
     public Task A_still_page_asks_for_no_runtime_however_long_it_is_read(string address, int width, int height) => RunAsync(async () =>
     {
         await Page.SetViewportSizeAsync(width, height);
