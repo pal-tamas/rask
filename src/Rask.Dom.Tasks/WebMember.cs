@@ -158,7 +158,7 @@ internal sealed class WebMember
             {
                 if (types.CSharp(t, returned: false) is { } value)
                 {
-                    alternatives.Add((value, name));
+                    alternatives.Add((value, types.Wired(value, name)));
                 }
                 else if (string.Equals(t, "any", StringComparison.Ordinal))
                 {
@@ -171,7 +171,7 @@ internal sealed class WebMember
                 }
                 else if (string.Equals(t.TrimEnd('?'), "object", StringComparison.Ordinal) && owner is not null && WebObjectArgs.Shapes.TryGetValue(owner + "." + idlName, out var shape))
                 {
-                    alternatives.Add((types.Serializes(shape) + (t.EndsWith("?", StringComparison.Ordinal) ? "?" : ""), name));
+                    alternatives.Add((types.Serializes(shape) + (t.EndsWith("?", StringComparison.Ordinal) ? "?" : ""), types.Wired(shape, name)));
                 }
                 else if (types.IsElement(t))
                 {
@@ -183,7 +183,7 @@ internal sealed class WebMember
                 }
                 else
                 {
-                    alternatives.AddRange(Handlers(t, types, callbacks).Select(h => (h.Type, $"global::Rask.Web.JsChain.{h.Wrap}({name})")));
+                    alternatives.AddRange(Handlers(t, types, callbacks).Select(h => (h.Type, $"global::Rask.Web.JsChain.{h.Wrap}({name}{h.Wires})")));
                 }
             }
 
@@ -203,7 +203,7 @@ internal sealed class WebMember
     // The C# handler types an IDL callback can be written as, Action<…> and Func<…, Task>, taking the leading arguments
     // that cross the wire (an observer's entries, not the observer, which the caller already holds). One the browser
     // waits on — a lock's, held until it returns — is Awaited; one whose result it reads (a predicate) is not written.
-    private static IEnumerable<(string Type, string Wrap)> Handlers(string idl, DomValueTypes types, JsonNode? callbacks)
+    private static IEnumerable<(string Type, string Wrap, string Wires)> Handlers(string idl, DomValueTypes types, JsonNode? callbacks)
     {
         var nullable = idl.EndsWith("?", StringComparison.Ordinal) ? "?" : "";
         if (callbacks?[idl.TrimEnd('?')] is not { } callback || Wrapper(callback["returns"]?.AsString()) is not { } wrap)
@@ -215,12 +215,13 @@ internal sealed class WebMember
             .TakeWhile(x => x["variadic"]?.AsBoolean() != true)
             .Select(x => types.CSharp(x["type"]!.AsString()!, returned: false))
             .TakeWhile(x => x is not null).Take(3).Select(x => x!).ToList();
-        yield return (mapped.Count == 0 ? "global::System.Action" + nullable : $"global::System.Action<{string.Join(", ", mapped)}>{nullable}", wrap);
+        var wires = string.Concat(mapped.Select(m => ", " + types.WireOf(m)));
+        yield return (mapped.Count == 0 ? "global::System.Action" + nullable : $"global::System.Action<{string.Join(", ", mapped)}>{nullable}", wrap, wires);
         if (mapped.Count <= 1)
         {
             yield return (mapped.Count == 0
                 ? "global::System.Func<global::System.Threading.Tasks.Task>" + nullable
-                : $"global::System.Func<{mapped[0]}, global::System.Threading.Tasks.Task>{nullable}", wrap);
+                : $"global::System.Func<{mapped[0]}, global::System.Threading.Tasks.Task>{nullable}", wrap, wires);
         }
     }
 
@@ -354,10 +355,10 @@ internal sealed class WebMember
         // A Promise<undefined> attribute (a view transition's `finished`) is something to wait for, not a value.
         result.Add(string.Equals(value, "void", StringComparison.Ordinal)
             ? new WebMember(m, $"MDN's <c>{idl}</c>: completes when it settles in the browser.", "ValueTask", prop, null, "", $"Chain.Settle(\"{idl}\")")
-            : new WebMember(m, $"MDN's <c>{idl}</c>, read from the browser.", $"ValueTask<{value}>", prop, null, "", $"Chain.Read<{value}>(\"{idl}\")"));
+            : new WebMember(m, $"MDN's <c>{idl}</c>, read from the browser.", $"ValueTask<{value}>", prop, null, "", $"Chain.Read<{value}>(\"{idl}\"{types.Wire(value)})"));
         if (!readOnly && m["readonly"]?.AsBoolean() != true && types.CSharp(idlType, returned: false) is { } arg)
         {
-            result.Add(new WebMember(m, $"Sets MDN's <c>{idl}</c> in the browser.", "ValueTask", "Set" + prop, arg + " value", "value", $"Chain.Write(\"{idl}\", value)"));
+            result.Add(new WebMember(m, $"Sets MDN's <c>{idl}</c> in the browser.", "ValueTask", "Set" + prop, arg + " value", "value", $"Chain.Write(\"{idl}\", {types.Wired(arg, "value")})"));
         }
 
         return result;
@@ -506,7 +507,7 @@ internal sealed class WebMember
 
         return string.Equals(value, "void", StringComparison.Ordinal)
             ? call.Member("", "ValueTask", $"Chain.Call(\"{idl}\"{args})")
-            : call.Member("", $"ValueTask<{value}>", $"Chain.Call<{value}>(\"{idl}\"{args})");
+            : call.Member("", $"ValueTask<{value}>", $"Chain.Call<{value}>(\"{idl}\"{args}{types.Wire(value)})");
     }
 
     // The item type of a sequence or frozen array, `sequence<USBDevice>` → USBDevice; null for anything else.

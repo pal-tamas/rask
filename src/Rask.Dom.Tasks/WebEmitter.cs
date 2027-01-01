@@ -69,6 +69,7 @@ internal static class WebEmitter
         files.Add(new KeyValuePair<string, string>("Globals.g.cs", Globals(model)));
         files.Add(new KeyValuePair<string, string>("WebElementRefMembers.g.cs", WebElementRefMembers(elements)));
         files.Add(new KeyValuePair<string, string>("WebValues.g.cs", types.Declarations("Rask.Web.Types", "RaskWebJsonContext", "global::Rask.Web.BytesJsonConverter")));
+        files.Add(new KeyValuePair<string, string>("WebWires.g.cs", types.Wires("global::Rask.Web.BytesJsonConverter")));
         RefuseKeywordClashes(core, files);
         return files;
     }

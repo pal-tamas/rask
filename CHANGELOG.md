@@ -70,6 +70,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
+- A browser app downloads the JSON metadata of the web types it uses, not of every one there is: one call through `Navigator` or `Window` brought 885 KB (compressed), and rask.sh, which shows dozens of them, needs 213.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.

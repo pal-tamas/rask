@@ -402,6 +402,8 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
     {
         public string Json => json;
 
+        public string Type => type;
+
         public void Deconstruct(out string Name, out string Type, out string Json, out bool Required, out string? Converter) =>
             (Name, Type, Json, Required, Converter) = (name, type, json, required, converter);
     }
@@ -673,21 +675,119 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
 
         foreach (var record in _records.Where(r => !_external.Contains(r.Key)))
         {
-            Record(sb, record.Key, record.Value);
+            Record(sb, record.Key, record.Value, bytes is not null);
         }
 
-        foreach (var t in _serializable)
+        Context(sb, context, bytes is null ? _serializable : _serializable.Where(t => IsPlain(Item(t))), bytes);
+        return sb.ToString();
+    }
+
+    private static void Context(StringBuilder sb, string name, IEnumerable<string> types, string? bytes)
+    {
+        foreach (var t in types)
         {
             sb.Append("[JsonSerializable(typeof(").Append(t).AppendLine("))]");
         }
 
-        if (bytes is not null && _serializable.Contains("byte[]"))
+        if (bytes is not null)
         {
             sb.Append("[JsonSourceGenerationOptions(Converters = new[] { typeof(").Append(bytes).AppendLine(") })]");
         }
 
-        sb.Append("internal sealed partial class ").Append(context).AppendLine(" : JsonSerializerContext;");
+        sb.Append("internal sealed partial class ").Append(name).AppendLine(" : JsonSerializerContext;");
+        sb.AppendLine();
+    }
+
+    // A JSON context answers for all its types in one method, so an app that reached one of them once downloaded the metadata of every web type there is
+    // (851 KB of code). So each record and enum that crosses has a context of its own, which knows it and what is in it, and a call names the one it needs.
+    private const string WireNs = "Rask.Web.Wire";
+
+    private readonly SortedSet<string> _wired = new(StringComparer.Ordinal);
+
+    // The context a call reads or writes `type` with, as its last argument; nothing for a plain one, which the shared context knows.
+    public string Wire(string type) => IsPlain(Item(type)) ? "" : ", " + WireOf(type);
+
+    public string WireOf(string type)
+    {
+        var item = Item(type);
+        if (IsPlain(item))
+        {
+            return "global::Rask.Web.Types.RaskWebJsonContext.Default";
+        }
+
+        _wired.Add(item);
+        return $"global::{WireNs}.{WireName(item)}.Default";
+    }
+
+    // An argument as a call hands it over: a record of Rask.Web's brings its context itself (IWired), which also writes what one derived from it adds.
+    public string Wired(string type, string name) =>
+        IsPlain(Item(type)) || !type.Contains("[]") && IsRecordHere(Item(type)) ? name : $"global::Rask.Web.JsChain.Typed({name}, {WireOf(type)})";
+
+    private bool IsRecordHere(string item) => _records.ContainsKey(Bare(item)) && !_external.Contains(Bare(item));
+
+    private static string Bare(string type) => type.Substring(type.LastIndexOf('.') + 1);
+
+    private static string WireName(string item) => new string(item.Substring(item.LastIndexOf(':') + 1).Where(char.IsLetterOrDigit).ToArray()).Replace("RaskWebTypes", "") + "Json";
+
+    // `X[]?` → X: what the context is called after.
+    private static string Item(string type)
+    {
+        var item = type;
+        while (item.EndsWith("?", StringComparison.Ordinal) || item.EndsWith("[]", StringComparison.Ordinal))
+        {
+            item = item.Substring(0, item.Length - (item.EndsWith("?", StringComparison.Ordinal) ? 1 : 2));
+        }
+
+        return item;
+    }
+
+    private bool IsPlain(string item) => _enums[Bare(item)] is null && !_records.ContainsKey(Bare(item)) && !_records.Keys.Any(r => item.Contains("." + r + ">") || item.Contains("." + r + "["));
+
+    // The contexts of the records and enums that cross, asked for once everything that names one is written.
+    public string Wires(string bytes)
+    {
+        var sb = new StringBuilder();
+        Header(sb);
+        sb.AppendLine("using System.Text.Json.Serialization;");
+        sb.AppendLine();
+        sb.Append("namespace ").Append(WireNs).AppendLine(";");
+        sb.AppendLine();
+        foreach (var item in _wired.Union(_records.Keys.Where(r => !_external.Contains(r) && !_generic.Contains(r)).Select(Qualify), StringComparer.Ordinal).OrderBy(i => i, StringComparer.Ordinal).ToList())
+        {
+            var types = new SortedSet<string>(_serializable.Where(t => string.Equals(Item(t), item, StringComparison.Ordinal)), StringComparer.Ordinal) { item };
+            Within(item, types, new HashSet<string>(StringComparer.Ordinal));
+            Context(sb, WireName(item), types, bytes);
+        }
+
         return sb.ToString();
+    }
+
+    private IEnumerable<string> Forms(string bare) => _serializable.Where(s => string.Equals(s.TrimEnd('?'), bare, StringComparison.Ordinal));
+
+    // Everything a record holds, all the way down: a converter asks the context for the type it converts, which the JSON generator does not find by itself.
+    private void Within(string item, SortedSet<string> types, HashSet<string> seen)
+    {
+        if (!seen.Add(item))
+        {
+            return;
+        }
+
+        for (var r = Bare(item); r is not null && _records.TryGetValue(r, out var fields); r = _recordParents[r] is { } parent ? Bare(parent) : null)
+        {
+            foreach (var type in fields.Select(f => f.Type).Concat(_listItems.TryGetValue(r, out var listed) ? new[] { listed + "[]" } : []))
+            {
+                // The type itself, and what each list on the way to its item is made of.
+                var inner = type.TrimEnd('?');
+                types.UnionWith(Forms(inner));
+                while (inner.EndsWith("[]", StringComparison.Ordinal))
+                {
+                    inner = inner.Substring(0, inner.Length - 2).TrimEnd('?');
+                    types.UnionWith(Forms(inner));
+                }
+
+                Within(Item(type), types, seen);
+            }
+        }
     }
 
     // Core's enums are also HTML attributes' keywords (a link's referrerpolicy is ReferrerPolicy): marked as values, which
@@ -768,7 +868,7 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         sb.AppendLine();
     }
 
-    private void Record(StringBuilder sb, string name, List<Field> fields)
+    private void Record(StringBuilder sb, string name, List<Field> fields, bool wired)
     {
         // Open to any dictionary MDN derives from it, which Rask.Web may declare beside it.
         var isBase = _dictionaries.Members.Any(d => string.Equals(d.Value["parent"]?.AsString(), name, StringComparison.Ordinal))
@@ -781,9 +881,11 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         }
 
         sb.Append("public ").Append(isBase ? "" : "sealed ").Append("record ").Append(name).Append(generic ? "<T>" : "");
-        if (_recordParents[name] is { } parent)
+        wired &= !generic;
+        var bases = new[] { _recordParents[name] is { } parent ? Qualify(parent) : null, wired ? "global::Rask.Web.IWired" : null }.Where(b => b is not null).ToList();
+        if (bases.Count > 0)
         {
-            sb.Append(" : ").Append(Qualify(parent));
+            sb.Append(" : ").Append(string.Join(", ", bases));
         }
 
         sb.AppendLine();
@@ -793,6 +895,12 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         // with every field it has, nullable exactly where MDN says: `rect.Width`, `entry.IsIntersecting`. So is a generic
         // one, which only the browser answers with: `result.Done`.
         var browsers = _dictionaries[name] is null || generic;
+        if (wired)
+        {
+            sb.Append("    JsonSerializerContext global::Rask.Web.IWired.Wire => ").Append(WireOf(Qualify(name))).AppendLine(";");
+            sb.AppendLine();
+        }
+
         foreach (var (property, type, json, required, converter) in fields)
         {
             sb.Append("    /// <summary>MDN's <c>").Append(json).AppendLine("</c>.</summary>");
