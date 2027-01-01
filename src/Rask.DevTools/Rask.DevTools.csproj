@@ -49,7 +49,6 @@
       references Rask.Ui; an app without it gets no devtools and one startup warning (DevToolsUiKit).
     -->
     <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="all"/>
-    <ProjectReference Include="..\Rask.Old\Rask.Old.csproj" PrivateAssets="all"/>
     <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
     <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all"
                       SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>

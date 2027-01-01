@@ -50,12 +50,12 @@ export interface DockHandle {
 // shadcn's nova look, as the panel inside is drawn (Rask.Ui's theme and its button and badge), written out: nothing of the
 // page's own theme is read, so the tools look alike in every app and no style of theirs reaches the page.
 const LIGHT =
-    "color-scheme:light;" +
+    "color-scheme:light!important;" +
     "--fg:oklch(.145 0 0);--muted:oklch(.556 0 0);--line:oklch(.922 0 0);--surface:#fff;" +
     "--primary:oklch(.205 0 0);--primary-fg:oklch(.985 0 0);--wash:oklch(.97 0 0);--ring:oklch(.708 0 0);" +
     "--badge:oklch(.577 .245 27.325);--badge-fg:#fff;";
 const DARK =
-    "color-scheme:dark;" +
+    "color-scheme:dark!important;" +
     "--fg:oklch(.985 0 0);--muted:oklch(.708 0 0);--line:oklch(1 0 0/.1);--surface:oklch(.145 0 0);" +
     "--primary:oklch(.922 0 0);--primary-fg:oklch(.205 0 0);--wash:oklch(.269 0 0);--ring:oklch(.556 0 0);" +
     "--badge:oklch(.704 .191 22.216);--badge-fg:oklch(.145 0 0);";
@@ -63,7 +63,8 @@ const FLOAT = "0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)";
 const FONT = 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 
 const CSS =
-    ":host{all:initial;" + LIGHT + "}" +
+    // Important, as what a page says of every element ("* { … }") otherwise beats what the host says of itself.
+    ":host{all:initial!important;" + LIGHT + "}" +
     // Dark when the page says so (scheme.ts), or when it says nothing and the system is dark.
     ":host([data-scheme=dark]){" + DARK + "}" +
     "@media (prefers-color-scheme:dark){:host(:not([data-scheme=light])){" + DARK + "}}" +
