@@ -46,7 +46,7 @@
 
   <!--
     After GetAssemblyAttributes, because the app's assembly metadata is carried below and the targets that
-    write it (Rask.Tailwind's, Rask.Old's) hook that one. A publish has already run it; this is for the
+    write it (Rask.Tailwind's, Rask.Ui's) hook that one. A publish has already run it; this is for the
     target asked for by name.
   -->
   <!--
@@ -291,11 +291,8 @@
       <!--
         THE APP'S OWN ASSEMBLY METADATA — what the host reads off the App's assembly to write the document:
         where the app's stylesheet is served (Rask.Stylesheet) and that the UI kit is compiled into it
-        (Rask.Old.Stylesheet). Both are written by targets that look at the APP's Styles/app.css, which the
-        companion, inside obj\, does not have. So the baked page was the one path that still linked the
-        kit's precompiled sheet: every prerendered page of an app that compiles the kit in asked for
-        /css/rask-ui.css, which such an app does not ship, and the browser got a 404 on first paint while
-        the booted app, built from the real project, linked the one sheet correctly.
+        (Rask.Ui.Stylesheet). Both are written by targets that look at the APP's Styles/app.css, which the
+        companion, inside obj\, does not have: without this a prerendered page links no sheet of the app's.
       -->
       <_RaskPrerenderLine Include="@(_RaskAppMetadata->'    &lt;AssemblyMetadata Include=&quot;%(Identity)&quot; Value=&quot;%(EscapedValue)&quot; /&gt;')"/>
       <_RaskPrerenderLine Include="  &lt;/ItemGroup&gt;"/>

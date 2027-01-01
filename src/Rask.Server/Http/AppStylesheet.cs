@@ -14,7 +14,7 @@ namespace Rask.Server.Http;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Left to the app's static files, a Tailwind + Rask.Old sheet (650–750 KB) crossed the wire uncompressed and
+///         Left to the app's static files, a Tailwind sheet with a kit in it (650–750 KB) crossed the wire uncompressed and
 ///         without a cache header on every page load. This answers its address ahead of everything the app put in its
 ///         pipeline (see <see cref="Startup" />), so a host that calls <c>UseStaticFiles()</c> itself, or writes its
 ///         own <c>&lt;link&gt;</c>, gets it too, with no line of its own.
