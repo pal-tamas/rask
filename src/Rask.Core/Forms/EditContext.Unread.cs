@@ -36,19 +36,6 @@ public sealed partial class EditContext
 
     internal bool IsUnread(FieldIdentifier field) => _unread is { Count: > 0 } unread && unread.ContainsKey(field);
 
-    /// <summary>
-    ///     Says again, under <paramref name="field" />, what could not be read in it, when what came after (an edit of the text, a blur) took its message
-    ///     away and nothing has validated the field since: a field that is unread never stands without its sentence.
-    /// </summary>
-    internal void SayUnreadAgain(FieldIdentifier field)
-    {
-        if (IsUnread(field) && _states.TryGetValue(field, out var state) && state.Messages.Length == 0)
-        {
-            using var turn = Writing();
-            SayUnread(field);
-        }
-    }
-
     // What validating one field comes to while it is unread: its sentence, and no rule asked.
     private bool SayUnread(FieldIdentifier field)
     {

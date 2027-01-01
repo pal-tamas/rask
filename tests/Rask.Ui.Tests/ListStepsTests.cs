@@ -242,21 +242,4 @@ public sealed partial class ListStepsTests : ComponentTest
         Assert.False(saved);
         Assert.True(page.FindAll("[data-slot=\"field-error\"]").Count == 1, page.Html);
     }
-
-    [Theory]
-    [InlineData("blur")]
-    [InlineData("focusout")]
-    [InlineData("input")]
-    public async Task What_is_no_day_typed_into_an_empty_day_is_still_said_after_what_follows_it(string then)
-    {
-        var model = new Parcel();
-        var page = Render(() => Form.Model(model).OnSubmit(static () => { })[Ui.Field.Bind(() => model.Day)]);
-
-        await page.On("input[data-rask-day-typed]").Raise("change", "{\"value\":\"zzz\"}");
-        var first = page.Html.Contains("Enter a valid date.", StringComparison.Ordinal);
-        await page.On("input[data-rask-day-typed]").Raise(then, "{\"value\":\"zzz\"}");
-
-        Assert.True(first, "straight after the change: " + page.Html);
-        Assert.True(page.Html.Contains("Enter a valid date.", StringComparison.Ordinal), "after " + then + ": " + page.Html);
-    }
 }

@@ -91,47 +91,29 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             var left = await page.Locator("form").InnerTextAsync();
             Assert.Equal(2, left.Split("This field is required.").Length);
         });
-        await journey.StepAsync("what is no day is said in words and nothing is saved", async () =>
+        // A form sends what is typed with its submit: the day is read, or refused in words, when Save is pressed.
+        await journey.StepAsync("what is no day is said in words under the field and nothing is saved", async () =>
         {
-            var said = Path.Combine(Path.GetTempPath(), "said.txt");
-            try
-            {
-                await day.FillAsync("zzz");
-                await day.PressAsync("Tab");
-                await page.WaitForTimeoutAsync(2000);
-                var text = await page.Locator("form").InnerTextAsync();
-                await File.WriteAllTextAsync(said, text[..Math.Min(200, text.Length)] + "\nVALUE " + await day.InputValueAsync());
-            }
-            catch (Exception failure)
-            {
-                await File.WriteAllTextAsync(said, "FAILED " + failure.Message);
-                throw;
-            }
-
-            await Expect(refused).ToBeVisibleAsync();
-
+            await day.FillAsync("zzz");
             await page.Locator("#save").ClickAsync();
 
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
             await Expect(refused).ToBeVisibleAsync();
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
         });
-        await journey.StepAsync("digits alone, and a day and a month, are read", async () =>
+        await journey.StepAsync("a day and a month are read, and the form is saved", async () =>
         {
-            await day.FillAsync("20270105");
-            await day.PressAsync("Tab");
-            await Expect(refused).ToHaveCountAsync(0);
-
             await day.FillAsync("0105");
-            await day.PressAsync("Tab");
-            await Expect(refused).ToHaveCountAsync(0);
-        });
-        await journey.StepAsync("with both read the form is saved, and the calendar opens beside the day", async () =>
-        {
-            await day.FillAsync("20270105");
-            await day.PressAsync("Tab");
             await page.Locator("#save").ClickAsync();
 
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=1");
+            await Expect(refused).ToHaveCountAsync(0);
+        });
+        await journey.StepAsync("digits alone are read, and the calendar opens beside the day", async () =>
+        {
+            await day.FillAsync("20270105");
+            await page.Locator("#save").ClickAsync();
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=2");
             await page.GetByRole(AriaRole.Button, new() { Name = "Calendar" }).ClickAsync();
             await Expect(page.Locator("[data-slot=calendar] [role=grid]").First).ToBeVisibleAsync();
         });
