@@ -8,6 +8,8 @@
     <NoWarn>$(NoWarn);RASK014</NoWarn>
     <!-- The linked site sources call the site's ONE generated Routes class, which lands in the root namespace. -->
     <RootNamespace>Rask.Site</RootNamespace>
+    <!-- As the site itself: its components are compiled here too. -->
+    <RaskEntries>Used</RaskEntries>
   </PropertyGroup>
 
   <ItemGroup>
