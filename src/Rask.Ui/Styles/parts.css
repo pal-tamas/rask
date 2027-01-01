@@ -494,9 +494,9 @@
       padding-inline-start: calc(var(--spacing) * 1.5);
     }
 
-    /* A select whose pick is the browser's: the tick stands in every row, and is seen in the chosen one. */
+    /* A select whose pick is the browser's: the tick stands in every row, and is seen in the chosen one. Its `display` is a row's own class's to say. */
     [data-rask-list-own] [role="option"]:not([aria-selected="true"]) > .ui-select-item-indicator {
-      display: none;
+      visibility: hidden;
     }
 
     /* The browser's own bars, thin and in shadcn's colour. */
