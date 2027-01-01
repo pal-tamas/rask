@@ -94,6 +94,15 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
         }
     }
 
+    /// <summary>Says again what could not be read in the field, if what came after took its sentence away.</summary>
+    private protected void SayUnreadAgain()
+    {
+        if (_form is not null && Bind is { } bind)
+        {
+            _form.SayUnreadAgain(ExpressionAccessor.Parse(bind).Field);
+        }
+    }
+
     private protected T? Current()
     {
         var (_, form, current) = FormCommit.Resolve(this);

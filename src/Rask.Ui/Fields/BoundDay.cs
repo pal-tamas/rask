@@ -10,7 +10,15 @@ internal sealed partial class BoundDay<T> : UiBound<T>
     private bool _open;
 
     /// <inheritdoc />
-    protected override Component? Render() =>
+    protected override Component? Render()
+    {
+        // The typed text is read by the input inside, which registers the field; this says what it could not read, if that was taken away.
+        _ = Current();
+        SayUnreadAgain();
+        return Draw();
+    }
+
+    private Component Draw() =>
         Ui.InputGroup[
             Ui.InputGroupInput.Bind(Bind!).Type(InputType.Text).Id(ControlId).Autocomplete("off").Data("rask-day-typed", ""),
             Ui.InputGroupAddon.InlineEnd[
