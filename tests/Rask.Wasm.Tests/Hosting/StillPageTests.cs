@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Authentication;
 using Rask.Core.Browser;
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
@@ -74,8 +75,12 @@ public sealed class StillPageTests
     [InlineData(typeof(ShelfPage), "it asks for Shelf<Basket>")]
     [InlineData(typeof(KeyedPage), "it asks for Basket")]
     [InlineData(typeof(MaybeKeyedPage), "it asks for Basket")]
-    [InlineData(typeof(ClockPage), "it says what time it is, or a time in the reader's zone")]
-    [InlineData(typeof(ZonePage), "it says what time it is, or a time in the reader's zone")]
+    [InlineData(typeof(ClockPage), "it says what time it is")]
+    [InlineData(typeof(HandedClockPage), "it asks for TimeProvider")]
+    [InlineData(typeof(QueryParamPage), "QueryParamPage reads Tab from the address's query")]
+    [InlineData(typeof(RouteQueryPage), "it reads the address's query")]
+    [InlineData(typeof(SignedInPage), "it asks for IUserProvider")]
+    [InlineData(typeof(BrowserPage), "BrowserPage has an OnFirstRender")]
     public async Task A_page_with_anything_that_could_come_alive_starts_the_app_and_the_publish_says_why(Type live, string why)
     {
         var (page, said) = await Publish(live);
@@ -86,12 +91,37 @@ public sealed class StillPageTests
         Assert.Contains("1 start(s) it: " + why, said, StringComparison.Ordinal);
     }
 
+    // What is the reader's and yet the same page: the stylesheet, or the browser, makes the difference, and the app's zone is no reader's.
+    [Theory]
+    [InlineData(typeof(LooksPage), "dark:bg-black")]
+    [InlineData(typeof(ZonePage), "14:00 in Budapest")]
+    [InlineData(typeof(PathPage), "/page/")]
+    [InlineData(typeof(SeededPage), "drawn with a seed")]
+    public async Task A_page_that_is_the_same_for_every_reader_is_still(Type still, string says)
+    {
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
+
+        var (page, _) = await Publish(still);
+
+        Assert.Contains("data-rask-still", page, StringComparison.Ordinal);
+        Assert.Contains(says, page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_page_that_keeps_a_language_as_it_is_drawn_is_published_where_no_browser_can_remember_it()
     {
         var (page, _) = await Publish(typeof(KeepingPage));
 
         Assert.Contains("kept hu", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_drawn_after_one_that_reads_the_query_is_still_all_the_same()
+    {
+        var (page, said) = await Publish(typeof(WordsPage), before: typeof(RouteQueryPage));
+
+        Assert.Contains("data-rask-still", page, StringComparison.Ordinal);
+        Assert.Contains("1 of 2 page(s) are still", said, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,14 +154,14 @@ public sealed class StillPageTests
         Assert.Contains("several languages at one address", said, StringComparison.Ordinal);
     }
 
-    private static async Task<(string Page, string Said)> Publish(Type page, Action<WasmHostBuilder>? configure = null)
+    private static async Task<(string Page, string Said)> Publish(Type page, Action<WasmHostBuilder>? configure = null, Type? before = null)
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-still-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
         await File.WriteAllTextAsync(Path.Combine(dir, "index.html"), Shell, TestContext.Current.CancellationToken);
         using var off = RaskCulture.UseInFlow(false);
         using var routes = RouteTable.Isolate();
-        routes.Replace("StillPages", [new RouteRegistration(page, "/page", null)]);
+        routes.Replace("StillPages", [.. before is null ? [] : new[] { new RouteRegistration(before, "/before", null) }, new RouteRegistration(page, "/page", null)]);
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
         var console = Console.Out;
         await using var said = new StringWriter();
@@ -141,6 +171,8 @@ public sealed class StillPageTests
             var host = WasmHostBuilder.CreateDefault();
             host.Services.AddSingleton<Basket>();
             host.Services.AddSingleton<Shelf<Basket>>();
+            host.Services.AddSingleton(TimeProvider.System);
+            host.Services.AddSingleton<IUserProvider, NobodySignedIn>();
             host.Services.AddKeyedSingleton<Basket>("gifts");
             configure?.Invoke(host);
             await host.Run<RoutedApp>();
@@ -299,7 +331,75 @@ public sealed partial class NobodyPage(IServiceProvider services) : Component
 
 public sealed partial class ZonePage : Component
 {
-    protected override Component? Render() => P[TimeZoneInfo.ConvertTimeFromUtc(new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc), Clock.Zone).Hour];
+    protected override Component? Render() =>
+        P[string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{TimeZoneInfo.ConvertTimeFromUtc(new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc), Clock.Zone):HH:mm} in Budapest")];
+}
+
+/// <summary>An app where nobody has signed in, which the publish can't know of a reader.</summary>
+public sealed class NobodySignedIn : IUserProvider
+{
+    public System.Security.Claims.ClaimsPrincipal Current { get; } = new(new System.Security.Claims.ClaimsIdentity());
+
+    public bool IsLoading => false;
+
+    public event EventHandler? Changed
+    {
+        add { }
+        remove { }
+    }
+}
+
+public sealed partial class SignedInPage : Component
+{
+    protected override Component? Render() => Authorize()[P["For one who has signed in"]];
+}
+
+public sealed partial class LooksPage : Component
+{
+    protected override Component? Render() => Div.Class("bg-white dark:bg-black md:flex")["By the scheme and the width"];
+}
+
+public sealed partial class PathPage(RouteState route) : Component
+{
+    protected override Component? Render() => P[route.Path];
+}
+
+public sealed partial class SeededPage : Component
+{
+    protected override Component? Render() => P[new Random(42).Next() >= 0 ? "drawn with a seed" : ""];
+}
+
+public sealed partial class HandedClockPage(TimeProvider clock) : Component
+{
+    protected override Component? Render() => P[clock.GetUtcNow().Year];
+}
+
+[Route("/still/tabbed")]
+public sealed partial class QueryParamPage : Component
+{
+    [QueryParam]
+    public string? Tab { get; set; }
+
+    protected override Component? Render() => P[Tab ?? "first"];
+}
+
+public sealed partial class RouteQueryPage(RouteState route) : Component
+{
+    protected override Component? Render() => P[route.Query.Count];
+}
+
+/// <summary>What the browser keeps or measures, its storage or its width, is asked once the page is painted: a call to it has no answer before.</summary>
+public sealed partial class BrowserPage : Component
+{
+    private string _kept = "nothing kept";
+
+    protected override Task OnFirstRender()
+    {
+        _kept = "asked";
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => P[_kept];
 }
 
 public sealed partial class ClockPage : Component

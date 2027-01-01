@@ -160,7 +160,7 @@ public sealed class Router : Component
         // A fresh RouteRenderState per frame even on a memoised match: its Cursor is per-frame walk
         // state, and the Query is read now rather than when the path last changed — `?page=2` moves
         // without the path moving.
-        ctx.Route = new RouteRenderState(path, chain!, values!, _state.Query)
+        ctx.Route = new RouteRenderState(path, chain!, values!, _state.QueryForRouting)
         {
             Title = _namesThePage ? _state.TitleSource : null,
             Pages = _pages,

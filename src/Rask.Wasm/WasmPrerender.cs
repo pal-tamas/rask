@@ -384,6 +384,7 @@ public static class WasmPrerender
         // disagreed with its own hydrated render, and anything that prints or compares the path
         // (a breadcrumb, a "path:" badge) visibly jumped the moment the runtime took over.
         route.Path = SiteUrlPath(path, trailingSlash);
+        route.IsQueryRead = false;
 
         // One deterministic id sequence for the page, opened before the app is constructed so a ref the root
         // holds in a field counts with the rest: the same commit publishes the same bytes (ElementRefIds).
@@ -436,7 +437,7 @@ public static class WasmPrerender
 
         if (clock.Asked > 0)
         {
-            return "it says what time it is, or a time in the reader's zone";
+            return "it says what time it is";
         }
 
         // One file for every reader, whose browser says which of the languages is theirs.

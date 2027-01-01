@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Live;
 
@@ -75,7 +76,15 @@ internal static class StillPage
             return $"{Name(type)} has something to let go of";
         }
 
-        return Fields(type).Any(IsRunning) ? $"{Name(type)} has a timer" : null;
+        if (Fields(type).Any(IsRunning))
+        {
+            return $"{Name(type)} has a timer";
+        }
+
+        // Filled from the address as the router binds the page, which nobody sees: at the publish there is no query yet.
+        return type.GetProperties(Own).FirstOrDefault(static property => property.IsDefined(typeof(QueryParamAttribute))) is { } asked
+            ? $"{Name(type)} reads {asked.Name} from the address's query"
+            : null;
     }
 
     private static bool IsWritten(Type type, string moment)

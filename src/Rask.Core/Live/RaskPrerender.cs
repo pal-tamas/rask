@@ -91,7 +91,8 @@ public static class RaskPrerender
         return new PrerenderResult(
             render.Html, render.TimedOut, root.RenderedFallback, render.Waves, root.FallbackError)
         {
-            WhyLive = StillPage.WhyLive(render.Html, root.AliveInternal(), render.Waves),
+            WhyLive = StillPage.WhyLive(render.Html, root.AliveInternal(), render.Waves)
+                      ?? (services.GetService(typeof(RouteState)) is RouteState { IsQueryRead: true } ? "it reads the address's query" : null),
         };
     }
     /// <summary>

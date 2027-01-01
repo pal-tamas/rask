@@ -253,7 +253,7 @@ internal sealed class RootErrorBoundary : Component
     }
 
     private static (string Path, object Query)? Address(LiveRenderContext ctx) =>
-        ctx.Services?.GetService(typeof(Routing.RouteState)) is Routing.RouteState route ? (route.Path, route.Query) : null;
+        ctx.Services?.GetService(typeof(Routing.RouteState)) is Routing.RouteState route ? (route.Path, route.QueryForRouting) : null;
 
     // Compose the document. The App's Shell override is user code that builds components, so it is
     // held to the same promise as its Render(): a throw shows the error page rather than escaping to

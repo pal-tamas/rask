@@ -79,7 +79,7 @@ internal sealed class ListAddresses
 
     private void Note()
     {
-        var query = _route.Query.ToArray();
+        var query = _route.QueryForRouting.ToArray();
         // The address of a page over a list (/drivers/7/update) keeps the list's query: the list stands there as the reader left it.
         var list = OverRoutes.ListPath(_route);
         lock (_gate)

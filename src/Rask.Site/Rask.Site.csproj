@@ -176,6 +176,17 @@
            Text="Duplicate embedded-source leaf name(s) under Features/. EmbeddedSource resolves by bare filename (raksrc/{leaf}), so every embedded .cs/.js/.css must have a unique file name across the project (and not collide with a Rask.Site leaf). Rename the collision." />
   </Target>
 
+  <!-- How many pages are still, that is never start the app (Rask.Prerender says it of every publish). One reader of the address or the clock in the frame around
+       the pages makes them all live, and nothing looks wrong: so a publish with fewer than this fails. Raise it as pages come; lower it only with the reason. -->
+  <Target Name="VerifyStillPages" AfterTargets="RaskPrerenderPages" Condition=" '$(RaskPrerender)' == 'true' ">
+    <PropertyGroup>
+      <_StillPagesAtLeast>264</_StillPagesAtLeast>
+      <_StillPages>$([System.Text.RegularExpressions.Regex]::Match('$(_RaskPrerenderLogText)', '(\d+) of \d+ page\(s\) are still').Groups[1].Value)</_StillPages>
+    </PropertyGroup>
+    <Error Condition=" '$(_StillPages)' == '' Or $(_StillPages) &lt; $(_StillPagesAtLeast) "
+           Text="$(_StillPages) page(s) of the site are still, and $(_StillPagesAtLeast) were: see what starts the app on the others, above ([Rask.Prerender] … start(s) it)." />
+  </Target>
+
   <!-- The kit's namespace, project-wide. Its icons and components are named in markup all over this
        project, and a per-file using on ~60 files would be noise. -->
   <ItemGroup>

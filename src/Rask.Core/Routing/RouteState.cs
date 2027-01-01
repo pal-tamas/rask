@@ -49,7 +49,12 @@ public sealed class RouteState
     /// </summary>
     public IQueryCollection Query
     {
-        get => _query;
+        get
+        {
+            IsQueryRead = true;
+            return _query;
+        }
+
         set
         {
             if (ReferenceEquals(_query, value))
@@ -61,6 +66,15 @@ public sealed class RouteState
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>The query for the framework's own work, which shows nothing of it; the router hands it to a page's <c>[QueryParam]</c>, which is asked for itself.</summary>
+    internal IQueryCollection QueryForRouting => _query;
+
+    /// <summary>
+    ///     Whether something read <see cref="Query" />: what such a page shows is not known while it is published. The publish clears it before each page, for a
+    ///     browser app has one of these for all of them.
+    /// </summary>
+    internal bool IsQueryRead { get; set; }
 
     /// <summary>
     ///     What the current page is called — its <see cref="Component.PageTitle" /> — or <c>null</c> when it
@@ -178,7 +192,8 @@ public sealed class RouteState
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
         LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
 
-        return Here(Query) with { Language = language };
+        // Not a read: what a page has no use for, its link to another language may lack.
+        return Here(_query) with { Language = language };
     }
 
     /// <summary>
