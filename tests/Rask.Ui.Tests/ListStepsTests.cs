@@ -1,8 +1,21 @@
+using System.ComponentModel.DataAnnotations;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rask.Testing;
 
 namespace UiTests;
+
+public sealed class RequiredDays
+{
+    [Required]
+    public string? Name { get; set; }
+
+    [Required]
+    public DateOnly? Day { get; set; }
+
+    [Required]
+    public Rask.Values.DateRange? Period { get; set; }
+}
 
 public sealed record Billing(int Id, string Name, int Number);
 
@@ -217,5 +230,23 @@ public sealed partial class ListStepsTests : ComponentTest
 
         Assert.Equal("/ui-tests/leaves?name=a&zero=false", links[0].Attribute("href"));
         Assert.Equal("/ui-tests/leaves?zero=false", links[2].Attribute("href"));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task A_required_member_left_empty_is_refused_under_its_field_and_nothing_is_saved(int member)
+    {
+        var saved = false;
+        var model = new RequiredDays();
+        var page = Render(() => Form.Model(model).OnSubmit(() => saved = true)[
+            member switch { 0 => Ui.Field.Bind(() => model.Name), 1 => Ui.Field.Bind(() => model.Day), _ => Ui.Field.Bind(() => model.Period) },
+            Ui.Button.Submit["Save"]]);
+
+        await page.On("form").Submit();
+
+        Assert.False(saved);
+        Assert.True(page.FindAll("[data-slot=\"field-error\"]").Count == 1, page.Html);
     }
 }
