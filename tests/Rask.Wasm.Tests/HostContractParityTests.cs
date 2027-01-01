@@ -39,8 +39,7 @@ public sealed class HostContractParityTests
         Assert.Same(http, provider.GetService<HttpClient>());
     }
 
-    // The cookie is written through Rask.Web, which Core cannot see, so the host registers it ahead of Core's
-    // remember-nothing fallback.
+    // By the host itself, ahead of Core's remember-nothing fallback: through Rask.Web it would cost every app the wire format of every web type.
     [Fact]
     public void The_WASM_host_remembers_a_chosen_culture_in_a_cookie()
     {
@@ -48,6 +47,6 @@ public sealed class HostContractParityTests
 
         using var provider = builder.Services.BuildServiceProvider();
 
-        Assert.IsType<Rask.Web.CookieCulturePersistence>(provider.GetService<IRaskCulturePersistence>());
+        Assert.IsType<WasmCulturePersistence>(provider.GetService<IRaskCulturePersistence>());
     }
 }

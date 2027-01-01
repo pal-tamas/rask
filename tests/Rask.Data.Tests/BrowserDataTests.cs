@@ -53,7 +53,7 @@ public sealed class BrowserDataTests : IDisposable
     }
 
     [Fact]
-    public void The_server_build_of_AddRaskData_leaves_the_session_wiring_to_the_host()
+    public void On_a_server_AddRaskData_leaves_the_session_wiring_to_the_host()
     {
         var services = new ServiceCollection();
 
@@ -74,7 +74,7 @@ public sealed class BrowserDataTests : IDisposable
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(_sqlite.ConnectionString));
         services.AddRaskEvents();
 
-        // What AddRaskData adds on its browser build.
+        // What AddRaskData adds in a browser.
         BrowserData.Add(services);
         return services.BuildServiceProvider();
     }

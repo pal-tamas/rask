@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Rask.Core.Live;
 
 namespace Rask.Data;
 
@@ -175,10 +176,14 @@ public static partial class RaskDataServiceCollectionExtensions
     private static void AddDeclaredWrites(IServiceCollection services) =>
         services.AddSingleton<ISaveChangesInterceptor, NumberingInterceptor>();
 
-    // Rask.Data's browser build fills this in (Browser/BrowserData.cs); on a server the Rask host wires the same.
-#pragma warning disable S3251 // implemented only by the browser build (Browser/)
-    static partial void AddBrowserWiring(IServiceCollection services);
-#pragma warning restore S3251
+    // A browser app's page, and the publish that draws it (there in the desktop build): the page is the one visitor. On a server the Rask host wires the same.
+    private static void AddBrowserWiring(IServiceCollection services)
+    {
+        if (OperatingSystem.IsBrowser() || RaskPrerender.DrawsBrowserApp)
+        {
+            BrowserData.Add(services);
+        }
+    }
 
     // Registration order is the interception order, once per container.
     private static void AddSaveInterceptors(IServiceCollection services)
