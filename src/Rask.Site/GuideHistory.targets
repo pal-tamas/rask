@@ -50,6 +50,21 @@
     <ReadLinesFromFile File="$(MSBuildThisFileDirectory)../../artifacts/docs/sources.txt">
       <Output TaskParameter="Lines" ItemName="_RaskGuideSource"/>
     </ReadLinesFromFile>
+    <!--
+      That log reads every old version of those files. A partial clone (CI's checkouts: filter=blob:none) has none of them, and git
+      would fetch them one by one, for minutes: 69 s against 2 on a runner, all at once. A clone that has them, and a git too old to
+      know the command, go straight on: the log fetches what is missing.
+    -->
+    <Exec Condition=" '$(_RaskGuideHistoryExit)' == '0' and '$(_RaskGuideHistoryShallow)' == 'false' and '@(_RaskGuideSource)' != '' "
+          Command="git -C &quot;$(_RaskGuideHistoryRepo)&quot; config --get remote.origin.promisor"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RaskGuideHistoryPartial"/>
+    </Exec>
+    <Exec Condition=" '$(_RaskGuideHistoryPartial)' == 'true' "
+          Command="git -C &quot;$(_RaskGuideHistoryRepo)&quot; backfill HEAD -- @(_RaskGuideSource, ' ')"
+          IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true"
+          StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"/>
     <Exec Condition=" '$(_RaskGuideHistoryExit)' == '0' and '$(_RaskGuideHistoryShallow)' == 'false' and '@(_RaskGuideSource)' != '' "
           Command="git -C &quot;$(_RaskGuideHistoryRepo)&quot; log --no-merges --format=$(_RaskGuideHistoryFormat) --name-only -G&quot; *///&quot; -- @(_RaskGuideSource, ' ')"
           ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true"
