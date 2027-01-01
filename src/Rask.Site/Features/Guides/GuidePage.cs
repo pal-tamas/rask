@@ -1,4 +1,5 @@
 using Rask.Core.Routing;
+using Rask.Site.Frame;
 
 namespace Rask.Site.Features;
 
@@ -7,7 +8,7 @@ namespace Rask.Site.Features;
 // prose (with any inline demos), a sticky on-this-page rail, and prev/next — all lives in GuideChrome, and
 // this page is just the routed shell that supplies the slug and the document head.
 [Route("{slug}")]
-[ParentRoute(typeof(ShowcaseLayout))]
+[ParentRoute(typeof(DocsLayout))]
 public sealed partial class GuidePage : Component
 {
     public string Slug { get; set; } = string.Empty;
@@ -39,5 +40,19 @@ public sealed partial class GuidePage : Component
                 Meta.Name("robots").Content("noindex, follow")
             ];
 
-    protected override Component? Render() => GuideChrome.Slug(Slug);
+    protected override Component? Render()
+    {
+        var source = GuideCatalog.ReadMarkdown(Slug);
+        if (source is null || GuideCatalog.Find(Slug) is not { } guide)
+        {
+            return SiteNotFound.Path(SiteAddress.Guide(Slug)).Address(SiteRoutes.Of);
+        }
+
+        var menu = SiteMenus.Groups().SelectMany(static group => group.Links).ToList();
+        var at = menu.FindIndex(link => string.Equals(link.Address, SiteAddress.Guide(Slug), StringComparison.Ordinal));
+        return DocArticle.Title(guide.Title).Lead(guide.Blurb).Address(SiteAddress.Guide(Slug)).Link(SiteRoutes.Of)
+            .Headings([.. global::Rask.Site.Markdown.Headings(source).Where(static heading => heading.Level <= 3).Select(static heading => new SiteHeading(heading.Level, heading.Id, heading.Text))])
+            .Before(at > 0 ? menu[at - 1] : null).After(at >= 0 && at < menu.Count - 1 ? menu[at + 1] : null)[
+            Markdown.Source(source).SourcePath(GuideCatalog.SourcePath(Slug))];
+    }
 }

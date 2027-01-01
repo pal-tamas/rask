@@ -51,6 +51,7 @@
 
   <ItemGroup>
     <!-- Not handed on to the site's compiler, which has the other kit. -->
+    <ProjectReference Include="..\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
     <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile"/>
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\Rask.Web\Rask.Web.csproj"/>

@@ -16,7 +16,7 @@ internal static class SiteMenus
             groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(Link)]));
         }
 
-        foreach (var group in GuideCatalog.All.GroupBy(static guide => guide.Group, StringComparer.Ordinal).OrderBy(static group => Array.IndexOf(GuideCatalog.GroupOrder, group.Key)))
+        foreach (var group in GuideCatalog.ReadingOrder().GroupBy(static guide => guide.Group, StringComparer.Ordinal))
         {
             groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)))]));
         }
@@ -54,6 +54,17 @@ internal static class SiteMenus
     /// <summary>Writes <see cref="SiteAddress.SearchIndex" /> under <paramref name="root" />.</summary>
     internal static void WriteSearchIndex(string root) =>
         File.WriteAllText(Path.Combine(root, SiteAddress.SearchIndex.TrimStart('/')), SearchIndex());
+
+    /// <summary>The part of the site an address belongs to, for the bar: <see cref="SiteAddress.Charts" />, <see cref="SiteAddress.Components" /> or <see cref="SiteAddress.Docs" />.</summary>
+    internal static string Section(string path)
+    {
+        if (KitPages.All.FirstOrDefault(page => string.Equals(SiteAddress.Components + "/" + page.Address, path, StringComparison.Ordinal)) is { } at && IsChart(at))
+        {
+            return SiteAddress.Charts;
+        }
+
+        return path.StartsWith(SiteAddress.Components, StringComparison.Ordinal) ? SiteAddress.Components : SiteAddress.Docs;
+    }
 
     private static bool IsChart(KitPageEntry page) => string.Equals(page.Group, "Charts", StringComparison.Ordinal);
 

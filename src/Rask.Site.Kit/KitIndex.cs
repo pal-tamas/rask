@@ -7,7 +7,7 @@ public sealed partial class KitIndex : Component
     public required Func<string, RouteUrl> Address { get; set; }
 
     protected override Component? Render() =>
-        Article.Class("mx-auto max-w-3xl")[
+        Article.Class("mx-auto min-w-0 max-w-[40rem] flex-1 pt-6 pb-24 xl:pt-10 lg:pl-8")[
             H1.Class("mb-2 text-3xl font-semibold tracking-tight")[KitPages.Introduction.Title],
             P.Class("mb-8 text-muted-foreground sm:text-base")[KitPages.Introduction.Description],
             KitDocument.Name(KitPages.Introduction.Address).Markdown(KitPages.Body(KitPages.Introduction.Address)).Address(Address).View(Address),

@@ -19,6 +19,10 @@ public static class GuideCatalog
         },
     ]);
 
+    /// <summary>The guides in reading order: by group, then as each group lists them.</summary>
+    public static IReadOnlyList<GuideEntry> ReadingOrder() =>
+        [.. All.OrderBy(static guide => Array.IndexOf(GroupOrder, guide.Group))];
+
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>
     ///     A guide's head is built from the whole entry — its search title, its description, its group — so

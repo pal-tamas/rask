@@ -89,7 +89,7 @@ public static partial class LlmsText
             .Append("address without `.md`, ending in a slash. All of them in one file: ")
             .Append(Root).Append('/').Append(FullFileName).Append('\n');
 
-        foreach (var group in GuideChrome.ReadingOrder().GroupBy(guide => guide.Group, StringComparer.Ordinal))
+        foreach (var group in GuideCatalog.ReadingOrder().GroupBy(guide => guide.Group, StringComparer.Ordinal))
         {
             sb.Append("\n## ").Append(group.Key).Append("\n\n");
             foreach (var guide in group)
@@ -118,7 +118,7 @@ public static partial class LlmsText
     /// <summary>The text of <c>/llms-full.txt</c>: every guide, in reading order.</summary>
     public static string Full()
     {
-        var guides = GuideChrome.ReadingOrder()
+        var guides = GuideCatalog.ReadingOrder()
             .Select(guide => (Guide: guide, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(pair => pair.Markdown is not null)
             .ToList();

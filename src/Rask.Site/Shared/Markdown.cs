@@ -146,70 +146,7 @@ public sealed partial class Markdown : Component
     public string? SourcePath { get; set; }
 
     protected override Component? Render() =>
-        DemoMarkerRegex().IsMatch(Source)
-            ? Div.Class("markdown-body prose")[Segments()]
-            : Div.Class("markdown-body prose")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
-
-    // Renders the split segments: prose runs become Raw() HTML chunks (each rendered and cached
-    // independently) and each demo segment becomes the resolved demo component. An unknown key renders a
-    // visible warning rather than silently vanishing (the registry-integrity test keeps guides from
-    // shipping one).
-    private IEnumerable<Component> Segments()
-    {
-        var index = 0;
-        foreach (var segment in Split(Source))
-        {
-            if (!segment.IsDemo)
-            {
-                yield return Raw.Value(HtmlCache.GetOrAdd((SourcePath, segment.Value), static key => RenderHtml(key)));
-                continue;
-            }
-
-            yield return Div.Class("guide-demo not-prose").Key($"demo-{index}")[
-                DemoRegistry.Contains(segment.Value)
-                    ? Demo.Name(segment.Value)
-                    : Ui.Callout.Warning.Icon(Ui.IconName.ExclamationCircle).Role("alert").Heading($"Unknown demo “{segment.Value}”.")
-            ];
-            index++;
-        }
-    }
-
-    // A parsed piece of a guide: either a prose run (IsDemo == false, Value is the raw markdown chunk)
-    // or a demo reference (IsDemo == true, Value is the demo key).
-    internal readonly record struct Segment(bool IsDemo, string Value);
-
-    // Splits markdown at every `<!-- demo:key -->` marker into alternating prose/demo segments, in order.
-    // Markers always sit on their own blank-line-separated line, so each prose chunk is a self-contained
-    // block that renders independently. Blank prose runs (e.g. between two adjacent markers) are dropped.
-    // Pure and static so the segmentation is unit-testable without a render context.
-    internal static IReadOnlyList<Segment> Split(string source)
-    {
-        var segments = new List<Segment>();
-        var pos = 0;
-        foreach (Match m in DemoMarkerRegex().Matches(source))
-        {
-            var prose = source[pos..m.Index];
-            if (prose.Trim().Length > 0)
-            {
-                segments.Add(new Segment(false, prose));
-            }
-
-            segments.Add(new Segment(true, m.Groups["key"].Value));
-            pos = m.Index + m.Length;
-        }
-
-        var tail = source[pos..];
-        if (tail.Trim().Length > 0)
-        {
-            segments.Add(new Segment(false, tail));
-        }
-
-        return segments;
-    }
-
-    // The demo keys a guide references, in document order — used by the registry-integrity test.
-    internal static IReadOnlyList<string> DemoKeys(string source) =>
-        Split(source).Where(s => s.IsDemo).Select(s => s.Value).ToArray();
+        Div.Class("markdown-body")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
 
     internal static string RenderHtml((string? SourcePath, string Text) doc) =>
         HighlightCodeBlocks(RewriteImages(RewriteLinks(global::Markdig.Markdown.ToHtml(doc.Text, Pipeline), doc.SourcePath), doc.SourcePath));
@@ -330,8 +267,6 @@ public sealed partial class Markdown : Component
     // covered highlighting every sample in a guide, and a busy core failed a render that was only slow.
     //
     // Matches an HTML-comment demo marker, e.g. `<!-- demo:binding-typed -->` (whitespace-tolerant).
-    [GeneratedRegex(@"<!--\s*demo:\s*(?<key>[a-z0-9][a-z0-9-]*)\s*-->", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
-    private static partial Regex DemoMarkerRegex();
 
     // Matches a relative href="path" with an optional "#fragment": not a scheme (https:, mailto:), not rooted,
     // not a bare "#fragment" — which needs no rewriting.
