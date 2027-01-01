@@ -132,6 +132,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- A row added to a form and taken away again refused every save, with the message of the row that was gone, where a press draws only a part of the page: a form in a dialog, written over its model as `Form.Model(Model)[r => …]`. Its rules, its message and what could not be read in it go with it now. A row that is only hidden is asked as ever.
 - A query that reads its own rows took the whole app down with a stack overflow. It is RASK398 (error) where the build sees it, and else an exception that names the query.
 - `Company.Choices(c => c.Id.Value, c => c.Name)`: a picker by the plain value of a typed id failed as it was asked.
 - An enum whose names come from a `ResourceType` is shown by them in a select.
