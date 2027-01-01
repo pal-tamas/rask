@@ -33,7 +33,7 @@ public sealed partial class DarkModeTests
         await using var journey = await StartAsync(nameof(On_a_light_machine_the_page_starts_light_and_the_moon_the_d_key_and_system_turn_it), ColorScheme.Light);
         var page = journey.Page;
         await page.GotoAsync("/docs/");
-        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Introduction");
 
         await journey.StepAsync("with nothing stored the light operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: false));
@@ -125,7 +125,7 @@ public sealed partial class DarkModeTests
         await using var journey = await StartAsync(nameof(On_a_dark_machine_the_page_starts_dark_and_a_kit_card_is_painted_by_its_dark_variant), ColorScheme.Dark);
         var page = journey.Page;
         await page.GotoAsync("/docs/");
-        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Introduction");
 
         await journey.StepAsync("with nothing stored the dark operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: true));

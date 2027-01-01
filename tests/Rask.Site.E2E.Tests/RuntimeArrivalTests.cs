@@ -112,7 +112,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await gate.Task;
             await route.ContinueAsync();
         });
-        await page.GotoAsync(path, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.GotoAsync(path, new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
         return (context, page, () => gate.TrySetResult());
     }
 }

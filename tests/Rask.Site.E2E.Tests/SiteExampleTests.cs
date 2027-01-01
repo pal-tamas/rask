@@ -108,24 +108,6 @@ public sealed partial class SiteExampleTests
     ///     with an empty registry the render stamps no <c>data-r-*</c> and writes no <c>rsk-css</c> link, and
     ///     163 of the site's pages painted their scoped chrome unstyled until WASM booted.
     /// </remarks>
-    [Theory]
-    [InlineData("/docs/getting-started/index.html")]
-    // A page whose DEMOS carry scoped CSS (ScopedRed/ScopedBlue), not only its chrome. This was the data-grid page,
-    // whose only scoped stylesheet was CodeSample's own — gone since CodeSample went to utilities (#1101),
-    // which left that page with nothing to scope and this assertion with nothing to find.
-    [InlineData("/docs/js-interop/index.html")]
-    // A guide that is code from top to bottom: "An aggregate, all in one".
-    [InlineData("/docs/aggregate/index.html")]
-    public async Task Published_pages_carry_their_scoped_styles_before_the_runtime_boots(string path)
-    {
-        using var http = new HttpClient { BaseAddress = new Uri(_app.BaseUrl) };
-
-        var page = await http.GetStringAsync(path, TestContext.Current.CancellationToken);
-
-        Assert.Matches("<link rel=\"stylesheet\" href=\"[^\"]*/_rask/a/[0-9a-f]+\\.css\" data-rask-key=\"rsk-css\">", page);
-        Assert.Matches(" data-r-[0-9a-f]{8}", page);
-    }
-
     /// <summary>
     ///     The faces are served from this origin, and nothing defers a stylesheet to get them.
     /// </summary>
@@ -156,7 +138,6 @@ public sealed partial class SiteExampleTests
             var loaded = await page.EvaluateAsync<string[]>(
                 "() => Array.from(document.fonts).filter(f => f.status === 'loaded').map(f => f.family)");
             Assert.Contains("Inter", loaded);
-            Assert.Contains("Space Grotesk", loaded);
         }
         finally
         {

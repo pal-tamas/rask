@@ -30,6 +30,15 @@ public sealed partial class SiteAddressTests
     }
 
     [Fact]
+    public void A_page_of_the_kit_answers_with_the_slash_a_browser_writes_as_well()
+    {
+        Assert.True(Resolves("/docs/components/button/", out var last));
+        Assert.Equal(typeof(KitComponentPage), last);
+        Assert.True(Resolves("/docs/components/", out var index));
+        Assert.Equal(typeof(KitIndexPage), index);
+    }
+
+    [Fact]
     public void The_index_of_the_components_is_the_components_page_and_not_a_guide()
     {
         Assert.True(Resolves("/docs/components", out var index));
