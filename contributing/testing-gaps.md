@@ -48,7 +48,7 @@ Line and branch coverage of the unit shards; `scripts/coverage-baseline.json` ho
 ### Data integrity
 
 1. A remote `rask db restore` keeps no copy of the database it replaces.
-2. A set write (`UpdateWhere`) that points a foreign key at another tenant's row; that the tenant filter scopes
+2. A set write (`ExecuteUpdate`) that points a foreign key at another tenant's row; that the tenant filter scopes
    `ExecuteUpdate`/`ExecuteDelete` at all.
 3. A redeploy of the same image after a failed start of an exclusive migration finds nothing pending and carries no
    `rask.rewrote` label, so a rollback past it is not refused.
