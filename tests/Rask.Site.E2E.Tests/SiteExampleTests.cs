@@ -58,6 +58,7 @@ public sealed partial class SiteExampleTests
     // article, each paragraph was a line shorter, and the page grew 4423px to 4711px at takeover — reported
     // as a flicker on refresh. See Published_pages_carry_their_scoped_styles_before_the_runtime_boots.
     [InlineData("/docs/guides/getting-started/index.html", "Getting started")]
+    [InlineData("/docs/guides/routing/index.html", "Routing")]
     public async Task Hydration_does_not_reflow_the_page(string path, string headline)
     {
         var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
@@ -73,9 +74,8 @@ public sealed partial class SiteExampleTests
             await page.EvaluateAsync("() => document.fonts.ready");
             var before = await Measure(page);
 
-            await Expect(page.Locator("body[data-rask-root='wasm']"))
-                .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
+            await Expect(page.Locator("html[data-rask-prerendered]"))
+                .ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await page.WaitForTimeoutAsync(1_000);
             var after = await Measure(page);
 
@@ -182,7 +182,7 @@ public sealed partial class SiteExampleTests
         await SlowMachine.ApplyAsync(page);
         try
         {
-            await page.GotoAsync("/docs/");
+            await page.GotoAsync("/docs/guides/routing/");
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
 
@@ -308,7 +308,7 @@ public sealed partial class SiteExampleTests
                 })();
                 """);
 
-            await page.GotoAsync("/docs/");
+            await page.GotoAsync("/docs/guides/routing/");
 
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });

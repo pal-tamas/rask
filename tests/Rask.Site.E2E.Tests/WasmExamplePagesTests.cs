@@ -210,6 +210,8 @@ public sealed class WasmExamplePagesTests(WasmExampleAppFixture app, PlaywrightF
 
         await Expect(Page.Locator("main h1")).ToContainTextAsync("PWA & device APIs",
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });
+        // From a page that never starts the app the link loads this one, whose demos answer once it has started.
+        await WaitForInteractiveAsync();
 
         await Expect(Page.Locator($"main h2#{slug}")).ToContainTextAsync(title,
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });

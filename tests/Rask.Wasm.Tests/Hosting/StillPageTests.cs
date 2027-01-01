@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Browser;
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.Values;
@@ -33,6 +34,24 @@ public sealed class StillPageTests
         Assert.Contains("1 of 1 page(s) are still", said, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_still_page_carries_the_apps_web_manifest_which_its_start_would_link()
+    {
+        var (page, _) = await Publish(typeof(WordsPage), static host => host.UsePwa(new WebAppManifest { Name = "Tea & <b>" }));
+
+        Assert.Contains("<script type=\"application/json\" data-rask-manifest>{\"name\":\"Tea ", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<b>", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_app_that_runs_something_of_its_own_starts_on_every_page()
+    {
+        var (page, said) = await Publish(typeof(WordsPage), static host => host.Services.AddHostedService<Watering>());
+
+        Assert.DoesNotContain("data-rask-still", page, StringComparison.Ordinal);
+        Assert.Contains("the app runs Watering", said, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(typeof(PressPage), "it answers what a reader does")]
     [InlineData(typeof(NestedPressPage), "it answers what a reader does")]
@@ -60,8 +79,8 @@ public sealed class StillPageTests
     {
         var (page, said) = await Publish(typeof(WordsPage), static host => host.UseCulture(static c =>
         {
-            c.SupportedCultures.Add(Culture.En);
             c.SupportedCultures.Add(Culture.Hu);
+            c.SupportedCultures.Add(Culture.En);
         }));
 
         Assert.DoesNotContain("data-rask-still", page, StringComparison.Ordinal);
@@ -73,7 +92,8 @@ public sealed class StillPageTests
         var dir = Path.Combine(Path.GetTempPath(), "rask-still-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
         await File.WriteAllTextAsync(Path.Combine(dir, "index.html"), Shell, TestContext.Current.CancellationToken);
-        using var routes = RouteTable.Isolate(withTheProcess: true);
+        using var off = RaskCulture.UseInFlow(false);
+        using var routes = RouteTable.Isolate();
         routes.Replace("StillPages", [new RouteRegistration(page, "/page", null)]);
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
         var console = Console.Out;
@@ -95,6 +115,12 @@ public sealed class StillPageTests
             Directory.Delete(dir, recursive: true);
         }
     }
+}
+
+/// <summary>A service that runs for as long as the app is open.</summary>
+public sealed class Watering : Microsoft.Extensions.Hosting.BackgroundService
+{
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
 }
 
 /// <summary>What an app holds for as long as it runs.</summary>

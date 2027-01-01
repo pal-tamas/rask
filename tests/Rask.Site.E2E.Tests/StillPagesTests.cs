@@ -65,6 +65,7 @@ public sealed class StillPagesTests(WasmExampleAppFixture app, PlaywrightFixture
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         Assert.True(await IsStill());
+        await Expect(Page.Locator("link[rel='manifest'][href^='data:application/manifest+json,']")).ToHaveCountAsync(1);
         NoRuntimeWasAskedFor();
     });
 

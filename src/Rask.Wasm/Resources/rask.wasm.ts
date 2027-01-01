@@ -713,6 +713,9 @@ export function still(): void {
     window.__raskPainted = true;
     // As the app's first frame does: read, then taken out, so that a link to "#section" is this page's and not that of the address <base> names.
     getBasePath();
+    root = document.body;
+    const manifest = document.querySelector("script[data-rask-manifest]")?.textContent;
+    if (manifest) window.__raskPwa?.applyManifest(manifest);
     document.querySelector("base")?.remove();
     document.documentElement?.removeAttribute("data-rask-prerendered");
     booting?.();

@@ -55,8 +55,8 @@ public sealed partial class DarkModeTests
             // Remembered, and already dark BEFORE the runtime is back: the script runs in <head>.
             await page.ReloadAsync();
             Assert.True(await IsDarkAsync(page), "the reloaded page did not start dark.");
-            await Expect(page.Locator("body[data-rask-root='wasm']"))
-                .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
+            await Expect(page.Locator("html[data-rask-prerendered]"))
+                .ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             Assert.True(await IsDarkAsync(page), "hydration dropped the dark class.");
         });
 
@@ -134,8 +134,8 @@ public sealed partial class DarkModeTests
         {
             // Reached the way a reader reaches it: the guides index, the bar's UI tab, then the card in its menu.
             await page.GotoAsync("/docs/");
-            await Expect(page.Locator("body[data-rask-root='wasm']"))
-                .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
+            await Expect(page.Locator("html[data-rask-prerendered]"))
+                .ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
             await page.Locator("aside[aria-label='Components'] a[href*='/ui/components/card']").ClickAsync();

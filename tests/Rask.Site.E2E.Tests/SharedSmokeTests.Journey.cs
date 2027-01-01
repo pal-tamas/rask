@@ -45,7 +45,12 @@ public abstract partial class SharedSmokeTests
         // Boot the shell once, at the SHOWCASE root rather than the site root. "/" is the marketing
         // landing page — one app serves both now — and this journey walks the showcase: its sidebar, its
         // guides, its demos. From here the walk stays in-SPA via the sidebar.
-        await NavigateToAsync(Docs);
+        //
+        // By way of a guide with live examples: the guides index itself never starts the app (StillPagesTests),
+        // and a link from it loads its page.
+        await NavigateToAsync($"{Docs}/guides/routing/");
+        await WaitForInteractiveAsync(60_000);
+        await Page.Locator($".side-nav a.side-nav-link[href=\"{Docs}/\"]").ClickAsync();
         // The showcase root is the guides index; its PageHeader renders an <h1 class="h2">Guides</h1>.
         await Expect(Page.Locator("main h1"))
             .ToContainTextAsync("Guides",

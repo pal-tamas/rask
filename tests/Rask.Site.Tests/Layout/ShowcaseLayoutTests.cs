@@ -106,10 +106,7 @@ public sealed class ShowcaseLayoutTests
     [InlineData("/tags", false)]
     public void The_root_href_is_active_only_for_root_paths(string path, bool expected)
     {
-        var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState);
-
-        Assert.Equal(expected, InvokePrivateIsActive(layout, "/"));
+        Assert.Equal(expected, InvokePrivateIsActive(path, "/"));
     }
 
     [Theory]
@@ -119,10 +116,7 @@ public sealed class ShowcaseLayoutTests
     [InlineData("/binding", "/tags", false)]
     public void A_non_root_href_matches_the_path_ignoring_case_and_trailing_slash(string path, string href, bool expected)
     {
-        var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState);
-
-        Assert.Equal(expected, InvokePrivateIsActive(layout, href));
+        Assert.Equal(expected, InvokePrivateIsActive(path, href));
     }
 
     // Regression: the Live ticker sidebar entry hrefs "/realtime/BTC" but the
@@ -143,10 +137,7 @@ public sealed class ShowcaseLayoutTests
     public void An_href_with_a_match_prefix_is_active_for_any_path_under_the_prefix(
         string path, string href, string? matchPrefix, bool expected)
     {
-        var routeState = new RouteState { Path = path };
-        var layout = new ShowcaseLayout(routeState);
-
-        Assert.Equal(expected, InvokePrivateIsActive(layout, href, matchPrefix));
+        Assert.Equal(expected, InvokePrivateIsActive(path, href, matchPrefix));
     }
 
     // (The former render-through-App "Live ticker stays active on /realtime/ETH" test is gone with the
@@ -154,26 +145,19 @@ public sealed class ShowcaseLayoutTests
     // active-link logic it exercised stays covered by An_href_with_a_match_prefix_is_active_for_any_path_under_the_prefix.)
 
     [Fact]
-    public void The_layout_does_not_bypass_the_render_cache_by_default()
+    public void The_menu_is_drawn_again_for_another_address_only()
     {
-        // The layout no longer bypasses the render cache — it subscribes to
-        // RouteState.Changed instead, so it only re-renders when the route changes
-        // (not on every keystroke in a child form).
-        var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
-        var layout = new ShowcaseLayout(routeState);
+        // The layout is drawn with the page, at every keystroke in a form of it; the hundred links of the menu are not.
+        var bypass = typeof(Component).GetProperty("BypassRenderCache", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var nav = new DocsNav { Path = "/docs" };
 
-        var prop = typeof(Component).GetProperty("BypassRenderCache",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.NotNull(prop);
-        Assert.False((bool)prop!.GetValue(layout)!);
+        Assert.False((bool)bypass.GetValue(nav)!);
     }
 
     [Fact]
     public void A_route_change_expands_the_active_group_and_the_drawer_asks_the_runtime_to_close_it()
     {
-        // ShowcaseLayout subscribes to RouteState.Changed in Mount so that on every nav it expands the
-        // accordion group holding the newly-active route (OnRouteChanged → OpenActiveGroup + StateHasChanged).
+        // The menu is handed the address, and opens the group of the page at it.
         // Closing the mobile drawer is the runtime's: the sidebar's checkbox asks for it by attribute, so it
         // closes with no round trip (the browser suite drives that).
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
@@ -188,7 +172,7 @@ public sealed class ShowcaseLayoutTests
         Assert.DoesNotMatch(appsExpanded, CollapseWhitespace(page.Html));
         Assert.Matches("<input[^>]*id=\"sidebar-open\"[^>]*data-rask-uncheck-on-navigate", page.Html);
 
-        // Navigate to /todos → RouteState.Changed fires → OnRouteChanged expands the group holding /todos.
+        // Navigate to /todos expands the group holding /todos.
         routeState.Path = global::Rask.Site.Routes.TodosPage();
 
         var atTodos = CollapseWhitespace(page.Render());
@@ -207,11 +191,12 @@ public sealed class ShowcaseLayoutTests
     private static string CollapseWhitespace(string s) =>
         Regex.Replace(s, @"\s+", " ");
 
-    private static bool InvokePrivateIsActive(ShowcaseLayout layout, string href, string? matchPrefix = null)
+    private static bool InvokePrivateIsActive(string path, string href, string? matchPrefix = null)
     {
-        var mi = typeof(ShowcaseLayout).GetMethod("IsActive",
+        var nav = new DocsNav { Path = path };
+        var mi = typeof(DocsNav).GetMethod("IsActive",
             BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(mi);
-        return (bool)mi!.Invoke(layout, [href, matchPrefix])!;
+        return (bool)mi!.Invoke(nav, [href, matchPrefix])!;
     }
 }

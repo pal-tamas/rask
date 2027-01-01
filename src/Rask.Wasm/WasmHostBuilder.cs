@@ -296,7 +296,7 @@ public sealed class WasmHostBuilder
             RaskWasmBatteryRegistry.Apply(this, Services);
 
             await WasmPrerender
-                .RunAsync<TApp>(BuildServices(), prerenderOutput, TimeSpan.FromSeconds(30))
+                .RunAsync<TApp>(BuildServices(), prerenderOutput, TimeSpan.FromSeconds(30), _manifest, RunningOfItsOwn())
                 .ConfigureAwait(false);
             return;
         }
@@ -317,6 +317,26 @@ public sealed class WasmHostBuilder
             ReportBootFailure(ex);
             throw;
         }
+    }
+
+    // The first hosted service that is the app's and not the framework's: what it does, it does on every page.
+    private Type? RunningOfItsOwn()
+    {
+        foreach (var service in Services)
+        {
+            if (service.IsKeyedService || service.ServiceType != typeof(Microsoft.Extensions.Hosting.IHostedService))
+            {
+                continue;
+            }
+
+            var type = service.ImplementationType ?? service.ImplementationInstance?.GetType() ?? service.ImplementationFactory?.Method.ReturnType ?? service.ServiceType;
+            if (type.Assembly.Equals(_app) || !(type.Assembly.GetName().Name ?? string.Empty).StartsWith("Rask.", StringComparison.Ordinal))
+            {
+                return type;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Builds the app's container. Boot and the prerender pass both come through here, so they agree on it.</summary>

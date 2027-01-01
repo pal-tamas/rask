@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Browser;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using static Rask.Wasm.PrerenderedPageMetadata;
@@ -111,7 +112,9 @@ public static class WasmPrerender
             System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)] TApp>(
         IServiceProvider services,
         string outputDirectory,
-        TimeSpan budget)
+        TimeSpan budget,
+        WebAppManifest? manifest = null,
+        Type? running = null)
         where TApp : Component
     {
         ApplyPathBase();
@@ -144,7 +147,11 @@ public static class WasmPrerender
         // route that threw or timed out is not written at all, and listing it would send a crawler to a
         // URL answering with the boot shell — the thing prerendering exists to stop it seeing. A route
         // that renders a noindex page IS written, and must still not be listed.
-        var pass = new PagePass(outputDirectory, shell, writtenFiles, new List<SitemapEntry>(paths.Count), [], budget);
+        var pass = new PagePass(outputDirectory, shell, writtenFiles, new List<SitemapEntry>(paths.Count), [], budget)
+        {
+            Manifest = manifest?.ToJson(),
+            KeepsAllLive = running is null ? null : $"the app runs {running.Name}",
+        };
         var languages = PrerenderedLanguages.For(services);
         var written = await WritePagesAsync<TApp>(services, paths, languages, pass).ConfigureAwait(false);
         var writtenPaths = pass.Listed;
@@ -202,9 +209,10 @@ public static class WasmPrerender
                 }
 
                 var merged = pass.Shell is null ? rendered : PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage);
+                whyLive ??= pass.KeepsAllLive;
                 if (whyLive is null && pass.Shell is not null)
                 {
-                    merged = PrerenderShell.Still(merged);
+                    merged = PrerenderShell.Still(merged, pass.Manifest);
                     pass.Still.Add(address);
                 }
                 else
@@ -235,6 +243,12 @@ public static class WasmPrerender
         public Dictionary<string, int> Live { get; } = new(StringComparer.Ordinal);
 
         public List<string> Still { get; } = [];
+
+        // What keeps every page live: a service of the app's that runs for as long as it is open.
+        public string? KeepsAllLive { get; init; }
+
+        // The app's web manifest, which its start puts in the page: a page that never starts it carries it along.
+        public string? Manifest { get; init; }
     }
 
     // Said at every publish: a page is left still by what it is made of, and nobody has written that it should be.

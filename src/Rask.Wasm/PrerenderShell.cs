@@ -255,11 +255,17 @@ internal static partial class PrerenderShell
     /// <summary>On &lt;html&gt; of a page that never starts the app (<see cref="Rask.Core.Live.StillPage" />): main.js reads it.</summary>
     internal const string StillAttribute = "data-rask-still";
 
-    /// <summary><paramref name="html" />, a merged page, told to stay as it is: marked, and with nothing in its head that fetches the runtime ahead.</summary>
-    internal static string Still(string html)
+    /// <summary>
+    ///     <paramref name="html" />, a merged page, told to stay as it is: marked, with nothing in its head that fetches the runtime ahead, and with the app's web
+    ///     <paramref name="manifest" />, if it has one, for the browser module to link as the app's start would.
+    /// </summary>
+    internal static string Still(string html, string? manifest = null)
     {
         var marked = MergeOpenTagAttributes(html, "<html " + StillAttribute + "></html>", "html", stampPrerendered: true, []);
-        return RuntimePreload().Replace(marked, string.Empty);
+        var still = RuntimePreload().Replace(marked, string.Empty);
+        return manifest is null
+            ? still
+            : still.Insert(still.IndexOf("</head>", StringComparison.OrdinalIgnoreCase), $"<script type=\"application/json\" data-rask-manifest>{manifest.Replace("<", "\\u003c", StringComparison.Ordinal)}</script>");
     }
 
     // What the SDK writes for the runtime's first file: <link href="_framework/dotnet.….js" rel="preload" …>.
