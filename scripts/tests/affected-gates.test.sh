@@ -233,6 +233,7 @@ wired "pages deploys the verdict when asked"         pages.yml   '\[ "\$VERDICT"
 wired "nightly hands pick the run's title"          nightly.yml '^          CI_TITLE: \$\{\{ github\.event\.workflow_run\.display_title \}\}$'
 wired "a Dependabot merge asks ci for main's verdict" dependabot-merge.yml '^          gh workflow run ci\.yml --ref main$'
 wired "a follower's landing asks ci for main's verdict" upstream-follow.yml '^          gh workflow run ci\.yml --ref main -f base="\$BASE"$'
+wired "the chain's landing asks ci for main's verdict" upstream.yml '^          gh workflow run ci\.yml --ref main -f base="\$BASE"$'
 wired "ci.yml has the plan find its base"           ci.yml      '^      find: true'
 wired "...the plan's scope, base and lane steer its pick" gates.yml '^          BASE: \$\{\{ inputs\.find && steps\.find\.outputs\.sha \|\| inputs\.base \}\}$'
 wired "main is measured from its last started run"   scripts/lib/find_base.sh 'green_base\.sh" main "\$GITHUB_RUN_ID"'

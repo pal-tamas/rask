@@ -13,7 +13,7 @@
 # last lines of the regeneration), FOLLOWED / GATED / LANDED (the jobs' results), GITHUB_RUN_ID, GITHUB_REPOSITORY,
 # RUNNER_TEMP; GH_TOKEN with issues: write, checks: read and contents: write (the upstream-waits/ marker).
 # Writes: decided=true to GITHUB_OUTPUT when the follower came to a verdict, which one that waits, was cancelled or got
-# no answer did not (scripts/upstream/watch.cs, silent).
+# no answer did not; its mark goes then (scripts/upstream/watch.cs, done).
 #
 # Usage:  scripts/upstream/report.sh
 set -euo pipefail
@@ -21,13 +21,12 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 title="Upstream: $FOLLOWER could not be followed"
 ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
-decided() { echo "decided=true" >> "${GITHUB_OUTPUT:-/dev/null}"; }
+watch() { if [ -n "${UPSTREAM_WATCH:-}" ]; then dotnet "$UPSTREAM_WATCH" "$@"; else dotnet run "$here/watch.cs" -- "$@"; fi; }
+# It waits no longer, whatever it came to.
+decided() { watch done "$FOLLOWER" >/dev/null 2>&1 || true; echo "decided=true" >> "${GITHUB_OUTPUT:-/dev/null}"; }
 wait_for_main() {
-  # Through the API: this checkout is main's tip alone, and may have no object for the follower's commit.
-  local refs="repos/$GITHUB_REPOSITORY/git/refs" at="${SHA:-${GITHUB_SHA:-}}"
-  gh api -X POST "$refs" -f ref="refs/heads/upstream-waits/$FOLLOWER" -f sha="$at" >/dev/null 2>&1 ||
-    gh api -X PATCH "$refs/heads/upstream-waits/$FOLLOWER" -f sha="$at" -F force=true >/dev/null
-  echo "::notice::$FOLLOWER waits: $1 It is followed again when main's ci passes, or within three hours."
+  watch wait "$FOLLOWER"
+  echo "::notice::$FOLLOWER waits: $1 It lands with the next chain that may go (upstream.yml)."
 }
 
 if [ "$FOLLOWED" = cancelled ] || [ "$GATED" = cancelled ] || [ "$LANDED" = cancelled ]; then

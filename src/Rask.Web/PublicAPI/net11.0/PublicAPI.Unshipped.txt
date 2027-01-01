@@ -715,6 +715,7 @@ Rask.Web.Types.CSSPropertyRule.Inherits.get -> System.Threading.Tasks.ValueTask<
 Rask.Web.Types.CSSPropertyRule.InitialValue.get -> System.Threading.Tasks.ValueTask<string?>
 Rask.Web.Types.CSSPropertyRule.Name.get -> System.Threading.Tasks.ValueTask<string!>
 Rask.Web.Types.CSSPropertyRule.Syntax.get -> System.Threading.Tasks.ValueTask<string!>
+Rask.Web.Types.CSSPseudoElement.SelectorText.get -> System.Threading.Tasks.ValueTask<string!>
 Rask.Web.Types.CSSRotate
 Rask.Web.Types.CSSRotate.Angle.get -> Rask.Web.Types.CSSNumericValue!
 Rask.Web.Types.CSSRule
@@ -1072,6 +1073,26 @@ Rask.Web.Types.CryptoKey.Extractable.get -> System.Threading.Tasks.ValueTask<boo
 Rask.Web.Types.CryptoKey.Type.get -> System.Threading.Tasks.ValueTask<Rask.Web.Types.KeyType>
 Rask.Web.Types.CustomElementRegistry
 Rask.Web.Types.CustomStateSet
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+Rask.Web.Types.Document.GetBoxQuads() -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
+Rask.Web.Types.Document.GetBoxQuads(Rask.Core.BoxQuadOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
 Rask.Web.Types.DOMImplementation
 Rask.Web.Types.DOMImplementation.CreateHTMLDocument() -> Rask.Web.Types.Document!
 Rask.Web.Types.DOMImplementation.CreateHTMLDocument(string! title) -> Rask.Web.Types.Document!
@@ -1255,12 +1276,6 @@ Rask.Web.Types.DOMMatrixReadOnly.Translate(double tx, double ty, double tz) -> R
 Rask.Web.Types.DOMParser
 Rask.Web.Types.DOMParser.ParseFromString(string! string, Rask.Web.Types.DOMParserSupportedType type) -> Rask.Web.Types.Document!
 Rask.Web.Types.DOMParserSupportedType
-Rask.Web.Types.DOMQuad
-Rask.Web.Types.DOMQuad.GetBounds() -> System.Threading.Tasks.ValueTask<Rask.Core.DOMRect!>
-Rask.Web.Types.DOMQuad.P1.get -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
-Rask.Web.Types.DOMQuad.P2.get -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
-Rask.Web.Types.DOMQuad.P3.get -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
-Rask.Web.Types.DOMQuad.P4.get -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
 Rask.Web.Types.DOMRectInit
 Rask.Web.Types.DOMRectInit.<Clone>$() -> Rask.Web.Types.DOMRectInit!
 Rask.Web.Types.DOMRectInit.DOMRectInit() -> void
@@ -4335,6 +4350,17 @@ Rask.Web.Types.TextTrackList
 Rask.Web.Types.TextTrackList.GetTrackById(string! id) -> Rask.Web.Types.TextTrack!
 Rask.Web.Types.TextTrackList.Length.get -> System.Threading.Tasks.ValueTask<int>
 Rask.Web.Types.TextTrackMode
+Rask.Web.Types.TimelineTriggerRange
+Rask.Web.Types.TimelineTriggerRange.ActivationRangeEnd<T>() -> System.Threading.Tasks.ValueTask<T>
+Rask.Web.Types.TimelineTriggerRange.ActivationRangeStart<T>() -> System.Threading.Tasks.ValueTask<T>
+Rask.Web.Types.TimelineTriggerRange.ActiveRangeEnd<T>() -> System.Threading.Tasks.ValueTask<T>
+Rask.Web.Types.TimelineTriggerRange.ActiveRangeStart<T>() -> System.Threading.Tasks.ValueTask<T>
+Rask.Web.Types.TimelineTriggerRange.SetActivationRangeEnd<TValue>(TValue value) -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.TimelineTriggerRange.SetActivationRangeStart<TValue>(TValue value) -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.TimelineTriggerRange.SetActiveRangeEnd<TValue>(TValue value) -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.TimelineTriggerRange.SetActiveRangeStart<TValue>(TValue value) -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.TimelineTriggerRange.SetTimeline(Rask.Web.Types.AnimationTimeline? value) -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.TimelineTriggerRange.Timeline.get -> Rask.Web.Types.AnimationTimeline!
 Rask.Web.Types.TimeRanges
 Rask.Web.Types.TimeRanges.End(int index) -> System.Threading.Tasks.ValueTask<double>
 Rask.Web.Types.TimeRanges.Length.get -> System.Threading.Tasks.ValueTask<int>
@@ -5516,6 +5542,24 @@ static Rask.Web.Document.ChildElementCount.get -> System.Threading.Tasks.ValueTa
 static Rask.Web.Document.Children.get -> Rask.Web.Types.HTMLCollection!
 static Rask.Web.Document.CompatMode.get -> System.Threading.Tasks.ValueTask<string!>
 static Rask.Web.Document.ContentType.get -> System.Threading.Tasks.ValueTask<string!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertPointFromNode(Rask.Core.DOMPointInit! point, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMPoint!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertQuadFromNode(Rask.Core.DOMQuadInit! quad, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Core.ElementRef! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Core.ElementRef! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.CSSPseudoElement! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.CSSPseudoElement! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.Document! from) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
+static Rask.Web.Document.ConvertRectFromNode(Rask.Core.DOMRectReadOnly! rect, Rask.Web.Types.Document! from, Rask.Core.ConvertCoordinateOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad!>
 static Rask.Web.Document.Cookie.get -> System.Threading.Tasks.ValueTask<string!>
 static Rask.Web.Document.CreateExpression(string! expression) -> Rask.Web.Types.XPathExpression!
 static Rask.Web.Document.CreateRange() -> Rask.Web.Types.Range!
@@ -5531,6 +5575,8 @@ static Rask.Web.Document.Fonts.get -> Rask.Web.Types.FontFaceSet!
 static Rask.Web.Document.Forms.get -> Rask.Web.Types.HTMLCollection!
 static Rask.Web.Document.FragmentDirective.get -> Rask.Web.Types.FragmentDirective!
 static Rask.Web.Document.FullscreenEnabled.get -> System.Threading.Tasks.ValueTask<bool>
+static Rask.Web.Document.GetBoxQuads() -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
+static Rask.Web.Document.GetBoxQuads(Rask.Core.BoxQuadOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
 static Rask.Web.Document.GetElementsByClassName(string! classNames) -> Rask.Web.Types.HTMLCollection!
 static Rask.Web.Document.GetElementsByName(string! elementName) -> Rask.Web.Types.NodeList!
 static Rask.Web.Document.GetElementsByTagName(string! qualifiedName) -> Rask.Web.Types.HTMLCollection!
@@ -6581,18 +6627,6 @@ Rask.Web.Types.CurrentUserDetailsOptions.Name.get -> string!
 Rask.Web.Types.CurrentUserDetailsOptions.Name.init -> void
 Rask.Web.Types.CurrentUserDetailsOptions.RpId.get -> string!
 Rask.Web.Types.CurrentUserDetailsOptions.RpId.init -> void
-Rask.Web.Types.DOMQuadInit
-Rask.Web.Types.DOMQuadInit.<Clone>$() -> Rask.Web.Types.DOMQuadInit!
-Rask.Web.Types.DOMQuadInit.DOMQuadInit() -> void
-Rask.Web.Types.DOMQuadInit.Equals(Rask.Web.Types.DOMQuadInit? other) -> bool
-Rask.Web.Types.DOMQuadInit.P1.get -> Rask.Core.DOMPointInit?
-Rask.Web.Types.DOMQuadInit.P1.init -> void
-Rask.Web.Types.DOMQuadInit.P2.get -> Rask.Core.DOMPointInit?
-Rask.Web.Types.DOMQuadInit.P2.init -> void
-Rask.Web.Types.DOMQuadInit.P3.get -> Rask.Core.DOMPointInit?
-Rask.Web.Types.DOMQuadInit.P3.init -> void
-Rask.Web.Types.DOMQuadInit.P4.get -> Rask.Core.DOMPointInit?
-Rask.Web.Types.DOMQuadInit.P4.init -> void
 Rask.Web.Types.DelayOptions
 Rask.Web.Types.DelayOptions.DelayOptions() -> void
 Rask.Web.Types.DelayOptions.DelayTime.get -> double?
@@ -7294,9 +7328,6 @@ override Rask.Web.Types.ConvolverOptions.ToString() -> string!
 override Rask.Web.Types.CurrentUserDetailsOptions.Equals(object? obj) -> bool
 override Rask.Web.Types.CurrentUserDetailsOptions.GetHashCode() -> int
 override Rask.Web.Types.CurrentUserDetailsOptions.ToString() -> string!
-override Rask.Web.Types.DOMQuadInit.Equals(object? obj) -> bool
-override Rask.Web.Types.DOMQuadInit.GetHashCode() -> int
-override Rask.Web.Types.DOMQuadInit.ToString() -> string!
 override Rask.Web.Types.DelayOptions.<Clone>$() -> Rask.Web.Types.DelayOptions!
 override Rask.Web.Types.DelayOptions.Equals(object? obj) -> bool
 override Rask.Web.Types.DelayOptions.GetHashCode() -> int
@@ -7551,8 +7582,6 @@ static Rask.Web.Types.ConvolverOptions.operator !=(Rask.Web.Types.ConvolverOptio
 static Rask.Web.Types.ConvolverOptions.operator ==(Rask.Web.Types.ConvolverOptions? left, Rask.Web.Types.ConvolverOptions? right) -> bool
 static Rask.Web.Types.CurrentUserDetailsOptions.operator !=(Rask.Web.Types.CurrentUserDetailsOptions? left, Rask.Web.Types.CurrentUserDetailsOptions? right) -> bool
 static Rask.Web.Types.CurrentUserDetailsOptions.operator ==(Rask.Web.Types.CurrentUserDetailsOptions? left, Rask.Web.Types.CurrentUserDetailsOptions? right) -> bool
-static Rask.Web.Types.DOMQuadInit.operator !=(Rask.Web.Types.DOMQuadInit? left, Rask.Web.Types.DOMQuadInit? right) -> bool
-static Rask.Web.Types.DOMQuadInit.operator ==(Rask.Web.Types.DOMQuadInit? left, Rask.Web.Types.DOMQuadInit? right) -> bool
 static Rask.Web.Types.DelayOptions.operator !=(Rask.Web.Types.DelayOptions? left, Rask.Web.Types.DelayOptions? right) -> bool
 static Rask.Web.Types.DelayOptions.operator ==(Rask.Web.Types.DelayOptions? left, Rask.Web.Types.DelayOptions? right) -> bool
 static Rask.Web.Types.DynamicsCompressorOptions.operator !=(Rask.Web.Types.DynamicsCompressorOptions? left, Rask.Web.Types.DynamicsCompressorOptions? right) -> bool
@@ -7999,7 +8028,6 @@ Rask.Web.CustomElementRegistry
 Rask.Web.DOMMatrix
 Rask.Web.DOMMatrixReadOnly
 Rask.Web.DOMParser
-Rask.Web.DOMQuad
 Rask.Web.DataTransfer
 Rask.Web.DecompressionStream
 Rask.Web.DigitalCredential
@@ -8100,15 +8128,6 @@ static Rask.Web.DOMMatrixReadOnly.Create(string! init) -> System.Threading.Tasks
 static Rask.Web.DOMMatrixReadOnly.FromMatrix() -> Rask.Web.Types.DOMMatrixReadOnly!
 static Rask.Web.DOMMatrixReadOnly.FromMatrix(Rask.Web.Types.DOMMatrixInit! other) -> Rask.Web.Types.DOMMatrixReadOnly!
 static Rask.Web.DOMParser.Create() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMParser!>
-static Rask.Web.DOMQuad.Create() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMQuad!>
-static Rask.Web.DOMQuad.Create(Rask.Core.DOMPointInit! p1) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMQuad!>
-static Rask.Web.DOMQuad.Create(Rask.Core.DOMPointInit! p1, Rask.Core.DOMPointInit! p2) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMQuad!>
-static Rask.Web.DOMQuad.Create(Rask.Core.DOMPointInit! p1, Rask.Core.DOMPointInit! p2, Rask.Core.DOMPointInit! p3) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMQuad!>
-static Rask.Web.DOMQuad.Create(Rask.Core.DOMPointInit! p1, Rask.Core.DOMPointInit! p2, Rask.Core.DOMPointInit! p3, Rask.Core.DOMPointInit! p4) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DOMQuad!>
-static Rask.Web.DOMQuad.FromQuad() -> Rask.Web.Types.DOMQuad!
-static Rask.Web.DOMQuad.FromQuad(Rask.Web.Types.DOMQuadInit! other) -> Rask.Web.Types.DOMQuad!
-static Rask.Web.DOMQuad.FromRect() -> Rask.Web.Types.DOMQuad!
-static Rask.Web.DOMQuad.FromRect(Rask.Web.Types.DOMRectInit! other) -> Rask.Web.Types.DOMQuad!
 static Rask.Web.DataTransfer.Create() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DataTransfer!>
 static Rask.Web.DecompressionStream.Create(Rask.Web.Types.CompressionFormat format) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.DecompressionStream!>
 static Rask.Web.DigitalCredential.UserAgentAllowsProtocol(string! protocol) -> System.Threading.Tasks.ValueTask<bool>
@@ -8673,7 +8692,6 @@ Rask.Web.Types.AccelerometerSensorOptions.AccelerometerSensorOptions() -> void
 Rask.Web.Types.AccelerometerSensorOptions.Equals(Rask.Web.Types.AccelerometerSensorOptions? other) -> bool
 Rask.Web.Types.AccelerometerSensorOptions.ReferenceFrame.get -> Rask.Web.Types.AccelerometerLocalCoordinateSystem?
 Rask.Web.Types.AccelerometerSensorOptions.ReferenceFrame.init -> void
-Rask.Web.Types.AnimationTrigger
 Rask.Web.Types.AudioContext.PlaybackStats.get -> Rask.Web.Types.AudioPlaybackStats!
 Rask.Web.Types.AudioContext.SetSinkId(Rask.Web.Types.AudioSinkOptions! sinkId) -> System.Threading.Tasks.ValueTask
 Rask.Web.Types.AudioContext.SetSinkId(string! sinkId) -> System.Threading.Tasks.ValueTask
@@ -12128,7 +12146,6 @@ static Rask.Web.CustomElementRegistry.IsSupported.get -> System.Threading.Tasks.
 static Rask.Web.DOMMatrix.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
 static Rask.Web.DOMMatrixReadOnly.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
 static Rask.Web.DOMParser.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
-static Rask.Web.DOMQuad.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
 static Rask.Web.DataCue.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
 static Rask.Web.DataTransfer.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
 static Rask.Web.DecompressionStream.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
