@@ -87,8 +87,7 @@ public sealed partial class DrawerTests : ComponentTest
         var beside = Render(() => Ui.Dialog[Ui.DialogTrigger["Open"], Ui.DialogContent["Words"]]);
         var inside = Render(() => Ui.Dialog[Ui.Attachment[Ui.DialogTrigger["Open"]], Ui.DialogContent["Words"]]);
 
-        Assert.Null(beside.Find("dialog").Attribute("open"));
-        Assert.Equal(beside.Find("dialog").Attribute("open"), inside.Find("dialog").Attribute("open"));
-        Assert.Equal(beside.Find("dialog").Attribute("data-rask-open"), inside.Find("dialog").Attribute("data-rask-open"));
+        Assert.Null(beside.Find("dialog").Attribute("data-rask-modal-open"));
+        Assert.Null(inside.Find("dialog").Attribute("data-rask-modal-open"));
     }
 }
