@@ -147,9 +147,8 @@ order in a compiled app sheet, and `UiLayerOrderTests` in the kit's precompiled 
 ### One sheet, never two
 
 The kit also compiles a sheet of its own (`UiStylesheet.Css`, served at `UiStylesheet.Href()`). **That
-sheet is for a surface with no Tailwind build of its own** — `Rask.DevTools` inlines it into a panel
-drawn inside somebody else's page; an app that draws only with `Ui.*` components and writes no
-utilities can link it and run no Tailwind at all.
+sheet is for a surface with no Tailwind build of its own**: an app that draws only with `Ui.*` components
+and writes no utilities can link it and run no Tailwind at all.
 
 No host links it by itself. `<RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>` copies the file into
 `wwwroot/css/rask-ui.css`, and the page links it.
