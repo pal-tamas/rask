@@ -98,11 +98,12 @@ public static partial class Db
         Core.Querying.LiveQueries.OfTestDatabase = static () => Flow.Value?.Queries;
     }
 
-    private static Func<DbContext>? _factory;
+    // What Configure said, for a flow with no work and no test database of its own.
+    private static readonly ConfiguredDatabases Configured = new();
     private static int _generation;
 
     /// <summary>Whether <see cref="Configure(IServiceProvider)" /> (or an overload) has run.</summary>
-    public static bool IsOn => Flow.Value?.Write is not null || _factory is not null;
+    public static bool IsOn => Flow.Value?.Write is not null || Configured.Any;
 
     /// <summary>
     ///     How many times the process-wide model surface has been pointed at a database. Part of the read context's
@@ -239,7 +240,10 @@ public static partial class Db
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        _factory = BindingIn(services).CreateContext;
+        var binding = BindingIn(services);
+        var root = services.GetRequiredService<DatabaseRoot>();
+        Configured.Use(root, binding.CreateContext);
+        root.OnGone(static () => Interlocked.Increment(ref _generation));
         LeaveFlow();
         Interlocked.Increment(ref _generation);
         Ambient.DeclineTestApp();
@@ -260,7 +264,7 @@ public static partial class Db
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(factory);
-        _factory = factory.CreateDbContext;
+        Configured.Use(factory.CreateDbContext);
         LeaveFlow();
         Interlocked.Increment(ref _generation);
         Ambient.DeclineTestApp();
@@ -277,7 +281,7 @@ public static partial class Db
     public static void Configure(Func<DbContext> createContext)
     {
         ArgumentNullException.ThrowIfNull(createContext);
-        _factory = createContext;
+        Configured.Use(createContext);
         LeaveFlow();
         Interlocked.Increment(ref _generation);
         Ambient.DeclineTestApp();
@@ -290,7 +294,7 @@ public static partial class Db
     /// </remarks>
     public static void Reset()
     {
-        _factory = null;
+        Configured.Reset();
         Interlocked.Increment(ref _generation);
         ReadDb.Reset();
     }
@@ -298,7 +302,7 @@ public static partial class Db
     /// <summary>Forgets the configured factory, as <see cref="Reset" /> does, if it is still <paramref name="factory" />.</summary>
     internal static void ResetIf(Func<DbContext> factory)
     {
-        if (ReferenceEquals(Interlocked.CompareExchange(ref _factory, null, factory), factory))
+        if (Configured.Forget(factory))
         {
             Interlocked.Increment(ref _generation);
         }
@@ -400,7 +404,7 @@ public static partial class Db
     /// <summary>Whether <see cref="CreateContext" /> has anything to build a context from.</summary>
     internal static bool HasContext =>
         Flow.Value?.Write is not null ||
-        _factory is not null ||
+        Configured.Any ||
         (AmbientScope.Value ?? Ambient.Services)?.GetService<AmbientContextBinding>() is not null;
 
     /// <summary>
@@ -423,13 +427,20 @@ public static partial class Db
             return scoped.CreateContext();
         }
 
-        return (Flow.Value?.Write ?? _factory ?? throw new InvalidOperationException(
-            "The model database has not been configured. A Rask app gets this from the host; elsewhere " +
+        return (Flow.Value?.Write ?? Configured.Current ?? throw new InvalidOperationException(Configured.IsTorn
+            ? SeveralApps
+            : "The model database has not been configured. A Rask app gets this from the host; elsewhere " +
             "call `Db.Configure(app.Services)` once after building the container, having registered the " +
             "context with `services.AddRaskData<AppDbContext>()`. In a test, a TestDatabase (or Db.Use) binds the " +
             "test that starts it and never the process: start it in the test or its constructor, not inside an async " +
             "helper, whose binding ends when it returns — or bind it where it is read, `using var bound = database.Bind();`."))();
     }
+
+    /// <summary>What a call outside any work is told when several apps run and it belongs to none.</summary>
+    internal const string SeveralApps =
+        "A model was read or written outside any work while several apps run in this process, each with a database, and nothing "
+        + "says which of them it belongs to. Do it in the app's own work (an endpoint, a job, a scope of its services), or in a "
+        + "test bind the app's database to it: `using var db = Db.Use(app.Services);`.";
 
     private static AmbientContextBinding BindingIn(IServiceProvider services) =>
         services.GetService<AmbientContextBinding>()

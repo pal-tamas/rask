@@ -25,10 +25,10 @@ public static class ReadDb
     // What IdentityFor answers before anything is configured: one source, so one identity.
     private static readonly object Unconfigured = new();
 
-    private static Func<DbContext>? _factory;
+    private static readonly ConfiguredDatabases Configured = new();
 
     /// <summary>Whether the read side has been pointed at a database.</summary>
-    public static bool IsOn => Db.InFlow?.Read is not null || _factory is not null;
+    public static bool IsOn => Db.InFlow?.Read is not null || Configured.Any;
 
     /// <summary>Points the read faces at the read context the host registered.</summary>
     /// <remarks>
@@ -46,7 +46,13 @@ public static class ReadDb
     public static void Configure(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        _factory = FactoryIn(services);
+        if (services.GetService<DatabaseRoot>() is { } root)
+        {
+            Configured.Use(root, FactoryIn(services));
+            return;
+        }
+
+        Configured.Use(FactoryIn(services));
     }
 
     /// <summary>Points the read faces at <paramref name="createContext" />, which returns a fresh context each call.</summary>
@@ -54,7 +60,7 @@ public static class ReadDb
     public static void Configure(Func<RaskReadDbContext> createContext)
     {
         ArgumentNullException.ThrowIfNull(createContext);
-        _factory = createContext;
+        Configured.Use(createContext);
         Db.LeaveFlow();
         Ambient.DeclineTestApp();
     }
@@ -73,10 +79,10 @@ public static class ReadDb
     }
 
     /// <summary>Forgets the configured factory. Test seam, like <see cref="Db.Reset" />.</summary>
-    public static void Reset() => _factory = null;
+    public static void Reset() => Configured.Reset();
 
     /// <summary>Forgets the configured factory if it is still <paramref name="factory" /> — a test database letting go of its own.</summary>
-    internal static void ResetIf(Func<RaskReadDbContext> factory) => Interlocked.CompareExchange(ref _factory, null, factory);
+    internal static void ResetIf(Func<RaskReadDbContext> factory) => Configured.Forget(factory);
 
     /// <summary>
     ///     Opens a read context from the factory <paramref name="services" /> registered — resolved at the first open, not
@@ -124,7 +130,7 @@ public static class ReadDb
     ///     of rows keyed by it never hands one app's — or one test database's — row to another reading the same key.
     /// </remarks>
     internal static object IdentityFor(IServiceProvider? scope) =>
-        ScopedFactory(scope) ?? (object?)(Db.InFlow is { Read: not null } flow ? flow : null) ?? _factory ?? Unconfigured;
+        ScopedFactory(scope) ?? (object?)(Db.InFlow is { Read: not null } flow ? flow : null) ?? Configured.Current ?? Unconfigured;
 
     /// <summary>
     ///     The read identity (<see cref="IdentityFor" />) of the work saving now — its app's read-context factory, or the
@@ -135,10 +141,10 @@ public static class ReadDb
         ScopedFactory(null) ?? (object?)(Db.InFlow is { Read: not null } flow ? flow : null);
 
     /// <summary>
-    ///     The identity reads made outside any app's work are kept under — the process-wide factory's: whichever app
-    ///     saves, what those reads keep may be its row, so every save drops them too.
+    ///     The identities reads made outside any app's work are kept under: whichever app saves, what those reads keep may
+    ///     be its row, so every save drops them too.
     /// </summary>
-    internal static object ProcessIdentity => (object?)_factory ?? Unconfigured;
+    internal static IEnumerable<object> OutsideIdentities => [Unconfigured, .. Configured.All];
 
     [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
         Justification = "As Configure(IServiceProvider): the factory is the app's own registration, which reported EF's "
@@ -152,8 +158,9 @@ public static class ReadDb
             return scoped.CreateDbContext();
         }
 
-        return (Db.InFlow?.Read ?? _factory ?? throw new InvalidOperationException(
-            "The read faces have not been pointed at a database. A Rask app gets this from the host, beside "
+        return (Db.InFlow?.Read ?? Configured.Current ?? throw new InvalidOperationException(Configured.IsTorn
+            ? Db.SeveralApps
+            : "The read faces have not been pointed at a database. A Rask app gets this from the host, beside "
             + "Db.Configure(app.Services); elsewhere call ReadDb.Configure(app.Services) once after building "
             + "the container. In a test, a TestDatabase (or Db.Use) binds the test that starts it and never the process: "
             + "start it in the test or its constructor, not inside an async helper, whose binding ends when it returns — "
