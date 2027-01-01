@@ -89,8 +89,6 @@ public sealed partial class QueuePage(
                 .Title(_panel.Title)
                 .Actions([.. QueueActionButtons()]),
             DashboardError.Message(LoadError),
-            // A question stays in the flow: it has to be answered before anything else means anything, and
-            // a toast is the wrong shape for something you must respond to.
             ConfirmPrompt(),
             CountFilters(),
             RowsTable(),
@@ -103,7 +101,7 @@ public sealed partial class QueuePage(
     /// The counts, as the control that selects which of them you are looking at.
     /// </summary>
     /// <remarks>
-    /// Flux's navbar, each count a badge on its item. One row that both reports and filters is fewer things on the
+    /// Links in a row, each with its count. One row that both reports and filters is fewer things on the
     /// screen and one fewer place for the two to disagree — and because each item is a real link carrying
     /// <c>?show=</c>, the selection is shareable and keyboard-reachable. It scrolls sideways on a phone rather than
     /// wrapping a count away from its name.
@@ -159,7 +157,7 @@ public sealed partial class QueuePage(
                     : "Nothing in this slice right now.");
         }
 
-        return Div.Class("flex flex-col gap-4")[
+        return DashboardPaged.Page(_page).PerPage(options.PageSize).Total(_total).OnPage(GoAsync)[
             Ui.Table.Aria("label", $"{_panel!.Title}, {slice}")[
                 Ui.TableHeader[Ui.TableRow[
                     Ui.TableHead.Class("hidden w-24 md:table-cell")["#"],
@@ -168,7 +166,7 @@ public sealed partial class QueuePage(
                     Ui.TableHead.Class("w-32")["When"],
                     Ui.TableHead.Class("hidden w-24 md:table-cell")["Attempts"],
                     Ui.TableHead.Class("w-36")["Status"],
-                    Ui.TableHead.Class("w-60")[Span.Class("sr-only")["Actions"]]
+                    Ui.TableHead.Class("w-12")[Span.Class("sr-only")["Actions"]]
                 ]],
                 Ui.TableBody[
                     _rows.Select(r => Ui.TableRow.Key(r.Id)[
@@ -178,30 +176,35 @@ public sealed partial class QueuePage(
                         Ui.TableCell[When(r, now)],
                         Ui.TableCell.Class("hidden tabular-nums md:table-cell")[$"{r.Attempts}"],
                         Ui.TableCell[StatusBadge(r, IsDead(r), now)],
-                        Ui.TableCell[Div.Class("flex justify-end gap-2")[RowButtons(r, IsDead(r))]]
+                        Ui.TableCell.Class("text-right")[RowMenu(r, IsDead(r))]
                     ])
                 ]
-            ],
-            DashboardPager.Page(_page).PerPage(options.PageSize).Total(_total).OnPage(GoAsync)
+            ]
         ];
     }
 
     // Mail's "type" column is really its subject; calling it Type on that page would be a small lie.
     private string TypeColumnLabel() => string.Equals(_panel!.Slug, "mail", StringComparison.Ordinal) ? "Subject" : "Type";
 
-    // Keyed buttons and nothing between them. The cell's flex row spaces them; a " " text node here
-    // mixed unkeyed text into keyed siblings, which makes the live diff match by position — so after a Retry the
-    // focused Retry button could be patched into Delete in place, one Enter away from the delete prompt.
-    private IEnumerable<Component> RowButtons(QueueRow row, bool isDead)
+    // All of a row's actions behind one button at its end, on a phone as on a desk. The details' sheet has them as buttons.
+    private Component RowMenu(QueueRow row, bool isDead)
     {
-        foreach (var button in RowActionButtons(row, isDead))
-        {
-            yield return button;
-        }
+        var actions = RowActions(row, isDead).ToList();
+        return Ui.DropdownMenu[
+            Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Aria("label", $"Actions: {DashboardParts.ShortId(row.Id)}")[Lucide.Ellipsis]],
+            Ui.DropdownMenuContent.Align(Ui.Align.End)[
+                Ui.DropdownMenuItem.Key("details").OnClick(() => Open(row.Id))[Lucide.PanelRightOpen, "Details"],
+                actions.Where(static a => !a.Loses).Select(Item),
+                actions.Exists(static a => a.Loses) ? Ui.DropdownMenuSeparator.Key("loses") : null,
+                actions.Where(static a => a.Loses).Select(Item)
+            ]
+        ];
 
-        // Opens the detail sheet. A button rather than a clickable row: a <tr> is not focusable, and the
-        // console has no script to make one behave like a control.
-        yield return Ui.Button.Outline.Sm.Key("details").OnClick(() => Open(row.Id))["Details", Lucide.ChevronRight];
+        static Component Item(RowAction action) =>
+            Ui.DropdownMenuItem
+                .Key(action.Label)
+                .Variant(action.Loses ? Ui.DropdownMenuItemVariant.Destructive : null)
+                .OnClick(action.Run)[action.Icon, action.Label];
     }
 
     // A running job reads from when it started; everything else from when it was queued.
@@ -256,7 +259,13 @@ public sealed partial class QueuePage(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var isDead = IsDead(row);
 
-        Component actions = [.. RowActionButtons(row, isDead), Ui.Button.Outline.Sm.Key("close").OnClick(Close)["Close"]];
+        Component actions = [
+            .. RowActions(row, isDead).Select(static a => Ui.Button.Sm
+                .Key(a.Label)
+                .Variant(a.Loses ? Ui.ButtonVariant.Destructive : Ui.ButtonVariant.Outline)
+                .OnClick(a.Run)[a.Label]),
+            Ui.Button.Outline.Sm.Key("close").OnClick(Close)["Close"]
+        ];
 
         // Rendered only while a row is selected, and Close flips that back — which is the whole of the
         // dialog's open state. Ui.Dialog.Open is for a sheet kept mounted while hidden; this one has
@@ -336,55 +345,48 @@ public sealed partial class QueuePage(
         }
     }
 
-    private IEnumerable<Component> RowActionButtons(QueueRow row, bool isDead)
+    // What an operator may do with a row, in the menu and in the sheet alike. Loses: it can't be taken back, and is asked about.
+    private sealed record RowAction(string Label, LucideIcon Icon, bool Loses, Func<Task> Run);
+
+    private IEnumerable<RowAction> RowActions(QueueRow row, bool isDead)
     {
         if (isDead && options.Actions.HasFlag(RaskDashboardActions.Safe))
         {
-            yield return Ui.Button.Outline.Sm
-                .Key("retry")
-                .OnClick(() => RunAsync(
-                    null,   // retrying one dead letter is reversible enough not to need a confirmation
-                    async ct => await _panel!.Retry(row.Id, ct) > 0
-                        ? $"Re-queued {DashboardParts.ShortId(row.Id)}."
-                        : $"{DashboardParts.ShortId(row.Id)} was already picked up."))["Retry"];
+            // Retrying one dead letter is reversible enough not to need a confirmation.
+            yield return new("Retry", Lucide.RotateCw, Loses: false, () => RunAsync(
+                null,
+                async ct => await _panel!.Retry(row.Id, ct) > 0
+                    ? $"Re-queued {DashboardParts.ShortId(row.Id)}."
+                    : $"{DashboardParts.ShortId(row.Id)} was already picked up."));
         }
 
         if (Jobs is { } jobs && row is { ProcessedAt: null, Stopped: null } && options.Actions.HasFlag(RaskDashboardActions.Destructive))
         {
-            yield return Ui.Button.Ghost.Sm.Class("text-destructive hover:text-destructive")
-                .Key("stop")
-                .OnClick(() => RunAsync(
-                    "Stop this job? It ends as stopped and is not tried again.",
-                    async ct => await jobs.Stop(row.Id, ct)
-                        ? $"Stopping {DashboardParts.ShortId(row.Id)}."
-                        : $"{DashboardParts.ShortId(row.Id)} had already ended and was left alone."))["Stop"];
+            yield return new("Stop", Lucide.CircleStop, Loses: true, () => RunAsync(
+                "Stop this job? It ends as stopped and is not tried again.",
+                async ct => await jobs.Stop(row.Id, ct)
+                    ? $"Stopping {DashboardParts.ShortId(row.Id)}."
+                    : $"{DashboardParts.ShortId(row.Id)} had already ended and was left alone."));
         }
 
         if (row.ProcessedAt is null && options.Actions.HasFlag(RaskDashboardActions.Destructive))
         {
-            yield return Ui.Button.Ghost.Sm.Class("text-destructive hover:text-destructive")
-                .Key("delete")
-                .OnClick(() => RunAsync(
-                    $"Delete {DashboardParts.ShortId(row.Id)}? The work is discarded and cannot be recovered.",
-                    async ct => await _panel!.Delete(row.Id, ct) > 0
-                        ? $"Deleted {DashboardParts.ShortId(row.Id)}."
-                        : $"{DashboardParts.ShortId(row.Id)} had already completed and was left alone."))["Delete"];
+            yield return new("Delete", Lucide.Trash2, Loses: true, () => RunAsync(
+                $"Delete {DashboardParts.ShortId(row.Id)}? The work is discarded and cannot be recovered.",
+                async ct => await _panel!.Delete(row.Id, ct) > 0
+                    ? $"Deleted {DashboardParts.ShortId(row.Id)}."
+                    : $"{DashboardParts.ShortId(row.Id)} had already completed and was left alone."));
         }
     }
 
-    // Confirmation is a state flip rather than a JS dialog: the prompt renders as an alert with the
-    // pending action attached, so it works on the Server transport with no client script.
+    // The question is drawn while it is pending: no script of the page's, and the action goes only from its yes.
     private Task RunAsync(string? confirm, Func<CancellationToken, Task<string>> action)
     {
         if (confirm is not null)
         {
             _pending = (confirm, action);
 
-            // Close the sheet, or the question is invisible. The prompt renders in the page's normal flow
-            // while the sheet is a modal over a backdrop — so an action raised FROM the sheet would put its
-            // own confirmation underneath it, and Delete would look like a button that does nothing. Retry
-            // never hit this: it passes confirm: null and goes straight to ExecuteAsync, which clears
-            // _expanded itself.
+            // The sheet closes for the question: one dialog at a time.
             _expanded = null;
             StateHasChanged();
             return Task.CompletedTask;
@@ -415,18 +417,9 @@ public sealed partial class QueuePage(
         StateHasChanged();
     }
 
-    // The question, in the flow, where it cannot be missed. The two answers share one cell of the alert, so
-    // on a phone the question keeps the width and the buttons sit together beneath it.
-    private Component? ConfirmPrompt() =>
+    private DashboardQuestion? ConfirmPrompt() =>
         _pending is { } pending
-            ? Ui.Alert[
-                Lucide.TriangleAlert,
-                Ui.AlertTitle[pending.Prompt],
-                Div.Class("col-start-2 mt-2 flex flex-wrap gap-2")[
-                    Ui.Button.Destructive.Sm.Key("confirm").OnClick(() => ExecuteAsync(pending.Action))["Confirm"],
-                    Ui.Button.Outline.Sm.Key("cancel").OnClick(Cancel)["Cancel"]
-                ]
-            ]
+            ? DashboardQuestion.Title(pending.Prompt).OnYes(() => ExecuteAsync(pending.Action)).OnNo(Cancel)
             : null;
 
     private void Cancel()

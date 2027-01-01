@@ -11,6 +11,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Removed
+- **BREAKING** The console's `IQueuePanel.Icon` is a `LucideIcon`: `Lucide.Mail`, where it took an icon of `Rask.Old`.
 - **BREAKING** `Rask.Server` and `Rask.Wasm` bring no components of their own any more: an app that draws names `Rask.Ui` (every new app does). `Rask.Old`'s look of the 404, the 403, a refused form and the toasts is gone from the host, and with it `/css/rask-ui.css`; each is drawn plainly, in the app's own text.
 - **BREAKING** `c.Toasts.At(…).For(…)`, `Rask:Toasts` and, on a WASM host, `c.Ui.Off()`. Where toasts stand is said by the toaster: `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter).Timeout(8.Seconds)` once in the layout.
 

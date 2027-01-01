@@ -1,6 +1,6 @@
 namespace Rask.Dashboard.Pages;
 
-/// <summary>One line of <see cref="DashboardFacts" />: its name, and its value in Flux's strong text.</summary>
+/// <summary>One line of <see cref="DashboardFacts" />: its name, and its value, stronger.</summary>
 internal sealed partial class DashboardFact : Component
 {
     public required string Label { get; set; }

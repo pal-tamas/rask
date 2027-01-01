@@ -4,8 +4,6 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 /// The host: how the database is configured, what is scheduled to run, and whether backups are actually
 /// happening. Everything here is read-only and cheap — it is the page you screenshot when someone asks
@@ -76,7 +74,7 @@ public sealed partial class SystemPage(
         // A list of facts rather than four figures. These are four short scalars an operator reads once to confirm
         // the deployment is configured the way they think — a headline number's worth of weight each was three
         // times the space and none of the extra meaning.
-        return Ui.Card[Ui.CardHeader[Ui.CardHeading.Level(2)["Database"]], Ui.CardBody[
+        return Ui.Card[Ui.CardHeader[Ui.CardTitle[H2["Database"]]], Ui.CardContent[
             DashboardFacts[
                 DashboardFact
                     .Key("size")
@@ -125,10 +123,10 @@ public sealed partial class SystemPage(
             stats.Count == 0
                 ? null
                 : Ui.Card.Key("backup")[
-                    Ui.CardHeader[Ui.CardHeading.Level(2)["Backup"]],
-                    Ui.CardBody[Div.Class("grid gap-6 sm:grid-cols-3")[stats]]
+                    Ui.CardHeader[Ui.CardTitle[H2["Backup"]]],
+                    Ui.CardContent[Div.Class("grid gap-6 sm:grid-cols-3")[stats]]
                 ],
-            Ui.Card.Key("snapshots")[Ui.CardHeader[Ui.CardHeading.Level(2)["Snapshots"]], Ui.CardBody[SnapshotList(now)]]
+            Ui.Card.Key("snapshots")[Ui.CardHeader[Ui.CardTitle[H2["Snapshots"]]], Ui.CardContent[SnapshotList(now)]]
         ];
     }
 
@@ -184,15 +182,15 @@ public sealed partial class SystemPage(
     private Component SnapshotList(DateTime now) =>
         _snapshots.Count == 0
             ? DashboardEmpty.Title("No snapshots stored")
-            : Ui.Table.Class("w-full min-w-120").Bleed(true).AriaLabel("Newest snapshots")[
-                Ui.TableColumns[
-                    Ui.TableColumn["Snapshot"],
-                    Ui.TableColumn.Class("w-28")["Size"],
-                    Ui.TableColumn.Class("w-28")["Taken"]
-                ],
-                Ui.TableRows[
+            : Ui.Table.Aria("label", "Newest snapshots")[
+                Ui.TableHeader[Ui.TableRow[
+                    Ui.TableHead["Snapshot"],
+                    Ui.TableHead.Class("w-28")["Size"],
+                    Ui.TableHead.Class("w-28")["Taken"]
+                ]],
+                Ui.TableBody[
                     _snapshots.Take(10).Select(s => Ui.TableRow.Key(s.Name)[
-                        Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(s.Name)[s.Name],
+                        Ui.TableCell.Class("max-w-80 truncate font-medium font-mono").Title(s.Name)[s.Name],
                         Ui.TableCell[DashboardParts.Bytes(s.SizeBytes)],
                         Ui.TableCell[Span.Title(Format.Moment(s.CreatedAt))[DashboardParts.Ago(s.CreatedAt, now)]]
                     ])
@@ -206,22 +204,22 @@ public sealed partial class SystemPage(
             return null;
         }
 
-        return Ui.Card[Ui.CardHeader[Ui.CardHeading.Level(2)["Recurring jobs"]], Ui.CardBody[
-            Ui.Table.Class("w-full min-w-140").Bleed(true).AriaLabel("Recurring jobs")[
-                Ui.TableColumns[
-                    Ui.TableColumn["Name"],
-                    Ui.TableColumn.Class("w-40")["Schedule"],
-                    Ui.TableColumn.Class("w-32")["Last enqueued"]
-                ],
-                Ui.TableRows[
+        return Ui.Card[Ui.CardHeader[Ui.CardTitle[H2["Recurring jobs"]]], Ui.CardContent[
+            Ui.Table.Aria("label", "Recurring jobs")[
+                Ui.TableHeader[Ui.TableRow[
+                    Ui.TableHead["Name"],
+                    Ui.TableHead.Class("w-40")["Schedule"],
+                    Ui.TableHead.Class("w-32")["Last enqueued"]
+                ]],
+                Ui.TableBody[
                     _recurring.Select(r => Ui.TableRow.Key(r.Name)[
-                        Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(r.Name)[r.Name],
+                        Ui.TableCell.Class("max-w-80 truncate font-medium font-mono").Title(r.Name)[r.Name],
                         Ui.TableCell.Class("truncate font-mono").Title(r.Schedule)[r.Schedule],
                         Ui.TableCell[
                             r.LastEnqueuedAt?.Utc.UtcDateTime is { } last
                                 ? Span.Title(Format.Moment(last))[DashboardParts.Ago(last, now)]
                                 // Declared but never fired: either the app just started, or this one is stuck.
-                                : Ui.Badge.Sm["never"]
+                                : Ui.Badge.Outline["never"]
                         ]
                     ])
                 ]
