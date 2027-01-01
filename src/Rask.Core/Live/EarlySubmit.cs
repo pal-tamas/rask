@@ -15,7 +15,8 @@ namespace Rask.Core.Live;
 ///     </para>
 ///     <para>
 ///         Neither is done when the words around the form have changed: the first frame of a list without keys may leave the same form standing for another
-///         row, and its Delete is not the one that was pressed.
+///         row, and its Delete is not the one that was pressed. Two rows whose words are exactly the same
+///         can't be told apart: a list that can hold such rows gives them keys.
 ///     </para>
 ///     <para>
 ///         Written into the FIRST response only, or the published page: a live update neither builds nor sends it again, and <c>data-rask-managed</c> keeps the
