@@ -28,6 +28,21 @@ public sealed class WebWiresTests
         Knows(wire, type, []);
     }
 
+    // A call that takes a record with no context of its own would throw in the app that makes it.
+    [Fact]
+    public void Every_record_a_call_takes_has_one()
+    {
+        var taken = Web.GetExportedTypes()
+            .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Where(static method => !method.IsSpecialName && method.ReturnType.Name.StartsWith("ValueTask", StringComparison.Ordinal) || method.ReturnType.Namespace == "Rask.Web.Types")
+            .SelectMany(static method => method.GetParameters()).Select(static parameter => parameter.ParameterType)
+            .Where(static type => type.Assembly == Web && type.GetMethod("<Clone>$") is not null && !type.IsGenericType)
+            .Distinct().ToList();
+
+        Assert.NotEmpty(taken);
+        Assert.DoesNotContain(taken, static type => !Wired.IsAssignableFrom(type));
+    }
+
     [Fact]
     public async Task A_record_handed_over_where_its_base_is_asked_for_crosses_whole()
     {

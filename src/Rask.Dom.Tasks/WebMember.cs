@@ -166,8 +166,9 @@ internal sealed class WebMember
                 }
                 else if (string.Equals(t.TrimEnd('?'), "object", StringComparison.Ordinal) && owner is not null && WebObjectArgs.Dictionaries.TryGetValue(owner + "." + idlName, out var dictionary))
                 {
-                    alternatives.Add((types.CSharp(dictionary + (t.EndsWith("?", StringComparison.Ordinal) ? "?" : ""), returned: false)
-                                      ?? throw new DomEmitException($"WebObjectArgs names {dictionary} for {owner}.{idlName}, which the snapshot does not have."), name));
+                    var named = types.CSharp(dictionary + (t.EndsWith("?", StringComparison.Ordinal) ? "?" : ""), returned: false)
+                                ?? throw new DomEmitException($"WebObjectArgs names {dictionary} for {owner}.{idlName}, which the snapshot does not have.");
+                    alternatives.Add((named, types.Wired(named, name)));
                 }
                 else if (string.Equals(t.TrimEnd('?'), "object", StringComparison.Ordinal) && owner is not null && WebObjectArgs.Shapes.TryGetValue(owner + "." + idlName, out var shape))
                 {
