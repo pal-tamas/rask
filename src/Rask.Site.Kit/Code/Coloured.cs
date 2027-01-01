@@ -5,7 +5,7 @@ using System.Text;
 namespace Rask.Site.Kit;
 
 /// <summary>
-///     Code with its colours, made when the docs were generated (scripts/docs/colour.cs: Roslyn's classifier for C#) and written into <c>Generated/colours.txt</c>
+///     Code with its colours, made when the docs were generated (scripts/docs/colour.cs: Roslyn's classifier for C#) and written into <c>Code/colours.txt</c>
 ///     as runs of a kind and a length. Only the result is here: no highlighter runs on the page or goes out with the site. Code that has no entry is shown plain.
 /// </summary>
 internal static class Coloured

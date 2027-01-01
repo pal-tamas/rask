@@ -96,8 +96,8 @@ public abstract partial class UiButtonBase : UiLinkPart
 ///     <para>Render a <c>Spinner</c> component inside the button to show a loading state.</para>
 ///     <code source="ButtonSpinnerExample.cs">https://rask.sh/docs/components/button/#spinner</code>
 ///     <para><b>Button Group</b></para>
-///     <para>To create a button group, use the <c>ButtonGroup</c> component. See the <see href="https://rask.sh/docs/components/button-group/">Button
-///     Group</see> documentation for more details.</para>
+///     <para>To create a button group, use the <c>ButtonGroup</c> component. See the
+///     <see href="https://rask.sh/docs/components/button-group/">Button Group</see> documentation for more details.</para>
 ///     <code source="ButtonGroupDemoExample.cs">https://rask.sh/docs/components/button/#button-group</code>
 ///     <para><b>As Link</b></para>
 ///     <code source="ButtonRenderExample.cs">https://rask.sh/docs/components/button/#as-link</code>

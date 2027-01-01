@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The colours of the docs' code (src/Rask.Site.Kit/Generated/colours.txt) are what the pages say now: scripts/docs/colour.cs --check, over the pages
+# The colours of the docs' code (src/Rask.Site.Kit/Code/colours.txt) are what the pages say now: scripts/docs/colour.cs --check, over the pages
 # scripts/docs/pages.cs writes. Red when a fenced block was written or changed and the colours were not made again:
 #   dotnet run scripts/docs/pages.cs -- artifacts/docs && dotnet run scripts/docs/colour.cs
 set -euo pipefail

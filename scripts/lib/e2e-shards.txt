@@ -7,92 +7,16 @@
 # and naming a class N here only documents where it runs. gates.yml's plan turns this into each shard's
 # VSTest filter (`FullyQualifiedName~.<Class>.`, the dots making it the class and not a prefix of another).
 #
-# The three classes that read the clipboard back (WasmExampleTests, UiKitFormControlsTests,
-# UiKitColorPickerTests) are one per shard: a browser has one clipboard.
-#
-# Dealt by measured seconds: each class's journeys summed out of a shard's log (console verbosity normal
-# prints every case's time), the heaviest first onto the lightest shard. The slowest shard is the WHOLE
-# run's time on a change that reaches the site, so re-deal when one drifts.
-# Re-dealt on 2026-12-10 from train 20 (ci run 48544126038), where the four shards held 556, 767, 354 and 481 seconds
-# and shard 2 was the run's last job. A shard's wall time is at least its longest class (a class's journeys run one
-# after another): WasmExampleTests, 212 s, is that floor until its section checks move to Rask.Site.Tests.
-# Five shards since 2026-12-19 (CI under five minutes: four ran 214-217 s of journeys each on the warm ci run 50477181013),
-# dealt from the warm ci run 50472207884: shard 1 396 s, shard 2 395 s, shard 3 396 s, shard 4 395 s, shard 5 396 s of journeys.
-# Then (warm ci run 50499863327) shard 1 ran 182 s of journeys against shard 4's 109: UiKitModalTests (80 s) goes to shard 4.
+# Dealt by hand while the suite is small (2027-01-02): the classes are few and none reads the clipboard back. Re-deal by measured seconds
+# (console verbosity normal prints every case's time) when one shard drifts from the others.
 
-WasmExampleTests 1
-UiKitModalTests 4
-UiKitKeyboardRingDesktopDarkSecondHalfTests 1
-PageResourcesTests 1
-ConfirmWasmTests 5
-UiRowActionsTooltipTests 1
-CachedFragmentsGuideTests 1
-UiKitDayAndTimeHungarianTests 1
-UiKitLongMenuTests 1
-UiKitFlagTests 1
-QueryNavigationHistoryWasmTests 1
-
-UiKitFormControlsTests 2
-UiKitKeyboardRingDesktopLightFirstHalfTests 2
-UiKitPillboxPagedTests 2
-UiKitKeyboardRingPhoneDarkFirstHalfTests 2
-UiKitDataDisplayTests 2
-FragmentNavigationWasmTests 2
-UiKitAccessibilityTests 5
-NavigationAnnouncedWasmTests 2
-UiKitFiltersTests 2
-UiKitToggleTests 2
-WaitForRaskWasmTests 2
-MorphSelectSelectionTests 2
-FixturePortTests 2
-LoopbackPortTests 2
-PublishedSiteDebuggerTests 2
-WorktreeKeyTests 2
-
-UiKitColorPickerTests 3
-UiKitKeyboardRingDesktopDarkFirstHalfTests 3
-UiKitKeyboardRingPhoneLightSecondHalfTests 3
-UiKitKeyboardRingDesktopLightSecondHalfTests 3
-UiKitRichInputsTests 3
-ServiceWorkerEndWasmTests 3
-UiKitCarouselTests 1
+PublishedDocsTests 1
+RuntimeArrivalTests 2
 SiteExampleTests 3
-UiKitFormTabsTests 3
-UiKitPaletteAndButtonTests 3
-UiKitNotFoundAndForbiddenTests 3
-UiKitPhoneTests 3
-
-UiKitCursorTests 4
-UiKitNativeFeelTests 4
-UiKitKeyboardRingPhoneDarkSecondHalfTests 4
-UiKitSelectWindowTests 4
-UiKitEmptyAndHeaderTests 4
-UiKitListActionsTests 4
+KitPagesTests 4
 DarkModeTests 5
-UiKitPopoverTests 4
-DevToolsGuideTests 4
-UiKitAppFrameTests 4
-OfflineMarkWasmTests 4
-
-UiKitKeyboardRingPhoneLightFirstHalfTests 5
-UiKitLayoutTests 5
-UiKitPickersTests 5
-UiKitSelectTests 5
-UiKitFeedbackTests 5
-UiKitNavigationTests 5
-UiKitEditorTests 5
-UiKitActionsTests 5
-UiKitDayAndTimeTests 5
-FieldBusyMarkWasmTests 5
-PrerenderedFoldWasmTests 5
-# Re-dealt on 2026-12-21 (warm ci run 50734076014: browser shards 1 and 4 took 254 and 247 s, 2 and 5 took 179 and
-# 178): ConfirmWasmTests goes to shard 2 and DarkModeTests to shard 5.
-WasmExamplePagesTests 2
-# Then (warm ci run 50752873224, 301 s) shard 1 was the run's last job, 250 s, its floor WasmExampleTests: the journey
-# (2 m 15 s) and nine page checks after it, one after another. The page checks are WasmExamplePagesTests now, on shard
-# 5 (139 s); ConfirmWasmTests goes from shard 2 (241 s) to 4 (182 s) and UiKitCarouselTests from 3 (231 s) to 1.
-# The next warm run (50761776678) put shard 5 at 253 s with the page checks and shard 2 at 202: they go to shard 2.
-# Then (warm ci run 50850279794, 312 s) shard 2 took 273 s with the page checks beside its UiKit suites: UiKitAccessibilityTests
-# goes to shard 5 (177-184 s on the last two warm runs).
-# Then browser shard 4 was the slowest three warm runs running (238, 248 and 262 s, ci run 50854267209) and shard 5 the
-# fastest (177): ConfirmWasmTests goes to shard 5.
+HomePageTests 1
+LateStartTests 2
+ServiceWorkerEndWasmTests 3
+PageResourcesTests 4
+PublishedSiteDebuggerTests 5

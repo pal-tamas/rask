@@ -5,7 +5,7 @@
 // Colours the code of the docs, so that nothing of a highlighter goes out with the site.
 //   dotnet run scripts/docs/pages.cs -- artifacts/docs && dotnet run scripts/docs/colour.cs
 // Reads every fenced block of the pages pages.cs writes (artifacts/docs/pages, artifacts/docs/components) and writes
-// src/Rask.Site.Kit/Generated/colours.txt: a line for each block, its key (CodeKey) and its colours as runs of a kind and a length,
+// src/Rask.Site.Kit/Code/colours.txt: a line for each block, its key (CodeKey) and its colours as runs of a kind and a length,
 // `k6_1s8`: a keyword of six characters, one not coloured, a string of eight. C# is classified by Roslyn's own classifier; shell, JSON, XML, CSS
 // and JavaScript by the small lexers below. The page looks the runs up (Coloured); a block with no line is shown plain, and a test says which.
 //   --check   writes nothing and fails when the file is not what the pages say now (the follower runs it after it has written).
@@ -24,7 +24,7 @@ while (!File.Exists(Path.Combine(root, "Rask.slnx")))
 }
 
 var check = args.Contains("--check");
-var output = Path.Combine(root, "src/Rask.Site.Kit/Generated/colours.txt");
+var output = Path.Combine(root, "src/Rask.Site.Kit/Code/colours.txt");
 var fence = new Regex("^(?<indent>[ \\t]*)```(?<language>[\\w#+.-]*)[^\\n]*\\n(?<code>.*?)\\n\\k<indent>```[ \\t]*$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2));
 var quoted = "\"(\\\\.|[^\"\\\\\\n])*\"";
 (Regex, char)[] ShellRules = [(R("(?<=^|\\s)#[^\\n]*"), 'c'), (R(quoted), 's'), (R("'[^'\\n]*'"), 's'), (R("\\b(if|then|else|elif|fi|for|while|do|done|case|esac|function|in|export)\\b"), 'k'), (R("\\$\\{?\\w+\\}?"), 'a'), (R("(?<=\\n|^|\\|\\s|&&\\s|;\\s)[A-Za-z][\\w.-]*"), 'k'), (R("(?<=\\s)--?[A-Za-z][\\w-]*"), 'a')];
