@@ -4,6 +4,8 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// The host: how the database is configured, what is scheduled to run, and whether backups are actually
 /// happening. Everything here is read-only and cheap — it is the page you screenshot when someone asks
@@ -142,7 +144,7 @@ public sealed partial class SystemPage(
                 .Caption(r.LastStartedAt is { } started
                     ? $"since {DashboardParts.Ago(started.UtcDateTime, now)}"
                     : "never started")
-                .Icon(Ui.IconName.ArrowPath)
+                .Icon(Lucide.RotateCw)
                 .Bare(true);
 
             yield return DashboardMetric
@@ -151,7 +153,7 @@ public sealed partial class SystemPage(
                 .Value(r.RestartCount.ToString(CultureInfo.CurrentCulture))
                 .Warning(r.RestartCount > 0)
                 .Caption(r.LastError ?? "no failures recorded")
-                .Icon(Ui.IconName.ExclamationTriangle)
+                .Icon(Lucide.TriangleAlert)
                 .Bare(true);
         }
 
@@ -173,8 +175,8 @@ public sealed partial class SystemPage(
                     ? $"verified {DashboardParts.Ago(verified.UtcDateTime, now)}"
                     : v.LastError ?? "never verified")
                 .Icon(v.Level == BackupVerificationLevel.Broken
-                    ? Ui.IconName.ShieldExclamation
-                    : Ui.IconName.ShieldCheck)
+                    ? Lucide.ShieldAlert
+                    : Lucide.ShieldCheck)
                 .Bare(true);
         }
     }
