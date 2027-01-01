@@ -7,7 +7,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The kit's list steps in a real browser, on one list: a heading orders it and a second press turns it round, a filter in force is a badge a press lets go,
-///     two of them are cleared together, a page is turned, a row is deleted after the question, and a day is typed as a reader writes one.
+///     two of them are cleared together, a page is turned, a row is deleted after the question, and a day is typed beside the calendar that opens from it (what is typed is read, and what is no day is refused in words, in the kit's tests).
 /// </summary>
 public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -68,17 +68,15 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.Locator(Dialog + " [data-rask-confirm-dialog=go]").ClickAsync();
             await Expect(page.Locator("#deleted")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^deleted=Row \d+$"));
         });
-        await journey.StepAsync("a day is typed as a reader writes one, and what is no day is said under the field", async () =>
+        await journey.StepAsync("a day is typed beside its calendar, which opens on a press", async () =>
         {
             var day = page.Locator("input[data-rask-day-typed]");
             await day.FillAsync("20270105");
             await day.PressAsync("Tab");
-            await Expect(page.GetByText("valid date")).ToHaveCountAsync(0);
 
-            await day.FillAsync("not a day");
-            await day.PressAsync("Tab");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Calendar" }).ClickAsync();
 
-            await Expect(page.GetByText("valid date")).ToBeVisibleAsync();
+            await Expect(page.Locator("[data-slot=calendar] [role=grid]")).ToBeVisibleAsync();
         });
     }
 }
