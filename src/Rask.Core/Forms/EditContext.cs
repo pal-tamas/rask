@@ -450,6 +450,29 @@ public sealed partial class EditContext : IDisposable
         _fieldDelegates[field] = new DelegateRegistration(validate, valueGetter);
     }
 
+    private readonly Dictionary<FieldIdentifier, Type> _fieldDelegateKinds = new();
+
+    // A control's own registration: a control with no rule of its own (`null`) takes away only a rule that a control of ITS kind
+    // registered, so a calendar bound to the same member as a typed input, and given no rule, leaves the input's rule in place.
+    internal void RegisterControlValidator(FieldIdentifier field, Type kind, Delegate? validate, Func<object?> valueGetter)
+    {
+        if (validate is null)
+        {
+            if (_fieldDelegateKinds.TryGetValue(field, out var owner) && owner != kind)
+            {
+                return;
+            }
+
+            _fieldDelegateKinds.Remove(field);
+        }
+        else
+        {
+            _fieldDelegateKinds[field] = kind;
+        }
+
+        RegisterFieldValidator(field, validate, valueGetter);
+    }
+
     /// <summary>
     ///     <see cref="RegisterFieldValidator(FieldIdentifier, Delegate?, Func{object?})" /> for callers with
     ///     no getter to hand, such as a test driving the context directly. Reads the value by reflection
