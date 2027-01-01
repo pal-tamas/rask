@@ -1,55 +1,71 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.Cache
 
-A **developer-facing cache** for a Rask app — stored in the app's own database, with no broker or Redis.
+A developer-facing cache for a Rask app, stored in its own database — no broker, no Redis. Implements the standard `IDistributedCache` (so it drops into ASP.NET session and output caching), plus a typed surface that reads as a sentence, with nothing injected: `Cache.Remember(key, load).For(10.Minutes)`. With a tenant in flight the key is scoped to it, so each tenant gets its own value under the same name. Entries carry absolute and sliding expirations; a recurring prune on Rask.Jobs clears expired rows. Server-side; pairs with EF Core and SQLite.
 
-- Implements the standard **`IDistributedCache`**, so it drops straight into ASP.NET session state, output
-  caching, and anything else built on the abstraction.
-- A typed surface that reads as a sentence, with nothing injected: `Cache.Remember(key, load).For(10.Minutes)`
-  read-through, plus `Cache.Get<T>` / `Cache.Set(key, value).For(…)` / `Cache.Forget` (JSON under the hood).
-  `ICache` words the same calls for a hosted service or a timer.
-- Entries carry **absolute** and **sliding** expirations; a read renews a sliding entry and an expired entry is
-  evicted lazily. Expired rows are pruned every 5 minutes by a recurring **`b.Prune(…)`** that Rask.Jobs runs
-  (`Rask:Jobs:Prune:CacheEntry:Every` moves it); a hand-wired host adds `AddRaskJobs<AppDbContext>()` for it.
-
-## Use
+Keeps the answer to a question that is slow to ask: a report, a call to a service. The app's own database holds it: nothing to install or to run.
 
 ```csharp
-// Program.cs
-builder.Services.AddRaskCache<AppDbContext>();
+var rates = await Cache.Remember("rates", Rates.Load).For(10.Minutes);
 
-// AppDbContext.OnModelCreating:  modelBuilder.AddRaskCache();
-// then:  rask db add AddCache && rask db update
+await Cache.Set("greeting", "hello").For(1.Hour);
+var greeting = await Cache.Get<string>("greeting");
+await Cache.Forget("greeting");
+
+public static class Rates
+{
+    public static Task<Dictionary<string, decimal>> Load() =>
+        Task.FromResult(new Dictionary<string, decimal> { ["EUR"] = 1m });
+}
 ```
 
-```csharp
-// read-through: the factory runs once on a miss, then the value is served from the DB.
-var rates = await Cache.Remember($"rates:{date:yyyyMMdd}", ct => exchange.FetchRatesAsync(date, ct))
-    .Sliding(10.Minutes);
+How long an answer is kept stands at the end of the line; without a word about it, 24 hours.
+
+| Write | Kept |
+|---|---|
+| `.For(10.Minutes)` | that long from now |
+| `.Sliding(20.Minutes)` | that long after it was last read |
+| `.Until(midnight)` | until that moment |
+| `.Forever()` | until `Cache.Forget(key)` |
+
+Every tenant has its own answers under the same key. An answer that differs from user to user has the user in its key.
+
+A list a page shows is better read through a query, which asks again by itself after a save. To keep what a part of a page draws, wrap it in [Cached](https://rask.sh/docs/cached-fragments/).
+
+## A trimmed app
+
+Values are kept as JSON. An app that is trimmed or compiled ahead of time names its serializer context once, in `o.Json = AppJson.Default`, and lists each kept type on it with `[JsonSerializable(typeof(…))]`.
+
+## Redis, when you run it already
+
+In a host assembled by hand, register the store and then `AddRaskCache()` with no context: `Cache.Remember` and the rest stay as they are, and the database gets no table for it. How long an entry without a lifetime is kept is then the store's to say.
+
+## The common mistake
+
+Taking it for a lock. Two readers who miss at the same moment may both ask, so what `Remember` runs must do no harm when it runs twice.
+
+## `Cache`
+
+| | |
+|---|---|
+| `Cache.Remember(string key, Func<Task<T>> load)` | The value under `key`, or what `load` returns, which is stored. |
+| `Cache.Set(string key, T value)` | Stores `value` under `key`. |
+| `Cache.Get(string key)` | The value stored under `key`, or `default` when there is none. |
+| `Cache.Forget(string key)` | Removes `key`, so the next `Remember` loads it afresh. |
+
+## Settings
+
+In `appsettings.json`, or in the environment with `__` for each colon: `Rask__Cache__DefaultLifetime`.
+
+| `Rask:Cache` | Default | |
+|---|---|---|
+| `DefaultSlidingExpiration` |  | Keeps an entry written with no lifetime for this long after it was last read, in place of `DefaultLifetime`. |
+| `DefaultLifetime` | `1.00:00:00` | How long an entry written with no lifetime is kept. |
+
+## Install
+
+```sh
+dotnet add package Rask.Cache
 ```
 
-Register your context as an `IDbContextFactory<AppDbContext>` (Rask Server sessions are long-lived) and run
-**one purger per app** — SQLite is single-writer.
-
-## Already running Redis?
-
-`ICache` works over any `IDistributedCache`, so point it at the one you have — no `CacheEntry` table, no
-purge worker, no migration:
-
-```csharp
-builder.Services.AddStackExchangeRedisCache(o => o.Configuration = "localhost:6379");
-builder.Services.AddRaskCache();   // no <AppDbContext>
-```
-
-There is deliberately no `Rask.Cache.Redis` package —
-`Microsoft.Extensions.Caching.StackExchangeRedis` is the standard .NET API for this. The overload takes no
-`CacheOptions`, because both of them are implemented by the database-backed store and would silently do
-nothing against another one.
-
-**Isolated per tenant.** In a multi-tenant app the database-backed store scopes each key to the tenant in
-flight, so every tenant gets its own value under the same name and cannot read another's; with no tenant the
-key is stored as given, which keeps anonymous session and output caching working.
-
-> **Trim / AOT:** the typed `Remember<T>`/`Get<T>`/`Set<T>` surface round-trips values through
-> `System.Text.Json`, which by default means reflection. In a trimmed or AOT app, name a source-generated
-> `JsonSerializerContext` once — `o.Json = AppJson.Default` — and every call stays as it is. The
-> `IDistributedCache` (`byte[]`) surface is fully trim-safe.
+The whole guide: https://rask.sh/docs/cache/

@@ -1,74 +1,77 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.Cli
 
-**The `rask` command-line tool** — a productivity front-door for the
-[Rask](https://github.com/pal-tamas/rask) framework. It is a thin wrapper over the .NET SDK: scaffold a
-project, run it with hot reload, manage migrations, back the database up and restore it, and deploy it to
-a single host over SSH — all with short, Rask-aware commands.
+The `rask` .NET tool: a productivity front-door for the Rask framework. Scaffold a new project (`rask new`), run it with hot reload (`rask dev`), manage EF Core migrations and back the database up (`rask db`), and deploy to a single host over SSH with auto-HTTPS (`rask deploy`) — a thin wrapper over the .NET SDK. Run it with no arguments for an interactive new-project wizard. Install with `dotnet tool install -g Rask.Cli`.
 
-## Install
+One line installs everything Rask needs: the .NET SDK, when there is none, the `rask` tool, and what it works with. It all goes into your home folder, without `sudo`.
 
 ```bash
 curl -sSL https://rask.sh/rask.sh | sh
 ```
 
-That adds the .NET SDK, this tool, and the dependencies it shells out to (`dotnet-ef` and the
-`wasm-tools` workload) — all under `$HOME`, no `sudo`. Already have the
-.NET 11 SDK and want only the tool:
+On Windows, in PowerShell:
+
+```powershell
+irm https://rask.sh/rask.ps1 | iex
+```
+
+Open a new terminal afterwards, so that it finds `rask`. An SDK you have is used and left as it is. Docker is not installed; you need it for the first [deploy](https://rask.sh/docs/deployment/).
+
+To see each step without taking it, or to leave one out:
+
+```bash
+curl -sSL https://rask.sh/rask.sh | sh -s -- --dry-run
+curl -sSL https://rask.sh/rask.sh | sh -s -- --no-wasm-tools
+```
+
+| Option | Effect |
+|---|---|
+| `--no-wasm-tools` | without the workload for apps that run in the browser |
+| `--no-sdk`, `--no-ef` | without the SDK, without `dotnet-ef` |
+| `--no-path` | leaves your shell's profile alone and prints the line for it |
+| `--version <v>`, `--prerelease` | another version |
+| `--dry-run` | prints every step and does none |
+
+## By hand
 
 ```bash
 dotnet tool install -g Rask.Cli
+dotnet tool install -g dotnet-ef
+dotnet workload install wasm-tools
+rask doctor
 ```
 
-## Use
+## A newer version, or none
 
-```bash
-# Scaffold a new server-rendered app with a SQLite database + a Dockerfile
-rask new MyApp
+The same line again brings the tool up to date. To remove it, run `dotnet tool uninstall -g Rask.Cli` and delete the lines between `# >>> rask installer >>>` and `# <<< rask installer <<<` from your shell's profile.
 
-# Scaffold a browser-WASM PWA instead
-rask new MyApp --template wasm
+## When it does not work
 
-# Add an EF Core migration after changing the model (the app applies it when it starts)
-rask db add AddProducts
-
-# Run it with hot reload (dotnet watch)
-rask dev
-
-# Ship it to a single host over SSH — auto-HTTPS, zero-downtime
-rask deploy --host deploy@box --domain app.example.com
-
-# Show CLI / SDK / OS environment info
-rask info
-```
-
-## Commands
-
-| Command | What it does |
+| You see | Do |
 |---|---|
-| `rask new <name>` | Create a project from a Rask template (`--template server\|wasm`) with **every battery the template supports** — database, accounts, CQRS, jobs, mail, cache, outbox, snapshots, logs, the operator dashboard, PWA, Web Push, Docker, localization. Every server battery is always on (configured under `Rask` in appsettings.json, inert until its external piece is set); `--no-data`, `--no-docker` and `--no-tests` leave those out, and `--no-pwa` the browser app's PWA on `wasm`/`wasm-hosted`. Every template is generated directly — no `dotnet new` needed. |
-| `rask db <add\|remove\|list\|update\|drop>` | Manage EF Core migrations — a friendly `dotnet ef` wrapper that finds the project and installs `dotnet-ef` on demand. |
-| `rask deploy` | Build and run the app on a single host over SSH (`docker -H ssh://…`). Sets a bare box up first (Docker, a non-root deploy login, firewall, SSH hardening) after asking. `--domain` fronts it with auto-HTTPS Caddy; deploys are zero-downtime and multiple apps share one box. `--github-actions` writes a workflow that deploys on push. |
-| `rask host clean` | Give the deploy box its disk back on demand: remove untagged images and trim the build cache (what every deploy does once it serves), under the box's deploy lock, and say what was freed. |
-| `rask dev` | Run the app with C# Hot Reload (`dotnet watch run`). Finds the project itself, restarts on edits hot reload can't apply, `--open` for a browser. `--once` for a plain run. Args after `--` reach the app. |
-| `rask info` | Report the CLI version, .NET SDK version, and OS. |
-| `rask completion <bash\|zsh\|fish>` | Print a shell completion script, generated from the live command + option set. |
+| `rask: command not found` | open a new terminal |
+| `You must install .NET to run this application` | `export DOTNET_ROOT="$HOME/.dotnet"`, or the folder your SDK is in |
+| `could not install the wasm-tools workload` | `sudo dotnet workload install wasm-tools`: your SDK belongs to the whole machine |
 
-Run `rask <command> --help` for a full reference — arguments, a described options table, and examples
-— or `rask --version` for the tool version. On a terminal the output is colorized and long descriptions
-wrap; piped or under `NO_COLOR` it is plain text with no escape codes and no reflowing, so `rask doctor |
-grep` and CI logs read exactly as they always have.
+## The common mistake
 
-Run `rask` with no arguments on a terminal and it opens the new-project wizard: a name and a project type,
-then a summary of what you are getting. Anything you already passed on the command line is kept
-and its question skipped, so `rask new --template wasm` only asks for what's left. Piped or scripted,
-bare `rask` still prints the help page.
+Installing it again because a command is missing. `rask doctor` says what is not there, and how to get it.
 
-## Notes
+More guides of this package:
 
-- **Two dependencies, and no services.** [Microsoft.Data.Sqlite](https://www.nuget.org/packages/Microsoft.Data.Sqlite)
-  for `rask db backup`, which needs SQLite's Online Backup API to copy a live WAL database without tearing it, and
-  [Spectre.Console](https://spectreconsole.net) for the terminal surface — the help pages, the `deploy status` and
-  `doctor` tables, the progress spinners, and the `rask new` wizard. Everything else is the BCL and tools you already
-  have: the `dotnet` SDK, and for `rask deploy` the Docker CLI and `ssh` (host setup installs Docker on the *remote*
-  box from [get.docker.com](https://get.docker.com), never on yours).
-- The CLI is the front door to Rask, the .NET One Person Framework — the whole lifecycle from `new` to `deploy`.
+- [The rask CLI](https://rask.sh/docs/cli/)
+- [rask new](https://rask.sh/docs/rask-new/)
+- [rask dev](https://rask.sh/docs/rask-dev/)
+- [rask db](https://rask.sh/docs/rask-db/)
+- [Rehearsing a migration](https://rask.sh/docs/rehearsal/)
+- [rask doctor](https://rask.sh/docs/rask-doctor/)
+- [rask ci](https://rask.sh/docs/rask-ci/)
+- [Deploying to a server](https://rask.sh/docs/deployment/)
+
+## Install
+
+```sh
+dotnet add package Rask.Cli
+```
+
+The whole guide: https://rask.sh/docs/installation/

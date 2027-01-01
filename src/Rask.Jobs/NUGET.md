@@ -1,92 +1,111 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.Jobs
 
-**Durable background jobs** for a Rask app — enqueued work that runs off the request thread, stored in the
-app's own database, with no broker or Redis.
+Durable background jobs for a Rask app, stored in its own database — no broker, no Redis. Enqueue a job (an `IJob`, run by its `IJobHandler`, its payload validated at the call) with `Jobs.Enqueue` and a background `JobProcessor` polls the table and runs it — at-least-once, with exponential-backoff retries. Supports delayed (run-at) jobs and durable interval-recurring jobs. A source generator registers each job type and its handler for reflection-free lookup. Server-side; pairs with EF Core.
 
-- Mark a type **`IJob`** and write an **`IJobHandler<TJob>`** to do the work — found at build time, nothing to
-  register. The processor hands each job straight to its handler — no dispatcher, no reflection.
-- A job's own **`IRules.Rules()`** are checked at `Jobs.Enqueue` / `Jobs.Run`: an
-  invalid job throws `UnprocessableContent` at the call, field by field, and no row is written.
-- A background **`JobProcessor`** polls the `Job` table and runs each due job — **at-least-once**, with
-  **exponential-backoff** retries up to `MaxAttempts` (then left as a dead letter for inspection).
-- **Delayed** (`await Jobs.Enqueue(job).In(24.Hours)`, `.At(when)`) and durable **recurring**
-  (`o.Run<T>().Every(1.Hour)`, `.Daily.At(3, 0)`, `.Weekly.On(DayOfWeek.Monday).At(9, 0)`) jobs — recurring
-  runs are tracked in the DB, so a restart never double-runs them. Read the schedule back from
-  `JobsOptions.RecurringJobs`.
-- **Pruning** declared on the aggregate: `b.Prune(s => s.ExpiresAt < Clock.Now).Daily.At(3, 0)` in its `Configure`
-  deletes the matching rows on that schedule (daily at 03:00 without one), in batches, across every tenant.
-  `b.Prune((f, keep) => f.DoneAt < Clock.Now - keep, keep: 30.Days)` reads how long rows are kept, and every prune is
-  configured by its aggregate's name — `o.Prune["QueuedFile"].Keep = 60.Days`, or `Rask:Jobs:Prune:QueuedFile:Keep`,
-  `…:At`, `…:Every`, `…:Off`. Rask's own tables (jobs that ran, published outbox messages, sent mail, ended sessions,
-  expired cache entries) are pruned the same way.
-- **Metrics** on the `Rask.Jobs` meter: processed / failed / **dead-lettered** counters, a duration
-  histogram, and pending / dead-letter gauges. `rask.jobs.deadletters` is the one to alert on.
-- A **source generator** registers every `IJob` type and its handler for reflection-free rehydration and running.
-
-## Use
+A job is work done after the answer: a mail, a report, a slow call. The app's own database keeps it, so a restart loses none, and a failed one is tried again.
 
 ```csharp
-public sealed record SendWelcomeEmail(Guid UserId) : IJob;
-
-public sealed class SendWelcomeEmailHandler(IEmailSender email) : IJobHandler<SendWelcomeEmail>
+public sealed partial class Order : Aggregate<OrderId>
 {
-    public Task Handle(SendWelcomeEmail job) => email.SendWelcomeAsync(job.UserId, Current.Cancellation);
+    public bool ReceiptSent { get; private set; }
+
+    public void MarkReceiptSent() => ReceiptSent = true;
 }
 
-// Program.cs
-builder.Services.AddRaskJobs<AppDbContext>(o =>
+public sealed partial class ReceiptMail : Mail
 {
-    o.Run<PurgeStaleCarts>().Every(1.Hour);
-    o.Run<NightlyBackup>().Daily.At(3, 0);
-});
+    protected override string Subject => "Your receipt";
 
-// AppDbContext.OnModelCreating:  modelBuilder.AddRaskJobs();
-// then:  rask db add AddJobs && rask db update
+    protected override Component Body() => P["Thank you for your order."];
+}
+
+public sealed record SendReceipt(OrderId Order) : IJob;
+
+public sealed class SendReceiptHandler : IJobHandler<SendReceipt>
+{
+    public async Task Handle(SendReceipt job)
+    {
+        var order = await Order.Find(job.Order);
+        if (order.ReceiptSent)
+        {
+            return;
+        }
+
+        await Mail.To("ada@example.com").Send(new ReceiptMail());
+        await Order.MarkReceiptSent(order);
+    }
+}
 ```
+
+From a page, an endpoint or another job:
 
 ```csharp
-// enqueue from anywhere — a handler, a render, a request, another job:
-await Jobs.Enqueue(new SendWelcomeEmail(user.Id));
-await Jobs.Enqueue(new SendReminder(order.Id)).In(24.Hours);
+var orderId = OrderId.Create();
+await Jobs.Enqueue(new SendReceipt(orderId));
+await Jobs.Enqueue(new SendReceipt(orderId)).In(24.Hours);
 ```
 
-Register your context as an `IDbContextFactory<AppDbContext>` (Rask Server sessions are long-lived).
-Several instances is safe: each processor **leases** the batch it claims, so a job runs on exactly one of
-them. On SQLite you will still usually run one, because SQLite is single-writer, so the processor claims
-work by polling and writing sequentially. Need a job to commit atomically with a business change? Raise a domain event and deliver it with
-[Rask.Outbox](https://www.nuget.org/packages/Rask.Outbox) instead — the two pillars are complementary.
+A record says what to do and one `IJobHandler` does it. The build finds both, and there is no service to run beside the app. The job runs as the user who enqueued it.
 
-**Lanes.** `Jobs.Enqueue(job).InLane(printer.Id)`: jobs of one lane run one at a time, different lanes side by side - a
-ten-minute job holds up its own lane only. Adds the `Lane` column: `rask db add AddJobLane && rask db update`.
+## When it runs
 
-**Work a deploy must not cut.** `Jobs.Enqueue(job).InLane(printer.Id).Uninterruptible()`: `rask deploy` asks the running
-version `dotnet App.dll rask jobs busy` and waits while such a job runs (up to `--wait-for-work`, 30 minutes) before it
-stops or switches it. Adds the `Uninterruptible` column: `rask db add AddJobUninterruptible && rask db update`.
+| Write | It runs |
+|---|---|
+| `Jobs.Enqueue(job)` | as soon as a worker is free |
+| `.In(24.Hours)`, `.At(moment)` | later |
+| `.InLane(order.Id)` | one at a time with every other job of that lane, in order |
+| `.UnlessWaiting()` | not at all when the same job waits already |
+| `.Shown("Import of prices")` | and tells the person who started it how it goes |
+| `c.Jobs.Run<Digest>().Daily.At(6, 0)` | every day, from `app.Configure(c => …)` |
+| `await Jobs.Run(job)` | now, and hands back the answer of an `IJob` |
 
-**Await a job's answer.** `var done = await Jobs.Run(new AtPrinter(printer.Id)).InLane(printer.Id);` stores the job (an
-`IJob<Done>`, handled by an `IJobHandler<AtPrinter, Done>`), runs it in its lane on whichever host, and hands back its
-answer - or throws `JobFailedException` with its error; it is tried once. Cancelling the wait (or `.Within(2.Minutes)`
-running out) stops the waiting, never the job. Adds two columns: `rask db add AddJobResult && rask db update`.
+## When it fails
 
-**Stop a job, or let it stop itself.** `await Jobs.Stop(id)` cancels a running job's `Current.Cancellation` on whichever
-host runs it (a waiting one never runs); `c.Jobs.Limit<AtPrinter>().After(30.Minutes).IdleFor(5.Minutes)` stops it at a
-time limit, or when no `Jobs.Report(…)` came for that long. A stopped job is not failed and not retried, and its lane
-moves on at once. `await Jobs.Lanes(printerIds)` reads what runs and what waits in many lanes in one query. Adds two
-columns: `rask db add AddJobStop && rask db update`.
+An exception puts it back, with a longer wait each time, 25 times unless `Rask:Jobs:MaxAttempts` says otherwise. Then it stays on the dashboard for you to look at. A [refusal](https://rask.sh/docs/refusals/) is an answer and is not tried again.
 
-**Show a job to the person who started it.** `await Jobs.Enqueue(job).Shown($"Import of {file.Name}")` titles the
-row, `Jobs.Report(kept, total)` in the handler moves its count, and it is reported to its enqueuer alone, in their
-tenant: running, done, failed or stopped.
-The `WorkReported` event carries it (latest only, at most about four a second); the row keeps the latest, written at most
-once a poll, and `LaneJob.Progress`/`.Done`/`.Of` read it. Adds four columns: `rask db add AddJobProgress && rask db update`.
+Enqueued inside `Db.Transaction`, a job is saved with the rest: it runs when the transaction commits, and never if it does not.
 
-**Share it, say how it ended, start several at once.** `.Shown(…).ByTenant()` shows a job to its tenant's users who
-pass its handler's `[Authorize]`; `Jobs.Warn(…)`, `Jobs.Fail(…)` (failed for good, never retried) and `Jobs.Note(…)`
-say how it ended; `await Jobs.Enqueue(jobs).Shown(j => …)` writes a batch in one save, each `WorkReported` carrying
-the batch.
+Everything a job somebody waits for can do is on [its own page](https://rask.sh/docs/job-progress/), and what runs by the clock is a [schedule](https://rask.sh/docs/schedules/).
 
-**A job runs as whoever enqueued it.** The row records the signed-in user and, in a
-multi-tenant app, the tenant; the processor re-enters both before the handler runs, so the handler reads
-`User.Current` and filters tenant-scoped tables as the page that enqueued it would have. Upgrading adds the
-`UserId` column: `rask db add AddJobUser && rask db update`. `Job.Where(…)` queries the queue with no context of your
-own.
+## For whom it runs
+
+The handler sees `User.Current` and the tenant of whoever enqueued the job, with the roles they had then and still have. A job nobody enqueued, a schedule or one written at the start, runs for nobody.
+
+## While the app is replaced
+
+On a deploy no new job is begun, and a running one may finish: `rask deploy` waits for the old version, 30 minutes unless its `stopTimeout` says otherwise. What is cut off then runs again from its beginning. Work that must never be cut is enqueued `.Uninterruptible()`, and the deploy does not begin while it runs. A short call that must finish, from a button or an endpoint, is a method marked `[Uninterruptible]`.
+
+## The common mistake
+
+Counting on one run. A job runs at least once, and again after a crash in the middle. Let its handler look at what is already done, as the one above does, or let the aggregate refuse the second time.
+
+## Settings
+
+In `appsettings.json`, or in the environment with `__` for each colon: `Rask__Jobs__PollInterval`.
+
+| `Rask:Jobs` | Default | |
+|---|---|---|
+| `PollInterval` | `00:00:05` | How often the processor polls the jobs table for due work. |
+| `BatchSize` | `100` | How many jobs to claim and run per poll. |
+| `LeaseDuration` | `00:05:00` | How long a claimed job stays invisible to other processor instances. |
+| `MaxAttempts` | `25` | How many times to attempt a failing job before it is left as a dead letter (kept for inspection). |
+| `BaseRetryDelay` | `00:00:10` | The base delay before the first retry; each further retry doubles it (capped at `MaxRetryDelay`). |
+| `MaxRetryDelay` | `01:00:00` | The cap on the exponential retry backoff. |
+| `ShutdownGracePeriod` | `none` | How long a running job may go on once the host is asked to stop; no new one is started. By default as long as the host itself has, which `rask deploy` sets from the app's `stopTimeout`. A job cancelled then runs again from its beginning on the next start, and the attempt is not counted. `Zero` cancels at once. |
+| `StopAfter` | `none` | The time limit of a job whose type has no `Limit` of its own: one that runs longer is stopped and is not tried again. |
+| `TimeZone` |  | The zone a schedule's time of day is read in, summer time included: `.Daily.At(3, 0)`. Unset, the app's own, `Clock.Zone`. |
+| `Prune` |  | The settings of each `b.Prune(…)`, by the pruned aggregate's name, over what its declaration says: `o.Prune["QueuedMail"].Keep = 60.Days`, `o.Prune["CacheEntry"].Every = 1.Minute`, `o.Prune["Visit"].Off = true`. Bound from `Rask:Jobs:Prune:<Aggregate>:Keep\|At\|Every\|Off`; what code says wins. `Keep` is read again at each run, the schedule and `Off` at start. |
+
+More guides of this package:
+
+- [Jobs somebody waits for](https://rask.sh/docs/job-progress/)
+- [Schedules](https://rask.sh/docs/schedules/)
+
+## Install
+
+```sh
+dotnet add package Rask.Jobs
+```
+
+The whole guide: https://rask.sh/docs/jobs/

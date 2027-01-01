@@ -1,102 +1,46 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.SQLite
 
-**Production-ready SQLite for .NET.** Applies a tuned production pragma set — WAL journaling,
-`synchronous=NORMAL`, `foreign_keys=ON`, a `busy_timeout`, a
-shared `mmap_size`, and a capped `journal_size_limit` — to **every** SQLite connection, so your app
-gets correct, concurrent, production-ready SQLite by default instead of the lock-prone stock config.
+Applies a tuned production SQLite pragma set — WAL journal, `synchronous=NORMAL`, `foreign_keys=ON`, a `busy_timeout`, a shared `mmap_size` and a capped `journal_size_limit` — to every SQLite connection, so a .NET app gets correct, concurrent, production-ready SQLite by default instead of the locking-prone stock configuration. Register `AddRaskSqlite(...)` and open connections through the injected `ISqlite`; the pragmas are re-applied on every pooled connection open (the per-connection ones must be), not once at startup, and every pragma is overridable. Depends only on Microsoft.Data.Sqlite — reflection-free, so it is fine under trimming/AOT and on mobile. For Entity Framework Core's one-line `UseRaskSqlite(...)`, add the companion package Rask.SQLite.EntityFrameworkCore.
 
-It also hardens the connection: `trusted_schema=OFF` so a schema cannot invoke arbitrary functions
-from a view or index expression, `cell_size_check=ON` so a corrupt page is caught as it is read, and a
-bounded `PRAGMA optimize` (`SqlitePragmas.Optimize`) to keep the query planner's statistics from going
-stale — the usual reason a query that was instant in development crawls in production.
+Connections to the app's SQLite file for code that does not use EF Core: every one has the production settings applied, and a write waits for the lock without holding a thread.
 
-Standalone and lean: it depends only on `Microsoft.Data.Sqlite` and is **reflection-free**, so it is
-fine under trimming/AOT and on mobile. You do **not** need the rest of Rask to use it.
+```csharp
+using Rask.SQLite;
+
+public sealed class NoteWriter(ISqlite sqlite)
+{
+    public Task Add(string note) => sqlite.InImmediateTransaction(async (connection, ct) =>
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO Notes (Text) VALUES ($text);";
+        command.Parameters.AddWithValue("$text", note);
+        await command.ExecuteNonQueryAsync(ct);
+    });
+}
+```
+
+`services.AddRaskSqlite()` registers it. It opens the file named by `Rask:ConnectionStrings:App` and reads `Rask:Sqlite` as [UseRaskSqlite](https://rask.sh/docs/sqlite/) does. `CreateOpenAsync` hands over an open connection with the settings applied, and so does `Create` once you open it.
+
+`InImmediateTransaction` takes the write lock first, runs your work, commits when it returns and rolls back when it throws. When another writer holds the lock it asks again every `Retry.PollInterval` up to `Retry.Timeout`, and a thread is free meanwhile. Your work may run more than once, so keep a mail or a call outside it. `SqlitePragmas.Optimize(connection)` refreshes the planner's statistics: call it before you close a long-lived connection.
+
+## The common mistake
+
+Opening a connection of your own with `new SqliteConnection(...)` beside the factory. It has the driver's defaults: foreign keys off and no wait for a lock. Take every connection from `ISqlite`.
+
+## `ISqlite`
+
+| | |
+|---|---|
+| `.Create()` | Creates a **closed** connection with the pragmas pre-wired to apply as soon as it opens (via its `StateChange` event, so pooled reopens re-apply the per-connection pragmas). Open it yourself with `Open()`/`OpenAsync()`. |
+| `.CreateOpenAsync()` | Asynchronously creates and opens a connection (pragmas applied) and returns it. |
+| `.InImmediateTransaction(Func<SqliteConnection, CancellationToken, Task<T>> work)` | Opens a connection and runs `work` in a transaction that took the write lock first. It commits when `work` returns, rolls back when it throws, and closes the connection either way. |
+| `.InImmediateTransaction(Func<SqliteConnection, CancellationToken, Task> work)` | The result-less overload of `InImmediateTransaction`. |
 
 ## Install
 
-```bash
+```sh
 dotnet add package Rask.SQLite
 ```
 
-## Use
-
-```csharp
-builder.Services.AddRaskSqlite();   // opens the Rask:ConnectionStrings:App connection string
-
-// then inject ISqlite:
-await using var connection = await factory.CreateOpenAsync(ct);   // pragmas already applied
-```
-
-A missing connection string is an error naming the key to set. The production defaults are on out of the
-box; override any of them in the `Rask:Sqlite` configuration section:
-
-```jsonc
-{ "Rask": { "Sqlite": { "BusyTimeout": "00:00:10", "CacheSize": -20000, "TempStore": "Memory" } } }
-```
-
-or in a callback, which runs after the section and wins:
-
-```csharp
-builder.Services.AddRaskSqlite(p =>
-{
-    p.BusyTimeout = TimeSpan.FromSeconds(10);
-    p.CacheSize = -20_000;              // negative ⇒ KiB, so 20 MB
-    p.TempStore = SqliteTempStore.Memory;
-});
-```
-
-## Concurrent writes: IMMEDIATE transactions + a non-blocking retry
-
-For the write path under concurrency, `InImmediateTransaction` runs your work in a
-`BEGIN IMMEDIATE` transaction and acquires the write lock through a **non-blocking, fair-interval
-retry** — a constant 1 ms poll that *yields the thread* while it waits (no blocked
-thread, no spurious `database is locked`):
-
-```csharp
-await factory.InImmediateTransaction(async (connection, ct) =>
-{
-    await using var cmd = connection.CreateCommand();
-    cmd.CommandText = "INSERT INTO WriteLogs (Note) VALUES ($note);";
-    cmd.Parameters.AddWithValue("$note", note);
-    await cmd.ExecuteNonQueryAsync(ct);
-});
-```
-
-Tune it in `Rask:Sqlite:Retry` (`Timeout`, `PollInterval`), or with
-`AddRaskSqlite(o => o.Retry.Timeout = TimeSpan.FromSeconds(10))` (defaults: 5 s timeout, 1 ms interval).
-
-Your callback **runs at least once, not exactly once**: SQLite can roll a transaction back on its own
-when a contended `COMMIT` is answered with `SQLITE_BUSY`, and the whole transaction is then re-run
-because everything the callback wrote went with it. Keep the callback re-runnable and put side effects
-that must not repeat outside the transaction.
-
-## Using Entity Framework Core?
-
-Add [`Rask.SQLite.EntityFrameworkCore`](https://www.nuget.org/packages/Rask.SQLite.EntityFrameworkCore)
-for the one-line `UseRaskSqlite(...)` (a drop-in for `UseSqlite` that wires the pragma interceptor).
-It's a separate package so the pragma engine stays free of an EF Core dependency.
-
-## Defaults
-
-| Pragma | Default |
-|---|---|
-| `journal_mode` | `WAL` |
-| `synchronous` | `NORMAL` |
-| `foreign_keys` | `ON` |
-| `busy_timeout` | `5000` ms |
-| `cache_size` | `2000` pages |
-| `mmap_size` | `134217728` (128 MiB) |
-| `journal_size_limit` | `67108864` (64 MiB) |
-| `temp_store` | unset (opt-in `MEMORY`) |
-
-## Notes
-
-- **Applied on every open, not once at startup.** `Microsoft.Data.Sqlite` pools connections and the
-  per-connection pragmas don't persist, so they are re-applied each time a connection opens (a
-  `StateChange` hook on the factory's connections; the EF Core package uses a `ConnectionOpened`
-  interceptor). Only `journal_mode=WAL` persists in the database file header.
-- **Fully overridable / opt-outable.** Set any option to `null` to leave that pragma at SQLite's own
-  default.
-
-Full documentation: <https://rask.sh/docs/guides/sqlite/>
+The whole guide: https://rask.sh/docs/sqlite-raw/

@@ -5,6 +5,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ## [Unreleased]
 
+<!-- changelog.cs: generated from 76a6fda1b -->
+
+The lines below are written by hand, for the commits up to the one named above. From it on, `scripts/changelog.cs` writes them from the commits, at a release and for the site's changelog page.
+
 ### Security
 - The page that answers a form sent too early links to itself, whatever path was asked for: `//elsewhere.example` led to that host.
 - A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there, unless the words around it have changed by then: in a list without keys it may stand for another row. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
