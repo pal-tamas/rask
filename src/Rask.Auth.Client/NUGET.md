@@ -1,46 +1,12 @@
+<!-- Written by scripts/docs/readme.cs from the package's description. Edit that, not this file. -->
 # Rask.Auth.Client
 
-The browser half of [Rask.Auth](https://www.nuget.org/packages/Rask.Auth). Register it and a
-WebAssembly app has the same three flows a server-rendered one has — written the same way.
+The browser half of Rask.Auth. Register it and a WebAssembly app gets the same IAuth and IUserProvider a server-rendered one has — register, sign in and sign out are the identical calls, and reading the current user is the identical property. It talks to the app's own /api/auth endpoints over a same-origin cookie, so no token is ever held in JavaScript. Deliberately free of ASP.NET Core Identity and Entity Framework: neither belongs in a trimmed browser publish.
 
-```csharp
-var builder = WasmHostBuilder.CreateDefault();
-builder.Services.AddRaskAuthClient();
-await builder.Run<App>();
+## Install
+
+```sh
+dotnet add package Rask.Auth.Client
 ```
 
-That is the whole of it. After that a component reads the current user and signs somebody in with
-exactly the code it would use on the Server host:
-
-```csharp
-public sealed class LoginForm(IAuth auth) : Component
-{
-    private async Task SubmitAsync(Credentials c) =>
-        await auth.SignIn(c.Email, c.Password, returnUrl: "/");
-}
-
-public sealed class Header(IUserProvider users) : Component
-{
-    protected override Component Render() =>
-        Authorize()
-            .NotSignedIn[NavLink.Href("/login")["Sign in"]]
-            .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
-}
-```
-
-## What it does
-
-`AddRaskAuthClient()` replaces the browser host's anonymous `IUserProvider` with one that reads the
-app's own `GET /api/auth/me`, and registers an `IAuth` that posts to `/api/auth/register`, `/login`
-and `/logout`. Calls are same-origin, so the auth cookie rides along on its own — **no token is ever
-held in JavaScript**, and there is nothing for a script on the page to read.
-
-The current user is loaded before the first render, so a page never paints anonymous and then flips.
-
-## What it deliberately does not carry
-
-The accounts and Entity Framework. Those live in `Rask.Auth`, on the server, and have no
-business in a trimmed browser publish. The two halves agree through the `AuthApi` wire contract in
-Rask.Core rather than by referencing each other.
-
-Full documentation: <https://rask.sh/docs/authentication/>
+The documentation: https://rask.sh/docs/
