@@ -6,8 +6,9 @@ public sealed record StepLine(int Id, string Name, int Number);
 [Route("/steps")]
 public sealed partial class StepsPage : Component
 {
-    private readonly Pick _pick = new();
     private string _deleted = "";
+
+    private DateOnly? Day { get; set; }
 
     [QueryParam] public string? Sort { get; set; }
 
@@ -49,8 +50,8 @@ public sealed partial class StepsPage : Component
             Ui.TableBody.Rows(Rows, Line, empty: "No row yet.")],
         Ui.Pagination.For(Rows),
         P.Id("deleted")[$"deleted={_deleted}"],
-        Ui.Field.Bind(() => _pick.Day),
-        P.Id("picked")[$"picked={_pick.Day:yyyy-MM-dd}"]];
+        Ui.Field.Bind(() => Day),
+        P.Id("picked")[$"picked={Day:yyyy-MM-dd}"]];
 
     private Component Line(StepLine row) => Ui.TableRow.Key(row.Id)[
         Ui.TableCell[row.Name],
@@ -59,9 +60,4 @@ public sealed partial class StepsPage : Component
             Ui.DropdownMenu[
                 Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Aria("label", "Row menu")[Lucide.Ellipsis]],
                 Ui.DropdownMenuContent[Ui.DropdownMenuItem.Key("delete").Delete(() => _deleted = row.Name, row.Name)]]]];
-
-    private sealed class Pick
-    {
-        public DateOnly? Day { get; set; }
-    }
 }
