@@ -23,9 +23,9 @@ public sealed partial class CratesPage : Component
 }
 
 /// <summary>A control over a <c>[QueryParam]</c> member is the filter: what is chosen or typed moves the address with no word for it.</summary>
-public sealed partial class AddressTests : ComponentTest
+public sealed partial class AddressTests : MarkupTest
 {
-    private readonly Rendered _page = Rendered.Visit("/ui-tests/crates?day=2026-03-04");
+    private readonly Rendered _page = Into(Rendered.Visit("/ui-tests/crates?day=2026-03-04"));
 
     [Fact]
     public async Task What_is_typed_moves_the_address()

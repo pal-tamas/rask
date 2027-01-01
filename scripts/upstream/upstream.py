@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 UNREACHABLE = (urllib.error.URLError, TimeoutError, ConnectionError)
 # The exit of a follower whose upstream did not answer (EX_TEMPFAIL): no file written, nothing known about upstream.
-# upstream-follow.yml keeps it apart from "nothing moved" — that closes the follower's issue and drops the branch an
+# upstream.yml keeps it apart from "nothing moved" — that closes the follower's issue and drops the branch an
 # earlier run left; an upstream that did not answer does neither, and the next run tries again (2026-12-10, #1263:
 # npm's 502 closed the issue of a move still waiting). Under --check it stays 0: a check has nothing to compare.
 UNANSWERED = 75

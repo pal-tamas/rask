@@ -53,8 +53,9 @@ The rule is the latest release: .NET and every tool a build fetches. Nothing nee
   - Every follower **looks** every day, whatever is on its way: an hourly run takes whoever no run has looked for in 20 hours. What moved
     waits on `upstream/<follower>/<run>`, with a mark on `upstream-waits/<follower>` that says since when.
   - Everything that waits is **one chain** of commits on `main` (`scripts/upstream/chain.cs`), gated once by the whole push set and landed when
-    green at the first try: exactly the commits the gates saw. When the gates refuse the chain, or a source's issue is open already, that one
-    is followed on its own (`upstream-follow.yml`). One whose red gates are red on `main` too waits.
+    green at the first try: exactly the commits the gates saw. When the gates refuse it, each of them is asked alone under the gates that
+    refused, and where none is red alone, the chain as far as each: the refused one gets its issue, the others are chained again at once.
+    Red gates that are red on `main` too are nobody's, and all of them wait.
   - The chain goes **first between 01:00 and 05:00 UTC**: a car of ours waits for it, or is put on top of it. At any other hour it goes when no
     `ci/**` branch is on its way, or once something in it has waited for a day (`scripts/upstream/watch.cs`, `may`).
   - What cannot land opens that source's one issue, which names the red gate, what it said and what to do. The other

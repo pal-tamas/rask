@@ -18,7 +18,7 @@ public sealed class Shipment
 }
 
 /// <summary>The list engine under <c>Ui.Combobox</c>, moved from the kit before this one with what it learnt over long tables.</summary>
-public sealed partial class ComboboxTests : ComponentTest
+public sealed partial class ComboboxTests : MarkupTest
 {
     private const string Box = "[data-rask-list-window]";
 

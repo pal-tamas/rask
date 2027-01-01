@@ -20,6 +20,7 @@ public sealed partial class FormControlsDemoTests : ComponentTest
         var html = page.Render();
         Assert.Contains("Picked: <strong>Rask</strong>", html);
 
+        await page.On("div.col-span-12 > div.min-w-0 [popovertarget]").Click();
         await page.On("div.col-span-12 > div.min-w-0 [data-ui-option]:has-text(\"Blazor\")").Click();
 
         Assert.Contains("Picked: <strong>Blazor</strong>", page.Render());
@@ -31,6 +32,7 @@ public sealed partial class FormControlsDemoTests : ComponentTest
         var page = Rendered.Render(() => FormControlsSelectDemo, TestServices.Default());
         page.Render();
 
+        await page.On("form [popovertarget]").Click();
         await page.On("form [data-ui-option]:has-text(\"htmx\")").Click();
 
         var html2 = page.Render();

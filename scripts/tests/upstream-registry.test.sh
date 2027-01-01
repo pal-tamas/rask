@@ -26,7 +26,7 @@ dupes="$(jq -r '[.followers[], .manual[]] | map(.name) | group_by(.) | map(selec
 [ -z "$dupes" ] || fail "names used twice: $dupes"
 
 bad_setup="$(jq -r '.followers[] | select((.setup // "dotnet") != "dotnet") | .name' "$registry")"
-[ -z "$bad_setup" ] || fail "setup is neither absent nor dotnet (upstream-follow.yml knows no other): $bad_setup"
+[ -z "$bad_setup" ] || fail "setup is neither absent nor dotnet (upstream.yml knows no other): $bad_setup"
 
 # The bytes a follower's output may grow by and still land unattended (the Python followers read it themselves,
 # the CLDR data followers through cldr_common.budget_of): a whole, non-negative number, on a follower whose script reads

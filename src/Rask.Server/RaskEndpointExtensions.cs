@@ -1033,8 +1033,8 @@ public static partial class RaskEndpointExtensions
         var render = await Prerender.PageRender
             .RenderAsync(
                 session,
-                new Prerender.PageRenderInput(
-                    path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden),
+                new Prerender.PageRenderInput(path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden,
+                    IsFollowed: IsOpenedInABrowser(httpContext.Request)),
                 limits,
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -1642,6 +1642,11 @@ public static partial class RaskEndpointExtensions
     // allowed, the same posture IsSameOrigin takes toward a missing Origin.
     private static bool IsCrossSiteFetch(HttpRequest request) =>
         string.Equals(request.Headers["Sec-Fetch-Site"].ToString(), "cross-site", StringComparison.OrdinalIgnoreCase);
+
+    // A browser says of the request that fills a tab or a frame that it navigates; it can't be made to say it of another. What doesn't say it, a
+    // search engine's reader, curl, a browser of before 2023, one on plain http, is answered with the whole page.
+    private static bool IsOpenedInABrowser(HttpRequest request) =>
+        string.Equals(request.Headers["Sec-Fetch-Mode"].ToString(), "navigate", StringComparison.OrdinalIgnoreCase);
 
     private static ClaimsPrincipal UserOf(HttpContext ctx) => ctx.User ?? new ClaimsPrincipal(new ClaimsIdentity());
 

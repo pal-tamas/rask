@@ -23,6 +23,7 @@ public sealed partial class FloatingLabelsDemoTests : ComponentTest
         await Fill(page, html, "ff-Email", "ada@example.com");
         await Fill(page, html, "ff-Age", "30");
         // The select holds its pick in the browser until the next action, as the submit is (HeldList).
+        await page.On("form [popovertarget]").Click();
         await HeldList.Pick(page, "Pro");
 
         await page.Invoke(SubmitHandler(page.Render()));

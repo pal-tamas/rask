@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class QuestionnaireTests : ComponentTest
+public sealed partial class QuestionnaireTests : MarkupTest
 {
     private static readonly Ui.QuestionnaireItemDefinition[] Items =
     [
