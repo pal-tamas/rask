@@ -85,6 +85,8 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         {
             await page.GetByRole(AriaRole.Button, new() { Name = "Choose a period" }).ClickAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "This month" }).ClickAsync();
+            await page.WaitForTimeoutAsync(1500);
+            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), await page.Locator("form").InnerTextAsync());
 
             await Expect(required).ToHaveCountAsync(1);
         });
