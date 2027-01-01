@@ -402,7 +402,7 @@ public sealed partial class QuerySiteGenerator
             }
         }
 
-        // `Page(Company.Where(…), WithPistols)`: a method handed on is run by the call. In one that binds to nothing here it is no reference
+        // `Page(Company.Where(…), WithLines)`: a method handed on is run by the call. In one that binds to nothing here it is no reference
         // either, so it is found by its name.
         private void Handed(SyntaxNode code, int depth, bool own)
         {

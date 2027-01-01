@@ -70,11 +70,11 @@ public class QueriedGetterTests
             using Rask.Data;
             namespace Fleet;
             [Flags] public enum Auto : byte { None = 0, Clock = 1, Status = 2, Chips = 4 }
-            public sealed class Pump : Aggregate<Guid>
+            public sealed class Machine : Aggregate<Guid>
             {
                 private const Auto All = Auto.Clock | Auto.Status | Auto.Chips;
                 public const Auto Quiet = Auto.None;
-                private Pump() { }
+                private Machine() { }
                 public Auto AutoOff { get; private set; }
                 public Auto Autos => All & ~AutoOff;
                 public bool Rests => Autos == Quiet;
@@ -82,7 +82,7 @@ public class QueriedGetterTests
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("((global::Fleet.Auto)(7))", run.GeneratedSource("Fleet_PumpRead"), StringComparison.Ordinal);
+        Assert.Contains("((global::Fleet.Auto)(7))", run.GeneratedSource("Fleet_MachineRead"), StringComparison.Ordinal);
     }
 
     [Fact]
