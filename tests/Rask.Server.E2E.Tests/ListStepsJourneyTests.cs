@@ -95,6 +95,8 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         {
             await day.FillAsync("zzz");
             await day.PressAsync("Tab");
+            await page.WaitForTimeoutAsync(2000);
+            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), (await page.Locator("form").InnerTextAsync())[..200] + "\nVALUE " + await day.InputValueAsync() + "\n" + (await page.Locator("form").InnerHTMLAsync())[..1400]);
             await Expect(refused).ToBeVisibleAsync();
 
             await page.Locator("#save").ClickAsync();
