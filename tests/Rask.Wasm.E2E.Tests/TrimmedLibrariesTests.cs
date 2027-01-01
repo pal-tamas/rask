@@ -12,14 +12,14 @@ public sealed class TrimmedLibrariesTests
         Assert.DoesNotContain(Published(), static file =>
             file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal) && Holds(File.ReadAllBytes(file.FullName), "RaskWebJsonContext"));
 
-    // What a visitor's browser downloads of it, compressed: 7,729,985 bytes on 2027-01-01. The ceiling is that and two percent, as the scripts' is
+    // What a visitor's browser downloads of it, compressed: 8,089,805 bytes on 2027-01-01, as the gate publishes it, with the runtime linked anew. The ceiling is that and two percent, as the scripts' is
     // (client-bundle-size.csv): a change that goes past it says why.
     [Fact]
     public void Its_assemblies_are_downloaded_in_the_size_they_were_cut_to()
     {
         var bytes = Published().Sum(static file => new FileInfo(file.FullName + ".gz").Length);
 
-        Assert.True(bytes <= 7_884_000, $"{bytes} bytes");
+        Assert.True(bytes <= 8_251_000, $"{bytes} bytes");
     }
 
     // The files the runtime is told to load: an older publish's stay in the folder beside them.
