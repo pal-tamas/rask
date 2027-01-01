@@ -76,13 +76,13 @@
       <_RaskLsBinary>$(_RaskLsCacheDir)litestream$(_RaskLsExeSuffix)</_RaskLsBinary>
 
       <!-- Pinned SHA-256s for the default version. A user-supplied RaskLitestreamSha256 always wins. -->
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-x86_64'">c6bf22d41d4d33a1b7bdcab72babba74f412d20b3404ac4079dd32902c914cb6</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-arm64'">9633042e7586712b44412c8e4326175cb27ffd23f44696a2cea82100685be066</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-armv7'">3d181786880d5fa881dfaa3c38a7b8fb0580c7088405db0b69a5f3830dced492</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'darwin-x86_64'">c02a4b7f2d3d733b861f7063224ba56b8a0aba3675cb5b25f4f63b6ca4c1ab51</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'darwin-arm64'">9a0de599040b90a68f14c8329a173805ca96093f43d37f9053035299ccca6e03</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'windows-x86_64'">4803cf1edda6fc1a1178a0108094ba729c4a689ed466864faf40bb0e9edd6c28</_RaskLsSha>
-      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.21' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'windows-arm64'">0fc267d47ae76f5b58905a944f950c104c23b9b0334014ae7ce0a690bef858aa</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-x86_64'">6e2fc603fd43f5d25ec6a2f713223f49b3538e3993c2846423b72f2791b445a2</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-arm64'">de56caec7099680adaf9984104215d2a9e7505f7fe66a2b53b134fdd024c6ac2</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'linux-armv7'">9cf23779dae8b6267fd58a6016c26f8d399a7a32f2e1dd8a60ca2bc1a0a91c92</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'darwin-x86_64'">f7f94856ad3fde002d456cc9dad8e4588c5ae68827d2ed24cd020a29f7a9ebca</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'darwin-arm64'">54ff2e8a06fb9e2e7a0f870025b1aa026c252c4a627b7b8d602afaae3bb26880</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'windows-x86_64'">ee5628ff131571d79a9c334a8d176ac46853fcdeed4ec65c92c316c725803077</_RaskLsSha>
+      <_RaskLsSha Condition="'$(RaskLitestreamVersion)' == '0.5.22' and '$(_RaskLsOs)-$(_RaskLsArch)' == 'windows-arm64'">cc373028b3a8159762f444fd2a729a4301d792fd10b07072bd8b800b64600cef</_RaskLsSha>
       <_RaskLsSha Condition="'$(RaskLitestreamSha256)' != ''">$(RaskLitestreamSha256)</_RaskLsSha>
     </PropertyGroup>
   </Target>
