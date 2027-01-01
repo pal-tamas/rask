@@ -1,0 +1,19 @@
+name: proof schema table (never lands)
+on:
+  push:
+    branches: ['proof/schema*']
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet test tests/Rask.Wasm.Tasks.Tests -c Release -p:MinVerSkip=true --nologo
+      - if: always()
+        run: scripts/run-wasm-e2e-local.sh
