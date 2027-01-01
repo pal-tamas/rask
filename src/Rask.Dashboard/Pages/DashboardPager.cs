@@ -1,3 +1,5 @@
+using Rask.Core.Routing;
+
 namespace Rask.Dashboard.Pages;
 
 /// <summary>Under a table: which of its rows are shown, and the way to the others. Nothing for one page of them.</summary>
@@ -15,6 +17,9 @@ internal sealed partial class DashboardPager : Component
     /// <summary>Raised with the page asked for, from 0.</summary>
     public Callback<int> OnPage { get; set; }
 
+    /// <summary>The address of a page, from 0, where paging is a navigation: the pager is links then, and raises nothing.</summary>
+    public Fn<int, RouteUrl>? To { get; set; }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -28,9 +33,9 @@ internal sealed partial class DashboardPager : Component
             P.Class("text-sm text-muted-foreground")[$"{Page * PerPage + 1}–{Math.Min((Page + 1) * PerPage, Total)} of {Total}"],
             Ui.Pagination.Class("mx-0 w-auto")[
                 Ui.PaginationContent[
-                    Ui.PaginationItem.Key("previous")[Page == 0 ? Ui.PaginationPrevious : Ui.PaginationPrevious.OnClick(() => Go(Page - 1))],
+                    Ui.PaginationItem.Key("previous")[Previous()],
                     Around(last).Select(Step),
-                    Ui.PaginationItem.Key("next")[Page == last ? Ui.PaginationNext : Ui.PaginationNext.OnClick(() => Go(Page + 1))]
+                    Ui.PaginationItem.Key("next")[Next(last)]
                 ]
             ]
         ];
@@ -56,10 +61,36 @@ internal sealed partial class DashboardPager : Component
         }
     }
 
-    private Component Step(int page, int at) =>
-        page < 0
-            ? Ui.PaginationItem.Key("gap-" + at)[Ui.PaginationEllipsis]
-            : Ui.PaginationItem.Key(page)[Ui.PaginationLink.IsActive(page == Page).OnClick(() => Go(page))[$"{page + 1}"]];
+    private UiPaginationPrevious Previous()
+    {
+        if (Page == 0)
+        {
+            return Ui.PaginationPrevious;
+        }
+
+        return To is { } to ? Ui.PaginationPrevious.Href(to.Invoke(Page - 1)) : Ui.PaginationPrevious.OnClick(() => Go(Page - 1));
+    }
+
+    private UiPaginationNext Next(int last)
+    {
+        if (Page == last)
+        {
+            return Ui.PaginationNext;
+        }
+
+        return To is { } to ? Ui.PaginationNext.Href(to.Invoke(Page + 1)) : Ui.PaginationNext.OnClick(() => Go(Page + 1));
+    }
+
+    private Component Step(int page, int at)
+    {
+        if (page < 0)
+        {
+            return Ui.PaginationItem.Key("gap-" + at)[Ui.PaginationEllipsis];
+        }
+
+        var link = Ui.PaginationLink.IsActive(page == Page);
+        return Ui.PaginationItem.Key(page)[(To is { } to ? link.Href(to.Invoke(page)) : link.OnClick(() => Go(page)))[$"{page + 1}"]];
+    }
 
     private Task Go(int page) => OnPage.Invoke(page).AsTask();
 }

@@ -2,7 +2,7 @@ namespace Rask.Dashboard.Pages;
 
 /// <summary>A console page's heading: what it is, a line about its state, and what can be done to it.</summary>
 /// <remarks>
-/// Composed from Flux's pieces: a heading with a line of text under it, and the actions beside them — below
+/// The actions stand beside the heading and its line — below
 /// them on a phone, where the two would not fit side by side.
 /// </remarks>
 internal sealed partial class DashboardHeading : Component
