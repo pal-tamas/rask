@@ -10,7 +10,7 @@ public sealed partial class BlocksPage : Component
 {
     /// <inheritdoc />
     protected override Component? HeadAssets => PageMeta.For("Blocks for a C# web app" + PageMeta.TitleSuffix,
-        "shadcn/ui's blocks in C#: whole login and signup pages to preview at three widths and to copy, drawn with Rask.Ui.", Routes.BlocksPage());
+        "shadcn/ui's blocks in C#: whole sidebar, login and signup pages to preview at three widths and to copy, drawn with Rask.Ui.", Routes.BlocksPage());
 
     /// <inheritdoc />
     protected override Component? Render() => Div.Data("kit", "")[
