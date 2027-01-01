@@ -26,7 +26,7 @@ var fix = args.Contains("--fix");
 string[] folders = ["src/", "tests/"];
 // What becomes a new app, and is formatted by that app's own rules.
 string[] templates = ["src/Rask.Templates/server/", "src/Rask.Templates/wasm/"];
-using var spaces = Process.Start("dotnet", ["format", "whitespace", ".", "--folder", .. fix ? Array.Empty<string>() : ["--verify-no-changes"], "--include", .. folders, "--exclude", .. templates]);
+using var spaces = Process.Start("dotnet", ["format", "whitespace", ".", "--folder", .. fix ? Array.Empty<string>() : ["--verify-no-changes"], "--include", .. folders, "--exclude", .. templates, "**/obj/", "**/bin/"]); // and not what a build left there
 if (fix)
 {
     await spaces.WaitForExitAsync(); // it writes the files read below

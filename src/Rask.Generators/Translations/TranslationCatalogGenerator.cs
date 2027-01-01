@@ -243,6 +243,8 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ConnectionRetry", 0),
         ("ConnectionReload", 0),
         ("ConnectionUpdating", 0),
+        ("SentTooEarly", 0),
+        ("SentTooEarlyAgain", 0),
         ("ConnectionAuthenticating", 0),
         ("ConnectionSessionTimedOut", 0),
         ("CommandClear", 0),

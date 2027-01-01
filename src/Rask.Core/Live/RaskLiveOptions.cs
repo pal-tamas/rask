@@ -11,7 +11,7 @@ namespace Rask.Core.Live;
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Moment</term><description>What happens</description></listheader>
-///         <item><term>the first request</term><description>the server draws the page and waits for what <c>OnMount</c> and the queries on it load, at most five seconds: <c>Rask:Server:QuiescenceTimeout</c></description></item>
+///         <item><term>the first request</term><description>the server draws the page and waits for what <c>OnMount</c> and the queries on it load, at most a second: what isn't there yet is drawn as being read and follows. A search engine gets the finished page, for up to five seconds, <c>Rask:Server:QuiescenceTimeout</c></description></item>
 ///         <item><term>the page is open</term><description>it has a session on the server, over a WebSocket</description></item>
 ///         <item><term>a network that lets no WebSocket through</term><description>the page uses plain HTTP by itself</description></item>
 ///         <item><term>the page is closed</term><description>its session ends</description></item>
@@ -37,8 +37,9 @@ namespace Rask.Core.Live;
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Drawing a placeholder and expecting visitors and search engines to see it. They get the finished page: load in <c>OnMount</c>,
-///         and the first answer has the data.
+///         Deciding after a slow read that the reader belongs elsewhere, or that there is no such record, and counting on the status of the
+///         answer. Their browser has the page by then: it is sent on, and shows the not-found page, over the page's connection. A search engine
+///         waits and gets the redirect or the <c>404</c>.
 ///     </para>
 /// </remarks>
 /// <example>

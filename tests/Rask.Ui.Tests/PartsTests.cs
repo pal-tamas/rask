@@ -14,7 +14,7 @@ public sealed class Wishes
     public decimal? Amount { get; set; }
 }
 
-public sealed partial class PartsTests : ComponentTest
+public sealed partial class PartsTests : MarkupTest
 {
     private readonly Wishes _wishes = new();
 

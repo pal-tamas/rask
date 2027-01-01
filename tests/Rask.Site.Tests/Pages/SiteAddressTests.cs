@@ -41,8 +41,8 @@ public sealed partial class SiteAddressTests
     [Fact]
     public void The_old_addresses_are_gone()
     {
-        Assert.False(Resolves("/docs/guides/routing", out _));
-        Assert.False(Resolves("/ui/components/button", out _));
+        Assert.False(Resolves("/docs/routing", out _));
+        Assert.False(Resolves("/docs/components/button", out _));
         Assert.Null(GuideCatalog.Find("guides"));
     }
 

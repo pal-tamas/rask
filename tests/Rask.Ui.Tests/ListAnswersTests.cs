@@ -20,7 +20,7 @@ public sealed class Freight
 }
 
 /// <summary>What a pick writes, of every kind a member holds, and what the control says of it afterwards.</summary>
-public sealed partial class ListAnswersTests : ComponentTest
+public sealed partial class ListAnswersTests : MarkupTest
 {
     private const string Field = "[role=\"combobox\"]";
 

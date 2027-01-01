@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class CodeBlockTests : ComponentTest
+public sealed partial class CodeBlockTests : MarkupTest
 {
     [Fact]
     public void Words_with_numbers_beside_them_are_cut_into_lines_and_words_alone_are_not()

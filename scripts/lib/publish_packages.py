@@ -45,6 +45,7 @@ Exit status: 0 done, 1 a push or a wait failed, 2 the packed set itself is wrong
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
 import re
@@ -65,6 +66,8 @@ from pathlib import Path
 # version (a floating `0.*-*` included) and to download, so "listed here" is exactly "NU1102 is over".
 # Search lags it by many minutes, and registration by a few (scripts/verify-release-restore.sh).
 INDEXES = {"nuget.org": "https://api.nuget.org/v3-flatcontainer/{id}/index.json"}
+# What `dotnet tool install` reads, and the last to hear of a push: 2027-01-01 a nightly's CLI was served and not found two seconds later.
+REGISTRATIONS = {"nuget.org": "https://api.nuget.org/v3/registration5-gz-semver2/{id}/index.json"}
 
 REFUSED = {400, 401, 403, 413}   # a second try gets the same answer
 
@@ -289,7 +292,20 @@ def push_all(files: list[Path], args: argparse.Namespace, key: str) -> list[str]
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
     with urllib.request.urlopen(request, timeout=20) as response:
-        return response.read()
+        body = response.read()
+    return gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body   # the registration index is stored compressed
+
+
+def registered(package_id: str, version: str, index: str) -> bool:
+    """Whether the feed's registration index lists this version, which is what `dotnet tool install` asks."""
+    try:
+        for page in reversed(json.loads(fetch(index.format(id=package_id.lower()))).get("items", [])):
+            leaves = page["items"] if "items" in page else json.loads(fetch(page["@id"])).get("items", [])
+            if any(leaf["catalogEntry"]["version"].lower() == version.lower() for leaf in leaves):
+                return True
+    except (urllib.error.URLError, OSError, ValueError, KeyError):
+        pass   # asked again
+    return False
 
 
 def served_commit(package: Package, index: str) -> str | None:
@@ -513,6 +529,20 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_registered(args: argparse.Namespace) -> int:
+    """Wait until `dotnet tool install <id> --version <version>` finds it. A feed that is late is a warning: the version is pushed and served."""
+    deadline = time.monotonic() + args.wait
+    while not registered(args.id, args.version, REGISTRATIONS.get(args.index, args.index)):
+        if time.monotonic() >= deadline:
+            print(f"::warning::{args.index} does not list {args.id} {args.version} for installing after {args.wait:g} s.", flush=True)
+            output("listed", "false")
+            return 0
+        print(f"    waiting for {args.index} to list {args.id} {args.version}", flush=True)
+        time.sleep(min(args.poll, max(0.0, deadline - time.monotonic())))
+    output("listed", "true")
+    return 0
+
+
 def cmd_fetch(args: argparse.Namespace) -> int:
     """The whole set at one version, downloaded from the feed, when the feed serves every package of it from THIS commit.
 
@@ -591,11 +621,17 @@ def main() -> int:
     fetch_.add_argument("--commit", required=True)
     fetch_.set_defaults(run=cmd_fetch)
 
+    registered_ = commands.add_parser("registered", help="wait until the feed lists one package's version for `dotnet tool install`")
+    registered_.add_argument("id")
+    registered_.add_argument("version")
+    registered_.add_argument("--index", default="nuget.org", help="nuget.org, or a URL with {id}")
+    registered_.set_defaults(run=cmd_registered)
+
     for command in (plan, push, verify, fetch_):
         command.add_argument("directory", type=Path)
     for command in (plan, push):
         command.add_argument("--projects", type=Path, help="src: the set must be the packable projects under it")
-    for command in (push, verify):
+    for command in (push, verify, registered_):
         command.add_argument("--wait", type=float, default=1800, help="seconds to wait for the feed")
         command.add_argument("--poll", type=float, default=15)
 

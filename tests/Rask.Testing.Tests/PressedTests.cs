@@ -75,6 +75,27 @@ public sealed partial class PressedTests
         Assert.Single(Listed(), line => line.EndsWith(" Signup.Render", StringComparison.Ordinal));
     }
 
+    // A lambda written in a helper of any type, and one handed to a helper that calls it in a handler of its own.
+    [Fact]
+    public async Task What_a_generic_helper_writes_and_what_one_is_handed_count_when_they_ran()
+    {
+        var page = Rendered.Render(new Helpers());
+        Assert.Equal(
+            [
+                $"PressedTests.cs:{Helpers.FirstLine} Helpers.Render", $"PressedTests.cs:{Helpers.FirstLine + 1} Helpers.Render", $"PressedTests.cs:{Helpers.FirstLine + 2} Helpers.Render",
+                $"PressedTests.cs:{Helpers.FirstLine + 6} Helpers.Fold", $"PressedTests.cs:{Helpers.FirstLine + 8} Helpers.Tick", $"PressedTests.cs:{Helpers.FirstLine + 11} Helpers.Later",
+            ],
+            Mine());
+
+        await page.Click("one");
+        await page.Click("first");
+        await page.Click("third");
+
+        Assert.Equal([$"PressedTests.cs:{Helpers.FirstLine + 1} Helpers.Render"], Mine());
+
+        static IEnumerable<string> Mine() => Listed().Where(static line => line.Contains(" Helpers.", StringComparison.Ordinal));
+    }
+
     // Nobody can press it, and a press that arrives all the same runs nothing.
     [Fact]
     public void What_a_disabled_button_holds_stays_listed()
@@ -159,6 +180,28 @@ public sealed partial class PressedTests
         private void Clear() => _names.ForEach(name => name.Trim());
 
         private static Component Helped(Action sort, string name) => Button.OnClick(sort)[name];
+    }
+
+    private sealed partial class Helpers : Component
+    {
+        private readonly HashSet<int> _open = [];
+        private string _said = "";
+
+        internal static int FirstLine { get; } = Line() + 3;
+
+        protected override Component? Render() => [
+            Tick("first", on => _said = "first " + on),
+            Tick("second", on => _said = "second " + on),
+            Later("third", async on => _said = await Task.FromResult("third " + on)), Fold(_open, 1, "one"), P[_said]
+        ];
+
+        private static Component Fold<T>(HashSet<T> open, T id, string name) =>
+            Button.OnClick(() => open.Add(id))[name];
+
+        private static Component Tick(string name, Action<bool> set) => Button.OnClick(() => set(true))[name];
+
+        private static Component Later(string name, Func<bool, Task> set) =>
+            Button.OnClick(async () => await set(true))[name];
     }
 
     private sealed partial class Host : Component

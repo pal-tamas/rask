@@ -38,6 +38,39 @@ public sealed partial class E2EAdminPage : Component
     protected override Component? Render() => Div.Id("admin")["admin-content"];
 }
 
+// Gated, and never done reading: a browser's first answer would hold its frame, were it drawn for somebody who may not open it.
+[Route("/e2e/slow-admin")]
+[Authorize(Roles = "admin")]
+public sealed partial class E2ESlowAdminPage : Component
+{
+    protected override Task OnMount() => new TaskCompletionSource().Task;
+
+    protected override Component? Render() => Div["slow-admin-content"];
+}
+
+// Gated by a policy that asks elsewhere, for as long as the test says.
+[Route("/e2e/asked")]
+[Authorize(Policy = AskedElsewhere.Policy)]
+public sealed partial class E2EAskedPage : Component
+{
+    protected override Component? Render() => Div["asked-content"];
+}
+
+internal sealed class AskedElsewhere : AuthorizationHandler<AskedElsewhere>, IAuthorizationRequirement
+{
+    public const string Policy = "asked-elsewhere";
+
+    public TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AskedElsewhere requirement)
+    {
+        if (await Answer.Task)
+        {
+            context.Succeed(requirement);
+        }
+    }
+}
+
 // A guarded LAYOUT with a page under it, for the two things a page that names itself to its layout must
 // not disturb: an unauthorised request never constructs the page, and the signed-in user is already the
 // session's when the page's OnMount runs.

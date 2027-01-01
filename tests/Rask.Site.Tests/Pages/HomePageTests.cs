@@ -23,15 +23,24 @@ public sealed class HomePageTests
 
     /// <summary>What a reader follows is a link to a place on the page: it needs no script, and the keyboard reaches it.</summary>
     [Fact]
-    public void Every_step_is_a_link_to_a_line_that_is_there()
+    public async Task Every_step_is_a_link_to_a_line_that_is_there()
     {
         var page = Page();
 
-        var steps = page.FindAll("a.step").Select(step => step.Attribute("href")!).ToList();
+        // One flow is open at a time, and the page opens with the first.
+        var steps = Steps();
+        foreach (var flow in page.FindAll(".steps summary").Skip(1).Select(heading => heading.TextContent).ToList())
+        {
+            await page.Click(flow);
+            steps.AddRange(Steps());
+        }
+
         var places = page.FindAll("a.ln").Select(line => "#" + line.Id).ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(16, steps.Count);
         Assert.All(steps, step => Assert.Contains(step, places));
+
+        List<string> Steps() => [.. page.FindAll("a.step").Select(step => step.Attribute("href")!)];
     }
 
     [Theory]

@@ -621,6 +621,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         return onModel.HasValue ? onModel.Invoke((TModel)ctx.Model) : OnAnySubmit.Invoke(formData);
     }
 
+    // `.Attributes(("method", "get"))`, or a dialog's.
+    private bool SaysItsMethod => ExtraAttrsInternal?.Keys.Any(static name => string.Equals(name, "method", StringComparison.OrdinalIgnoreCase)) == true;
+
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
@@ -640,6 +643,13 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
         if (submit is not null && LiveRenderContext.CurrentSync is { } liveCtx)
         {
+            if (!SaysItsMethod)
+            {
+                // Nobody takes it until the page's runtime is there, nor ever where that doesn't come. The browser sends it by itself then, and its GET
+                // would write all that was typed, a password too, into the address, the history and the server's log.
+                AppendAttr(sb, "method", "post");
+            }
+
             AppendAttr(sb, "data-rask-on-submit", liveCtx.RegisterHandler(submit));
             if (!validated || OnAnySubmit.HasValue)
             {

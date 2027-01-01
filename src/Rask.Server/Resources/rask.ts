@@ -2160,4 +2160,7 @@ import {
             }
         }
     };
+
+    // Every listener is there: what the reader did before is taken over, and waits for the connection like all else (EarlySubmit.cs).
+    window.__raskEarly?.();
 })();

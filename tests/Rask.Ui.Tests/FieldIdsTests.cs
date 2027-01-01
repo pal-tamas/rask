@@ -19,7 +19,7 @@ public sealed partial class NoteForm : Component
 }
 
 /// <summary>A field keeps the id it was first given: another part of the page that comes in later, before it or after it, and asks the same member takes the next.</summary>
-public sealed partial class FieldIdsTests : ComponentTest
+public sealed partial class FieldIdsTests : MarkupTest
 {
     private static (string? Input, string? Label) Ids(Rendered page, string within) =>
         (page.Find(within + " input").Attribute("id"), page.Find(within + " label").Attribute("for"));

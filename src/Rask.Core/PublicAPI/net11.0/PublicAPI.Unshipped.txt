@@ -4726,6 +4726,8 @@ Rask.Core.Globalization.RaskString.ConfirmHeading = 180 -> Rask.Core.Globalizati
 Rask.Core.Globalization.RaskString.ConfirmYes = 181 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ConfirmNo = 182 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PdfPageNumber = 183 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SentTooEarly = 441 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SentTooEarlyAgain = 442 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.TableEmpty = 184 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.Filters = 185 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FiltersClear = 186 -> Rask.Core.Globalization.RaskString
@@ -8478,6 +8480,7 @@ static Rask.Core.Routing.RouteRegistry.BuildTreeExcept(System.Collections.Generi
 static Rask.Core.Routing.RouteRegistry.BuildTreeExcept(System.Reflection.Assembly! assembly) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>!
 static Rask.Core.Routing.RouteRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<Rask.Core.Routing.RouteRegistration>! registrations) -> void
 static Rask.Core.Routing.RouteRegistry.SetDefaultFallback(System.Type! pageType) -> void
+static Rask.Core.Routing.RouteRegistry.Writes(System.Type! page, string! member, params string![]! writes) -> void
 static Rask.Core.Routing.RouteResolver.TryResolve(System.Collections.Generic.IReadOnlyList<Rask.Core.Routing.Route!>! roots, string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain, out bool isNotFound) -> bool
 static Rask.Core.Routing.RouteResolver.TryResolve(string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain) -> bool
 static Rask.Core.Routing.RouteResolver.TryResolve(string! path, out System.Collections.Generic.IReadOnlyList<System.Type!>! chain, out bool isNotFound) -> bool
