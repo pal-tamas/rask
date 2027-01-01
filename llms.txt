@@ -10,8 +10,8 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 
 ## Start here
 
-- [Getting started](https://rask.sh/docs/getting-started.md): From nothing to a page of your own that answers a click, and a test that proves it. You need to know C#, and nothing else yet.
 - [Installation](https://rask.sh/docs/installation.md): Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder.
+- [Getting started](https://rask.sh/docs/getting-started.md): From nothing to a page of your own that answers a click, and a test that proves it. You need to know C#, and nothing else yet.
 - [Building with an AI assistant](https://rask.sh/docs/ai-agents.md): Point an AI coding assistant at llms.txt and show it one complete feature, so that it writes a .NET app the way Rask is written today.
 
 ## Tutorial

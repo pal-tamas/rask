@@ -34,7 +34,7 @@ public sealed partial class GuidesIndexPage : Component
         foreach (var group in SiteMenus.Groups().Where(static group => group.Links.Any(static link => !link.Address.StartsWith(SiteAddress.Components, StringComparison.Ordinal))))
         {
             text.Append("\n### ").Append(group.Title).Append("\n\n");
-            foreach (var link in group.Links)
+            foreach (var link in group.Links.Where(static link => !string.Equals(link.Address, SiteAddress.Docs, StringComparison.Ordinal)))
             {
                 text.Append("- [").Append(link.Name).Append("](").Append(LlmsText.Root).Append(PageMeta.CanonicalPath(link.Address)).Append(")\n");
             }
@@ -56,5 +56,5 @@ public sealed partial class GuidesIndexPage : Component
             SiteMenus.Groups().Where(static group => group.Links.Any(static link => link.Address.StartsWith(SiteAddress.Docs + "/", StringComparison.Ordinal) && !link.Address.StartsWith(SiteAddress.Components, StringComparison.Ordinal)))
                 .Select(group => Div.Key(group.Title)[
                     H3[group.Title],
-                    Ul[group.Links.Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])];
+                    Ul[group.Links.Where(static link => !string.Equals(link.Address, SiteAddress.Docs, StringComparison.Ordinal)).Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])];
 }
