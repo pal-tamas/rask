@@ -1,0 +1,91 @@
+name: proof still pages (never lands)
+on:
+  push:
+    branches: ['proof/still-pages*']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true --nologo -v q
+      - run: dotnet test tests/Rask.Wasm.Tests -c Release -p:MinVerSkip=true --nologo
+      - if: always()
+        run: for p in Rask.Data.Tests Rask.Web.Tests Rask.Ui.Tests Rask.Old.Tests Rask.SQLite.EntityFrameworkCore.Tests Rask.Core.Tests Rask.Site.Tests Rask.Generators.Tests Rask.Wasm.Tasks.Tests Rask.Wasm.Invariant.Tests; do dotnet test tests/$p -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo || bad=1; done; exit ${bad:-0}
+      - if: always()
+        run: dotnet test tests/Rask.Server.Tests -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo
+      - if: always()
+        run: dotnet run scripts/format.cs
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-wasm-e2e-local.sh
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RASK_E2E_SUITE: site
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["FormInAPanel|SameNames|KitForm|KitQuestion|FiltersInASheet|OverList|ParcelForm|ConfirmLeave|ConfirmDialog|ConfirmAsk|ConfirmInFlyout|SubmitOnce|FormSubmit|EditorDialog|GoOut|Toaster", "Select|Picker|BindTiming|DeferredBind|UiTabs|ArrivalAfterSave|KitDraws|ModalClosed|RuntimeHook|AddressList|FiltersJourney|SubmitAcross"]
+    env:
+      RASK_E2E_SUITE: server
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: |
+          f=""; IFS='|' read -ra p <<< "${{ matrix.part }}"; for x in "${p[@]}"; do f="$f|FullyQualifiedName~$x"; done
+          RASK_E2E_FILTER="${f:1}" scripts/run-e2e-local.sh
+  forced:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RASK_E2E_SUITE: site
+      RASK_E2E_FILTER: FullyQualifiedName~A_modal_the_page_opens_by_its_state
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: RASK_E2E_FILTER= RASK_E2E_SITE=publish scripts/run-e2e-local.sh
+      - name: a stall after the press, the old test red and the new one green
+        run: |
+          t=tests/Rask.Site.E2E.Tests/UiKitModalTests.cs; cp $t /tmp/new.cs; git show origin/main:$t > /tmp/old.cs; cmp -s /tmp/new.cs /tmp/old.cs && { echo "main has it already"; exit 1; }
+          bad=0
+          for which in old new; do
+            sed 's/^                await action.ClickAsync();$/&\n                await Page.WaitForTimeoutAsync(900);/' /tmp/$which.cs > $t
+            grep -q 'WaitForTimeoutAsync(900)' $t || { echo "no stall put in"; exit 1; }
+            for n in 1 2 3; do
+              if RASK_E2E_SITE=prebuilt scripts/run-e2e-local.sh > /tmp/$which$n.txt 2>&1; then got=green; else got=red; fi
+              why=$(grep -m1 -o 'failed at step [0-9]*, "[^"]*"' /tmp/$which$n.txt || true)
+              ran=$(grep -cE 'Passed:? +[1-9]|Failed:? +[1-9]' /tmp/$which$n.txt || true)
+              echo "FORCED $which $n: $got ($why) ran=$ran"
+              if [ $which = old ]; then [ $got = red ] && grep -q "runs its handler busy" /tmp/$which$n.txt || bad=1; else [ $got = green ] && [ "$ran" -gt 0 ] || { bad=1; tail -60 /tmp/$which$n.txt; }; fi
+            done
+          done
+          exit $bad
