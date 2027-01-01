@@ -23,6 +23,8 @@ interface RaskManifest {
 declare module "*/dotnet.js" {
     interface DotnetHostBuilder {
         withApplicationArgumentsFromQuery(): DotnetHostBuilder;
+        /** Fetches one of the runtime's files in the SDK's place; null leaves it to the SDK. */
+        withResourceLoader(load: (type: string, name: string, uri: string, integrity: string) => Promise<Response> | null): DotnetHostBuilder;
         withModuleConfig(config: {
             onDownloadResourceProgress?(loaded: number, total: number): void;
         }): DotnetHostBuilder;
