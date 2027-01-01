@@ -22,8 +22,11 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 
 var fix = args.Contains("--fix");
-string[] folders = ["src", "tests"];
-using var spaces = Process.Start("dotnet", ["format", "whitespace", ".", "--folder", .. fix ? Array.Empty<string>() : ["--verify-no-changes"], "--include", .. folders]);
+// With the slash: `--include src` is taken for a file of that name, and checks nothing.
+string[] folders = ["src/", "tests/"];
+// What becomes a new app, and is formatted by that app's own rules.
+string[] templates = ["src/Rask.Templates/server/", "src/Rask.Templates/wasm/"];
+using var spaces = Process.Start("dotnet", ["format", "whitespace", ".", "--folder", .. fix ? Array.Empty<string>() : ["--verify-no-changes"], "--include", .. folders, "--exclude", .. templates]);
 if (fix)
 {
     await spaces.WaitForExitAsync(); // it writes the files read below
@@ -62,14 +65,13 @@ foreach (var file in await Files())
 await spaces.WaitForExitAsync();
 return fix || (wrong == 0 && spaces.ExitCode == 0) ? 0 : 2;
 
-// What git knows and the disk still has. A template's own files are formatted as the app it becomes.
+// What git knows and the disk still has.
 async Task<IEnumerable<string>> Files()
 {
-    using var git = Process.Start(new ProcessStartInfo("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", .. folders.Select(static folder => folder + "/*.cs")]) { RedirectStandardOutput = true })!;
+    using var git = Process.Start(new ProcessStartInfo("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", .. folders.Select(static folder => folder + "*.cs")]) { RedirectStandardOutput = true })!;
     var named = await git.StandardOutput.ReadToEndAsync();
     await git.WaitForExitAsync();
-    return named.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(static file => File.Exists(file)
-        && !file.StartsWith("src/Rask.Templates/server/", StringComparison.Ordinal) && !file.StartsWith("src/Rask.Templates/wasm/", StringComparison.Ordinal));
+    return named.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(file => File.Exists(file) && !templates.Any(template => file.StartsWith(template, StringComparison.Ordinal)));
 }
 
 Document Read(string path, SourceText text, string[] set) =>
