@@ -20,12 +20,10 @@ internal sealed partial class BoundDay<T> : UiBound<T>
                         Ui.Calendar.Value(Current()).Id(ControlId + "-days").OnChange(Picked)]]]];
 
     // The calendar holds no binding of its own: a second control bound to the member takes the rule the typed day is read by out of the field's hands.
-    private async Task Picked(T day)
+    // What it picks is committed as the field commits what it reads, so the field's rules run and a message it had goes.
+    private Task Picked(T day)
     {
         _open = false;
-        var member = ExpressionAccessor.Parse(Bind!);
-        member.Setter(day);
-        await Binding.NotifyAndValidateField(Binding.ResolveBindingContext(member.Target), member.Field);
-        await AfterBind.Invoke(day);
+        return Commit(day);
     }
 }

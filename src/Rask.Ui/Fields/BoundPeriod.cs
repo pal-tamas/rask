@@ -27,13 +27,7 @@ internal sealed partial class BoundPeriod<T> : UiBound<T>
                     Presets.Select(preset => Ui.Button.Key(preset.English).Outline.Sm.OnClick(() => Pick(preset.Days(Clock.Today)))[RaskStrings.Get(preset.Words, preset.English)]),
                     Ui.Button.Key("clear").Ghost.Sm.OnClick(() => Pick(null))[RaskStrings.Get(RaskString.DateClear, "Clear")]]]];
 
-    private Task Picked(T days) => Pick((Rask.Values.DateRange?)(object?)days);
+    private Task Picked(T days) => Commit(days);
 
-    private async Task Pick(Rask.Values.DateRange? days)
-    {
-        var member = ExpressionAccessor.Parse(Bind!);
-        member.Setter(days);
-        await Binding.NotifyAndValidateField(Binding.ResolveBindingContext(member.Target), member.Field);
-        await AfterBind.Invoke((T)(object?)days!);
-    }
+    private Task Pick(Rask.Values.DateRange? days) => Commit((T)(object?)days!);
 }
