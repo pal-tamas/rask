@@ -355,7 +355,7 @@ shard_parts="$(seq 1 "$shard_n" | jq -R '"analyzers-" + .' | jq -sc 'sort')"
 shard_names="$(seq 1 "$shard_n" | jq -R --arg n "$shard_n" '"analyzers " + . + "/" + $n' | jq -sc 'sort')"
 plans "the analyzer shards run beside the unit shards, not ahead of them" 'any(.[]; .name == "analyzers 1/'"$shard_n"'" and .part == "analyzers-1") and any(.[]; .part == "unit-1")' push "" ""
 plans "...in a Dependabot bump's set too, every shard"     '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" deps "" "$nuget_bump~1" "$nuget_bump"
-plans "a Dependabot bump formats what it changed, in the shards" '([.[] | select((.part // "") | startswith("analyzers-")) | .part] | sort == '"$shard_parts"') and all(.[]; .name | startswith("format") | not)' deps "" "$nuget_bump~1" "$nuget_bump"
+plans "a Dependabot bump checks no formatting: it changes no code" '([.[] | select((.part // "") | startswith("analyzers-")) | .part] | sort == '"$shard_parts"') and all(.[]; .name | startswith("format") | not)' deps "" "$nuget_bump~1" "$nuget_bump"
 plans "one analyzer job per shard the list deals"          '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" push "" ""
 plans "...each named for its shard"                         '[.[] | select((.part // "") | startswith("analyzers")) | .name] | sort == '"$shard_names" push "" ""
 plans "...each running the unit script"                     'all(.[] | select((.part // "") | startswith("analyzers")); .run == "scripts/run-unit-local.sh --lane-slots $(nproc)")' push "" ""
@@ -378,16 +378,18 @@ fi
 checked=$((checked + 1))
 pr_range="$(PLAN_OUTPUT=range planned deps "" "$(sandbox_git rev-parse "$nuget_bump~1")" "$nuget_bump")"
 if [ "$pr_range" = "$(sandbox_git rev-parse "$nuget_bump~1")..$nuget_bump" ]; then
-  printf '  ok   %s\n' "an unscoped pull request hands the formatter its own diff"
+  printf '  ok   %s\n' "an unscoped pull request is measured from its own base"
 else
-  printf '  FAIL %s -> %s\n' "an unscoped pull request hands the formatter its own diff" "${pr_range:-(none)}" >&2
+  printf '  FAIL %s -> %s\n' "an unscoped pull request is measured from its own base" "${pr_range:-(none)}" >&2
   failures=$((failures + 1))
 fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites share one job with the benchmarks and CLI build 1/2, one build family over the four (2026-12-19)" \
-  '[.[] | select(.name == "devtools E2E + WASM E2E + benchmarks + CLI build 1/2" and .when == "devtools wasm bench packaging" and .build == "bench+cli+devtools+wasm-e2e" and .pack == true and .browser == true and .feed == true)] | length == 1' push "" ""
+plans "the small browser suites share one job and one build family" \
+  '[.[] | select(.name == "devtools E2E + WASM E2E" and .when == "devtools wasm" and .build == "devtools+wasm-e2e" and .pack == true and .browser == true)] | length == 1' push "" ""
+plans "...and the benchmarks one with CLI build 1/2" \
+  '[.[] | select(.name == "benchmarks + CLI build 1/2" and .when == "bench packaging" and .build == "bench+cli" and .pack == true and .feed == true)] | length == 1' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 
