@@ -9,6 +9,8 @@ public sealed partial class ClosedPartsTests : ComponentTest
     private string _tab = "one";
     private bool _isOpen;
 
+    public List<string> Marks { get; set; } = [];
+
     public string Tab { get => _tab; set => _tab = value; }
 
     public bool IsOpen { get => _isOpen; set => _isOpen = value; }
@@ -74,6 +76,43 @@ public sealed partial class ClosedPartsTests : ComponentTest
         page.Shows("Of the second");
         page.DoesNotShow("Of the first");
         Assert.Equal(listens ? "two" : "one", Tab);
+    }
+
+    // No button: a press on the field opens the list, by its id, by its label and by typing.
+    [Theory]
+    [InlineData("id")]
+    [InlineData("label")]
+    [InlineData("type")]
+    public async Task A_combobox_of_several_answers_opens_by_its_field(string way)
+    {
+        var page = Render(() => Ui.Field.Bind(() => Marks)[Ui.Combobox.Items(["oak", "pine"])]);
+        page.DoesNotShow("pine");
+
+        await (way switch
+        {
+            "id" => page.On("input[role=\"combobox\"]").Click(),
+            "label" => Press("Marks"),
+            _ => page.Type("").Into("Marks"),
+        });
+        await page.On("[role=\"option\"]:has-text(\"pine\")").Click();
+
+        Assert.Equal(["pine"], Marks);
+        await page.On("[role=\"option\"]:has-text(\"oak\")").Click(); // open still, for the next
+        Assert.Equal(["pine", "oak"], Marks);
+
+        async Task Press(string label) => await page.Click(label);
+    }
+
+    [Fact]
+    public async Task A_select_opens_by_its_label_and_by_its_words()
+    {
+        var page = Render(() => Ui.Field.Bind(() => Tab)[Ui.Select.Items(["one", "two"])]);
+
+        await page.Click("Tab");
+        await page.On("[role=\"option\"]:has-text(\"two\")").Click();
+
+        Assert.Equal("two", Tab);
+        Assert.False(page.Exists("[role=\"option\"]")); // one answer, and the list is shut
     }
 
     [Fact]

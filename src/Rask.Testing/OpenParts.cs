@@ -161,10 +161,16 @@ internal sealed class OpenParts
             || node.Tag is "summary" || node.Attributes.ContainsKey("data-rask-discloses") || node.Attributes.ContainsKey("data-rask-tab"));
         var target = button is null ? null : ById(root, button.Attribute("commandfor") ?? button.Attribute("popovertarget"));
 
-        Dismiss(root, pressed, target, moves);
+        var list = button is null ? ListPressed(pressed) : null;
+        Dismiss(root, pressed, target ?? list, moves);
         if (button is null)
         {
-            return (moves, false);
+            if (list is not null)
+            {
+                Set(list, true, moves);
+            }
+
+            return (moves, list is not null);
         }
 
         if (target is not null)
@@ -199,7 +205,7 @@ internal sealed class OpenParts
     // A press outside an open popover closes it, and one on a menu's row the menu it stands in. Its own button's press is the button's to answer.
     private void Dismiss(HtmlNode root, HtmlNode pressed, HtmlNode? target, List<Move> moves)
     {
-        var isMenuRow = pressed.Attribute("role") is "menuitem" && !pressed.Attributes.ContainsKey("popovertarget");
+        var isMenuRow = (pressed.Attribute("role") is "menuitem" && !pressed.Attributes.ContainsKey("popovertarget")) || IsTheOneAnswer(pressed);
         foreach (var popover in root.DescendantsAndSelf().Where(node => node.Attribute("popover") is "auto" or "" or "popover" && IsPopover(node) && IsOpen(node)))
         {
             if (!ReferenceEquals(popover, target) && (isMenuRow || !Around(pressed).Contains(popover)))
@@ -208,6 +214,11 @@ internal sealed class OpenParts
             }
         }
     }
+
+    // A row of a list that takes one answer shuts it; one that takes several stays open for the next.
+    private static bool IsTheOneAnswer(HtmlNode pressed) => pressed.Attribute("role") is "option"
+        && Around(pressed).FirstOrDefault(static node => node.Attributes.ContainsKey("data-rask-list")) is { } list
+        && !list.Attribute("data-rask-list")!.Split(' ').Contains("multiple", StringComparer.Ordinal);
 
     // Details of one name are an accordion: one open at a time.
     private void Fold(HtmlNode root, HtmlNode details, List<Move> moves)
@@ -233,6 +244,22 @@ internal sealed class OpenParts
             }
         }
     }
+
+    // A press on a picker's field, or on the box its chips stand in, opens its list, as the runtime does (rask-hooks/list.ts): none of a part of it
+    // with a press of its own, a chip's cross.
+    private static HtmlNode? ListPressed(HtmlNode pressed)
+    {
+        var within = Around(pressed).TakeWhile(static node => !node.Attributes.ContainsKey("data-rask-list")).ToList();
+        var root = within.Count == 0 ? pressed : within[^1].Parent;
+        var trigger = within.FindIndex(static node => node.Attribute("aria-haspopup") is "listbox");
+        return root is null || trigger < 0
+               || within.Take(trigger).Any(static node => node.Attributes.ContainsKey("data-rask-on-click") || node.Attributes.ContainsKey("data-rask-list-remove"))
+            ? null
+            : root.DescendantsAndSelf().FirstOrDefault(IsPopover);
+    }
+
+    /// <summary>Whether <paramref name="field" /> is the field of a list: typing in it narrows the list, in the browser where the page doesn't hear it.</summary>
+    internal static bool IsListField(HtmlNode field) => field.Attribute("role") is "combobox" && Around(field).Any(static node => node.Attributes.ContainsKey("data-rask-list"));
 
     /// <summary>Typed into: a field that names its list opens it.</summary>
     internal void Typed(HtmlNode root, HtmlNode field)

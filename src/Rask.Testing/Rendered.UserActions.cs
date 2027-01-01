@@ -214,6 +214,11 @@ public partial class Rendered
         var scope = region is null ? Root : Region(Root, region);
         var candidates = _parts.Seen(scope).Where(IsClickable).ToList();
         var matches = candidates.Where(Says).ToList();
+        if (matches.Count == 0)
+        {
+            // By its label, as a reader reaches it: the field of a list, and the button that stands for a select.
+            matches = [.. _parts.Seen(scope).Where(n => n.Attribute("role") is "combobox" && IsLabelled(n, text))];
+        }
 
         return matches.Count switch
         {
@@ -230,6 +235,11 @@ public partial class Rendered
         bool Says(HtmlNode n) =>
             Same(n.TextContent, text) || Same(n.Attribute("aria-label"), text) || Same(n.Attribute("value"), text) || Same(n.Attribute("title"), text);
     }
+
+    private bool IsLabelled(HtmlNode control, string text) => _parts.Seen(Root).Any(n =>
+        ((n.Tag is "label" && control.Id is { } id && string.Equals(n.Attribute("for"), id, StringComparison.Ordinal))
+         || (n.Id is { Length: > 0 } own && (control.Attribute("aria-labelledby")?.Split(' ').Contains(own, StringComparer.Ordinal) ?? false)))
+        && Same(NamingText(n), text));
 
     // Where what was looked for stands all the same: in the markup, in a part a reader has to open first.
     private string Unseen(IEnumerable<HtmlNode> matches) =>
@@ -357,7 +367,8 @@ public partial class Rendered
         field = Field(label);
         var input = await Raise(field, "input", Payload(text)).ConfigureAwait(false);
         var change = await Raise(Field(label), "change", Payload(text)).ConfigureAwait(false);
-        if (!input && !change)
+        var pause = Field(label) is var still && await Raise(still, "pause", Payload(text)).ConfigureAwait(false); // a search the runtime holds until the typing rests
+        if (!input && !change && !pause && !OpenParts.IsListField(still))
         {
             throw new PageException(
                 $"The field \"{label}\" has no input or change handler, so typing into it changes nothing. Bind it — "
