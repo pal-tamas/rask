@@ -119,6 +119,8 @@ Rask.Jobs.JobRead.UserId.init -> void
 Rask.Jobs.JobRead.WaitingKey.get -> string?
 Rask.Jobs.JobRead.WaitingKey.init -> void
 Rask.Jobs.JobReadAccess
+Rask.Jobs.JobReadAccess.extension(Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!)
+Rask.Jobs.JobReadAccess.extension(Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Jobs.Job!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!)
 Rask.Jobs.JobSerializerRegistry
 Rask.Jobs.Jobs
@@ -201,6 +203,8 @@ Rask.Jobs.RecurringJobStateRead.Name.init -> void
 Rask.Jobs.RecurringJobStateRead.RecurringJobStateRead() -> void
 Rask.Jobs.RecurringJobStateRead.UpdatedAt.init -> void
 Rask.Jobs.RecurringJobStateReadAccess
+Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!)
+Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Jobs.RecurringJobState!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!)
 Rask.Jobs.RunningJob.Shown(string! title) -> Rask.Jobs.RunningJob
 Rask.Jobs.RunningJob<TResult>.Shown(string! title) -> Rask.Jobs.RunningJob<TResult>
@@ -248,6 +252,7 @@ static Rask.Jobs.JobReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Jobs
 static Rask.Jobs.JobReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Jobs.JobReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Jobs.JobRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Jobs.Job!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
@@ -321,6 +326,7 @@ static Rask.Jobs.RecurringJobStateReadAccess.AsQueryable() -> System.Linq.IQuery
 static Rask.Jobs.RecurringJobStateReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Jobs.RecurringJobStateReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Jobs.RecurringJobState!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!

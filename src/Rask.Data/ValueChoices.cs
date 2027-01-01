@@ -32,10 +32,12 @@ internal sealed class ValueChoices<[DynamicallyAccessedMembers(DynamicallyAccess
         var (words, compare, order) = (typed.Trim(), RaskCulture.Current.CompareInfo, TextOrder.Current);
 
         var found = (await read(cancellationToken).ConfigureAwait(false)).Distinct().Select(Row)
-            .Where(row => words.Length == 0 || compare.IndexOf(row.Text, words, Loosely) >= 0)
+            .Where(row => words.Length == 0 || Holds(row.Text) || (row.Detail is { } detail && Holds(detail)))
             .OrderBy(static row => row.Text, order)
             .ToList();
         return new ChoiceRowPage<TValue>([.. found.Skip(skip).Take(take)], found.Count, [.. (picked ?? []).Distinct().Select(Row)]);
+
+        bool Holds(string said) => compare.IndexOf(said, words, Loosely) >= 0;
     }
 
     /// <inheritdoc />
@@ -45,13 +47,17 @@ internal sealed class ValueChoices<[DynamicallyAccessedMembers(DynamicallyAccess
         return Task.FromResult<ChoiceRow<TValue>?>(Row(id));
     }
 
-    private static ChoiceRow<TValue> Row(TValue value) => new(value, value switch
+    // As a select over a member of that type shows it; a currency with its code beside its name, which is what most look for.
+    private static ChoiceRow<TValue> Row(TValue value) => new(value, Named(value), value is Currency { Code: var code } ? code : null);
+
+    private static string Named(TValue value) => value switch
     {
         string text => text,
         Country country => country.DisplayName(),
         Currency currency => currency.DisplayName(),
-        Enum member when typeof(TValue).GetField(member.ToString()) is { } named => DisplayNames.Of(named) ?? DisplayNames.Words(named.Name),
+        Enum when EnumOptions.Of(typeof(TValue)).FirstOrDefault(offered => Equals(offered.Value, value)) is { } option => option.Label,
+        ICode code => code.Name,
         IFormattable written => written.ToString(null, RaskCulture.Current),
         _ => value?.ToString() ?? "",
-    });
+    };
 }

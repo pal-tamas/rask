@@ -29,7 +29,8 @@ internal static class EarlyPost
         var (language, said, again) = Words(context);
         RaskEndpointExtensions.ApplyPageSecurityHeaders(response.Headers);
         response.ContentType = "text/html; charset=utf-8";
-        var page = WebUtility.HtmlEncode(context.Request.PathBase + context.Request.Path + context.Request.QueryString);
+        // One slash: a page that takes any path is asked for //elsewhere.example too, and as a link that is another host.
+        var page = WebUtility.HtmlEncode("/" + (context.Request.PathBase + context.Request.Path + context.Request.QueryString).TrimStart('/'));
         await response.WriteAsync(
             $"""
              <!doctype html>

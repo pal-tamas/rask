@@ -127,6 +127,29 @@ public sealed class TypedIdKeyTests : IDisposable
         Assert.Equal(1, unspared);
     }
 
+    // A picker of a form that keeps the plain number or Guid: the row is asked for by the id the value is of.
+    [Fact]
+    public async Task A_picker_offers_rows_by_the_plain_value_of_a_typed_id()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await StartDatabaseAsync();
+        await Terminal.Create(new() { Name = "North" }, token);
+        var south = await Terminal.Create(new() { Name = "South" }, token);
+        var barrel = Barrel.At(south.Id);
+        database.Context.Add(barrel);
+        await database.Context.SaveChangesAsync(token);
+        var source = Terminal.All.Choices(t => t.Id.Value, t => t.Name);
+
+        var page = await source.Page("nor", 0, 10, picked: [south.Id.Value, 4711], cancellationToken: token);
+        var found = await source.Find(south.Id.Value, token);
+        var ofGuid = await Barrel.All.Choices(b => b.Id.Value, b => b.SpareTerminalId == null ? "none" : "one").Find(barrel.Id.Value, token);
+
+        Assert.Equal(["North"], page.Rows.Select(row => row.Text));
+        Assert.Equal([(south.Id.Value, "South")], page.Picked.Select(row => (row.Id, row.Text)));
+        Assert.Equal("South", found?.Text);
+        Assert.Equal((barrel.Id.Value, "none"), (ofGuid!.Value.Id, ofGuid.Value.Text));
+    }
+
     // The column as the database holds it — not as EF Core reads it back, which would parse either case.
     private static async Task<string?> StoredIdOf<TEntity>(TestDatabase database)
     {

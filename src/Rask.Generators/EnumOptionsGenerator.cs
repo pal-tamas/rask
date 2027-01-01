@@ -18,15 +18,14 @@ namespace Rask.Generators;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A member's words are its <c>[Display(Name = …)]</c>, else its name; a <c>Name</c> read from a
-///         <c>ResourceType</c> is not written in source, so such a member is shown by its name. The order is
+///         A member's words are its <c>[Display(Name = …)]</c>, else its name in words. The order is
 ///         <c>[Display(Order = …)]</c>'s, a member without one counted as 10000 (as ASP.NET's scaffolding does), and the
 ///         declared order among equals.
 ///     </para>
 ///     <para>
 ///         Only an enum a file of its own assembly can name — none nested private or protected — and only where the
-///         compilation references Rask.Core. An enum none of whose members carries <c>[Display]</c> is left out: its
-///         names in declared order are what Rask.Core offers by itself.
+///         compilation references Rask.Core. An enum none of whose members carries <c>[Display]</c> is left out, and one
+///         with a name read from a <c>ResourceType</c>, which is not written in source: Rask.Core reads both as it offers them.
 ///     </para>
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
@@ -64,7 +63,7 @@ public sealed class EnumOptionsGenerator : IIncrementalGenerator
         var members = symbol.GetMembers().OfType<IFieldSymbol>().Where(static f => f.HasConstantValue)
             .Select(static (field, index) => Member(field, index)).ToList();
         cancellationToken.ThrowIfCancellationRequested();
-        if (!members.Any(static m => m.Shown))
+        if (!members.Any(static m => m.Shown) || members.Any(static m => m.FromResources))
         {
             return null;
         }
@@ -77,19 +76,19 @@ public sealed class EnumOptionsGenerator : IIncrementalGenerator
     }
 
     // One member: what it is shown as, where it stands, and whether its [Display] says so.
-    private static (ShownMember Option, int Order, int Index, bool Shown) Member(IFieldSymbol field, int index)
+    private static (ShownMember Option, int Order, int Index, bool Shown, bool FromResources) Member(IFieldSymbol field, int index)
     {
         var display = field.GetAttributes().FirstOrDefault(static a => string.Equals(a.AttributeClass?.ToDisplayString(), Display, StringComparison.Ordinal));
         if (display is null)
         {
-            return (new ShownMember(Escaped(field.Name), field.Name, null), Unordered, index, false);
+            return (new ShownMember(Escaped(field.Name), NameWords.Of(field.Name), null), Unordered, index, false, false);
         }
 
         var named = display.NamedArguments.ToDictionary(static a => a.Key, static a => a.Value.Value, StringComparer.Ordinal);
-        var label = !named.ContainsKey("ResourceType") && named.TryGetValue("Name", out var name) && name is string text ? text : field.Name;
+        var label = named.TryGetValue("Name", out var name) && name is string { Length: > 0 } text ? text : NameWords.Of(field.Name);
         var order = named.TryGetValue("Order", out var given) && given is int number ? number : Unordered;
-        var description = !named.ContainsKey("ResourceType") && named.TryGetValue("Description", out var said) ? said as string : null;
-        return (new ShownMember(Escaped(field.Name), label, description), order, index, true);
+        var description = named.TryGetValue("Description", out var said) ? said as string : null;
+        return (new ShownMember(Escaped(field.Name), label, description), order, index, true, named.ContainsKey("ResourceType"));
     }
 
     // A member named as a keyword (`@class`) is written with its @.

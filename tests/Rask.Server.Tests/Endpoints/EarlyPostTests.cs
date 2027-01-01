@@ -27,6 +27,19 @@ public sealed class EarlyPostTests
         Assert.Equal("nosniff", Assert.Single(answer.Headers.GetValues("X-Content-Type-Options")));
     }
 
+    [Theory]
+    [InlineData("//elsewhere.example/orders", "/elsewhere.example/orders")]
+    [InlineData("///elsewhere.example", "/elsewhere.example")]
+    [InlineData("/%5Celsewhere.example", "/%5Celsewhere.example")]
+    public async Task Its_link_stays_on_this_host_whatever_was_asked_for(string asked, string link)
+    {
+        using var host = RaskTestHost.Create<TestApp>();
+
+        using var answer = await Post(host, host.Server.BaseAddress.GetLeftPart(UriPartial.Authority) + asked, "text/html");
+
+        Assert.Contains($"<a href=\"{link}\">", await answer.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_program_is_told_by_the_status_alone()
     {

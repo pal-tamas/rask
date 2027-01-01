@@ -98,7 +98,8 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
         if (WriteOf(call.TargetMethod) is not { } write ||
             call.TargetMethod.TypeArguments.Length != 1 ||
             call.TargetMethod.TypeArguments[0] is not INamedTypeSymbol aggregate ||
-            !AggregateShape.IsAggregate(aggregate))
+            !AggregateShape.IsAggregate(aggregate) ||
+            IsKeptByRask(aggregate, write))
         {
             return;
         }
@@ -130,6 +131,11 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(
             Rask187, call.Syntax.GetLocation(), additional, properties, call.TargetMethod.Name, aggregate.Name, write));
     }
+
+    // A job or a mail has no public Delete(), and so no ExecuteDelete on its query to write in its place.
+    private static bool IsKeptByRask(INamedTypeSymbol aggregate, string write) =>
+        string.Equals(write, "ExecuteDelete", StringComparison.Ordinal) &&
+        AggregateShape.IsInfrastructure(aggregate) && !AggregateShape.IsDeletable(aggregate);
 
     // ExecuteUpdate(Async) → ExecuteUpdate, ExecuteDelete(Async) → ExecuteDelete; EF Core's own, nothing else of the name.
     private static string? WriteOf(IMethodSymbol method)
