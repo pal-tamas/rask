@@ -31,11 +31,28 @@ public sealed partial class UiBadge
     private Component? _reads;
     private bool _letGo;
     private string? _member;
+    private (string Key, string Value)[] _written = [];
 
     /// <summary>Whether this is a filter that is in force, and the member it lets go of.</summary>
     internal bool InForce => _letGo && !_absent;
 
     internal string? Member => _member;
+
+    /// <summary>What letting this filter go writes in the address, for a filter that is in force with its key not in it.</summary>
+    internal (string Key, string Value)[] Written => _written;
+
+    /// <summary>
+    ///     What letting the filter go writes in the address instead of nothing: a filter in force by what the page starts with, a box ticked with no
+    ///     <c>zero</c> in the address, is let go by saying so: <c>Ui.Badge.Filter(Zero)["Zero stock"].Leaves(("zero", "false"))</c>.
+    /// </summary>
+    /// <param name="written">The members to write, each with its value.</param>
+    public UiBadge Leaves(params (string Key, string Value)[] written)
+    {
+        _written = written;
+        return _letGo && KitAddress.Route is { } route && _member is { } member
+            ? this.Href(written.Aggregate(KitAddress.Without(route, [member]), static (address, pair) => address.With(pair.Key, pair.Value)))
+            : this;
+    }
 
     /// <summary>How something stands: <c>Ui.Badge.Good</c>, <c>.Warning</c> or <c>.Bad</c>.</summary>
     public Ui.BadgeTone? Tone { get; set; }

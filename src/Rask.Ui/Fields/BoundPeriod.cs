@@ -22,15 +22,18 @@ internal sealed partial class BoundPeriod<T> : UiBound<T>
             Ui.PopoverTrigger[
                 Ui.Button.Outline.Id(ControlId).Class("ui-period-trigger")[Lucide.Calendar, ExpressionAccessor.Parse(Bind!).Getter()?.ToString() ?? RaskStrings.Get(RaskString.DateRangePlaceholder, "Choose a period…")]],
             Ui.PopoverContent.Class("ui-period-popover").Align(Ui.Align.Start)[
-                Ui.Calendar.Bind(Bind!).Id(ControlId + "-days").NumberOfMonths(2).Dropdown(),
+                Ui.Calendar.Value(Current()).Id(ControlId + "-days").OnChange(Picked).NumberOfMonths(2).Dropdown(),
                 Markup.Div.Class("ui-period-presets")[
                     Presets.Select(preset => Ui.Button.Key(preset.English).Outline.Sm.OnClick(() => Pick(preset.Days(Clock.Today)))[RaskStrings.Get(preset.Words, preset.English)]),
                     Ui.Button.Key("clear").Ghost.Sm.OnClick(() => Pick(null))[RaskStrings.Get(RaskString.DateClear, "Clear")]]]];
+
+    private Task Picked(T days) => Pick((Rask.Values.DateRange?)(object?)days);
 
     private async Task Pick(Rask.Values.DateRange? days)
     {
         var member = ExpressionAccessor.Parse(Bind!);
         member.Setter(days);
         await Binding.NotifyAndValidateField(Binding.ResolveBindingContext(member.Target), member.Field);
+        await AfterBind.Invoke((T)(object?)days!);
     }
 }

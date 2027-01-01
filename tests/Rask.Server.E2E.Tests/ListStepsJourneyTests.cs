@@ -68,15 +68,53 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.Locator(Dialog + " [data-rask-confirm-dialog=go]").ClickAsync();
             await Expect(page.Locator("#deleted")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^deleted=Row \d+$"));
         });
-        await journey.StepAsync("a day is typed beside its calendar, which opens on a press", async () =>
+        var day = page.Locator("input[data-rask-day-typed]");
+        var refused = page.GetByText("Enter a valid date.");
+        var required = page.GetByText("This field is required.");
+        await journey.StepAsync("a day and a period left empty say so under their fields and nothing is saved", async () =>
         {
-            var day = page.Locator("input[data-rask-day-typed]");
+            await page.Locator("#save").ClickAsync();
+
+            await Expect(required).ToHaveCountAsync(2);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
+        });
+        await journey.StepAsync("a period is picked from a preset and its message goes", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Choose a period" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "This month" }).ClickAsync();
+
+            await Expect(required).ToHaveCountAsync(1);
+        });
+        await journey.StepAsync("what is no day is said in words and nothing is saved", async () =>
+        {
+            await day.FillAsync("zzz");
+            await day.PressAsync("Tab");
+            await Expect(refused).ToBeVisibleAsync();
+
+            await page.Locator("#save").ClickAsync();
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
+            await Expect(refused).ToBeVisibleAsync();
+        });
+        await journey.StepAsync("digits alone, and a day and a month, are read", async () =>
+        {
             await day.FillAsync("20270105");
             await day.PressAsync("Tab");
+            await Expect(refused).ToHaveCountAsync(0);
 
+            await day.FillAsync("0105");
+            await day.PressAsync("Tab");
+            await Expect(refused).ToHaveCountAsync(0);
+        });
+        await journey.StepAsync("with both read the form is saved, and the calendar opens beside the day", async () =>
+        {
+            await day.FillAsync("20270105");
+            await day.PressAsync("Tab");
+            await page.Locator("#save").ClickAsync();
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=1");
             await page.GetByRole(AriaRole.Button, new() { Name = "Calendar" }).ClickAsync();
-
-            await Expect(page.Locator("[data-slot=calendar] [role=grid]")).ToBeVisibleAsync();
+            await Expect(page.Locator("[data-slot=calendar] [role=grid]").First).ToBeVisibleAsync();
         });
     }
 }

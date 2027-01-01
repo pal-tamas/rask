@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using Rask.Values;
+
 namespace Parcels;
 
 public sealed record StepLine(int Id, string Name, int Number);
@@ -8,6 +11,7 @@ public sealed partial class StepsPage : Component
 {
     private string _deleted = "";
     private readonly DayModel _when = new();
+    private int _saved;
 
     [QueryParam] public string? Sort { get; set; }
 
@@ -49,7 +53,11 @@ public sealed partial class StepsPage : Component
             Ui.TableBody.Rows(Rows, Line, empty: "No row yet.")],
         Ui.Pagination.For(Rows),
         P.Id("deleted")[$"deleted={_deleted}"],
-        Form.Model(_when).OnSubmit(static () => { })[Ui.Field.Bind(() => _when.Day)]];
+        Form.Model(_when).OnSubmit(() => _saved++)[
+            Ui.Field.Bind(() => _when.Day),
+            Ui.Field.Bind(() => _when.Period),
+            Ui.Button.Submit.Id("save")["Save"]],
+        P.Id("saved")[$"saved={_saved}"]];
 
     private Component Line(StepLine row) => Ui.TableRow.Key(row.Id)[
         Ui.TableCell[row.Name],
@@ -61,6 +69,10 @@ public sealed partial class StepsPage : Component
 
     private sealed class DayModel
     {
+        [Required]
         public DateOnly? Day { get; set; }
+
+        [Required]
+        public DateRange? Period { get; set; }
     }
 }

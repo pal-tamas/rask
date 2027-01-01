@@ -47,6 +47,15 @@ public sealed partial class BillingPage : Component
     private static Component Line(Billing row) => Ui.TableRow.Key(row.Id)[Ui.TableCell[row.Name], Ui.TableCell[row.Number.ToString()], Ui.TableCell[""]];
 }
 
+/// <summary>A filter that is in force by what the page starts with: a box ticked while the address names nothing.</summary>
+[Route("/ui-tests/leaves")]
+public sealed partial class LeavesPage : Component
+{
+    [QueryParam] public string? Name { get; set; }
+
+    protected override Component? Render() => Ui.FilterChips[Ui.Badge.Filter(true, "zero").Leaves(("zero", "false"))["Zero stock"], Ui.Badge.Filter(Name)["Name"]];
+}
+
 /// <summary>A body that draws a query's rows and is then written more in: refused.</summary>
 public sealed partial class BillingAfterPage : Component
 {
@@ -196,5 +205,17 @@ public sealed partial class ListStepsTests : ComponentTest
 
         Assert.Equal(new DateOnly(2027, 1, 5), typed);
         Assert.Contains("Enter a valid date.", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_filter_in_force_with_no_key_in_the_address_is_let_go_by_writing_what_it_leaves()
+    {
+        var page = Rendered.Visit("/ui-tests/leaves?name=a");
+        await page.Settled();
+
+        var links = page.FindAll("[data-slot=\"filter-chips\"] a");
+
+        Assert.Equal("/ui-tests/leaves?name=a&zero=false", links[0].Attribute("href"));
+        Assert.Equal("/ui-tests/leaves?zero=false", links[2].Attribute("href"));
     }
 }

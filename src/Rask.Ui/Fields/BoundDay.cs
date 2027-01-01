@@ -17,11 +17,15 @@ internal sealed partial class BoundDay<T> : UiBound<T>
                 Ui.Popover.Open(_open).OnOpenChange(open => _open = open)[
                     Ui.PopoverTrigger[Ui.InputGroupButton.IconXs.Aria("label", RaskStrings.Get(RaskString.DateOpen, "Calendar"))[Lucide.Calendar]],
                     Ui.PopoverContent.Class("ui-day-popover").Align(Ui.Align.End).AlignOffset(-8).SideOffset(10)[
-                        Ui.Calendar.Bind(Bind!).Id(ControlId + "-days").AfterBind(Picked)]]]];
+                        Ui.Calendar.Value(Current()).Id(ControlId + "-days").OnChange(Picked)]]]];
 
-    private Task Picked(T day)
+    // The calendar holds no binding of its own: a second control bound to the member takes the rule the typed day is read by out of the field's hands.
+    private async Task Picked(T day)
     {
         _open = false;
-        return Task.CompletedTask;
+        var member = ExpressionAccessor.Parse(Bind!);
+        member.Setter(day);
+        await Binding.NotifyAndValidateField(Binding.ResolveBindingContext(member.Target), member.Field);
+        await AfterBind.Invoke(day);
     }
 }
