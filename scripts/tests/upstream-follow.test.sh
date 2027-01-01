@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/((follow|issue|main-already-red|report)\.sh|watch\.cs|followers\.json)$
+# gate-inputs: scripts/upstream/((follow|issue|main-already-red|report)\.sh|(watch|chain)\.cs|followers\.json)$
 # What upstream-follow.yml leans on, against a fake `gh` that answers from saved API replies:
 # follow.sh names its followers and refuses one it does not have; issue.sh --close closes only the open
 # issue of that exact title; main-already-red.sh calls a red main's only when EVERY red gate is red on
 # main too — in its last decided ci push run, or in its last decided full run unless a newer ci run passed
 # it — and anything else must open the follower's issue.
 #
-# watch.cs tells when a ci/** run of ours is on its way (a follower never runs or lands beside one), makes way for one
-# that starts, and says when the followers have come to no verdict for days.
+# watch.cs names who has to look, says when what moved may go beside a ci/** run of ours, makes way for one that starts, and says when
+# followers have not looked for days. chain.cs makes one chain of everything that waits.
 #
 # This decides, with nobody reading it, whether a person is asked. Calling upstream's red main's would
 # silence a broken release; the other way round is the daily false alarm it replaces.
@@ -125,8 +125,11 @@ echo 1 > "$agg/src/b.cs"; echo 1 > "$agg/stray"
 check "a file that is not among its outputs stops it, named" "2 1" \
   "$("$agg/scripts/upstream/follow.sh" --kept moved | grep -cE 'src/b\.cs$|stray$') $("$agg/scripts/upstream/follow.sh" --kept moved >/dev/null && echo 0 || echo $?)"
 
+dotnet build "$root/scripts/upstream/watch.cs" -o "$tmp/watch" >"$tmp/build.log" 2>&1 || { tail -20 "$tmp/build.log" >&2; echo "upstream watch: it did not build" >&2; exit 1; }
+export UPSTREAM_WATCH="$tmp/watch/watch.dll" GH_PAUSE=0 YIELD_EVERY=0
+
 # report.sh: what the report job does with the follower's issue.
-# report <unanswered> <followed> <gated> <landed> [<sha> [<waits>]] — the issue.sh / gh calls it made, then "decided"
+# report <unanswered> <followed> <gated> <landed> [<sha> [<waits>]] — the issue.sh / gh calls it made, the mark it wrote or took away, then "decided"
 issues='[{"number":12,"title":"Upstream: images could not be followed","state":"OPEN"}]'
 report() {
   rm -rf "$FAKE"; mkdir -p "$FAKE"
@@ -135,6 +138,7 @@ report() {
   reply repos/o/r/check-runs/77/annotations '[{"annotation_level":"failure","message":"RED GATE: unit 1/6: UiEditorTests.It_opens"}]'
   reply repos/o/r/actions/workflows/ci.yml/runs '{"workflow_runs":[{"id":3,"conclusion":"success","created_at":"2026-11-09T13:56:00Z"}]}'
   reply repos/o/r/actions/workflows/full.yml/runs '{"workflow_runs":[]}'
+  reply repos/o/r/commits/main '{"commit":{"tree":{"sha":"t"}}}'
   : > "$tmp/output"; : > "$FAKE/calls"
   FOLLOWER=images RUN=https://run/5 SHA="${5:-}" BRANCH="${5:+upstream/images/5}" UNANSWERED="$1" FOLLOWED="$2" GATED="$3" LANDED="$4" WAITS="${6:-false}" \
     SAID="the growth is 9000 bytes" GITHUB_RUN_ID=5 GITHUB_OUTPUT="$tmp/output" RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
@@ -143,24 +147,23 @@ report() {
     if grep -qx 'decided=true' "$tmp/output"; then echo decided; fi; } | tr '\n' ' ' | sed 's/ $//'
 }
 check "upstream did not answer: the open issue gets a note and stays open" "issue comment 12"         "$(report true success skipped skipped)"
-check "nothing moved, upstream answering: the open issue closes"            "issue close 12 decided"   "$(report "" success skipped skipped)"
-check "what moved landed: the open issue closes"                            "issue close 12 decided"   "$(report "" success success success abc)"
+check "nothing moved, upstream answering: the open issue closes"            "issue close 12 upstream-waits/images decided" "$(report "" success skipped skipped)"
+check "what moved landed: the open issue closes"                            "issue close 12 upstream-waits/images decided" "$(report "" success success success abc)"
 check "main moved, or a car of ours was on its way: it waits, no issue"     "upstream-waits/images"    "$(report "" success success success abc true)"
 check "...and so when main moved while it was generated"                    "upstream-waits/images"    "$(report "" success skipped skipped "" true)"
 check "a rerun lands nothing, and says nothing"                             ""                         "$(report "" success success skipped abc)"
 check "a run stopped for a car of ours asks nobody"                         ""                         "$(report "" success cancelled skipped abc)"
-check "a gate main passes is a person's: the issue is opened"               "issue reopen 12 issue edit 12 decided" "$(report "" success failure skipped abc)"
+check "a gate main passes is a person's: the issue is opened"               "issue reopen 12 issue edit 12 upstream-waits/images decided" "$(report "" success failure skipped abc)"
 check "...naming the gate, what it said and what to do"                     3 "$(grep -cE '\[unit 1/6\]\(https://job/77\)|RED GATE: unit 1/6: UiEditorTests.It_opens|^\*\*To do:\*\* take the regenerated tree' "$FAKE/body")"
-check "a generator that stopped is a person's too"                          "issue reopen 12 issue edit 12 decided" "$(report "" failure skipped skipped)"
+check "a generator that stopped is a person's too"                          "issue reopen 12 issue edit 12 upstream-waits/images decided" "$(report "" failure skipped skipped)"
 check "...naming what it stopped on and what to do"                         2 "$(grep -cE '^the growth is 9000 bytes$|^\*\*To do:\*\* run `scripts/upstream/follow.sh images`' "$FAKE/body")"
 issues='[]'
 check "upstream did not answer and no issue is open: none is opened"        ""                         "$(report true success skipped skipped)"
 
-echo "==> upstream watch: never beside a ci/** run of ours, and never silent for days"
-dotnet build "$root/scripts/upstream/watch.cs" -o "$tmp/watch" >"$tmp/build.log" 2>&1 || { tail -20 "$tmp/build.log" >&2; echo "upstream watch: it did not build" >&2; exit 1; }
-export GH_PAUSE=0 YIELD_EVERY=0
+echo "==> upstream watch: every follower looks every day, and what moved goes when it may"
 watch() { (cd "$root" && dotnet "$tmp/watch/watch.dll" "$@") >"$tmp/said" 2>&1 && echo 0 || echo $?; }
 ago() { python3 -c 'import datetime, sys; print((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=float(sys.argv[1]))).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$1"; }
+export WATCH_HOUR=12
 # ours <status> <conclusion> <hours ago> [<branch standing at the run's commit>]
 ours() {
   rm -rf "$FAKE"; mkdir -p "$FAKE"
@@ -168,60 +171,120 @@ ours() {
     {\"id\":1,\"status\":\"in_progress\",\"conclusion\":null,\"head_branch\":\"main\",\"head_sha\":\"m\",\"updated_at\":\"$(ago 0)\",\"path\":\".github/workflows/ci.yml\"},
     {\"id\":2,\"status\":\"$1\",\"conclusion\":\"$2\",\"head_branch\":\"ci/car\",\"head_sha\":\"abc\",\"updated_at\":\"$(ago "$3")\",\"path\":\".github/workflows/full.yml\"}]}"
   reply repos/o/r/git/matching-refs/heads/ci/ "$(jq -nc --arg branch "${4:-}" '[$branch | select(length > 0) | {ref: "refs/heads/\(.)", object: {sha: "abc"}}]')"
-  reply repos/o/r/git/ref/heads/main '{"object":{"sha":"m"}}'
+  reply repos/o/r/commits/main '{"commit":{"tree":{"sha":"t"}}}'
+}
+# waits <follower> <hours>
+waits() {
+  reply repos/o/r/git/matching-refs/heads/upstream-waits/ "[{\"ref\":\"refs/heads/upstream-waits/$1\",\"object\":{\"sha\":\"w\"}}]"
+  reply repos/o/r/git/commits/w "{\"committer\":{\"date\":\"$(ago "$2")\"}}"
 }
 ours completed failure 1 ci/car
-check "a red car is on nobody's way, and main's own run is not ours" 0 "$(watch quiet)"
+check "a red car is on nobody's way, and main's own run is not ours" 0 "$(watch may)"
 ours in_progress "" 0 ci/car
-check "a ci/** run that is going: the followers wait"       3 "$(watch quiet)"
+check "a ci/** run that is going: what moved waits"         3 "$(watch may)"
+check "...but not between 01:00 and 05:00 UTC"              "0 0 3" "$(WATCH_HOUR=1 watch may) $(WATCH_HOUR=4 watch may) $(WATCH_HOUR=5 watch may)"
+waits mdn 23
+check "...nor once it has waited for a day: not yet"        3 "$(watch may)"
+waits mdn 25
+check "...now"                                              0 "$(watch may)"
 ours queued "" 0 ci/car
-check "...one that is queued as well"                       3 "$(watch quiet)"
+check "a ci/** run that is queued as well"                  3 "$(watch may)"
 ours completed success 1 ci/car
-check "a car that passed and has not landed"                3 "$(watch quiet)"
+check "a car that passed and has not landed"                3 "$(watch may)"
 ours completed success 1
-check "...one that landed (its branch is gone) is done"     0 "$(watch quiet)"
+check "...one that landed (its branch is gone) is done"     0 "$(watch may)"
 ours completed success 13 ci/car
-check "...one nobody landed for half a day is not waited for" 0 "$(watch quiet)"
+check "...one nobody landed for half a day is not waited for" 0 "$(watch may)"
 ours completed success 1 ci/car
 reply repos/o/r/actions/runs "$(jq --arg now "$(ago 0)" '.workflow_runs += [.workflow_runs[1] | .id = 3 | .conclusion = "cancelled" | .updated_at = $now]' "$FAKE/repos_o_r_actions_runs.json")"
-check "...a run cancelled since is no verdict: the car still waits to land" 3 "$(watch quiet)"
+check "...a run cancelled since is no verdict: the car still waits to land" 3 "$(watch may)"
 rm -rf "$FAKE"; mkdir -p "$FAKE"
-check "GitHub not answering is no quiet"                    3 "$(watch quiet)"
+check "GitHub not answering is no leave"                    3 "$(watch may)"
+
+ours in_progress "" 0 ci/car
+waits mdn 5
+check "a mark that stands keeps its day"                    "0 0" "$(watch wait mdn) $(grep -c 'X POST' "$FAKE/calls" || true)"
+check "...and a new one is a commit of its own"             "0 2" "$(watch wait images) $(grep -cE 'X POST repos/o/r/git/(commits|refs)' "$FAKE/calls" || true)"
 
 followers_jobs() { jobs_json "$@" > "$FAKE/repos_o_r_actions_runs_5_jobs.json"; }
 jobs_json() { local out='{"jobs":[' sep=''; for j in "$@"; do out+="$sep{\"name\":\"${j%=*}\",\"status\":\"${j##*=}\"}"; sep=','; done; printf '%s]}' "$out"; }
+cancelled() { grep -c '^run cancel 5 --repo o/r$' "$FAKE/calls" || true; }
 ours in_progress "" 0 ci/car
-followers_jobs 'mdn / report=completed' 'images / gates / unit 1/6=in_progress'
-check "a car that starts beside them: the run ends"         0 "$(watch yield 5 mdn images chrome)"
-check "...is cancelled"                                     1 "$(grep -cx 'run cancel 5 --repo o/r' "$FAKE/calls")"
-check "...and what had not finished waits, what had does not" "upstream-waits/chrome upstream-waits/images" "$(grep -oE 'upstream-waits/[a-z]+' "$FAKE/calls" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+followers_jobs 'mdn=completed' 'chain=completed' 'gates / unit 1/6=in_progress' 'yield=in_progress'
+check "a car that starts under the gates: the run ends"     "0 1" "$(watch yield 5) $(cancelled)"
+# what <the run's jobs, while they go on>: it looks again and again, and the jobs end only after its third look.
+goes_on() {
+  followers_jobs "$@"
+  (until [ "$(cat "$FAKE/calls" 2>/dev/null | grep -c 'runs/5/jobs')" -ge 3 ]; do sleep 0.1; done
+   jobs_json 'mdn=completed' 'yield=in_progress' > "$tmp/done.json"; mv "$tmp/done.json" "$FAKE/repos_o_r_actions_runs_5_jobs.json") &
+  echo "$(watch yield 5) $(cancelled)"
+  wait
+}
 ours in_progress "" 0 ci/car
-followers_jobs 'mdn / land=in_progress' 'images / gates / unit 1/6=queued'
-# It looks again and again, and the jobs end only after its third look.
-(until [ "$(cat "$FAKE/calls" 2>/dev/null | grep -c 'runs/5/jobs')" -ge 3 ]; do sleep 0.1; done
- jobs_json 'mdn / report=completed' 'images / report=completed' > "$tmp/done.json"; mv "$tmp/done.json" "$FAKE/repos_o_r_actions_runs_5_jobs.json") &
-check "a landing is not cut in half by a car that starts"   "0 0" "$(watch yield 5 mdn images) $(grep -c '^run cancel' "$FAKE/calls" || true)"
-wait
+check "a look goes on beside it"                            "0 0" "$(goes_on 'mdn=in_progress' 'yield=in_progress')"
 ours in_progress "" 0 ci/car
-followers_jobs 'mdn / report=completed' 'images / report=completed'
-check "once every follower is done nothing is cancelled"    "0 0" "$(watch yield 5 mdn images) $(grep -c '^run cancel' "$FAKE/calls" || true)"
+check "a landing is not cut in half by it"                  "0 0" "$(goes_on 'images / gates / unit 1/6=queued' 'mdn / land=in_progress')"
+ours in_progress "" 0 ci/car; waits mdn 25
+check "gates that have waited for a day go on"              "0 0" "$(goes_on 'gates / unit 1/6=in_progress')"
 
-# silent: <hours since the list changed> <upstream.yml's state> <the names a run decided>
-silent() {
+# looked <hours since the list changed> <upstream.yml's state> <nightly.yml's state> <the names a run looked for> <watch's arguments>
+looked() {
   rm -rf "$FAKE"; mkdir -p "$FAKE"
   printf '[]' > "$FAKE/issues.json"
   reply repos/o/r/commits "[{\"commit\":{\"committer\":{\"date\":\"$(ago "$1")\"}}}]"
   reply repos/o/r/actions/workflows/upstream.yml "{\"state\":\"$2\"}"
   reply repos/o/r/actions/workflows/upstream-follow.yml "{\"state\":\"$2\"}"
+  reply repos/o/r/actions/workflows/nightly.yml "{\"state\":\"$3\"}"
   reply repos/o/r/actions/workflows/upstream.yml/runs '{"workflow_runs":[{"id":5,"conclusion":"success"}]}'
-  reply repos/o/r/actions/runs/5/jobs "$(for name in $3; do printf '%s\n' "$name"; done | jq -Rn '{jobs: [inputs | {name: "\(.) / report", steps: [{name: "Decided", conclusion: "success"}]}]}')"
-  watch silent 3
+  reply repos/o/r/actions/runs/5/jobs "$(for name in $4; do printf '%s\n' "$name"; done | jq -Rn '{jobs: ([inputs | {name: ., steps: [{name: "Looked", conclusion: "success"}]}] + [{name: "shadcn", steps: [{name: "Looked", conclusion: "skipped"}]}])}')"
+  [ -z "${WAITING:-}" ] || waits $WAITING
+  watch "${@:5}"
 }
 all="$(tr '\n' ' ' <<<"$listed")"
-check "every follower decided: nothing is said"             "0 0" "$(silent 200 active "$all") $(grep -c '^issue create' "$FAKE/calls" || true)"
-check "one that is missing is named"                        "0 1" "$(silent 200 active "${all/mdn /}") $(grep -c '^No verdict for 3 days: `mdn`\.$' "$FAKE/body" || true)"
-check "a switched-off workflow is said, with the way back"  "0 1" "$(silent 200 disabled_manually "") $(grep -c '^gh workflow enable upstream\.yml -R o/r$' "$FAKE/body" || true)"
-check "a list younger than that is given its days"          "0 0" "$(silent 5 active "") $(grep -c '^issue create' "$FAKE/calls" || true)"
+created() { grep -c '^issue create' "$FAKE/calls" || true; }
+body() { grep -cE "$1" "$FAKE/body" || true; }
+check "due names who has not looked, alone or on its own"   "0 mdn" "$(looked 200 active active "${all/mdn /}" due) $(cat "$tmp/said")"
+check "...and nobody once all have"                         "0 " "$(looked 200 active active "${all/mdn /mdn / follow }" due) $(cat "$tmp/said")"
+check "...and everybody when GitHub does not say"           "$(wc -l <<<"$listed" | tr -d ' ')" "$(rm -rf "$FAKE"; mkdir -p "$FAKE"; watch due >/dev/null; wc -l < "$tmp/said" | tr -d ' ')"
+check "every follower looked: nothing is said"              "0 0" "$(looked 200 active active "$all" silent 36) $(created)"
+check "one that has not is named"                           "0 1" "$(looked 200 active active "${all/mdn /}" silent 36) $(body '^No look at their upstream for 36 hours: `mdn`\.')"
+check "a switched-off workflow is said, with the way back"  "0 1" "$(looked 200 disabled_manually active "$all" silent 36) $(body '^gh workflow enable upstream\.yml -R o/r$')"
+check "...nightly.yml, which asks the same, as well"        "0 1" "$(looked 200 active disabled_inactivity "$all" silent 36) $(body '^gh workflow enable nightly\.yml -R o/r$')"
+check "what moved and never lands is named"                 "0 1" "$(WAITING='cldr 73' looked 200 active active "$all" silent 36) $(body '^Something moved and has waited to land for 72 hours: `cldr`\.')"
+check "a list younger than that is given its days"          "0 0" "$(looked 5 active active "" silent 36) $(created)"
+
+echo "==> upstream chain: everything that waits, one commit each"
+dotnet build "$root/scripts/upstream/chain.cs" -o "$tmp/chain" >"$tmp/build.log" 2>&1 || { tail -20 "$tmp/build.log" >&2; echo "upstream chain: it did not build" >&2; exit 1; }
+git init -q --bare "$tmp/origin.git"
+git clone -q "$tmp/origin.git" "$tmp/repo" 2>/dev/null
+(
+  cd "$tmp/repo"
+  git config user.name t; git config user.email t@t; git checkout -q -b main
+  mkdir -p scripts/upstream
+  printf '{"followers":[{"name":"one"},{"name":"two"},{"name":"refused"},{"name":"meets"},{"name":"had"},{"name":"looked"}]}' > scripts/upstream/followers.json
+  printf '# Changelog\n' > CHANGELOG.md; echo 1 > one; echo 1 > two; echo 1 > had
+  git add -A; git commit -qm main; git push -q origin main
+  found() { git checkout -q -B found main; shift; "$@"; git add -A; git commit -qm "chore: follow upstream ($name)"; git push -q origin "found:refs/heads/upstream/$name/7"; [ "$name" = looked ] || git push -q origin "main:refs/heads/upstream-waits/$name"; }
+  name=one; found _ sh -c 'echo 2 > one; echo "- one" >> CHANGELOG.md'
+  name=two; found _ sh -c 'echo 2 > two; echo "- two" >> CHANGELOG.md'
+  name=refused; found _ sh -c 'echo 2 > refused'
+  name=meets; found _ sh -c 'echo 3 > one'
+  name=had; found _ sh -c 'echo 2 > had'
+  name=looked; found _ sh -c 'echo 2 > looked'
+  git checkout -q main; echo 2 > had; git commit -qam "had already"
+)
+rm -rf "$FAKE"; mkdir -p "$FAKE"; echo "Upstream: refused could not be followed" > "$FAKE/issues.json"
+(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/chained" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
+check "what goes onto main and onto each other is one chain" 'names=["one","two"]' "$(grep '^names=' "$tmp/chained")"
+check "...a commit each, both their lines in the changelog"  "2 3" "$(git -C "$tmp/repo" rev-list --count "$(sed -n 's/^base=//p' "$tmp/chained")..$(sed -n 's/^sha=//p' "$tmp/chained")") $(wc -l < "$tmp/repo/CHANGELOG.md" | tr -d ' ')"
+check "one refused before, and one that meets another's lines, go on their own; what main has, and what does not wait, in neither" \
+  'apart=["refused","meets"]' "$(grep '^apart=' "$tmp/chained")"
+git -C "$tmp/repo" push -q origin --delete upstream-waits/one upstream-waits/two upstream-waits/meets; git -C "$tmp/repo" reset -q --hard origin/main
+(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/none" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
+check "with only a refused one waiting, and one that is new to main, the chain is that one"  'names=["had"]' "$(grep '^names=' "$tmp/none")"
+git -C "$tmp/repo" push -q origin --delete upstream-waits/had; git -C "$tmp/repo" reset -q --hard origin/main
+(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/nobody" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
+check "...and with nobody else there is nothing to gate"     "sha=" "$(grep '^sha=' "$tmp/nobody")"
 
 if [ "$failures" -gt 0 ]; then
   echo "upstream follow: $failures check(s) failed" >&2

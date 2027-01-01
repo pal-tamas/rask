@@ -5,10 +5,10 @@ description: Make something Rask is generated from or pinned to follow its upstr
 
 # upstream-follower
 
-Everything Rask takes from upstream moves the same way, with nobody asked: `upstream.yml` runs the followers daily, one
-after the other (`upstream-follow.yml`). Each is regenerated on `main` as it is, gated by the whole push set, and landed
-when green at the first try: exactly the commit the gates saw, or it is generated and gated again. It never runs or lands
-beside a `ci/**` run of ours (`scripts/upstream/watch.cs`). Every source keeps ONE issue, opened only when a person is
+Everything Rask takes from upstream moves the same way, with nobody asked: `upstream.yml` has every follower look every day, whatever else is
+on its way. What moved becomes one chain of commits on `main`, gated once by the whole push set and landed when green at the first try;
+when the gates refuse the chain, each is followed on its own (`upstream-follow.yml`). The chain goes first between 01:00 and 05:00 UTC, else
+when no `ci/**` branch of ours is on its way, or after a day (`scripts/upstream/watch.cs`). Every source keeps ONE issue, opened only when a person is
 needed, saying what to do, and closed by its next green run. A red that `main` already has is not upstream's: the
 follower waits (`upstream-waits/<follower>`).
 
