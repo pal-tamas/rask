@@ -720,8 +720,33 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
     }
 
     // An argument as a call hands it over: a record of Rask.Web's brings its context itself (IWired), which also writes what one derived from it adds.
-    public string Wired(string type, string name) =>
-        IsPlain(Item(type)) || !type.Contains("[]") && IsRecordHere(Item(type)) ? name : $"global::Rask.Web.JsChain.Typed({name}, {WireOf(type)})";
+    public string Wired(string type, string name)
+    {
+        var item = Item(type);
+        if (!type.Contains("[]") && IsRecordHere(item))
+        {
+            _handed.Add(Bare(item));
+            return name;
+        }
+
+        return IsPlain(item) ? name : $"global::Rask.Web.JsChain.Typed({name}, {WireOf(type)})";
+    }
+
+    // The records a call takes: each, and each derived from one, says its context. One that is only ever inside another is written by that one's.
+    private readonly HashSet<string> _handed = new(StringComparer.Ordinal);
+
+    private bool IsHanded(string record)
+    {
+        for (var r = record; r is not null; r = _recordParents.TryGetValue(r, out var parent) && parent is not null ? Bare(parent) : null)
+        {
+            if (_handed.Contains(r))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsRecordHere(string item) => _records.ContainsKey(Bare(item)) && !_external.Contains(Bare(item));
 
@@ -752,7 +777,7 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         sb.AppendLine();
         sb.Append("namespace ").Append(WireNs).AppendLine(";");
         sb.AppendLine();
-        foreach (var item in _wired.Union(_records.Keys.Where(r => !_external.Contains(r) && !_generic.Contains(r)).Select(Qualify), StringComparer.Ordinal).OrderBy(i => i, StringComparer.Ordinal).ToList())
+        foreach (var item in _wired.OrderBy(i => i, StringComparer.Ordinal).ToList())
         {
             var types = new SortedSet<string>(_serializable.Where(t => string.Equals(Item(t), item, StringComparison.Ordinal)), StringComparer.Ordinal) { item };
             Within(item, types, new HashSet<string>(StringComparer.Ordinal));
@@ -881,7 +906,7 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         }
 
         sb.Append("public ").Append(isBase ? "" : "sealed ").Append("record ").Append(name).Append(generic ? "<T>" : "");
-        wired &= !generic;
+        wired &= !generic && IsHanded(name);
         var bases = new[] { _recordParents[name] is { } parent ? Qualify(parent) : null, wired ? "global::Rask.Web.IWired" : null }.Where(b => b is not null).ToList();
         if (bases.Count > 0)
         {
