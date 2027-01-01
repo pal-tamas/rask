@@ -24,6 +24,10 @@
     -->
     <DisableMsCoverageReferencedPathMaps>true</DisableMsCoverageReferencedPathMaps>
 
+    <!-- Each component of a suite is given the chain entries its own code names (Rask.Core.targets): with every entry of every component a suite
+         compiled minutes of code nobody calls. -->
+    <RaskEntries>Used</RaskEntries>
+
     <!--
       A test finds the repository through [CallerFilePath], and reads docs, stylesheets and goldens
       from there. Under ContinuousIntegrationBuild (every GitHub Actions build) the compiler maps the

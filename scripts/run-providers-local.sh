@@ -128,10 +128,10 @@ if [ "${RASK_PREBUILT:-}" = "1" ]; then
   echo "==> Build: none — an earlier run built these very inputs (scripts/lib/build_cache.sh, verified)"
 else
   echo "==> Building the provider suite"
-  dotnet build "$suite" -c Release -p:MinVerSkip=true
+  dotnet build "$suite" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
   if wants sqlite-auth || [ -n "${RASK_BUILD_PACK:-}" ]; then
     for auth_suite in "${auth_suites[@]}"; do
-      dotnet build "$auth_suite" -c Release -p:MinVerSkip=true
+      dotnet build "$auth_suite" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
     done
   fi
   if [ -n "${RASK_BUILD_PACK:-}" ]; then

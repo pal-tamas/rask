@@ -214,11 +214,8 @@ wired "nightly pushes only after the build passed"   nightly.yml "if: needs\.pre
 wired "nightly waits on the analyzer shards by name"  scripts/lib/nightly_wait.sh 'startswith\("gates / analyzers "\)'
 wired "the build reads the shards from the list"    Directory.Build.targets 'scripts/lib/analyzer-shards\.txt'
 wired "...and refuses a shard the list does not name" Directory.Build.targets '<Error Text="RaskAnalyzerShard must be a shard'
-wired "every shard formats, and a car's build job"   scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \] \|\| \[ "\$analyze_changed" = 1 \]; then'
-wired "...its own share of a rule change"            scripts/run-unit-local.sh '^      rask_start_shard_format$'
-wired "...dealt by the shared deal"                  scripts/run-unit-local.sh 'rask_format_share "\$format_deal" "\$analyzer_shard"'
-wired "...whitespace over the whole share"           scripts/run-unit-local.sh 'dotnet format whitespace Rask\.slnx --verify-no-changes -v diag --include \$format_dirs \$format_files'
-wired "...style over its projects' directories only" scripts/run-unit-local.sh 'dotnet format style Rask\.slnx --verify-no-changes -v diag --include \$format_dirs \\$'
+wired "a change of the rules is asked about once"     scripts/run-unit-local.sh 'rules_moved="\$\(git diff --name-only "\$RASK_SCOPE_RANGE" \| rask_rules_moved\)"'
+wired "the formatting check is a gate of its own"    gates.yml   '"name": "format", +"run": "dotnet run scripts/format\.cs"'
 wired "a shard skips a scope without its projects"   scripts/run-unit-local.sh 'nothing to analyse\."$'
 wired "pages publishes what main's ci passed"        pages.yml   'workflows/ci\.yml/runs\?branch=main&status=success'
 wired "...from a verdict run"                        pages.yml   'select\(\$MAIN_VERDICT\)\]\[0\]\.head_sha'
@@ -347,7 +344,7 @@ else
   printf '  FAIL %s -> %s\n' "every project unit-shards.txt deals is in Rask.slnx" "$(echo $unit_strays)" >&2
   failures=$((failures + 1))
 fi
-plans "...and so does the formatter"                       'all(.[]; ((.part // "") | startswith("format") | not) and (.name | startswith("format") | not))' push "" ""
+plans "the formatting check is one job, and builds nothing"  '[.[] | select(.name | startswith("format")) | .run] == ["dotnet run scripts/format.cs"]' push "" ""
 # The analyzer build is cut by project into the shards scripts/lib/analyzer-shards.txt deals: shards
 # 1..N, N the highest number it uses, and between them they cover every project — one "analyzers K/N"
 # job per shard, no shard without a job (its projects would go unanalysed) and no job without a shard.
@@ -358,7 +355,7 @@ shard_parts="$(seq 1 "$shard_n" | jq -R '"analyzers-" + .' | jq -sc 'sort')"
 shard_names="$(seq 1 "$shard_n" | jq -R --arg n "$shard_n" '"analyzers " + . + "/" + $n' | jq -sc 'sort')"
 plans "the analyzer shards run beside the unit shards, not ahead of them" 'any(.[]; .name == "analyzers 1/'"$shard_n"'" and .part == "analyzers-1") and any(.[]; .part == "unit-1")' push "" ""
 plans "...in a Dependabot bump's set too, every shard"     '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" deps "" "$nuget_bump~1" "$nuget_bump"
-plans "a Dependabot bump formats what it changed, in the shards" '([.[] | select((.part // "") | startswith("analyzers-")) | .part] | sort == '"$shard_parts"') and all(.[]; .name | startswith("format") | not)' deps "" "$nuget_bump~1" "$nuget_bump"
+plans "a Dependabot bump checks no formatting: it changes no code" '([.[] | select((.part // "") | startswith("analyzers-")) | .part] | sort == '"$shard_parts"') and all(.[]; .name | startswith("format") | not)' deps "" "$nuget_bump~1" "$nuget_bump"
 plans "one analyzer job per shard the list deals"          '[.[] | select((.part // "") | startswith("analyzers")) | .part] | sort == '"$shard_parts" push "" ""
 plans "...each named for its shard"                         '[.[] | select((.part // "") | startswith("analyzers")) | .name] | sort == '"$shard_names" push "" ""
 plans "...each running the unit script"                     'all(.[] | select((.part // "") | startswith("analyzers")); .run == "scripts/run-unit-local.sh --lane-slots $(nproc)")' push "" ""
@@ -381,16 +378,18 @@ fi
 checked=$((checked + 1))
 pr_range="$(PLAN_OUTPUT=range planned deps "" "$(sandbox_git rev-parse "$nuget_bump~1")" "$nuget_bump")"
 if [ "$pr_range" = "$(sandbox_git rev-parse "$nuget_bump~1")..$nuget_bump" ]; then
-  printf '  ok   %s\n' "an unscoped pull request hands the formatter its own diff"
+  printf '  ok   %s\n' "an unscoped pull request is measured from its own base"
 else
-  printf '  FAIL %s -> %s\n' "an unscoped pull request hands the formatter its own diff" "${pr_range:-(none)}" >&2
+  printf '  FAIL %s -> %s\n' "an unscoped pull request is measured from its own base" "${pr_range:-(none)}" >&2
   failures=$((failures + 1))
 fi
 
 # The site is published once, by a job only the gates that drive it wait for: those are planned apart.
 plans "no gate that waits for nothing drives the site"     'all(.[]; (.site // false) | not) and any(.[]; .part == "analyzers-1")' push "" ""
-plans "the small browser suites share one job with the benchmarks and CLI build 1/2, one build family over the four (2026-12-19)" \
-  '[.[] | select(.name == "devtools E2E + WASM E2E + benchmarks + CLI build 1/2" and .when == "devtools wasm bench packaging" and .build == "bench+cli+devtools+wasm-e2e" and .pack == true and .browser == true and .feed == true)] | length == 1' push "" ""
+plans "the small browser suites share one job and one build family" \
+  '[.[] | select(.name == "devtools E2E + WASM E2E" and .when == "devtools wasm" and .build == "devtools+wasm-e2e" and .pack == true and .browser == true)] | length == 1' push "" ""
+plans "...and the benchmarks one with CLI build 1/2" \
+  '[.[] | select(.name == "benchmarks + CLI build 1/2" and .when == "bench packaging" and .build == "bench+cli" and .pack == true and .feed == true)] | length == 1' push "" ""
 PLAN_OUTPUT=site_gates plans "the browser shards drive the published site" \
   'length > 0 and all(.[]; .site == true and .suite == "site" and (.name | startswith("browser E2E")))' push "" ""
 

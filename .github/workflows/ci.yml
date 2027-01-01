@@ -24,8 +24,8 @@ name: ci
 # from a failed release.
 #
 # THE FAST LANE (owner, 2026-12-10): a CAR — a ci/** branch that is neither a train (ci/train-*) nor a release
-# (ci/release/**) — proves the area it touched, fast: the analyzer and unit shards its change reaches (build, tests,
-# formatter), the gate script tests, and a heavy gate (browser E2E, benchmarks, CLI and templates, providers,
+# (ci/release/**) — proves the area it touched, fast: the analyzer and unit shards its change reaches (build, tests),
+# the formatting check, the gate script tests, and a heavy gate (browser E2E, benchmarks, CLI and templates, providers,
 # coverage) only when it touched that gate's own inputs (scripts/lib/affected_gates.py, FAST_OWN_INPUTS). A change
 # to ci.yml, gates.yml or the setup action still runs the whole set. The TRAIN (ci/train-*) runs every gate its
 # change reaches before it goes to main: car readiness is a green fast lane, the train run is the full gate. A

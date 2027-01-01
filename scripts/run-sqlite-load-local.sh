@@ -18,7 +18,7 @@ cd "$(git rev-parse --show-toplevel)"
 PROJECT=tests/Rask.Benchmarks.Sqlite/Rask.Benchmarks.Sqlite.csproj
 
 echo "==> Build (Release; the harness is meaningless in Debug)"
-dotnet build "$PROJECT" -c Release -p:MinVerSkip=true
+dotnet build "$PROJECT" -c Release -p:RunAnalyzers=false -p:MinVerSkip=true
 
 echo "==> Gate (Tier 1 invariants + the Tier 2 checks that need a real box)"
 dotnet run -c Release --project "$PROJECT" -p:MinVerSkip=true --no-build -- check "$@"
