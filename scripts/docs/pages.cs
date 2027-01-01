@@ -70,6 +70,12 @@ foreach (var place in entries.GroupBy(static e => (Group: e.Said("group"), Order
     problems.Add($"{string.Join(" and ", place.Select(static e => e.File))} both ask for place {place.Key.Order} of \"{place.Key.Group}\".");
 }
 
+var groupLines = entries.Where(static e => e.Said("groups") is not null).ToList();
+if (groupLines.Count != 1)
+{
+    problems.Add($"Exactly one page says the order of the groups, in a groups=\"A, B, C\" of its <page>; {groupLines.Count} do. A group it does not name stands at the end, by the alphabet.");
+}
+
 var drawn = components.ToDictionary(static p => p.Name, p => p.Name == PageOfCode.Front ? OfType(p) : OfParts(p, p.Said("parts")?.Split(' ') ?? []), StringComparer.Ordinal);
 foreach (var page in components)
 {
@@ -818,6 +824,11 @@ string Reference(PageOfCode page, string cref, XElement see)
 // A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
 string Href(string href)
 {
+    if (string.Equals(href, $"{Origin}/docs/components/", StringComparison.Ordinal))
+    {
+        return href;
+    }
+
     if (Regex.Match(href, $"^{Origin}/docs/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
     {
         return component.Groups["name"].Value + ".md";
@@ -829,7 +840,7 @@ string Href(string href)
     }
 
     var file = Path.Combine(root, "docs", page.Groups["address"].Value + ".md");
-    if (!File.Exists(file) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
+    if (!File.Exists(file) && Directory.Exists(Path.Combine(root, "docs")) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
     {
         file = inFolder;
     }
@@ -900,6 +911,8 @@ string Catalog()
             [
 
         """);
+    var groups = (groupLines.FirstOrDefault()?.Said("groups") ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    code.Replace("    // Each at its place in its group's list.\n", $"    /// <summary>The groups in the order the one page that names them says; a group it leaves out stands at the end, by the alphabet.</summary>\n    public static readonly string[] GroupOrder = [{string.Join(", ", groups.Select(Literal))}];\n\n    // Each at its place in its group's list.\n");
     foreach (var page in entries)
     {
         var sentences = Regex.Split(Opening(page.Text), @"(?<=[.!?]) (?=[A-Z<])");

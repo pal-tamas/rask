@@ -26,7 +26,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component adds only Flux's look: one element stays
   a `UiElement`, several parts make a `Component` that composes Core elements. Binding, validation, refusals, a form's working copy, routing,
   pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
-  so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
+  so a markup-only app gets the same; behaviour Core lacks goes into Core first (the kit's own page, <https://rask.sh/docs/components/>).
 - **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser. WebAssembly is
   a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `https://rask.sh/docs/render-modes/`): under `auto` a live
   page switches in place to WASM once it is idle, carrying its state; every call site that reaches the server is

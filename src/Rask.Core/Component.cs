@@ -36,7 +36,7 @@ namespace Rask.Core;
 ///         <item><term><c>[H1["Title"], P["Text"]]</c></term><description>several things side by side, from <c>Render</c> too</description></item>
 ///         <item><term><c>rows.Select(r => Tr.Key(r.Id)[Td[r.Name]])</c></term><description>a list; every item has a <c>Key</c></description></item>
 ///         <item><term><c>loading ? P["Loading"] : null</c></term><description>something or nothing</description></item>
-///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/ui-kit/">kit</see></description></item>
+///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/components/">kit</see></description></item>
 ///     </list>
 ///     <para>A text is always written as text: what a user typed cannot become markup.</para>
 ///     <para><b>A method, a component</b></para>

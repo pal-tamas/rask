@@ -16,7 +16,7 @@ namespace Rask.Old;
 /// </para>
 /// <para>
 /// A value is a date when its field is one, and takes the date members; anything else takes the number members.
-/// Intl options with no member here are not carried: see <c>docs/ui-kit.md</c>.
+/// Intl options with no member here are not carried: see <c>https://rask.sh/docs/components/</c>.
 /// </para>
 /// </remarks>
 public sealed class UiChartFormat

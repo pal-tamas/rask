@@ -109,7 +109,6 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [Accessibility](https://rask.sh/docs/accessibility.md): A page everybody can use, with a keyboard or with a screen reader. Most of it is the right tag; the rest is a few words the eye does not need.
 - [Beside an app you have](https://rask.sh/docs/beside-an-app.md): Puts Rask pages into an ASP.NET Core app you already have, under a prefix of their own. The old pages and its API stay as they are, and move over one at a time.
 - [WebAssembly app on its host](https://rask.sh/docs/spa.md): Serves an app that runs in the browser from the server that answers its API. One publish holds both, and every address the server does not know opens the app.
-- [UI kit](https://rask.sh/docs/ui-kit.md): Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.
 
 ## Forms
 

@@ -185,18 +185,6 @@
     <InternalsVisibleTo Include="Rask.Site.Tests"/>
   </ItemGroup>
 
-  <!-- The repo's user-facing guides, embedded so the site can render them on-site. GuideContent reads
-       them as raskdoc/{leaf} and renders with Markdig at render time (cached). The bare leaf is the
-       slug: raskdoc/routing.md -> /guides/routing. Recursive, so tutorial/, apis/ and architecture/ are
-       surfaced too; leaf names are unique across docs/ and VerifyUniqueEmbeddedSourceNames below fails
-       the build if that ever breaks. -->
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\docs\**\*.md">
-      <LogicalName>raskdoc/%(Filename)%(Extension)</LogicalName>
-      <Link>Docs/%(RecursiveDir)%(Filename)%(Extension)</Link>
-    </EmbeddedResource>
-  </ItemGroup>
-
   <!-- The guides written in the comments of src/: their Markdown, and their entries of the catalog. Also shared with the tests. -->
   <Import Project="DocPages.targets"/>
 

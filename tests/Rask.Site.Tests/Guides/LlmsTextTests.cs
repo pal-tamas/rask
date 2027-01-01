@@ -177,8 +177,8 @@ public sealed partial class LlmsTextTests
 
             // /docs/outbox/ is the page; /docs/outbox.md is the twin beside its directory.
             Assert.Equal("/docs/outbox.md", LlmsText.MarkdownPath("outbox"));
-            Assert.True(File.Exists(Path.Combine(root, "docs", "guides", "outbox.md")));
-            Assert.True(File.Exists(Path.Combine(root, "ui", "components", "button.md")));
+            Assert.True(File.Exists(Path.Combine(root, "docs", "outbox.md")));
+            Assert.True(File.Exists(Path.Combine(root, "docs", "components", "button.md")));
         }
         finally
         {
