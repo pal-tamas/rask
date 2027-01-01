@@ -195,6 +195,26 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
 
+  # Do the followers still look (upstream.yml)? nightly.yml asks every hour, and would say nothing if it were switched off itself
+  # (2026-12-16 to 31, with the followers): every landing asks too, for both.
+  followers-silent:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read     # the workflows' state, runs and jobs
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true   # nightly.yml is red when its issue cannot be written; a landing is not
+        run: dotnet run scripts/upstream/watch.cs -- silent 36
+
   # nightly.yml and pages.yml follow main's verdict runs by workflow_run, and GitHub fires none for a run the
   # workflow token dispatched (ci 42813033870, 2026-11-10: no nightly, no pages): the run a Dependabot merge or
   # a follower's landing asks for (#1341) tells them itself, once it passed. A person's dispatch needs none.

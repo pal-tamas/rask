@@ -1,4 +1,7 @@
 #nullable enable
+override Rask.Core.BoxQuadOptions.Equals(object? obj) -> bool
+override Rask.Core.BoxQuadOptions.GetHashCode() -> int
+override Rask.Core.BoxQuadOptions.ToString() -> string!
 override Rask.Core.ChartDotProps.Equals(object? obj) -> bool
 override Rask.Core.ChartDotProps.GetHashCode() -> int
 override Rask.Core.ChartDotProps.ToString() -> string!
@@ -40,6 +43,15 @@ override Rask.Core.Components.ChartTooltipRows.Equals(object? obj) -> bool
 override Rask.Core.Components.ChartTooltipRows.GetHashCode() -> int
 override Rask.Core.Components.ChartTooltipRows.ToString() -> string!
 override Rask.Core.ConfirmWords.GetHashCode() -> int
+override Rask.Core.ConvertCoordinateOptions.Equals(object? obj) -> bool
+override Rask.Core.ConvertCoordinateOptions.GetHashCode() -> int
+override Rask.Core.ConvertCoordinateOptions.ToString() -> string!
+override Rask.Core.DOMQuad.Equals(object? obj) -> bool
+override Rask.Core.DOMQuad.GetHashCode() -> int
+override Rask.Core.DOMQuad.ToString() -> string!
+override Rask.Core.DOMQuadInit.Equals(object? obj) -> bool
+override Rask.Core.DOMQuadInit.GetHashCode() -> int
+override Rask.Core.DOMQuadInit.ToString() -> string!
 override Rask.Core.Forms.RequestRows<TRow, TShared>.Equals(object? obj) -> bool
 override Rask.Core.Forms.RequestRows<TRow, TShared>.GetHashCode() -> int
 override Rask.Core.SetHTMLUnsafeOptions.Equals(object? obj) -> bool
@@ -109,6 +121,12 @@ Rask.Chart.StackOffset.None = 0 -> Rask.Chart.StackOffset
 Rask.Chart.VerticalAlign
 Rask.Chart.VerticalAlign.Bottom = 0 -> Rask.Chart.VerticalAlign
 Rask.Chart.VerticalAlign.Top = 1 -> Rask.Chart.VerticalAlign
+Rask.Core.BoxQuadOptions
+Rask.Core.BoxQuadOptions.<Clone>$() -> Rask.Core.BoxQuadOptions!
+Rask.Core.BoxQuadOptions.Box.get -> Rask.Core.CSSBoxType?
+Rask.Core.BoxQuadOptions.Box.init -> void
+Rask.Core.BoxQuadOptions.BoxQuadOptions() -> void
+Rask.Core.BoxQuadOptions.Equals(Rask.Core.BoxQuadOptions? other) -> bool
 Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.Close = 667630371 -> Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.HidePopover = 1115129597 -> Rask.Core.ButtonCommand
@@ -1361,6 +1379,14 @@ Rask.Core.ConfirmWords.No(string! no) -> Rask.Core.ConfirmWords
 Rask.Core.ConfirmWords.Primary(bool primary = true) -> Rask.Core.ConfirmWords
 Rask.Core.ConfirmWords.Require(string! question) -> System.Threading.Tasks.Task!
 Rask.Core.ConfirmWords.Yes(string! yes) -> Rask.Core.ConfirmWords
+Rask.Core.ConvertCoordinateOptions
+Rask.Core.ConvertCoordinateOptions.<Clone>$() -> Rask.Core.ConvertCoordinateOptions!
+Rask.Core.ConvertCoordinateOptions.ConvertCoordinateOptions() -> void
+Rask.Core.ConvertCoordinateOptions.Equals(Rask.Core.ConvertCoordinateOptions? other) -> bool
+Rask.Core.ConvertCoordinateOptions.FromBox.get -> Rask.Core.CSSBoxType?
+Rask.Core.ConvertCoordinateOptions.FromBox.init -> void
+Rask.Core.ConvertCoordinateOptions.ToBox.get -> Rask.Core.CSSBoxType?
+Rask.Core.ConvertCoordinateOptions.ToBox.init -> void
 Rask.Core.Css
 Rask.Core.Css.AccentColorKeywords
 Rask.Core.Css.AccentColorKeywords.AccentColorKeywords() -> void
@@ -2090,7 +2116,6 @@ Rask.Core.Css.ClipPathKeywords.BorderBox.get -> Rask.Core.Css
 Rask.Core.Css.ClipPathKeywords.ClipPathKeywords() -> void
 Rask.Core.Css.ClipPathKeywords.ContentBox.get -> Rask.Core.Css
 Rask.Core.Css.ClipPathKeywords.FillBox.get -> Rask.Core.Css
-Rask.Core.Css.ClipPathKeywords.HalfBorderBox.get -> Rask.Core.Css
 Rask.Core.Css.ClipPathKeywords.MarginBox.get -> Rask.Core.Css
 Rask.Core.Css.ClipPathKeywords.None.get -> Rask.Core.Css
 Rask.Core.Css.ClipPathKeywords.PaddingBox.get -> Rask.Core.Css
@@ -3811,7 +3836,6 @@ Rask.Core.Css.ScrollTimelineNameKeywords.ScrollTimelineNameKeywords() -> void
 Rask.Core.Css.ShapeOutsideKeywords
 Rask.Core.Css.ShapeOutsideKeywords.BorderBox.get -> Rask.Core.Css
 Rask.Core.Css.ShapeOutsideKeywords.ContentBox.get -> Rask.Core.Css
-Rask.Core.Css.ShapeOutsideKeywords.HalfBorderBox.get -> Rask.Core.Css
 Rask.Core.Css.ShapeOutsideKeywords.MarginBox.get -> Rask.Core.Css
 Rask.Core.Css.ShapeOutsideKeywords.None.get -> Rask.Core.Css
 Rask.Core.Css.ShapeOutsideKeywords.PaddingBox.get -> Rask.Core.Css
@@ -4215,6 +4239,7 @@ Rask.Core.Css.With(string! property, string? value) -> Rask.Core.Css
 Rask.Core.Css.WordBreakKeywords
 Rask.Core.Css.WordBreakKeywords.BreakAll.get -> Rask.Core.Css
 Rask.Core.Css.WordBreakKeywords.KeepAll.get -> Rask.Core.Css
+Rask.Core.Css.WordBreakKeywords.KeepHangul.get -> Rask.Core.Css
 Rask.Core.Css.WordBreakKeywords.Manual.get -> Rask.Core.Css
 Rask.Core.Css.WordBreakKeywords.Normal.get -> Rask.Core.Css
 Rask.Core.Css.WordBreakKeywords.WordBreakKeywords() -> void
@@ -4231,6 +4256,11 @@ Rask.Core.Css.WritingModeKeywords.WritingModeKeywords() -> void
 Rask.Core.Css.ZIndexKeywords
 Rask.Core.Css.ZIndexKeywords.Auto.get -> Rask.Core.Css
 Rask.Core.Css.ZIndexKeywords.ZIndexKeywords() -> void
+Rask.Core.CSSBoxType
+Rask.Core.CSSBoxType.Border = 525480503 -> Rask.Core.CSSBoxType
+Rask.Core.CSSBoxType.Content = -1866546238 -> Rask.Core.CSSBoxType
+Rask.Core.CSSBoxType.Margin = -680444805 -> Rask.Core.CSSBoxType
+Rask.Core.CSSBoxType.Padding = -2137651018 -> Rask.Core.CSSBoxType
 Rask.Core.CssSteps
 Rask.Core.Diagnostics.DevTools.DescribedProp
 Rask.Core.Diagnostics.DevTools.DescribedProp.Deconstruct(out string! Name, out string! Type, out string? Value, out bool IsRedacted) -> void
@@ -4250,6 +4280,30 @@ Rask.Core.Diagnostics.DevTools.PropsDescriber.Add(string! name, string! type, st
 Rask.Core.Diagnostics.DevTools.PropsDescriber.AddRedacted(string! name, string! type) -> void
 Rask.Core.Diagnostics.DevTools.PropsDescriber.Props.get -> System.Collections.Generic.IReadOnlyList<Rask.Core.Diagnostics.DevTools.DescribedProp>!
 Rask.Core.Diagnostics.DevTools.PropsDescriber.PropsDescriber() -> void
+Rask.Core.DOMQuad
+Rask.Core.DOMQuad.<Clone>$() -> Rask.Core.DOMQuad!
+Rask.Core.DOMQuad.DOMQuad() -> void
+Rask.Core.DOMQuad.Equals(Rask.Core.DOMQuad? other) -> bool
+Rask.Core.DOMQuad.P1.get -> Rask.Core.DOMPoint!
+Rask.Core.DOMQuad.P1.init -> void
+Rask.Core.DOMQuad.P2.get -> Rask.Core.DOMPoint!
+Rask.Core.DOMQuad.P2.init -> void
+Rask.Core.DOMQuad.P3.get -> Rask.Core.DOMPoint!
+Rask.Core.DOMQuad.P3.init -> void
+Rask.Core.DOMQuad.P4.get -> Rask.Core.DOMPoint!
+Rask.Core.DOMQuad.P4.init -> void
+Rask.Core.DOMQuadInit
+Rask.Core.DOMQuadInit.<Clone>$() -> Rask.Core.DOMQuadInit!
+Rask.Core.DOMQuadInit.DOMQuadInit() -> void
+Rask.Core.DOMQuadInit.Equals(Rask.Core.DOMQuadInit? other) -> bool
+Rask.Core.DOMQuadInit.P1.get -> Rask.Core.DOMPointInit?
+Rask.Core.DOMQuadInit.P1.init -> void
+Rask.Core.DOMQuadInit.P2.get -> Rask.Core.DOMPointInit?
+Rask.Core.DOMQuadInit.P2.init -> void
+Rask.Core.DOMQuadInit.P3.get -> Rask.Core.DOMPointInit?
+Rask.Core.DOMQuadInit.P3.init -> void
+Rask.Core.DOMQuadInit.P4.get -> Rask.Core.DOMPointInit?
+Rask.Core.DOMQuadInit.P4.init -> void
 Rask.Core.DragAndDrop.DragDropContext
 Rask.Core.DragAndDrop.DragDropContext.DragEnd.get -> System.Action!
 Rask.Core.DragAndDrop.DragDropContext.DragOver(string! zone, int index) -> System.Action!
@@ -4370,6 +4424,8 @@ Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).BeforeHTML(string! html) -> System.Threading.Tasks.ValueTask
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).BeforeHTMLUnsafe(string! html) -> System.Threading.Tasks.ValueTask
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).BeforeHTMLUnsafe(string! html, Rask.Core.SetHTMLUnsafeOptions! options) -> System.Threading.Tasks.ValueTask
+Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).GetBoxQuads() -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
+Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).GetBoxQuads(Rask.Core.BoxQuadOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).PrependHTML(string! html) -> System.Threading.Tasks.ValueTask
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).PrependHTMLUnsafe(string! html) -> System.Threading.Tasks.ValueTask
 Rask.Core.ElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).PrependHTMLUnsafe(string! html, Rask.Core.SetHTMLUnsafeOptions! options) -> System.Threading.Tasks.ValueTask
@@ -5252,6 +5308,8 @@ Rask.Core.SkipFactoryAttribute.SkipFactoryAttribute() -> void
 Rask.Core.SVGImageElement.ReferrerPolicy.get -> string?
 Rask.Core.SVGImageElement.ReferrerPolicy.set -> void
 Rask.Core.SVGNumberSteps
+Rask.Core.SVGScriptElement.Async.get -> string?
+Rask.Core.SVGScriptElement.Async.set -> void
 Rask.Core.SVGTextPathElement.Path.get -> string?
 Rask.Core.SVGTextPathElement.Path.set -> void
 Rask.Core.SVGViewElement.SvgView.get -> string?
@@ -5641,6 +5699,8 @@ static Rask.Core.AutoCallback.Wrap<T1, T2>(System.Action<T1, T2>? d) -> System.A
 static Rask.Core.AutoCallback.Wrap<T1, T2>(System.Func<T1, T2, System.Threading.Tasks.Task!>? d) -> System.Func<T1, T2, System.Threading.Tasks.Task!>?
 static Rask.Core.AutoCallback.Wrap<T>(System.Action<T>? d) -> System.Action<T>?
 static Rask.Core.AutoCallback.Wrap<T>(System.Func<T, System.Threading.Tasks.Task!>? d) -> System.Func<T, System.Threading.Tasks.Task!>?
+static Rask.Core.BoxQuadOptions.operator !=(Rask.Core.BoxQuadOptions? left, Rask.Core.BoxQuadOptions? right) -> bool
+static Rask.Core.BoxQuadOptions.operator ==(Rask.Core.BoxQuadOptions? left, Rask.Core.BoxQuadOptions? right) -> bool
 static Rask.Core.Browser.AssertionResult.operator !=(Rask.Core.Browser.AssertionResult? left, Rask.Core.Browser.AssertionResult? right) -> bool
 static Rask.Core.Browser.AssertionResult.operator ==(Rask.Core.Browser.AssertionResult? left, Rask.Core.Browser.AssertionResult? right) -> bool
 static Rask.Core.Browser.AttestationResult.operator !=(Rask.Core.Browser.AttestationResult? left, Rask.Core.Browser.AttestationResult? right) -> bool
@@ -5814,6 +5874,8 @@ static Rask.Core.Confirm.Require(string! question) -> System.Threading.Tasks.Tas
 static Rask.Core.Confirm.Yes(string! yes) -> Rask.Core.ConfirmWords
 static Rask.Core.ConfirmWords.operator !=(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
 static Rask.Core.ConfirmWords.operator ==(Rask.Core.ConfirmWords left, Rask.Core.ConfirmWords right) -> bool
+static Rask.Core.ConvertCoordinateOptions.operator !=(Rask.Core.ConvertCoordinateOptions? left, Rask.Core.ConvertCoordinateOptions? right) -> bool
+static Rask.Core.ConvertCoordinateOptions.operator ==(Rask.Core.ConvertCoordinateOptions? left, Rask.Core.ConvertCoordinateOptions? right) -> bool
 static Rask.Core.Css.AccentColor() -> Rask.Core.Css.AccentColorKeywords
 static Rask.Core.Css.AccentColor(string? value) -> Rask.Core.Css
 static Rask.Core.Css.AlignContent() -> Rask.Core.Css.AlignContentKeywords
@@ -8242,6 +8304,10 @@ static Rask.Core.CssSteps.Zoom(this Rask.Core.Css css, string? value) -> Rask.Co
 static Rask.Core.Diagnostics.DevTools.DescribedProp.operator !=(Rask.Core.Diagnostics.DevTools.DescribedProp left, Rask.Core.Diagnostics.DevTools.DescribedProp right) -> bool
 static Rask.Core.Diagnostics.DevTools.DescribedProp.operator ==(Rask.Core.Diagnostics.DevTools.DescribedProp left, Rask.Core.Diagnostics.DevTools.DescribedProp right) -> bool
 static Rask.Core.Diagnostics.DevTools.PropsDescriber.Format(object? value) -> string?
+static Rask.Core.DOMQuad.operator !=(Rask.Core.DOMQuad? left, Rask.Core.DOMQuad? right) -> bool
+static Rask.Core.DOMQuad.operator ==(Rask.Core.DOMQuad? left, Rask.Core.DOMQuad? right) -> bool
+static Rask.Core.DOMQuadInit.operator !=(Rask.Core.DOMQuadInit? left, Rask.Core.DOMQuadInit? right) -> bool
+static Rask.Core.DOMQuadInit.operator ==(Rask.Core.DOMQuadInit? left, Rask.Core.DOMQuadInit? right) -> bool
 static Rask.Core.DragAndDrop.DragDropMove.operator !=(Rask.Core.DragAndDrop.DragDropMove? left, Rask.Core.DragAndDrop.DragDropMove? right) -> bool
 static Rask.Core.DragAndDrop.DragDropMove.operator ==(Rask.Core.DragAndDrop.DragDropMove? left, Rask.Core.DragAndDrop.DragDropMove? right) -> bool
 static Rask.Core.ElementRef.New() -> Rask.Core.ElementRef!
@@ -8259,6 +8325,8 @@ static Rask.Core.ElementRefMembers.get_HeadingReset(Rask.Core.IElementRef<Rask.C
 static Rask.Core.ElementRefMembers.get_ReferrerPolicy(Rask.Core.IElementRef<Rask.Core.SVGImageElement!>! element) -> System.Threading.Tasks.ValueTask<string!>
 static Rask.Core.ElementRefMembers.get_ReferrerPolicy(Rask.Core.IElementRef<Rask.Core.SVGScriptElement!>! element) -> System.Threading.Tasks.ValueTask<string!>
 static Rask.Core.ElementRefMembers.get_Switch(Rask.Core.IElementRef<Rask.Core.HTMLInputElement!>! element) -> System.Threading.Tasks.ValueTask<bool>
+static Rask.Core.ElementRefMembers.GetBoxQuads(this Rask.Core.IElementRef<Rask.Core.Element!>! element) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
+static Rask.Core.ElementRefMembers.GetBoxQuads(this Rask.Core.IElementRef<Rask.Core.Element!>! element, Rask.Core.BoxQuadOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Core.DOMQuad![]!>
 static Rask.Core.ElementRefMembers.PrependHTML(this Rask.Core.IElementRef<Rask.Core.Element!>! element, string! html) -> System.Threading.Tasks.ValueTask
 static Rask.Core.ElementRefMembers.PrependHTMLUnsafe(this Rask.Core.IElementRef<Rask.Core.Element!>! element, string! html) -> System.Threading.Tasks.ValueTask
 static Rask.Core.ElementRefMembers.PrependHTMLUnsafe(this Rask.Core.IElementRef<Rask.Core.Element!>! element, string! html, Rask.Core.SetHTMLUnsafeOptions! options) -> System.Threading.Tasks.ValueTask
@@ -10343,6 +10411,7 @@ static RaskBuilderSettersRask_Core.Aria<T>(this T! __b, System.Collections.Gener
 static RaskBuilderSettersRask_Core.Aria<T>(this T! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> T!
 static RaskBuilderSettersRask_Core.Aria<T>(this T! __b, string! name) -> T!
 static RaskBuilderSettersRask_Core.Aria<T>(this T! __b, string! name, string? value) -> T!
+static RaskBuilderSettersRask_Core.Async(this Rask.Core.SVGScriptElement! __b, string? value) -> Rask.Core.SVGScriptElement!
 static RaskBuilderSettersRask_Core.Attributes<T>(this T! __b, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? value) -> T!
 static RaskBuilderSettersRask_Core.Attributes<T>(this T! __b, params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> T!
 static RaskBuilderSettersRask_Core.Attributes<T>(this T! __b, string! name) -> T!

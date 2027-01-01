@@ -3,53 +3,54 @@ name: upstream
 # Follows everything Rask is generated from, every day, with nobody watching. What moved lands by itself when every
 # gate passed it; otherwise that source's one issue says what a person has to do.
 #
-#   followers    which to follow now: every one on the daily run, else those that wait (upstream-waits/<follower>).
-#   follow       a job per follower (scripts/upstream/followers.json), each a call of upstream-follow.yml: regenerate,
-#                run the whole push set, land exactly the commit the gates saw, keep that source's own issue. One after
-#                the other, so that each is generated from the main the one before it left. Nothing moved: that job
-#                ends green. Dependabot keeps the rest (.github/dependabot.yml).
-#   yield        beside them: once a ci/** run of ours starts, what has not finished waits and this run is cancelled.
+#   due          who looks now: whoever no run has looked for in 20 hours (scripts/upstream/watch.cs). Every run asks, so an hour GitHub
+#                starts late or drops is made up by the next one.
+#   look         a job per follower (scripts/upstream/followers.json): regenerated on main as it is. Nothing moved: that job ends green, and
+#                so does its issue. What moved waits on upstream/<follower>/<run>, marked on upstream-waits/<follower> since when.
+#   chain        everything that waits, one commit each, on main (scripts/upstream/chain.cs).
+#   gates, land  the whole push set ONCE over the chain, and exactly those commits onto main.
+#   apart        when the gates refuse the chain: each on its own (upstream-follow.yml), so that one source's release holds back itself alone,
+#                and its issue says what a person has to do. So is one whose issue is open already.
+#   yield        beside the gates: a ci/** run of ours that starts cancels this run, and what waited goes on waiting.
 #   phone-oracle (weekly) Rask.Core's phone engine against libphonenumber-csharp (PhoneOracleTests with
 #                RASK_PHONE_ORACLE=1): a disagreement opens an issue, never a gate — Google's release reaches the metadata
 #                follower and the NuGet package on different days.
 #
-# A FOLLOWER NEVER RUNS BESIDE A ci/** RUN OF OURS, and never lands under one (scripts/upstream/watch.cs): it waits, and
-# is followed again when main's ci next passes, or within three hours. That a follower has not come to a verdict for
-# three days, or that this workflow is switched off, is said by nightly.yml.
+# Dependabot keeps what it can read (.github/dependabot.yml).
+#
+# LOOKING NEVER WAITS. Until 2027-01-01 it did, for a moment with no ci/** run of ours on its way, and as there is nearly always one no
+# follower looked at all. Only the gates and the landing wait for that, until 01:00 UTC or for a day, whichever is first. That a follower
+# has not looked for 36 hours, or that this workflow or nightly.yml is switched off, is said by nightly.yml AND by main's ci.yml.
 #
 # Dispatching from a branch other than main (a ci/ branch, to prove something in CI) writes nothing: every step that
 # pushes to main or to upstream/, or that opens or closes an issue, sits behind `github.ref == 'refs/heads/main'` (the
 # follow jobs, whose upstream-follow.yml repeats the guard), and scripts/tests/upstream-ref-guard.test.sh keeps it so.
 on:
   schedule:
-    - cron: '41 3 * * *'     # daily, off the hour (the top of the hour is when Actions queues): every follower
-    - cron: '26 1-23/3 * * *'  # those that wait. The jobs below name this exact string...
-    - cron: '41 4 * * 1'     # weekly, Mondays: phone-oracle alone. ...and this one.
+    - cron: '11 * * * *'     # off the hour (the top of the hour is when Actions queues), and hourly: GitHub drops some
+    - cron: '11 4 * * 1'     # weekly, Mondays: phone-oracle alone. The jobs below name this exact string.
   workflow_run:
     workflows: [ci]
     types: [completed]
     branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:         # every follower
 
 permissions:
   contents: read
 
-# A group holds ONE pending run, and a newer one cancels it. Every ci.yml run on main ends in a workflow_run run
-# here — usually nothing waits, and it ends at once — so sharing the daily run's group cancelled the daily run
-# whenever it was queued behind another (2026-10-27). The two kinds queue apart; a follower is followed by one
-# run at a time through the follow job's own group.
+# One at a time: two would each make a chain of what waits. A group holds ONE pending run and a newer one takes its place, which loses nothing:
+# every run asks who has not looked and what waits.
 concurrency:
-  group: upstream-${{ (github.event_name == 'workflow_run' || github.event.schedule == '26 1-23/3 * * *') && 'waits' || github.event.schedule == '41 4 * * 1' && 'weekly' || 'daily' }}
+  group: upstream-${{ github.event.schedule == '11 4 * * 1' && 'weekly' || 'due' }}
   cancel-in-progress: false
 
 jobs:
-  # Daily, every follower. After main's ci passes a verdict run (a push, or a `main verdict` dispatch:
-  # scripts/lib/ci_runs.sh) and every three hours, only those waiting — usually none, and the run ends here. A pull
-  # request or a narrowed manual ci run says nothing about main.
-  followers:
+  # A pull request or a narrowed manual ci run says nothing about main; its ci passing a verdict run does (a push, or a `main verdict`
+  # dispatch: scripts/lib/ci_runs.sh).
+  due:
     if: >-
       github.ref == 'refs/heads/main' && (
-      (github.event_name != 'workflow_run' && github.event.schedule != '41 4 * * 1')
+      (github.event_name != 'workflow_run' && github.event.schedule != '11 4 * * 1')
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
           && (github.event.workflow_run.event == 'push'
               || (github.event.workflow_run.event == 'workflow_dispatch'
@@ -57,59 +58,220 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
-      actions: read     # is a ci/** run of ours on its way
-      contents: write   # the upstream-waits/ marks
+      actions: read     # who has looked
+      contents: read
     outputs:
-      names: ${{ steps.now.outputs.names }}
-      words: ${{ steps.now.outputs.words }}
+      names: ${{ steps.due.outputs.names }}
     steps:
       - uses: actions/checkout@v7
-      - id: list
-        env:
-          WAITING: ${{ github.event_name == 'workflow_run' || github.event.schedule == '26 1-23/3 * * *' }}
-        run: |
-          set -eu
-          if [ "$WAITING" = true ]; then
-            # Of those the registry still has: a mark outlives the follower it was made for.
-            names="$(git ls-remote --heads origin 'refs/heads/upstream-waits/*' | sed 's|.*refs/heads/upstream-waits/||' \
-              | { grep -xF -f <(scripts/upstream/follow.sh --list) || true; })"
-          else
-            names="$(scripts/upstream/follow.sh --list)"
-          fi
-          echo "words=$(printf '%s' "$names" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-      - if: steps.list.outputs.words != ''
-        uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      # Not beside a car of ours: all of them wait then.
-      - id: now
-        if: steps.list.outputs.words != ''
+      - id: due
         env:
           GH_TOKEN: ${{ github.token }}
-          WORDS: ${{ steps.list.outputs.words }}
+          ASKED: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -eu
-          if dotnet run scripts/upstream/watch.cs -- quiet; then
-            echo "words=$WORDS" >> "$GITHUB_OUTPUT"
-            echo "names=$(printf '%s' "$WORDS" | jq -Rc 'split(" ") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
-          else
-            # shellcheck disable=SC2086  # one argument a follower
-            dotnet run scripts/upstream/watch.cs -- wait $WORDS
-          fi
+          if [ "$ASKED" = true ]; then names="$(scripts/upstream/follow.sh --list)"; else names="$(dotnet run scripts/upstream/watch.cs -- due)"; fi
+          echo "Looks now: $(printf '%s' "${names:-nobody}" | tr '\n' ' ')"
+          echo "names=$(printf '%s' "$names" | jq -Rnc '[inputs | select(length > 0)]')" >> "$GITHUB_OUTPUT"
 
-  follow:
-    needs: followers
-    if: github.ref == 'refs/heads/main' && needs.followers.outputs.names != '' && needs.followers.outputs.names != '[]'
+  look:
+    needs: due
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.names != '[]'
     name: ${{ matrix.follower }}
-    # One run follows a source at a time. A newer one waiting in its place is the same regeneration, newer.
+    strategy:
+      fail-fast: false   # one source that broke says nothing about the others
+      max-parallel: 6    # beside whatever of ours is on its way
+      matrix:
+        follower: ${{ fromJSON(needs.due.outputs.names) }}
     concurrency:
-      group: upstream-follow-${{ matrix.follower }}
+      group: upstream-look-${{ matrix.follower }}
+      cancel-in-progress: false
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: write   # upstream/<follower>/ and its mark
+      actions: read     # what report.sh asks of this run
+      checks: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FOLLOWER: ${{ matrix.follower }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0   # a follower that builds stamps the version, which counts the history
+      - id: look
+        uses: ./.github/actions/upstream-look
+        with:
+          follower: ${{ matrix.follower }}
+          token: ${{ github.token }}
+
+      # Its upstream answered. `due` takes whoever no run has this step for in 20 hours, and nightly.yml and ci.yml say who has not for 36
+      # (scripts/upstream/watch.cs reads the name).
+      - name: Looked
+        if: steps.look.outputs.status != '75'
+        run: echo "$FOLLOWER looked at its upstream."
+
+      # What an earlier run left is superseded by this look, or by nothing to land.
+      - name: Keep what moved
+        if: steps.look.outputs.status == '0'
+        env:
+          SHA: ${{ steps.look.outputs.sha }}
+        run: |
+          set -eu
+          git ls-remote --heads origin "refs/heads/upstream/$FOLLOWER/*" | awk '{ sub("refs/heads/", "", $2); print $2 }' \
+            | while read -r stale; do git push -q origin --delete "$stale"; done
+          [ -z "$SHA" ] || git push -q origin "$SHA:refs/heads/upstream/$FOLLOWER/$GITHUB_RUN_ID"
+
+      - name: Report
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ steps.look.outputs.sha }}
+          UNANSWERED: ${{ steps.look.outputs.status == '75' }}
+          FOLLOWED: ${{ (steps.look.outputs.status == '0' || steps.look.outputs.status == '75') && 'success' || 'failure' }}
+          GATED: skipped
+          LANDED: skipped
+          WAITS: ${{ steps.look.outputs.sha != '' }}
+        run: SAID="$(tail -n 20 "$RUNNER_TEMP/said" | tail -c 2000)" scripts/upstream/report.sh
+
+  # Everything that waits, as one chain of commits on main. It goes on between 01:00 and 05:00 UTC, when the followers go first and our cars
+  # after them; at any other hour when no car of ours is on its way, or once one of them has waited for a day.
+  chain:
+    needs: [due, look]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.due.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # the chain's branch
+      actions: read     # is a ci/** run of ours on its way
+      issues: read
+    outputs:
+      names: ${{ steps.chain.outputs.names }}
+      apart: ${{ steps.chain.outputs.apart }}
+      sha: ${{ steps.chain.outputs.sha }}
+      base: ${{ steps.chain.outputs.base }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - id: may
+        run: if dotnet run scripts/upstream/watch.cs -- may; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
+      - id: chain
+        if: steps.may.outputs.go == 'true'
+        run: dotnet run scripts/upstream/chain.cs
+      - if: steps.chain.outputs.sha != '' && github.ref == 'refs/heads/main'
+        run: git push -q origin "HEAD:refs/heads/upstream/chain/$GITHUB_RUN_ID"
+
+  gates:
+    needs: chain
+    if: always() && !cancelled() && needs.chain.outputs.sha != ''
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read   # asked by gates.yml's fail-fast watch (fail_fast), which this run leaves off
+      contents: read
+    with:
+      set: push
+      ref: ${{ needs.chain.outputs.sha }}
+      scope: full
+      parallel: 14
+
+  # The commits the gates saw, or nothing: main has to stand where the chain was made from. Never from a rerun: a green gate is one that was
+  # green at the first try.
+  land:
+    needs: [chain, gates]
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.run_attempt == 1 && needs.chain.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # main, and removing the branches
+      actions: write    # start the ci run a push from here cannot start
+      checks: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAMES: ${{ needs.chain.outputs.names }}
+      SHA: ${{ needs.chain.outputs.sha }}
+      BASE: ${{ needs.chain.outputs.base }}
+    outputs:
+      apart: ${{ steps.apart.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.chain.outputs.sha || 'main' }}
+          fetch-depth: 50
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Land on main
+        id: land
+        if: needs.gates.result == 'success'
+        run: |
+          set -eu
+          [ "$(git rev-parse HEAD)" = "$SHA" ]
+          git fetch -q origin main
+          if [ "$(git rev-parse origin/main)" != "$BASE" ]; then echo "::notice::main moved since the gates saw these commits: they wait and are chained again."; exit 0; fi
+          git push -q origin "$SHA:refs/heads/main" || { echo "::notice::main did not take the commits: they wait."; exit 0; }
+          echo "landed=true" >> "$GITHUB_OUTPUT"
+
+          # A push made with the workflow's own token starts no workflow — not the push run of ci main is
+          # owed (#1341). Ask ci for it, measured from the main these commits landed on, so it runs only what
+          # they reach: titled `main verdict` (ci.yml), it counts as main's push run, and
+          # nightly, pages and the next push's scope follow it as usual.
+          gh workflow run ci.yml --ref main -f base="$BASE"
+      - name: Say so to each
+        if: steps.land.outputs.landed == 'true'
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          UNANSWERED: ''
+          FOLLOWED: success
+          GATED: success
+          LANDED: success
+          WAITS: ''
+          SAID: ''
+        run: |
+          set -eu
+          for FOLLOWER in $(jq -r '.[]' <<<"$NAMES"); do
+            FOLLOWER="$FOLLOWER" scripts/upstream/report.sh
+            git ls-remote --heads origin "refs/heads/upstream/$FOLLOWER/*" | awk '{ sub("refs/heads/", "", $2); print $2 }' \
+              | while read -r landed; do git push -q origin --delete "$landed"; done
+          done
+      # A red chain says not whose: each is followed on its own then. Red for what main is red on too: they wait.
+      - name: Who goes on its own
+        id: apart
+        env:
+          GATED: ${{ needs.gates.result }}
+          APART: ${{ needs.chain.outputs.apart }}
+        run: |
+          set -eu
+          if [ "$GATED" = failure ] && ! scripts/upstream/main-already-red.sh "$GITHUB_RUN_ID" "gates / "; then
+            APART="$(jq -nc --argjson a "$NAMES" --argjson b "${APART:-[]}" '$a + $b')"
+          fi
+          echo "names=${APART:-[]}" >> "$GITHUB_OUTPUT"
+      - if: always() && needs.chain.outputs.sha != '' && github.ref == 'refs/heads/main'
+        run: git push -q origin --delete "upstream/chain/$GITHUB_RUN_ID"
+
+  apart:
+    needs: land
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.land.result == 'success' && needs.land.outputs.apart != '[]'
+    name: ${{ matrix.follower }}
+    concurrency:
+      group: upstream-look-${{ matrix.follower }}
       cancel-in-progress: false
     strategy:
-      fail-fast: false   # one source the gates refuse says nothing about the others
+      fail-fast: false
       max-parallel: 1    # each is generated from, and gated on, the main the one before it left
       matrix:
-        follower: ${{ fromJSON(needs.followers.outputs.names) }}
+        follower: ${{ fromJSON(needs.land.outputs.apart) }}
     permissions:
       contents: write
       actions: write
@@ -119,15 +281,16 @@ jobs:
     with:
       follower: ${{ matrix.follower }}
 
-  # Makes way for us: a ci/** run of ours that starts while the followers are at it gets the runners and main to itself.
+  # Makes way for us: a ci/** run of ours that starts under the gates gets the runners and main to itself, and what waited goes on waiting.
+  # Not between 01:00 and 05:00 UTC, nor once one of them has waited for a day.
   yield:
-    needs: followers
-    if: github.ref == 'refs/heads/main' && needs.followers.outputs.names != '' && needs.followers.outputs.names != '[]'
+    needs: chain
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.chain.outputs.sha != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 355
     permissions:
       actions: write    # read our runs and this one's jobs, cancel this run
-      contents: write   # the upstream-waits/ marks
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -135,15 +298,12 @@ jobs:
           dotnet-version: 11.0.x
       - env:
           GH_TOKEN: ${{ github.token }}
-          WORDS: ${{ needs.followers.outputs.words }}
-        run: |
-          # shellcheck disable=SC2086  # one argument a follower
-          dotnet run scripts/upstream/watch.cs -- yield "$GITHUB_RUN_ID" $WORDS
+        run: dotnet run scripts/upstream/watch.cs -- yield "$GITHUB_RUN_ID"
 
   # Rask.Core's own phone engine beside the C# port of Google's libphonenumber, over every example number and its
   # neighbours. Weekly, as a report: a day the metadata and the package stand on different releases is no fault.
   phone-oracle:
-    if: "github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1'"
+    if: "github.event_name == 'workflow_dispatch' || github.event.schedule == '11 4 * * 1'"
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

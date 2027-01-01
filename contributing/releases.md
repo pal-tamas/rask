@@ -50,15 +50,18 @@ The rule is the latest release: .NET and every tool a build fetches. Nothing nee
   it, drop the `Signed-off-by:` line (`git commit --amend --reset-author`), push it yourself.
 - **Followers**, daily (`upstream.yml`, `scripts/upstream/`): everything Dependabot cannot read. One list,
   `scripts/upstream/followers.json`; `upstream-registry.test.sh` fails a generated file on neither of its lists.
-  - One after the other: regenerated on `main` as it is, gated by the whole push set, and landed when green at the first try.
-    Exactly the commit the gates saw lands; when `main` has moved, it is generated and gated again.
-  - Never beside a `ci/**` run, nor under a car that passed and has not landed (`scripts/upstream/watch.cs`): the follower
-    waits on `upstream-waits/<follower>` until `main`'s `ci` passes, or up to three hours. So does one whose red gates are
-    red on `main` too.
+  - Every follower **looks** every day, whatever is on its way: an hourly run takes whoever no run has looked for in 20 hours. What moved
+    waits on `upstream/<follower>/<run>`, with a mark on `upstream-waits/<follower>` that says since when.
+  - Everything that waits is **one chain** of commits on `main` (`scripts/upstream/chain.cs`), gated once by the whole push set and landed when
+    green at the first try: exactly the commits the gates saw. When the gates refuse the chain, or a source's issue is open already, that one
+    is followed on its own (`upstream-follow.yml`). One whose red gates are red on `main` too waits.
+  - The chain goes **first between 01:00 and 05:00 UTC**: a car of ours waits for it, or is put on top of it. At any other hour it goes when no
+    `ci/**` branch is on its way, or once something in it has waited for a day (`scripts/upstream/watch.cs`, `may`).
   - What cannot land opens that source's one issue, which names the red gate, what it said and what to do. The other
     sources go on. An upstream that does not answer (exit 75) writes nothing. One that ships data into
     the assemblies may grow by its `maxGrowthBytes`.
-  - No verdict for three days, or a switched-off workflow, is an issue of its own (`nightly.yml`).
+  - No look for 36 hours, something that has waited 72 to land, or a switched-off workflow is an issue of its own. `nightly.yml` asks every
+    hour and `main`'s `ci` after every landing, each for the other too, so that one of them switched off is said by the other.
 - **By hand**: the runner image (`runs-on`), Roslyn, and `dotnet list Rask.slnx package --vulnerable --include-transitive`,
   which no workflow runs.
 - A new pin comes with its follower or its Dependabot entry (`upstream-follower`, `check-dependency-updates`).

@@ -1,15 +1,15 @@
 {
  "schema": 1,
  "sources": {
-  "@mdn/browser-compat-data": "8.1.13",
-  "@webref/css": "8.8.3",
+  "@mdn/browser-compat-data": "8.1.14",
+  "@webref/css": "8.8.4",
   "@webref/elements": "2.9.2",
-  "@webref/events": "1.30.0",
-  "@webref/idl": "3.88.2",
-  "webref/dfns": "a47e64b51954f72c781776e8bd34216540e50835",
+  "@webref/events": "1.30.1",
+  "@webref/idl": "3.88.3",
+  "webref/dfns": "ec45632b1968aa518f32647284b463c25bbda63d",
   "w3c/uievents-code": "b201684d1de0af90bc403814bbdee6aa96647130",
   "w3c/uievents-key": "140cae88d6039b3fb1a51787978678115111c433",
-  "w3c/aria": "54c3d0e428b1db26498813d4db071ed9719a84d4"
+  "w3c/aria": "7c5538393f1653df2170e16c5912f1e4ba4bc71b"
  },
  "engines": [
   "chrome",
@@ -4633,7 +4633,6 @@
   "AnimationEvent",
   "AnimationPlaybackEvent",
   "AnimationTimeline",
-  "AnimationTrigger",
   "Attr",
   "AudioBuffer",
   "AudioBufferSourceNode",
@@ -5407,6 +5406,7 @@
   "TextUpdateEvent",
   "TimeEvent",
   "TimeRanges",
+  "TimelineTriggerRange",
   "ToggleEvent",
   "Touch",
   "TouchEvent",
@@ -6730,17 +6730,6 @@
      "spec": "https://drafts.csswg.org/web-animations-2/#dom-animationtimeline-duration"
     }
    ]
-  },
-  "AnimationTrigger": {
-   "parent": null,
-   "abstract": true,
-   "exposed": true,
-   "experimental": true,
-   "support": {
-    "chrome": "146"
-   },
-   "spec": "https://drafts.csswg.org/animation-triggers-1/#animationtrigger",
-   "members": []
   },
   "Attr": {
    "parent": "Node",
@@ -19461,6 +19450,17 @@
      "spec": "https://drafts.csswg.org/css-pseudo-4/#dom-csspseudoelement-parent"
     },
     {
+     "kind": "attribute",
+     "name": "selectorText",
+     "type": "CSSOMString",
+     "readonly": true,
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/css-pseudo/#dom-csspseudoelement-selectortext"
+    },
+    {
      "kind": "operation",
      "name": "pseudo",
      "returns": "CSSPseudoElement?",
@@ -23167,6 +23167,102 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/Document/fonts",
      "spec": "https://drafts.csswg.org/css-font-loading/#FontFaceSet-interface"
+    },
+    {
+     "kind": "operation",
+     "name": "getBoxQuads",
+     "returns": "sequence<DOMQuad>",
+     "args": [
+      {
+       "name": "options",
+       "type": "BoxQuadOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-getboxquads"
+    },
+    {
+     "kind": "operation",
+     "name": "convertQuadFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "quad",
+       "type": "DOMQuadInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertquadfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertRectFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "rect",
+       "type": "DOMRectReadOnly"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertrectfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertPointFromNode",
+     "returns": "DOMPoint",
+     "args": [
+      {
+       "name": "point",
+       "type": "DOMPointInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertpointfromnode"
     },
     {
      "kind": "operation",
@@ -28540,6 +28636,102 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/Element/requestPointerLock",
      "spec": "https://w3c.github.io/pointerlock/#dom-element-requestpointerlock"
+    },
+    {
+     "kind": "operation",
+     "name": "getBoxQuads",
+     "returns": "sequence<DOMQuad>",
+     "args": [
+      {
+       "name": "options",
+       "type": "BoxQuadOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-getboxquads"
+    },
+    {
+     "kind": "operation",
+     "name": "convertQuadFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "quad",
+       "type": "DOMQuadInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertquadfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertRectFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "rect",
+       "type": "DOMRectReadOnly"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertrectfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertPointFromNode",
+     "returns": "DOMPoint",
+     "args": [
+      {
+       "name": "point",
+       "type": "DOMPointInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertpointfromnode"
     },
     {
      "kind": "attribute",
@@ -45750,6 +45942,7 @@
    "support": {
     "chrome": "158"
    },
+   "mdn": "https://developer.mozilla.org/docs/Web/API/HTMLInstallElement",
    "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement",
    "members": [
     {
@@ -45760,6 +45953,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/HTMLInstallElement/manifest",
      "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-manifest"
     },
     {
@@ -45770,6 +45964,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/HTMLInstallElement/manifestId",
      "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-manifestid"
     },
     {
@@ -45781,6 +45976,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/HTMLInstallElement/isValid",
      "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-isvalid"
     },
     {
@@ -45792,6 +45988,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/HTMLInstallElement/invalidReason",
      "spec": "https://wicg.github.io/install-element/#dom-htmlinstallelement-invalidreason"
     }
    ],
@@ -55424,6 +55621,7 @@
    "support": {
     "chrome": "158"
    },
+   "mdn": "https://developer.mozilla.org/docs/Web/API/InstallResultEvent",
    "spec": "https://wicg.github.io/install-element/#dom-installresultevent",
    "members": [
     {
@@ -55435,6 +55633,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/InstallResultEvent/result",
      "spec": "https://wicg.github.io/install-element/#dom-installresultevent-result"
     }
    ],
@@ -55455,6 +55654,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/InstallResultEvent/InstallResultEvent",
      "spec": "https://wicg.github.io/install-element/#dom-installresultevent-constructor"
     }
    ]
@@ -56592,19 +56792,6 @@
     },
     {
      "kind": "attribute",
-     "name": "renderTime",
-     "type": "double",
-     "readonly": true,
-     "support": {
-      "chrome": "77",
-      "firefox": "122",
-      "safari": "26.2"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/API/LargestContentfulPaint/renderTime",
-     "spec": "https://w3c.github.io/largest-contentful-paint/#dom-largestcontentfulpaint-rendertime"
-    },
-    {
-     "kind": "attribute",
      "name": "size",
      "type": "unsigned long",
      "readonly": true,
@@ -56695,6 +56882,20 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/LargestContentfulPaint/presentationTime",
      "spec": "https://w3c.github.io/paint-timing/#dom-painttimingmixin-presentationtime"
+    },
+    {
+     "kind": "attribute",
+     "name": "renderTime",
+     "type": "double",
+     "readonly": true,
+     "mixin": "PaintTimingMixin",
+     "support": {
+      "chrome": "77",
+      "firefox": "122",
+      "safari": "26.2"
+     },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/LargestContentfulPaint/renderTime",
+     "spec": "https://w3c.github.io/paint-timing/#dom-painttimingmixin-rendertime"
     }
    ]
   },
@@ -62446,6 +62647,7 @@
      "support": {
       "chrome": "158"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Navigator/install",
      "spec": "https://wicg.github.io/install-element/#dom-navigator-install",
      "overloads": [
       [
@@ -69581,18 +69783,6 @@
    "members": [
     {
      "kind": "attribute",
-     "name": "renderTime",
-     "type": "double",
-     "readonly": true,
-     "experimental": true,
-     "support": {
-      "chrome": "77"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/API/PerformanceElementTiming/renderTime",
-     "spec": "https://w3c.github.io/element-timing/#dom-performanceelementtiming-rendertime"
-    },
-    {
-     "kind": "attribute",
      "name": "loadTime",
      "type": "double",
      "readonly": true,
@@ -69724,6 +69914,19 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/PerformanceElementTiming/presentationTime",
      "spec": "https://w3c.github.io/paint-timing/#dom-painttimingmixin-presentationtime"
+    },
+    {
+     "kind": "attribute",
+     "name": "renderTime",
+     "type": "double",
+     "readonly": true,
+     "mixin": "PaintTimingMixin",
+     "experimental": true,
+     "support": {
+      "chrome": "77"
+     },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/PerformanceElementTiming/renderTime",
+     "spec": "https://w3c.github.io/paint-timing/#dom-painttimingmixin-rendertime"
     }
    ]
   },
@@ -70793,25 +70996,23 @@
     },
     {
      "kind": "attribute",
-     "name": "workerMatchedRouterSource",
+     "name": "workerMatchedSourceType",
      "type": "DOMString",
      "readonly": true,
      "support": {
-      "chrome": "158",
-      "safari": "27"
+      "chrome": "140"
      },
-     "spec": "https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-workermatchedroutersource"
+     "spec": "https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-workermatchedsourcetype"
     },
     {
      "kind": "attribute",
-     "name": "workerFinalRouterSource",
+     "name": "workerFinalSourceType",
      "type": "DOMString",
      "readonly": true,
      "support": {
-      "chrome": "158",
-      "safari": "27"
+      "chrome": "140"
      },
-     "spec": "https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-workerfinalroutersource"
+     "spec": "https://w3c.github.io/resource-timing/#dom-performanceresourcetiming-workerfinalsourcetype"
     },
     {
      "kind": "attribute",
@@ -74892,6 +75093,7 @@
      "readonly": true,
      "support": {
       "chrome": "131",
+      "firefox": "162",
       "safari": "27.3"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/Request/duplex",
@@ -74930,6 +75132,7 @@
      "mixin": "Body",
      "support": {
       "chrome": "105",
+      "firefox": "162",
       "safari": "11.1"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/Request/body",
@@ -79987,7 +80190,7 @@
      "readonly": true,
      "secure": true,
      "support": {
-      "chrome": "89",
+      "chrome": "106",
       "firefox": "151"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/SerialPort/readable",
@@ -94245,6 +94448,15 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href",
      "spec": "https://w3c.github.io/svgwg/svg2-draft/interact.html#ScriptElementHrefAttribute"
+    },
+    {
+     "attr": "async",
+     "support": {
+      "chrome": "142",
+      "firefox": "117",
+      "safari": "26.2"
+     },
+     "spec": "https://html.spec.whatwg.org/multipage/scripting.html#attr-script-async"
     }
    ],
    "members": [
@@ -96870,6 +97082,102 @@
      "spec": "https://dom.spec.whatwg.org/#ref-for-dom-text-wholetext①"
     },
     {
+     "kind": "operation",
+     "name": "getBoxQuads",
+     "returns": "sequence<DOMQuad>",
+     "args": [
+      {
+       "name": "options",
+       "type": "BoxQuadOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-getboxquads"
+    },
+    {
+     "kind": "operation",
+     "name": "convertQuadFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "quad",
+       "type": "DOMQuadInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertquadfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertRectFromNode",
+     "returns": "DOMQuad",
+     "args": [
+      {
+       "name": "rect",
+       "type": "DOMRectReadOnly"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertrectfromnode"
+    },
+    {
+     "kind": "operation",
+     "name": "convertPointFromNode",
+     "returns": "DOMPoint",
+     "args": [
+      {
+       "name": "point",
+       "type": "DOMPointInit"
+      },
+      {
+       "name": "from",
+       "type": "(Text or Element or CSSPseudoElement or Document)"
+      },
+      {
+       "name": "options",
+       "type": "ConvertCoordinateOptions",
+       "optional": true
+      }
+     ],
+     "mixin": "GeometryUtils",
+     "experimental": true,
+     "support": {
+      "chrome": "161"
+     },
+     "spec": "https://drafts.csswg.org/cssom-view/#dom-geometryutils-convertpointfromnode"
+    },
+    {
      "kind": "attribute",
      "name": "assignedSlot",
      "type": "HTMLSlotElement?",
@@ -98063,6 +98371,68 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/TimeEvent/initTimeEvent",
      "spec": "https://svgwg.org/specs/animations/#__svg__TimeEvent__initTimeEvent"
+    }
+   ]
+  },
+  "TimelineTriggerRange": {
+   "parent": null,
+   "abstract": true,
+   "exposed": true,
+   "experimental": true,
+   "support": {
+    "chrome": "146"
+   },
+   "spec": "https://drafts.csswg.org/animation-triggers-1/#timelinetriggerrange",
+   "members": [
+    {
+     "kind": "attribute",
+     "name": "timeline",
+     "type": "AnimationTimeline?",
+     "experimental": true,
+     "support": {
+      "chrome": "146"
+     },
+     "spec": "https://drafts.csswg.org/animation-triggers-1/#dom-timelinetriggerrange-timeline"
+    },
+    {
+     "kind": "attribute",
+     "name": "activationRangeStart",
+     "type": "any",
+     "experimental": true,
+     "support": {
+      "chrome": "146"
+     },
+     "spec": "https://drafts.csswg.org/animation-triggers-1/#dom-timelinetriggerrange-activationrangestart"
+    },
+    {
+     "kind": "attribute",
+     "name": "activationRangeEnd",
+     "type": "any",
+     "experimental": true,
+     "support": {
+      "chrome": "146"
+     },
+     "spec": "https://drafts.csswg.org/animation-triggers-1/#dom-timelinetriggerrange-activationrangeend"
+    },
+    {
+     "kind": "attribute",
+     "name": "activeRangeStart",
+     "type": "any",
+     "experimental": true,
+     "support": {
+      "chrome": "146"
+     },
+     "spec": "https://drafts.csswg.org/animation-triggers-1/#dom-timelinetriggerrange-activerangestart"
+    },
+    {
+     "kind": "attribute",
+     "name": "activeRangeEnd",
+     "type": "any",
+     "experimental": true,
+     "support": {
+      "chrome": "146"
+     },
+     "spec": "https://drafts.csswg.org/animation-triggers-1/#dom-timelinetriggerrange-activerangeend"
     }
    ]
   },
@@ -117212,6 +117582,17 @@
      "spec": "https://wicg.github.io/web-app-launch/#launchqueue-interface"
     },
     {
+     "kind": "attribute",
+     "name": "browser",
+     "type": "Browser",
+     "support": {
+      "chrome": "152",
+      "firefox": "45",
+      "safari": "14"
+     },
+     "spec": "https://w3c.github.io/webextensions/specification/window.browser.html#dom-window-browser"
+    },
+    {
      "kind": "operation",
      "name": "getScreenDetails",
      "returns": "Promise<ScreenDetails>",
@@ -122706,6 +123087,12 @@
    "conditional",
    "required"
   ],
+  "CSSBoxType": [
+   "margin",
+   "border",
+   "padding",
+   "content"
+  ],
   "CSSMathOperator": [
    "sum",
    "product",
@@ -125335,6 +125722,18 @@
     }
    ]
   },
+  "BoxQuadOptions": {
+   "members": [
+    {
+     "name": "box",
+     "type": "CSSBoxType"
+    },
+    {
+     "name": "relativeTo",
+     "type": "(Text or Element or CSSPseudoElement or Document)"
+    }
+   ]
+  },
   "BrowserBoundSignature": {
    "members": [
     {
@@ -125798,6 +126197,18 @@
     {
      "name": "skipped",
      "type": "boolean"
+    }
+   ]
+  },
+  "ConvertCoordinateOptions": {
+   "members": [
+    {
+     "name": "fromBox",
+     "type": "CSSBoxType"
+    },
+    {
+     "name": "toBox",
+     "type": "CSSBoxType"
     }
    ]
   },
@@ -134107,6 +134518,10 @@
     {
      "name": "types",
      "type": "sequence<DOMString>?"
+    },
+    {
+     "name": "shadowRoots",
+     "type": "sequence<ShadowRoot>"
     }
    ]
   },
@@ -140121,11 +140536,7 @@
     ],
     "required": [],
     "supported": [],
-    "prohibited": [
-     "aria-braillelabel",
-     "aria-label",
-     "aria-labelledby"
-    ],
+    "prohibited": [],
     "nameProhibited": true,
     "spec": "https://w3c.github.io/aria/#none"
    },
@@ -143537,7 +143948,6 @@
      "padding-box",
      "border-box",
      "margin-box",
-     "half-border-box",
      "fill-box",
      "stroke-box",
      "view-box",
@@ -149023,8 +149433,7 @@
      "content-box",
      "padding-box",
      "border-box",
-     "margin-box",
-     "half-border-box"
+     "margin-box"
     ],
     "accepts": [],
     "support": {
@@ -150395,6 +150804,7 @@
      "normal",
      "break-all",
      "keep-all",
+     "keep-hangul",
      "manual"
     ],
     "accepts": [],
