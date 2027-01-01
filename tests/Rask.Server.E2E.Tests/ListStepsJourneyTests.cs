@@ -74,8 +74,10 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
         await journey.StepAsync("a day and a period left empty say so under their fields and nothing is saved", async () =>
         {
             await page.Locator("#save").ClickAsync();
+            await page.WaitForTimeoutAsync(1500);
 
-            await Expect(required).ToHaveCountAsync(2);
+            var said = await page.Locator("form").InnerTextAsync();
+            Assert.True(said.Split("This field is required.").Length == 3, "under the fields: " + said);
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
         });
         await journey.StepAsync("a period is picked from a preset and its message goes", async () =>
