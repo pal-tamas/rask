@@ -28,7 +28,7 @@ external contributions. `main` requires no pull request (`contributing/repositor
   git push origin --delete ci/release/vX.Y.Z
   ```
 - Decide the SemVer bump from the `[Unreleased]` changes (breaking→major, feature→minor, fix→patch).
-  Pre-1.0, a new feature is still a minor bump (e.g. 0.8.0 → 0.9.0).
+  Before 1.0 a breaking change is a minor bump too, as a new feature is (0.8.0 → 0.9.0).
 - **Leave `PublicAPI.Shipped.txt` empty.** The public-API baselines
   (`src/*/PublicAPI/<tfm>/`, see `contributing/api-style.md`) stay entirely in `PublicAPI.Unshipped.txt`
   until 1.0. Promoting them is a claim that the surface is frozen, which pre-1.0 Rask does not make —
