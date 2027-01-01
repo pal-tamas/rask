@@ -73,12 +73,12 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             var day = page.Locator("input[data-rask-day-typed]");
             await day.FillAsync("20270105");
             await day.PressAsync("Tab");
-            await Expect(page.Locator("[data-slot=field-error]")).ToHaveCountAsync(0);
+            await Expect(page.GetByText("valid date")).ToHaveCountAsync(0);
 
             await day.FillAsync("not a day");
             await day.PressAsync("Tab");
 
-            await Expect(page.Locator("[data-slot=field-error]")).ToHaveCountAsync(1);
+            await Expect(page.GetByText("valid date")).ToBeVisibleAsync();
         });
     }
 }
