@@ -8,7 +8,7 @@ namespace Rask.Site.Pages;
 [Route("/ui/cards")]
 public sealed partial class CardsPage : Component
 {
-    protected override Component? HeadAssets => PageMeta.For("The cards of the home page in C#" + PageMeta.TitleSuffix, "Sixteen cards drawn with Rask.Ui, shadcn/ui's components in C#, each over the code that draws it.", Routes.CardsPage());
+    protected override Component? HeadAssets => PageMeta.For("The cards of the home page in C#" + PageMeta.TitleSuffix, "Sixteen cards drawn with Rask.Ui, shadcn/ui's components in C#, each over the code that draws it, ready to copy into your app.", Routes.CardsPage());
 
     protected override Component? Render() => Div.Data("kit", "")[
         Div.Class("min-h-dvh bg-background text-foreground")[
