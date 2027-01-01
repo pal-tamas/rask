@@ -21,87 +21,87 @@
     },
     {
       "path": "shadcn/cards/account-access.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/account-access.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/account-access.tsx",
       "sha256": "37d20205e23e29bf211692ffaf3a3c82ac0d14d130b260f341c6b1973c072992"
     },
     {
       "path": "shadcn/cards/analytics-card.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/analytics-card.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/analytics-card.tsx",
       "sha256": "a8ff6127901bc6d25cd27c79413066d477ce7156fe446857876efd45270fb00a"
     },
     {
       "path": "shadcn/cards/claimable-balance.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/claimable-balance.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/claimable-balance.tsx",
       "sha256": "5e8ff1dd1616eff7b4b0b7af8c8ac5fdfa1af237776ab0a765d1716e6978e776"
     },
     {
       "path": "shadcn/cards/contribution-history.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/contribution-history.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/contribution-history.tsx",
       "sha256": "223cfe2a46117db6548c2a43d61546e1eaf2b2d952934381fb64a746002a1f0d"
     },
     {
       "path": "shadcn/cards/dividend-income.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/dividend-income.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/dividend-income.tsx",
       "sha256": "8256bd90aaac0be6b8a752db584f7ba18829ddc3676f5a026612db9669063422"
     },
     {
       "path": "shadcn/cards/empty-distribute-track.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/empty-distribute-track.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/empty-distribute-track.tsx",
       "sha256": "215cad639f0ace22ec0c8dbcede57464975ce9f33f95f766d2a74ec8ca4d2650"
     },
     {
       "path": "shadcn/cards/index.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/index.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/index.tsx",
       "sha256": "6c4dca5b57c0f61bf2a57fc637950a17f4038483bf2d1317f89857ca59d4df4e"
     },
     {
       "path": "shadcn/cards/new-milestone.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/new-milestone.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/new-milestone.tsx",
       "sha256": "04ee1b6cc2ea6fd641f63a619351e4b5f89e4d938a00647d11b54f9c0407b3c0"
     },
     {
       "path": "shadcn/cards/notification-settings.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/notification-settings.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/notification-settings.tsx",
       "sha256": "7591438382d8ff6961ec08a9a3718cfc8fbabc3c2899eb279d8b73c9f6f96c11"
     },
     {
       "path": "shadcn/cards/payments.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/payments.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/payments.tsx",
       "sha256": "a6c6783d20200aa006cebc6114aef7706fc8daf303df2887b8a57a5647b5e075"
     },
     {
       "path": "shadcn/cards/payout-threshold.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/payout-threshold.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/payout-threshold.tsx",
       "sha256": "8880f54879ed0af2eb6ca7f013fe2b5504e0cc23dd6775513e490f5fc0861b5a"
     },
     {
       "path": "shadcn/cards/power-usage.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/power-usage.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/power-usage.tsx",
       "sha256": "5df5474ee29f87648fbea3a629c02c3bac35a58d9cc34c4121857ec96ab4d805"
     },
     {
       "path": "shadcn/cards/qr-connect.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/qr-connect.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/qr-connect.tsx",
       "sha256": "89dc2cf951f52147097de2cebc33bf041cd90ff3f779f1f001a3768633f90135"
     },
     {
       "path": "shadcn/cards/savings-targets.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/savings-targets.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/savings-targets.tsx",
       "sha256": "f58ef0695fc6f8a2b9c44064a08e6f8798f5f690c3a6b2e2dbd1f2cf3c34c8ce"
     },
     {
       "path": "shadcn/cards/sidebar-nav.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/sidebar-nav.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/sidebar-nav.tsx",
       "sha256": "bc23ac7b614e1474bc14d45ec226ac790b7c212a266c6f97eae9413321ebe984"
     },
     {
       "path": "shadcn/cards/transfer-funds.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/transfer-funds.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/transfer-funds.tsx",
       "sha256": "ccdf87584d648e1d98eed83a13bc0997ecc860ce79c621131349a0ea91d654db"
     },
     {
       "path": "shadcn/cards/ui-elements.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/app/(app)/(root)/cards/ui-elements.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/app/(app)/(root)/cards/ui-elements.tsx",
       "sha256": "ddf577f6975f9683400368382ab44a005117c7c2c7d2fc6a2a9a650ecb333a20"
     },
     {
