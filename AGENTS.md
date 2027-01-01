@@ -51,7 +51,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   (`https://rask.sh/docs/configuration/`).
 - **Files go to `Rask.Storage`**; the database provider is the default store (`https://rask.sh/docs/file-storage/`).
 - **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
-- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work lands through a pull
+- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). A `!` header needs a footer line `BREAKING CHANGE: what to write instead`: the changelog prints it. `CHANGELOG.md` is not edited by hand: `scripts/changelog.cs` writes it from the commits at a release, and the site shows what is unreleased. Own work lands through a pull
   request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
   merge button, no second CI run). Fork PRs are reviewed and merged as before.
 - **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
