@@ -134,7 +134,7 @@ internal sealed class RootErrorBoundary : Component
         FallbackError = null;
         RecoverOnceTheReaderHasGoneElsewhere(ctx, boundary);
         boundary.SetProps(
-            Defaults is { Toasts: not null } defaults ? [inner, BuiltInToasts(ctx, defaults)] : [inner],
+            Defaults is { Toasts: not null } defaults ? WithBuiltIns(ctx, inner, defaults) : [inner],
             (ex, recover) => Fallback(ctx, boundary, inner, ex, recover));
 
         var document = ComposeDocument(inner, boundary);
@@ -146,6 +146,12 @@ internal sealed class RootErrorBoundary : Component
         // App's own [Doctype(), Html(...)]).
         return [CoreDoctype, document];
     }
+
+    // What the host draws after the app: the kit's question dialogs, closed until the runtime asks something in them, and the toasts.
+    private static Component[] WithBuiltIns(LiveRenderContext ctx, Component inner, RaskDocumentDefaults defaults) =>
+        defaults.DrawsQuestions && KitParts.Questions is { } questions
+            ? [inner, ctx.GetOrCreate(questions.Type, questions.Create), BuiltInToasts(ctx, defaults)]
+            : [inner, BuiltInToasts(ctx, defaults)];
 
     // `Toast.Success("Saved")` shows with nothing mounted: the host gave a look, and this outlet — after the app, so it
     // stacks above it — draws with it unless the app mounted its own.

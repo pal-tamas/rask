@@ -1,4 +1,5 @@
 using Rask.Core.Routing;
+using Rask.Site.Frame;
 
 namespace Rask.Site.Features;
 
@@ -19,17 +20,12 @@ public sealed partial class NotFoundPage(RouteState route) : Component
         Meta.Name("robots").Content("noindex, follow"),
     ];
 
-    // Its own <main>, because it no longer has a layout to provide one. Every other page renders inside
-    // ShowcaseLayout's; this one answers URLs anywhere on the site, including outside /docs, so it has to
-    // carry its own landmark — a document with no <main> is an accessibility failure as well as a page
-    // with nothing for a reader's "skip to content" to reach.
+    // Its own <main>, for it has no layout: it answers any address of the site.
     protected override Component? Render() =>
-        Main.Class("mx-auto max-w-3xl px-4 py-16")[
-            PageHeader
-                .Title("Page not found")
-                .Lead($"No route is registered for {route.Path}."),
-            Div.Class("flex gap-2 flex-wrap items-center mt-3")[
-                Ui.Button.Primary.Icon(Ui.IconName.Home).OnClick(() => Routes.GuidesIndexPage().Go())["Back to guides"]
-            ]
-        ];
+    [
+        SiteHeader.FullBleed(true),
+        Div.Data("kit", "")[Div.Class("flex min-h-[calc(100svh-4rem)] flex-col bg-background text-foreground")[
+            Main.Class("flex flex-1 flex-col")[SiteNotFound.Path(route.Path).Address(SiteRoutes.Of)],
+            SiteFoot.Address(SiteRoutes.Of)]]
+    ];
 }

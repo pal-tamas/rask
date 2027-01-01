@@ -11,7 +11,7 @@ public sealed partial class KitDocsLayout : Component
     /// <inheritdoc />
     protected override Component? Render() =>
     [
-        SiteHeader.FullBleed(true).UiTabCurrent(true),
+        SiteHeader.FullBleed(true).Current(SiteAddress.Components),
         Div.Data("kit", "")[Main.Class("min-h-[calc(100svh-var(--nav-h))] bg-background text-foreground").Id("main")[KitFrame.Address(KitDocs.Page)[Outlet]]]
     ];
 }

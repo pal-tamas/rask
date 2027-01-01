@@ -42,7 +42,7 @@ public sealed partial class LoginPage(IWebAuthn webAuthn) : AuthPage
         [
             Title("Sign in"),
             _error is AuthError.None ? null : Error("login-error", AuthMessages.For(_error)),
-            Form.Model(_model).OnSubmit(Submit)[
+            Form.Model(_model).OnSubmit(Submit).ConfirmLeave(false)[
                 Ui.FieldGroup[
                     Ui.Field.Bind(() => _model.Email)[
                         Ui.Input.Bind(() => _model.Email).Id("email").Type(InputType.Email).Autocomplete("username")

@@ -194,7 +194,7 @@ gate_expect "the public-API prober runs for the analyzer severity" public-api-ga
 gate_expect "the public-API prober skips an unrelated component" public-api-gate "src/Rask.Old/Components/UiSelect.cs" no
 gate_expect "the installer test runs for the installer"          install-script  "rask.ps1"                           yes
 gate_expect "the installer test runs for the install docs"       install-script  "src/Rask.Cli/CliMetadata.cs"               yes
-gate_expect "the front-doors test runs for the site hero"        front-doors     "src/Rask.Site/Features/Home/HomePage.cs" yes
+gate_expect "the front-doors test runs for the README"           front-doors     "README.md"                           yes
 gate_expect "the graph test runs for a project file"             affected-projects "tests/Rask.Old.Tests/Rask.Old.Tests.csproj" yes
 gate_expect "a pure-script test runs for its script"             machine-lane    "scripts/lib/machine-lane.sh"        yes
 gate_expect "a pure-script test skips a source change"           machine-lane    "src/Rask.Core/Component.cs"         no

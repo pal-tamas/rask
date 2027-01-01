@@ -115,9 +115,9 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
 
     private void Collect(DbContext? context)
     {
-        // Nothing is worth walking the tracker for unless an open page reads something, the app's tenant and user rows are
+        // Nothing is worth walking the tracker for unless an open page reads something, a picker has read it, the app's tenant and user rows are
         // held (a background job's save drops them as surely as a page's), or a host watcher watches.
-        if (context is null || (!Core.Querying.LiveQueries.Any && !CurrentRows.IsOn && _watchers.Length == 0))
+        if (context is null || (!Core.Querying.LiveQueries.Any && !Core.Querying.LastSaves.IsOn && !CurrentRows.IsOn && _watchers.Length == 0))
         {
             return;
         }
@@ -126,7 +126,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         foreach (var entry in context.ChangeTracker.Entries()
                      .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
-            foreach (var root in Touched(entry).Where(root => Core.Querying.LiveQueries.IsRead(root) || CurrentRows.Watches(root) || IsWatched(root)))
+            foreach (var root in Touched(entry).Where(root => Core.Querying.LiveQueries.IsRead(root) || Core.Querying.LastSaves.IsKept(root) || CurrentRows.Watches(root) || IsWatched(root)))
             {
                 (types ??= []).Add(root);
             }

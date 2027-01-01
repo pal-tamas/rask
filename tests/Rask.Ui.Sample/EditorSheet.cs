@@ -22,8 +22,8 @@ public sealed partial class EditorSheet<T> : Component where T : class
     protected override Component? Render() =>
         Ui.Sheet.OnClose(() => Back.Go())[
             Ui.SheetHeader[Ui.SheetTitle[Heading]],
-            Form.Model(Model).ConfirmLeave(Words.LeaveHelp).OnSubmit(Save).Class("flex min-h-0 flex-1 flex-col")[
-                Ui.FieldGroup.Class("min-h-0 flex-1 overflow-y-auto px-4")[_fields(Model)],
+            Form.Model(Model).OnSubmit(Save)[
+                Ui.FieldGroup[_fields(Model)],
                 Ui.SheetFooter[
                     Ui.Button.Submit[Words.Save],
                     Ui.SheetClose[Ui.Button.Outline[Words.Cancel]]]

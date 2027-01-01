@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
+using Rask.Core.Querying;
 
 namespace Rask.Data.Tests;
 
@@ -31,6 +32,35 @@ public sealed class ChoiceSourceTests : IDisposable
 
             Assert.Equal(new ChoiceRow<Guid>(id, "Acme Kft"), choice);
         }
+    }
+
+    // A picker reads its rows again as it is opened after a save of one of these. No page queries them here: that alone has the save say so.
+    [Fact]
+    public async Task A_source_names_the_entity_it_reads_and_a_save_of_one_leaves_what_it_read_old()
+    {
+        await using var database = await Start();
+        using (TenantInFlight.Use(Acme))
+        {
+            var tables = ((IReadsTables)RefCompany.Choices(c => c.Name)).Tables;
+            LastSaves.Keep(tables);
+            var read = QueryChanges.Latest;
+
+            await Company(Acme, "Acme Kft");
+
+            Assert.Equal([typeof(RefCompany)], tables);
+            Assert.True(LastSaves.Any(tables, read));
+            Assert.False(LastSaves.Any([typeof(string)], read));
+        }
+    }
+
+    [Fact]
+    public void The_values_rows_hold_and_a_search_of_the_apps_own_name_what_they_read_too()
+    {
+        var values = (IReadsTables)RefCompany.Select(c => c.Name).Distinct().Choices();
+        var searched = (IReadsTables)RefCompany.OrderBy(c => c.Name).Choices(c => c.Id, c => c.Name, search: (c, typed) => c.Name.StartsWith(typed));
+
+        Assert.Equal([typeof(RefCompany)], values.Tables);
+        Assert.Equal([typeof(RefCompany)], searched.Tables);
     }
 
     [Fact]

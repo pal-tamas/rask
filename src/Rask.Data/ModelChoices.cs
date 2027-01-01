@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
+using Rask.Core.Querying;
 
 namespace Rask.Data;
 
@@ -27,7 +28,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TRow">The read face.</typeparam>
 /// <typeparam name="TKey">The id's type.</typeparam>
-internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRow, TKey> : IChoiceSource<TKey>
+internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRow, TKey> : IChoiceSource<TKey>, IReadsTables
     where TRow : class
     where TKey : notnull
 {
@@ -74,6 +75,10 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     // Taken as the source is built, in the render that builds it: a list the query filters by that the page fills
     // afterwards is the next render's question, not this one's.
     public object? Question { get; }
+
+    /// <inheritdoc />
+    // Asked once rows are there and their list is opened, so not worked out in every render that builds a source.
+    IReadOnlyList<Type> IReadsTables.Tables => TablesRead.Of(((IAskedQuery)_rows).Asked, _text, _detail, _search);
 
     /// <inheritdoc />
     public Task<ChoiceRowPage<TKey>> Page(

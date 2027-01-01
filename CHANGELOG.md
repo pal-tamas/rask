@@ -11,6 +11,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Added
 - Steps for a list of the kit, on shadcn's own parts: `Ui.TableHead.SortBy(nameof(Row.Number))["Number"]` (a heading a press orders by, `.Default()` the one it starts on), `Ui.TableBody.Rows(Rows, Line, empty: "No invoice yet.")` (reading, failed, empty or the rows of a `Query<RowPage<T>>` or `Query<List<T>>`), `Ui.Pagination.For(Rows)`, `Ui.Badge.Filter(Company, Companies)["Company"]` inside `Ui.FilterChips[…]` (a filter in force, let go by a press; a link that lets two or more go together), `Ui.Badge.Good`, `.Warning` and `.Bad`, and `Ui.DropdownMenuItem.Delete(() => Remove(s.Id), s.Name)`.
+- `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
+- `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
+- An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
 - `Invoice.Select(i => i.Country).Distinct().Choices()`: the values the rows hold as a picker's choices, by name in the reader's language. One the picker holds is named even when no row has it any more.
 - RASK395 (warning): `Order.AsQueryable().Include(o => o.Lines)` loads no line, and EF Core says nothing. It names `Include`, `ThenInclude`, `AsSplitQuery`, `IgnoreQueryFilters`, `TagWith` and their like after `AsQueryable()`. Write `Order.Include(o => o.Lines).AsQueryable()`.
 - `Invoice.Select(Row).OrderBy(Sort, Dir).ThenBy(i => i.Number).Paginate(Page, 15)`: a projected list ordered by the member of its row the address names, `?sort=number`. No name, or one the row doesn't show, leaves the query's own order. Before a `Select` it doesn't compile, because the address could order by a column the page never shows.
@@ -65,6 +68,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** `Ui.Field.Bind(() => r.Day)` over a `DateOnly` draws a field the reader types a day into as they write one (`2027. 01. 05.`, `20270105`, `01.05`), with its calendar, and over a `DateRange` a period with its calendar of two months and the usual periods, instead of the browser's date input and an error. The browser's own is `Ui.Field.Bind(() => r.Day)[Ui.Input.Type(InputType.Date)]`. RASK390 no longer refuses a field over a `DateRange`.
+- A form in `Ui.SheetContent`, `Ui.DialogContent` or `Ui.DrawerContent` of `Rask.Ui` lays itself out: what is in it scrolls, whatever it is, and its footer stays at the foot. Drop `flex min-h-0 flex-1 flex-col` from the form and `min-h-0 flex-1 overflow-y-auto px-4` from the `FieldGroup` in it, both together.
+- **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
+- A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
+- A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.
 - **BREAKING** `X.DeleteWhere(p)` and `X.UpdateWhere(p, set)` are EF Core's words on the query: `X.Where(p).ExecuteDelete()` and `X.Where(p).ExecuteUpdate(s => s.SetProperty(…))`, with the same stamps, refusals and pages told. The filter may read the rows another one points at. Every row is `X.All.ExecuteDelete()`, and a filter that may be left out, `Where(value, …)`, is refused. RASK187's quick-fix writes the new ones.
 - A query result a tenant's pages share is read again by a page that opens a minute after it: what was written past Rask, by raw SQL or by the container before a deploy, is seen then.
 - **BREAKING** `When`, `FilterIn`, `FilterBetween`, `SortBy`, `Distinct(key)`, `Query((rows, ct) => …)` and `Paginate(…, sum:)` of a query are gone, and RASK245 with them. Write `.Where(value, (row, value) => …)`, `.Where(ids, (row, ids) => ids.Contains(row.Id))`, `.Where(to, (row, to) => row.At.Day <= to)`, `.Select(Row).OrderBy(Sort, Dir)`, `.Select(key).Distinct()`, `.AsQueryable()` and `.Sum(…)`.
@@ -72,6 +79,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Cancel, and the cross of a sheet or a dialog, ask before unsaved input is lost, as Escape does: every way out of a form with `ConfirmLeave` does. An untouched form and one just saved close at once.
 - `await row.ChooseInMenu("edit")` in `Rask.Testing.Playwright` takes the place of `RowMenu.Choose(row, "edit")`.
 - A page whose own code writes a `[QueryParam]` member hears `OnUpdated` once the address has followed it, as it does after a link.
+- rask.sh: the home page is a whole todo app as its two files; follow what happens in it and the line that does it lights.
 - A decimal in `Ui.Input` with a `Scale` of two shows both decimals once the reader has left it and as it is first drawn, 10 000,50. With more or without a `Scale`, none that is a zero at its end, whatever the column gives back.
 - Every page downloads 9 KB less script (`rask.js` 115 KB, `rask.wasm.js` 100 KB): WebRTC comes with the first call to `IWebRtc`, and the developer's error panel only in development.
 - The pages `rask new` writes: each empty field says what it wants, home greets who is signed in and leads to their devices and to signing out, and a device is "Chrome on macOS".

@@ -11965,3 +11965,4 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiFilterChips(Rask.Core
 static RaskBuilderSettersRask_Ui.get_Bad(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Good(Rask.UiBadge! __b) -> Rask.UiBadge!
 static RaskBuilderSettersRask_Ui.get_Warning(Rask.UiBadge! __b) -> Rask.UiBadge!
+override Rask.UiButtonBase.RenderChildren() -> System.Collections.Generic.IEnumerable<Rask.Core.Component?>!

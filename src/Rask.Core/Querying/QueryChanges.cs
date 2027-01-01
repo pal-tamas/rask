@@ -12,6 +12,9 @@ internal static class QueryChanges
     /// <summary>One number per save, so a query told twice of the same save reads once.</summary>
     internal static long Next() => Interlocked.Increment(ref _last);
 
+    /// <summary>The last change there has been.</summary>
+    internal static long Latest => Volatile.Read(ref _last);
+
     /// <summary>A save of <paramref name="types" /> (aggregate roots) committed at <paramref name="at" />.</summary>
     /// <param name="types">The aggregates written.</param>
     /// <param name="change">The save's number (<see cref="Next" />).</param>
@@ -23,6 +26,8 @@ internal static class QueryChanges
         {
             return;
         }
+
+        LastSaves.Note(types, change);
 
         // The tenants' shared results first: a query told next reads again, and must not be handed the one before.
         SharedQueries.Saved(types, at);

@@ -84,4 +84,9 @@
     <Using Include="Rask.Old"/>
   </ItemGroup>
 
+  <!-- What Rask.Ui's targets say of an app whose stylesheet imports it: its host draws the kit's question dialogs (KitQuestionsTests). -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
+  </ItemGroup>
+
 </Project>

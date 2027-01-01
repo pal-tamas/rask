@@ -24760,3 +24760,9 @@ Rask.Core.Globalization.RaskString.DateThisWeek = 455 -> Rask.Core.Globalization
 Rask.Core.Globalization.RaskString.DateThisMonth = 456 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.DateLastMonth = 457 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.DateClear = 458 -> Rask.Core.Globalization.RaskString
+Rask.Core.Forms.QueryForm<T>.ConfirmLeave(bool asks) -> Rask.Core.Forms.QueryForm<T!>!
+static Rask.Core.BuilderRuntime.ConfirmLeave<TModel>(this Rask.Core.HTMLFormElement<TModel>! form, bool asks) -> Rask.Core.HTMLFormElement<TModel>!
+Rask.Core.Forms.QueryForm<T>.Saved(string? words) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.HTMLFormElement<TModel>.Saved.get -> string?
+Rask.Core.HTMLFormElement<TModel>.Saved.set -> void
+static RaskBuilderSettersRask_Core.Saved<TModel>(this Rask.Core.HTMLFormElement<TModel>! __b, string? value) -> Rask.Core.HTMLFormElement<TModel>!

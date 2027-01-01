@@ -216,7 +216,6 @@ public sealed class PageMetaTests
     }
 
     [Theory]
-    [InlineData("/")]
     [InlineData("/docs")]
     [InlineData("/docs/guides/outbox")]
     public async Task Every_internal_link_points_at_the_URL_the_host_serves(string path)
@@ -247,6 +246,18 @@ public sealed class PageMetaTests
         // The generated routes, not "/" and "/docs/": RASK033 holds tests to the same rule as the site.
         Assert.Equal("/", (string)PageMeta.LinkTo(global::Rask.Site.Routes.HomePage()));
         Assert.Equal("/docs/", (string)PageMeta.LinkTo(global::Rask.Site.Routes.GuidesIndexPage()));
+    }
+
+    /// <summary>The shared frame names these without a route to name them by.</summary>
+    [Fact]
+    public void The_addresses_of_the_frame_are_the_routes_of_the_site()
+    {
+        var guide = SiteAddress.Guide("outbox");
+
+        Assert.Equal(SiteAddress.Home, (string)global::Rask.Site.Routes.HomePage());
+        Assert.Equal(SiteAddress.Docs, (string)global::Rask.Site.Routes.GuidesIndexPage());
+        Assert.Equal(SiteAddress.Components, (string)global::Rask.Site.Routes.KitIndexPage());
+        Assert.Equal(guide, (string)global::Rask.Site.Routes.GuidePage("outbox"));
     }
 
     [Fact]

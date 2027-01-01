@@ -271,10 +271,10 @@ public abstract class StaticWwwrootHostFixture : IAsyncLifetime
                 {
                     path = directoryIndex;
                 }
-                // SPA fallback: a non-file route (no extension) serves index.html; a missing file 404s.
+                // A route with no page of its own gets 404.html, as from GitHub Pages: the boot shell. index.html is the home page, another app.
                 else if (rooted && !Path.HasExtension(rel))
                 {
-                    path = Path.Combine(wwwroot, "index.html");
+                    path = Path.Combine(wwwroot, File.Exists(Path.Combine(wwwroot, "404.html")) ? "404.html" : "index.html");
                 }
                 else
                 {

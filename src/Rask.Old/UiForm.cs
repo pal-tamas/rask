@@ -91,6 +91,15 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return this;
     }
 
+    /// <summary>What a toast says once a save went through: never for one that was refused, that met a colleague's change or that failed.</summary>
+    /// <param name="words">What it says; null says nothing.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Saved(string? words)
+    {
+        _look.Saved = words;
+        return this;
+    }
+
     /// <summary>The <c>&lt;form&gt;</c>'s <c>id</c>.</summary>
     /// <param name="id">The id; null for none.</param>
     /// <returns>The same form.</returns>
@@ -180,7 +189,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     {
         _look.ConfirmLeave = _asksBeforeLeaving
             ? _question ?? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?")
-            : null;
+            : string.Empty;
         if (_query is { } query)
         {
             var over = Form.Model(query)

@@ -203,7 +203,7 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
     public async Task A_form_that_does_not_ask_before_leaving_is_not_marked()
     {
         var answers = new Answers();
-        var page = Rendered.Render(() => Form.Model(answers).OnSubmit(() => { })[Ui.Select.Bind(() => answers.One).Listbox[Options()]]);
+        var page = Rendered.Render(() => Form.Model(answers).OnSubmit(() => { }).ConfirmLeave(false)[Ui.Select.Bind(() => answers.One).Listbox[Options()]]);
 
         await HeldList.PickFirst(page);
 
