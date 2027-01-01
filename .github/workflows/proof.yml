@@ -1,0 +1,19 @@
+name: proof late start, the site's journeys it changes (never lands)
+on:
+  push:
+    branches: ['proof/late*']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RASK_E2E_SUITE: site
+      RASK_E2E_FILTER: FullyQualifiedName~LateStartTests|FullyQualifiedName~DayAndTimeHungarian|FullyQualifiedName~WasmExampleTests|FullyQualifiedName~PrerenderedFold|FullyQualifiedName~WasmExamplePages|FullyQualifiedName~WasmExampleGuides|FullyQualifiedName~OfflineComponentScript
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
