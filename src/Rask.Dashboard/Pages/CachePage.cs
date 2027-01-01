@@ -5,8 +5,6 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 /// What's in the cache. Neither <c>ICache</c> nor <c>IDistributedCache</c> can enumerate keys, so this
 /// reads the table directly — which is the point of a DB-backed cache.
@@ -66,11 +64,9 @@ public sealed partial class CachePage(
 
         if (!cache.IsAvailable)
         {
-            return Ui.Card[
-                DashboardEmpty
+            return DashboardEmpty
                     .Title("Cache isn't registered")
-                    .Detail("Call AddRaskCache<TContext>() and modelBuilder.AddRaskCache() to see cache entries here.")
-            ];
+                    .Detail("Call AddRaskCache<TContext>() and modelBuilder.AddRaskCache() to see cache entries here.");
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -114,11 +110,9 @@ public sealed partial class CachePage(
     {
         if (_rows.Count == 0)
         {
-            return Ui.Card[
-                DashboardEmpty
+            return DashboardEmpty
                     .Title(Search is { Length: > 0 } ? $"No keys matching \"{Search}\"" : "Cache is empty")
-                    .Detail("Entries appear here as soon as something is cached.")
-            ];
+                    .Detail("Entries appear here as soon as something is cached.");
         }
 
         // Evicting one key is a recompute, not a lost fact, so it sits in the Safe tier and needs no confirmation.
@@ -126,52 +120,45 @@ public sealed partial class CachePage(
         // Destructive tier and a confirmation.
         var evicts = options.Actions.HasFlag(RaskDashboardActions.Safe);
 
-        return Ui.Table
-            .Class("w-full min-w-130 md:min-w-160")
-            .AriaLabel("Cache keys")
-            .Paginate(Ui.Pagination
-                .Paginator(new Rask.Old.UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
-                .OnPage(page => GoAsync(page - 1)))[
-            Ui.TableColumns[
-                Ui.TableColumn["Key"],
-                Ui.TableColumn.Class("w-24")["Size"],
-                Ui.TableColumn.Class("w-32 hidden md:table-cell")["Written"],
-                Ui.TableColumn.Class("w-32")["Expires"],
-                Ui.TableColumn.Class("w-24 hidden md:table-cell")["Sliding"],
-                evicts ? Ui.TableColumn.Class("w-24") : null
-            ],
-            Ui.TableRows[
+        return DashboardPaged.Page(_page).PerPage(options.PageSize).Total(_total).OnPage(GoAsync)[Ui.Table.Aria("label", "Cache keys")[
+            Ui.TableHeader[Ui.TableRow[
+                Ui.TableHead["Key"],
+                Ui.TableHead.Class("w-24")["Size"],
+                Ui.TableHead.Class("w-32 hidden md:table-cell")["Written"],
+                Ui.TableHead.Class("w-32")["Expires"],
+                Ui.TableHead.Class("w-24 hidden md:table-cell")["Sliding"],
+                evicts ? Ui.TableHead.Class("w-24")[Span.Class("sr-only")["Actions"]] : null
+            ]],
+            Ui.TableBody[
                 _rows.Select(r => Ui.TableRow.Key(r.Key)[
-                    Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate font-mono").Title(r.Key)[r.Key],
+                    Ui.TableCell.Class("max-w-96 truncate font-mono font-medium").Title(r.Key)[r.Key],
                     Ui.TableCell[DashboardParts.Bytes(r.Bytes)],
                     Ui.TableCell.Class("hidden md:table-cell")[Span.Title(Format.Moment(r.CreatedAt))[DashboardParts.Ago(r.CreatedAt, now)]],
                     // An expired key still reads until the sweep takes it.
                     Ui.TableCell[
                         r.ExpiresAt <= now
-                            ? Ui.Badge.Sm["expired"]
+                            ? Ui.Badge.Outline["expired"]
                             : Span.Title(Format.Moment(r.ExpiresAt))[DashboardParts.Ago(r.ExpiresAt, now)]
                     ],
                     Ui.TableCell.Class("hidden md:table-cell")[r.SlidingSeconds is { } s ? DashboardParts.Duration(TimeSpan.FromSeconds(s)) : "—"],
-                    evicts ? Ui.TableCell.Class("py-0")[Ui.Button.Sm.OnClick(() => EvictAsync(r.Key))["Evict"]] : null
+                    evicts ? Ui.TableCell.Class("text-right")[Ui.Button.Outline.Sm.OnClick(() => EvictAsync(r.Key))["Evict"]] : null
                 ])
             ]
-        ];
+        ]];
     }
 
     private Component? FlushButton() =>
         options.Actions.HasFlag(RaskDashboardActions.Destructive) && _stats.Entries > 0
-            ? Ui.Button.Danger.Icon(Ui.IconName.Trash).OnClick(() => Confirm(true))["Flush cache"]
+            ? Ui.Button.Destructive.Sm.OnClick(() => Confirm(true))[Lucide.Trash2, "Flush cache"]
             : null;
 
-    private Rask.Old.UiCallout? ConfirmPrompt() =>
+    private DashboardQuestion? ConfirmPrompt() =>
         _confirmFlush
-            ? Ui.Callout.Warning.Inline().Role("alert")
-                .Heading($"Drop all {_stats.Entries} cache entries?")
-                .Text("Nothing is lost permanently, but everything is recomputed at once.")
-                .Actions([
-                    Ui.Button.Danger.Sm.Key("confirm").OnClick(FlushAsync)["Confirm"],
-                    Ui.Button.Sm.Key("cancel").OnClick(() => Confirm(false))["Cancel"]
-                ])
+            ? DashboardQuestion
+                .Title($"Drop all {_stats.Entries} cache entries?")
+                .Detail("Nothing is lost permanently, but everything is recomputed at once.")
+                .OnYes(FlushAsync)
+                .OnNo(() => Confirm(false))
             : null;
 
     private void Confirm(bool pending)

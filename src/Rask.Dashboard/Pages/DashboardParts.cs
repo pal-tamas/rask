@@ -8,6 +8,9 @@ namespace Rask.Dashboard.Pages;
 /// </summary>
 internal static class DashboardParts
 {
+    /// <summary>An alert that wants looking at and is no failure: shadcn's own amber one.</summary>
+    public const string Amber = "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50";
+
     /// <summary>The colour of what is wrong or wants looking at; none for the rest.</summary>
     public static string? Ink(bool? danger, bool? warning) => (danger, warning) switch
     {
