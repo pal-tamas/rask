@@ -10,7 +10,7 @@ namespace Rask.Site;
 ///     <para>
 ///         The docs are written to be read on GitHub, so their links are relative to the file they sit in:
 ///         <c>routing.md</c>, <c>../browser-apis.md</c> from <c>docs/apis/</c>,
-///         <c>../tests/Rask.Tests</c>. Served from <c>/docs/guides/{slug}/</c>, none of those resolve. A
+///         <c>../tests/Rask.Tests</c>. Served from <c>/docs/{slug}/</c>, none of those resolve. A
 ///         link that lands on a guide becomes that guide; anything else becomes the file or folder on GitHub,
 ///         which is where it lives.
 ///     </para>
@@ -34,7 +34,7 @@ public static class DocLinks
 
     /// <summary>What a relative doc link resolves to.</summary>
     /// <param name="GuideSlug">The guide it lands on, or <c>null</c> when it lands on another repository file.</param>
-    /// <param name="RepositoryPath">The target's path from the repository root, e.g. <c>https://rask.sh/docs/guides/outbox/</c>.</param>
+    /// <param name="RepositoryPath">The target's path from the repository root, e.g. <c>https://rask.sh/docs/outbox/</c>.</param>
     public readonly record struct Target(string? GuideSlug, string RepositoryPath)
     {
         private const string SiteRoot = "src/Rask.Site/wwwroot/";

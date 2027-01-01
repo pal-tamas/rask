@@ -29,7 +29,7 @@ public sealed class GuideHistoryTests
 
         Assert.Equal(new DateOnly(2026, 9, 10), dates["cqrs"]);
 
-        // Keyed by the bare leaf, because that is the slug: docs/apis/geolocation.md is /docs/guides/geolocation.
+        // Keyed by the bare leaf, because that is the slug: docs/apis/geolocation.md is /docs/geolocation.
         Assert.Equal(new DateOnly(2026, 9, 10), dates["geolocation"]);
     }
 

@@ -20,5 +20,7 @@ public sealed partial class KitExample : Component
             View is not null
                 ? Iframe.Src(View).Title(Name).Class("h-150 w-full").Data("example", Name)
                 : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data(("example", Name), ("rask-unguarded", ""))[KitExampleOf.Name(Name)],
-            CodePane.Source(Code).IsUnder()];
+            Details.Class("group border-t")[
+                Summary.Class("flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden")[Lucide.Code.Class("size-4"), "View Code"],
+                CodePane.Source(Code).IsUnder()]];
 }

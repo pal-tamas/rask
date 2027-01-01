@@ -41,10 +41,16 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
     /// </remarks>
     public const string Docs = "/docs";
 
-    /// <summary>Where the UI tab's pages live: Rask.Old's own docs, one page per component.</summary>
-    public const string UiTab = "/ui";
+    /// <summary>Where the UI tab's pages live: the kit's own docs, one page per component.</summary>
+    public const string UiTab = "/docs/components";
 
     protected abstract string FixtureName { get; }
+
+    // The framework's root error boundary renders its "Something went wrong" shell, a div with the class .rask-error-boundary,
+    // when an error escapes every boundary of a page. It must never stand on a page of the site.
+    protected async Task AssertNoGlobalCrashAsync() =>
+        Assert.Equal(0, await Page.Locator(".rask-error-boundary").CountAsync());
+
     protected abstract string ServerLog { get; }
 
     /// <summary>

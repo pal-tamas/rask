@@ -52,9 +52,6 @@ public partial class App : Component
         // Dark mode, Flux's way: `dark` on <html> before the first paint, from the reader's stored
         // appearance or their operating system. The moon in SiteHeader flips it through Rask.dark.
         AppearanceScript,
-        // A sidebar the reader left narrowed to its rail (the layout demos) is narrow from the first paint:
-        // the runtime, which remembers it, loads after the prerendered page is on screen.
-        Ui.SidebarScript,
         // Brand favicon (the purple bolt). Served from the app's own origin; PathBase keeps
         // it correct under a reverse-proxy prefix (Server) or sub-path deploy (WASM).
         Link.Rel("icon").Type("image/svg+xml").Href(LiveOptions.PathBase + "/icon.svg"),
@@ -62,25 +59,17 @@ public partial class App : Component
         // the --font-* tokens and the @font-face block in global.css. SELF-HOSTED, so there is no
         // second origin to connect to and no deferred stylesheet to flip on (see FontPreload).
         FontPreload("/fonts/inter-latin.woff2"),
-        FontPreload("/fonts/space-grotesk-latin.woff2"),
-        FontPreload("/fonts/jetbrains-mono-latin.woff2"),
         // Tailwind AND the kit, compiled from Styles/app.css at this project's build: ONE sheet, as a
         // Flux app has. The kit's precompiled sheet used to be linked ahead of it, and two sheets each
         // carry an `@layer utilities` ranked by link order alone — this app's `bg-white` beat the kit's
         // `dark:bg-white/4` and a Flux card stayed white in dark mode. The build refuses that pairing now.
         Link
             .Rel("stylesheet")
-            .Href(LiveOptions.PathBase + "/css/app.css"),
-        // Brand palette + global cascade. Plain wwwroot stylesheet (not a scoped {Component}.css)
-        // because every rule targets :root or shell tags — things this component never stamps a
-        // scope id on. Linked after Tailwind so app CSS can override it.
-        Link
-            .Rel("stylesheet")
-            .Href(LiveOptions.PathBase + "/global.css")
+            .Href(LiveOptions.PathBase + "/css/app.css")
     ];
 
     // `antialiased`: text smoothed as a native app smooths it, as the templates' app.css does (NATIVE FEEL).
-    protected override string? BodyClass => "bg-zinc-50 antialiased dark:bg-zinc-900";
+    protected override string? BodyClass => "bg-background text-foreground antialiased";
 
     // The runtime <script> is injected into <body> automatically.
     protected override Component? Render() => Router;

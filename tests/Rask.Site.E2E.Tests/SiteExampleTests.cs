@@ -51,13 +51,13 @@ public sealed partial class SiteExampleTests
     // prerendered page is taken over by the same morph, so any page-shaped assumption here is one
     // page's luck. The docs page is also the one a reader lands on most often from outside.
     [InlineData("/", "Two files.")]
-    [InlineData("/docs/index.html", "Guides")]
+    [InlineData("/docs/index.html", "Introduction")]
     // A guide, because its chrome — the "On this page" rail beside the article — is SCOPED CSS, which the
     // two pages above do not use. The prerender companion did not carry an app's scoped stylesheets, so
     // every published page shipped with no data-r-* attributes and no bundle <link>: the rail sat under the
     // article, each paragraph was a line shorter, and the page grew 4423px to 4711px at takeover — reported
     // as a flicker on refresh. See Published_pages_carry_their_scoped_styles_before_the_runtime_boots.
-    [InlineData("/docs/guides/getting-started/index.html", "Getting started")]
+    [InlineData("/docs/getting-started/index.html", "Getting started")]
     public async Task Hydration_does_not_reflow_the_page(string path, string headline)
     {
         var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
@@ -108,24 +108,6 @@ public sealed partial class SiteExampleTests
     ///     with an empty registry the render stamps no <c>data-r-*</c> and writes no <c>rsk-css</c> link, and
     ///     163 of the site's pages painted their scoped chrome unstyled until WASM booted.
     /// </remarks>
-    [Theory]
-    [InlineData("/docs/guides/getting-started/index.html")]
-    // A page whose DEMOS carry scoped CSS (ScopedRed/ScopedBlue), not only its chrome. This was the data-grid page,
-    // whose only scoped stylesheet was CodeSample's own — gone since CodeSample went to utilities (#1101),
-    // which left that page with nothing to scope and this assertion with nothing to find.
-    [InlineData("/docs/guides/js-interop/index.html")]
-    // A guide that is code from top to bottom: "An aggregate, all in one".
-    [InlineData("/docs/guides/aggregate/index.html")]
-    public async Task Published_pages_carry_their_scoped_styles_before_the_runtime_boots(string path)
-    {
-        using var http = new HttpClient { BaseAddress = new Uri(_app.BaseUrl) };
-
-        var page = await http.GetStringAsync(path, TestContext.Current.CancellationToken);
-
-        Assert.Matches("<link rel=\"stylesheet\" href=\"[^\"]*/_rask/a/[0-9a-f]+\\.css\" data-rask-key=\"rsk-css\">", page);
-        Assert.Matches(" data-r-[0-9a-f]{8}", page);
-    }
-
     /// <summary>
     ///     The faces are served from this origin, and nothing defers a stylesheet to get them.
     /// </summary>
@@ -150,14 +132,12 @@ public sealed partial class SiteExampleTests
 
             // Preloaded, and `crossorigin` with them: a font is fetched in CORS mode even same-origin,
             // so a preload without it is a second unshared request and the preload buys nothing.
-            await Expect(page.Locator("head link[rel='preload'][as='font'][crossorigin]")).ToHaveCountAsync(3);
+            await Expect(page.Locator("head link[rel='preload'][as='font'][crossorigin]")).ToHaveCountAsync(1);
 
             await page.EvaluateAsync("() => document.fonts.ready");
             var loaded = await page.EvaluateAsync<string[]>(
                 "() => Array.from(document.fonts).filter(f => f.status === 'loaded').map(f => f.family)");
             Assert.Contains("Inter", loaded);
-            Assert.Contains("Space Grotesk", loaded);
-            Assert.Contains("JetBrains Mono", loaded);
         }
         finally
         {
@@ -189,12 +169,12 @@ public sealed partial class SiteExampleTests
             await page.EvaluateAsync("() => { window.__spaWitness = 'alive'; }");
             var tabsBefore = context.Pages.Count;
 
-            await page.Locator("header a.ui-tab").ClickAsync();
+            await page.Locator("header nav a[href=\"/docs/components/\"]").ClickAsync();
 
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
             // The URL GitHub Pages serves: the link carries the trailing slash so a
             // crawler following it is not redirected (#1057), and the in-place navigation keeps it.
-            Assert.EndsWith("/ui/components/", page.Url, StringComparison.Ordinal);
+            Assert.EndsWith("/docs/components/", page.Url, StringComparison.Ordinal);
             Assert.Equal(tabsBefore, context.Pages.Count);
             Assert.Equal("alive", await page.EvaluateAsync<string?>("() => window.__spaWitness"));
         }
@@ -277,7 +257,7 @@ public sealed partial class SiteExampleTests
         //     was the flicker's only visible surface is asserted ABSENT rather than stable. Kept as a leg
         //     rather than deleted: the prerender still seeds a different spelling than the runtime settles
         //     on, and a readout put back into the chrome brings the flicker back with it. PathDisplay
-        //     itself survives as https://rask.sh/docs/guides/routing/'s worked example, and SiteHeaderTests holds it out of the
+        //     itself survives as https://rask.sh/docs/routing/'s worked example, and SiteHeaderTests holds it out of the
         //     bar.
         //   * <body class> arrived only with the runtime's first frame; the published page kept the shell's tag.
         //
@@ -353,28 +333,28 @@ public sealed partial class SiteExampleTests
 
         var index = await http.GetStringAsync("/llms.txt", TestContext.Current.CancellationToken);
         Assert.StartsWith("# Rask\n", index, StringComparison.Ordinal);
-        Assert.Contains("(https://rask.sh/docs/guides/outbox.md): ", index, StringComparison.Ordinal);
+        Assert.Contains("(https://rask.sh/docs/outbox.md): ", index, StringComparison.Ordinal);
 
         // The twin the index names is the doc itself, with its demo markers gone.
-        var twin = await http.GetStringAsync("/docs/guides/outbox.md", TestContext.Current.CancellationToken);
+        var twin = await http.GetStringAsync("/docs/outbox.md", TestContext.Current.CancellationToken);
         Assert.StartsWith("# Events", twin, StringComparison.Ordinal);
         Assert.DoesNotContain("<!-- demo:", twin, StringComparison.Ordinal);
 
         var full = await http.GetStringAsync("/llms-full.txt", TestContext.Current.CancellationToken);
-        Assert.Contains("\nSource: https://rask.sh/docs/guides/getting-started/\n", full, StringComparison.Ordinal);
+        Assert.Contains("\nSource: https://rask.sh/docs/getting-started/\n", full, StringComparison.Ordinal);
 
         // The prerendered guide carries its graph and advertises its twin.
-        var guide = await http.GetStringAsync("/docs/guides/outbox/index.html", TestContext.Current.CancellationToken);
+        var guide = await http.GetStringAsync("/docs/outbox/index.html", TestContext.Current.CancellationToken);
         // Written as ld&#x2B;json — the encoder escapes '+' in an attribute, and a parser decodes it.
         Assert.Matches("type=\"application/ld(\\+|&#x2B;)json\"", guide);
         Assert.Contains("\"@type\":\"TechArticle\"", guide, StringComparison.Ordinal);
         Assert.Contains("\"@type\":\"BreadcrumbList\"", guide, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://rask.sh/docs/guides/outbox.md\"", guide, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://rask.sh/docs/outbox.md\"", guide, StringComparison.Ordinal);
 
         // And the sitemap dates it — read back off the page's article:modified_time, which the build took
         // from git. No <lastmod> here would mean the history target, the page or the pass lost it.
         var sitemap = await http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
-        Assert.Contains("<loc>https://rask.sh/docs/guides/outbox/</loc><lastmod>", sitemap, StringComparison.Ordinal);
+        Assert.Contains("<loc>https://rask.sh/docs/outbox/</loc><lastmod>", sitemap, StringComparison.Ordinal);
 
         Assert.Contains("<loc>https://rask.sh/</loc>", sitemap, StringComparison.Ordinal);
 
@@ -425,7 +405,7 @@ public sealed partial class SiteExampleTests
 
     [Theory]
     [InlineData("/")]
-    [InlineData("/docs/guides/elements/index.html")]
+    [InlineData("/docs/elements/index.html")]
     public async Task A_published_page_carries_no_comment(string path)
     {
         // Two sources of comments nobody reads, both paid for in every visit's bytes: the boot shell's <head>

@@ -62,9 +62,9 @@ public static partial class LlmsText
         + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAnyAsync<Conflict>(…)` and its `Sentence`, "
         + "`Test.FormShows`, `Test.Concurrently`).";
 
-    private static string Root => PageMeta.Origin + LiveOptions.PathBase;
+    internal static string Root => PageMeta.Origin + LiveOptions.PathBase;
 
-    /// <summary>The guide's Markdown twin, as a path from the site root: <c>/docs/guides/outbox.md</c>.</summary>
+    /// <summary>The guide's Markdown twin, as a path from the site root: <c>/docs/outbox.md</c>.</summary>
     /// <remarks>
     ///     Beside the page's directory rather than inside it, so the address is the page's own with
     ///     <c>.md</c> on the end — the form the convention names, and the one a person guesses.
@@ -89,7 +89,7 @@ public static partial class LlmsText
             .Append("address without `.md`, ending in a slash. All of them in one file: ")
             .Append(Root).Append('/').Append(FullFileName).Append('\n');
 
-        foreach (var group in GuideChrome.ReadingOrder().GroupBy(guide => guide.Group, StringComparer.Ordinal))
+        foreach (var group in GuideCatalog.ReadingOrder().GroupBy(guide => guide.Group, StringComparer.Ordinal))
         {
             sb.Append("\n## ").Append(group.Key).Append("\n\n");
             foreach (var guide in group)
@@ -118,7 +118,7 @@ public static partial class LlmsText
     /// <summary>The text of <c>/llms-full.txt</c>: every guide, in reading order.</summary>
     public static string Full()
     {
-        var guides = GuideChrome.ReadingOrder()
+        var guides = GuideCatalog.ReadingOrder()
             .Select(guide => (Guide: guide, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(pair => pair.Markdown is not null)
             .ToList();
@@ -196,7 +196,10 @@ public static partial class LlmsText
         File.WriteAllText(Path.Combine(root, IndexFileName), Index());
         File.WriteAllText(Path.Combine(root, FullFileName), Full());
 
-        var written = 0;
+        File.WriteAllText(Path.Combine(root, "docs.md"), GuidesIndexPage.MarkdownTwin());
+        Directory.CreateDirectory(Path.Combine(root, "docs"));
+        File.WriteAllText(Path.Combine(root, "docs", "changelog.md"), ChangelogPage.Source());
+        var written = 2;
         var twins = GuideCatalog.All
             .Select(guide => (guide.Slug, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(twin => twin.Markdown is not null);

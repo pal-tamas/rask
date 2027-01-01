@@ -11,12 +11,12 @@ public sealed partial class DocPage : Component
     protected override Component? Render() => Main.Class("p-4 md:p-6")[KitPage.Name(Name).Address(name => Routes.DocPage(name)).View(name => Routes.DocView(name))];
 }
 
-/// <summary>The kit's first page, and its menu.</summary>
+/// <summary>The kit's first page.</summary>
 [Route("/docs")]
 public sealed partial class DocIndex : Component
 {
     protected override Component? Render() =>
-        Main.Class("flex gap-10 p-4 md:p-6")[Aside.Class("w-56 shrink-0 max-md:hidden")[KitMenu.Address(name => Routes.DocPage(name))], KitIndex.Address(name => Routes.DocPage(name))];
+        Main.Class("p-4 md:p-6")[KitIndex.Address(name => Routes.DocPage(name))];
 }
 
 /// <summary>An example alone.</summary>

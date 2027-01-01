@@ -12,17 +12,7 @@ using Rask.Wasm;
 // /p:RaskPathBase=/myapp to rewrite the bundled index.html's <base href> for
 // sub-path deploys (GH Pages, plain static hosts). Override explicitly with
 // WasmHostBuilder.CreateDefault(o => o.PathBase = "/myapp") when needed.
-// CodeSample reads demo sources embedded as raksrc/{leaf} manifest resources. The WASM-only demos
-// (PwaDemo, WakeLockDemo, …) live in this app assembly, not Rask.Site, so register it with
-// EmbeddedSource — otherwise the lookup only sees the shared assembly and can't find them.
-EmbeddedSource.RegisterAssembly(System.Reflection.Assembly.GetExecutingAssembly());
-
 var host = WasmHostBuilder.CreateDefault();
-// The HTTP demo's HttpClient fetches data/posts-1.json from the AppBundle served at
-// the page origin. WasmHostBuilder.BaseAddress carries any sub-path (e.g. the GitHub
-// Pages /Rask/ prefix); read it lazily inside the factory so it resolves after the
-// JS module import.
-host.Services.AddExampleServices(_ => new Uri(WasmHostBuilder.BaseAddress));
 // Typed PWA manifest — the framework injects <link rel="manifest"> + <meta name="theme-color"> at
 // boot (a data: URL with sub-path-correct absolute URLs), so there's no manifest.webmanifest to ship.
 host.UsePwa(new WebAppManifest
@@ -39,19 +29,16 @@ host.UsePwa(new WebAppManifest
     Categories = ["developer", "productivity"],
     Shortcuts =
     [
-        new ManifestShortcut("Browser APIs", "docs/guides/browser-apis/", ShortName: "APIs",
+        new ManifestShortcut("Browser APIs", "docs/browser-apis/", ShortName: "APIs",
             Description: "Jump straight to the Browser APIs showcase")
     ]
 });
-// What /docs/guides/{slug} expands to at publish. A parameterised route has no path without data, so
+// What /docs/{slug} expands to at publish. A parameterised route has no path without data, so
 // the prerender pass skips it — and the guides are the site, so skipping it means every guide ships to
 // crawlers as an empty boot shell while the publish reports every page it knew about as written.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.GuidePrerenderPaths>();
 // The kit's pages, for the same reason.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Components.KitPrerenderPaths>();
-// The app frame demo's driver pages, which its drivers list links: the same reason, one demo's worth.
-host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.UiDocs.AppFrameDemoPrerenderPaths>();
-
 // The docs' plain-text face for AI assistants: /llms.txt, /llms-full.txt and a .md twin beside every guide.
 // Only the prerender publish sets this variable, and it is the one run with a publish directory to write
 // into — a browser boot never takes this branch.
@@ -68,6 +55,7 @@ if (Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length
     }
 
     Rask.Site.Features.LlmsText.WriteAll(publishRoot);
+    Rask.Site.SiteMenus.WriteSearchIndex(publishRoot);
 }
 
 await host.Run<App>();

@@ -10,248 +10,247 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 
 ## Start here
 
-- [Getting started](https://rask.sh/docs/guides/getting-started.md): From nothing to a page of your own that answers a click, and a test that proves it. You need to know C#, and nothing else yet.
-- [Installing Rask](https://rask.sh/docs/guides/installation.md): Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder.
-- [Building with an AI assistant](https://rask.sh/docs/guides/ai-agents.md): Point an AI coding assistant at llms.txt and show it one complete feature, so that it writes a .NET app the way Rask is written today.
+- [Installation](https://rask.sh/docs/installation.md): Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder.
+- [Getting started](https://rask.sh/docs/getting-started.md): From nothing to a page of your own that answers a click, and a test that proves it. You need to know C#, and nothing else yet.
+- [Building with an AI assistant](https://rask.sh/docs/ai-agents.md): Point an AI coding assistant at llms.txt and show it one complete feature, so that it writes a .NET app the way Rask is written today.
 
 ## Tutorial
 
-- [Ch 0 · Overview](https://rask.sh/docs/guides/00-overview.md): You build a shop, from an empty folder to a live site with a database: products, orders, sign-in, nightly work, mail, push notifications and backups.
-- [Ch 1 · Scaffold](https://rask.sh/docs/guides/01-scaffold.md): Create an ASP.NET Core app with a database, accounts, jobs, mail and an operator page in one command, run it, and see what is where.
-- [Ch 2 · First feature](https://rask.sh/docs/guides/02-first-feature.md): You build a products catalog: a list, a form to add a product and one to change it, stored in SQLite and proved by tests.
-- [Ch 3 · Orders & auth](https://rask.sh/docs/guides/03-orders-and-auth.md): A second feature in the same database: an order with an address and lines. Signed-in staff take orders, and only an administrator ships one.
-- [Ch 4 · Background jobs](https://rask.sh/docs/guides/04-background-jobs.md): Add a job that runs every night and cancels forgotten orders: the record, its handler, the schedule in Program.cs, and a test that moves the clock.
-- [Ch 5 · Email](https://rask.sh/docs/guides/05-email.md): Send a receipt whose body is a C# component: the mail, the job that sends it once, the button that starts it, and a test with no mail server.
-- [Ch 6 · Cache](https://rask.sh/docs/guides/06-cache.md): Everyone who opens the shop sees the same catalog. It is read once, kept, and read again when a product changes.
-- [Ch 7 · Events](https://rask.sh/docs/guides/07-outbox-events.md): When an order is placed, its products are taken from the stock and the receipt goes out. The order knows nothing of either: it is saved, and others listen.
-- [Ch 8 · Production SQLite](https://rask.sh/docs/guides/08-production-sqlite.md): Products, orders, jobs and mails are all in one file, app.db. That is enough for the shop in production, as long as a copy of it is somewhere else.
-- [Ch 9 · Push](https://rask.sh/docs/guides/09-web-push.md): A customer who asked for it hears on their phone that the order shipped, with the shop closed. The app sends it itself, with its own keys.
-- [Ch 10 · Watching it run](https://rask.sh/docs/guides/10-ops.md): See what the background work of a live app does: the operator dashboard at /_rask, and a health check of your own that a monitor can ask.
-- [Ch 11 · Deploy](https://rask.sh/docs/guides/11-deploy.md): Put the app on one Linux server with a single command: the image, HTTPS, health-checked swaps, secrets, logs, rollback and a backup you tried.
+- [Ch 0 · Overview](https://rask.sh/docs/00-overview.md): You build a shop, from an empty folder to a live site with a database: products, orders, sign-in, nightly work, mail, push notifications and backups.
+- [Ch 1 · Scaffold](https://rask.sh/docs/01-scaffold.md): Create an ASP.NET Core app with a database, accounts, jobs, mail and an operator page in one command, run it, and see what is where.
+- [Ch 2 · First feature](https://rask.sh/docs/02-first-feature.md): You build a products catalog: a list, a form to add a product and one to change it, stored in SQLite and proved by tests.
+- [Ch 3 · Orders & auth](https://rask.sh/docs/03-orders-and-auth.md): A second feature in the same database: an order with an address and lines. Signed-in staff take orders, and only an administrator ships one.
+- [Ch 4 · Background jobs](https://rask.sh/docs/04-background-jobs.md): Add a job that runs every night and cancels forgotten orders: the record, its handler, the schedule in Program.cs, and a test that moves the clock.
+- [Ch 5 · Email](https://rask.sh/docs/05-email.md): Send a receipt whose body is a C# component: the mail, the job that sends it once, the button that starts it, and a test with no mail server.
+- [Ch 6 · Cache](https://rask.sh/docs/06-cache.md): Everyone who opens the shop sees the same catalog. It is read once, kept, and read again when a product changes.
+- [Ch 7 · Events](https://rask.sh/docs/07-outbox-events.md): When an order is placed, its products are taken from the stock and the receipt goes out. The order knows nothing of either: it is saved, and others listen.
+- [Ch 8 · Production SQLite](https://rask.sh/docs/08-production-sqlite.md): Products, orders, jobs and mails are all in one file, app.db. That is enough for the shop in production, as long as a copy of it is somewhere else.
+- [Ch 9 · Push](https://rask.sh/docs/09-web-push.md): A customer who asked for it hears on their phone that the order shipped, with the shop closed. The app sends it itself, with its own keys.
+- [Ch 10 · Watching it run](https://rask.sh/docs/10-ops.md): See what the background work of a live app does: the operator dashboard at /_rask, and a health check of your own that a monitor can ask.
+- [Ch 11 · Deploy](https://rask.sh/docs/11-deploy.md): Put the app on one Linux server with a single command: the image, HTTPS, health-checked swaps, secrets, logs, rollback and a backup you tried.
 
 ## Data
 
-- [Aggregates](https://rask.sh/docs/guides/domain.md): An aggregate is a thing of your business with everything it holds: loaded, changed and saved as one. Each of its public methods is a write the app can call.
-- [Value objects](https://rask.sh/docs/guides/value-objects.md): A value that carries its own rule: a name, a price, a period. One line declares it, and the form, the column and the message under the field follow from it.
-- [Refusals](https://rask.sh/docs/guides/refusals.md): A refusal is how the app says no: the reader is told why in one sentence, and nothing is saved. It is an answer, not a fault, so no page has to catch it.
-- [Rules of a save](https://rask.sh/docs/guides/rules.md): Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP.
-- [Reading data](https://rask.sh/docs/guides/data.md): Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work.
-- [Queries](https://rask.sh/docs/guides/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
-- [Parts of an aggregate](https://rask.sh/docs/guides/children.md): The parts an aggregate holds: an order's lines. They are loaded, saved and deleted with it, everyone reads them, and only the aggregate changes them.
-- [References](https://rask.sh/docs/guides/references.md): A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use.
-- [References to many](https://rask.sh/docs/guides/many-references.md): An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each.
-- [Transactions and locks](https://rask.sh/docs/guides/transactions.md): Several reads and writes that hold together or not at all. A single write needs none of this: each is a transaction of its own.
-- [Many rows at once](https://rask.sh/docs/guides/data-writes.md): Writes over many rows. A rule decides the new value: walk the rows and let each aggregate do it. No rule does: one statement changes them all.
-- [Commands](https://rask.sh/docs/guides/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.
-- [Ids](https://rask.sh/docs/guides/ids.md): Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile.
-- [Events](https://rask.sh/docs/guides/outbox.md): Something that happened: an order was placed. An aggregate raises it, its save stores it, and whoever has to do something about it hears it afterwards.
-- [Archiving](https://rask.sh/docs/guides/archiving.md): A row put away but kept: out of every list and picker, still named where it was used, and no longer written. What a write to it is refused with.
-- [Tables, indexes and names](https://rask.sh/docs/guides/tables.md): How the classes become tables. Rask names and maps them by itself; say in Configure what one table needs beyond that, and here what holds for all of them.
-- [Databases and migrations](https://rask.sh/docs/guides/migrations.md): The app's database. Which one it is stands in appsettings.json, its tables come from your classes, and a pending migration is applied as the app starts.
-- [Multi-tenancy](https://rask.sh/docs/guides/multi-tenancy.md): One app, many customers: each customer is a tenant, and a table that belongs to it shows a user only the rows of their own tenant.
-- [The current user](https://rask.sh/docs/guides/current.md): Who the work in flight is for, from anywhere and with nothing injected: the signed-in user, their claims, the services and the moment it should stop.
-- [Time](https://rask.sh/docs/guides/time.md): The time, for the whole app. A moment is kept in UTC and shown on the wall clock of the app's place; a day has no time and no place. A test sets the clock.
-- [Money](https://rask.sh/docs/guides/money.md): An amount and its currency, together: euros are never added to dollars. It is stored as two columns and written as the reader's language writes it.
-- [Fixed lists](https://rask.sh/docs/guides/codes.md): A fixed list that changes with a release and not with a user: written in code, with a name for people, a value for the column, and offered by every select.
-- [Ranges that may not overlap](https://rask.sh/docs/guides/ranges.md): From one moment to another, the end left open if you like: a booking, a price's validity. Add Exclusive and the database lets no two of them overlap.
-- [An existing database](https://rask.sh/docs/guides/existing-database.md): Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates.
-- [Full-text search](https://rask.sh/docs/guides/full-text-search.md): Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL.
-- [SQLite in production](https://rask.sh/docs/guides/sqlite.md): SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text.
-- [SQLite without EF Core](https://rask.sh/docs/guides/sqlite-raw.md): Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread.
+- [Aggregates](https://rask.sh/docs/domain.md): An aggregate is a thing of your business with everything it holds: loaded, changed and saved as one. Each of its public methods is a write the app can call.
+- [Value objects](https://rask.sh/docs/value-objects.md): A value that carries its own rule: a name, a price, a period. One line declares it, and the form, the column and the message under the field follow from it.
+- [Refusals](https://rask.sh/docs/refusals.md): A refusal is how the app says no: the reader is told why in one sentence, and nothing is saved. It is an answer, not a fault, so no page has to catch it.
+- [Rules of a save](https://rask.sh/docs/rules.md): Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP.
+- [Reading data](https://rask.sh/docs/data.md): Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work.
+- [Queries](https://rask.sh/docs/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
+- [Parts of an aggregate](https://rask.sh/docs/children.md): The parts an aggregate holds: an order's lines. They are loaded, saved and deleted with it, everyone reads them, and only the aggregate changes them.
+- [References](https://rask.sh/docs/references.md): A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use.
+- [References to many](https://rask.sh/docs/many-references.md): An aggregate that refers to many rows of another by their ids alone: a table with no class, read from both ends, one at least or one owner each.
+- [Transactions and locks](https://rask.sh/docs/transactions.md): Several reads and writes that hold together or not at all. A single write needs none of this: each is a transaction of its own.
+- [Many rows at once](https://rask.sh/docs/data-writes.md): Writes over many rows. A rule decides the new value: walk the rows and let each aggregate do it. No rule does: one statement changes them all.
+- [Commands](https://rask.sh/docs/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.
+- [Ids](https://rask.sh/docs/ids.md): Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile.
+- [Events](https://rask.sh/docs/outbox.md): Something that happened: an order was placed. An aggregate raises it, its save stores it, and whoever has to do something about it hears it afterwards.
+- [Archiving](https://rask.sh/docs/archiving.md): A row put away but kept: out of every list and picker, still named where it was used, and no longer written. What a write to it is refused with.
+- [Tables, indexes and names](https://rask.sh/docs/tables.md): How the classes become tables. Rask names and maps them by itself; say in Configure what one table needs beyond that, and here what holds for all of them.
+- [Databases and migrations](https://rask.sh/docs/migrations.md): The app's database. Which one it is stands in appsettings.json, its tables come from your classes, and a pending migration is applied as the app starts.
+- [Multi-tenancy](https://rask.sh/docs/multi-tenancy.md): One app, many customers: each customer is a tenant, and a table that belongs to it shows a user only the rows of their own tenant.
+- [The current user](https://rask.sh/docs/current.md): Who the work in flight is for, from anywhere and with nothing injected: the signed-in user, their claims, the services and the moment it should stop.
+- [Time](https://rask.sh/docs/time.md): The time, for the whole app. A moment is kept in UTC and shown on the wall clock of the app's place; a day has no time and no place. A test sets the clock.
+- [Money](https://rask.sh/docs/money.md): An amount and its currency, together: euros are never added to dollars. It is stored as two columns and written as the reader's language writes it.
+- [Fixed lists](https://rask.sh/docs/codes.md): A fixed list that changes with a release and not with a user: written in code, with a name for people, a value for the column, and offered by every select.
+- [Ranges that may not overlap](https://rask.sh/docs/ranges.md): From one moment to another, the end left open if you like: a booking, a price's validity. Add Exclusive and the database lets no two of them overlap.
+- [An existing database](https://rask.sh/docs/existing-database.md): Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates.
+- [Full-text search](https://rask.sh/docs/full-text-search.md): Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL.
+- [SQLite in production](https://rask.sh/docs/sqlite.md): SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text.
+- [SQLite without EF Core](https://rask.sh/docs/sqlite-raw.md): Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread.
 
 ## Auth
 
-- [Accounts and signing in](https://rask.sh/docs/guides/authentication.md): Accounts are your own User: register, sign in, sessions, passkeys, roles and a forgotten password, with the calls that Rask makes from one word.
-- [Who may do what](https://rask.sh/docs/guides/authorization.md): Say who may open a page, call a write or run an event with one attribute, and show a part of the page only to whom that same rule admits.
-- [Who a live page belongs to](https://rask.sh/docs/guides/live-user.md): Who a live page belongs to, asked again at every click. With accounts of Rask there is nothing to do; an app with a sign-in of its own answers it here.
-- [Signing in elsewhere](https://rask.sh/docs/guides/authentication-providers.md): Sign in with Keycloak, Entra, Auth0, Cognito or any OpenID Connect service in a C# web app, and keep the session in a cookie of the app itself.
-- [Security of a live app](https://rask.sh/docs/guides/authentication-hardening.md): What keeps another site from acting as your visitor, and what is left for you to set: the proxy in front, the content security policy, a limit on open pages.
+- [Accounts and signing in](https://rask.sh/docs/authentication.md): Accounts are your own User: register, sign in, sessions, passkeys, roles and a forgotten password, with the calls that Rask makes from one word.
+- [Who may do what](https://rask.sh/docs/authorization.md): Say who may open a page, call a write or run an event with one attribute, and show a part of the page only to whom that same rule admits.
+- [Who a live page belongs to](https://rask.sh/docs/live-user.md): Who a live page belongs to, asked again at every click. With accounts of Rask there is nothing to do; an app with a sign-in of its own answers it here.
+- [Signing in elsewhere](https://rask.sh/docs/authentication-providers.md): Sign in with Keycloak, Entra, Auth0, Cognito or any OpenID Connect service in a C# web app, and keep the session in a cookie of the app itself.
+- [Security of a live app](https://rask.sh/docs/authentication-hardening.md): What keeps another site from acting as your visitor, and what is left for you to set: the proxy in front, the content security policy, a limit on open pages.
 
 ## Backend services
 
-- [Background jobs](https://rask.sh/docs/guides/jobs.md): A job is work done after the answer: a mail, a report, a slow call. The app's own database keeps it, so a restart loses none, and a failed one is tried again.
-- [Jobs somebody waits for](https://rask.sh/docs/guides/job-progress.md): A job somebody waits for: they see how far it is, get its answer or stop it. And jobs of one customer, device or mailbox take turns in a lane of their own.
-- [Schedules](https://rask.sh/docs/guides/schedules.md): A job that runs by the clock: every night, every Monday, every ten minutes. Written in Program.cs, and run once however many instances of the app there are.
-- [Mail](https://rask.sh/docs/guides/mail.md): A mail is a class with a subject and a body, the body written like a page. Sending takes no time: the app's own database keeps it until the mail server has it.
-- [Cache](https://rask.sh/docs/guides/cache.md): Keeps the answer to a question that is slow to ask: a report, a call to a service. The app's own database holds it: nothing to install or to run.
-- [Files](https://rask.sh/docs/guides/file-storage.md): Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3.
-- [Where files are kept](https://rask.sh/docs/guides/file-providers.md): Keep a .NET app's files in its own database, on a disk, in an S3 bucket or in Azure Blob Storage: one setting, the same calls, and what a backup holds.
-- [Excel](https://rask.sh/docs/guides/xlsx.md): Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading.
-- [PDF](https://rask.sh/docs/guides/pdf.md): A page of the app as a PDF, or a component written for paper: printed on the server, as the person who asks for it would see it.
-- [Program.cs and HTTP endpoints](https://rask.sh/docs/guides/http-endpoints.md): The app and its host: Program.cs in a few lines. Everything of Rask is on; endpoints for a partner, a phone or a webhook are ASP.NET's own, written beside it.
-- [HTTP & files](https://rask.sh/docs/guides/http-and-files.md): Data from another server and files in and out of the browser: an HttpClient, a file input and one call to hand over a file.
+- [Background jobs](https://rask.sh/docs/jobs.md): A job is work done after the answer: a mail, a report, a slow call. The app's own database keeps it, so a restart loses none, and a failed one is tried again.
+- [Jobs somebody waits for](https://rask.sh/docs/job-progress.md): A job somebody waits for: they see how far it is, get its answer or stop it. And jobs of one customer, device or mailbox take turns in a lane of their own.
+- [Schedules](https://rask.sh/docs/schedules.md): A job that runs by the clock: every night, every Monday, every ten minutes. Written in Program.cs, and run once however many instances of the app there are.
+- [Mail](https://rask.sh/docs/mail.md): A mail is a class with a subject and a body, the body written like a page. Sending takes no time: the app's own database keeps it until the mail server has it.
+- [Cache](https://rask.sh/docs/cache.md): Keeps the answer to a question that is slow to ask: a report, a call to a service. The app's own database holds it: nothing to install or to run.
+- [Files](https://rask.sh/docs/file-storage.md): Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3.
+- [Where files are kept](https://rask.sh/docs/file-providers.md): Keep a .NET app's files in its own database, on a disk, in an S3 bucket or in Azure Blob Storage: one setting, the same calls, and what a backup holds.
+- [Excel](https://rask.sh/docs/xlsx.md): Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading.
+- [PDF](https://rask.sh/docs/pdf.md): A page of the app as a PDF, or a component written for paper: printed on the server, as the person who asks for it would see it.
+- [Program.cs and HTTP endpoints](https://rask.sh/docs/http-endpoints.md): The app and its host: Program.cs in a few lines. Everything of Rask is on; endpoints for a partner, a phone or a webhook are ASP.NET's own, written beside it.
+- [HTTP & files](https://rask.sh/docs/http-and-files.md): Data from another server and files in and out of the browser: an HttpClient, a file input and one call to hand over a file.
 
 ## Realtime
 
-- [Push notifications](https://rask.sh/docs/guides/webpush.md): A notification to the browsers that asked for one, open or not. Your own server sends it with your own keys: no service to sign up for and nothing to install.
+- [Push notifications](https://rask.sh/docs/webpush.md): A notification to the browsers that asked for one, open or not. Your own server sends it with your own keys: no service to sign up for and nothing to install.
 
 ## Frontend
 
-- [Writing components](https://rask.sh/docs/guides/building-components.md): Everything on a page is a component: a tag, a button of the kit, a class of your own. You name it and chain onto it, and its children stand in brackets.
-- [Handlers and callbacks](https://rask.sh/docs/guides/callbacks.md): Handle a click or any browser event in C#, and give a component events of its own with Callback: declaring, raising, typed event data and cancellation.
-- [Values for everything below](https://rask.sh/docs/guides/context.md): Hands a value to everything below it on the page, whatever stands between: the theme, the open order, the unit prices are shown in.
-- [Tags](https://rask.sh/docs/guides/elements.md): Every HTML and SVG element in C#: attributes as typed steps, enums for fixed values, ARIA and data attributes, inline styles, and MDN's reference in the editor.
-- [Routing](https://rask.sh/docs/guides/routing.md): Makes a component a page at the address you write, with no table of routes to keep. The build makes a method for every page, so a link is code that compiles.
-- [Moving the reader](https://rask.sh/docs/guides/navigation.md): Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move.
-- [Lifecycle](https://rask.sh/docs/guides/lifecycle.md): The moments of a component. OnMount runs once, before it is first drawn, and reads what it shows; the first HTML waits for it.
-- [Live pages](https://rask.sh/docs/guides/render-modes.md): How a page of a server app stays live. The first answer is the whole page, ready to read; from then on every change is sent as the few parts that differ.
-- [What a page answers](https://rask.sh/docs/guides/page-response.md): Says what the answer to a page's first request is, when only the page can know: that the product is not there, or that the visitor belongs elsewhere.
-- [Toasts](https://rask.sh/docs/guides/toasts.md): A short message to whoever uses the app, said from anywhere: a handler, a save, a job's page. Nothing is injected and nothing is placed on the page.
-- [Drag and drop](https://rask.sh/docs/guides/drag-and-drop.md): Reorder a list or move cards between the columns of a board by drag and drop, in C# alone: zones, drop targets, and one call that makes the move.
-- [Long lists](https://rask.sh/docs/guides/long-lists.md): A list of any length of which only the rows in view are drawn. You draw the box and its rows; this says which ones, and keeps the scrollbar right.
-- [When something fails](https://rask.sh/docs/guides/errors.md): Keeps a fault in one part of the page: when something inside throws, Fallback stands in its place and the rest goes on.
-- [Work beside the page](https://rask.sh/docs/guides/off-thread.md): Reading a large workbook would hold the page while it computes. Mark the static method and it runs beside the page; the call at the page stays the same.
-- [Cached parts of a page](https://rask.sh/docs/guides/cached-fragments.md): A part of a page drawn once and handed to later visitors as it is: the summary that takes five queries and changes twice a day.
-- [Styles and scripts of a component](https://rask.sh/docs/guides/js-interop.md): Put Card.css and Card.ts beside Card.cs: the style applies to that component alone, and each export of the script is a typed method of it.
-- [Element refs](https://rask.sh/docs/guides/element-refs.md): Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them.
-- [Wrap a JavaScript library](https://rask.sh/docs/guides/js-libraries.md): Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds.
-- [Styles with Tailwind](https://rask.sh/docs/guides/tailwind.md): Tailwind CSS in every project, compiled by dotnet build from the classes your C# names: your own colours and rules, build properties, builds without a network.
-- [Accessibility](https://rask.sh/docs/guides/accessibility.md): A page everybody can use, with a keyboard or with a screen reader. Most of it is the right tag; the rest is a few words the eye does not need.
-- [Beside an app you have](https://rask.sh/docs/guides/beside-an-app.md): Puts Rask pages into an ASP.NET Core app you already have, under a prefix of their own. The old pages and its API stay as they are, and move over one at a time.
-- [WebAssembly app on its host](https://rask.sh/docs/guides/spa.md): Serves an app that runs in the browser from the server that answers its API. One publish holds both, and every address the server does not know opens the app.
-- [UI kit](https://rask.sh/docs/guides/ui-kit.md): Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.
+- [Writing components](https://rask.sh/docs/building-components.md): Everything on a page is a component: a tag, a button of the kit, a class of your own. You name it and chain onto it, and its children stand in brackets.
+- [Handlers and callbacks](https://rask.sh/docs/callbacks.md): Handle a click or any browser event in C#, and give a component events of its own with Callback: declaring, raising, typed event data and cancellation.
+- [Values for everything below](https://rask.sh/docs/context.md): Hands a value to everything below it on the page, whatever stands between: the theme, the open order, the unit prices are shown in.
+- [Tags](https://rask.sh/docs/elements.md): Every HTML and SVG element in C#: attributes as typed steps, enums for fixed values, ARIA and data attributes, inline styles, and MDN's reference in the editor.
+- [Routing](https://rask.sh/docs/routing.md): Makes a component a page at the address you write, with no table of routes to keep. The build makes a method for every page, so a link is code that compiles.
+- [Moving the reader](https://rask.sh/docs/navigation.md): Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move.
+- [Lifecycle](https://rask.sh/docs/lifecycle.md): The moments of a component. OnMount runs once, before it is first drawn, and reads what it shows; the first HTML waits for it.
+- [Live pages](https://rask.sh/docs/render-modes.md): How a page of a server app stays live. The first answer is the whole page, ready to read; from then on every change is sent as the few parts that differ.
+- [What a page answers](https://rask.sh/docs/page-response.md): Says what the answer to a page's first request is, when only the page can know: that the product is not there, or that the visitor belongs elsewhere.
+- [Toasts](https://rask.sh/docs/toasts.md): A short message to whoever uses the app, said from anywhere: a handler, a save, a job's page. Nothing is injected and nothing is placed on the page.
+- [Drag and drop](https://rask.sh/docs/drag-and-drop.md): Reorder a list or move cards between the columns of a board by drag and drop, in C# alone: zones, drop targets, and one call that makes the move.
+- [Long lists](https://rask.sh/docs/long-lists.md): A list of any length of which only the rows in view are drawn. You draw the box and its rows; this says which ones, and keeps the scrollbar right.
+- [When something fails](https://rask.sh/docs/errors.md): Keeps a fault in one part of the page: when something inside throws, Fallback stands in its place and the rest goes on.
+- [Work beside the page](https://rask.sh/docs/off-thread.md): Reading a large workbook would hold the page while it computes. Mark the static method and it runs beside the page; the call at the page stays the same.
+- [Cached parts of a page](https://rask.sh/docs/cached-fragments.md): A part of a page drawn once and handed to later visitors as it is: the summary that takes five queries and changes twice a day.
+- [Styles and scripts of a component](https://rask.sh/docs/js-interop.md): Put Card.css and Card.ts beside Card.cs: the style applies to that component alone, and each export of the script is a typed method of it.
+- [Element refs](https://rask.sh/docs/element-refs.md): Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them.
+- [Wrap a JavaScript library](https://rask.sh/docs/js-libraries.md): Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds.
+- [Styles with Tailwind](https://rask.sh/docs/tailwind.md): Tailwind CSS in every project, compiled by dotnet build from the classes your C# names: your own colours and rules, build properties, builds without a network.
+- [Accessibility](https://rask.sh/docs/accessibility.md): A page everybody can use, with a keyboard or with a screen reader. Most of it is the right tag; the rest is a few words the eye does not need.
+- [Beside an app you have](https://rask.sh/docs/beside-an-app.md): Puts Rask pages into an ASP.NET Core app you already have, under a prefix of their own. The old pages and its API stay as they are, and move over one at a time.
+- [WebAssembly app on its host](https://rask.sh/docs/spa.md): Serves an app that runs in the browser from the server that answers its API. One publish holds both, and every address the server does not know opens the app.
 
 ## Forms
 
-- [Forms](https://rask.sh/docs/guides/forms.md): Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit.
-- [Binding](https://rask.sh/docs/guides/form-binding.md): Bind an input to a property of your model: its name, type and step come from the property, and what is typed is read back.
-- [Form rules](https://rask.sh/docs/guides/form-rules.md): Write a rule on a field or on the form, make it asynchronous, see when each runs and which message wins, and drive it yourself.
-- [Forms over an aggregate](https://rask.sh/docs/guides/requests.md): The build makes a form's model from the arguments of an aggregate's method, fills it from the stored row and says every refusal under its field.
-- [Validation](https://rask.sh/docs/guides/validation.md): A rule is written once, on the type it is about, and is asked in the form, at an endpoint, by a job and at the save.
-- [Building form controls](https://rask.sh/docs/guides/form-controls.md): Write a control of your own that binds to a model property, takes rules and works controlled too, by implementing IFormControl.
+- [Forms](https://rask.sh/docs/forms.md): Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit.
+- [Binding](https://rask.sh/docs/form-binding.md): Bind an input to a property of your model: its name, type and step come from the property, and what is typed is read back.
+- [Form rules](https://rask.sh/docs/form-rules.md): Write a rule on a field or on the form, make it asynchronous, see when each runs and which message wins, and drive it yourself.
+- [Forms over an aggregate](https://rask.sh/docs/requests.md): The build makes a form's model from the arguments of an aggregate's method, fills it from the stored row and says every refusal under its field.
+- [Validation](https://rask.sh/docs/validation.md): A rule is written once, on the type it is about, and is asked in the form, at an endpoint, by a job and at the save.
+- [Building form controls](https://rask.sh/docs/form-controls.md): Write a control of your own that binds to a model property, takes rules and works controlled too, by implementing IFormControl.
 
 ## Languages
 
-- [Languages](https://rask.sh/docs/guides/localization.md): A language and its country, by name: Culture.Hu, Culture.EnGB. An app lists the ones it speaks, and each visitor gets texts, dates and numbers in their own.
-- [Your own texts](https://rask.sh/docs/guides/translations.md): The app's texts, one JSON file for each language. The build makes a member of every text, so a misspelled one does not compile.
-- [The framework's own text](https://rask.sh/docs/guides/framework-strings.md): Translate or reword what Rask itself writes on a page, from pagers to validation messages, with one JSON file for each language and a checked list of names.
-- [Dates, numbers and order](https://rask.sh/docs/guides/formatting.md): A day, a moment, a number or an amount as the visitor writes it. The value stays what it is; only this line knows that 1764.6 is "1 764,6" in Hungary.
-- [An address per language](https://rask.sh/docs/guides/url-per-language.md): An address for each language, so that a search engine finds every page in each: /rolunk in the first language of the app, /en/rolunk in English.
+- [Languages](https://rask.sh/docs/localization.md): A language and its country, by name: Culture.Hu, Culture.EnGB. An app lists the ones it speaks, and each visitor gets texts, dates and numbers in their own.
+- [Your own texts](https://rask.sh/docs/translations.md): The app's texts, one JSON file for each language. The build makes a member of every text, so a misspelled one does not compile.
+- [The framework's own text](https://rask.sh/docs/framework-strings.md): Translate or reword what Rask itself writes on a page, from pagers to validation messages, with one JSON file for each language and a checked list of names.
+- [Dates, numbers and order](https://rask.sh/docs/formatting.md): A day, a moment, a number or an amount as the visitor writes it. The value stays what it is; only this line knows that 1764.6 is "1 764,6" in Hungary.
+- [An address per language](https://rask.sh/docs/url-per-language.md): An address for each language, so that a search engine finds every page in each: /rolunk in the first language of the app, /en/rolunk in English.
 
 ## Command line
 
-- [The rask CLI](https://rask.sh/docs/guides/cli.md): Every command of the rask tool with its options and examples: create a C# web app, run it with hot reload, migrate its database and deploy it to a server.
-- [rask new](https://rask.sh/docs/guides/rask-new.md): Create a full-stack C# web app with one command: pages, tests, a database with its first migration, accounts and a Dockerfile. Every option, and what is where.
-- [rask dev](https://rask.sh/docs/guides/rask-dev.md): Run a C# web app with hot reload on https://shop.test: what an edit applies at once, what restarts the app, how build errors show in the page, debugging.
-- [rask db](https://rask.sh/docs/guides/rask-db.md): Makes the migrations of the app's database, and copies a database out or back in, here or on the server the app is deployed to.
-- [Rehearsing a migration](https://rask.sh/docs/guides/rehearsal.md): Tries a release's migrations on a fresh copy of the production database, on its own server, before the release is deployed.
-- [rask doctor](https://rask.sh/docs/guides/rask-doctor.md): Looks for what the other commands need, on this machine and in this project, and says how to get what is missing. It changes nothing.
-- [rask ci](https://rask.sh/docs/guides/rask-ci.md): Steps for a workflow that runs on the app's own server: they free its disk, stop a job before the disk is full, and hold the tests' coverage to a floor.
+- [The rask CLI](https://rask.sh/docs/cli.md): Every command of the rask tool with its options and examples: create a C# web app, run it with hot reload, migrate its database and deploy it to a server.
+- [rask new](https://rask.sh/docs/rask-new.md): Create a full-stack C# web app with one command: pages, tests, a database with its first migration, accounts and a Dockerfile. Every option, and what is where.
+- [rask dev](https://rask.sh/docs/rask-dev.md): Run a C# web app with hot reload on https://shop.test: what an edit applies at once, what restarts the app, how build errors show in the page, debugging.
+- [rask db](https://rask.sh/docs/rask-db.md): Makes the migrations of the app's database, and copies a database out or back in, here or on the server the app is deployed to.
+- [Rehearsing a migration](https://rask.sh/docs/rehearsal.md): Tries a release's migrations on a fresh copy of the production database, on its own server, before the release is deployed.
+- [rask doctor](https://rask.sh/docs/rask-doctor.md): Looks for what the other commands need, on this machine and in this project, and says how to get what is missing. It changes nothing.
+- [rask ci](https://rask.sh/docs/rask-ci.md): Steps for a workflow that runs on the app's own server: they free its disk, stop a job before the disk is full, and hold the tests' coverage to a floor.
 
 ## Deploy & operate
 
-- [Deploying to a server](https://rask.sh/docs/guides/deployment.md): Take a server with nothing on it to a live HTTPS site with rask deploy: the box setup, CI, migrations, rollback and the settings of .rask/deploy.json.
-- [Secrets](https://rask.sh/docs/guides/secrets.md): A secret the app keeps on a row, such as a partner's API key: stored encrypted, never shown, and read only where it is sent.
-- [What survives a deploy](https://rask.sh/docs/guides/surviving-a-deploy.md): A deploy replaces the server while pages are open: the browser connects to the new one and the page is built again, with the state it was told to keep.
-- [Configuration](https://rask.sh/docs/guides/configuration.md): Settings of a .NET app under one key of appsettings.json: which place wins, how a value is written, every section there is and what is refused at start.
-- [The log](https://rask.sh/docs/guides/logging.md): Keep a .NET app's log in SQLite or its own database, thirty days of it: search by level, words and scope in code or on the dashboard, with no service beside it.
-- [Observability](https://rask.sh/docs/guides/observability.md): The log categories, metrics, traces and health checks a Rask app publishes, which ones to alert on, and how to send them to OpenTelemetry or dotnet-counters.
-- [The operator dashboard](https://rask.sh/docs/guides/dashboard.md): An operator's page over your own database: queues, dead letters, mail, cache, files and logs, who may open it, and what its actions may do.
-- [Scaling](https://rask.sh/docs/guides/scaling.md): Size the session limit by your largest page, know what a visitor sees when a host restarts, and what to change before a second server or a second writer.
-- [Continuous backup and snapshots](https://rask.sh/docs/guides/sqlite-backups.md): Copy the SQLite file to object storage as it changes, keep scheduled snapshots, restore on a new machine, and prove the copy restores before you need it.
-- [Database backups](https://rask.sh/docs/guides/database-backups.md): Back up the database of a deployed app off the box, restore it to a moment, prove the backup restores, and rehearse migrations on a copy before a deploy.
+- [Deploying to a server](https://rask.sh/docs/deployment.md): Take a server with nothing on it to a live HTTPS site with rask deploy: the box setup, CI, migrations, rollback and the settings of .rask/deploy.json.
+- [Secrets](https://rask.sh/docs/secrets.md): A secret the app keeps on a row, such as a partner's API key: stored encrypted, never shown, and read only where it is sent.
+- [What survives a deploy](https://rask.sh/docs/surviving-a-deploy.md): A deploy replaces the server while pages are open: the browser connects to the new one and the page is built again, with the state it was told to keep.
+- [Configuration](https://rask.sh/docs/configuration.md): Settings of a .NET app under one key of appsettings.json: which place wins, how a value is written, every section there is and what is refused at start.
+- [The log](https://rask.sh/docs/logging.md): Keep a .NET app's log in SQLite or its own database, thirty days of it: search by level, words and scope in code or on the dashboard, with no service beside it.
+- [Observability](https://rask.sh/docs/observability.md): The log categories, metrics, traces and health checks a Rask app publishes, which ones to alert on, and how to send them to OpenTelemetry or dotnet-counters.
+- [The operator dashboard](https://rask.sh/docs/dashboard.md): An operator's page over your own database: queues, dead letters, mail, cache, files and logs, who may open it, and what its actions may do.
+- [Scaling](https://rask.sh/docs/scaling.md): Size the session limit by your largest page, know what a visitor sees when a host restarts, and what to change before a second server or a second writer.
+- [Continuous backup and snapshots](https://rask.sh/docs/sqlite-backups.md): Copy the SQLite file to object storage as it changes, keep scheduled snapshots, restore on a new machine, and prove the copy restores before you need it.
+- [Database backups](https://rask.sh/docs/database-backups.md): Back up the database of a deployed app off the box, restore it to a moment, prove the backup restores, and rehearse migrations on a copy before a deploy.
 
 ## Testing
 
-- [Testing](https://rask.sh/docs/guides/testing.md): The base of a test of a component or a page. It draws the markup without a browser and without a server, clicks in it, and reads what it shows.
-- [Testing a page like a person](https://rask.sh/docs/guides/testing-pages.md): A page under test, used as a person uses it: type into the field that says "Name", press the button that says "Save", see "Saved".
-- [Testing an aggregate](https://rask.sh/docs/guides/testing-data.md): Test an aggregate on a new SQLite database in memory, made from the app's own model: sign in, choose the tenant, read what a save sent or started.
-- [Testing a refusal](https://rask.sh/docs/guides/testing-refusals.md): Proves that the app says no: at the right field, in the form too, and to one of two people who change the same thing at the same moment.
-- [Testing in a real browser](https://rask.sh/docs/guides/testing-e2e.md): Run your C# web app in a real browser with Playwright: walk every page, sign in once, and write a journey for each flow the app must never lose.
+- [Testing](https://rask.sh/docs/testing.md): The base of a test of a component or a page. It draws the markup without a browser and without a server, clicks in it, and reads what it shows.
+- [Testing a page like a person](https://rask.sh/docs/testing-pages.md): A page under test, used as a person uses it: type into the field that says "Name", press the button that says "Save", see "Saved".
+- [Testing an aggregate](https://rask.sh/docs/testing-data.md): Test an aggregate on a new SQLite database in memory, made from the app's own model: sign in, choose the tenant, read what a save sent or started.
+- [Testing a refusal](https://rask.sh/docs/testing-refusals.md): Proves that the app says no: at the right field, in the form too, and to one of two people who change the same thing at the same moment.
+- [Testing in a real browser](https://rask.sh/docs/testing-e2e.md): Run your C# web app in a real browser with Playwright: walk every page, sign in once, and write a journey for each flow the app must never lose.
 
 ## Browser & devices
 
-- [Web APIs from MDN](https://rask.sh/docs/guides/web-apis.md): Every web API the browser ships, in C# as MDN names it: reads, calls and events, kept objects, and how a test fakes them.
-- [An app in the browser](https://rask.sh/docs/guides/wasm.md): Write a web app in C# that runs in the browser alone, on WebAssembly: setup, data over HTTP, publishing to a static host, ahead-of-time compilation.
-- [Pages written at publish](https://rask.sh/docs/guides/prerendering.md): Write the pages of a C# WebAssembly app as finished HTML at publish, with sitemap.xml and robots.txt, so visitors and search engines read them at once.
-- [Share and gesture triggers](https://rask.sh/docs/guides/sharing.md): Open the share sheet from your own button on every host, server included, and run fullscreen, camera and the install prompt in the click.
-- [IndexedDB](https://rask.sh/docs/guides/indexeddb.md): Keep text and bytes in the browser's IndexedDB from C#, far beyond localStorage, through a small async key and value store on every host.
-- [Passkeys in the browser](https://rask.sh/docs/guides/webauthn.md): The browser's half of passkeys in C#: ask for a fingerprint, face or key and get what the authenticator signed back.
-- [Browser APIs](https://rask.sh/docs/guides/browser-apis.md): Which browser API to reach for from C#, where each one works and what to do when the browser says no, with every demo live.
-- [Mobile and PWA](https://rask.sh/docs/guides/pwa.md): Make a Rask app installable: one WebAppManifest sets its name, colours and icons, for a WebAssembly app that works offline or a server app with push.
+- [Web APIs from MDN](https://rask.sh/docs/web-apis.md): Every web API the browser ships, in C# as MDN names it: reads, calls and events, kept objects, and how a test fakes them.
+- [An app in the browser](https://rask.sh/docs/wasm.md): Write a web app in C# that runs in the browser alone, on WebAssembly: setup, data over HTTP, publishing to a static host, ahead-of-time compilation.
+- [Pages written at publish](https://rask.sh/docs/prerendering.md): Write the pages of a C# WebAssembly app as finished HTML at publish, with sitemap.xml and robots.txt, so visitors and search engines read them at once.
+- [Share and gesture triggers](https://rask.sh/docs/sharing.md): Open the share sheet from your own button on every host, server included, and run fullscreen, camera and the install prompt in the click.
+- [IndexedDB](https://rask.sh/docs/indexeddb.md): Keep text and bytes in the browser's IndexedDB from C#, far beyond localStorage, through a small async key and value store on every host.
+- [Passkeys in the browser](https://rask.sh/docs/webauthn.md): The browser's half of passkeys in C#: ask for a fingerprint, face or key and get what the authenticator signed back.
+- [Browser APIs](https://rask.sh/docs/browser-apis.md): Which browser API to reach for from C#, where each one works and what to do when the browser says no, with every demo live.
+- [Mobile and PWA](https://rask.sh/docs/pwa.md): Make a Rask app installable: one WebAppManifest sets its name, colours and icons, for a WebAssembly app that works offline or a server app with push.
 
 ## Advanced
 
-- [Strict mode](https://rask.sh/docs/guides/code-analysis.md): The strictest check of your code, with one line in a file. A new project has it: a mistake the compiler can see stops the build, in the app and in its tests.
-- [DevTools](https://rask.sh/docs/guides/devtools.md): Inspect a running C# web app from inside the page: messages, the component tree with its properties, what was drawn and why, timings and errors.
-- [Diagnostics](https://rask.sh/docs/guides/diagnostics.md): Every RASK diagnostic of the compiler: what it means, the C# code that is reported and the code that is right. Errors, warnings and the editor's quick fixes.
+- [Strict mode](https://rask.sh/docs/code-analysis.md): The strictest check of your code, with one line in a file. A new project has it: a mistake the compiler can see stops the build, in the app and in its tests.
+- [DevTools](https://rask.sh/docs/devtools.md): Inspect a running C# web app from inside the page: messages, the component tree with its properties, what was drawn and why, timings and errors.
+- [Diagnostics](https://rask.sh/docs/diagnostics.md): Every RASK diagnostic of the compiler: what it means, the C# code that is reported and the code that is right. Errors, warnings and the editor's quick fixes.
 
 ## UI components (Rask.Ui)
 
 shadcn/ui's components in C#, one page each: its examples as they compile, and every step of its parts.
 
-- [Dark Mode](https://rask.sh/ui/components/dark-mode.md): Adding dark mode to your site.
-- [Direction](https://rask.sh/ui/components/direction.md): Sets the text direction for your application.
-- [Theming](https://rask.sh/ui/components/theming.md): Using CSS variables and theme tokens.
-- [Accordion](https://rask.sh/ui/components/accordion.md): A vertically stacked set of interactive headings that each reveal a section of content.
-- [Alert](https://rask.sh/ui/components/alert.md): Displays a callout for user attention.
-- [Alert Dialog](https://rask.sh/ui/components/alert-dialog.md): A modal dialog that interrupts the user with important content and expects a response.
-- [Aspect Ratio](https://rask.sh/ui/components/aspect-ratio.md): Displays content within a desired ratio.
-- [Attachment](https://rask.sh/ui/components/attachment.md): Displays a file or image attachment with media, metadata, upload state, and actions.
-- [Avatar](https://rask.sh/ui/components/avatar.md): An image element with a fallback for representing the user.
-- [Badge](https://rask.sh/ui/components/badge.md): Displays a badge or a component that looks like a badge.
-- [Breadcrumb](https://rask.sh/ui/components/breadcrumb.md): Displays the path to the current resource using a hierarchy of links.
-- [Bubble](https://rask.sh/ui/components/bubble.md): Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content.
-- [Button](https://rask.sh/ui/components/button.md): Displays a button or a component that looks like a button.
-- [Button Group](https://rask.sh/ui/components/button-group.md): A container that groups related buttons together with consistent styling.
-- [Calendar](https://rask.sh/ui/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
-- [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
-- [Carousel](https://rask.sh/ui/components/carousel.md): A carousel with motion and swipe.
-- [Chart](https://rask.sh/ui/components/chart.md): Beautiful charts.
-- [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
-- [Code Block](https://rask.sh/ui/components/code-block.md): Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
-- [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
-- [Combobox](https://rask.sh/ui/components/combobox.md): Autocomplete input with a list of suggestions.
-- [Command](https://rask.sh/ui/components/command.md): Command menu for search and quick actions.
-- [Context Menu](https://rask.sh/ui/components/context-menu.md): Displays a menu of actions triggered by a right click.
-- [Data Table](https://rask.sh/ui/components/data-table.md): Powerful table and datagrids.
-- [Date Picker](https://rask.sh/ui/components/date-picker.md): A date picker component with range and presets.
-- [Dialog](https://rask.sh/ui/components/dialog.md): A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
-- [Drawer](https://rask.sh/ui/components/drawer.md): A drawer component.
-- [Dropdown Menu](https://rask.sh/ui/components/dropdown-menu.md): Displays a menu to the user — such as a set of actions or functions — triggered by a button.
-- [Empty](https://rask.sh/ui/components/empty.md): Use the Empty component to display an empty state.
-- [Field](https://rask.sh/ui/components/field.md): Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
-- [Hover Card](https://rask.sh/ui/components/hover-card.md): For sighted users to preview content available behind a link.
-- [Input](https://rask.sh/ui/components/input.md): A text input component for forms and user data entry with built-in styling and accessibility features.
-- [Input Group](https://rask.sh/ui/components/input-group.md): Add addons, buttons, and helper content to inputs.
-- [Input OTP](https://rask.sh/ui/components/input-otp.md): Accessible one-time password component with copy-paste functionality.
-- [Item](https://rask.sh/ui/components/item.md): A versatile component for displaying content with media, title, description, and actions.
-- [Kbd](https://rask.sh/ui/components/kbd.md): Used to display textual user input from keyboard.
-- [Label](https://rask.sh/ui/components/label.md): Renders an accessible label associated with controls.
-- [Marker](https://rask.sh/ui/components/marker.md): Displays an inline status, system note, bordered row, or labeled separator in a conversation.
-- [Menubar](https://rask.sh/ui/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
-- [Message](https://rask.sh/ui/components/message.md): Displays a message in a conversation, with optional avatar, header, footer, and alignment.
-- [Message Scroller](https://rask.sh/ui/components/message-scroller.md): A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message.
-- [Native Select](https://rask.sh/ui/components/native-select.md): A styled native HTML select element with consistent design system integration.
-- [Navigation Menu](https://rask.sh/ui/components/navigation-menu.md): A collection of links for navigating websites.
-- [Pagination](https://rask.sh/ui/components/pagination.md): Pagination with page navigation, next and previous links.
-- [Popover](https://rask.sh/ui/components/popover.md): Displays rich content in a portal, triggered by a button.
-- [Progress](https://rask.sh/ui/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
-- [Questionnaire](https://rask.sh/ui/components/questionnaire.md): A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions.
-- [Radio Group](https://rask.sh/ui/components/radio-group.md): A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.
-- [Resizable](https://rask.sh/ui/components/resizable.md): Accessible resizable panel groups and layouts with keyboard support.
-- [Scroll Area](https://rask.sh/ui/components/scroll-area.md): Augments native scroll functionality for custom, cross-browser styling.
-- [Select](https://rask.sh/ui/components/select.md): Displays a list of options for the user to pick from—triggered by a button.
-- [Separator](https://rask.sh/ui/components/separator.md): Visually or semantically separates content.
-- [Sheet](https://rask.sh/ui/components/sheet.md): Extends the Dialog component to display content that complements the main content of the screen.
-- [Sidebar](https://rask.sh/ui/components/sidebar.md): A composable, themeable and customizable sidebar component.
-- [Skeleton](https://rask.sh/ui/components/skeleton.md): Use to show a placeholder while content is loading.
-- [Slider](https://rask.sh/ui/components/slider.md): An input where the user selects a value from within a given range.
-- [Spinner](https://rask.sh/ui/components/spinner.md): An indicator that can be used to show a loading state.
-- [Switch](https://rask.sh/ui/components/switch.md): A control that allows the user to toggle between checked and not checked.
-- [Table](https://rask.sh/ui/components/table.md): A responsive table component.
-- [Tabs](https://rask.sh/ui/components/tabs.md): A set of layered sections of content—known as tab panels—that are displayed one at a time.
-- [Textarea](https://rask.sh/ui/components/textarea.md): Displays a form textarea or a component that looks like a textarea.
-- [Toast](https://rask.sh/ui/components/toast.md): A succinct message that is displayed temporarily.
-- [Toggle](https://rask.sh/ui/components/toggle.md): A two-state button that can be either on or off.
-- [Toggle Group](https://rask.sh/ui/components/toggle-group.md): A set of two-state buttons that can be toggled on or off.
-- [Tooltip](https://rask.sh/ui/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
-- [Trace](https://rask.sh/ui/components/trace.md): The building block for reasoning, tool calls, sources and more.
-- [Typography](https://rask.sh/ui/components/typography.md): Styles for headings, paragraphs, lists, etc.
-- [Area Charts](https://rask.sh/ui/components/area-charts.md): Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more.
-- [Bar Charts](https://rask.sh/ui/components/bar-charts.md): Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more.
-- [Line Charts](https://rask.sh/ui/components/line-charts.md): Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more.
-- [Pie Charts](https://rask.sh/ui/components/pie-charts.md): Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more.
-- [Radar Charts](https://rask.sh/ui/components/radar-charts.md): Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more.
-- [Radial Charts](https://rask.sh/ui/components/radial-charts.md): Ready-to-use radial charts: label, grid, text, shape, stacked.
-- [Tooltip Charts](https://rask.sh/ui/components/tooltip-charts.md): Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more.
+- [Dark Mode](https://rask.sh/docs/components/dark-mode.md): Adding dark mode to your site.
+- [Direction](https://rask.sh/docs/components/direction.md): Sets the text direction for your application.
+- [Theming](https://rask.sh/docs/components/theming.md): Using CSS variables and theme tokens.
+- [Accordion](https://rask.sh/docs/components/accordion.md): A vertically stacked set of interactive headings that each reveal a section of content.
+- [Alert](https://rask.sh/docs/components/alert.md): Displays a callout for user attention.
+- [Alert Dialog](https://rask.sh/docs/components/alert-dialog.md): A modal dialog that interrupts the user with important content and expects a response.
+- [Aspect Ratio](https://rask.sh/docs/components/aspect-ratio.md): Displays content within a desired ratio.
+- [Attachment](https://rask.sh/docs/components/attachment.md): Displays a file or image attachment with media, metadata, upload state, and actions.
+- [Avatar](https://rask.sh/docs/components/avatar.md): An image element with a fallback for representing the user.
+- [Badge](https://rask.sh/docs/components/badge.md): Displays a badge or a component that looks like a badge.
+- [Breadcrumb](https://rask.sh/docs/components/breadcrumb.md): Displays the path to the current resource using a hierarchy of links.
+- [Bubble](https://rask.sh/docs/components/bubble.md): Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content.
+- [Button](https://rask.sh/docs/components/button.md): Displays a button or a component that looks like a button.
+- [Button Group](https://rask.sh/docs/components/button-group.md): A container that groups related buttons together with consistent styling.
+- [Calendar](https://rask.sh/docs/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
+- [Card](https://rask.sh/docs/components/card.md): Displays a card with header, content, and footer.
+- [Carousel](https://rask.sh/docs/components/carousel.md): A carousel with motion and swipe.
+- [Chart](https://rask.sh/docs/components/chart.md): Beautiful charts.
+- [Checkbox](https://rask.sh/docs/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
+- [Code Block](https://rask.sh/docs/components/code-block.md): Displays code, terminal output and diffs with an optional header, line numbers and a copy button.
+- [Collapsible](https://rask.sh/docs/components/collapsible.md): An interactive component which expands/collapses a panel.
+- [Combobox](https://rask.sh/docs/components/combobox.md): Autocomplete input with a list of suggestions.
+- [Command](https://rask.sh/docs/components/command.md): Command menu for search and quick actions.
+- [Context Menu](https://rask.sh/docs/components/context-menu.md): Displays a menu of actions triggered by a right click.
+- [Data Table](https://rask.sh/docs/components/data-table.md): Powerful table and datagrids.
+- [Date Picker](https://rask.sh/docs/components/date-picker.md): A date picker component with range and presets.
+- [Dialog](https://rask.sh/docs/components/dialog.md): A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
+- [Drawer](https://rask.sh/docs/components/drawer.md): A drawer component.
+- [Dropdown Menu](https://rask.sh/docs/components/dropdown-menu.md): Displays a menu to the user — such as a set of actions or functions — triggered by a button.
+- [Empty](https://rask.sh/docs/components/empty.md): Use the Empty component to display an empty state.
+- [Field](https://rask.sh/docs/components/field.md): Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
+- [Hover Card](https://rask.sh/docs/components/hover-card.md): For sighted users to preview content available behind a link.
+- [Input](https://rask.sh/docs/components/input.md): A text input component for forms and user data entry with built-in styling and accessibility features.
+- [Input Group](https://rask.sh/docs/components/input-group.md): Add addons, buttons, and helper content to inputs.
+- [Input OTP](https://rask.sh/docs/components/input-otp.md): Accessible one-time password component with copy-paste functionality.
+- [Item](https://rask.sh/docs/components/item.md): A versatile component for displaying content with media, title, description, and actions.
+- [Kbd](https://rask.sh/docs/components/kbd.md): Used to display textual user input from keyboard.
+- [Label](https://rask.sh/docs/components/label.md): Renders an accessible label associated with controls.
+- [Marker](https://rask.sh/docs/components/marker.md): Displays an inline status, system note, bordered row, or labeled separator in a conversation.
+- [Menubar](https://rask.sh/docs/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
+- [Message](https://rask.sh/docs/components/message.md): Displays a message in a conversation, with optional avatar, header, footer, and alignment.
+- [Message Scroller](https://rask.sh/docs/components/message-scroller.md): A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message.
+- [Native Select](https://rask.sh/docs/components/native-select.md): A styled native HTML select element with consistent design system integration.
+- [Navigation Menu](https://rask.sh/docs/components/navigation-menu.md): A collection of links for navigating websites.
+- [Pagination](https://rask.sh/docs/components/pagination.md): Pagination with page navigation, next and previous links.
+- [Popover](https://rask.sh/docs/components/popover.md): Displays rich content in a portal, triggered by a button.
+- [Progress](https://rask.sh/docs/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
+- [Questionnaire](https://rask.sh/docs/components/questionnaire.md): A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions.
+- [Radio Group](https://rask.sh/docs/components/radio-group.md): A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.
+- [Resizable](https://rask.sh/docs/components/resizable.md): Accessible resizable panel groups and layouts with keyboard support.
+- [Scroll Area](https://rask.sh/docs/components/scroll-area.md): Augments native scroll functionality for custom, cross-browser styling.
+- [Select](https://rask.sh/docs/components/select.md): Displays a list of options for the user to pick from—triggered by a button.
+- [Separator](https://rask.sh/docs/components/separator.md): Visually or semantically separates content.
+- [Sheet](https://rask.sh/docs/components/sheet.md): Extends the Dialog component to display content that complements the main content of the screen.
+- [Sidebar](https://rask.sh/docs/components/sidebar.md): A composable, themeable and customizable sidebar component.
+- [Skeleton](https://rask.sh/docs/components/skeleton.md): Use to show a placeholder while content is loading.
+- [Slider](https://rask.sh/docs/components/slider.md): An input where the user selects a value from within a given range.
+- [Spinner](https://rask.sh/docs/components/spinner.md): An indicator that can be used to show a loading state.
+- [Switch](https://rask.sh/docs/components/switch.md): A control that allows the user to toggle between checked and not checked.
+- [Table](https://rask.sh/docs/components/table.md): A responsive table component.
+- [Tabs](https://rask.sh/docs/components/tabs.md): A set of layered sections of content—known as tab panels—that are displayed one at a time.
+- [Textarea](https://rask.sh/docs/components/textarea.md): Displays a form textarea or a component that looks like a textarea.
+- [Toast](https://rask.sh/docs/components/toast.md): A succinct message that is displayed temporarily.
+- [Toggle](https://rask.sh/docs/components/toggle.md): A two-state button that can be either on or off.
+- [Toggle Group](https://rask.sh/docs/components/toggle-group.md): A set of two-state buttons that can be toggled on or off.
+- [Tooltip](https://rask.sh/docs/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
+- [Trace](https://rask.sh/docs/components/trace.md): The building block for reasoning, tool calls, sources and more.
+- [Typography](https://rask.sh/docs/components/typography.md): Styles for headings, paragraphs, lists, etc.
+- [Area Charts](https://rask.sh/docs/components/area-charts.md): Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more.
+- [Bar Charts](https://rask.sh/docs/components/bar-charts.md): Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more.
+- [Line Charts](https://rask.sh/docs/components/line-charts.md): Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more.
+- [Pie Charts](https://rask.sh/docs/components/pie-charts.md): Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more.
+- [Radar Charts](https://rask.sh/docs/components/radar-charts.md): Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more.
+- [Radial Charts](https://rask.sh/docs/components/radial-charts.md): Ready-to-use radial charts: label, grid, text, shape, stacked.
+- [Tooltip Charts](https://rask.sh/docs/components/tooltip-charts.md): Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more.

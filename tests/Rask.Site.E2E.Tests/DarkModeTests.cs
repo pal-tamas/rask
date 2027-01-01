@@ -33,7 +33,7 @@ public sealed partial class DarkModeTests
         await using var journey = await StartAsync(nameof(On_a_light_machine_the_page_starts_light_and_the_moon_the_d_key_and_system_turn_it), ColorScheme.Light);
         var page = journey.Page;
         await page.GotoAsync("/docs/");
-        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Introduction");
 
         await journey.StepAsync("with nothing stored the light operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: false));
@@ -63,7 +63,7 @@ public sealed partial class DarkModeTests
         await journey.StepAsync("the choice survives a navigation, and the next page's bar carries the same switch", async () =>
         {
             // A navigation morphs <html>, which strips what the app did not render.
-            await page.Locator("header a.ui-tab").ClickAsync();
+            await page.Locator("header nav a[href=\"/docs/components/\"]").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
             Assert.True(await IsDarkAsync(page), "the navigation dropped the dark class.");
             await AssertTheMoonAsync(page);
@@ -125,7 +125,7 @@ public sealed partial class DarkModeTests
         await using var journey = await StartAsync(nameof(On_a_dark_machine_the_page_starts_dark_and_a_kit_card_is_painted_by_its_dark_variant), ColorScheme.Dark);
         var page = journey.Page;
         await page.GotoAsync("/docs/");
-        await Expect(page.Locator("h1")).ToContainTextAsync("Guides");
+        await Expect(page.Locator("h1")).ToContainTextAsync("Introduction");
 
         await journey.StepAsync("with nothing stored the dark operating system decides, and the text clears AA on its ground", () =>
             AssertTheMachineDecidesAsync(page, dark: true));
@@ -136,9 +136,9 @@ public sealed partial class DarkModeTests
             await page.GotoAsync("/docs/");
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
-            await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
+            await page.Locator("header nav a[href=\"/docs/components/\"]").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
-            await page.Locator("aside[aria-label='Components'] a[href*='/ui/components/card']").ClickAsync();
+            await page.Locator("#site-menu a[href*='/docs/components/card']").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Card");
             Assert.True(await IsDarkAsync(page));
 
@@ -175,7 +175,7 @@ public sealed partial class DarkModeTests
         await AssertGroundAsync(page, dark);
 
         // Body text and the accent as text clear AA against whichever ground won.
-        foreach (var colour in new[] { "inherit", "var(--color-accent-content)" })
+        foreach (var colour in new[] { "inherit", "var(--primary)" })
         {
             var ratio = await Contrast(page, colour);
             Assert.True(ratio >= 4.5, $"{colour} measures {ratio:0.00}:1 on the {(dark ? "dark" : "light")} ground.");
