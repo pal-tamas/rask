@@ -17,7 +17,7 @@
 #
 # Serial: every step writes the one tree, and MDN records the surface from a build of the new snapshot.
 # Exit 75 when an upstream did not answer and nothing else failed (the rest are still followed): nothing is known
-# about that upstream, which upstream-follow.yml keeps apart from "nothing moved" (scripts/upstream/upstream.py).
+# about that upstream, which upstream.yml keeps apart from "nothing moved" (scripts/upstream/upstream.py).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

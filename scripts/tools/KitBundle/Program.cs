@@ -41,7 +41,7 @@ try
 }
 catch (UnansweredException unanswered)
 {
-    // A registry that is down, slow or limiting is tomorrow's run for a follower: 75, which upstream-follow.yml keeps
+    // A registry that is down, slow or limiting is tomorrow's run for a follower: 75, which upstream.yml keeps
     // apart from "nothing moved" (scripts/upstream/upstream.py, UNANSWERED); --check has nothing to compare, 0; by
     // hand, it is a failure.
     Console.Error.WriteLine($"{label}: {unanswered.Message}{(art ? "; leaving the files as they are." : ".")}");

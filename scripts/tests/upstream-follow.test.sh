@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gate-inputs: scripts/upstream/((follow|issue|main-already-red|report)\.sh|(watch|chain)\.cs|followers\.json)$
-# What upstream-follow.yml leans on, against a fake `gh` that answers from saved API replies:
+# What upstream.yml leans on, against a fake `gh` that answers from saved API replies:
 # follow.sh names its followers and refuses one it does not have; issue.sh --close closes only the open
 # issue of that exact title; main-already-red.sh calls a red main's only when EVERY red gate is red on
 # main too — in its last decided ci push run, or in its last decided full run unless a newer ci run passed
@@ -134,14 +134,14 @@ issues='[{"number":12,"title":"Upstream: images could not be followed","state":"
 report() {
   rm -rf "$FAKE"; mkdir -p "$FAKE"
   printf '%s' "$issues" > "$FAKE/issues.json"
-  reply repos/o/r/actions/runs/5/jobs '{"jobs":[{"id":77,"html_url":"https://job/77","name":"images / gates / unit 1/6","conclusion":"failure"}]}'
+  reply repos/o/r/actions/runs/5/jobs '{"jobs":[{"id":77,"html_url":"https://job/77","name":"images alone / unit 1/6","conclusion":"failure"},{"id":78,"html_url":"https://job/78","name":"gates / unit 9/9","conclusion":"failure"}]}'
   reply repos/o/r/check-runs/77/annotations '[{"annotation_level":"failure","message":"RED GATE: unit 1/6: UiEditorTests.It_opens"}]'
   reply repos/o/r/actions/workflows/ci.yml/runs '{"workflow_runs":[{"id":3,"conclusion":"success","created_at":"2026-11-09T13:56:00Z"}]}'
   reply repos/o/r/actions/workflows/full.yml/runs '{"workflow_runs":[]}'
   reply repos/o/r/commits/main '{"commit":{"tree":{"sha":"t"}}}'
   : > "$tmp/output"; : > "$FAKE/calls"
   FOLLOWER=images RUN=https://run/5 SHA="${5:-}" BRANCH="${5:+upstream/images/5}" UNANSWERED="$1" FOLLOWED="$2" GATED="$3" LANDED="$4" WAITS="${6:-false}" \
-    SAID="the growth is 9000 bytes" GITHUB_RUN_ID=5 GITHUB_OUTPUT="$tmp/output" RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
+    SAID="the growth is 9000 bytes" GITHUB_RUN_ID=5 UNDER="images alone" GITHUB_OUTPUT="$tmp/output" RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
   { grep -E '^issue (close|comment|reopen|edit|create)' "$FAKE/calls" | cut -d' ' -f1-3 || true
     grep -oE 'upstream-waits/[a-z-]+' "$FAKE/calls" | sort -u || true
     if grep -qx 'decided=true' "$tmp/output"; then echo decided; fi; } | tr '\n' ' ' | sed 's/ $//'
@@ -223,7 +223,7 @@ goes_on() {
 ours in_progress "" 0 ci/car
 check "a look goes on beside it"                            "0 0" "$(goes_on 'mdn=in_progress' 'yield=in_progress')"
 ours in_progress "" 0 ci/car
-check "a landing is not cut in half by it"                  "0 0" "$(goes_on 'images / gates / unit 1/6=queued' 'mdn / land=in_progress')"
+check "a landing is not cut in half by it"                  "0 0" "$(goes_on 'gates / unit 1/6=queued' 'land=in_progress')"
 ours in_progress "" 0 ci/car; waits mdn 25
 check "gates that have waited for a day go on"              "0 0" "$(goes_on 'gates / unit 1/6=in_progress')"
 
@@ -233,7 +233,6 @@ looked() {
   printf '[]' > "$FAKE/issues.json"
   reply repos/o/r/commits "[{\"commit\":{\"committer\":{\"date\":\"$(ago "$1")\"}}}]"
   reply repos/o/r/actions/workflows/upstream.yml "{\"state\":\"$2\"}"
-  reply repos/o/r/actions/workflows/upstream-follow.yml "{\"state\":\"$2\"}"
   reply repos/o/r/actions/workflows/nightly.yml "{\"state\":\"$3\"}"
   reply repos/o/r/actions/workflows/upstream.yml/runs '{"workflow_runs":[{"id":5,"conclusion":"success"}]}'
   reply repos/o/r/actions/runs/5/jobs "$(for name in $4; do printf '%s\n' "$name"; done | jq -Rn '{jobs: ([inputs | {name: ., steps: [{name: "Looked", conclusion: "success"}]}] + [{name: "shadcn", steps: [{name: "Looked", conclusion: "skipped"}]}])}')"
@@ -243,8 +242,8 @@ looked() {
 all="$(tr '\n' ' ' <<<"$listed")"
 created() { grep -c '^issue create' "$FAKE/calls" || true; }
 body() { grep -cE "$1" "$FAKE/body" || true; }
-check "due names who has not looked, alone or on its own"   "0 mdn" "$(looked 200 active active "${all/mdn /}" due) $(cat "$tmp/said")"
-check "...and nobody once all have"                         "0 " "$(looked 200 active active "${all/mdn /mdn / follow }" due) $(cat "$tmp/said")"
+check "due names who has not looked"   "0 mdn" "$(looked 200 active active "${all/mdn /}" due) $(cat "$tmp/said")"
+check "...and nobody once all have"                         "0 " "$(looked 200 active active "$all" due) $(cat "$tmp/said")"
 check "...and everybody when GitHub does not say"           "$(wc -l <<<"$listed" | tr -d ' ')" "$(rm -rf "$FAKE"; mkdir -p "$FAKE"; watch due >/dev/null; wc -l < "$tmp/said" | tr -d ' ')"
 check "every follower looked: nothing is said"              "0 0" "$(looked 200 active active "$all" silent 36) $(created)"
 check "one that has not is named"                           "0 1" "$(looked 200 active active "${all/mdn /}" silent 36) $(body '^No look at their upstream for 36 hours: `mdn`\.')"
@@ -261,30 +260,42 @@ git clone -q "$tmp/origin.git" "$tmp/repo" 2>/dev/null
   cd "$tmp/repo"
   git config user.name t; git config user.email t@t; git checkout -q -b main
   mkdir -p scripts/upstream
-  printf '{"followers":[{"name":"one"},{"name":"two"},{"name":"refused"},{"name":"meets"},{"name":"had"},{"name":"looked"}]}' > scripts/upstream/followers.json
+  printf '{"followers":[{"name":"one"},{"name":"two"},{"name":"meets"},{"name":"had"},{"name":"looked"}]}' > scripts/upstream/followers.json
   printf '# Changelog\n' > CHANGELOG.md; echo 1 > one; echo 1 > two; echo 1 > had
   git add -A; git commit -qm main; git push -q origin main
   found() { git checkout -q -B found main; shift; "$@"; git add -A; git commit -qm "chore: follow upstream ($name)"; git push -q origin "found:refs/heads/upstream/$name/7"; [ "$name" = looked ] || git push -q origin "main:refs/heads/upstream-waits/$name"; }
   name=one; found _ sh -c 'echo 2 > one; echo "- one" >> CHANGELOG.md'
   name=two; found _ sh -c 'echo 2 > two; echo "- two" >> CHANGELOG.md'
-  name=refused; found _ sh -c 'echo 2 > refused'
   name=meets; found _ sh -c 'echo 3 > one'
   name=had; found _ sh -c 'echo 2 > had'
   name=looked; found _ sh -c 'echo 2 > looked'
   git checkout -q main; echo 2 > had; git commit -qam "had already"
 )
-rm -rf "$FAKE"; mkdir -p "$FAKE"; echo "Upstream: refused could not be followed" > "$FAKE/issues.json"
-(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/chained" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
-check "what goes onto main and onto each other is one chain" 'names=["one","two"]' "$(grep '^names=' "$tmp/chained")"
-check "...a commit each, both their lines in the changelog"  "2 3" "$(git -C "$tmp/repo" rev-list --count "$(sed -n 's/^base=//p' "$tmp/chained")..$(sed -n 's/^sha=//p' "$tmp/chained")") $(wc -l < "$tmp/repo/CHANGELOG.md" | tr -d ' ')"
-check "one refused before, and one that meets another's lines, go on their own; what main has, and what does not wait, in neither" \
-  'apart=["refused","meets"]' "$(grep '^apart=' "$tmp/chained")"
-git -C "$tmp/repo" push -q origin --delete upstream-waits/one upstream-waits/two upstream-waits/meets; git -C "$tmp/repo" reset -q --hard origin/main
-(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/none" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
-check "with only a refused one waiting, and one that is new to main, the chain is that one"  'names=["had"]' "$(grep '^names=' "$tmp/none")"
-git -C "$tmp/repo" push -q origin --delete upstream-waits/had; git -C "$tmp/repo" reset -q --hard origin/main
-(cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/nobody" dotnet "$tmp/chain/chain.dll") >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
-check "...and with nobody else there is nothing to gate"     "sha=" "$(grep '^sha=' "$tmp/nobody")"
+rm -rf "$FAKE"; mkdir -p "$FAKE"
+chain() { : > "$tmp/out"; (cd "$tmp/repo" && GITHUB_OUTPUT="$tmp/out" dotnet "$tmp/chain/chain.dll" "$@") >"$tmp/said" 2>&1 || cat "$tmp/said" >&2; }
+put() { sed -n "s/^$1=//p" "$tmp/out"; }
+chain make
+check "what goes onto main and onto each other is one chain" '["one","two"]' "$(put names)"
+check "...a commit each, both their lines in the changelog"  "2 3" "$(git -C "$tmp/repo" rev-list --count "$(put base)..$(put sha)") $(wc -l < "$tmp/repo/CHANGELOG.md" | tr -d ' ')"
+check "...each named with its own commit, and with the chain as far as it" "$(git -C "$tmp/repo" ls-remote origin refs/heads/upstream/two/7 | cut -f1) $(put sha)" \
+  "$(put commits | jq -r '.[1] | "\(.own) \(.chained)"')"
+check "one that meets another's lines waits, and what main has or does not wait is left out" 1 "$(grep -c '^meets: does not go onto' "$tmp/said")"
+git -C "$tmp/repo" push -q origin --delete upstream-waits/one upstream-waits/two upstream-waits/meets upstream-waits/had; git -C "$tmp/repo" reset -q --hard origin/main
+chain make
+check "with nobody waiting there is nothing to gate"         "[] " "$(put names) $(put sha)"
+
+commits='[{"follower":"mdn"},{"follower":"tools"},{"follower":"shadcn"}]'
+# blame <commits> <the run's jobs>: alone | beside | before
+blame() { local of="$1"; shift; reply repos/o/r/actions/runs/5/jobs "$(jobs "$@")"; chain blame 5 "$of"; echo "$(put alone)|$(put beside)|$(put before)"; }
+reply repos/o/r/actions/runs/5/jobs "$(jobs 'gates / unit 1/6=failure' 'gates / devtools E2E + WASM E2E=failure' 'gates / format=success' 'tools=failure')"
+chain reds 5
+check "the gates that refused, as gates.yml's only takes them" '^unit.1.6$|^devtools.E2E...WASM.E2E$' "$(put reds)"
+check "who is red alone is refused, and nobody else"         "tools||"           "$(blame "$commits" 'gates / unit 1/6=failure' 'mdn alone / unit 1/6=success' 'tools alone / unit 1/6=failure' 'shadcn alone / unit 1/6=success')"
+check "two of them may be"                                   "mdn tools||"       "$(blame "$commits" 'mdn alone / unit 1/6=failure' 'tools alone / templates=failure')"
+check "red only together: the first the chain is red with, and those before it" "|shadcn|mdn tools" "$(blame "$commits" 'mdn beside / unit 1/6=success' 'tools beside / unit 1/6=success' 'shadcn beside / unit 1/6=failure')"
+check "...and not those after it, which are red with it"     "|tools|mdn"        "$(blame "$commits" 'tools beside / unit 1/6=failure' 'shadcn beside / unit 1/6=failure')"
+check "one in the chain is the one"                          "mdn||"             "$(blame '[{"follower":"mdn"}]' 'gates / unit 1/6=failure')"
+check "a gate that changed its mind refuses nobody"          "||"                "$(blame "$commits" 'gates / unit 1/6=failure' 'mdn alone / unit 1/6=success')"
 
 if [ "$failures" -gt 0 ]; then
   echo "upstream follow: $failures check(s) failed" >&2
