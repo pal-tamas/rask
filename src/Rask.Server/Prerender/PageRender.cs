@@ -62,7 +62,7 @@ internal static class PageRender
                 // Awaited, so a page that loads its data in Mount ships that data rather than its
                 // placeholder. Falls back to the synchronous render when the budget is zero.
                 render = await session
-                    .RenderInitialRootAsync(limits.InitialRenderQuiescenceTimeout, input.ForPrint, cancellationToken)
+                    .RenderInitialRootAsync(Budget(limits, input), input.ForPrint, cancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -91,6 +91,11 @@ internal static class PageRender
             BrowserCallQueued = render.BrowserCallQueued,
         };
     }
+
+    // A reader looks at an empty tab until the answer is there, and their browser hears the rest. What only reads the answer (a search engine, a
+    // link's preview, a check of the site, a printer) has nothing but that, its status and its title, and waits for all of it.
+    private static TimeSpan Budget(RaskServerLimits limits, PageRenderInput input) =>
+        input.IsFollowed && limits.FirstAnswer < limits.InitialRenderQuiescenceTimeout ? limits.FirstAnswer : limits.InitialRenderQuiescenceTimeout;
 
     // Where the page sent the reader as it rendered, as the response that takes them there; null when it stayed.
     private static PageRenderResult? RedirectOf(Navigator navigator, string html)
