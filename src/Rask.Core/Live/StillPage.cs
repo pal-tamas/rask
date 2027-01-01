@@ -44,7 +44,7 @@ internal static class StillPage
                 return $"{Name(component.GetType())} reads data";
             }
 
-            if (Reasons.GetOrAdd(component.GetType(), WhyLive) is { } reason)
+            if (!component.HasNothingToStartInternal && Reasons.GetOrAdd(component.GetType(), WhyLive) is { } reason)
             {
                 return reason;
             }
@@ -82,7 +82,8 @@ internal static class StillPage
     {
         for (var at = type; at is not null && at != typeof(Component); at = at.BaseType)
         {
-            if (at.GetMethod(moment, Own | BindingFlags.DeclaredOnly, Type.EmptyTypes) is not null)
+            // A base of the framework's may be one whose own code does nothing there.
+            if (at.GetCustomAttribute<DrawnOnceAttribute>() is null && at.GetMethod(moment, Own | BindingFlags.DeclaredOnly, Type.EmptyTypes) is not null)
             {
                 return true;
             }

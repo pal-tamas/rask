@@ -240,6 +240,9 @@ public abstract partial class Component
 
     // Whether this component's lifecycle has started — read without allocating the live state, because the
     // serializer asks it of every component it walks.
+    /// <summary>Whether the lifecycle code of this one, whatever its type has, is for something it was not given: a list of the kit with all its rows asks for none.</summary>
+    internal virtual bool HasNothingToStartInternal => false;
+
     /// <summary>Whether it has asked a <c>Query</c> for anything.</summary>
     internal bool HasQueriesInternal => _live is { Queries: not null };
 

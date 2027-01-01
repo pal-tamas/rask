@@ -4,6 +4,7 @@ using Rask.Core.Live;
 namespace Rask;
 
 /// <summary>A row of a sidebar that leads somewhere: it is lit while its page is on screen.</summary>
+[Rask.Core.Live.DrawnOnce]
 public abstract partial class UiSidebarRow : UiSidebarPress
 {
     private RouteState? _route;

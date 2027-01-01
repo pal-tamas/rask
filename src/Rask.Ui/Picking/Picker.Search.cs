@@ -48,6 +48,8 @@ internal sealed partial class Picker
 
     private int Depth => RenderHandle?.RendersInARow ?? 0;
 
+    internal override bool HasNothingToStartInternal => !Asks;
+
     /// <inheritdoc />
     // A server page waits for it, so the first HTML already carries the rows and the chosen one's name.
     // In a panel that is shut it asks nothing: nobody sees the rows, and most who open the page never do (OpensField).

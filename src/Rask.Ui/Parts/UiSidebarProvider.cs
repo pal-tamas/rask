@@ -55,7 +55,7 @@ public sealed partial class UiSidebarProvider : UiBlock
 
     private bool IsOpen => Bind is { } bind
         ? (bool)ExpressionAccessor.Parse(bind).Getter()!
-        : _open ??= LiveRenderContext.Current?.Services?.GetService<Reader>()?.SidebarOpen ?? Open ?? true;
+        : StaysOpen(Children ?? []) || (_open ??= LiveRenderContext.Current?.Services?.GetService<Reader>()?.SidebarOpen ?? Open ?? true);
 
     private async Task Told(string state)
     {
