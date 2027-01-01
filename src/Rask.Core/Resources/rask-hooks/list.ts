@@ -946,14 +946,11 @@ function afterClick(run: () => void): void {
     setTimeout(settlePress, 0);
 }
 
-// Whether every dialog and popover around `el` is open. A popover that is laid out without being shown (a sidebar on a wide screen) is no panel.
+// Whether the panel around `el` is open, and every one around that: what is in a shut one is not laid out. One that is laid out without being shown (a
+// sidebar on a wide screen) is no panel. A browser too old to say has the rows asked for at once.
 function panelsShow(el: Element): boolean {
-    for (let at = el.parentElement; at; at = at.parentElement) {
-        if (at.tagName === "DIALOG" ? !(at as HTMLDialogElement).open : at.hasAttribute("popover") && !isShown(at) && getComputedStyle(at).display === "none") {
-            return false;
-        }
-    }
-    return true;
+    const panel = el.closest("dialog,[popover]") as Partial<Element> | null;
+    return !panel || !panel.checkVisibility || panel.checkVisibility();
 }
 
 function disabled(el: Element): boolean {
@@ -972,13 +969,12 @@ if (page) {
     // none by the focus that goes in — and, for a list drawn into one that is open already, once the page has answered.
     let told: Element[] = [];
     const tellShown = function (): void {
-        const waiting = doc.querySelectorAll<HTMLInputElement>(SHUT);
-        for (let i = 0; i < waiting.length; i++) {
-            if (told.indexOf(waiting[i]) < 0 && panelsShow(waiting[i])) {
-                told.push(waiting[i]);
-                say(waiting[i], "1", "input");
+        doc.querySelectorAll<HTMLInputElement>(SHUT).forEach((one) => {
+            if (told.indexOf(one) < 0 && panelsShow(one)) {
+                told.push(one);
+                say(one, "1", "input");
             }
-        }
+        });
     };
     listen("toggle", tellShown, true);
     listen("focusin", tellShown);
