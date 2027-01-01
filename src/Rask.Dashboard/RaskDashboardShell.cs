@@ -37,17 +37,9 @@ public sealed partial class RaskDashboardShell : Component
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
     ];
 
-    /// <summary>
-    /// Marks <c>&lt;html&gt;</c> as a document drawn with the kit alone.
-    /// </summary>
-    /// <remarks>
-    /// Not chrome, and so not the layout's: this is the document element, and the layout renders inside the body.
-    /// <see cref="UiStylesheet.DocumentAttribute" /> is what gives a kit-only document its reset and its ground, light
-    /// and dark. Dark is Flux's: a <c>dark</c> class on this element, which <c>AppearanceScript</c> in the layout's
-    /// head puts there from the operator's own preference before the first paint.
-    /// </remarks>
+    /// <summary>A document of its own, whose whole sheet is the console's.</summary>
     protected override Component Shell(Component head, Component body) =>
-        Html.Lang(HtmlLang).Dir(HtmlDir).Attributes((UiStylesheet.DocumentAttribute, ""))[
+        Html.Lang(HtmlLang).Dir(HtmlDir)[
             head,
             Body[body]
         ];

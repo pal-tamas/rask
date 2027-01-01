@@ -5,6 +5,8 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// What's in the cache. Neither <c>ICache</c> nor <c>IDistributedCache</c> can enumerate keys, so this
 /// reads the table directly — which is the point of a DB-backed cache.
@@ -128,7 +130,7 @@ public sealed partial class CachePage(
             .Class("w-full min-w-130 md:min-w-160")
             .AriaLabel("Cache keys")
             .Paginate(Ui.Pagination
-                .Paginator(new UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
+                .Paginator(new Rask.Old.UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
                 .OnPage(page => GoAsync(page - 1)))[
             Ui.TableColumns[
                 Ui.TableColumn["Key"],
@@ -161,7 +163,7 @@ public sealed partial class CachePage(
             ? Ui.Button.Danger.Icon(Ui.IconName.Trash).OnClick(() => Confirm(true))["Flush cache"]
             : null;
 
-    private UiCallout? ConfirmPrompt() =>
+    private Rask.Old.UiCallout? ConfirmPrompt() =>
         _confirmFlush
             ? Ui.Callout.Warning.Inline().Role("alert")
                 .Heading($"Drop all {_stats.Entries} cache entries?")
