@@ -77,8 +77,18 @@ public sealed partial class UiSidebarProvider : UiBlock
     private HTMLDivElement Root(HTMLDivElement box) => box.Style(Kit.Joined(box.Style, "--sidebar-width-mobile:" + SidebarWords.SidebarWidthMobile, ";")).Data(Pairs.Of(("rask-sidebar", _state.Says(IsOpen, Expanded, Collapsed)), Pairs.When(Bind is null, "rask-sidebar-remembered", "")));
 
     // The browser's word on it, told with every press.
-    private IEnumerable<Component?> Inside(IEnumerable<Component?> children) =>
-        [Input.Value(IsOpen ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)), .. children];
+    private IEnumerable<Component?> Inside(IEnumerable<Component?> children)
+    {
+        if (StaysOpen(children))
+        {
+            return children;
+        }
+
+        return [Input.Value(IsOpen ? Expanded : Collapsed).Type(InputType.Hidden).Data(("sidebar", "state"), ("rask-unguarded", "")).OnChange(new Callback<string>(Told)), .. children];
+    }
+
+    // Nothing in it but sidebars that can't be closed: there is nothing to tell.
+    private static bool StaysOpen(IEnumerable<Component?> children) => children.OfType<Component>().ToList() is { Count: > 0 } all && all.TrueForAll(static child => child is UiSidebar { Collapsible: Ui.SidebarCollapsible.None });
 
     private Component Scoped(Component drawn) => Context.Provide(new SidebarScope(IsOpen))[drawn];
 }

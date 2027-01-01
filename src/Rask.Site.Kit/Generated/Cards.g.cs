@@ -509,20 +509,20 @@ public sealed partial class QrConnectCard : Component
 {
     protected override Component? Render()
     {
-        string[] qrCells = ["111111100101101111111", "100000101001001000001", "101110101111101011101", "101110100100001011101", "101110101010101011101", "100000100111001000001", "111111101010101111111", "000000001101000000000", "101011111001111010110", "010100001110010101001", "111010111011101111010", "001101000101000010101", "110111101111010111011", "000000001001010001010", "111111101101111101001", "100000100010001001111", "101110101011101110100", "101110100110100010011", "101110101000111101110", "100000101101000011001", "111111101011101101111"];
+        string[] qrCells = ["111111100100101111111", "100000100111001000001", "101110101100101011101", "101110100101101011101", "101110100010001011101", "100000100000001000001", "111111101010101111111", "000000001100100000000", "111011111110111000100", "011001011010101110001", "101100100111110010111", "110100011101100010010", "110110110011010101000", "000000001001110110011", "111111101000100010111", "100000101110100110001", "101110101110000001010", "101110100101110011010", "101110101101111010101", "100000101010100010010", "111111101110110011011"];
 
         return Ui.Card[
             Ui.CardContent.Class("flex justify-center pt-6")[
                 Div.Class("rounded-xl border bg-white p-4")[
-                    Svg.ViewBox("0 0 21 21").Class("size-40 text-black").Role("img").ShapeRendering("crispEdges").Aria("label", "Connect device QR code")[
+                    Svg.ViewBox("0 0 21 21").Class("size-40 text-black").Role("img").ShapeRendering("crispEdges").Aria("label", "QR code that leads to rask.sh")[
                         Rect.Width("21").Height("21").Fill("white"),
                         qrCells.SelectMany((row, y) => row.Select((cell, x) => cell == '1' ? Rect.Key($"{x}-{y}").X($"{x}").Y($"{y}").Width("1").Height("1") : null))
                     ]
                 ]
             ],
             Ui.CardHeader.Class("text-center")[
-                Ui.CardTitle["Scan to connect your mobile device"],
-                Ui.CardDescription.Class("text-balance")["Open the mobile app and scan this code to link your device."]
+                Ui.CardTitle["Read this on your phone"],
+                Ui.CardDescription.Class("text-balance")["Point its camera at this code. It leads to rask.sh."]
             ]
         ];
     }
@@ -1317,20 +1317,20 @@ public sealed partial class KitCardCodes : Component
             ]
             """),
         ("qr-connect", QrConnectCard, """
-            string[] qrCells = ["111111100101101111111", "100000101001001000001", "101110101111101011101", "101110100100001011101", "101110101010101011101", "100000100111001000001", "111111101010101111111", "000000001101000000000", "101011111001111010110", "010100001110010101001", "111010111011101111010", "001101000101000010101", "110111101111010111011", "000000001001010001010", "111111101101111101001", "100000100010001001111", "101110101011101110100", "101110100110100010011", "101110101000111101110", "100000101101000011001", "111111101011101101111"];
+            string[] qrCells = ["111111100100101111111", "100000100111001000001", "101110101100101011101", "101110100101101011101", "101110100010001011101", "100000100000001000001", "111111101010101111111", "000000001100100000000", "111011111110111000100", "011001011010101110001", "101100100111110010111", "110100011101100010010", "110110110011010101000", "000000001001110110011", "111111101000100010111", "100000101110100110001", "101110101110000001010", "101110100101110011010", "101110101101111010101", "100000101010100010010", "111111101110110011011"];
 
             return Ui.Card[
                 Ui.CardContent.Class("flex justify-center pt-6")[
                     Div.Class("rounded-xl border bg-white p-4")[
-                        Svg.ViewBox("0 0 21 21").Class("size-40 text-black").Role("img").ShapeRendering("crispEdges").Aria("label", "Connect device QR code")[
+                        Svg.ViewBox("0 0 21 21").Class("size-40 text-black").Role("img").ShapeRendering("crispEdges").Aria("label", "QR code that leads to rask.sh")[
                             Rect.Width("21").Height("21").Fill("white"),
                             qrCells.SelectMany((row, y) => row.Select((cell, x) => cell == '1' ? Rect.Key($"{x}-{y}").X($"{x}").Y($"{y}").Width("1").Height("1") : null))
                         ]
                     ]
                 ],
                 Ui.CardHeader.Class("text-center")[
-                    Ui.CardTitle["Scan to connect your mobile device"],
-                    Ui.CardDescription.Class("text-balance")["Open the mobile app and scan this code to link your device."]
+                    Ui.CardTitle["Read this on your phone"],
+                    Ui.CardDescription.Class("text-balance")["Point its camera at this code. It leads to rask.sh."]
                 ]
             ];
             """),

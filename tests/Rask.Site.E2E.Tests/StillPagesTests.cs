@@ -52,6 +52,7 @@ public sealed class StillPagesTests(WasmExampleAppFixture app, PlaywrightFixture
     [Theory]
     [InlineData("/", 1280, 800)]
     [InlineData("/", 390, 844)]
+    [InlineData("/ui/cards/", 1280, 800)]
     [InlineData("/docs/", 1280, 800)]
     [InlineData("/docs/guides/getting-started/", 1280, 800)]
     [InlineData("/docs/guides/getting-started/", 390, 844)]

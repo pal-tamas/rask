@@ -1,4 +1,4 @@
-/* The home page's own look (HomeView.cs). shadcn's colours; of ours there is one, for the line that is followed. */
+/* The home page's own look (HomeCode.cs). shadcn's colours; of ours there is one, for the line that is followed. */
 .home{
   --lit:oklch(.53 .21 285);--wash:oklch(.53 .21 285 / 10%);
   --key:oklch(.5 0 0);--pun:oklch(.55 0 0);--sheet:color-mix(in oklab,var(--muted) 55%,var(--card));

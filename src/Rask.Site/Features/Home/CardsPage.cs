@@ -12,6 +12,6 @@ public sealed partial class CardsPage : Component
 
     protected override Component? Render() => Div.Data("kit", "")[
         Div.Class("min-h-dvh bg-background text-foreground")[
-            FrontBar.Address(SiteRoutes.Of),
+            SiteBar.Address(SiteRoutes.Of),
             Main.Class("mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10")[H1.Class("font-sans! text-3xl font-semibold tracking-tight")["The cards, and their code"], KitCardCodes]]];
 }

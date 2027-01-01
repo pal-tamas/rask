@@ -65,6 +65,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A `Ui.Select` of one answer and a `Ui.RadioGroup` of `Rask.Ui` with nothing bound and no `OnChange` send nothing: the browser keeps the choice, as it keeps an unbound checkbox's and a switch's, and a form reads it by its name. A page with only such controls never starts the app. A component test of such a pick has nothing to press; the browser does it.
 - A prerendered page with nothing live in it never starts the app: no .NET runtime is fetched for it, and links, copy buttons, dialogs and the theme work as before. The publish says how many pages are still, and why each of the others is not: a handler, a query, lifecycle code, a service of the app's. The publish cannot see `DateTime.Now` or `Random`: take `Clock`, or set the value in `OnMount`.
 - A published browser app that calls no web API downloads 875 KB less (compressed), and one with `UseRaskSqlite` or `UseRaskFullTextSearch` 0.6 MB less again. `SqliteDataReader.GetSchemaTable()`, which `DataTable.Load` calls, throws there: an app that needs it sets `<RaskSqliteSchemaTable>true</RaskSqliteSchemaTable>`.
 - A browser app whose stylesheet imports `Rask.Ui` no longer downloads what `Rask.Old` draws for the host.

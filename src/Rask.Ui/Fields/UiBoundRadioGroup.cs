@@ -16,7 +16,7 @@ public sealed partial class UiBoundRadioGroup<T> : UiBound<T>
         var id = Bind is null ? Id : ControlId;
         var name = id ?? (_own ??= "ui-radio-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
         var names = Names();
-        var scope = new RadioScope(name, Current(), IsLocked, names.ContainsKey("invalid"), value => Commit((T)value!));
+        var scope = new RadioScope(name, Current(), IsLocked, names.ContainsKey("invalid"), IsHeard ? value => Commit((T)value!) : null);
         return UiRadioGroup.Drawn(Said(Div.Id(id).Aria(names)), Class)[
             Context.Provide(scope)[Children ?? Own(name)]
         ];

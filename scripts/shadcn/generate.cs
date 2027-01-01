@@ -362,11 +362,38 @@ string[] cliWords = ["cn-menu-target", "cn-menu-translucent", "cn-rtl-flip"];
 // What tailwind-merge takes out of a part's classes because a later one says the same: read off the files shadcn's site serves.
 var merged = new HashSet<(string Look, string Part, string Word)>();
 
+// The drawing on shadcn's card is no code a phone can read. This one is: https://rask.sh, in version 1 at level L.
+string[] qrCode =
+[
+    "111111100100101111111",
+    "100000100111001000001",
+    "101110101100101011101",
+    "101110100101101011101",
+    "101110100010001011101",
+    "100000100000001000001",
+    "111111101010101111111",
+    "000000001100100000000",
+    "111011111110111000100",
+    "011001011010101110001",
+    "101100100111110010111",
+    "110100011101100010010",
+    "110110110011010101000",
+    "000000001001110110011",
+    "111111101000100010111",
+    "100000101110100110001",
+    "101110101110000001010",
+    "101110100101110011010",
+    "101110101101111010101",
+    "100000101010100010010",
+    "111111101110110011011",
+];
+
 // What shadcn's cards say of somebody's product, and what ours say there.
 var cardWords = new Dictionary<string, string>(StringComparer.Ordinal)
 {
     ["Vanguard"] = "World Index", ["S&P 500 VOO"] = "Large Companies", ["Apple AAPL"] = "Green Energy", ["Realty Income"] = "Town Houses",
-    ["on Spotify,\n              Apple Music, and more."] = "wherever they listen.", ["the Ledger mobile app"] = "the mobile app",
+    ["on Spotify,\n              Apple Music, and more."] = "wherever they listen.", ["Scan to connect your mobile device"] = "Read this on your phone", ["Connect device QR code"] = "QR code that leads to rask.sh",
+    ["Open the Ledger mobile app and scan this code to link your device."] = "Point its camera at this code. It leads to rask.sh.",
 };
 
 // ---- The run ----------------------------------------------------------------------------------------------------------------------
@@ -1665,7 +1692,8 @@ void WriteIcons()
 
     static string Called(string file) => Pascal(file) is var name && name.EndsWith("Card", StringComparison.Ordinal) ? name : name + "Card";
 
-    string Neutral(string text) => cardWords.Aggregate(text, static (said, word) => said.Replace(word.Key, word.Value, StringComparison.Ordinal));
+    string Neutral(string text) => Regex.Replace(cardWords.Aggregate(text, static (said, word) => said.Replace(word.Key, word.Value, StringComparison.Ordinal)),
+        @"const qrCells = \[.*?\n\]", $"const qrCells = [{string.Join(", ", qrCode.Select(static line => $"\"{line}\""))}]", RegexOptions.Singleline);
 
     // Hugeicons' drawings, by Lucide's names (icon-aliases.txt): <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} /> is <Cancel01Icon />.
     static string InLucide(string text) => Regex.Replace(Regex.Replace(text, @"import \{ HugeiconsIcon \} from ""@hugeicons/react""\n", "").Replace("@hugeicons/core-free-icons", "lucide-react", StringComparison.Ordinal),

@@ -65,6 +65,7 @@ internal static class HookBundleTag
         ("time-list", ["data-rask-time-list"]),
         ("phone", ["data-rask-phone"]),
         ("list", ["data-rask-list"]),
+        ("own-pick", ["data-rask-list-own"]),
         ("color", ["data-rask-color", "data-rask-drag"]),
         ("calendar", ["data-rask-calendar"]),
         ("skeleton", ["data-rask-skeleton"]),

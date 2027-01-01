@@ -58,7 +58,8 @@ public abstract partial class UiPickItem : UiBlock
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
-    private protected bool ShowsItemIndicator => Draft || Here() is var (_, view, row) && view.IsPicked(row);
+    // A list the browser keeps the pick of has the tick in every row, and the kit's sheet shows the chosen one's (parts.css).
+    private protected bool ShowsItemIndicator => Draft || Here() is var (picker, view, row) && (picker.Ask.Own || view.IsPicked(row));
 
     private protected HTMLSpanElement ItemIndicator(HTMLSpanElement tick) => Draft ? tick.Aria("hidden", "true").Data("rask-list-tick", "") : tick.Aria("hidden", "true");
 
