@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask;
@@ -21,11 +22,12 @@ namespace Rask;
 /// </remarks>
 public static class Events
 {
-    // The root of the last container that started events, for a call outside any work no host started. A host's own
-    // hosted services start in the flow its EventsStart marked (HostRoot), so a BackgroundService of one host publishes
-    // into that host, whatever host started after it.
-    private static IServiceProvider? _root;
-    private static readonly AsyncLocal<IServiceProvider?> HostRoot = new();
+    // Every container that has events and is not disposed. A call outside any work goes to the one its flow belongs to:
+    // the host whose start it came from, then the container it last asked for IEvents. A flow that knows neither has one
+    // to go to only while there is one; among several it is told so, rather than heard by another app's handlers.
+    private static ImmutableArray<EventsRoot> _roots = [];
+    private static readonly AsyncLocal<EventsRoot?> HostRoot = new();
+    private static readonly AsyncLocal<EventsRoot?> MetRoot = new();
 
     // How many fakes are open anywhere, so a publish outside any test reads one integer and not the AsyncLocal.
     private static int _open;
@@ -37,7 +39,7 @@ public static class Events
     internal static readonly AsyncLocal<bool> Inline = new();
 
     /// <summary>Whether a call has an app to reach: work is in progress, or the app has started.</summary>
-    public static bool IsOn => HostRoot.Value is not null || _root is not null || Ambient.Services?.GetService<IEvents>() is not null;
+    public static bool IsOn => Ambient.Services?.GetService<IEvents>() is not null || Root() is not null;
 
     /// <summary>Publishes <paramref name="e" />: every subscription watching it is told, and every handler of it runs.</summary>
     public static Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
@@ -105,19 +107,28 @@ public static class Events
             "Events.Deliver() delivers what Events.Fake() recorded: open one first — using var events = Events.Fake();"))
         .Deliver(cancellationToken);
 
-    /// <summary>Remembers the app's root provider, which a call outside any work opens its scope from.</summary>
-    internal static void Start(IServiceProvider root) => _root = root;
+    /// <summary>A container with events was built: a call outside any work can open its scope from it.</summary>
+    internal static void Add(EventsRoot root) => ImmutableInterlocked.Update(ref _roots, static (roots, one) => roots.Add(one), root);
+
+    /// <summary>It is being disposed: nothing is published into it any more.</summary>
+    internal static void Remove(EventsRoot root) => ImmutableInterlocked.Update(ref _roots, static (roots, one) => roots.Remove(one), root);
+
+    /// <summary>The calling flow asked <paramref name="root" />'s container for its events, and publishes into it from here on.</summary>
+    /// <remarks>Not async, so the mark stays in the flow of whatever calls it.</remarks>
+    internal static void Meet(EventsRoot root)
+    {
+        if (!ReferenceEquals(MetRoot.Value, root))
+        {
+            MetRoot.Value = root;
+        }
+    }
 
     /// <summary>
     ///     A host starting with <paramref name="root" />: the flow it starts its hosted services in — which they keep —
     ///     publishes into it from outside any work.
     /// </summary>
     /// <remarks>Not async, so the mark stays in the flow of the host's start, which goes on to start the rest.</remarks>
-    internal static void StartHost(IServiceProvider root)
-    {
-        _root = root;
-        HostRoot.Value = root;
-    }
+    internal static void StartHost(EventsRoot root) => HostRoot.Value = root;
 
     internal static void Opened() => Interlocked.Increment(ref _open);
 
@@ -140,7 +151,7 @@ public static class Events
     private static async Task Alone<TMessage>(
         TMessage message, Func<IEvents, TMessage, CancellationToken, Task> call, CancellationToken cancellationToken)
     {
-        var scope = Root().CreateAsyncScope();
+        var scope = (Root() ?? throw NoRoot()).Services.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
             using var work = Ambient.Enter(scope.ServiceProvider);
@@ -148,8 +159,30 @@ public static class Events
         }
     }
 
-    private static IServiceProvider Root() =>
-        HostRoot.Value ?? _root ?? throw new InvalidOperationException(
-            "Events.Publish was called before the app started, so there is no app to reach. Call it once the host is "
-            + "built, or inject IEvents where a scope is already to hand.");
+    // What a stopped host left running is that host's still, so it is not handed to another.
+    private static EventsRoot? Root()
+    {
+        if (HostRoot.Value is { } host)
+        {
+            return host.IsGone ? null : host;
+        }
+
+        if (MetRoot.Value is { IsGone: false } met)
+        {
+            return met;
+        }
+
+        return _roots is [var only] ? only : null;
+    }
+
+    private static InvalidOperationException NoRoot() => new((HostRoot.Value, _roots.Length) switch
+    {
+        ({ }, _) => "Events.Publish was called after the app it belongs to was disposed, so there is no app to reach. Stop the "
+            + "work that publishes with the host: a BackgroundService ends when its stoppingToken is cancelled.",
+        (_, > 1) => "Events.Publish was called outside any work while several apps run in this process, and nothing says which "
+            + "of them it belongs to. Inject IEvents from the app's services and publish through it, or call Events.Fake() in "
+            + "a test that only asserts what was published.",
+        _ => "Events.Publish was called before the app started, so there is no app to reach. Call it once the host is "
+            + "built, or inject IEvents where a scope is already to hand.",
+    });
 }
