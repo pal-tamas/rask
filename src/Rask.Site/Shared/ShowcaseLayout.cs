@@ -103,7 +103,7 @@ public sealed partial class ShowcaseLayout(RouteState route) : Component
     // default via OpenGuideGroups), followed by the interactive Examples (the framework/core showcase
     // plus any host-contributed entries, e.g. the WASM PWA examples) and the Bootstrap-component
     // showcase — both demoted below the guides and collapsed until visited.
-    private IEnumerable<(string Section, IEnumerable<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> Links)> Sections()
+    private static IEnumerable<(string Section, IEnumerable<(RouteUrl Path, string Label, Ui.IconName Icon, string Group, string? MatchPrefix)> Links)> Sections()
     {
         yield return ("Guides", GuidesNav());
         yield return ("Examples", Links);
