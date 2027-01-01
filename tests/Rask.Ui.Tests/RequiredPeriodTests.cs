@@ -4,7 +4,7 @@ namespace UiTests;
 
 public sealed class RequiredPeriods
 {
-    public Rask.Values.DateRange Period { get; set; } = null!;
+    public Rask.Values.DateRange Period { get; set; }
 
     public Rask.Values.DateRange? Optional { get; set; }
 }
