@@ -64,6 +64,7 @@
     <RaskTestReads Include="..\..\src\Rask.Core\Rask.Core.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Generators\Rask.Generators.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Old\build\Rask.Old.targets" />
+    <RaskTestReads Include="..\..\src\Rask.Ui\build\Rask.Ui.targets" />
     <RaskTestReads Include="..\..\src\Rask.Old\Resources\ui-editor.js" />
     <RaskTestReads Include="..\..\src\Rask.Old\Resources\ui-editor.LICENSES.txt" />
     <RaskTestReads Include="..\..\src\Rask.Old\Flags\LICENSE.txt" />
