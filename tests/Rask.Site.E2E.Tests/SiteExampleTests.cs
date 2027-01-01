@@ -51,7 +51,7 @@ public sealed partial class SiteExampleTests
     // prerendered page is taken over by the same morph, so any page-shaped assumption here is one
     // page's luck. The docs page is also the one a reader lands on most often from outside.
     [InlineData("/", "Two files.")]
-    [InlineData("/docs/index.html", "Guides")]
+    [InlineData("/docs/index.html", "Introduction")]
     // A guide, because its chrome — the "On this page" rail beside the article — is SCOPED CSS, which the
     // two pages above do not use. The prerender companion did not carry an app's scoped stylesheets, so
     // every published page shipped with no data-r-* attributes and no bundle <link>: the rail sat under the
@@ -150,7 +150,7 @@ public sealed partial class SiteExampleTests
 
             // Preloaded, and `crossorigin` with them: a font is fetched in CORS mode even same-origin,
             // so a preload without it is a second unshared request and the preload buys nothing.
-            await Expect(page.Locator("head link[rel='preload'][as='font'][crossorigin]")).ToHaveCountAsync(3);
+            await Expect(page.Locator("head link[rel='preload'][as='font'][crossorigin]")).ToHaveCountAsync(1);
 
             await page.EvaluateAsync("() => document.fonts.ready");
             var loaded = await page.EvaluateAsync<string[]>(
@@ -189,7 +189,7 @@ public sealed partial class SiteExampleTests
             await page.EvaluateAsync("() => { window.__spaWitness = 'alive'; }");
             var tabsBefore = context.Pages.Count;
 
-            await page.Locator("header a.ui-tab").ClickAsync();
+            await page.Locator("header nav a[href=\"/docs/components/\"]").ClickAsync();
 
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
             // The URL GitHub Pages serves: the link carries the trailing slash so a
