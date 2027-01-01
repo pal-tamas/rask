@@ -77,6 +77,7 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.WaitForTimeoutAsync(1500);
 
             var said = await page.Locator("form").InnerTextAsync();
+            await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), said);
             Assert.True(said.Split("This field is required.").Length == 3, "under the fields: " + said);
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
         });
