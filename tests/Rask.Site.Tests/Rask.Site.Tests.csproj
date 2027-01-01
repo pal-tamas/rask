@@ -23,7 +23,6 @@
     <!-- The guides are rendered with Markdig and highlighted with ColorCode; the linked sources name
          both. -->
     <PackageReference Include="Markdig"/>
-    <PackageReference Include="ColorCode.HTML"/>
   </ItemGroup>
 
   <ItemGroup>

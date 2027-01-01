@@ -25,7 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ColorCode.HTML"/>
+    <EmbeddedResource Include="Generated\colours.txt" LogicalName="colours.txt"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Markdig"/>
   </ItemGroup>
 

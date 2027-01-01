@@ -17,6 +17,17 @@ public sealed class GuideBodyTests
     }
 
     [Fact]
+    public async Task Code_is_coloured_from_what_was_made_when_the_docs_were_generated_and_a_page_holds_no_highlighter()
+    {
+        var html = await SiteDocument.At("/docs/forms");
+
+        Assert.Contains("<span class=\"k\">", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"l\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("text-[#cf222e]", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(AppDomain.CurrentDomain.GetAssemblies(), static a => a.GetName().Name is "ColorCode.Core" or "Microsoft.CodeAnalysis.Workspaces");
+    }
+
+    [Fact]
     public async Task A_guide_offers_its_own_markdown_to_copy()
     {
         var html = await SiteDocument.At("/docs/forms");

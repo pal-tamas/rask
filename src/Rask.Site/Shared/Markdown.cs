@@ -192,25 +192,12 @@ public sealed partial class Markdown : Component
             return $"<img src=\"{src}\" loading=\"lazy\" decoding=\"async\"";
         });
 
-    // Markdig renders a fenced ```lang block as <pre><code class="language-{lang}">{HTML-encoded source}
-    // </code></pre> with NO highlighting. Tokenize the known languages server-side with the shared
-    // ColorCode highlighter so guide prose code reads the same as the CodeSample demo panes (coloured by
-    // the .markdown-body pre token rules in global.css); unknown languages pass through untouched.
+    // Markdig renders a fenced ```lang block as <pre><code class="language-{lang}">{HTML-encoded source}</code></pre>. The ones the page draws itself (DocBody) are taken out
+    // before; what is left stood in a list. Its colours were made when the docs were generated (Kit's Coloured), and a block with none stays plain.
     internal static string HighlightCodeBlocks(string html) =>
         CodeBlockRegex().Replace(html, m =>
-        {
-            var language = SyntaxHighlighter.LanguageFor(m.Groups["lang"].Value);
-            if (language is null)
-            {
-                return m.Value;
-            }
-
-            var source = System.Net.WebUtility.HtmlDecode(m.Groups["body"].Value);
-            // Keep Markdig's original language class (e.g. language-csharp); the token colours come from
-            // the descendant .markdown-body pre span rules, so the class is just a label.
-            return $"<pre><code class=\"language-{m.Groups["lang"].Value}\">"
-                + SyntaxHighlighter.Highlight(source, language) + "</code></pre>";
-        });
+            $"<pre><code class=\"language-{m.Groups["lang"].Value}\">"
+            + global::Rask.Site.Kit.Coloured.Spans(System.Net.WebUtility.HtmlDecode(m.Groups["body"].Value), m.Groups["lang"].Value) + "</code></pre>");
 
     // Every relative href, resolved by DocLinks against the doc's own folder — the resolver the Markdown twins
     // use too, so a page and its twin cannot disagree. It used to handle ".md" targets only, and read every

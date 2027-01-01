@@ -32,9 +32,7 @@ public sealed partial class CodePane : Component
     protected override Component? Render() =>
         Div.Class("relative overflow-hidden bg-muted/40 text-sm", IsUnder == true ? "border-t" : "rounded-xl border").Data("slot", "code")[
             Title is null ? null : Div.Class("flex h-10 items-center border-b px-4 font-mono text-xs text-muted-foreground")[Title],
-            Ui.Button.Ghost.IconSm.Class("absolute top-1 right-1 z-10 bg-background/60 backdrop-blur-sm").Aria("label", "Copy the code").Data("rask-copy", _id)[
-                Lucide.Copy.Class("in-data-copied:hidden"), Lucide.Check.Class("hidden in-data-copied:block")
-            ],
+            Ui.Button.Ghost.IconSm.Class("absolute top-1 right-1 z-10 bg-background/60 backdrop-blur-sm").Aria("label", "Copy the code").Data("rask-copy", _id)[Markup.Span.Class("ci")],
             Pre.Class("overflow-auto py-3.5 font-mono text-[0.8125rem] leading-6", High).TabIndex(0)[
                 Markup.Code.Id(_id).Class("block")[Raw.Value(CodeLines.Of(Source, Language ?? "csharp"))]
             ]

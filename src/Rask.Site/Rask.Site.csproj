@@ -179,7 +179,6 @@
   <!-- The kit's namespace, project-wide. Its icons and components are named in markup all over this
        project, and a per-file using on ~60 files would be noise. -->
   <ItemGroup>
-    <PackageReference Include="ColorCode.HTML"/>
     <PackageReference Include="Markdig"/>
   </ItemGroup>
 
