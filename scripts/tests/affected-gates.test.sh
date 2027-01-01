@@ -344,7 +344,7 @@ else
   printf '  FAIL %s -> %s\n' "every project unit-shards.txt deals is in Rask.slnx" "$(echo $unit_strays)" >&2
   failures=$((failures + 1))
 fi
-plans "...and so does the formatter"                       'all(.[]; ((.part // "") | startswith("format") | not) and (.name | startswith("format") | not))' push "" ""
+plans "the formatting check is one job, and builds nothing"  '[.[] | select(.name | startswith("format")) | .run] == ["dotnet run scripts/format.cs"]' push "" ""
 # The analyzer build is cut by project into the shards scripts/lib/analyzer-shards.txt deals: shards
 # 1..N, N the highest number it uses, and between them they cover every project — one "analyzers K/N"
 # job per shard, no shard without a job (its projects would go unanalysed) and no job without a shard.
