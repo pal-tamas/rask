@@ -22,7 +22,7 @@ public sealed class WasmFixtureHost : StaticWwwrootHostFixture
     protected override void OnBundleLocated(string wwwroot)
     {
         var framework = Path.Combine(wwwroot, "_framework");
-        foreach (var assembly in (string[])["Rask.DevTools", "Rask.Old"])
+        foreach (var assembly in (string[])["Rask.DevTools", "Rask.Ui"])
         {
             if (!Directory.EnumerateFiles(framework, assembly + "*.wasm").Any())
             {

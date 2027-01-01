@@ -89,7 +89,7 @@ internal sealed partial class DevToolsErrorsTab : Component
                     FilterButton(Page, "This page"),
                     FilterButton(App, "App-wide")
                 ],
-                Ui.Button.Ghost.Sm.Title("Forget the errors listed").OnClick(Clear)["Clear"]
+                Ui.Button.Outline.Sm.Title("Forget the errors listed").OnClick(Clear)["Clear"]
             ],
             errors.Count == 0
                 ? DevToolsNothing.Title(NothingText)
