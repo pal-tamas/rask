@@ -121,6 +121,10 @@ public sealed class DevToolsErrorsTabTests
         Assert.DoesNotContain("4711", href);
         Assert.Equal("noopener noreferrer", link.Attributes["rel"]);
         Assert.Contains("Chrome 131", tab.Find("textarea").TextContent);
+
+        await tab.On("input[id^=\"report-title\"]").Input("A list loses its last row");
+
+        Assert.Contains("title=A%20list%20loses%20its%20last%20row", System.Net.WebUtility.HtmlDecode(tab.Find("a[target=\"_blank\"]").Attributes["href"]));
     }
 
     [Fact]
