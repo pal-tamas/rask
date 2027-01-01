@@ -1,5 +1,5 @@
-// The search of the docs' menu and of the components'. Every entry is in the page; what doesn't hold each word typed is hidden here, so a page needs no app
-// started for its menu. An entry is found by its name, and by the words one menu of the page carries for it (data-words).
+// The search of the docs' menu and of the components'. Every entry is in the page; what is not searched for is hidden here, so a page needs no app started
+// for its menu. A guide is found by a part of its name; a component by each word typed, in its name or in the words one menu of the page carries for it (data-words).
 (() => {
   // Once: the app loads the script again where its address differs from the one in the prerendered page, by its version.
   if (window.menus) return;
@@ -11,7 +11,7 @@
   const typedIn = menu => menu.querySelector(FIELD)?.value.trim().toLocaleLowerCase() ?? "";
 
   function narrow(menu) {
-    const typed = typedIn(menu), words = typed.split(/\s+/).filter(Boolean), more = {};
+    const typed = typedIn(menu), words = menu.matches(".kit-menu") ? typed.split(/\s+/).filter(Boolean) : [typed], more = {};
     let found = 0;
     document.querySelectorAll('[data-words]:not([data-words=""])').forEach(link => { more[link.getAttribute("href")] = link.dataset.words; });
     menu.querySelectorAll(".nav-group, .menu-group").forEach(group => {

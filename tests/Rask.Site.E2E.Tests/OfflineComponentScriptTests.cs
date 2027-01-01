@@ -53,6 +53,8 @@ public sealed class OfflineComponentScriptTests(WasmExampleAppFixture app, Playw
 
         await Page.Context.SetOfflineAsync(true);
         await Page.GotoAsync(unseen);
+        // The empty shell: nothing of the page is there before .NET has started and drawn its first frame.
+        await Page.WaitForFunctionAsync("() => window.__raskPainted === true");
 
         await Expect(Page.Locator("main h1")).ToContainTextAsync("Calendar");
         await Page.Context.SetOfflineAsync(false);
