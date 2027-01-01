@@ -36,6 +36,6 @@ public sealed class CancelForgottenOrdersTests
 Counting on one run. A job runs at least once, and again when the app stops in the middle. This one asks only for orders that are
 not cancelled yet, so a second run finds nothing to do.
 
-Next: [a mail to the customer](https://rask.sh/docs/guides/05-email/). More on jobs: [background jobs](https://rask.sh/docs/guides/jobs/),
-[schedules](https://rask.sh/docs/guides/schedules/).
+Next: [a mail to the customer](https://rask.sh/docs/05-email/). More on jobs: [background jobs](https://rask.sh/docs/jobs/),
+[schedules](https://rask.sh/docs/schedules/).
 */

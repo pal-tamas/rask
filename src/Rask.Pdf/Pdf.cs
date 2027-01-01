@@ -27,11 +27,11 @@ namespace Rask.Pdf;
 ///         On paper a button is left out and a table repeats its heading on every sheet. Leave out a part of your own with the class
 ///         <c>print:hidden</c>.
 ///     </para>
-///     <code source="PdfReport.cs">What a button prints, drawn on the page: https://rask.sh/docs/guides/pdf/</code>
+///     <code source="PdfReport.cs">What a button prints, drawn on the page: https://rask.sh/docs/pdf/</code>
 ///     <para><b>The browser that prints</b></para>
 ///     <para>
 ///         Building the app fetches a pinned Chrome and checks its SHA-256; the running app downloads nothing. The Dockerfile that
-///         <c>rask new</c> writes copies it into the image with the libraries and fonts it needs, half a gigabyte. On CI keep the <see href="https://rask.sh/docs/guides/deployment/#from-github-actions">tool cache</see>.
+///         <c>rask new</c> writes copies it into the image with the libraries and fonts it needs, half a gigabyte. On CI keep the <see href="https://rask.sh/docs/deployment/#from-github-actions">tool cache</see>.
 ///     </para>
 ///     <para>
 ///         For a browser of your own, set <c>ChromiumPath</c> and turn the fetch off in the project:

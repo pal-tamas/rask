@@ -147,7 +147,7 @@ public sealed class SqlServerTenantPlanTests
         Assert.DoesNotContain($"'{tenant}'", sql[sql.IndexOf("WHERE", StringComparison.Ordinal)..], StringComparison.Ordinal);
     }
 
-    // The tenant as the parameter carries it: UseRaskSqlServer stores every uniqueidentifier by time (https://rask.sh/docs/guides/data/).
+    // The tenant as the parameter carries it: UseRaskSqlServer stores every uniqueidentifier by time (https://rask.sh/docs/data/).
     private static Guid Stored(Guid tenant) => SqlServerGuidOrder.ToStore(tenant);
 
     private static TenancyDbContext SqlServerContext() =>

@@ -17,7 +17,7 @@ namespace Rask.Cli.Commands;
 ///     <para><b>Is the app ready for the browser?</b></para>
 ///     <para>
 ///         <c>rask doctor --render auto</c> builds the project once as if it had that
-///         <see href="https://rask.sh/docs/guides/render-modes/">render mode</see> and lists each line that keeps a page from running in the
+///         <see href="https://rask.sh/docs/render-modes/">render mode</see> and lists each line that keeps a page from running in the
 ///         browser. The project file stays as it is. The modes are <c>server</c>, <c>wasm</c> and <c>auto</c>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>

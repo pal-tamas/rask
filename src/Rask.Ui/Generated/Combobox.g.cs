@@ -145,7 +145,7 @@ public sealed partial class UiComboboxChipsInput
 
 /// <summary>Autocomplete input with a list of suggestions.</summary>
 /// <remarks>
-///     <code source="ComboboxDemoExample.cs">https://rask.sh/ui/components/combobox/</code>
+///     <code source="ComboboxDemoExample.cs">https://rask.sh/docs/components/combobox/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
@@ -257,33 +257,33 @@ public sealed partial class UiComboboxChipsInput
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A simple combobox with a list of frameworks.</para>
-///     <code source="ComboboxBasicExample.cs">https://rask.sh/ui/components/combobox/#basic</code>
+///     <code source="ComboboxBasicExample.cs">https://rask.sh/docs/components/combobox/#basic</code>
 ///     <para><b>Multiple</b></para>
 ///     <para>A combobox with multiple selection using <c>multiple</c> and <c>ComboboxChips</c>.</para>
-///     <code source="ComboboxMultipleExample.cs">https://rask.sh/ui/components/combobox/#multiple</code>
+///     <code source="ComboboxMultipleExample.cs">https://rask.sh/docs/components/combobox/#multiple</code>
 ///     <para><b>Clear Button</b></para>
 ///     <para>Use <c>.ShowClear</c> to show a clear button.</para>
-///     <code source="ComboboxClearExample.cs">https://rask.sh/ui/components/combobox/#clear-button</code>
+///     <code source="ComboboxClearExample.cs">https://rask.sh/docs/components/combobox/#clear-button</code>
 ///     <para><b>Groups</b></para>
 ///     <para>Use <c>ComboboxGroup</c> and <c>ComboboxSeparator</c> to group items.</para>
-///     <code source="ComboboxGroupsExample.cs">https://rask.sh/ui/components/combobox/#groups</code>
+///     <code source="ComboboxGroupsExample.cs">https://rask.sh/docs/components/combobox/#groups</code>
 ///     <para><b>Custom Items</b></para>
 ///     <para>You can render a custom component inside <c>ComboboxItem</c>.</para>
-///     <code source="ComboboxCustomExample.cs">https://rask.sh/ui/components/combobox/#custom-items</code>
+///     <code source="ComboboxCustomExample.cs">https://rask.sh/docs/components/combobox/#custom-items</code>
 ///     <para><b>Invalid</b></para>
-///     <code source="ComboboxInvalidExample.cs">https://rask.sh/ui/components/combobox/#invalid</code>
+///     <code source="ComboboxInvalidExample.cs">https://rask.sh/docs/components/combobox/#invalid</code>
 ///     <para><b>Disabled</b></para>
 ///     <para>Use <c>.Disabled</c> to disable the combobox.</para>
-///     <code source="ComboboxDisabledExample.cs">https://rask.sh/ui/components/combobox/#disabled</code>
+///     <code source="ComboboxDisabledExample.cs">https://rask.sh/docs/components/combobox/#disabled</code>
 ///     <para><b>Auto Highlight</b></para>
-///     <code source="ComboboxAutoHighlightExample.cs">https://rask.sh/ui/components/combobox/#auto-highlight</code>
+///     <code source="ComboboxAutoHighlightExample.cs">https://rask.sh/docs/components/combobox/#auto-highlight</code>
 ///     <para><b>Popup</b></para>
 ///     <para>Move the <c>ComboboxInput</c> inside the <c>ComboboxContent</c>.</para>
-///     <code source="ComboboxPopupExample.cs">https://rask.sh/ui/components/combobox/#popup</code>
+///     <code source="ComboboxPopupExample.cs">https://rask.sh/docs/components/combobox/#popup</code>
 ///     <para><b>Input Group</b></para>
 ///     <para>You can add an addon to the combobox by using the <c>InputGroupAddon</c> component inside the <c>ComboboxInput</c>.</para>
-///     <code source="ComboboxInputGroupExample.cs">https://rask.sh/ui/components/combobox/#input-group</code>
+///     <code source="ComboboxInputGroupExample.cs">https://rask.sh/docs/components/combobox/#input-group</code>
 /// </remarks>
-/// <page address="/ui/components/combobox" title="Combobox" parts="ComboboxValue ComboboxTrigger ComboboxClear ComboboxInput ComboboxContent ComboboxList ComboboxItem ComboboxGroup ComboboxLabel ComboboxEmpty ComboboxSeparator ComboboxChips ComboboxChip ComboboxChipsInput Combobox" shares="UiBlock" search="Combobox component in C#, from shadcn/ui"
+/// <page address="/docs/components/combobox" title="Combobox" parts="ComboboxValue ComboboxTrigger ComboboxClear ComboboxInput ComboboxContent ComboboxList ComboboxItem ComboboxGroup ComboboxLabel ComboboxEmpty ComboboxSeparator ComboboxChips ComboboxChip ComboboxChipsInput Combobox" shares="UiBlock" search="Combobox component in C#, from shadcn/ui"
 ///     description="Autocomplete input with a list of suggestions. shadcn/ui's Combobox as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public partial class UiCombobox;

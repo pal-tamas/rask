@@ -20,8 +20,8 @@ namespace Rask.Generators.Translations;
 ///     <para>
 ///         A value has a name in the text and may have a type and a format: <c>{name}</c>, <c>{count:int}</c>, <c>{price:decimal:C}</c>.
 ///         Another language may put them in another order, but must have the same ones: a different name is
-///         <see href="https://rask.sh/docs/guides/diagnostics/#rask051">an error of the build</see>. A text that is not translated yet is
-///         <see href="https://rask.sh/docs/guides/diagnostics/#rask052">a warning</see>, and the page shows the English one.
+///         <see href="https://rask.sh/docs/diagnostics/#rask051">an error of the build</see>. A text that is not translated yet is
+///         <see href="https://rask.sh/docs/diagnostics/#rask052">a warning</see>, and the page shows the English one.
 ///     </para>
 ///     <para><b>Counts</b></para>
 ///     <para>A text with a number has a form for each kind of number the language knows:</para>

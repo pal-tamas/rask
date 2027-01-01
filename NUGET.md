@@ -143,10 +143,10 @@ the page). It's a craft project built in the open, deep on Roslyn source generat
 ## Links
 
 - 📖 **[Documentation](https://rask.sh/docs/)** ·
-  [Getting started](https://rask.sh/docs/guides/getting-started/) ·
-  [Configuration](https://rask.sh/docs/guides/configuration/) ·
-  [Observability](https://rask.sh/docs/guides/observability/) ·
-  [Accessibility](https://rask.sh/docs/guides/accessibility/)
+  [Getting started](https://rask.sh/docs/getting-started/) ·
+  [Configuration](https://rask.sh/docs/configuration/) ·
+  [Observability](https://rask.sh/docs/observability/) ·
+  [Accessibility](https://rask.sh/docs/accessibility/)
 - 🚀 **[Live demo](https://rask.sh/docs/)**
 - 💻 **[Source & README](https://github.com/pal-tamas/rask)**
 - 🤖 **[AI assistant guide](https://github.com/pal-tamas/rask/blob/main/llms.txt)**

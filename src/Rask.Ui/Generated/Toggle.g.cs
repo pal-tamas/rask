@@ -23,23 +23,23 @@ public static partial class Ui
 
 /// <summary>A two-state button that can be either on or off.</summary>
 /// <remarks>
-///     <code source="ToggleDemoExample.cs">https://rask.sh/ui/components/toggle/</code>
+///     <code source="ToggleDemoExample.cs">https://rask.sh/docs/components/toggle/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Toggle["Toggle"]
 ///     ]]></code>
 ///     <para><b>Outline</b></para>
 ///     <para>Use <c>.Outline</c> for an outline style.</para>
-///     <code source="ToggleOutlineExample.cs">https://rask.sh/ui/components/toggle/#outline</code>
+///     <code source="ToggleOutlineExample.cs">https://rask.sh/docs/components/toggle/#outline</code>
 ///     <para><b>With Text</b></para>
-///     <code source="ToggleTextExample.cs">https://rask.sh/ui/components/toggle/#with-text</code>
+///     <code source="ToggleTextExample.cs">https://rask.sh/docs/components/toggle/#with-text</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Size</c> to change the size of the toggle.</para>
-///     <code source="ToggleSizesExample.cs">https://rask.sh/ui/components/toggle/#size</code>
+///     <code source="ToggleSizesExample.cs">https://rask.sh/docs/components/toggle/#size</code>
 ///     <para><b>Disabled</b></para>
-///     <code source="ToggleDisabledExample.cs">https://rask.sh/ui/components/toggle/#disabled</code>
+///     <code source="ToggleDisabledExample.cs">https://rask.sh/docs/components/toggle/#disabled</code>
 /// </remarks>
-/// <page address="/ui/components/toggle" title="Toggle" parts="Toggle" shares="UiBlock" search="Toggle component in C#, from shadcn/ui"
+/// <page address="/docs/components/toggle" title="Toggle" parts="Toggle" shares="UiBlock" search="Toggle component in C#, from shadcn/ui"
 ///     description="A two-state button that can be either on or off. shadcn/ui's Toggle as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiToggle
 {

@@ -198,6 +198,6 @@ boot a context that declares an index.
 A value inside a JSON column gets its own index the same way: `HasJsonIndex(o => o.Meta.Status)` adds an
 expression index spelled exactly as EF Core writes the filter, so the filter is an index search. SQLite only
 for now, and refused at boot elsewhere. See the
-[full-text search guide](https://rask.sh/docs/guides/full-text-search/).
+[full-text search guide](https://rask.sh/docs/full-text-search/).
 
 Part of the [Rask](https://github.com/pal-tamas/rask) framework. MIT licensed.

@@ -18,7 +18,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const string Site = "https://rask.sh/docs/guides/";
+const string Site = "https://rask.sh/docs/";
 const string Origin = "https://rask.sh";
 const string Lessons = "tests/Rask.Tutorial.Tests";
 
@@ -75,7 +75,7 @@ foreach (var page in components)
 {
     foreach (var gone in Regex.Matches(drawn[page.Name], @"\]\(([\w-]+)\.md\)").Select(static m => m.Groups[1].Value).Where(name => !drawn.ContainsKey(name)))
     {
-        problems.Add($"{page.File}: {Origin}/ui/components/{gone}/ is no page.");
+        problems.Add($"{page.File}: {Origin}/docs/components/{gone}/ is no page.");
     }
 }
 
@@ -818,7 +818,7 @@ string Reference(PageOfCode page, string cref, XElement see)
 // A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
 string Href(string href)
 {
-    if (Regex.Match(href, $"^{Origin}/ui/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
+    if (Regex.Match(href, $"^{Origin}/docs/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
     {
         return component.Groups["name"].Value + ".md";
     }
@@ -1007,12 +1007,12 @@ internal sealed record PageOfCode(string Address, string File, string Called, Ty
     // The kit's own first page, whose address is that of its section.
     public const string Front = "introduction";
 
-    // A page of the kit's has its whole address: /ui/components/button.
+    // A page of the kit's has its whole address: /docs/components/button.
     public bool IsComponent => Address.StartsWith('/');
 
-    public string Name => !IsComponent ? Called : Address == "/ui/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
+    public string Name => !IsComponent ? Called : Address == "/docs/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
 
-    public string Url => (IsComponent ? "https://rask.sh" + Address : "https://rask.sh/docs/guides/" + Address) + "/";
+    public string Url => (IsComponent ? "https://rask.sh" + Address : "https://rask.sh/docs/" + Address) + "/";
 
     public string? Said(string name) => Page.Attribute(name)?.Value;
 }

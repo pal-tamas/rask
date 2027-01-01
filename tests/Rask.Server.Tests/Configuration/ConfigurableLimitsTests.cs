@@ -217,7 +217,7 @@ public class ConfigurableLimitsTests
     [Fact]
     public void The_flat_Rask_section_is_not_read()
     {
-        // The shape https://rask.sh/docs/guides/configuration/ used to teach, before every host had its own Rask:<Area> section.
+        // The shape https://rask.sh/docs/configuration/ used to teach, before every host had its own Rask:<Area> section.
         using var provider = Provider(new() { ["Rask:MaxPendingHandlers"] = "64" });
 
         Assert.Equal(512, provider.GetRequiredService<RaskServerLimits>().MaxPendingHandlers);

@@ -14,7 +14,7 @@ What each project is, the two roots, and the invariants the tests hold.
   `RaskBatteryWiring`, `RaskAppDbContext`). `AddRask()`/`MapRask<TApp>()` stay for a hand-wired host.
   `src/Rask.Wasm` — browser host; `Batteries/` wires the client halves (Cqrs, Query, Auth.Client, validation, Ui).
   No meta-package: `Rask` = shared core, `Rask.Server`/`Rask.Wasm` = host + batteries.
-- `src/Rask.Spa.Hosting` — `AddRaskSpaHost()`/`MapRaskSpa()`: serves a Rask WASM app from its ASP.NET host (WASM is a SPA, never a render mode; `https://rask.sh/docs/guides/spa/`). `src/Rask.Wasm.Tasks` — `BakeScopedAssetsTask`.
+- `src/Rask.Spa.Hosting` — `AddRaskSpaHost()`/`MapRaskSpa()`: serves a Rask WASM app from its ASP.NET host (WASM is a SPA, never a render mode; `https://rask.sh/docs/spa/`). `src/Rask.Wasm.Tasks` — `BakeScopedAssetsTask`.
 - **ZERO Node/npm** for users, maintainers and CI: tsgo, esbuild and Tailwind are native binaries the build fetches and verifies; browser automation is Microsoft.Playwright (.NET).
 - `src/Rask.Cli` — the `rask` CLI (owns all scaffolding via `rask new`).
 - `src/Rask.Web` — every web API from MDN (generated at build from the Core snapshot by `src/Rask.Dom.Tasks`'s WebEmitter): globals in `Rask.Web`, MDN interfaces in `Rask.Web.Types`, each chain one `__raskWeb.run` round trip, kept objects as `IJSObjectReference` handles. Imported for every Server/WASM app by its own `build/Rask.Web.props` (buildTransitive): `global using Rask.Web;` + `global using Types = Rask.Web.Types;` — never the `Types` namespace itself (CS0104 with the globals); Rask's `EditContext`/`FormData`/`DataTransfer`/`EventTarget`/`Touch` keep the bare name by global alias there; a library on `Rask` alone gets none of it.
@@ -51,7 +51,7 @@ What each project is, the two roots, and the invariants the tests hold.
   indexer (no `Children:` param; `..` spread breaks — pass enumerables). A component's REQUIRED props are
   chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
   the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
-  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `https://rask.sh/docs/guides/building-components/`.
+  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `https://rask.sh/docs/building-components/`.
 - **Names:** elements + markup primitives are BARE (inherited by components). Markup is written in a component, a test
   or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
   entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches
@@ -105,7 +105,7 @@ justified suppression.
 
 ## Diagnostic ids
 
-The descriptors are the source of truth; `https://rask.sh/docs/guides/diagnostics/` explains each id to its reader (`add-diagnostic`,
+The descriptors are the source of truth; `https://rask.sh/docs/diagnostics/` explains each id to its reader (`add-diagnostic`,
 `add-codefix`). Four assemblies allocate ids (`Rask.Generators`, `Rask.Batteries.Generators`, the source-linked
 `Rask.Generators.Shared`, the MSBuild targets), and RS1019 checks one compilation only. So **grep `src/` for the id before
 you claim it, and again before you land**: a merge from `main` invalidates every id you hold. RASK366 is reserved.

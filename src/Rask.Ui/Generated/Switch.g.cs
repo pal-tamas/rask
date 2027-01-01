@@ -14,26 +14,26 @@ public static partial class Ui
 
 /// <summary>A control that allows the user to toggle between checked and not checked.</summary>
 /// <remarks>
-///     <code source="SwitchDemoExample.cs">https://rask.sh/ui/components/switch/</code>
+///     <code source="SwitchDemoExample.cs">https://rask.sh/docs/components/switch/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Switch
 ///     ]]></code>
 ///     <para><b>Description</b></para>
-///     <code source="SwitchDescriptionExample.cs">https://rask.sh/ui/components/switch/#description</code>
+///     <code source="SwitchDescriptionExample.cs">https://rask.sh/docs/components/switch/#description</code>
 ///     <para><b>Choice Card</b></para>
 ///     <para>Card-style selection where <c>FieldLabel</c> wraps the entire <c>Field</c> for a clickable card pattern.</para>
-///     <code source="SwitchChoiceCardExample.cs">https://rask.sh/ui/components/switch/#choice-card</code>
+///     <code source="SwitchChoiceCardExample.cs">https://rask.sh/docs/components/switch/#choice-card</code>
 ///     <para><b>Disabled</b></para>
 ///     <para>Add <c>.Disabled</c> to the <c>Switch</c> component to disable the switch.</para>
-///     <code source="SwitchDisabledExample.cs">https://rask.sh/ui/components/switch/#disabled</code>
+///     <code source="SwitchDisabledExample.cs">https://rask.sh/docs/components/switch/#disabled</code>
 ///     <para><b>Invalid</b></para>
-///     <code source="SwitchInvalidExample.cs">https://rask.sh/ui/components/switch/#invalid</code>
+///     <code source="SwitchInvalidExample.cs">https://rask.sh/docs/components/switch/#invalid</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Size</c> to change the size of the switch.</para>
-///     <code source="SwitchSizesExample.cs">https://rask.sh/ui/components/switch/#size</code>
+///     <code source="SwitchSizesExample.cs">https://rask.sh/docs/components/switch/#size</code>
 /// </remarks>
-/// <page address="/ui/components/switch" title="Switch" parts="Switch" shares="UiBlock" search="Switch component in C#, from shadcn/ui"
+/// <page address="/docs/components/switch" title="Switch" parts="Switch" shares="UiBlock" search="Switch component in C#, from shadcn/ui"
 ///     description="A control that allows the user to toggle between checked and not checked. shadcn/ui's Switch in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiSwitch
 {

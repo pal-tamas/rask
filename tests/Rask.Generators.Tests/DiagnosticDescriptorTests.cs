@@ -122,7 +122,7 @@ public class DiagnosticDescriptorTests
     /// </summary>
     /// <remarks>
     ///     Two branches that each need a new diagnostic both read the highest number in
-    ///     <c>https://rask.sh/docs/guides/diagnostics/</c> and both pick the next one. That file is documentation — the
+    ///     <c>https://rask.sh/docs/diagnostics/</c> and both pick the next one. That file is documentation — the
     ///     descriptors are the source of truth — so nothing fails: the analyzers compile, both fire, and the
     ///     family ships two different meanings under one number, with one help link pointing at whichever
     ///     doc section was written second. RASK044/045 were already taken when a third branch wanted a
@@ -141,7 +141,7 @@ public class DiagnosticDescriptorTests
 
         Assert.True(collisions.Count == 0,
             "Two diagnostics cannot share an id — pick the next FREE number, and check the descriptors "
-            + "rather than https://rask.sh/docs/guides/diagnostics/, which lags:\n  " + string.Join("\n  ", collisions));
+            + "rather than https://rask.sh/docs/diagnostics/, which lags:\n  " + string.Join("\n  ", collisions));
     }
 
     [Fact]

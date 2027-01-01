@@ -29,8 +29,8 @@ public sealed class CatalogTests
 /*
 ## The common mistake
 
-Caching what a page could simply ask for. A [query](https://rask.sh/docs/guides/query/) already keeps its rows and reads them again
+Caching what a page could simply ask for. A [query](https://rask.sh/docs/query/) already keeps its rows and reads them again
 after a save. Cache what is slow and the same for everyone.
 
-Next: [what follows from an order](https://rask.sh/docs/guides/07-outbox-events/). More: [cache](https://rask.sh/docs/guides/cache/).
+Next: [what follows from an order](https://rask.sh/docs/07-outbox-events/). More: [cache](https://rask.sh/docs/cache/).
 */

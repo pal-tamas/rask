@@ -11,12 +11,12 @@ internal static class SiteMenus
     internal static IReadOnlyList<SiteMenuGroup> Groups()
     {
         var groups = new List<SiteMenuGroup>();
-        foreach (var group in KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).GroupBy(static page => page.Group))
+        foreach (var group in KitPages.All.Where(static page => !page.IsComponent && !IsChart(page)).GroupBy(static page => page.Group, StringComparer.Ordinal))
         {
             groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(Link)]));
         }
 
-        foreach (var group in GuideCatalog.All.GroupBy(static guide => guide.Group).OrderBy(static group => Array.IndexOf(GuideCatalog.GroupOrder, group.Key)))
+        foreach (var group in GuideCatalog.All.GroupBy(static guide => guide.Group, StringComparer.Ordinal).OrderBy(static group => Array.IndexOf(GuideCatalog.GroupOrder, group.Key)))
         {
             groups.Add(new SiteMenuGroup(group.Key, [.. group.Select(static guide => new SiteLink(guide.Title, SiteAddress.Guide(guide.Slug)))]));
         }
@@ -27,9 +27,29 @@ internal static class SiteMenus
     }
 
     /// <summary>The search's file: every page's name, group and address, the address under the site's base, as <c>[{"n":…,"g":…,"a":…}]</c>.</summary>
-    internal static string SearchIndex() =>
-        System.Text.Json.JsonSerializer.Serialize(
-            Groups().SelectMany(static group => group.Links.Select(link => new Dictionary<string, string>(StringComparer.Ordinal) { ["n"] = link.Name, ["g"] = group.Title, ["a"] = SiteAddress.Link(link.Address).Path })));
+    internal static string SearchIndex()
+    {
+        using var stream = new MemoryStream();
+        using (var json = new System.Text.Json.Utf8JsonWriter(stream))
+        {
+            json.WriteStartArray();
+            foreach (var group in Groups())
+            {
+                foreach (var link in group.Links)
+                {
+                    json.WriteStartObject();
+                    json.WriteString("n", link.Name);
+                    json.WriteString("g", group.Title);
+                    json.WriteString("a", SiteAddress.Link(link.Address).Path);
+                    json.WriteEndObject();
+                }
+            }
+
+            json.WriteEndArray();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
 
     /// <summary>Writes <see cref="SiteAddress.SearchIndex" /> under <paramref name="root" />.</summary>
     internal static void WriteSearchIndex(string root) =>

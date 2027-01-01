@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>Augments native scroll functionality for custom, cross-browser styling.</summary>
 /// <remarks>
-///     <code source="ScrollAreaDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/scroll-area/</code>
+///     <code source="ScrollAreaDemoExample.cs" room="min-h-96">https://rask.sh/docs/components/scroll-area/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.ScrollArea.Class("h-[200px] w-[350px] rounded-md border p-4")["Your scrollable content here."]
@@ -17,9 +17,9 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Horizontal</b></para>
 ///     <para>Use <c>ScrollBar</c> with <c>.Horizontal</c> for horizontal scrolling.</para>
-///     <code source="ScrollAreaHorizontalDemoExample.cs">https://rask.sh/ui/components/scroll-area/#horizontal</code>
+///     <code source="ScrollAreaHorizontalDemoExample.cs">https://rask.sh/docs/components/scroll-area/#horizontal</code>
 /// </remarks>
-/// <page address="/ui/components/scroll-area" title="Scroll Area" parts="ScrollArea" shares="UiBlock" search="Scroll Area component in C#, from shadcn/ui"
+/// <page address="/docs/components/scroll-area" title="Scroll Area" parts="ScrollArea" shares="UiBlock" search="Scroll Area component in C#, from shadcn/ui"
 ///     description="Augments native scroll functionality for custom, cross-browser styling. shadcn/ui's Scroll Area in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiScrollArea
 {

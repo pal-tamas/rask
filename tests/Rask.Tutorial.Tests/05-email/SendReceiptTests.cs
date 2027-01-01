@@ -45,6 +45,6 @@ Press the button and look into the folder `mail-pickup`: without a mail server e
 
 Sending the mail from the page. The reader waits for the mail server, and when it is down the order fails with it.
 
-Next: [a list that is asked for all the time](https://rask.sh/docs/guides/06-cache/). More on mail:
-[mail](https://rask.sh/docs/guides/mail/).
+Next: [a list that is asked for all the time](https://rask.sh/docs/06-cache/). More on mail:
+[mail](https://rask.sh/docs/mail/).
 */

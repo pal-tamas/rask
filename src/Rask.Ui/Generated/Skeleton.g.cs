@@ -4,25 +4,25 @@ namespace Rask;
 
 /// <summary>Use to show a placeholder while content is loading.</summary>
 /// <remarks>
-///     <code source="SkeletonDemoExample.cs">https://rask.sh/ui/components/skeleton/</code>
+///     <code source="SkeletonDemoExample.cs">https://rask.sh/docs/components/skeleton/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Skeleton.Class("h-[20px] w-[100px] rounded-full")
 ///     ]]></code>
 ///     <para><b>Avatar</b></para>
-///     <code source="SkeletonAvatarExample.cs">https://rask.sh/ui/components/skeleton/#avatar</code>
+///     <code source="SkeletonAvatarExample.cs">https://rask.sh/docs/components/skeleton/#avatar</code>
 ///     <para><b>Card</b></para>
-///     <code source="SkeletonCardExample.cs" room="min-h-80">https://rask.sh/ui/components/skeleton/#card</code>
+///     <code source="SkeletonCardExample.cs" room="min-h-80">https://rask.sh/docs/components/skeleton/#card</code>
 ///     <para><b>Text</b></para>
-///     <code source="SkeletonTextExample.cs">https://rask.sh/ui/components/skeleton/#text</code>
+///     <code source="SkeletonTextExample.cs">https://rask.sh/docs/components/skeleton/#text</code>
 ///     <para><b>Form</b></para>
-///     <code source="SkeletonFormExample.cs">https://rask.sh/ui/components/skeleton/#form</code>
+///     <code source="SkeletonFormExample.cs">https://rask.sh/docs/components/skeleton/#form</code>
 ///     <para><b>Table</b></para>
-///     <code source="SkeletonTableExample.cs">https://rask.sh/ui/components/skeleton/#table</code>
+///     <code source="SkeletonTableExample.cs">https://rask.sh/docs/components/skeleton/#table</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Skeleton</c>: a <c>&lt;div&gt;</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/skeleton" title="Skeleton" parts="Skeleton" shares="UiBlock" search="Skeleton component in C#, from shadcn/ui"
+/// <page address="/docs/components/skeleton" title="Skeleton" parts="Skeleton" shares="UiBlock" search="Skeleton component in C#, from shadcn/ui"
 ///     description="Use to show a placeholder while content is loading. shadcn/ui's Skeleton as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiSkeleton : UiPart
 {

@@ -41,7 +41,7 @@ namespace Rask;
 ///         <item><term><c>sqlserver</c></term><description><c>Rask:ConnectionStrings:App</c></description></item>
 ///     </list>
 ///     <para>
-///         A password belongs in a <see href="https://rask.sh/docs/guides/secrets/">secret</see>, not in this file. The code is the same
+///         A password belongs in a <see href="https://rask.sh/docs/secrets/">secret</see>, not in this file. The code is the same
 ///         on all three.
 ///     </para>
 ///     <para>

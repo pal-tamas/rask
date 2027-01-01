@@ -14,24 +14,24 @@ public static partial class Ui
 
 /// <summary>Visually or semantically separates content.</summary>
 /// <remarks>
-///     <code source="SeparatorDemoExample.cs">https://rask.sh/ui/components/separator/</code>
+///     <code source="SeparatorDemoExample.cs">https://rask.sh/docs/components/separator/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Separator
 ///     ]]></code>
 ///     <para><b>Vertical</b></para>
 ///     <para>Use <c>.Vertical</c> for a vertical separator.</para>
-///     <code source="SeparatorVerticalExample.cs">https://rask.sh/ui/components/separator/#vertical</code>
+///     <code source="SeparatorVerticalExample.cs">https://rask.sh/docs/components/separator/#vertical</code>
 ///     <para><b>Menu</b></para>
 ///     <para>Vertical separators between menu items with descriptions.</para>
-///     <code source="SeparatorMenuExample.cs">https://rask.sh/ui/components/separator/#menu</code>
+///     <code source="SeparatorMenuExample.cs">https://rask.sh/docs/components/separator/#menu</code>
 ///     <para><b>List</b></para>
 ///     <para>Horizontal separators between list items.</para>
-///     <code source="SeparatorListExample.cs">https://rask.sh/ui/components/separator/#list</code>
+///     <code source="SeparatorListExample.cs">https://rask.sh/docs/components/separator/#list</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Separator</c>: a <c>&lt;div&gt;</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/separator" title="Separator" parts="Separator" shares="UiBlock" search="Separator component in C#, from shadcn/ui"
+/// <page address="/docs/components/separator" title="Separator" parts="Separator" shares="UiBlock" search="Separator component in C#, from shadcn/ui"
 ///     description="Visually or semantically separates content. shadcn/ui's Separator as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiSeparator : UiPart
 {

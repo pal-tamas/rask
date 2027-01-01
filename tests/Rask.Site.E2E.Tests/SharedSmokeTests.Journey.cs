@@ -691,7 +691,7 @@ public abstract partial class SharedSmokeTests
     }
 
     // Lifecycle guide: the Lifecycle / Disposal / Cancellation / Background-service example pages were
-    // folded into https://rask.sh/docs/guides/lifecycle/ as inline live demos, so the whole cluster is one guide page now.
+    // folded into https://rask.sh/docs/lifecycle/ as inline live demos, so the whole cluster is one guide page now.
     // Open it once and drive each demo in place — locators are scoped by unique #id.
     protected async Task WalkLifecycleGuideAsync()
     {
@@ -755,7 +755,7 @@ public abstract partial class SharedSmokeTests
         // no demo on this page runs a timer.
     }
 
-    // Routing guide: the Routing / Route+query / Navigator example pages folded into https://rask.sh/docs/guides/routing/.
+    // Routing guide: the Routing / Route+query / Navigator example pages folded into https://rask.sh/docs/routing/.
     // The guide is otherwise code-only (navigating the showcase itself IS the live routing); the one
     // live demo is the Navigator query mutators, which operate on this guide's own URL.
     protected async Task WalkRoutingGuideAsync()
@@ -845,7 +845,7 @@ public abstract partial class SharedSmokeTests
     {
         await ClearJsRuntimeStorageAsync();
 
-        // ---- hub (https://rask.sh/docs/guides/js-interop/) ----
+        // ---- hub (https://rask.sh/docs/js-interop/) ----
         await SideAsync("Styles and scripts of a component", "Styles and scripts of a component", "main .markdown-body h1");
         await AssertGuideDemosAsync(4, "js-interop");
         await Expect(Page.GetByRole(AriaRole.Button, new() { NameString = "Show LazyChild" })).ToBeVisibleAsync(
@@ -1121,7 +1121,7 @@ public abstract partial class SharedSmokeTests
     protected async Task WalkHttpAndFilesGuideAsync()
     {
         // The HttpClient+DI, file-upload and file-download example pages were folded into
-        // https://rask.sh/docs/guides/http-and-files/ as inline live demos. Drive the guide and assert each demo mounted.
+        // https://rask.sh/docs/http-and-files/ as inline live demos. Drive the guide and assert each demo mounted.
         await SideAsync("HTTP & files", "HTTP & files", "main .markdown-body h1");
         await AssertGuideDemosAsync(4, "http-and-files");
 
@@ -1174,7 +1174,7 @@ public abstract partial class SharedSmokeTests
     {
         // Forms & validation guide: the seven standalone forms example pages (binding, form controls,
         // validation, floating labels, complex models, radio/checkbox groups, multi-select) were folded
-        // into https://rask.sh/docs/guides/forms/ as inline live demos in the guides-first migration, so the whole section is
+        // into https://rask.sh/docs/forms/ as inline live demos in the guides-first migration, so the whole section is
         // one page now. Open the guide once and drive each demo in place — locators are scoped by unique
         // #id or by the enclosing .guide-demo where option values (Pro/AI) repeat across demos.
         await SideAsync("Forms", "Forms", "main .markdown-body h1");
@@ -1228,7 +1228,7 @@ public abstract partial class SharedSmokeTests
         await SideAsync("Binding", "Binding", "main .markdown-body h1");
         await AssertGuideDemosAsync(4, "form-binding");
 
-        // ---- back to the hub for the form-controls demos (https://rask.sh/docs/guides/forms/) ----
+        // ---- back to the hub for the form-controls demos (https://rask.sh/docs/forms/) ----
         await SideAsync("Forms", "Forms", "main .markdown-body h1");
         await Expect(Page.Locator("#fc-select-controlled")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
@@ -1611,7 +1611,7 @@ public abstract partial class SharedSmokeTests
         await TestBrowserApisAsync(opts);
     }
 
-    // Browser APIs guide: the 27 typed wrappers folded into https://rask.sh/docs/guides/browser-apis/. Browser APIs are
+    // Browser APIs guide: the 27 typed wrappers folded into https://rask.sh/docs/browser-apis/. Browser APIs are
     // device/permission-dependent and mostly no-op headless, and co-mounting 27 live JS-interop demos on
     // one page contends for the shared JS channel — so the guide embeds each wrapper as an inline *code
     // sample* (highlighted source, no auto-mounted live result). Verify the guide renders those samples;
@@ -1631,7 +1631,7 @@ public abstract partial class SharedSmokeTests
         await Expect(Page.Locator("#web-store-out")).ToHaveTextAsync("localStorage says: stored by Rask.Web",
             new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
         await Page.Locator("#web-keep").ClickAsync();
-        await Expect(Page.Locator("#web-keep-out")).ToHaveTextAsync("Kept the MediaQueryList for (min-width: 1px): matches True; a URL for /docs/guides/web-apis",
+        await Expect(Page.Locator("#web-keep-out")).ToHaveTextAsync("Kept the MediaQueryList for (min-width: 1px): matches True; a URL for /docs/web-apis",
             new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
         // An event: MediaQueryList's `change`, subscribed from C#, fires as the viewport crosses 900px and re-renders.
         var viewport = Page.ViewportSize;
@@ -1664,7 +1664,7 @@ public abstract partial class SharedSmokeTests
         // set: one-shot reads, storage/clipboard round-trips, and JS→C# push. Exhaustive per-wrapper
         // behaviour is covered by the demo unit tests.
         // The demos all live on the reference subpage — the hub is prose and carries none, so walking it
-        // would assert nothing (https://rask.sh/docs/guides/browser-apis/ has zero `<!-- demo: -->` markers).
+        // would assert nothing (https://rask.sh/docs/browser-apis/ has zero `<!-- demo: -->` markers).
         await SideAsync("Browser APIs", "Browser APIs", "main .markdown-body h1");
         await AssertGuideDemosAsync(33, "browser-apis");
         await Expect(Page.Locator("#bc-send")).ToBeVisibleAsync(

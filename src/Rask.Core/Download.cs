@@ -12,20 +12,20 @@ namespace Rask.Core;
 ///         Register the <c>HttpClient</c> once, take it in the constructor and read in <c>OnMount</c>. Hand it the component's
 ///         <c>CancellationToken</c>, and leaving the page ends the request.
 ///     </para>
-///     <code source="DataHttpRegister.cs">The registration: https://rask.sh/docs/guides/http-and-files/</code>
-///     <code source="DataHttpFetch.cs">A page that reads: https://rask.sh/docs/guides/http-and-files/</code>
+///     <code source="DataHttpRegister.cs">The registration: https://rask.sh/docs/http-and-files/</code>
+///     <code source="DataHttpFetch.cs">A page that reads: https://rask.sh/docs/http-and-files/</code>
 ///     <para><b>A file from the reader</b></para>
 ///     <para>
 ///         <c>OnFiles</c> of a file input gives the handler what was picked: name, size, type and <c>OpenReadStream</c>. To keep one,
-///         <see href="https://rask.sh/docs/guides/file-storage/">save it</see> in that handler.
+///         <see href="https://rask.sh/docs/file-storage/">save it</see> in that handler.
 ///     </para>
-///     <code source="DataUpload.cs">Pick a file: https://rask.sh/docs/guides/http-and-files/</code>
+///     <code source="DataUpload.cs">Pick a file: https://rask.sh/docs/http-and-files/</code>
 ///     <para><b>A file to the reader</b></para>
 ///     <para>
 ///         <c>Download.File</c> in a handler, and the browser saves it. The link behind it works once, for this user alone. For a large
 ///         file pass a stream; for one at an address of its own write an endpoint.
 ///     </para>
-///     <code source="DataDownload.cs">Download a file: https://rask.sh/docs/guides/http-and-files/</code>
+///     <code source="DataDownload.cs">Download a file: https://rask.sh/docs/http-and-files/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>Keeping the picked file in a field for a later button. It can be read only until its handler returns.</para>
 /// </remarks>

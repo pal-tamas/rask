@@ -20,7 +20,7 @@ namespace Rask.Generators.Analyzers;
 ///     <para>
 ///         A <c>Button</c>, an <c>A</c>, a <c>Label</c> and a heading bring their focus, their keys and their name. An image says in
 ///         <c>Alt</c> what it shows, and <c>Alt("")</c> when it is only decoration; the build asks for it
-///         (<see href="https://rask.sh/docs/guides/diagnostics/#rask023">RASK023</see>).
+///         (<see href="https://rask.sh/docs/diagnostics/#rask023">RASK023</see>).
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Write</term><description>When</description></listheader>

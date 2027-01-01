@@ -26,11 +26,11 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         // dead link. MatchPrefix stays a bare string (it is a URL prefix, not a whole route).
         (Routes.TodosPage(), "Todos", Ui.IconName.CheckCircle, "Apps", null)
         // Many example pages are now folded into their guides as inline live demos: HttpClient+DI /
-        // upload / download → HTTP & files (https://rask.sh/docs/guides/http-and-files/); typed browser-API wrappers → Browser
-        // APIs (https://rask.sh/docs/guides/browser-apis/); Events + Toast messages → Composition (https://rask.sh/docs/guides/building-components/); the
-        // User & auth → Authentication (https://rask.sh/docs/guides/authentication/); User components → Getting started
-        // (https://rask.sh/docs/guides/getting-started/); Live ticker → Lifecycle (https://rask.sh/docs/guides/lifecycle/); Master-detail →
-        // Composition (https://rask.sh/docs/guides/building-components/ keyed lists). See DemoRegistry.
+        // upload / download → HTTP & files (https://rask.sh/docs/http-and-files/); typed browser-API wrappers → Browser
+        // APIs (https://rask.sh/docs/browser-apis/); Events + Toast messages → Composition (https://rask.sh/docs/building-components/); the
+        // User & auth → Authentication (https://rask.sh/docs/authentication/); User components → Getting started
+        // (https://rask.sh/docs/getting-started/); Live ticker → Lifecycle (https://rask.sh/docs/lifecycle/); Master-detail →
+        // Composition (https://rask.sh/docs/building-components/ keyed lists). See DemoRegistry.
     ];
 
     // The search filter text, and the set of expanded sidebar groups (keyed by section + group): plain

@@ -11,7 +11,7 @@ namespace Rask.Cli.Commands;
 ///     <para>
 ///         After a change to an aggregate, <c>rask db add</c> with a name for the change. The app applies what is new when it starts, so
 ///         <c>rask db update</c> is for going back: <c>rask db update InitialCreate</c> leaves the database as that migration made it.
-///         <see href="https://rask.sh/docs/guides/migrations/">Databases and migrations</see> has the rules. What stands after <c>--</c> goes
+///         <see href="https://rask.sh/docs/migrations/">Databases and migrations</see> has the rules. What stands after <c>--</c> goes
 ///         to <c>dotnet ef</c>, which does the work.
 ///     </para>
 ///     <para><b>A copy</b></para>
@@ -24,7 +24,7 @@ namespace Rask.Cli.Commands;
 ///     </para>
 ///     <para>
 ///         An app on SQL Server or PostgreSQL keeps its backups at a place of its own, and <c>--at</c> goes back to a moment:
-///         <see href="https://rask.sh/docs/guides/database-backups/">database backups</see>.
+///         <see href="https://rask.sh/docs/database-backups/">database backups</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

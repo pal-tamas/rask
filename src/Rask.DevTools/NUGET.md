@@ -24,4 +24,4 @@ dotnet add package Rask.Old
 
 An app made with `rask new` already has both.
 
-Guide: [DevTools](https://rask.sh/docs/guides/devtools/)
+Guide: [DevTools](https://rask.sh/docs/devtools/)

@@ -14,7 +14,7 @@ rask dev
 ```
 
 The first line installs the .NET SDK, when there is none, and the `rask` tool ([on Windows, and by
-hand](https://rask.sh/docs/guides/installation/)). `rask dev` prints the address of the running app. Leave it running: what you save in
+hand](https://rask.sh/docs/installation/)). `rask dev` prints the address of the running app. Leave it running: what you save in
 the editor shows in the open page.
 
 ## A page

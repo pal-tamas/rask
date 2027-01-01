@@ -13,7 +13,7 @@ public static class SiteAddress
     public const string Docs = "/docs";
 
     /// <summary>The kit's components.</summary>
-    public const string Components = "/ui/components";
+    public const string Components = "/docs/components";
 
     /// <summary>The kit's charts.</summary>
     public const string Charts = Components + "/area-charts";
@@ -28,7 +28,7 @@ public static class SiteAddress
     public const string TabsElement = "site-tabs";
 
     /// <summary>A guide.</summary>
-    public static string Guide(string slug) => Docs + "/guides/" + slug;
+    public static string Guide(string slug) => Docs + "/" + slug;
 
     /// <summary>As a link carries it: under the site's base, with the slash the host answers at. The browser loads it.</summary>
     public static RouteUrl Link(string path) => LiveOptions.PathBase + PageMeta.CanonicalPath(path);

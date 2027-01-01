@@ -39,11 +39,11 @@ host.UsePwa(new WebAppManifest
     Categories = ["developer", "productivity"],
     Shortcuts =
     [
-        new ManifestShortcut("Browser APIs", "docs/guides/browser-apis/", ShortName: "APIs",
+        new ManifestShortcut("Browser APIs", "docs/browser-apis/", ShortName: "APIs",
             Description: "Jump straight to the Browser APIs showcase")
     ]
 });
-// What /docs/guides/{slug} expands to at publish. A parameterised route has no path without data, so
+// What /docs/{slug} expands to at publish. A parameterised route has no path without data, so
 // the prerender pass skips it — and the guides are the site, so skipping it means every guide ships to
 // crawlers as an empty boot shell while the publish reports every page it knew about as written.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.GuidePrerenderPaths>();

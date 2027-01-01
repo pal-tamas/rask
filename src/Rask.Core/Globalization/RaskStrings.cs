@@ -20,7 +20,7 @@ namespace Rask.Core.Globalization;
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Adding a text of your own to that file. These names are Rask's; yours go into
-///         <see href="https://rask.sh/docs/guides/translations/">a file of the app</see>.
+///         <see href="https://rask.sh/docs/translations/">a file of the app</see>.
 ///     </para>
 /// </remarks>
 /// <example>

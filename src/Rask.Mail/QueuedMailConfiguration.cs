@@ -26,7 +26,7 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
         // the rows were written in, and no identity column or sequence is left for a deploy to fight over.
         builder.Property(x => x.Id).ValueGeneratedNever();
         // A table from before that is rebuilt by its next migration: every mail kept, a waiting one without its claim so the
-        // new version sends it (https://rask.sh/docs/guides/data/).
+        // new version sends it (https://rask.sh/docs/data/).
         builder.RebuildsStoreKey(
             nameof(QueuedMail.ProcessedAt), nameof(QueuedMail.CreatedAt), history: true,
             nameof(QueuedMail.ClaimToken), nameof(QueuedMail.ClaimedUntil));

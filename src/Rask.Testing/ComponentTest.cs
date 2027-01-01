@@ -14,10 +14,10 @@ namespace Rask.Testing;
 ///     <list type="table">
 ///         <listheader><term>What you test</term><description>How</description></listheader>
 ///         <item><term>a component</term><description><c>Render(Counter)</c>, on this page</description></item>
-///         <item><term>a page of the app</term><description><c>Visit("/products")</c>: <see href="https://rask.sh/docs/guides/testing-pages/">like a person</see></description></item>
-///         <item><term>an aggregate</term><description>on <see href="https://rask.sh/docs/guides/testing-data/">a database of the test's own</see></description></item>
-///         <item><term>a rule that refuses</term><description><c>Test.Refuses</c>: <see href="https://rask.sh/docs/guides/testing-refusals/">refusals</see></description></item>
-///         <item><term>what only a browser shows</term><description><see href="https://rask.sh/docs/guides/testing-e2e/">in a real browser</see>: few of these, they are slow</description></item>
+///         <item><term>a page of the app</term><description><c>Visit("/products")</c>: <see href="https://rask.sh/docs/testing-pages/">like a person</see></description></item>
+///         <item><term>an aggregate</term><description>on <see href="https://rask.sh/docs/testing-data/">a database of the test's own</see></description></item>
+///         <item><term>a rule that refuses</term><description><c>Test.Refuses</c>: <see href="https://rask.sh/docs/testing-refusals/">refusals</see></description></item>
+///         <item><term>what only a browser shows</term><description><see href="https://rask.sh/docs/testing-e2e/">in a real browser</see>: few of these, they are slow</description></item>
 ///     </list>
 ///     <para>
 ///         <c>page.On("button")</c> finds one element by a CSS selector and sends it an event: <c>Click()</c>, <c>Input("Ada")</c>,

@@ -16,7 +16,7 @@ namespace Rask.Storage;
 ///         <item><term><c>Disk</c></term><description>one server alone, in <c>/data/files</c> on its volume</description></item>
 ///     </list>
 ///     <para>
-///         Keys and secrets come from the environment, as <see href="https://rask.sh/docs/guides/secrets/">every secret</see> does. The
+///         Keys and secrets come from the environment, as <see href="https://rask.sh/docs/secrets/">every secret</see> does. The
 ///         settings are checked as the app starts, and a bucket without its keys leaves the files in the database. Choose before the first file you mean to keep: a changed provider moves none, and a
 ///         file of the one before is not found.
 ///     </para>

@@ -37,7 +37,7 @@ public sealed partial class UiNavigationMenuIndicator : UiPart
 
 /// <summary>A collection of links for navigating websites.</summary>
 /// <remarks>
-///     <code source="NavigationMenuDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/navigation-menu/</code>
+///     <code source="NavigationMenuDemoExample.cs" room="min-h-96">https://rask.sh/docs/components/navigation-menu/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.NavigationMenu[
@@ -72,7 +72,7 @@ public sealed partial class UiNavigationMenuIndicator : UiPart
 /// ]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/navigation-menu" title="Navigation Menu" parts="NavigationMenu NavigationMenuList NavigationMenuItem NavigationMenuTrigger NavigationMenuContent NavigationMenuPositioner NavigationMenuLink NavigationMenuIndicator" shares="UiBlock" search="Navigation Menu component in C#, from shadcn/ui"
+/// <page address="/docs/components/navigation-menu" title="Navigation Menu" parts="NavigationMenu NavigationMenuList NavigationMenuItem NavigationMenuTrigger NavigationMenuContent NavigationMenuPositioner NavigationMenuLink NavigationMenuIndicator" shares="UiBlock" search="Navigation Menu component in C#, from shadcn/ui"
 ///     description="A collection of links for navigating websites. shadcn/ui's Navigation Menu in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiNavigationMenu
 {

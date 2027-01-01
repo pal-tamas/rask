@@ -19,7 +19,7 @@ public static partial class Ui
 /// <summary>Add addons, buttons, and helper content to inputs.</summary>
 /// <remarks>
 ///     <para>import { IconInfoCircle } from "@tabler/icons-react"</para>
-///     <code source="InputGroupDemoExample.cs" room="min-h-[26rem]">https://rask.sh/ui/components/input-group/</code>
+///     <code source="InputGroupDemoExample.cs" room="min-h-[26rem]">https://rask.sh/docs/components/input-group/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.InputGroup[
@@ -42,33 +42,33 @@ public static partial class Ui
 ///     in the DOM. Use <c>.Align</c> to visually position the addon.</para>
 ///     <para><b><i>inline-start</i></b></para>
 ///     <para>Use <c>.InlineStart</c> to position the addon at the start of the input. This is the default.</para>
-///     <code source="InputGroupInlineStartExample.cs" room="min-h-48">https://rask.sh/ui/components/input-group/#inline-start</code>
+///     <code source="InputGroupInlineStartExample.cs" room="min-h-48">https://rask.sh/docs/components/input-group/#inline-start</code>
 ///     <para><b><i>inline-end</i></b></para>
 ///     <para>Use <c>.InlineEnd</c> to position the addon at the end of the input.</para>
-///     <code source="InputGroupInlineEndExample.cs" room="min-h-48">https://rask.sh/ui/components/input-group/#inline-end</code>
+///     <code source="InputGroupInlineEndExample.cs" room="min-h-48">https://rask.sh/docs/components/input-group/#inline-end</code>
 ///     <para><b><i>block-start</i></b></para>
 ///     <para>Use <c>.BlockStart</c> to position the addon above the input.</para>
-///     <code source="InputGroupBlockStartExample.cs" room="min-h-96">https://rask.sh/ui/components/input-group/#block-start</code>
+///     <code source="InputGroupBlockStartExample.cs" room="min-h-96">https://rask.sh/docs/components/input-group/#block-start</code>
 ///     <para><b><i>block-end</i></b></para>
 ///     <para>Use <c>.BlockEnd</c> to position the addon below the input.</para>
-///     <code source="InputGroupBlockEndExample.cs" room="min-h-[26rem]">https://rask.sh/ui/components/input-group/#block-end</code>
+///     <code source="InputGroupBlockEndExample.cs" room="min-h-[26rem]">https://rask.sh/docs/components/input-group/#block-end</code>
 ///     <para><b>Icon</b></para>
-///     <code source="InputGroupIconExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#icon</code>
+///     <code source="InputGroupIconExample.cs" room="min-h-80">https://rask.sh/docs/components/input-group/#icon</code>
 ///     <para><b>Text</b></para>
-///     <code source="InputGroupTextExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#text</code>
+///     <code source="InputGroupTextExample.cs" room="min-h-80">https://rask.sh/docs/components/input-group/#text</code>
 ///     <para><b>Button</b></para>
-///     <code source="InputGroupButtonExample.cs" room="min-h-72">https://rask.sh/ui/components/input-group/#button</code>
+///     <code source="InputGroupButtonExample.cs" room="min-h-72">https://rask.sh/docs/components/input-group/#button</code>
 ///     <para><b>Kbd</b></para>
-///     <code source="InputGroupKbdExample.cs" room="min-h-40">https://rask.sh/ui/components/input-group/#kbd</code>
+///     <code source="InputGroupKbdExample.cs" room="min-h-40">https://rask.sh/docs/components/input-group/#kbd</code>
 ///     <para><b>Dropdown</b></para>
-///     <code source="InputGroupDropdownExample.cs" room="min-h-56">https://rask.sh/ui/components/input-group/#dropdown</code>
+///     <code source="InputGroupDropdownExample.cs" room="min-h-56">https://rask.sh/docs/components/input-group/#dropdown</code>
 ///     <para><b>Spinner</b></para>
-///     <code source="InputGroupSpinnerExample.cs" room="min-h-80">https://rask.sh/ui/components/input-group/#spinner</code>
+///     <code source="InputGroupSpinnerExample.cs" room="min-h-80">https://rask.sh/docs/components/input-group/#spinner</code>
 ///     <para><b>Textarea</b></para>
-///     <code source="InputGroupTextareaExample.cs" room="min-h-96">https://rask.sh/ui/components/input-group/#textarea</code>
+///     <code source="InputGroupTextareaExample.cs" room="min-h-96">https://rask.sh/docs/components/input-group/#textarea</code>
 ///     <para><b>Custom Input</b></para>
 ///     <para>Here's an example of a custom resizable textarea from a third-party library.</para>
-///     <code source="InputGroupCustomExample.cs" room="min-h-56">https://rask.sh/ui/components/input-group/#custom-input</code>
+///     <code source="InputGroupCustomExample.cs" room="min-h-56">https://rask.sh/docs/components/input-group/#custom-input</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The main component that wraps inputs and addons.</para>
@@ -76,7 +76,7 @@ public static partial class Ui
 /// Ui.InputGroup[Ui.InputGroupInput, Ui.InputGroupAddon]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/input-group" title="Input Group" parts="InputGroup InputGroupAddon InputGroupButton InputGroupText InputGroupInput InputGroupTextarea" shares="UiBlock" search="Input Group component in C#, from shadcn/ui"
+/// <page address="/docs/components/input-group" title="Input Group" parts="InputGroup InputGroupAddon InputGroupButton InputGroupText InputGroupInput InputGroupTextarea" shares="UiBlock" search="Input Group component in C#, from shadcn/ui"
 ///     description="Add addons, buttons, and helper content to inputs. shadcn/ui's Input Group in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiInputGroup : UiPart
 {

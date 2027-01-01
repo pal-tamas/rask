@@ -217,7 +217,7 @@ public sealed class PageMetaTests
 
     [Theory]
     [InlineData("/docs")]
-    [InlineData("/docs/guides/outbox")]
+    [InlineData("/docs/outbox")]
     public async Task Every_internal_link_points_at_the_URL_the_host_serves(string path)
     {
         // GitHub Pages 301s /docs/x to /docs/x/. A link to the bare form costs a crawler a redirect on every
@@ -240,8 +240,8 @@ public sealed class PageMetaTests
     [Fact]
     public void A_link_keeps_its_query_and_fragment_behind_the_slash()
     {
-        Assert.Equal("/docs/guides/forms/", (string)PageMeta.LinkTo("/docs/guides/forms"));
-        Assert.Equal("/docs/guides/forms/#binding", (string)PageMeta.LinkTo("/docs/guides/forms#binding"));
+        Assert.Equal("/docs/forms/", (string)PageMeta.LinkTo("/docs/forms"));
+        Assert.Equal("/docs/forms/#binding", (string)PageMeta.LinkTo("/docs/forms#binding"));
         Assert.Equal("/docs/todos/?filter=open", (string)PageMeta.LinkTo("/docs/todos?filter=open"));
         // The generated routes, not "/" and "/docs/": RASK033 holds tests to the same rule as the site.
         Assert.Equal("/", (string)PageMeta.LinkTo(global::Rask.Site.Routes.HomePage()));
@@ -274,12 +274,12 @@ public sealed class PageMetaTests
     [Fact]
     public async Task A_hostile_guide_slug_cannot_close_the_structured_data_script()
     {
-        // The one visitor-controlled value that reaches the JSON-LD: an unknown slug in /docs/guides/{slug},
+        // The one visitor-controlled value that reaches the JSON-LD: an unknown slug in /docs/{slug},
         // which the router URL-decodes and the page uses as its name, breadcrumb and canonical. The graph is
         // emitted through Raw, because a script's content is not HTML — so the ONLY thing standing between
         // this URL and script execution is the JSON writer's encoder escaping '<'. Swap it for a relaxed one
         // and every assertion below fails, which is the point of pinning it.
-        var head = await HeadAt("/docs/guides/%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E");
+        var head = await HeadAt("/docs/%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E");
 
         var script = Regex.Match(
             head,
@@ -429,7 +429,7 @@ public sealed class PageMetaTests
     [Fact]
     public void Every_guide_is_handed_to_the_prerender_pass()
     {
-        // The guides are the site, and /docs/guides/{slug} is one route with no path of its own — so
+        // The guides are the site, and /docs/{slug} is one route with no path of its own — so
         // without GuidePrerenderPaths the pass writes the twenty pages AROUND the content and skips the
         // content, on a publish that reports every route it knew about as written.
         var supplied = new GuidePrerenderPaths().Paths().ToHashSet(StringComparer.Ordinal);

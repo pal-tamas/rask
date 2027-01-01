@@ -79,7 +79,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     ///     sign-in as its administrator — signed in through Rask.Auth's own API, as the app's first account.
     /// </summary>
     /// <remarks>
-    ///     The walk an app's own E2E project runs (https://rask.sh/docs/guides/testing/, "Testing an app end to end"), over the app <c>rask new</c>
+    ///     The walk an app's own E2E project runs (https://rask.sh/docs/testing/, "Testing an app end to end"), over the app <c>rask new</c>
     ///     writes: a console error, a failed request, a not-found or forbidden page, or a page wider than a phone fails it.
     /// </remarks>
     [Fact]
@@ -207,7 +207,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     ///     A scaffolded app with a database applies the first migration <c>rask new</c> made for it when it first starts.
     /// </summary>
     /// <remarks>
-    ///     What <c>rask new</c> followed by <c>rask dev</c> promises (https://rask.sh/docs/guides/cli/, "It runs before you touch it"): no
+    ///     What <c>rask new</c> followed by <c>rask dev</c> promises (https://rask.sh/docs/cli/, "It runs before you touch it"): no
     ///     <c>rask db update</c> step. Asked of the database itself, because a host over an empty one still answers — its
     ///     batteries only log "no such table" — and the gate's journeys ran against exactly that for as long as it
     ///     skipped the migration (#1334).

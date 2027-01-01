@@ -37,7 +37,7 @@ namespace Rask.Core;
 ///         A query takes what the read answers: an aggregate's <c>Where(…)</c>, a task, or a value. A call that is not Rask's gets the
 ///         token: <c>Query(ct => rates.Load(ct))</c>.
 ///     </para>
-///     <code source="QueryParcelsDemo.cs">https://rask.sh/docs/guides/query/</code>
+///     <code source="QueryParcelsDemo.cs">https://rask.sh/docs/query/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Changing the rows it answered. Several open pages may hold the same ones. Save through the aggregate, and every page reads them

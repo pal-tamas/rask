@@ -3,10 +3,10 @@ using Rask.Core.Routing;
 namespace Rask.Site.Features;
 
 // Renders one guide: docs/{slug}.md, embedded and read by GuideCatalog. The slug comes straight from the
-// route, so /guides/routing renders https://rask.sh/docs/guides/routing/. The narrative-guide layout — Chapters TOC, the
+// route, so /guides/routing renders https://rask.sh/docs/routing/. The narrative-guide layout — Chapters TOC, the
 // prose (with any inline demos), a sticky on-this-page rail, and prev/next — all lives in GuideChrome, and
 // this page is just the routed shell that supplies the slug and the document head.
-[Route("guides/{slug}")]
+[Route("{slug}")]
 [ParentRoute(typeof(ShowcaseLayout))]
 public sealed partial class GuidePage : Component
 {
@@ -22,15 +22,13 @@ public sealed partial class GuidePage : Component
     // who is not, and "IBattery — Guides — Rask" matched nothing anyone types.
     //
     // And it is an article: a section, the date git last saw its source change, and a Markdown twin.
-    //
-    // A slug the guide moved away from renders the guide it moved to, canonical and all — see GuideCatalog.Moved.
     protected override Component? HeadAssets =>
-        GuideCatalog.Find(Current) is { } guide
+        GuideCatalog.Find(Slug) is { } guide
             ? PageMeta.For(
                 guide.SearchTitle + PageMeta.TitleSuffix,
                 guide.Description,
-                Routes.GuidePage(Current),
-                new PageArticle(guide.Group, GuideHistory.LastModified(Current), LlmsText.MarkdownUrl(Current)))
+                Routes.GuidePage(Slug),
+                new PageArticle(guide.Group, GuideHistory.LastModified(Slug), LlmsText.MarkdownUrl(Slug)))
             :
             [
                 PageMeta.For(
@@ -41,7 +39,5 @@ public sealed partial class GuidePage : Component
                 Meta.Name("robots").Content("noindex, follow")
             ];
 
-    protected override Component? Render() => GuideChrome.Slug(Current);
-
-    private string Current => GuideCatalog.Resolve(Slug);
+    protected override Component? Render() => GuideChrome.Slug(Slug);
 }

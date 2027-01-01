@@ -128,8 +128,8 @@ can only be driven after enabling Settings → Developer → "Allow remote autom
 ### Refresh part-way down (`reloadprobe.cs`, `growprobe.cs`)
 
 ```bash
-dotnet run reloadprobe.cs -- http://127.0.0.1:5090 /docs/guides/getting-started/ 2400 webkit
-dotnet run growprobe.cs   -- http://127.0.0.1:5090 /docs/guides/getting-started/ chromium 390
+dotnet run reloadprobe.cs -- http://127.0.0.1:5090 /docs/getting-started/ 2400 webkit
+dotnet run growprobe.cs   -- http://127.0.0.1:5090 /docs/getting-started/ chromium 390
 ```
 
 `reloadprobe.cs` scrolls to a depth, reloads, and logs `scrollY` and document height in every rAF plus every

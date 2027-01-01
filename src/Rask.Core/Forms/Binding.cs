@@ -11,7 +11,7 @@ namespace Rask.Core.Forms;
 /// <summary>
 ///     The binding API a hand-written form control is built with: the <see cref="EditContext" /> a bound model
 ///     belongs to, the value⇄string convention a DOM value round-trips through, and the commit that marks a field
-///     changed and touched and revalidates it. See <c>https://rask.sh/docs/guides/form-controls/</c>.
+///     changed and touched and revalidates it. See <c>https://rask.sh/docs/form-controls/</c>.
 /// </summary>
 /// <remarks>
 ///     A bound control resolves its binding while it renders — before the Form enters its children's scope — so
@@ -161,7 +161,7 @@ public static class Binding
     // Commits a field change to the EditContext from a custom control's change handler: marks the field
     // changed and touched, then re-validates it. No-op when there is no ambient context (the control is
     // rendered outside a Form / live render). Mirrors what the bound Input/Select/Textarea handlers do, so
-    // a hand-written control drives validation the same way. See https://rask.sh/docs/guides/forms/ §9.
+    // a hand-written control drives validation the same way. See https://rask.sh/docs/forms/ §9.
     public static async Task NotifyAndValidateField(EditContext? ctx, FieldIdentifier field)
     {
         if (ctx is null)

@@ -219,7 +219,7 @@ public sealed partial class UiSidebarProvider
 /// <summary>A composable, themeable and customizable sidebar component.</summary>
 /// <remarks>
 ///     <para>import { ExternalLinkIcon } from "lucide-react"</para>
-///     <code source="SidebarDemoExample.cs" window="true">https://rask.sh/ui/components/sidebar/</code>
+///     <code source="SidebarDemoExample.cs" window="true">https://rask.sh/docs/components/sidebar/</code>
 ///     <para>Sidebars are one of the most complex components to build. They are central to any application and often contain a lot of moving
 ///     parts.</para>
 ///     <para>We now have a solid foundation to build on top of. Composable. Themeable. Customizable.</para>
@@ -478,7 +478,7 @@ public sealed partial class UiSidebarProvider
 /// ]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/sidebar" title="Sidebar" parts="SidebarProvider Sidebar SidebarTrigger SidebarRail SidebarInset SidebarInput SidebarHeader SidebarFooter SidebarSeparator SidebarContent SidebarGroup SidebarGroupLabel SidebarGroupAction SidebarGroupContent SidebarMenu SidebarMenuItem SidebarMenuButton SidebarMenuAction SidebarMenuBadge SidebarMenuSkeleton SidebarMenuSub SidebarMenuSubItem SidebarMenuSubButton" shares="UiBlock" search="Sidebar component in C#, from shadcn/ui"
+/// <page address="/docs/components/sidebar" title="Sidebar" parts="SidebarProvider Sidebar SidebarTrigger SidebarRail SidebarInset SidebarInput SidebarHeader SidebarFooter SidebarSeparator SidebarContent SidebarGroup SidebarGroupLabel SidebarGroupAction SidebarGroupContent SidebarMenu SidebarMenuItem SidebarMenuButton SidebarMenuAction SidebarMenuBadge SidebarMenuSkeleton SidebarMenuSub SidebarMenuSubItem SidebarMenuSubButton" shares="UiBlock" search="Sidebar component in C#, from shadcn/ui"
 ///     description="A composable, themeable and customizable sidebar component. shadcn/ui's Sidebar in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiSidebar
 {

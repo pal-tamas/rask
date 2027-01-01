@@ -23,7 +23,7 @@ namespace Rask.Jobs;
 ///     <para><b>When it fails</b></para>
 ///     <para>
 ///         An exception puts it back, with a longer wait each time, 25 times unless <c>Rask:Jobs:MaxAttempts</c> says otherwise. Then
-///         it stays on the dashboard for you to look at. A <see href="https://rask.sh/docs/guides/refusals/">refusal</see> is an
+///         it stays on the dashboard for you to look at. A <see href="https://rask.sh/docs/refusals/">refusal</see> is an
 ///         answer and is not tried again.
 ///     </para>
 ///     <para>

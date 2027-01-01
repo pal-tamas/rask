@@ -598,7 +598,7 @@ public static partial class RaskEndpointExtensions
     {
         services.AddSingleton<RaskLiveMarker>();
 
-        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/guides/callbacks/).
+        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/callbacks/).
         EventScopeCatalog.Add(services);
 
         // Outside an event, a render and a job, a static call reaches the HTTP request in progress (Current.Service<T>()).
@@ -618,7 +618,7 @@ public static partial class RaskEndpointExtensions
         services.AddScoped<PageVisibility>();
         services.AddScoped<ServerPageResponse>();
         services.AddScoped<IPageResponse>(sp => sp.GetRequiredService<ServerPageResponse>());
-        // The declared state bag (https://rask.sh/docs/guides/lifecycle/). Scoped = one per live session, like RouteState. A
+        // The declared state bag (https://rask.sh/docs/lifecycle/). Scoped = one per live session, like RouteState. A
         // session's component tree can't be serialized, so it can't be moved or saved; what an app names
         // here is what survives the session being rebuilt somewhere else.
         services.AddScoped<PersistentState>();
@@ -725,7 +725,7 @@ public static partial class RaskEndpointExtensions
         // activation, a live document/handle, or the installed-PWA instance the WebSocket round-trip loses,
         // so they are provided only by the WASM host (IShare and the rest of the WASM-only set — see
         // RaskWasmBrowserApis). Server can still reach the
-        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/guides/browser-apis/.
+        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/browser-apis/.
         services.AddCoreBrowserApis(ServiceLifetime.Scoped);
         AddSignInRelay(services);
         services.AddSingleton<IRaskRuntimeScript, ServerRuntimeScript>();

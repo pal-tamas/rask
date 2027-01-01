@@ -64,12 +64,12 @@ namespace Rask.SQLite;
 ///     <para><b>When it is not enough</b></para>
 ///     <para>
 ///         One writer and one machine are the limits. Move to <c>UseRaskPostgres</c> or <c>UseRaskSqlServer</c> and the
-///         aggregates and queries follow (<see href="https://rask.sh/docs/guides/migrations/">Databases and migrations</see>);
-///         <see href="https://rask.sh/docs/guides/sqlite-backups/">Litestream and snapshots</see> stay behind. A migration that
+///         aggregates and queries follow (<see href="https://rask.sh/docs/migrations/">Databases and migrations</see>);
+///         <see href="https://rask.sh/docs/sqlite-backups/">Litestream and snapshots</see> stay behind. A migration that
 ///         changes a column rebuilds the table, so back the file up first. A WebAssembly app opens SQLite in its tab with a plain
 ///         <c>UseSqlite("Data Source=app.db")</c> and <c>UseRaskFullTextSearch()</c>, and must not be published with
 ///         <c>-p:WasmBuildNative=false</c>. Code with no EF Core is on
-///         <see href="https://rask.sh/docs/guides/sqlite-raw/">SQLite without EF Core</see>.
+///         <see href="https://rask.sh/docs/sqlite-raw/">SQLite without EF Core</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

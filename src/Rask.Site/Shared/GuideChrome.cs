@@ -22,21 +22,6 @@ public sealed partial class GuideChrome : Component
 
     protected override Component? Render()
     {
-        if (GuideCatalog.Elsewhere.TryGetValue(Slug, out var place))
-        {
-            return
-            [
-                BackLink(),
-                P[
-                    "This page is gone. Its subject is in ",
-                    GuideCatalog.Find(place) is { } guide
-                        ? NavLink.Href(PageMeta.LinkTo(Routes.GuidePage(place)))[guide.Title]
-                        : A.Href($"{SiteIdentity.Repository}/blob/main/{place}")[place],
-                    "."
-                ]
-            ];
-        }
-
         var source = GuideCatalog.ReadMarkdown(Slug);
         if (source is null)
         {

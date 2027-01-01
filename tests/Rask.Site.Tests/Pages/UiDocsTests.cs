@@ -401,6 +401,6 @@ public sealed partial class UiDocsTests
         var crumbs = PageMeta.Breadcrumb("Button", PageMeta.CanonicalPath(global::Rask.Site.Routes.KitComponentPage("button")));
 
         Assert.Equal(["Rask", "UI", "Button"], crumbs.Select(crumb => crumb.Name));
-        Assert.Equal(PageMeta.Origin + "/ui/components/", crumbs[1].Url);
+        Assert.Equal(PageMeta.Origin + "/docs/components/", crumbs[1].Url);
     }
 }

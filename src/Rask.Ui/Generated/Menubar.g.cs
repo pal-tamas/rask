@@ -61,7 +61,7 @@ public sealed partial class UiMenubarShortcut : UiPart
 
 /// <summary>A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.</summary>
 /// <remarks>
-///     <code source="MenubarDemoExample.cs">https://rask.sh/ui/components/menubar/</code>
+///     <code source="MenubarDemoExample.cs">https://rask.sh/docs/components/menubar/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Menubar[
@@ -123,19 +123,19 @@ public sealed partial class UiMenubarShortcut : UiPart
 ///     ]]></code>
 ///     <para><b>Checkbox</b></para>
 ///     <para>Use <c>MenubarCheckboxItem</c> for toggleable options.</para>
-///     <code source="MenubarCheckboxExample.cs">https://rask.sh/ui/components/menubar/#checkbox</code>
+///     <code source="MenubarCheckboxExample.cs">https://rask.sh/docs/components/menubar/#checkbox</code>
 ///     <para><b>Radio</b></para>
 ///     <para>Use <c>MenubarRadioGroup</c> and <c>MenubarRadioItem</c> for single-select options.</para>
-///     <code source="MenubarRadioExample.cs">https://rask.sh/ui/components/menubar/#radio</code>
+///     <code source="MenubarRadioExample.cs">https://rask.sh/docs/components/menubar/#radio</code>
 ///     <para><b>Submenu</b></para>
 ///     <para>Use <c>MenubarSub</c>, <c>MenubarSubTrigger</c>, and <c>MenubarSubContent</c> for nested menus.</para>
-///     <code source="MenubarSubmenuExample.cs">https://rask.sh/ui/components/menubar/#submenu</code>
+///     <code source="MenubarSubmenuExample.cs">https://rask.sh/docs/components/menubar/#submenu</code>
 ///     <para><b>With Icons</b></para>
-///     <code source="MenubarIconsExample.cs">https://rask.sh/ui/components/menubar/#with-icons</code>
+///     <code source="MenubarIconsExample.cs">https://rask.sh/docs/components/menubar/#with-icons</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Menubar</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/menubar" title="Menubar" parts="Menubar MenubarMenu MenubarGroup MenubarTrigger MenubarContent MenubarItem MenubarCheckboxItem MenubarRadioGroup MenubarRadioItem MenubarLabel MenubarSeparator MenubarShortcut MenubarSub MenubarSubTrigger MenubarSubContent" shares="UiBlock" search="Menubar component in C#, from shadcn/ui"
+/// <page address="/docs/components/menubar" title="Menubar" parts="Menubar MenubarMenu MenubarGroup MenubarTrigger MenubarContent MenubarItem MenubarCheckboxItem MenubarRadioGroup MenubarRadioItem MenubarLabel MenubarSeparator MenubarShortcut MenubarSub MenubarSubTrigger MenubarSubContent" shares="UiBlock" search="Menubar component in C#, from shadcn/ui"
 ///     description="A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands. In C#, with live examples." />
 public sealed partial class UiMenubar : UiBlock
 {

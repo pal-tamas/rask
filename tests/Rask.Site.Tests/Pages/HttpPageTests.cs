@@ -24,7 +24,7 @@ public sealed partial class HttpPageTests : ComponentTest
         var (http, fakeHttp) = FakeHttp.WithJson(body);
 
         // Drive HttpFetchDemo directly through LiveHost — its standalone /http page was folded into
-        // https://rask.sh/docs/guides/http-and-files/. Re-rendering the SAME host preserves the demo instance so the
+        // https://rask.sh/docs/http-and-files/. Re-rendering the SAME host preserves the demo instance so the
         // awaited fetch's continuation result is observed.
         var page = Rendered.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
         await WaitFor.True(
@@ -171,7 +171,7 @@ public sealed partial class HttpPageTests : ComponentTest
         // The default test services answer the demo's relative fetch from src/Rask.Site/wwwroot, as the
         // published site does. They used to hand it a client aimed at a host that does not exist, so every
         // unit test rendering this guide spent the retry delays waiting on DNS and still showed an error (#1108).
-        var sp = TestServices.Default(routeState: TestRouteState.At("/docs/guides/http-and-files"));
+        var sp = TestServices.Default(routeState: TestRouteState.At("/docs/http-and-files"));
 
 #pragma warning disable RASK014 // the App is rendered directly as a root
         var result = await global::Rask.Core.Live.RaskPrerender.RenderDocument(

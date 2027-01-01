@@ -8,7 +8,7 @@ description: Add a new RASK0xx compile-time diagnostic to the Rask Roslyn genera
 ## 1. Pick the next ID
 **No number is written here, on purpose** — every one this skill ever named went stale, each time
 because the id was already taken on a branch base ahead of the checkout it was picked against. Run the
-grep, and run it again before you merge. A retired id (listed in `https://rask.sh/docs/guides/diagnostics/`) is absent from
+grep, and run it again before you merge. A retired id (listed in `https://rask.sh/docs/diagnostics/`) is absent from
 the grep, so never take one for a gap: retired ids are never recycled. Several assemblies allocate in this space, and RS1019 only checks one compilation:
 
 ```bash
@@ -34,7 +34,7 @@ private static readonly DiagnosticDescriptor Rask023 = new(
 Report it with `context.ReportDiagnostic(Diagnostic.Create(Rask023, location, args))`.
 
 ## 3. Document it: the comment on the descriptor
-The page https://rask.sh/docs/guides/diagnostics/ is made from the descriptors: id, title, severity and `description:`. The `///` on the
+The page https://rask.sh/docs/diagnostics/ is made from the descriptors: id, title, severity and `description:`. The `///` on the
 descriptor's field adds an `<example>` of two `<code>`s, first what is reported, then what is right, and a `<summary>` when a reader needs
 a sentence more. `DiagnosticExamplesTests` builds both as an app: the first must be reported, the second compile and not be. One about a
 file or a project property has `lang="text"` and is not built. The site's build fails without the two.

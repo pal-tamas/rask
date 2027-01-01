@@ -47,7 +47,7 @@ public sealed class HomePageTests
     {
         var page = Page();
 
-        var link = page.Find($"main a[href=\"/docs/guides/{guide}/\"]");
+        var link = page.Find($"main a[href=\"/docs/{guide}/\"]");
 
         Assert.NotNull(global::Rask.Site.Features.GuideCatalog.ReadMarkdown(guide));
         Assert.NotEmpty(link.TextContent);

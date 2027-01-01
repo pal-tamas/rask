@@ -138,7 +138,7 @@ public sealed partial class DarkModeTests
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await page.Locator("header.app-navbar a.ui-tab").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Rask.Ui");
-            await page.Locator("aside[aria-label='Components'] a[href*='/ui/components/card']").ClickAsync();
+            await page.Locator("aside[aria-label='Components'] a[href*='/docs/components/card']").ClickAsync();
             await Expect(page.Locator("main h1")).ToContainTextAsync("Card");
             Assert.True(await IsDarkAsync(page));
 

@@ -103,7 +103,7 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(x => x.Id).ValueGeneratedNever();
         // A table from before that, numbered by the store, is rebuilt by its next migration: every job kept under an id made
         // from when it was enqueued, a waiting one without its claim — no old instance runs it any more (the migration is
-        // exclusive), so the new version runs it again at once (https://rask.sh/docs/guides/data/).
+        // exclusive), so the new version runs it again at once (https://rask.sh/docs/data/).
         builder.RebuildsStoreKey(
             nameof(Job.ProcessedAt), nameof(Job.CreatedAt), history: true,
             nameof(Job.ClaimToken), nameof(Job.ClaimedUntil));

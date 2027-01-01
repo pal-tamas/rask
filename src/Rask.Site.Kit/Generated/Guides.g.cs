@@ -68,7 +68,7 @@ namespace Rask.Site.Kit;
 ///         <item><term><c>radius</c></term><description>The base corner radius scale. Used by: Cards, inputs, buttons, popovers, and the derived
 ///         <c>radius-*</c> tokens.</description></item>
 ///     </list>
-///     <para>The chart tokens are covered in more detail in the <see href="https://rask.sh/ui/components/chart/">Chart theming docs</see>.</para>
+///     <para>The chart tokens are covered in more detail in the <see href="https://rask.sh/docs/components/chart/">Chart theming docs</see>.</para>
 ///     <para><b>Radius Scale</b></para>
 ///     <para><c>--radius</c> is the base radius token for your theme.</para>
 ///     <para>We derive a small radius scale from it so components can use consistent corner sizes while still sharing a single source of
@@ -187,7 +187,7 @@ namespace Rask.Site.Kit;
 /// }
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/theming" title="Theming" group="Get Started" search="Theming in C#, from shadcn/ui"
+/// <page address="/docs/components/theming" title="Theming" group="Get Started" search="Theming in C#, from shadcn/ui"
 ///     description="Using CSS variables and theme tokens. shadcn/ui's Theming guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui." />
 public partial class ThemingGuide;
 
@@ -212,11 +212,11 @@ public partial class ThemingGuide;
 /// ]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/dark-mode" title="Dark Mode" group="Get Started" search="Dark Mode in C#, from shadcn/ui"
+/// <page address="/docs/components/dark-mode" title="Dark Mode" group="Get Started" search="Dark Mode in C#, from shadcn/ui"
 ///     description="Adding dark mode to your site. shadcn/ui's Dark Mode guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui." />
 public partial class DarkModeGuide;
 
 /// <summary>Sets the text direction for your application.</summary>
-/// <page address="/ui/components/direction" title="Direction" group="Get Started" search="Direction in C#, from shadcn/ui"
+/// <page address="/docs/components/direction" title="Direction" group="Get Started" search="Direction in C#, from shadcn/ui"
 ///     description="Sets the text direction for your application. shadcn/ui's Direction guide for C# apps on ASP.NET Core and WebAssembly, drawn with Rask.Ui." />
 public partial class DirectionGuide;

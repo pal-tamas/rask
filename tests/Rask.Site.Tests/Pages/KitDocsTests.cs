@@ -70,7 +70,7 @@ public sealed partial class KitDocsTests
 
         var pages = index[index.IndexOf("## UI components", StringComparison.Ordinal)..];
 
-        Assert.All(KitPages.All, page => Assert.Contains($"- [{page.Title}](https://rask.sh/ui/components/{page.Address}.md): {page.Description}\n", pages, StringComparison.Ordinal));
+        Assert.All(KitPages.All, page => Assert.Contains($"- [{page.Title}](https://rask.sh/docs/components/{page.Address}.md): {page.Description}\n", pages, StringComparison.Ordinal));
     }
 
     [Fact]

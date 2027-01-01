@@ -85,7 +85,7 @@ public sealed partial class Demo : Component
                 .Result(ValidationFieldsDemo),
 
             // --- Browser APIs guide: the typed wrappers over the platform, one live demo each (their
-            //     standalone example pages folded into https://rask.sh/docs/guides/browser-apis/). ---
+            //     standalone example pages folded into https://rask.sh/docs/browser-apis/). ---
             ["web-api"] = () => CodeSample.Files(["WebApiDemo.cs"]).Result(WebApiDemo),
             ["intersection-observer"] = () => CodeSample.Files(["IntersectionObserverDemo.cs"]).Result(IntersectionObserverDemo),
             ["resize-observer"] = () => CodeSample.Files(["ResizeObserverDemo.cs"]).Result(ResizeObserverDemo),
@@ -142,7 +142,7 @@ public sealed partial class Demo : Component
                 .Result(GestureBridgeDemo),
 
             // --- Forms guide: the remaining two-way-binding variants (their standalone /binding page
-            //     folded into https://rask.sh/docs/guides/forms/). ---
+            //     folded into https://rask.sh/docs/forms/). ---
             ["binding-nullable"] = () => CodeSample.Files(["BindingNullableDemo.cs"]).Result(BindingNullableDemo),
             ["binding-clear-default"] = () => CodeSample.Files(["BindingClearDefaultDemo.cs"]).Result(BindingClearDefaultDemo),
             ["binding-after-bind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
@@ -177,7 +177,7 @@ public sealed partial class Demo : Component
             // --- Forms guide: radio/checkbox groups + multi-select example components. ---
 
             // --- Composition guide: context, callbacks, virtualize, keyed lists, drag & drop, error
-            //     boundaries (their standalone example pages folded into https://rask.sh/docs/guides/building-components/). ---
+            //     boundaries (their standalone example pages folded into https://rask.sh/docs/building-components/). ---
             // The three ways to author a reusable unit — static method, stateless component, stateful
             // component — shown side by side; the three code tabs are the tiers themselves.
             ["component-tiers"] = () => CodeSample
@@ -199,7 +199,7 @@ public sealed partial class Demo : Component
             ["refused-handler"] = () => CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
 
             // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
-            //     example pages folded into https://rask.sh/docs/guides/lifecycle/). The demos embed the probe source — the
+            //     example pages folded into https://rask.sh/docs/lifecycle/). The demos embed the probe source — the
             //     teaching artifact — while Result mounts the live widget. ---
             //
             // Two demos that ran a CONTINUOUS loop have been removed: a live ticker whose poll loop was
@@ -216,7 +216,7 @@ public sealed partial class Demo : Component
             ["cancellation"] = () => CodeSample.Files(["CancellationProbe.cs"]).Result(CancellationDemo),
 
             // --- JS-interop guide: element refs, scoped CSS, scoped JS / IJSRuntime, and the asset-
-            //     loading story (their standalone example pages folded into https://rask.sh/docs/guides/js-interop/). ---
+            //     loading story (their standalone example pages folded into https://rask.sh/docs/js-interop/). ---
             ["element-ref"] = () => CodeSample
                 .Files(["ElementRefDemo.cs", "ElementRefDemo.ts"])
                 .Result(ElementRefDemo),
@@ -263,7 +263,7 @@ public sealed partial class Demo : Component
                 .Result(CultureFormatsDemo),
 
             // --- Elements & the DSL guide: primitives, tag factories, universal props, SVG, and the
-            //     HTML element catalog (their standalone example pages folded into https://rask.sh/docs/guides/elements/).
+            //     HTML element catalog (their standalone example pages folded into https://rask.sh/docs/elements/).
             //     Each demo already lived in its own *Demo.cs. ---
             ["primitives-text"] = () => CodeSample.Files(["PrimitivesTextDemo.cs"]).Result(PrimitivesTextDemo),
             ["primitives-raw"] = () => CodeSample.Files(["PrimitivesRawDemo.cs"]).Result(PrimitivesRawDemo),
@@ -296,7 +296,7 @@ public sealed partial class Demo : Component
             ["elements-metadata"] = () => CodeSample.Files(["ElementsMetadataDemo.cs"]).Result(ElementsMetadataDemo),
 
             // --- HTTP & files guide: the HttpClient+DI, file-upload and file-download example pages
-            // folded into https://rask.sh/docs/guides/http-and-files/ as inline live demos. ---
+            // folded into https://rask.sh/docs/http-and-files/ as inline live demos. ---
             ["data-http-register"] = () => CodeSample
                 .Files(["HttpRegisterDemo.cs"])
                 .Notes("Relative URLs require BaseAddress. WasmHostBuilder.BaseAddress is the app root (and carries "
@@ -321,7 +321,7 @@ public sealed partial class Demo : Component
                 + "other state changes too (here, bump a counter); both ship in the same render.")
                 .Result(DownloadDemo),
 
-            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (https://rask.sh/docs/guides/pdf/).
+            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (https://rask.sh/docs/pdf/).
             ["pdf-report"] = () => CodeSample
                 .Files(["ShippingReport.cs", "PdfDemo.cs"])
                 .Notes("The report is an ordinary component written with Flux pieces. On a server, "

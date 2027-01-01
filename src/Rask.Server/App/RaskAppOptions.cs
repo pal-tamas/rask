@@ -22,7 +22,7 @@ namespace Rask;
 ///         A later place wins over an earlier one: the defaults, <c>appsettings.json</c>, <c>appsettings.{Environment}.json</c>, user
 ///         secrets in development, the environment, the command line, and last the code in <c>Configure</c>. A value belongs in the file,
 ///         where a deployment can change it; code is for what a file cannot say. Passwords and keys belong in the
-///         <see href="https://rask.sh/docs/guides/secrets/">environment</see>.
+///         <see href="https://rask.sh/docs/secrets/">environment</see>.
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Kind</term><description>Written as</description></listheader>

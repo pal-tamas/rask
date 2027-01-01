@@ -33,7 +33,7 @@ namespace Rask.Cli;
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Looking for a command that writes a page or an aggregate. There is none: that is C# you write, and every guide shows it as code
-///         you can copy. <see href="https://rask.sh/docs/guides/00-overview/">The tutorial</see> builds a whole app that way.
+///         you can copy. <see href="https://rask.sh/docs/00-overview/">The tutorial</see> builds a whole app that way.
 ///     </para>
 /// </remarks>
 /// <example>

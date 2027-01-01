@@ -75,7 +75,7 @@ public static class GuideHistory
         return dates;
     }
 
-    // The bare leaf of a doc, because that is the slug: docs/apis/geolocation.md is /docs/guides/geolocation. A source file is
+    // The bare leaf of a doc, because that is the slug: docs/apis/geolocation.md is /docs/geolocation. A source file is
     // the guide written in it, a lesson's file its folder's.
     private static string? SlugOf(string path) =>
         path.StartsWith("docs/", StringComparison.Ordinal) && path.EndsWith(".md", StringComparison.Ordinal)

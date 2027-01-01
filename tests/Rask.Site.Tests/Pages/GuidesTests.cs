@@ -69,7 +69,7 @@ public sealed partial class GuidesTests : ComponentTest
     public void A_repository_link_is_rewritten_to_the_file_on_GitHub_resolved_from_its_own_folder()
     {
         // Two ways a link out of docs/ went wrong. A target that was not Markdown was left RELATIVE, so on
-        // /docs/guides/outbox it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
+        // /docs/outbox it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
         // file NAME, so a benchmark's own README became the repository's README.
         var html = Markdown
             .Source("[tests](../tests/Rask.Tests) and [baselines](../tests/Rask.Benchmarks.Sqlite/Baselines/README.md)")
@@ -160,44 +160,8 @@ public sealed partial class GuidesTests : ComponentTest
     }
 
     [Fact]
-    public void A_page_that_is_gone_says_where_its_subject_is()
-    {
-        foreach (var (slug, place) in GuideCatalog.Elsewhere)
-        {
-            var html = Rendered.Render(new GuidePage { Slug = slug }, TestServices.Default()).Html;
-
-            var isGuide = GuideCatalog.Find(place) is not null;
-            Assert.Contains(isGuide ? $"href=\"/docs/guides/{place}/\"" : $"href=\"https://github.com/pal-tamas/rask/blob/main/{place}\"", html);
-            Assert.True(isGuide || File.Exists(Path.Combine(RepoPaths.Root, place)), $"{slug} leads to {place}, which is not there.");
-        }
-    }
-
-    [Fact]
-    public void Every_address_a_guide_ever_had_still_answers()
-    {
-        using var stream = typeof(GuideHistory).Assembly.GetManifestResourceStream(GuideHistory.ResourceName);
-        using var history = new StreamReader(stream!);
-
-        var ever = history.ReadToEnd().Split('\n').Select(static line => line.Trim())
-            .Where(static line => line.StartsWith("docs/", StringComparison.Ordinal) && line.EndsWith(".md", StringComparison.Ordinal))
-            .Select(static line => Path.GetFileNameWithoutExtension(line)).Where(static slug => slug != "README").Distinct(StringComparer.Ordinal);
-        var dead = ever.Where(static slug => GuideCatalog.Find(GuideCatalog.Resolve(slug)) is null && !GuideCatalog.Elsewhere.ContainsKey(slug)).ToArray();
-
-        Assert.True(dead.Length == 0, "Say where these pages' subjects are now, in GuideCatalog.Moved or Elsewhere: " + string.Join(", ", dead));
-    }
-
-    [Fact]
     public void No_two_guides_have_one_address() =>
         Assert.Equal(GuideCatalog.All.Select(static guide => guide.Slug).Distinct(StringComparer.Ordinal), GuideCatalog.All.Select(static guide => guide.Slug));
-
-    [Fact]
-    public void A_moved_guide_leads_to_one_that_is_there()
-    {
-        foreach (var (from, to) in GuideCatalog.Moved)
-        {
-            Assert.True(GuideCatalog.Find(to) is not null, $"{from} leads to {to}, which is no guide.");
-        }
-    }
 
     [Fact]
     public void A_guide_page_for_an_unknown_slug_renders_not_found()

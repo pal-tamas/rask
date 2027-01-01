@@ -58,7 +58,7 @@ public static class RaskApiValidation
     ///     that filter answers at order -2000, before any asynchronous rule could run, and its
     ///     <c>ValidationProblemDetails</c> is a second failure shape for the same event. The filter added
     ///     here rejects the same requests, with the same <c>errors</c> map, in the
-    ///     <see href="https://rask.sh/docs/guides/validation/#a-rejected-request">documented shape</see>.
+    ///     <see href="https://rask.sh/docs/validation/#a-rejected-request">documented shape</see>.
     /// </remarks>
     public static IServiceCollection AddRaskApiValidation(this IServiceCollection services)
     {
@@ -101,7 +101,7 @@ public static class RaskApiValidation
 
     /// <summary>
     ///     Validates the bodies a minimal API endpoint binds with their own <c>IRules.Rules()</c>, rejecting a failure
-    ///     with the <see href="https://rask.sh/docs/guides/validation/#a-rejected-request">documented 422</see>.
+    ///     with the <see href="https://rask.sh/docs/validation/#a-rejected-request">documented 422</see>.
     /// </summary>
     /// <typeparam name="TBuilder">The endpoint, group or route builder being conventioned.</typeparam>
     /// <param name="builder">What to attach the filter to.</param>

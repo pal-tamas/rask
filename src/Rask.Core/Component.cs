@@ -36,7 +36,7 @@ namespace Rask.Core;
 ///         <item><term><c>[H1["Title"], P["Text"]]</c></term><description>several things side by side, from <c>Render</c> too</description></item>
 ///         <item><term><c>rows.Select(r => Tr.Key(r.Id)[Td[r.Name]])</c></term><description>a list; every item has a <c>Key</c></description></item>
 ///         <item><term><c>loading ? P["Loading"] : null</c></term><description>something or nothing</description></item>
-///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/guides/ui-kit/">kit</see></description></item>
+///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/ui-kit/">kit</see></description></item>
 ///     </list>
 ///     <para>A text is always written as text: what a user typed cannot become markup.</para>
 ///     <para><b>A method, a component</b></para>
@@ -45,14 +45,14 @@ namespace Rask.Core;
 ///         moment of its own such as <c>OnMount</c>, or a second place to stand. An instance you made yourself, of a type known only at
 ///         run time, is a child like any other.
 ///     </para>
-///     <code source="ComponentTiersDemo.cs">https://rask.sh/docs/guides/building-components/</code>
+///     <code source="ComponentTiersDemo.cs">https://rask.sh/docs/building-components/</code>
 ///     <para><b>Its properties</b></para>
 ///     <para>
 ///         A caller must give a <c>required</c> property, and may give any other. One that is no caller's business says
 ///         <c>[SkipFactory]</c>: code sets it, and no step is made of it.
 ///     </para>
-///     <code source="ComponentsGreetingDemo.cs">https://rask.sh/docs/guides/building-components/</code>
-///     <code source="ComponentsSkipFactoryDemo.cs">https://rask.sh/docs/guides/building-components/</code>
+///     <code source="ComponentsGreetingDemo.cs">https://rask.sh/docs/building-components/</code>
+///     <code source="ComponentsSkipFactoryDemo.cs">https://rask.sh/docs/building-components/</code>
 ///     <para><b>Its moments</b></para>
 ///     <list type="table">
 ///         <listheader><term>Override</term><description>Runs</description></listheader>

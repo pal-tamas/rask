@@ -65,7 +65,7 @@ public sealed partial class UiPopoverContent : UiBlock
 
 /// <summary>Displays rich content in a portal, triggered by a button.</summary>
 /// <remarks>
-///     <code source="PopoverDemoExample.cs">https://rask.sh/ui/components/popover/</code>
+///     <code source="PopoverDemoExample.cs">https://rask.sh/docs/components/popover/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Popover[
@@ -87,14 +87,14 @@ public sealed partial class UiPopoverContent : UiBlock
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A simple popover with a header, title, and description.</para>
-///     <code source="PopoverBasicExample.cs">https://rask.sh/ui/components/popover/#basic</code>
+///     <code source="PopoverBasicExample.cs">https://rask.sh/docs/components/popover/#basic</code>
 ///     <para><b>Align</b></para>
 ///     <para>Use <c>.Align</c> on <c>PopoverContent</c> to control the horizontal alignment.</para>
-///     <code source="PopoverAlignmentsExample.cs">https://rask.sh/ui/components/popover/#align</code>
+///     <code source="PopoverAlignmentsExample.cs">https://rask.sh/docs/components/popover/#align</code>
 ///     <para><b>With Form</b></para>
 ///     <para>A popover with form fields inside.</para>
-///     <code source="PopoverFormExample.cs">https://rask.sh/ui/components/popover/#with-form</code>
+///     <code source="PopoverFormExample.cs">https://rask.sh/docs/components/popover/#with-form</code>
 /// </remarks>
-/// <page address="/ui/components/popover" title="Popover" parts="Popover PopoverTrigger PopoverContent PopoverHeader PopoverTitle PopoverDescription" shares="UiBlock" search="Popover component in C#, from shadcn/ui"
+/// <page address="/docs/components/popover" title="Popover" parts="Popover PopoverTrigger PopoverContent PopoverHeader PopoverTitle PopoverDescription" shares="UiBlock" search="Popover component in C#, from shadcn/ui"
 ///     description="Displays rich content in a portal, triggered by a button. shadcn/ui's Popover in C# for ASP.NET Core and WebAssembly, with live examples." />
 public partial class UiPopover;

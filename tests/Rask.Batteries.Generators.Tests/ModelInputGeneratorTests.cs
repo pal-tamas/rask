@@ -561,7 +561,7 @@ public class ModelInputGeneratorTests
         var diagnostic = Assert.Single(run.Diagnostics);
         Assert.Equal("RASK087", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.EndsWith("/docs/guides/diagnostics/#rask087", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
+        Assert.EndsWith("/docs/diagnostics/#rask087", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
 
         // A collection is fixed on the OTHER side — the shipment holds the order's id, not the reverse.

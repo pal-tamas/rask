@@ -51,7 +51,7 @@ a `[DynamicallyAccessedMembers]` annotation or a justified `[UnconditionalSuppre
 | Path | What lives there |
 |------|------------------|
 | `src/Rask.Core/` | Rendering, live diff codec, routing, lifecycle, scoped CSS/JS, primitives. |
-| `src/Rask.Generators/` | Roslyn chain/route generators and analyzers (RASK001–102; see [the diagnostics page](https://rask.sh/docs/guides/diagnostics/)). |
+| `src/Rask.Generators/` | Roslyn chain/route generators and analyzers (RASK001–102; see [the diagnostics page](https://rask.sh/docs/diagnostics/)). |
 | `src/Rask.Server/`, `src/Rask.Wasm/`, `src/Rask.Spa.Hosting/` | The host packages. |
 | `src/Rask.Cli/` | The `rask` CLI — scaffolds every project via `rask new` (server, wasm). |
 | `src/Rask.Site` | The app published to rask.sh: landing page, guides and every runnable demo. |
@@ -67,7 +67,7 @@ Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
   behaviour MDN cannot know. Tests assert the exact attribute order — preserve it.
 - **Markup is a chain** — `Div.Class("panel")[Span["hi"]]`. Don't `new` a `Component` outside
   `Rask.Core` (RASK014).
-- Diagnostics RASK001–102 are documented in [the diagnostics page](https://rask.sh/docs/guides/diagnostics/);
+- Diagnostics RASK001–102 are documented in [the diagnostics page](https://rask.sh/docs/diagnostics/);
   the analyzer descriptors are the source of truth.
 
 ## Commits & pull requests

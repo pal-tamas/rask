@@ -5,7 +5,7 @@ namespace Rask.Site.Features.Components;
 
 /// <summary>The UI tab: the site's bar over the kit's pages and their menu.</summary>
 /// <remarks>What stands inside <c>data-kit</c> is drawn by the kit's sheet (src/Rask.Site.Kit/Styles/kit.css), and nothing else is.</remarks>
-[Route("/ui/components")]
+[Route("/docs/components")]
 public sealed partial class KitDocsLayout : Component
 {
     /// <inheritdoc />

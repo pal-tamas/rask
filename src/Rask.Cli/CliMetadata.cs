@@ -9,7 +9,7 @@ namespace Rask.Cli;
 /// <remarks>
 ///     <para>
 ///         Open a new terminal afterwards, so that it finds <c>rask</c>. An SDK you have is used and left as it is. Docker is not installed;
-///         you need it for the first <see href="https://rask.sh/docs/guides/deployment/">deploy</see>.
+///         you need it for the first <see href="https://rask.sh/docs/deployment/">deploy</see>.
 ///     </para>
 ///     <para>To see each step without taking it, or to leave one out:</para>
 ///     <code lang="bash">

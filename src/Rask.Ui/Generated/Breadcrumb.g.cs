@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>Displays the path to the current resource using a hierarchy of links.</summary>
 /// <remarks>
-///     <code source="BreadcrumbDemoExample.cs" room="p-2">https://rask.sh/ui/components/breadcrumb/</code>
+///     <code source="BreadcrumbDemoExample.cs" room="p-2">https://rask.sh/docs/components/breadcrumb/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Breadcrumb[
@@ -39,23 +39,23 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A basic breadcrumb with a home link and a components link.</para>
-///     <code source="BreadcrumbBasicExample.cs">https://rask.sh/ui/components/breadcrumb/#basic</code>
+///     <code source="BreadcrumbBasicExample.cs">https://rask.sh/docs/components/breadcrumb/#basic</code>
 ///     <para><b>Custom separator</b></para>
 ///     <para>Use a custom component as <c>children</c> for <c>BreadcrumbSeparator</c> to create a custom separator.</para>
-///     <code source="BreadcrumbSeparatorExample.cs">https://rask.sh/ui/components/breadcrumb/#custom-separator</code>
+///     <code source="BreadcrumbSeparatorExample.cs">https://rask.sh/docs/components/breadcrumb/#custom-separator</code>
 ///     <para><b>Dropdown</b></para>
 ///     <para>You can compose <c>BreadcrumbItem</c> with a <c>DropdownMenu</c> to create a dropdown in the breadcrumb.</para>
-///     <code source="BreadcrumbDropdownExample.cs">https://rask.sh/ui/components/breadcrumb/#dropdown</code>
+///     <code source="BreadcrumbDropdownExample.cs">https://rask.sh/docs/components/breadcrumb/#dropdown</code>
 ///     <para><b>Collapsed</b></para>
 ///     <para>We provide a <c>BreadcrumbEllipsis</c> component to show a collapsed state when the breadcrumb is too long.</para>
-///     <code source="BreadcrumbEllipsisExample.cs" room="p-2">https://rask.sh/ui/components/breadcrumb/#collapsed</code>
+///     <code source="BreadcrumbEllipsisExample.cs" room="p-2">https://rask.sh/docs/components/breadcrumb/#collapsed</code>
 ///     <para><b>Link component</b></para>
-///     <code source="BreadcrumbLinkExample.cs">https://rask.sh/ui/components/breadcrumb/#link-component</code>
+///     <code source="BreadcrumbLinkExample.cs">https://rask.sh/docs/components/breadcrumb/#link-component</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Breadcrumb</c>: a <c>&lt;nav&gt;</c>.</para>
 ///     <para>The <c>Breadcrumb</c> component is the root navigation element that wraps all breadcrumb components.</para>
 /// </remarks>
-/// <page address="/ui/components/breadcrumb" title="Breadcrumb" parts="Breadcrumb BreadcrumbList BreadcrumbItem BreadcrumbLink BreadcrumbPage BreadcrumbSeparator BreadcrumbEllipsis" shares="UiBlock" search="Breadcrumb component in C#, from shadcn/ui"
+/// <page address="/docs/components/breadcrumb" title="Breadcrumb" parts="Breadcrumb BreadcrumbList BreadcrumbItem BreadcrumbLink BreadcrumbPage BreadcrumbSeparator BreadcrumbEllipsis" shares="UiBlock" search="Breadcrumb component in C#, from shadcn/ui"
 ///     description="Displays the path to the current resource using a hierarchy of links. shadcn/ui's Breadcrumb in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiBreadcrumb : UiPart
 {

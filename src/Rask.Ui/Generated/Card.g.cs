@@ -14,7 +14,7 @@ public static partial class Ui
 
 /// <summary>Displays a card with header, content, and footer.</summary>
 /// <remarks>
-///     <code source="CardDemoExample.cs" room="min-h-[30rem]">https://rask.sh/ui/components/card/</code>
+///     <code source="CardDemoExample.cs" room="min-h-[30rem]">https://rask.sh/docs/components/card/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Card[
@@ -44,22 +44,22 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Sm</c> to set the size of the card to small. The small size variant uses smaller spacing.</para>
-///     <code source="CardSmallExample.cs" room="min-h-96">https://rask.sh/ui/components/card/#size</code>
+///     <code source="CardSmallExample.cs" room="min-h-96">https://rask.sh/docs/components/card/#size</code>
 ///     <para><b>Spacing</b></para>
 ///     <para>In addition to <c>.Size</c>, you can use the <c>--card-spacing</c> CSS variable to control the spacing between sections and the inset
 ///     of card parts.</para>
-///     <code source="CardSpacingExample.cs" room="min-h-[34rem]">https://rask.sh/ui/components/card/#spacing</code>
+///     <code source="CardSpacingExample.cs" room="min-h-[34rem]">https://rask.sh/docs/components/card/#spacing</code>
 ///     <para>Use negative margins with <c>-mx-(--card-spacing)</c> to make content go edge to edge while keeping it aligned with the card inset.
 ///     When the edge-to-edge content sits above a footer, use <c>-mb-(--card-spacing)</c> on <c>CardContent</c> to remove the section gap.</para>
-///     <code source="CardEdgeToEdgeExample.cs" room="min-h-[24rem]">https://rask.sh/ui/components/card/#spacing</code>
+///     <code source="CardEdgeToEdgeExample.cs" room="min-h-[24rem]">https://rask.sh/docs/components/card/#spacing</code>
 ///     <para><b>Image</b></para>
 ///     <para>Add an image before the card header to create a card with an image.</para>
-///     <code source="CardImageExample.cs" room="min-h-[32rem]">https://rask.sh/ui/components/card/#image</code>
+///     <code source="CardImageExample.cs" room="min-h-[32rem]">https://rask.sh/docs/components/card/#image</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Card</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The <c>Card</c> component is the root container for card content.</para>
 /// </remarks>
-/// <page address="/ui/components/card" title="Card" parts="Card CardHeader CardTitle CardDescription CardAction CardContent CardFooter" shares="UiBlock" search="Card component in C#, from shadcn/ui"
+/// <page address="/docs/components/card" title="Card" parts="Card CardHeader CardTitle CardDescription CardAction CardContent CardFooter" shares="UiBlock" search="Card component in C#, from shadcn/ui"
 ///     description="Displays a card with header, content, and footer. shadcn/ui's Card as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiCard : UiPart
 {

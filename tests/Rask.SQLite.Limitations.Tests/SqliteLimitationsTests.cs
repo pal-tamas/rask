@@ -18,7 +18,7 @@ public sealed class PriceContext(string connectionString) : DbContext
         options.UseSqlite(connectionString);
 }
 
-// These tests PIN the SQLite limitations documented in https://rask.sh/docs/guides/sqlite/ — they demonstrate the real
+// These tests PIN the SQLite limitations documented in https://rask.sh/docs/sqlite/ — they demonstrate the real
 // behavior (not Rask code), so the "when to outgrow SQLite" guidance stays honest and can't silently drift.
 public sealed class SqliteLimitationsTests : IDisposable
 {

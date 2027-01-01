@@ -22,45 +22,45 @@ namespace Rask.Core;
 ///         A string is a text, and stays one whatever it holds. <c>Raw</c> writes HTML as it is: only for markup you made yourself, never
 ///         for what a user typed. Several things side by side need no tag around them: <c>[H1["Title"], P["Text"]]</c>.
 ///     </para>
-///     <code source="PrimitivesTextDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PrimitivesRawDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PrimitivesFragmentDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PrimitivesChildrenDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PrimitivesDoctypeDemo.cs">https://rask.sh/docs/guides/elements/</code>
+///     <code source="PrimitivesTextDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PrimitivesRawDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PrimitivesFragmentDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PrimitivesChildrenDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PrimitivesDoctypeDemo.cs">https://rask.sh/docs/elements/</code>
 ///     <para><b>Tags and their attributes</b></para>
-///     <code source="TagsTextDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="TagsFormDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="TagsTableDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="TagsMediaDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="TagsVoidDemo.cs">https://rask.sh/docs/guides/elements/</code>
+///     <code source="TagsTextDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="TagsFormDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="TagsTableDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="TagsMediaDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="TagsVoidDemo.cs">https://rask.sh/docs/elements/</code>
 ///     <para><b>What every tag has</b></para>
 ///     <para>
 ///         <c>Data("id", "7")</c> is <c>data-id="7"</c>, and <c>Data("new")</c> the bare <c>data-new</c>. Every <c>aria-</c> attribute is a
 ///         step, such as <c>AriaLabel</c>. A style is a text or typed: <c>Css.Position().Sticky.Top(0.Px)</c>. For what has no step there
 ///         is <c>Attributes("itemprop", "name")</c>.
 ///     </para>
-///     <code source="PropsIdClassStyleDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PropsDataDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PropsAriaDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PropsAttributesDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PropsCommandDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="PropsAttributeOrderDemo.cs">https://rask.sh/docs/guides/elements/</code>
+///     <code source="PropsIdClassStyleDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PropsDataDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PropsAriaDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PropsAttributesDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PropsCommandDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="PropsAttributeOrderDemo.cs">https://rask.sh/docs/elements/</code>
 ///     <para><b>SVG</b></para>
 ///     <para>A shape is a tag like any other, with handlers too. The <c>text</c> of SVG is <c>SvgText</c>, its <c>title</c> <c>SvgTitle</c>.</para>
-///     <code source="SvgShapesDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="SvgGradientDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="SvgClickableDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="SvgTextDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="SvgAnimateDemo.cs">https://rask.sh/docs/guides/elements/</code>
+///     <code source="SvgShapesDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="SvgGradientDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="SvgClickableDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="SvgTextDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="SvgAnimateDemo.cs">https://rask.sh/docs/elements/</code>
 ///     <para><b>All of them</b></para>
-///     <code source="ElementsTextDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsGroupingDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsSectionsDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsFormsDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsTablesDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsMediaDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsInteractiveDemo.cs">https://rask.sh/docs/guides/elements/</code>
-///     <code source="ElementsMetadataDemo.cs">https://rask.sh/docs/guides/elements/</code>
+///     <code source="ElementsTextDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsGroupingDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsSectionsDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsFormsDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsTablesDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsMediaDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsInteractiveDemo.cs">https://rask.sh/docs/elements/</code>
+///     <code source="ElementsMetadataDemo.cs">https://rask.sh/docs/elements/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A <c>Div</c> with a click. It has no focus, no key and no name for a screen reader: a <c>Button</c> has all three, and an

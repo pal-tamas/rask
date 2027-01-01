@@ -84,4 +84,4 @@ processors for SQLite's single write lock.
 A SQLite app built on the `Rask` package sees whether Litestream replicates, when a restore was last proven, and its newest
 snapshots, with nothing to register. For backups Rask does not take, register an `IDashboardBackupProbe` of your own.
 
-Full documentation: <https://rask.sh/docs/guides/dashboard/>
+Full documentation: <https://rask.sh/docs/dashboard/>

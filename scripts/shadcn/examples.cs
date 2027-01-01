@@ -948,9 +948,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private string Address(string page) => page switch
     {
         "/" or "/docs" => page,
-        "/components" or "/docs/components" => "/ui/components",
-        "/docs/installation" => "/docs/guides/installation",
-        _ when Regex.Match(page, @"\A/docs/(?:primitives|components)/(?:base/|radix/)?([\w-]+)\z") is { Success: true } of && tables.Documented.Contains(of.Groups[1].Value) => "/ui/components/" + of.Groups[1].Value,
+        "/components" or "/docs/components" => "/docs/components",
+        "/docs/installation" => "/docs/installation",
+        _ when Regex.Match(page, @"\A/docs/(?:primitives|components)/(?:base/|radix/)?([\w-]+)\z") is { Success: true } of && tables.Documented.Contains(of.Groups[1].Value) => "/docs/components/" + of.Groups[1].Value,
         _ => throw new NotSupportedException($"links to {page} of shadcn's site, and no page here is about it"),
     };
 

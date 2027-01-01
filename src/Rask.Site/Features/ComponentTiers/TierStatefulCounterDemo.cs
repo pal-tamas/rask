@@ -4,7 +4,7 @@ namespace Rask.Site.Features;
 // handler. The OnClick lambda captures `this`, so after it runs the framework re-renders this
 // component automatically — no StateHasChanged() call needed. (You only reach for
 // StateHasChanged() when the mutation happens off the event-dispatch path, e.g. a background
-// poll loop — see https://rask.sh/docs/guides/lifecycle/.)
+// poll loop — see https://rask.sh/docs/lifecycle/.)
 public sealed partial class TierStatefulCounterDemo : Component
 {
     private int _count;
