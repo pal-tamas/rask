@@ -62,6 +62,8 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
                      + "beside the arguments it is given. Pass the method what it needs, and do the page's part with its result.",
         helpLinkUri: DiagnosticHelp.Link("RASK123"));
 
+    private static readonly MarkedCalls Calls = new(OffThreadShape.Marked);
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -84,17 +86,12 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
             .Collect();
         context.RegisterSourceOutput(declarations.Combine(codecs), static (spc, pair) => Report(spc, pair.Left!, pair.Right));
 
-        var calls = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is InvocationExpressionSyntax,
-                static (syntax, cancellation) => CallOf(syntax, cancellation))
-            .Where(static call => call is not null)
-            .Collect();
+        var calls = Calls.Of(context, CallOf);
         var naming = context.CompilationProvider.Select(static (compilation, _) =>
             (Assembly: compilation.AssemblyName ?? "App", Required: OffThreadWire.RequiredSentence(compilation)));
         context.RegisterSourceOutput(
             calls.Combine(codecs).Combine(naming),
-            static (spc, input) => Emit(spc, input.Left.Left!, input.Left.Right, input.Right.Assembly, input.Right.Required));
+            static (spc, input) => Emit(spc, input.Left.Left, input.Left.Right, input.Right.Assembly, input.Right.Required));
     }
 
     private static OffThreadDeclaration? Declared(GeneratorAttributeSyntaxContext attributed)
@@ -135,10 +132,9 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
         }
     }
 
-    private static OffThreadCall? CallOf(GeneratorSyntaxContext context, CancellationToken cancellation)
+    private static OffThreadCall? CallOf(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellation)
     {
-        var call = (InvocationExpressionSyntax)context.Node;
-        if (Reached(context.SemanticModel.GetSymbolInfo(call, cancellation)) is not { } reached)
+        if (Reached(model.GetSymbolInfo(call, cancellation)) is not { } reached)
         {
             return null;
         }
@@ -149,22 +145,22 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
             return null;
         }
 
-        var compilation = context.SemanticModel.Compilation;
+        var compilation = model.Compilation;
         var described = OffThreadShape.Describe(method, compilation);
-        var unsupported = InExpressionTree(call, context.SemanticModel, cancellation)
+        var unsupported = InExpressionTree(call, model, cancellation)
             ? "it is called inside an expression tree, which no interceptor reaches — call it outside the expression"
             : null;
         string? intercepts = null;
         if (unsupported is null && described.Problem is null)
         {
 #pragma warning disable RSEXPERIMENTAL002 // the interceptable-location API is the documented way to name a call to intercept
-            intercepts = context.SemanticModel.GetInterceptableLocation(call, cancellation)?.GetInterceptsLocationAttributeSyntax();
+            intercepts = model.GetInterceptableLocation(call, cancellation)?.GetInterceptsLocationAttributeSyntax();
 #pragma warning restore RSEXPERIMENTAL002
             unsupported = intercepts is null ? "the compiler gives this call no location to intercept — call the method directly" : null;
         }
 
         // A call that does not bind yet is reported once it does, by the compiler itself; it says nothing of its own here.
-        if (intercepts is null && unsupported is not null && context.SemanticModel.GetSymbolInfo(call, cancellation).Symbol is null)
+        if (intercepts is null && unsupported is not null && model.GetSymbolInfo(call, cancellation).Symbol is null)
         {
             return null;
         }
@@ -182,7 +178,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
         ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] as IMethodSymbol : null);
 
     private static void Emit(
-        SourceProductionContext spc, ImmutableArray<OffThreadCall> calls, bool codecs, string assembly, string required)
+        SourceProductionContext spc, EquatableArray<OffThreadCall> calls, bool codecs, string assembly, string required)
     {
         var intercepted = new List<OffThreadCall>();
         foreach (var call in calls)

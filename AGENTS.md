@@ -65,6 +65,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   the address, a filter without a value), a word of its own only where neither has one (`contributing/api-style.md`, rule 15).
 - **Every public name obeys `contributing/api-style.md`.** A public member you add, rename or remove is recorded
   in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` (RS0016/RS0017) — that diff is the API review.
+- **Before 1.0 nothing old is kept:** an old name, address or package is deleted, not left beside the new one, and the `CHANGELOG.md` says what
+  to write instead; stored data still migrates safely. From 1.0 on the public API and the addresses are kept.
 - **A new feature is tested in process by default** — a unit test, or a Ui/server test through
   `Rask.Testing` (render, click, submit, the host in memory). **Playwright E2E only for what needs a real
   browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM

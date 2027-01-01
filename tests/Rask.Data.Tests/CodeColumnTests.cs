@@ -70,6 +70,18 @@ public sealed class CodeColumnTests : IDisposable
     }
 
     [Fact]
+    public async Task The_codes_rows_hold_are_choices_by_their_names()
+    {
+        await using var database = await StartDatabaseAsync();
+        await TopUp.In(PackageType.Box).Save(cancellationToken: Token);
+        await TopUp.In(PackageType.Bag).Save(cancellationToken: Token);
+
+        var offered = await TopUp.Select(t => t.PackageType).Distinct().Choices().Page("", 0, 10, cancellationToken: Token);
+
+        Assert.Equal(["Bag", "Doboz"], offered.Rows.Select(r => r.Text));
+    }
+
+    [Fact]
     public async Task A_retired_value_is_refused_for_a_new_row_under_its_field()
     {
         await using var database = await StartDatabaseAsync();

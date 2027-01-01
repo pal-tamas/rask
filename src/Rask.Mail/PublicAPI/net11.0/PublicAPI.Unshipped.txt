@@ -147,6 +147,8 @@ Rask.Mailing.QueuedMailRead.UpdatedAt.init -> void
 Rask.Mailing.QueuedMailRead.UserId.get -> System.Guid?
 Rask.Mailing.QueuedMailRead.UserId.init -> void
 Rask.Mailing.QueuedMailReadAccess
+Rask.Mailing.QueuedMailReadAccess.extension(Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!)
+Rask.Mailing.QueuedMailReadAccess.extension(Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Mailing.QueuedMail!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!)
 Rask.Mailing.RaskMailServiceCollectionExtensions
 Rask.Mailing.SmtpOptions
@@ -180,6 +182,7 @@ static Rask.Mailing.EmailAddress.operator ==(Rask.Mailing.EmailAddress? left, Ra
 static Rask.Mailing.EmailAttachment.operator !=(Rask.Mailing.EmailAttachment? left, Rask.Mailing.EmailAttachment? right) -> bool
 static Rask.Mailing.EmailAttachment.operator ==(Rask.Mailing.EmailAttachment? left, Rask.Mailing.EmailAttachment? right) -> bool
 static Rask.Mailing.MailModelBuilderExtensions.AddRaskMail(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Mailing.QueuedMailReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Mailing.QueuedMail!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!

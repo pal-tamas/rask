@@ -66,6 +66,26 @@ public sealed class IsoCodeRequestTests : IDisposable
         Assert.Equal((Country.AT, Currency.EUR, null), (stored.Country, stored.Currency, stored.BankCountry));
     }
 
+    // What a filter offers of the rows: a currency is found by its name and by its code, which stands beside it.
+    [Fact]
+    public async Task The_currencies_and_countries_rows_hold_are_choices_by_name_and_a_currency_by_its_code_too()
+    {
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+        await using var database = await StartDatabaseAsync();
+        await Outlet.Create("Tea", Country.AT, Currency.EUR);
+        await Outlet.Create("Coffee", Country.HU, Currency.HUF);
+
+        var currencies = Outlet.Select(o => o.Currency).Distinct().Choices();
+        var every = await currencies.Page("", 0, 10, [Currency.USD], Token);
+        var byCode = await currencies.Page("eur", 0, 10, cancellationToken: Token);
+        var countries = await Outlet.Select(o => o.Country).Distinct().Choices().Page("", 0, 10, cancellationToken: Token);
+
+        Assert.Equal([("Euro", "EUR"), ("Hungarian Forint", "HUF")], every.Rows.Select(r => (r.Text, r.Detail)));
+        Assert.Equal(("US Dollar", "USD"), every.Picked.Select(r => (r.Text, r.Detail)).Single());
+        Assert.Equal([Currency.EUR], byCode.Rows.Select(r => r.Id));
+        Assert.Equal([("Austria", null), ("Hungary", null)], countries.Rows.Select(r => (r.Text, r.Detail)));
+    }
+
     [Fact]
     public async Task One_left_empty_is_refused_as_required_under_its_name_and_an_optional_one_is_not()
     {

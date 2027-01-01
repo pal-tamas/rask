@@ -16,7 +16,7 @@ public class EnumOptionsGeneratorTests
             {
                 [Display(Name = "Kérelmező", Order = 2)] Kerelmezo,
                 [Display(Name = "Képviselő", Order = 1)] Kepviselo,
-                Meghatalmazott,
+                JogiKepviselo,
             }
             """;
 
@@ -26,18 +26,20 @@ public class EnumOptionsGeneratorTests
         Assert.Contains("EnumOptions.Register(typeof(global::Bank.AccountOwnerType),", generated, StringComparison.Ordinal);
         var representative = generated.IndexOf("global::Bank.AccountOwnerType.Kepviselo, \"Képviselő\"", StringComparison.Ordinal);
         var applicant = generated.IndexOf("global::Bank.AccountOwnerType.Kerelmezo, \"Kérelmező\"", StringComparison.Ordinal);
-        var authorised = generated.IndexOf("global::Bank.AccountOwnerType.Meghatalmazott, \"Meghatalmazott\"", StringComparison.Ordinal);
+        var authorised = generated.IndexOf("global::Bank.AccountOwnerType.JogiKepviselo, \"Jogi kepviselo\"", StringComparison.Ordinal);
         Assert.True(representative >= 0 && representative < applicant && applicant < authorised, generated);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
     [Fact]
-    public void An_enum_without_Display_and_one_a_file_cannot_name_get_nothing()
+    public void An_enum_without_Display_one_named_by_resources_and_one_a_file_cannot_name_get_nothing()
     {
         const string Source = """
             using System.ComponentModel.DataAnnotations;
             namespace Bank;
             public enum Plain { One, Two }
+            public static class Texts { public static string Waiting => "Vár"; }
+            public enum Translated { [Display(Name = nameof(Texts.Waiting), ResourceType = typeof(Texts))] Waiting, [Display(Name = "Kész")] Done }
             public class Holder
             {
                 private enum Hidden { [Display(Name = "Rejtett")] Inside }

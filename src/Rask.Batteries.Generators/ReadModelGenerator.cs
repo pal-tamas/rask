@@ -888,12 +888,29 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         s.AppendLine("    }");
 
-        if (choices && shape.IsAggregate && HasId(shape))
+        if (shape.IsAggregate)
         {
-            AppendAggregateWalk(s, shape, query);
+            AppendWrites(s, shape, query, choices);
         }
 
         s.AppendLine("}");
+    }
+
+    // A battery's rows, a job or a mail, are loaded and saved by no app, which may still change many in one statement.
+    private static void AppendWrites(StringBuilder s, ReadShape shape, string query, bool choices)
+    {
+        if (!choices)
+        {
+            s.AppendLine();
+            s.Append("    extension(").Append(query).AppendLine(" query)");
+            s.AppendLine("    {");
+            AppendSetWrites(s, shape.SourceTypeName, shape.FullyQualifiedName, shape.Deletable);
+            s.AppendLine("    }");
+        }
+        else if (HasId(shape))
+        {
+            AppendAggregateWalk(s, shape, query);
+        }
     }
 
     // `await foreach (var x in X.Where(…))`: the aggregates the query of the read face matches, loaded whole a page at a
@@ -934,18 +951,22 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
         s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
         s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
-        AppendSetWrites(s, aggregate, shape.FullyQualifiedName);
+        AppendSetWrites(s, aggregate, shape.FullyQualifiedName, delete: true);
         s.AppendLine("    }");
     }
 
     // `Order.Where(…).ExecuteDelete()` and `.ExecuteUpdate(s => …)`, EF Core's own words: on a query alone, so every row is said, `Order.All`.
-    private static void AppendSetWrites(StringBuilder s, string aggregate, string read)
+    private static void AppendSetWrites(StringBuilder s, string aggregate, string read, bool delete)
     {
         var writes = "global::Rask.Data.GeneratedSetWrites.";
-        s.AppendLine();
-        s.AppendLine("        /// <summary>Deletes every row the query matches in one statement, and tells the pages showing them; an aggregate with a rule only code can ask is refused.</summary>");
-        s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteDelete(").Append(Token).AppendLine(") =>");
-        s.Append("            ").Append(writes).Append("Delete<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, cancellationToken);");
+        if (delete)
+        {
+            s.AppendLine();
+            s.AppendLine("        /// <summary>Deletes every row the query matches in one statement, and tells the pages showing them; an aggregate with a rule only code can ask is refused.</summary>");
+            s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteDelete(").Append(Token).AppendLine(") =>");
+            s.Append("            ").Append(writes).Append("Delete<").Append(aggregate).Append(", ").Append(read).AppendLine(">(query, cancellationToken);");
+        }
+
         s.AppendLine();
         s.AppendLine("        /// <summary>Changes every row the query matches in one statement, stamping <c>UpdatedAt</c> and <c>Version</c> as a save would: <c>.ExecuteUpdate(s =&gt; s.SetProperty(x =&gt; x.Closed, true))</c>.</summary>");
         s.Append("        public global::System.Threading.Tasks.Task<int> ExecuteUpdate(global::System.Action<global::Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<")

@@ -44,7 +44,14 @@ public sealed partial class UiSelect : Component, IFieldControl
     /// <summary>Any other attribute of it: <c>.Attributes(("title", "Said on hover"))</c>.</summary>
     public IReadOnlyDictionary<string, string?>? Attributes { get; set; }
 
-    /// <summary>The rows.</summary>
+    /// <summary>The rows of a read face, or the values its rows hold, asked for a page at a time and named in the reader's language: <c>Invoice.Select(i =&gt; i.Country).Distinct().Choices()</c>. What is chosen stays named when no row holds it any more.</summary>
+    /// <remarks>A select is not searched: many rows belong in a <c>Ui.Combobox</c>, which takes the same.</remarks>
+    /// <param name="source">What answers a page.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
+    /// <typeparam name="TKey">The type of a row's value.</typeparam>
+    public UiSelect Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(new AskedRows<TKey>(source, draw));
+
+    /// <summary>The rows, all here. Of a list the page holds: <c>categories.Select(c =&gt; new ChoiceRow&lt;CategoryId&gt;(c.Id, $"{c.Code} {c.Name}"))</c>.</summary>
     /// <param name="rows">Each row's value and words.</param>
     /// <typeparam name="TKey">The type of a row's value.</typeparam>
     public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows, null));

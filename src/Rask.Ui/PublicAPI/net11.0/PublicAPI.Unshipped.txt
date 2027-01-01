@@ -601,6 +601,7 @@ Rask.RaskSeed_UiSelect.Disabled() -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Disabled(bool? value) -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Id(string? value) -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Items<TItem>(System.Collections.Generic.IEnumerable<TItem>! items, System.Func<TItem, string!>? text = null, System.Func<TItem, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiSelect!
+Rask.RaskSeed_UiSelect.Items<TKey>(Rask.IChoiceSource<TKey>! source, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows) -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! draw) -> Rask.UiSelect!
 Rask.RaskSeed_UiSelect.Key(object? key) -> Rask.RaskSeed_UiSelect
@@ -1448,6 +1449,7 @@ Rask.UiBoundRadioGroup<T>
 Rask.UiBoundRadioGroup<T>.UiBoundRadioGroup() -> void
 Rask.UiBoundSelect<T>
 Rask.UiBoundSelect<T>.Items<TItem>(System.Collections.Generic.IEnumerable<TItem>! items, System.Func<TItem, string!>? text = null, System.Func<TItem, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiBoundSelect<T>!
+Rask.UiBoundSelect<T>.Items<TKey>(Rask.IChoiceSource<TKey>! source, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiBoundSelect<T>!
 Rask.UiBoundSelect<T>.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows) -> Rask.UiBoundSelect<T>!
 Rask.UiBoundSelect<T>.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! draw) -> Rask.UiBoundSelect<T>!
 Rask.UiBoundSelect<T>.UiBoundSelect() -> void
@@ -2680,6 +2682,7 @@ Rask.UiSelect.Disabled.set -> void
 Rask.UiSelect.Id.get -> string?
 Rask.UiSelect.Id.set -> void
 Rask.UiSelect.Items<TItem>(System.Collections.Generic.IEnumerable<TItem>! items, System.Func<TItem, string!>? text = null, System.Func<TItem, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiSelect!
+Rask.UiSelect.Items<TKey>(Rask.IChoiceSource<TKey>! source, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>? draw = null) -> Rask.UiSelect!
 Rask.UiSelect.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows) -> Rask.UiSelect!
 Rask.UiSelect.Items<TKey>(System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, System.Func<Rask.ChoiceRow<TKey>, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! draw) -> Rask.UiSelect!
 Rask.UiSelect.Multiple.get -> bool?

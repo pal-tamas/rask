@@ -208,6 +208,11 @@ public class ModelInputGeneratorTests
 
         // Nor a picker's members: they name Rask.Core's IChoiceSource, and Rask.Storage references no Rask.Core.
         Assert.DoesNotContain("IChoiceSource", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+
+        // The statement over many is there, as RASK187 tells to write it.
+        Assert.Contains("Task<int> ExecuteUpdate(", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+        Assert.Contains("Task<int> ExecuteDelete(", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+        Assert.DoesNotContain("GetAsyncEnumerator", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -5,6 +5,9 @@ namespace Rask;
 public readonly partial struct RaskSeed_UiSelect
 #pragma warning restore CA1707, S101, IDE1006
 {
+    /// <inheritdoc cref="UiSelect.Items{TKey}(IChoiceSource{TKey}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
+    public UiSelect Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => ((UiSelect)this).Items(source, draw);
+
     /// <inheritdoc cref="UiSelect.Items{TKey}(IEnumerable{ChoiceRow{TKey}})" />
     public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => ((UiSelect)this).Items(rows);
 

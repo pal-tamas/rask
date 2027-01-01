@@ -1,9 +1,8 @@
-using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using Rask.Generators.Shared;
 
 namespace Rask.Generators.Shutdown;
 
@@ -25,20 +24,15 @@ namespace Rask.Generators.Shutdown;
 [Generator(LanguageNames.CSharp)]
 public sealed class UninterruptibleCallGenerator : IIncrementalGenerator
 {
+    private static readonly MarkedCalls Calls = new(UninterruptibleDiagnostics.Marked);
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var calls = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is InvocationExpressionSyntax,
-                static (syntax, cancellation) => HeldCalls.Of(syntax, cancellation))
-            .Where(static call => call is not null)
-            .Collect();
-
-        context.RegisterSourceOutput(calls, static (spc, found) => Emit(spc, found!));
+        context.RegisterSourceOutput(Calls.Of(context, HeldCalls.Of), static (spc, found) => Emit(spc, found));
     }
 
-    private static void Emit(SourceProductionContext spc, ImmutableArray<HeldCall> found)
+    private static void Emit(SourceProductionContext spc, EquatableArray<HeldCall> found)
     {
         foreach (var call in found.Where(call => call.Unsupported is not null))
         {
