@@ -1,0 +1,8 @@
+<linker>
+  <!-- Said to the trimmer only where SchemaTableUseTask found nobody with a use for it (Rask.Wasm.targets, _RaskTrimSchemaTable): with its body go DataTable, DataSet and the XML library. -->
+  <assembly fullname="Microsoft.Data.Sqlite">
+    <type fullname="Microsoft.Data.Sqlite.SqliteDataReader">
+      <method signature="System.Data.DataTable GetSchemaTable()" body="remove"/>
+    </type>
+  </assembly>
+</linker>

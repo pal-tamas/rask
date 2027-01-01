@@ -71,6 +71,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
+- A published browser app with `UseRaskSqlite` or `UseRaskFullTextSearch` downloads 608 KB less (compressed): `SqliteDataReader.GetSchemaTable()` is left out where neither the app nor a library of its names it, or `DataTable`. The publish says so.
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.
 - The choices made of a currency's rows carry its code as the second line, and typing the code finds it; a code's (`: Code`) are called by their names.
 - A page is in the reader's browser after about a second, whatever its queries still read: what isn't there shows as being read and follows by itself. It took up to five seconds. A search engine, a link's preview, a check of the site and a print still get the finished page, with its `404` or its redirect.

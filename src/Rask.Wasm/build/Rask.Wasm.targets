@@ -100,6 +100,30 @@
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll"
              Condition=" '$(RaskWasm)' == 'true' "/>
 
+  <UsingTask TaskName="Rask.Wasm.Tasks.SchemaTableUseTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll"
+             Condition=" '$(RaskWasm)' == 'true' "/>
+
+  <!--
+    SqliteDataReader.GetSchemaTable brings DataTable, DataSet and the XML library, 608 KB compressed, into every app with a local database: EF Core looks up
+    DbDataReader's methods by name, which keeps them all, and calls none of these. Left out where neither the app nor a library of its has a use for it
+    (SchemaTableUseTask). Asked of the assemblies about to be trimmed: the trimmer refuses a file that names one it was not given.
+  -->
+  <Target Name="_RaskTrimSchemaTable" AfterTargets="PrepareForILLink"
+          Condition=" '$(RaskWasm)' == 'true' And Exists('$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll') ">
+    <ItemGroup>
+      <_RaskSchemaTableReader Include="@(ManagedAssemblyToLink)" Condition=" '%(Filename)' == 'Microsoft.Data.Sqlite' "/>
+    </ItemGroup>
+    <SchemaTableUseTask Assemblies="@(ManagedAssemblyToLink)" Condition=" '@(_RaskSchemaTableReader)' != '' ">
+      <Output TaskParameter="UsedBy" PropertyName="_RaskSchemaTableUsedBy"/>
+    </SchemaTableUseTask>
+    <Message Importance="high" Condition=" '@(_RaskSchemaTableReader)' != '' And '$(_RaskSchemaTableUsedBy)' == '' "
+             Text="Rask: SqliteDataReader.GetSchemaTable() is left out of the download (608 KB), for neither the app nor its libraries name it. Code that names it, or DataTable, keeps it."/>
+    <PropertyGroup Condition=" '@(_RaskSchemaTableReader)' != '' And '$(_RaskSchemaTableUsedBy)' == '' ">
+      <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --substitutions &quot;$(MSBuildThisFileDirectory)Rask.Wasm.SchemaTable.xml&quot;</_ExtraTrimmerArgs>
+    </PropertyGroup>
+  </Target>
+
   <!--
     Scoped-asset bake → static web assets. The generator emits per-component scoped CSS/JS
     that the runtime references at /_rask/a/{hash}.{ext}. We materialise those bytes into an

@@ -6,20 +6,31 @@ namespace Rask.Wasm.E2E.Tests;
 /// <summary>What a trimmed publish leaves out: libraries the app calls nothing of, which one reference inside Rask or SQLite once kept.</summary>
 public sealed class TrimmedLibrariesTests
 {
+    // The fixture stores its rows in SQLite and names GetSchemaTable nowhere, which alone kept DataSet, and DataSet the XML library (SchemaTableUseTask).
+    [Fact]
+    public void An_app_with_SQLite_does_not_carry_DataSet()
+    {
+        var published = Published();
+
+        Assert.Contains(published, static file => file.Name.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal));
+        var data = Assert.Single(published, static file => file.Name.StartsWith("System.Data.Common.", StringComparison.Ordinal));
+        Assert.False(Holds(File.ReadAllBytes(data.FullName), "XmlDataLoader"), $"{data.Name} is {data.Length} bytes");
+    }
+
     // It remembers the reader's language in a cookie, and that write must not bring the wire format of every web type.
     [Fact]
     public void An_app_that_calls_no_web_API_does_not_carry_their_wire_format() =>
         Assert.DoesNotContain(Published(), static file =>
             file.Name.StartsWith("Rask.Web.", StringComparison.Ordinal) && Holds(File.ReadAllBytes(file.FullName), "RaskWebJsonContext"));
 
-    // What a visitor's browser downloads of it, compressed: 8,089,805 bytes on 2027-01-01, as the gate publishes it, with the runtime linked anew. The
+    // What a visitor's browser downloads of it, compressed: 7,481,576 bytes on 2027-01-02, as the gate publishes it, with the runtime linked anew. The
     // ceiling is that and two percent, as the scripts' is (client-bundle-size.csv): a change that goes past it says why.
     [Fact]
     public void Its_assemblies_are_downloaded_in_the_size_they_were_cut_to()
     {
         var bytes = Published().Sum(static file => new FileInfo(file.FullName + ".gz").Length);
 
-        Assert.True(bytes <= 8_251_000, $"{bytes} bytes");
+        Assert.True(bytes <= 7_631_000, $"{bytes} bytes");
     }
 
     // The files the runtime is told to load: an older publish's stay in the folder beside them.
