@@ -1,0 +1,17 @@
+name: proof published texts (never lands)
+on:
+  push:
+    branches: ['proof/texts*']
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: scripts/run-wasm-e2e-local.sh
