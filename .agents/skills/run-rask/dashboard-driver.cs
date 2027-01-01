@@ -12,7 +12,7 @@
 // which is what the console's policy wants.
 //
 // Shoots every page four times — 1440px and 390px, light and dark — because the two widths are different
-// layouts (the sidebar becomes a drawer, a table scrolls inside its own box) and dark is Flux's `.dark`,
+// layouts (the sidebar becomes a drawer, a table drops columns) and dark is a `.dark` class,
 // taken from the browser's colour scheme. One of them proves nothing about the others.
 //
 // Usage (run from THIS directory so screenshots land in ./screenshots/, or set RASK_SHOTS to put them elsewhere):
@@ -64,7 +64,7 @@ const int MinShotBytes = 1024;
 
 (int w, int h, string tag)[] sizes = [(1440, 900, "desktop"), (390, 844, "mobile")];
 
-// Flux's dark mode follows the reader's colour scheme until they choose one, so the browser's is the switch.
+// Dark follows the reader's colour scheme until they choose one, so the browser's is the switch.
 (ColorScheme scheme, string tag)[] schemes = [(ColorScheme.Light, "light"), (ColorScheme.Dark, "dark")];
 
 var shots = new List<string>();
