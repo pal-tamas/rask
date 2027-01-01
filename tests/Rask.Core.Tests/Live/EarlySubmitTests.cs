@@ -2,7 +2,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-/// <summary>Which pages carry the script that keeps an early submit, and where. What it does in a browser: <c>EarlyFormTests</c>.</summary>
+/// <summary>Which pages carry the script that keeps what comes before the runtime, and where. What it does in a browser: <c>EarlyFormTests</c>.</summary>
 public sealed class EarlySubmitTests
 {
     [Fact]
@@ -13,6 +13,12 @@ public sealed class EarlySubmitTests
         Assert.StartsWith("<html><head><title>t</title><script data-rask-managed>(function(){", page, StringComparison.Ordinal);
         Assert.EndsWith("})();</script></head><body><form data-rask-on-submit=\"h0\"></form></body></html>", page, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("<button data-rask-on-click=\"h0\">Add</button>")]
+    [InlineData("<input data-rask-on-input=\"h0\">")]
+    public void A_page_with_any_handler_has_it(string handled) =>
+        Assert.Contains("__raskEarly", EarlySubmit.AddTo($"<html><head></head><body>{handled}</body></html>"), StringComparison.Ordinal);
 
     [Theory]
     [InlineData("<html><head></head><body><form></form></body></html>")]
