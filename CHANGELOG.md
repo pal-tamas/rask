@@ -10,6 +10,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
+### Removed
+- **BREAKING** `Rask.Server` and `Rask.Wasm` bring no components of their own any more: an app that draws names `Rask.Ui` (every new app does). `Rask.Old`'s look of the 404, the 403, a refused form and the toasts is gone from the host, and with it `/css/rask-ui.css`; each is drawn plainly, in the app's own text.
+- **BREAKING** `c.Toasts.At(…).For(…)`, `Rask:Toasts` and, on a WASM host, `c.Ui.Off()`. Where toasts stand is said by the toaster: `Ui.Toaster.Position(Ui.ToasterPosition.TopCenter).Timeout(8.Seconds)` once in the layout.
+
 ### Added
 - `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
 - `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.

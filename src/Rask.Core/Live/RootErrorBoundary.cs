@@ -65,7 +65,6 @@ internal sealed class RootErrorBoundary : Component
 
     private static Component DefaultHead(RaskDocumentDefaults defaults)
     {
-        var pathBase = LiveOptions.PathBase;
         List<Component> head =
         [
             Meta.Charset("utf-8"),
@@ -74,11 +73,6 @@ internal sealed class RootErrorBoundary : Component
             // page can start dark. An App that writes its own keeps its own, here (HeadAssetRegistry, by its marker).
             AppearanceScript,
         ];
-
-        if (defaults.KitStylesheet is { } kit)
-        {
-            head.Add(Link.Rel("stylesheet").Href(kit(pathBase)));
-        }
 
         if (defaults.AppStylesheet is { } stylesheet)
         {
@@ -134,7 +128,7 @@ internal sealed class RootErrorBoundary : Component
         FallbackError = null;
         RecoverOnceTheReaderHasGoneElsewhere(ctx, boundary);
         boundary.SetProps(
-            Defaults is { Toasts: not null } defaults ? WithBuiltIns(ctx, inner, defaults) : [inner],
+            Defaults is { } defaults ? WithBuiltIns(ctx, inner, defaults) : [inner],
             (ex, recover) => Fallback(ctx, boundary, inner, ex, recover));
 
         var document = ComposeDocument(inner, boundary);
@@ -150,26 +144,13 @@ internal sealed class RootErrorBoundary : Component
     // What the host draws after the app: the kit's question dialogs, closed until the runtime asks something in them, and the toasts.
     private static Component[] WithBuiltIns(LiveRenderContext ctx, Component inner, RaskDocumentDefaults defaults) =>
         defaults.DrawsQuestions && KitParts.Questions is { } questions
-            ? [inner, ctx.GetOrCreate(questions.Type, questions.Create), BuiltInToasts(ctx, defaults)]
-            : [inner, BuiltInToasts(ctx, defaults)];
+            ? [inner, ctx.GetOrCreate(questions.Type, questions.Create), BuiltInToasts(ctx)]
+            : [inner, BuiltInToasts(ctx)];
 
-    // `Toast.Success("Saved")` shows with nothing mounted: the host gave a look, and this outlet — after the app, so it
-    // stacks above it — draws with it unless the app mounted its own.
-    // A static factory and the template set afterwards: the root renders every frame, and a factory closing over the
-    // template would be a delegate allocated per frame for an outlet created once per session.
-    private static ToastOutlet BuiltInToasts(LiveRenderContext ctx, RaskDocumentDefaults defaults)
-    {
-        var outlet = (ToastOutlet)ctx.GetOrCreate(
-            typeof(ToastOutlet), static _ => new ToastOutlet { Template = NoToasts, BuiltIn = true, KeepsAcrossNavigation = false });
-        outlet.Template = defaults.Toasts!;
-        outlet.AutoDismissAfter = defaults.ToastDuration;
-        outlet.TemplateTimes = defaults.ToastsTimeThemselves;
-        outlet.TemplateKeepsItsPlace = defaults.ToastsKeepTheirPlace;
-        return outlet;
-    }
-
-    private static readonly Func<IReadOnlyList<Messaging.ToastMessage>, Action<int>, Component> NoToasts =
-        static (_, _) => throw new InvalidOperationException("The built-in toast outlet renders with the host's template, set before its first render.");
+    // `Toast.Success("Saved")` shows with nothing mounted: this outlet — after the app, so it stacks above it — draws it plainly unless the
+    // app mounted its own (Ui.Toaster).
+    private static ToastOutlet BuiltInToasts(LiveRenderContext ctx) =>
+        (ToastOutlet)ctx.GetOrCreate(typeof(ToastOutlet), static _ => DefaultToasts.Outlet());
 
     private Component Fallback(
         LiveRenderContext ctx, ErrorBoundary boundary, Component inner, Exception ex, Action recover)

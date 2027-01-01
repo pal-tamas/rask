@@ -107,7 +107,7 @@ public partial class ToastFacadeTests
             new ToastMessage(1, ToastLevel.Error, "Payment failed", "Order 42") { Action = new ToastAction("Retry", default) },
         };
 
-        var html = DefaultToasts.Render(messages, _ => { }, top: false, align: "end").ToHtml();
+        var html = DefaultToasts.Render(messages, _ => { }).ToHtml();
 
         Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
         Assert.Contains("Order 42", html, StringComparison.Ordinal);

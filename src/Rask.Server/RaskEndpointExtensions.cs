@@ -200,7 +200,7 @@ public static partial class RaskEndpointExtensions
     ///     It joins <see cref="RaskCultureOptions.SupportedCultures" /> (after any <c>Rask:Cultures</c> lists) and
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
-    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Old</c> ships
+    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Ui</c> ships
     ///     Hungarian). Applied before <paramref name="configureCulture" />, which can still add other languages.
     /// </param>
     /// <param name="timeZone">
@@ -292,7 +292,6 @@ public static partial class RaskEndpointExtensions
 
         // And the UI kit's precompiled sheet, out of the kit's assembly, at the address every page with the kit on and
         // no kit in its own sheet links (#1315) — so no app links a sheet nothing serves.
-        Http.KitStylesheet.Register(services);
 
         // Errors by default: a request that is not a page — an endpoint, a controller — answers a problem document
         // when it throws, with a status from RaskServerOptions.Answer's table. MapRask puts the handler in the pipeline.
