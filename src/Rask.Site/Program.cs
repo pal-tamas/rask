@@ -39,6 +39,7 @@ host.UsePwa(new WebAppManifest
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.GuidePrerenderPaths>();
 // The kit's pages, for the same reason.
 host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Components.KitPrerenderPaths>();
+host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Pages.BlockPrerenderPaths>();
 // The docs' plain-text face for AI assistants: /llms.txt, /llms-full.txt and a .md twin beside every guide.
 // Only the prerender publish sets this variable, and it is the one run with a publish directory to write
 // into — a browser boot never takes this branch.
