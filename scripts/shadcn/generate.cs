@@ -362,6 +362,13 @@ string[] cliWords = ["cn-menu-target", "cn-menu-translucent", "cn-rtl-flip"];
 // What tailwind-merge takes out of a part's classes because a later one says the same: read off the files shadcn's site serves.
 var merged = new HashSet<(string Look, string Part, string Word)>();
 
+// What shadcn's cards say of somebody's product, and what ours say there.
+var cardWords = new Dictionary<string, string>(StringComparer.Ordinal)
+{
+    ["Vanguard"] = "World Index", ["S&P 500 VOO"] = "Large Companies", ["Apple AAPL"] = "Green Energy", ["Realty Income"] = "Town Houses",
+    ["on Spotify,\n              Apple Music, and more."] = "wherever they listen.", ["the Ledger mobile app"] = "the mobile app",
+};
+
 // ---- The run ----------------------------------------------------------------------------------------------------------------------
 
 const string Snapshot = "scripts/shadcn/snapshot";
@@ -408,6 +415,7 @@ var kit = new PartsCode(KitFiles().Select(File.ReadAllText)
 var tables = new ExampleTables(byName, nothing, later, links, presses, plain, inputTypes, IconName, HasIcon, documented);
 var prose = new Prose([.. documented, .. guides], stops);
 var examples = WriteExamples();
+var front = WriteCards();
 var listed = new List<(int Group, string Address, string Line)>();
 WriteComments();
 WriteIndex();
@@ -480,6 +488,7 @@ foreach (var orphan in folders.Where(Directory.Exists).SelectMany(static f => Di
 var generated = parts.Where(p => !known.Contains(p.Name)).ToList();
 Console.WriteLine($"parts: {parts.Count}, generated whole {generated.Count}, by hand over generated classes {parts.Count(p => hand.Contains(p.Name))}, classes only for now {parts.Count(p => later.Contains(p.Name))}");
 Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count}, not translated {examples.Skipped.Count}: {string.Join("; ", examples.Skipped)}");
+Console.WriteLine($"cards of the front page: {front.Written.Count}, left out {front.Skipped.Count}: {string.Join("; ", front.Skipped)}");
 Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; examples missing on a page {missing}");
 return check && changed > 0 ? 1 : 0;
 
@@ -1592,6 +1601,75 @@ void WriteIcons()
 
     output[$"{Site}/Generated/Examples.g.cs"] = source.Append("        _ => null,\n    };\n}\n").ToString();
     return (written, skipped);
+}
+
+// The cards of shadcn's front page (snapshot/shadcn/cards), each as a component, and the grid they stand in, whose columns index.tsx says. What examples.cs
+// can't read is left out of the grid by name.
+(List<string> Written, List<string> Skipped) WriteCards()
+{
+    var written = new List<string>();
+    var skipped = new List<string>();
+    var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing System.Globalization;\n\nnamespace Rask.Site.Kit;\n");
+    var index = File.ReadAllText($"{Snapshot}/shadcn/cards/index.tsx");
+    var grid = Regex.Match(index, @"<div className=""(relative z-10 mx-auto grid [^""]*)"">\n(.*?)\n      </div>\n      <div className=""(absolute[^""]*)"" />\n      <div className=""(absolute[^""]*)"" />", RegexOptions.Singleline);
+    var around = Regex.Match(index, @"data-slot=""demo""\s+className=""([^""]*)""");
+    if (!grid.Success || !around.Success)
+    {
+        stops.Add("shadcn lays its cards out in another way (cards/index.tsx): teach WriteCards.");
+        return (written, skipped);
+    }
+
+    var files = Regex.Matches(index, @"import \{ (\w+) \} from ""\./([\w-]+)""").ToDictionary(static i => i.Groups[1].Value, static i => i.Groups[2].Value, StringComparer.Ordinal);
+    var columns = new List<string>();
+    var codes = new StringBuilder();
+    foreach (Match column in Regex.Matches(grid.Groups[2].Value, @"^        <div className=""([^""]*)"">\n(.*?)^        </div>", RegexOptions.Multiline | RegexOptions.Singleline))
+    {
+        var cards = new List<string>();
+        foreach (var name in Regex.Matches(Regex.Replace(column.Groups[2].Value, @"\{/\*.*?\*/\}", ""), @"<([A-Z]\w+) />").Select(static c => c.Groups[1].Value))
+        {
+            if (!files.TryGetValue(name, out var file))
+            {
+                // An example, run by .NET, and the page of these cards starts none. The card shadcn has put by in this column (commented out) stands in for it.
+                skipped.Add($"{name} (an example that needs the app; it has its page)");
+                if (Regex.Match(column.Groups[2].Value, @"\{/\* <(\w+) /> \*/\}") is not { Success: true } by || !files.TryGetValue(by.Groups[1].Value, out file))
+                {
+                    continue;
+                }
+            }
+
+            try
+            {
+                var example = new ExampleTranslator(tables).Translate(InLucide(Neutral(File.ReadAllText($"{Snapshot}/shadcn/cards/{file}.tsx"))));
+                source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Called(file)} : Component\n{{\n    {Indented(example.Class, 4)}\n}}\n");
+                cards.Add($"KitCard.Name(\"{file}\")[{Called(file)}]");
+                written.Add(file);
+                codes.Append(CultureInfo.InvariantCulture, $"        new(\"{file}\", {Called(file)}, \"\"\"\n            {Indented(example.Shown, 12)}\n            \"\"\"),\n");
+            }
+            catch (NotSupportedException why)
+            {
+                skipped.Add($"{file} ({why.Message})");
+            }
+        }
+
+        if (cards.Count > 0)
+        {
+            columns.Add($"Div.Class(\"{column.Groups[1].Value}\")[\n    {string.Join(",\n    ", cards)}\n]");
+        }
+    }
+
+    stops.AddRange(cardWords.Keys.Where(static word => !Array.Exists(Directory.GetFiles($"{Snapshot}/shadcn/cards", "*.tsx"), file => File.ReadAllText(file).Contains(word, StringComparison.Ordinal))).Select(static word => $"no card says \"{word}\" any more: take it out of cardWords."));
+    source.Append(CultureInfo.InvariantCulture, $"\n/// <summary>The cards of shadcn's front page, in its columns.</summary>\npublic sealed partial class KitCards : Component\n{{\n    protected override Component? Render() =>\n        Div.Class(\"{around.Groups[1].Value}\")[\n            Div.Class(\"{grid.Groups[1].Value}\")[\n                {Indented(string.Join(",\n", columns), 16)}\n            ],\n            Div.Class(\"{grid.Groups[3].Value}\"),\n            Div.Class(\"{grid.Groups[4].Value}\")\n        ];\n}}\n");
+    source.Append(CultureInfo.InvariantCulture, $"\n/// <summary>Each of them with its code.</summary>\npublic sealed partial class KitCardCodes : Component\n{{\n    private static (string Name, Component Card, string Code)[] All =>\n    [\n{codes.ToString().Replace("        new(", "        (", StringComparison.Ordinal)}    ];\n\n    protected override Component? Render() => [.. All.Select(static card => KitCardCode.Name(card.Name).Code(card.Code).Key(card.Name)[card.Card])];\n}}\n");
+    output[$"{Site}/Generated/Cards.g.cs"] = source.ToString();
+    return (written, skipped);
+
+    static string Called(string file) => Pascal(file) is var name && name.EndsWith("Card", StringComparison.Ordinal) ? name : name + "Card";
+
+    string Neutral(string text) => cardWords.Aggregate(text, static (said, word) => said.Replace(word.Key, word.Value, StringComparison.Ordinal));
+
+    // Hugeicons' drawings, by Lucide's names (icon-aliases.txt): <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} /> is <Cancel01Icon />.
+    static string InLucide(string text) => Regex.Replace(Regex.Replace(text, @"import \{ HugeiconsIcon \} from ""@hugeicons/react""\n", "").Replace("@hugeicons/core-free-icons", "lucide-react", StringComparison.Ordinal),
+        @"<HugeiconsIcon\s([^>]*?)/>", static icon => $"<{Regex.Match(icon.Groups[1].Value, @"icon=\{(\w+)\}").Groups[1].Value} {Regex.Replace(icon.Groups[1].Value, @"icon=\{\w+\}|strokeWidth=\{2\}", "").Trim()} />");
 }
 
 // shadcn's pages, as the comments of the parts they are about; one of a recipe, which is no part, stands on its first example. And what was left out

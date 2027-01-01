@@ -4,3 +4,27 @@ Refresh refresh-cw
 BrandJavascript braces
 InfoCircle info
 User2 user
+# Hugeicons' name, which the cards of shadcn's front page are drawn with, and Lucide's icon of the same thing.
+Add01 plus
+Analytics01 chart-no-axes-column
+AnalyticsUp chart-line
+ArrowDataTransferHorizontal arrow-left-right
+ArrowRight01 chevron-right
+ArrowRight02 arrow-right
+ArrowUp01 chevron-up
+Bank landmark
+BookOpen02 book-open
+Calendar03 calendar
+Cancel01 x
+ChartBarLine chart-column
+File02 file-text
+Globe02 globe
+Message01 message-square
+MoreHorizontalCircle01 circle-ellipsis
+Notification03 bell
+PaintBoard palette
+Search01 search
+Settings01 settings
+SquareLock02 lock
+Target02 target
+Wallet01 wallet
