@@ -43,10 +43,18 @@ public sealed class StillPageTests
         Assert.DoesNotContain("<b>", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task An_app_that_runs_something_of_its_own_starts_on_every_page()
+    public static TheoryData<string> WaysToRunIt() => ["its type", "one made already", "a factory"];
+
+    [Theory]
+    [MemberData(nameof(WaysToRunIt))]
+    public async Task An_app_that_runs_something_of_its_own_starts_on_every_page(string registered)
     {
-        var (page, said) = await Publish(typeof(WordsPage), static host => host.Services.AddHostedService<Watering>());
+        var (page, said) = await Publish(typeof(WordsPage), host => _ = registered switch
+        {
+            "its type" => host.Services.AddHostedService<Watering>(),
+            "one made already" => host.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(new Watering()),
+            _ => host.Services.AddHostedService(static _ => new Watering()),
+        });
 
         Assert.DoesNotContain("data-rask-still", page, StringComparison.Ordinal);
         Assert.Contains("the app runs Watering", said, StringComparison.Ordinal);
@@ -63,7 +71,11 @@ public sealed class StillPageTests
     [InlineData(typeof(TimerPage), "TimerPage has a timer")]
     [InlineData(typeof(BasketPage), "it asks for Basket")]
     [InlineData(typeof(AskingPage), "it asks for Basket")]
-    [InlineData(typeof(ClockPage), "it says what time it is")]
+    [InlineData(typeof(ShelfPage), "it asks for Shelf<Basket>")]
+    [InlineData(typeof(KeyedPage), "it asks for Basket")]
+    [InlineData(typeof(MaybeKeyedPage), "it asks for Basket")]
+    [InlineData(typeof(ClockPage), "it says what time it is, or a time in the reader's zone")]
+    [InlineData(typeof(ZonePage), "it says what time it is, or a time in the reader's zone")]
     public async Task A_page_with_anything_that_could_come_alive_starts_the_app_and_the_publish_says_why(Type live, string why)
     {
         var (page, said) = await Publish(live);
@@ -72,6 +84,23 @@ public sealed class StillPageTests
         Assert.Contains("_framework/dotnet.abc123defg.js", page, StringComparison.Ordinal);
         Assert.Contains("0 of 1 page(s) are still", said, StringComparison.Ordinal);
         Assert.Contains("1 start(s) it: " + why, said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_that_keeps_a_language_as_it_is_drawn_is_published_where_no_browser_can_remember_it()
+    {
+        var (page, _) = await Publish(typeof(KeepingPage));
+
+        Assert.Contains("kept hu", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_that_asks_for_what_the_app_does_not_have_is_still()
+    {
+        var (page, _) = await Publish(typeof(NobodyPage));
+
+        Assert.Contains("data-rask-still", page, StringComparison.Ordinal);
+        Assert.Contains("nobody, nobody, 0", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -111,6 +140,8 @@ public sealed class StillPageTests
         {
             var host = WasmHostBuilder.CreateDefault();
             host.Services.AddSingleton<Basket>();
+            host.Services.AddSingleton<Shelf<Basket>>();
+            host.Services.AddKeyedSingleton<Basket>("gifts");
             configure?.Invoke(host);
             await host.Run<RoutedApp>();
 
@@ -218,6 +249,57 @@ public sealed partial class BasketPage(Basket basket) : Component
 public sealed partial class AskingPage(IServiceProvider services) : Component
 {
     protected override Component? Render() => P[services.GetRequiredService<Basket>().Count];
+}
+
+/// <summary>A service of several kinds.</summary>
+public sealed class Shelf<T>
+    where T : new()
+{
+    public T First { get; } = new();
+}
+
+public sealed partial class ShelfPage(Shelf<Basket> shelf) : Component
+{
+    protected override Component? Render() => P[shelf.First.Count];
+}
+
+public sealed partial class KeepingPage(IRaskCulturePersistence language) : Component
+{
+    private string _kept = "";
+
+    protected override async Task OnMount()
+    {
+        await language.Save("hu", "hu");
+        _kept = "kept hu";
+    }
+
+    protected override Component? Render() => P[_kept];
+}
+
+public sealed partial class KeyedPage(IServiceProvider services) : Component
+{
+    protected override Component? Render() => P[services.GetRequiredKeyedService<Basket>("gifts").Count];
+}
+
+public sealed partial class MaybeKeyedPage(IServiceProvider services) : Component
+{
+    protected override Component? Render() => P[services.GetKeyedService<Basket>("gifts")?.Count ?? 0];
+}
+
+/// <summary>What no app registers.</summary>
+public sealed class Nobody;
+
+public sealed partial class NobodyPage(IServiceProvider services) : Component
+{
+    protected override Component? Render() =>
+        P[$"{Name(services.GetService<Nobody>())}, {Name(services.GetRequiredService<IServiceProvider>().GetKeyedService<Nobody>("gifts"))}, {services.GetServices<Nobody>().Count()}"];
+
+    private static string Name(Nobody? one) => one is null ? "nobody" : "somebody";
+}
+
+public sealed partial class ZonePage : Component
+{
+    protected override Component? Render() => P[TimeZoneInfo.ConvertTimeFromUtc(new DateTime(2026, 7, 1, 12, 0, 0, DateTimeKind.Utc), Clock.Zone).Hour];
 }
 
 public sealed partial class ClockPage : Component

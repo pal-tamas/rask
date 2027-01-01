@@ -436,7 +436,7 @@ public static class WasmPrerender
 
         if (clock.Asked > 0)
         {
-            return "it says what time it is";
+            return "it says what time it is, or a time in the reader's zone";
         }
 
         // One file for every reader, whose browser says which of the languages is theirs.
