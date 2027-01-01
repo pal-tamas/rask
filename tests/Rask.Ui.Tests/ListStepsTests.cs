@@ -67,7 +67,7 @@ public sealed partial class ListStepsTests : ComponentTest
 
         Assert.Equal("none", heads[0].Attribute("aria-sort"));
         Assert.Equal("descending", heads[1].Attribute("aria-sort"));
-        Assert.Equal("/ui-tests/billing?sort=Name", page.Find("th a").Attribute("href"));
+        Assert.Equal("/ui-tests/billing?sort=Name", page.FindAll("th a")[0].Attribute("href"));
         Assert.Equal("/ui-tests/billing?dir=ascending", page.FindAll("th a")[1].Attribute("href"));
     }
 
@@ -103,7 +103,7 @@ public sealed partial class ListStepsTests : ComponentTest
 
         Assert.Equal("Nothing matches the filters.", filtered.Find("tbody td").TextContent);
         Assert.Equal("3", filtered.Find("tbody td").Attribute("colspan"));
-        Assert.Contains("Row", plain.Find("tbody td").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Row", plain.FindAll("tbody td")[0].TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
