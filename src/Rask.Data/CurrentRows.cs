@@ -322,7 +322,10 @@ public static class CurrentRows
         row.Forget(database);
         if (database is not null)
         {
-            row.Forget(ReadDb.ProcessIdentity);
+            foreach (var outside in ReadDb.OutsideIdentities)
+            {
+                row.Forget(outside);
+            }
         }
     }
 
