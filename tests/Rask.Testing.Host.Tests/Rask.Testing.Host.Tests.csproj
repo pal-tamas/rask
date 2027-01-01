@@ -28,6 +28,12 @@
   </ItemGroup>
 
   <!-- A package reference imports this itself; a project reference does not. -->
+  <ItemGroup>
+    <!-- Where the coverage collector lies, for the test that measures a run of this project (PressedUnderDotnetTestTests). -->
+    <PackageReference Update="coverlet.collector" GeneratePathProperty="true"/>
+    <AssemblyMetadata Include="CoverletCollector" Value="$(Pkgcoverlet_collector)"/>
+  </ItemGroup>
+
   <Import Project="..\..\src\Rask.Testing\build\Rask.Testing.targets"/>
 
   <ItemGroup>
