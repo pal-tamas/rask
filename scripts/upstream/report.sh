@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The follower's own issue, after its run (upstream-follow.yml's report job): closed when what moved landed, or when
+# The follower's own issue, after its run (upstream.yml: look, land and blame): closed when what moved landed, or when
 # upstream answered and nothing moved; left open when upstream did not answer, since then nothing is known about it;
 # opened when what moved could not land, saying what a person has to do — unless every gate it failed is red on main too,
 # when it waits instead. It waits as well when main moved under it or a ci/** run of ours was on its way.
@@ -12,6 +12,7 @@
 # UNANSWERED (true when upstream did not answer), WAITS (true when main moved or a car of ours was on its way), SAID (the
 # last lines of the regeneration), FOLLOWED / GATED / LANDED (the jobs' results), GITHUB_RUN_ID, GITHUB_REPOSITORY,
 # RUNNER_TEMP; GH_TOKEN with issues: write, checks: read and contents: write (the upstream-waits/ marker).
+# UNDER, when it was asked alone or beside others: the job its gates ran under ("images alone"). BEFORE: those it was asked beside.
 # Writes: decided=true to GITHUB_OUTPUT when the follower came to a verdict, which one that waits, was cancelled or got
 # no answer did not; its mark goes then (scripts/upstream/watch.cs, done).
 #
@@ -56,15 +57,10 @@ if [ "$FOLLOWED" = success ] && ok "$GATED" && ok "$LANDED"; then
   exit 0
 fi
 
-if [ "$GATED" = failure ] && "$here/main-already-red.sh" "$GITHUB_RUN_ID" "$FOLLOWER / "; then
-  wait_for_main "every gate it failed is red on main too."
-  exit 0
-fi
-
 # The red gates, each with the first thing it said (the RED GATE annotation: the failed test or the compiler's errors).
 red_gates() {
   gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq \
-    ".jobs[] | select(.conclusion == \"failure\" and (.name | startswith(\"$FOLLOWER / \")) and (.name | contains(\"gates / \"))) | [.id, .html_url, (.name | sub(\".*gates / \"; \"\"))] | @tsv" |
+    ".jobs[] | select(.conclusion == \"failure\" and (.name | startswith(\"${UNDER:-gates} / \"))) | [.id, .html_url, (.name | sub(\"^[^/]* / \"; \"\"))] | @tsv" |
     while IFS=$'\t' read -r id url gate; do
       echo "- [$gate]($url)"
       # Its own line, and never the end of the report: an annotation GitHub does not give leaves the link.
@@ -85,6 +81,7 @@ body="${RUNNER_TEMP:-/tmp}/upstream-report-$FOLLOWER.md"
     echo
     red_gates
     echo
+    if [ -n "${BEFORE:-}" ]; then echo "Alone it passes them. It is refused beside one of these, which landed or are landing: $BEFORE."; echo; fi
     echo "**To do:** take the regenerated tree (\`git fetch origin $BRANCH && git switch --detach FETCH_HEAD\`), run the gate's"
     echo "script (\`contributing/gates.md\`), change what the new release asks for, and land it with the regenerated files as a car."
   else
@@ -94,7 +91,7 @@ body="${RUNNER_TEMP:-/tmp}/upstream-report-$FOLLOWER.md"
     echo "\`gh workflow run ci.yml -R $GITHUB_REPOSITORY --ref main\`. Otherwise the next run follows it again."
   fi
   echo
-  echo "<sub>Opened by \`.github/workflows/upstream-follow.yml\`, which updates this issue rather than opening another, and closes it when $FOLLOWER lands.</sub>"
+  echo "<sub>Opened by \`.github/workflows/upstream.yml\`, which updates this issue rather than opening another, and closes it when $FOLLOWER lands.</sub>"
 } > "$body"
 "$here/issue.sh" "$title" "$body"
 decided
