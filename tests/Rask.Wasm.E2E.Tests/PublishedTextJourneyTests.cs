@@ -25,7 +25,8 @@ public sealed class PublishedTextJourneyTests(PlaywrightFixture playwright) : IC
 
         await journey.StepAsync("read before the app is there: a fold opened, words marked, the page scrolled", async () =>
         {
-            await page.GotoAsync(host.BaseUrl + "/article/tea", new() { WaitUntil = WaitUntilState.DOMContentLoaded });
+            // The held script holds DOMContentLoaded too.
+            await page.GotoAsync(host.BaseUrl + "/article/tea", new() { WaitUntil = WaitUntilState.Commit });
             await page.GetByText("Why", new() { Exact = true }).ClickAsync();
             await page.EvaluateAsync("() => { getSelection().selectAllChildren(document.querySelector('#words')); scrollTo({ top: 300, behavior: 'instant' }); }");
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
