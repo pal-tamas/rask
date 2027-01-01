@@ -1,0 +1,118 @@
+using Microsoft.Playwright;
+using Rask.Site.E2E.Tests.Infrastructure;
+using static Microsoft.Playwright.Assertions;
+
+namespace Rask.Site.E2E.Tests;
+
+/// <summary>
+///     A page is read at once and the runtime loads behind it. What a reader does in the meantime (the menu, the search, the theme, View Code, Copy Page) works without
+///     the runtime, and is not closed, moved or taken out of focus when it arrives.
+/// </summary>
+public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFixture pw)
+{
+    [Fact]
+    public async Task The_search_View_Code_the_theme_and_Copy_Page_work_before_the_runtime_and_stay_as_they_are_when_it_arrives()
+    {
+        var (context, page, release) = await OpenHeldAsync(new ViewportSize { Width = 1280, Height = 800 }, "/docs/components/dialog/");
+        try
+        {
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
+
+            await page.Locator("details > summary").First.ClickAsync();
+            await Expect(page.Locator("details").First).ToHaveAttributeAsync("open", "");
+            await page.Locator("[data-appearance-toggle]").ClickAsync();
+            var dark = await page.EvaluateAsync<bool>("document.documentElement.classList.contains('dark')");
+            await page.Locator("[data-copy-page]").ClickAsync();
+            await Expect(page.Locator("[data-copy-page]")).ToHaveAttributeAsync("data-copied", "");
+            await page.Mouse.WheelAsync(0, 500);
+            await page.WaitForTimeoutAsync(300);
+            var scrolled = await page.EvaluateAsync<double>("window.scrollY");
+            await page.Keyboard.PressAsync("Control+k");
+            await page.Keyboard.TypeAsync("but");
+            await Expect(page.Locator("#site-search [data-results] a").First).ToBeVisibleAsync();
+
+            release();
+            await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
+            await page.WaitForTimeoutAsync(1_000);
+
+            Assert.True(await page.EvaluateAsync<bool>("document.getElementById('site-search').open"), "the search closed when the runtime arrived");
+            Assert.Equal("but", await page.Locator("#site-search input").InputValueAsync());
+            Assert.True(await page.EvaluateAsync<bool>("document.activeElement === document.querySelector('#site-search input')"), "the search lost its focus");
+            Assert.Equal(dark, await page.EvaluateAsync<bool>("document.documentElement.classList.contains('dark')"));
+            await Expect(page.Locator("details").First).ToHaveAttributeAsync("open", "");
+            Assert.InRange(await page.EvaluateAsync<double>("window.scrollY"), scrolled - 2, scrolled + 2);
+        }
+        finally
+        {
+            release();
+            await context.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task The_phones_menu_is_open_and_where_it_was_scrolled_when_the_runtime_arrives()
+    {
+        var (context, page, release) = await OpenHeldAsync(new ViewportSize { Width = 390, Height = 844 }, "/docs/forms/");
+        try
+        {
+            await page.Locator("[data-menu-toggle]").ClickAsync();
+            var menu = page.Locator("#site-menu");
+            await Expect(menu).ToBeVisibleAsync();
+            await menu.EvaluateAsync("m => { m.scrollTop = m.scrollTop + 300; }");
+            var scrolled = await menu.EvaluateAsync<double>("m => m.scrollTop");
+
+            release();
+            await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
+            await page.WaitForTimeoutAsync(1_000);
+
+            await Expect(menu).ToBeVisibleAsync();
+            Assert.InRange(await menu.EvaluateAsync<double>("m => m.scrollTop"), scrolled - 2, scrolled + 2);
+            Assert.True(await page.EvaluateAsync<bool>("document.activeElement === document.querySelector('[data-menu-toggle]')"), "the menu button lost its focus");
+        }
+        finally
+        {
+            release();
+            await context.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task After_a_move_from_page_to_page_the_menu_shows_the_new_page()
+    {
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ViewportSize = new ViewportSize { Width = 1280, Height = 800 } });
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync("/docs/forms/");
+            await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
+            await page.Locator("#site-menu a[href=\"/docs/components/\"], #site-menu a[href=\"/docs/components/dialog/\"]").First.ScrollIntoViewIfNeededAsync();
+            await page.Locator("#site-menu a[href=\"/docs/components/dialog/\"]").ClickAsync();
+            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/docs/components/dialog/?$"));
+            await Expect(page.Locator("#site-menu a[aria-current='page']")).ToHaveAttributeAsync("href", "/docs/components/dialog/");
+            Assert.True(await page.EvaluateAsync<bool>("(() => { const a = document.querySelector('#site-menu a[aria-current=page]').getBoundingClientRect(), m = document.getElementById('site-menu').getBoundingClientRect(); return a.top >= m.top && a.bottom <= m.bottom; })()"),
+                "the current page is not in view in the menu");
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    // The page with the runtime's files held back until <c>release</c>: what is on screen is what the prerender wrote.
+    private async Task<(IBrowserContext Context, IPage Page, Action Release)> OpenHeldAsync(ViewportSize size, string path)
+    {
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ViewportSize = size });
+        await context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        var page = await context.NewPageAsync();
+        var gate = new TaskCompletionSource();
+        await page.RouteAsync("**/_framework/**", async route =>
+        {
+            await gate.Task;
+            await route.ContinueAsync();
+        });
+        await page.GotoAsync(path, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        return (context, page, () => gate.TrySetResult());
+    }
+}

@@ -1,5 +1,6 @@
 using Rask.Core.Routing;
 using Rask.Site.Frame;
+using Rask.Site.Kit;
 
 namespace Rask.Site.Features;
 
@@ -22,7 +23,7 @@ public sealed partial class GuidesIndexPage : Component
 
     private const string Lead = "Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.";
 
-    private const string Commands = "$ curl -sSL https://rask.sh/rask.sh | sh\n$ rask new MyApp\n$ cd MyApp && rask dev";
+    private const string Commands = "curl -sSL https://rask.sh/rask.sh | sh\nrask new MyApp\ncd MyApp && rask dev";
 
     /// <summary>The page as Markdown, its twin at <c>/docs.md</c>: what an assistant or "Copy Page" takes.</summary>
     internal static string MarkdownTwin()
@@ -48,8 +49,7 @@ public sealed partial class GuidesIndexPage : Component
             .Lead(Lead)[
             H2.Id("start-a-project")["Start a project"],
             P["Nothing preinstalled: the installer brings the .NET SDK with it, under ", Code["$HOME"], ", with no ", Code["sudo"], "."],
-            Pre.Class("overflow-x-auto rounded-lg border bg-muted/40 p-4 font-mono text-[0.8125rem] leading-6")[
-                Code[Commands]],
+            CodePane.Source(Commands).Language("sh").IsPrompt(true),
             P.Class("text-sm text-muted-foreground")[
                 "Windows: ", Code["irm https://rask.sh/rask.ps1 | iex"], ". Add ", Code["--template wasm"], " for a standalone browser app. Accounts and cookie sign-in are already on."],
             H2.Id("guides")["Guides"],

@@ -27,7 +27,7 @@ var check = args.Contains("--check");
 var output = Path.Combine(root, "src/Rask.Site.Kit/Generated/colours.txt");
 var fence = new Regex("^(?<indent>[ \\t]*)```(?<language>[\\w#+.-]*)[^\\n]*\\n(?<code>.*?)\\n\\k<indent>```[ \\t]*$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2));
 var quoted = "\"(\\\\.|[^\"\\\\\\n])*\"";
-(Regex, char)[] ShellRules = [(R("(?<=^|\\s)#[^\\n]*"), 'c'), (R(quoted), 's'), (R("'[^'\\n]*'"), 's'), (R("\\b(if|then|else|elif|fi|for|while|do|done|case|esac|function|in|export)\\b"), 'k'), (R("\\$\\{?\\w+\\}?"), 'a')];
+(Regex, char)[] ShellRules = [(R("(?<=^|\\s)#[^\\n]*"), 'c'), (R(quoted), 's'), (R("'[^'\\n]*'"), 's'), (R("\\b(if|then|else|elif|fi|for|while|do|done|case|esac|function|in|export)\\b"), 'k'), (R("\\$\\{?\\w+\\}?"), 'a'), (R("(?<=\\n|^|\\|\\s|&&\\s|;\\s)[A-Za-z][\\w.-]*"), 'k'), (R("(?<=\\s)--?[A-Za-z][\\w-]*"), 'a')];
 (Regex, char)[] JsonRules = [(R("//[^\\n]*"), 'c'), (R(quoted + "(?=\\s*:)"), 'a'), (R(quoted), 's'), (R("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?"), 'n'), (R("\\b(true|false|null)\\b"), 'k')];
 (Regex, char)[] XmlRules = [(R("<!--.*?-->"), 'c'), (R("(?<=</?)[A-Za-z_][\\w:.-]*"), 'g'), (R("(?<=\\s)[A-Za-z_:][\\w:.-]*(?==)"), 'a'), (R("(?<==)\"[^\"]*\"|(?<==)'[^']*'"), 's')];
 (Regex, char)[] CssRules = [(R("/\\*.*?\\*/"), 'c'), (R(quoted), 's'), (R("'[^'\\n]*'"), 's'), (R("@[\\w-]+"), 'k'), (R("#[0-9a-fA-F]{3,8}\\b"), 'n'), (R("[\\w-]+(?=\\s*:)"), 'a'), (R("[.#][A-Za-z_][\\w-]*"), 'g'), (R("-?\\d*\\.?\\d+(px|rem|em|%|vh|vw|svh|s|ms)?\\b"), 'n')];
@@ -47,6 +47,13 @@ foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "artifacts/docs
         var shown = CodeKey.Text(code);
         blocks[CodeKey.Of(language, shown)] = (language, shown);
     }
+}
+
+// What a page of the site holds that is no page of the generated docs: the commands of the Introduction.
+if (Regex.Match(File.ReadAllText(Path.Combine(root, "src/Rask.Site/Features/Guides/GuidesIndexPage.cs")), "const string Commands = \"(?<text>[^\"]*)\";") is { Success: true } commands)
+{
+    var commandText = CodeKey.Text(commands.Groups["text"].Value.Replace("\\n", "\n", StringComparison.Ordinal));
+    blocks[CodeKey.Of("sh", commandText)] = ("sh", commandText);
 }
 
 using var workspace = new AdhocWorkspace();

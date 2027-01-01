@@ -73,4 +73,17 @@ public sealed class GuideBodyTests
 
         Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(20)));
     }
+
+    [Fact]
+    public async Task The_introductions_commands_are_coloured_with_a_copy_button_and_copy_without_the_prompt()
+    {
+        var html = await SiteDocument.At("/docs");
+
+        Assert.Contains("data-slot=\"code\"", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"relative overflow-hidden bg-muted/40 text-sm rounded-xl border prompt\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-rask-copy", html, StringComparison.Ordinal);
+        Assert.Contains(" new MyApp", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("$ rask new", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"k\">rask</span>", html, StringComparison.Ordinal);
+    }
 }
