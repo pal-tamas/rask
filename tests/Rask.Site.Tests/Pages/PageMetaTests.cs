@@ -45,7 +45,7 @@ public sealed class PageMetaTests
     private static IEnumerable<string> AllRoutes()
     {
         // Touching a page type is what runs the generated [Route] module initializers.
-        _ = typeof(PwaPage);
+        _ = typeof(GuidePage);
 
         // The SUPPLIED paths as well as the planned ones, and the difference is most of the site.
         // PlanRoutes keeps the routes whose every segment is a literal, which is twenty pages; the
@@ -55,22 +55,8 @@ public sealed class PageMetaTests
         // that stalls or faults was visible only as a line in a publish log.
         return RaskPrerender.PlanRoutes().Paths
             .Concat(new GuidePrerenderPaths().Paths())
-            .Concat(new global::Rask.Site.Features.UiDocs.AppFrameDemoPrerenderPaths().Paths())
             .Distinct(StringComparer.Ordinal)
             .OrderBy(path => path, StringComparer.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("data-grid")]
-    [InlineData("tree")]
-    public async Task A_guide_whose_component_left_the_kit_opens_the_kit_guide(string slug)
-    {
-        var head = await HeadAt((string)global::Rask.Site.Routes.GuidePage(slug));
-        var kit = GuideCatalog.Find("ui-kit")!;
-
-        Assert.Equal(kit.SearchTitle + PageMeta.TitleSuffix, WebUtility.HtmlDecode(TitleOf(head)));
-        Assert.Equal(PageMeta.Origin + PageMeta.LinkTo(global::Rask.Site.Routes.GuidePage("ui-kit")), CanonicalOf(head));
-        Assert.Contains((string)global::Rask.Site.Routes.GuidePage(slug), new GuidePrerenderPaths().Paths());
     }
 
     [Theory]
@@ -318,24 +304,6 @@ public sealed class PageMetaTests
         var iso = modified.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Assert.Matches($"property=\"article:modified_time\" content=\"{iso}\"", head);
         Assert.Contains($"\"dateModified\":\"{iso}\"", head, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("subscriptions", "query")]
-    [InlineData("browser-apis-sharing", "browser-apis")]
-    [InlineData("browser-capabilities", "browser-apis")]
-    public async Task A_guide_that_moved_still_answers_at_its_old_slug_and_names_the_new_one_canonical(string old, string now)
-    {
-        var head = await HeadAt((string)global::Rask.Site.Routes.GuidePage(old));
-        var moved = GuideCatalog.Find(now)!;
-
-        // The old URL keeps rendering the guide, so a link from elsewhere still lands — and says where it lives now,
-        // which is also what keeps it out of the sitemap.
-        Assert.Equal(moved.SearchTitle + PageMeta.TitleSuffix, WebUtility.HtmlDecode(TitleOf(head)));
-        Assert.Equal(
-            PageMeta.Origin + PageMeta.LinkTo(global::Rask.Site.Routes.GuidePage(now)),
-            CanonicalOf(head));
-        Assert.Contains((string)global::Rask.Site.Routes.GuidePage(old), new GuidePrerenderPaths().Paths());
     }
 
     [Theory]

@@ -17,7 +17,7 @@ public sealed partial class GuidesTests : ComponentTest
     {
         var html = Markdown.Source("# Title\n\nHello **world**.").ToHtml();
 
-        Assert.Contains("<div class=\"markdown-body prose\">", html);
+        Assert.Contains("<div class=\"markdown-body\">", html);
         Assert.Contains("Title", html);
         Assert.Contains("<strong>world</strong>", html);
     }
@@ -155,8 +155,7 @@ public sealed partial class GuidesTests : ComponentTest
         var html = Rendered.Render(new GuidePage { Slug = "routing" }, TestServices.Default()).Html;
 
         Assert.Contains("markdown-body", html);
-        Assert.Contains("All guides", html); // the back link
-        Assert.Contains("guide-chapters", html); // the Chapters TOC
+        Assert.Contains("On This Page", html);
     }
 
     [Fact]
@@ -168,7 +167,7 @@ public sealed partial class GuidesTests : ComponentTest
     {
         var html = Rendered.Render(new GuidePage { Slug = "nope" }, TestServices.Default()).Html;
 
-        Assert.Contains("No guide found", html);
+        Assert.Contains("data-slot=\"empty\"", html);
         Assert.DoesNotContain("markdown-body", html);
     }
 

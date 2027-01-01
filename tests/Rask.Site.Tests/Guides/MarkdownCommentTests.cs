@@ -50,12 +50,9 @@ public sealed class MarkdownCommentTests
 
         foreach (var guide in GuideCatalog.All)
         {
-            foreach (var segment in Markdown.Split(GuideCatalog.ReadMarkdown(guide.Slug)!))
+            if (Markdown.RenderHtml((null, GuideCatalog.ReadMarkdown(guide.Slug)!)).Contains("<!--", StringComparison.Ordinal))
             {
-                if (!segment.IsDemo && Markdown.RenderHtml((null, segment.Value)).Contains("<!--", StringComparison.Ordinal))
-                {
-                    offenders.Add(guide.Slug);
-                }
+                offenders.Add(guide.Slug);
             }
         }
 
