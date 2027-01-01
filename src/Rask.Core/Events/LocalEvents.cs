@@ -18,7 +18,11 @@ internal sealed class LocalEvents : IEvents
 
         // Resolving the singleton is what gives Events the ROOT provider: asking for it here, rather than from
         // a hosted service, is what makes Events.Publish work in a browser app and in a test that starts no host.
-        provider.GetService<EventsRoot>();
+        // Outside any work the flow that asked for it is this container's from here on.
+        if (provider.GetService<EventsRoot>() is { } root && Ambient.Services is null)
+        {
+            Events.Meet(root);
+        }
     }
 
     // A handler takes no token — it reads Current.Cancellation. So the token a caller hands to a publish
