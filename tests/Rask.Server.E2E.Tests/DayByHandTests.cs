@@ -54,4 +54,43 @@ public sealed class DayByHandTests(PlaywrightFixture playwright) : IClassFixture
             await Expect(page.Locator("#picked")).ToHaveTextAsync("picked=2027-01-20");
         });
     }
+
+    [Fact]
+    public async Task A_day_that_may_be_empty_with_a_rule_of_the_pages_own_keeps_its_message_while_it_is_typed()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Journey.StartAsync(
+            playwright.Browser, "server", nameof(DayByHandTests) + "Live", new() { ViewportSize = new() { Width = 1280, Height = 900 }, Locale = "en-GB" });
+        var page = journey.Page;
+        var day = page.Locator("input[data-rask-day-typed]");
+        var save = page.Locator("#save");
+        await page.GotoAsync(app.BaseUrl + "/days-by-hand-live");
+
+        await journey.StepAsync("a day left empty says what the page's own rule says", async () =>
+        {
+            await save.ClickAsync();
+
+            await Expect(page.GetByText("Pick a day.")).ToBeVisibleAsync();
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
+        });
+        await journey.StepAsync("text that is no day is said in words as it is typed, and stays said when Save is pressed", async () =>
+        {
+            await day.FillAsync("zzz");
+            await Expect(page.GetByText("Enter a valid date.")).ToBeVisibleAsync();
+
+            await save.ClickAsync();
+
+            await Expect(page.GetByText("Enter a valid date.")).ToBeVisibleAsync();
+            await Expect(page.GetByText("Pick a day.")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=0");
+        });
+        await journey.StepAsync("a day typed in digits is read and saved", async () =>
+        {
+            await day.FillAsync("20270105");
+            await save.ClickAsync();
+
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=1");
+            await Expect(page.Locator("#picked")).ToHaveTextAsync("picked=2027-01-05");
+        });
+    }
 }
