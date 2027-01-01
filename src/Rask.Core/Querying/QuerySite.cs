@@ -8,6 +8,12 @@ namespace Rask.Core.Querying;
 /// <param name="Key">The values the lambda reads off the component; null when it reads none, or they are not known.</param>
 internal sealed record QuerySite(Type[]? Reads, Func<Component, object?[]>? Key)
 {
+    // The queries whose values are being read on this thread, each inside the one before it.
+    [ThreadStatic]
+    private static List<(Component Owner, QuerySite Site)>? _asking;
+
+    private static List<(Component Owner, QuerySite Site)> Asking() => _asking ??= [];
+
     /// <summary>A call site the generator did not describe: no key, and any save reads it again.</summary>
     internal static readonly QuerySite Unknown = new(null, null);
 
@@ -27,7 +33,36 @@ internal sealed record QuerySite(Type[]? Reads, Func<Component, object?[]>? Key)
 
     internal bool HasKey => Key is not null;
 
-    internal object?[]? KeyOf(Component owner) => Key?.Invoke(owner);
+    internal object?[]? KeyOf(Component owner, string member)
+    {
+        if (Key is not { } key)
+        {
+            return null;
+        }
+
+        // Another query's rows may be among the values, which are asked for by its own. Two that read each other, or one that reads itself by a way
+        // the build doesn't see (RASK398), would go on until the stack is full, and that no catch stops: the whole app would be gone.
+        var asking = Asking();
+        foreach (var (component, site) in asking)
+        {
+            if (ReferenceEquals(component, owner) && ReferenceEquals(site, this))
+            {
+                throw new InvalidOperationException(
+                    $"The query {owner.GetType().Name}.{member} reads its own rows, by way of another query or a class of the app's, so whether it has to be read again can't be told. "
+                    + "Read what the rows are made from, or keep the last ones in a field.");
+            }
+        }
+
+        asking.Add((owner, this));
+        try
+        {
+            return key(owner);
+        }
+        finally
+        {
+            asking.RemoveAt(asking.Count - 1);
+        }
+    }
 
     /// <summary>Whether two keys hold the same values, each compared by its own equality.</summary>
     internal static bool SameKey(object?[]? left, object?[]? right)

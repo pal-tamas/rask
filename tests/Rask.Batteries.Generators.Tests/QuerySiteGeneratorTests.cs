@@ -957,4 +957,40 @@ public class QuerySiteGeneratorTests
         Assert.DoesNotContain("AddShared", registration, StringComparison.Ordinal);
         Assert.Contains("QuerySites.Add(typeof(global::Fleet.Yards), \"Levels\"", registration, StringComparison.Ordinal);
     }
+
+    // Straight, in a member the lambda calls, and in a property that is read through: each would ask for itself to answer itself.
+    [Theory]
+    [InlineData("Query(async () => (Rows.Data ?? 0) + await Driver.Where(d => d.Active).Count())", "")]
+    [InlineData("Query(() => Driver.Where(d => d.Active).Count(Half()))", "private System.Threading.CancellationToken Half() { _ = Rows.Data / 2; return default; }")]
+    [InlineData("Query(() => Driver.Where(d => d.Id > Half).Count())", "private int Half => Rows.Data / 2;")]
+    public void A_query_that_reads_its_own_rows_is_RASK398(string query, string member)
+    {
+        var run = Run($$"""
+            public sealed class Yards : Component
+            {
+                private Query<int> Rows => {{query}};
+
+                {{member}}
+            }
+            """);
+
+        var error = Assert.Single(run.Diagnostics, static d => d.Id == "RASK398");
+        Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, error.Severity);
+        Assert.StartsWith("'Rows' reads its own rows", error.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_query_that_reads_another_ones_rows_is_not_RASK398()
+    {
+        var run = Run("""
+            public sealed class Yards : Component
+            {
+                private Query<int> Rows => Query(() => Driver.Where(d => d.Active).Count());
+                private Query<int> Others => Query(() => Driver.Where(d => d.Id > Rows.Data).Count());
+                private int Shown => Others.Data;
+            }
+            """);
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK398");
+    }
 }

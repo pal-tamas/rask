@@ -132,6 +132,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- A query that reads its own rows took the whole app down with a stack overflow. It is RASK398 (error) where the build sees it, and else an exception that names the query.
 - `Company.Choices(c => c.Id.Value, c => c.Name)`: a picker by the plain value of a typed id failed as it was asked.
 - An enum whose names come from a `ResourceType` is shown by them in a select.
 - A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.
