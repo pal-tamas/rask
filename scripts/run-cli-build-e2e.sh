@@ -83,7 +83,7 @@ if [ "${RASK_PREBUILT:-}" = "1" ]; then
   dotnet restore tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj 2>&1 | tee -a "$log" || status=$?
 else
   NUGET_PACKAGES="$gate_packages" \
-  dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" 2>&1 | tee "$log" || status=$?
+  dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -p:RunAnalyzers=false -m:"${RASK_BUILD_SLOTS:-1}" 2>&1 | tee "$log" || status=$?
   if [ "$status" -eq 0 ] && [ -n "${RASK_BUILD_PACK:-}" ]; then
     echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
     "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"

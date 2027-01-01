@@ -45,7 +45,7 @@ case "${1:-}" in
     { echo "<Solution>"; projects | sed 's|.*|  <Project Path="'"$root"'/&" />|'; echo "</Solution>"; } >"$solution"
     echo "==> Packing the feed at $version ($(projects | grep -c .) packages)"
     dotnet pack "$solution" -c Release -o "$out" -m:"${RASK_BUILD_SLOTS:-1}" -p:ShouldUnsetParentConfigurationAndPlatform=false \
-      -p:MinVerVersionOverride="$version"
+      -p:RunAnalyzers=false -p:MinVerVersionOverride="$version"
     ls "$out"/*.nupkg >/dev/null
     ;;
   *) echo "usage: pack_feed.sh projects | key | pack <out> <key>" >&2; exit 2 ;;
