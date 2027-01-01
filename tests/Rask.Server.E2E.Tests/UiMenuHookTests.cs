@@ -522,7 +522,9 @@ public sealed class UiMenuHookTests(PlaywrightFixture playwright) : IClassFixtur
 public sealed partial class MenuHookPage : Component
 {
     // The kit's own sheet: it is what keeps a flyout shut until its row is pointed at or opened.
-    protected override Component? HeadAssets => [Markup.Title["menu hooks"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    // The width says what these menus were measured at on a phone: at its own, 390, the old kit's flyout lies over the row that opened it.
+    protected override Component? HeadAssets =>
+        [Markup.Title["menu hooks"], Markup.Meta.Name("viewport").Content("width=980"), Markup.Style[Raw.Value(UiStylesheet.Css)]];
 
     protected override string? HtmlLang => "en";
 
