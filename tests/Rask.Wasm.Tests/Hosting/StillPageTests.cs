@@ -75,6 +75,14 @@ public sealed class StillPageTests
     }
 
     [Fact]
+    public async Task A_page_of_an_app_in_one_language_is_still()
+    {
+        var (page, _) = await Publish(typeof(WordsPage), static host => host.UseCulture(static c => c.SupportedCultures.Add(Culture.Hu)));
+
+        Assert.Contains("data-rask-still", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_page_read_in_several_languages_at_one_address_starts_the_app_to_find_the_readers()
     {
         var (page, said) = await Publish(typeof(WordsPage), static host => host.UseCulture(static c =>

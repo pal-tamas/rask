@@ -15,7 +15,9 @@ internal sealed class WatchedServices(IServiceProvider services) : ISupportRequi
     private static readonly HashSet<Type> Alike =
     [
         typeof(RouteState), typeof(Navigator), typeof(RaskDocumentDefaults), typeof(IToaster), typeof(IServiceProvider), typeof(IServiceScopeFactory),
-        typeof(IAppLanguageSource), typeof(IServiceProviderIsService), typeof(IServiceProviderIsKeyedService), typeof(Core.Globalization.RaskCultureOptions), typeof(Core.Querying.LiveQueryTable),
+        typeof(IAppLanguageSource), typeof(IServiceProviderIsService), typeof(IServiceProviderIsKeyedService), typeof(Core.Globalization.RaskCultureOptions),
+        // The language: where it is the reader's and not the address's, the page is live for that (WasmPrerender.WhyLive).
+        typeof(Core.Globalization.IRaskCulture), typeof(Core.Querying.LiveQueryTable),
     ];
 
     /// <summary>The first service asked for that is the app's, or knows who is looking.</summary>
