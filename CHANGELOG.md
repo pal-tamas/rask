@@ -69,6 +69,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A `Ui.Select` of one answer and a `Ui.RadioGroup` of `Rask.Ui` with nothing bound and no `OnChange` send nothing: the browser keeps the choice, as it keeps an unbound checkbox's and a switch's, and a form reads it by its name. A page with only such controls never starts the app. A component test of such a pick has nothing to press; the browser does it.
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
 - **BREAKING** An enum's member without `[Display]` is shown in words, `InProgress` as "In progress", in selects and radio groups too. Write a `[Display(Name = "…")]` for anything else.

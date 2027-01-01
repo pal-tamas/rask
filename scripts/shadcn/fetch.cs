@@ -118,6 +118,12 @@ async Task<int> Fetch()
     // Which of them stand on one page, and in which order.
     await Take("shadcn/charts/pages/charts.tsx", raw + "apps/v4/app/(app)/charts/charts.tsx");
 
+    // The cards of its front page, and the page that lays them out (cards/index.tsx).
+    foreach (var card in (await In("apps/v4/app/(app)/(root)/cards")).Where(static name => name.EndsWith(".tsx", StringComparison.Ordinal)))
+    {
+        await Take($"shadcn/cards/{card}", raw + $"apps/v4/app/(app)/(root)/cards/{card}");
+    }
+
     await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
     // The data table's own parts, which its page shows from the Tasks example.

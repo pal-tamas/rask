@@ -49,12 +49,12 @@ internal sealed partial class Picker
                 Pairs.When(_windowed, "setsize", Counted(view).ToString(CultureInfo.InvariantCulture))))
             .Data(Pairs.Of(
                 ("rask-list-text", row.Text), Pairs.When(row.Detail is not null, "rask-list-keywords", row.Detail),
-                Pairs.When(picked, "selected", ""), Pairs.When(row.Off, "disabled", "")));
+                Pairs.When(picked, "selected", ""), Pairs.When(row.Off, "disabled", ""), Pairs.When(Ask.Own, "rask-list-value", Posted(row.Value))));
         if (_windowed)
         {
             item = item.Style(_tall ? $"height:calc{RowHeight}" : "height:var(--list-row-height)").Title(row.Title);
         }
 
-        return row.Off ? item : item.OnClick(Picking(row.Value));
+        return row.Off || Ask.Own ? item : item.OnClick(Picking(row.Value));
     }
 }

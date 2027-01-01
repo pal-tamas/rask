@@ -50,7 +50,7 @@ public sealed partial class SiteExampleTests
     // The front door, and the docs — the reflow was reported on both, and it would be: every
     // prerendered page is taken over by the same morph, so any page-shaped assumption here is one
     // page's luck. The docs page is also the one a reader lands on most often from outside.
-    [InlineData("/", "Two files.")]
+    [InlineData("/", "The whole app, in C#")]
     [InlineData("/docs/index.html", "Guides")]
     // A guide, because its chrome — the "On this page" rail beside the article — is SCOPED CSS, which the
     // two pages above do not use. The prerender companion did not carry an app's scoped stylesheets, so
