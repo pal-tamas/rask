@@ -1,3 +1,5 @@
+using Rask.Core.Live;
+
 namespace Rask.Site.Frame;
 
 /// <summary>
@@ -48,12 +50,14 @@ public sealed partial class SiteSearch : Component
           var t=e.target.closest&&e.target.closest('[data-search]');
           if(t){e.preventDefault();open();return;}
           var m=e.target.closest&&e.target.closest('[data-menu-toggle]');
-          if(m){var nav=document.getElementById('site-menu');if(nav){var on=nav.toggleAttribute('data-open');m.setAttribute('aria-expanded',on);document.body.classList.toggle('overflow-hidden',on);}return;}
+          if(m){var nav=document.getElementById(m.getAttribute('aria-controls'));if(nav){var on=nav.toggleAttribute('data-open');m.setAttribute('aria-expanded',on);document.body.classList.toggle('overflow-hidden',on);}return;}
           if(e.target===box)box.close();
         });
         document.addEventListener('keydown',function(e){
           var t=e.target;
+          if(e.key==='Escape'){var o=document.querySelector('[data-open]');if(o){o.removeAttribute('data-open');document.body.classList.remove('overflow-hidden');var b=document.querySelector('[data-menu-toggle]');if(b){b.setAttribute('aria-expanded','false');b.focus();}}}
           if(box&&box.open){
+            if(e.key==='Escape'){e.preventDefault();box.close();return;}
             if(e.key==='ArrowDown'){e.preventDefault();at=Math.min(at+1,shown.length-1);mark();}
             else if(e.key==='ArrowUp'){e.preventDefault();at=Math.max(at-1,0);mark();}
             else if(e.key==='Enter'&&shown[at]){e.preventDefault();location.href=shown[at].a;}
@@ -71,12 +75,12 @@ public sealed partial class SiteSearch : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Dialog.Id("site-search").Data("index", SiteAddress.Link(SiteAddress.SearchIndex).Path).Aria("label", "Search documentation")
+        Dialog.Id("site-search").Data("index", LiveOptions.PathBase + SiteAddress.SearchIndex).Aria("label", "Search documentation")
             .Class("fixed top-[12vh] left-1/2 m-0 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border bg-popover p-0 text-popover-foreground shadow-2xl backdrop:bg-black/50")[
                 Div.Class("flex items-center gap-2 border-b px-3 py-3")[
                     Lucide.Search.Class("size-4 shrink-0 text-muted-foreground"),
                     Input.Of<string>().Type(InputType.Search).Aria("label", "Search documentation").Placeholder("Search documentation...")
-                        .Class("min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"),
+                        .Class("min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"),
                     Ui.Kbd["esc"]],
                 Div.Data("results", "").Class("max-h-[60vh] overflow-auto px-2 pb-2")];
 }

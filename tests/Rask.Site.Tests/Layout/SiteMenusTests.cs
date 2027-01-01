@@ -49,7 +49,7 @@ public sealed partial class SiteMenusTests : ComponentTest
         Assert.Contains("data-menu-toggle", html, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"site-menu\"", html, StringComparison.Ordinal);
         Assert.Contains("id=\"site-search\"", html, StringComparison.Ordinal);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "aria-current=\"page\""));
+        Assert.Contains("aria-current=\"page\" href=\"/docs/\"", html, StringComparison.Ordinal);
         Assert.Contains(">Charts<", html, StringComparison.Ordinal);
     }
 
@@ -62,5 +62,15 @@ public sealed partial class SiteMenusTests : ComponentTest
 
         Assert.Contains("id=\"site-menu\"", html, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "aria-current=\"page\""));
+    }
+
+    [Fact]
+    public void A_page_without_the_left_menu_has_the_button_open_the_tabs_on_a_phone()
+    {
+        var html = Render(() => SiteBar.Address(SiteRoutes.Of).Menu(false)).Html;
+
+        Assert.Contains("aria-controls=\"site-tabs\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"site-tabs\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"site-menu\"", html, StringComparison.Ordinal);
     }
 }

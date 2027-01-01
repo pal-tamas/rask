@@ -24,6 +24,9 @@ public static class SiteAddress
     /// <summary>The id of the left menu's element, which the bar's menu button names.</summary>
     public const string MenuElement = "site-menu";
 
+    /// <summary>The id of the bar's links on a phone, for a page without the left menu.</summary>
+    public const string TabsElement = "site-tabs";
+
     /// <summary>A guide.</summary>
     public static string Guide(string slug) => Docs + "/guides/" + slug;
 
