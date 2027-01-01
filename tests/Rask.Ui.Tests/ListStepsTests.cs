@@ -183,4 +183,18 @@ public sealed partial class ListStepsTests : ComponentTest
         Assert.Contains("Last month", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"date\"", page.Html, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_day_typed_as_its_reader_writes_it_is_read_and_one_that_is_not_a_day_is_said_under_the_field()
+    {
+        var model = new Parcel();
+        var page = Render(() => Ui.Field.Bind(() => model.Day));
+
+        await page.On("input[data-rask-day-typed]").Raise("change", "{\"value\":\"20270105\"}");
+        var typed = model.Day;
+        await page.On("input[data-rask-day-typed]").Raise("change", "{\"value\":\"not a day\"}");
+
+        Assert.Equal(new DateOnly(2027, 1, 5), typed);
+        Assert.Contains("data-slot=\"field-error\"", page.Html, StringComparison.Ordinal);
+    }
 }

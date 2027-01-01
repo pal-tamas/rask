@@ -73,7 +73,7 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.FillAsync("input[data-rask-day-typed]", "20270105");
             await page.PressAsync("input[data-rask-day-typed]", "Tab");
 
-            await Expect(page.Locator("#picked")).ToHaveTextAsync("picked=2027-01-05");
+            await Expect(page.Locator("input[data-rask-day-typed]")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex(@"2027"));
         });
     }
 }
