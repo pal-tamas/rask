@@ -3856,6 +3856,7 @@ static Rask.Lucide.ArrowsFromAxisDashedHorizontal.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsFromAxisDashedVertical.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsFromAxisHorizontal.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsFromAxisVertical.get -> Rask.LucideIcon!
+static Rask.Lucide.ArrowsOutVerticalInHorizontal.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsToAxisDashedHorizontal.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsToAxisDashedVertical.get -> Rask.LucideIcon!
 static Rask.Lucide.ArrowsToAxisHorizontal.get -> Rask.LucideIcon!
@@ -3930,6 +3931,7 @@ static Rask.Lucide.Banana.get -> Rask.LucideIcon!
 static Rask.Lucide.Bandage.get -> Rask.LucideIcon!
 static Rask.Lucide.BangladeshiTaka.get -> Rask.LucideIcon!
 static Rask.Lucide.Banknote.get -> Rask.LucideIcon!
+static Rask.Lucide.BanknoteArrowBendUpLeft.get -> Rask.LucideIcon!
 static Rask.Lucide.BanknoteArrowDown.get -> Rask.LucideIcon!
 static Rask.Lucide.BanknoteArrowUp.get -> Rask.LucideIcon!
 static Rask.Lucide.BanknoteCheck.get -> Rask.LucideIcon!
@@ -4388,6 +4390,7 @@ static Rask.Lucide.ClockFading.get -> Rask.LucideIcon!
 static Rask.Lucide.ClockPlus.get -> Rask.LucideIcon!
 static Rask.Lucide.ClockX.get -> Rask.LucideIcon!
 static Rask.Lucide.ClosedCaption.get -> Rask.LucideIcon!
+static Rask.Lucide.ClothesIron.get -> Rask.LucideIcon!
 static Rask.Lucide.Cloud.get -> Rask.LucideIcon!
 static Rask.Lucide.CloudAlert.get -> Rask.LucideIcon!
 static Rask.Lucide.CloudBackup.get -> Rask.LucideIcon!
@@ -4735,6 +4738,7 @@ static Rask.Lucide.FolderKey.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderLock.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderMinus.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderNetwork.get -> Rask.LucideIcon!
+static Rask.Lucide.FolderOff.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderOpen.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderOpenDot.get -> Rask.LucideIcon!
 static Rask.Lucide.FolderOutput.get -> Rask.LucideIcon!
@@ -5164,6 +5168,8 @@ static Rask.Lucide.MarginVertical.get -> Rask.LucideIcon!
 static Rask.Lucide.Mars.get -> Rask.LucideIcon!
 static Rask.Lucide.MarsStroke.get -> Rask.LucideIcon!
 static Rask.Lucide.Martini.get -> Rask.LucideIcon!
+static Rask.Lucide.MaterialRoll.get -> Rask.LucideIcon!
+static Rask.Lucide.MaterialRollOff.get -> Rask.LucideIcon!
 static Rask.Lucide.Maximize.get -> Rask.LucideIcon!
 static Rask.Lucide.Maximize2.get -> Rask.LucideIcon!
 static Rask.Lucide.Medal.get -> Rask.LucideIcon!
@@ -5714,6 +5720,7 @@ static Rask.Lucide.SlidersHorizontal.get -> Rask.LucideIcon!
 static Rask.Lucide.SlidersVertical.get -> Rask.LucideIcon!
 static Rask.Lucide.Smartphone.get -> Rask.LucideIcon!
 static Rask.Lucide.SmartphoneCharging.get -> Rask.LucideIcon!
+static Rask.Lucide.SmartphoneMusic.get -> Rask.LucideIcon!
 static Rask.Lucide.SmartphoneNfc.get -> Rask.LucideIcon!
 static Rask.Lucide.SmartphoneUserRound.get -> Rask.LucideIcon!
 static Rask.Lucide.Smile.get -> Rask.LucideIcon!
@@ -6000,6 +6007,7 @@ static Rask.Lucide.TextAlignStart.get -> Rask.LucideIcon!
 static Rask.Lucide.TextCursor.get -> Rask.LucideIcon!
 static Rask.Lucide.TextCursorInput.get -> Rask.LucideIcon!
 static Rask.Lucide.TextInitial.get -> Rask.LucideIcon!
+static Rask.Lucide.TextMargins.get -> Rask.LucideIcon!
 static Rask.Lucide.TextPen.get -> Rask.LucideIcon!
 static Rask.Lucide.TextQuote.get -> Rask.LucideIcon!
 static Rask.Lucide.TextSearch.get -> Rask.LucideIcon!
@@ -6193,6 +6201,11 @@ static Rask.Lucide.Wand2.get -> Rask.LucideIcon!
 static Rask.Lucide.WandSparkles.get -> Rask.LucideIcon!
 static Rask.Lucide.Wardrobe.get -> Rask.LucideIcon!
 static Rask.Lucide.Warehouse.get -> Rask.LucideIcon!
+static Rask.Lucide.WarehouseArrowDown.get -> Rask.LucideIcon!
+static Rask.Lucide.WarehouseArrowUp.get -> Rask.LucideIcon!
+static Rask.Lucide.WarehouseLock.get -> Rask.LucideIcon!
+static Rask.Lucide.WarehouseOpened.get -> Rask.LucideIcon!
+static Rask.Lucide.WarehousePlug.get -> Rask.LucideIcon!
 static Rask.Lucide.WarehouseWaves.get -> Rask.LucideIcon!
 static Rask.Lucide.WashingMachine.get -> Rask.LucideIcon!
 static Rask.Lucide.Watch.get -> Rask.LucideIcon!

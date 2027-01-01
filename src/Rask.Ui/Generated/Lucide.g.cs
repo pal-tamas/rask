@@ -431,6 +431,9 @@ public static partial class Lucide
     /// <summary><c>arrows-from-axis-vertical</c></summary>
     public static LucideIcon ArrowsFromAxisVertical => LucideIcon.Of("arrows-from-axis-vertical", """<path d="M12 22V2"/><path d="m19 15 3-3-3-3"/><path d="M22 12h-6"/><path d="m5 15-3-3 3-3"/><path d="M8 12H2"/>""");
 
+    /// <summary><c>arrows-out-vertical-in-horizontal</c></summary>
+    public static LucideIcon ArrowsOutVerticalInHorizontal => LucideIcon.Of("arrows-out-vertical-in-horizontal", """<path d="M2 12h6"/><path d="M22 12h-6"/><path d="M12 8V2"/><path d="M12 16v6"/><path d="m19 9-3 3 3 3"/><path d="m5 15 3-3-3-3"/><path d="m9 5 3-3 3 3"/><path d="m15 19-3 3-3-3"/>""");
+
     /// <summary><c>arrows-to-axis-dashed-horizontal</c></summary>
     public static LucideIcon ArrowsToAxisDashedHorizontal => LucideIcon.Of("arrows-to-axis-dashed-horizontal", """<path d="M10 12H8"/><path d="M12 22v-6"/><path d="M12 8V2"/><path d="m15 19-3-3-3 3"/><path d="m15 5-3 3-3-3"/><path d="M16 12h-2"/><path d="M22 12h-2"/><path d="M4 12H2"/>""");
 
@@ -589,6 +592,9 @@ public static partial class Lucide
 
     /// <summary><c>banknote</c></summary>
     public static LucideIcon Banknote => LucideIcon.Of("banknote", """<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>""");
+
+    /// <summary><c>banknote-arrow-bend-up-left</c></summary>
+    public static LucideIcon BanknoteArrowBendUpLeft => LucideIcon.Of("banknote-arrow-bend-up-left", """<path d="M10 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7"/><path d="m17 22-3-3 3-3"/><path d="M18 12h.01"/><path d="M22 22v-1a2 2 0 0 0-2-2h-6"/><path d="M6 12h.01"/><circle cx="12" cy="12" r="2"/>""");
 
     /// <summary><c>banknote-arrow-down</c></summary>
     public static LucideIcon BanknoteArrowDown => LucideIcon.Of("banknote-arrow-down", """<path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5"/><path d="m16 19 3 3 3-3"/><path d="M18 12h.01"/><path d="M19 16v6"/><path d="M6 12h.01"/><circle cx="12" cy="12" r="2"/>""");
@@ -1964,6 +1970,9 @@ public static partial class Lucide
     /// <summary><c>closed-caption</c></summary>
     public static LucideIcon ClosedCaption => LucideIcon.Of("closed-caption", """<path d="M10 9.17a3 3 0 1 0 0 5.66"/><path d="M17 9.17a3 3 0 1 0 0 5.66"/><rect x="2" y="5" width="20" height="14" rx="2"/>""");
 
+    /// <summary><c>clothes-iron</c></summary>
+    public static LucideIcon ClothesIron => LucideIcon.Of("clothes-iron", """<path d="M10 10h.01"/><path d="M10 14h.01"/><path d="M14 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5c0-6 5-9 6-9s6 3 6 9z"/><path d="M22 17V8a2 2 0 0 0-4 0v10a2 2 0 0 1-2 2h-3"/><path d="M3 18v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3"/><path d="M6 10h.01"/><path d="M6 14h.01"/><path d="M8 7h.01"/>""");
+
     /// <summary><c>cloud</c></summary>
     public static LucideIcon Cloud => LucideIcon.Of("cloud", """<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/>""");
 
@@ -3010,6 +3019,9 @@ public static partial class Lucide
 
     /// <summary><c>folder-network</c></summary>
     public static LucideIcon FolderNetwork => LucideIcon.Of("folder-network", """<path d="M12 14v4"/><path d="M17 4a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h2.5a1.5 1.5 0 0 1 1.2.6l.6.8a1.5 1.5 0 0 0 1.2.6z"/><path d="M21 20h-7"/><path d="M3 20h7"/><circle cx="12" cy="20" r="2"/>""");
+
+    /// <summary><c>folder-off</c></summary>
+    public static LucideIcon FolderOff => LucideIcon.Of("folder-off", """<path d="m2 2 20 20"/><path d="M2 7.656V18a2 2 0 0 0 2 2h10.344"/><path d="M3.177 3.177A2 2 0 0 1 4 3h3.93a2 2 0 0 1 1.67.9l.81 1.2a2 2 0 0 0 1.69.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/>""");
 
     /// <summary><c>folder-open</c></summary>
     public static LucideIcon FolderOpen => LucideIcon.Of("folder-open", """<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>""");
@@ -4294,6 +4306,12 @@ public static partial class Lucide
 
     /// <summary><c>martini</c></summary>
     public static LucideIcon Martini => LucideIcon.Of("martini", """<path d="M12 12 4.207 4.207A.707.707 0 0 1 4.707 3h14.586a.707.707 0 0 1 .5 1.207z"/><path d="M12 12v10"/><path d="M7 22h10"/>""");
+
+    /// <summary><c>material-roll</c></summary>
+    public static LucideIcon MaterialRoll => LucideIcon.Of("material-roll", """<path d="M20 12c-2.2 0-4 2.2-4 5v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2c0-2.8 1.8-5 4-5z"/><path d="M20 4H6a2 4 0 0 0 0 8"/><ellipse cx="20" cy="8" rx="2" ry="4"/>""");
+
+    /// <summary><c>material-roll-off</c></summary>
+    public static LucideIcon MaterialRollOff => LucideIcon.Of("material-roll-off", """<path d="M16.067 16.073A6.4 6.4 0 0 0 16 17v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2c0-2.8 1.8-5 4-5a2 4 0 0 1-1.2-7.2"/><path d="M17.657 12H20a2 4 0 0 1-2-4 2 4 0 0 1 2-4 2 4 0 0 1 2 4 2 4 0 0 1-2 4 3.37 3.37 0 0 0-1.808.534"/><path d="m2 2 20 20"/><path d="M20 4H9.657"/><path d="M6 12h6"/>""");
 
     /// <summary><c>maximize</c></summary>
     public static LucideIcon Maximize => LucideIcon.Of("maximize", """<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>""");
@@ -5939,6 +5957,9 @@ public static partial class Lucide
     /// <summary><c>smartphone-charging</c></summary>
     public static LucideIcon SmartphoneCharging => LucideIcon.Of("smartphone-charging", """<path d="M12.667 8 10 12h4l-2.667 4"/><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/>""");
 
+    /// <summary><c>smartphone-music</c></summary>
+    public static LucideIcon SmartphoneMusic => LucideIcon.Of("smartphone-music", """<path d="M10 18h.01"/><path d="M10.37 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5.55"/><path d="M18 20v-7l3 1.474"/><circle cx="16" cy="20" r="2"/>""");
+
     /// <summary><c>smartphone-nfc</c></summary>
     public static LucideIcon SmartphoneNfc => LucideIcon.Of("smartphone-nfc", """<rect width="7" height="12" x="2" y="6" rx="2"/><path d="M13 8.32a7.43 7.43 0 0 1 0 7.36"/><path d="M16.46 6.21a11.76 11.76 0 0 1 0 11.58"/><path d="M19.91 4.1a15.91 15.91 0 0 1 .01 15.8"/>""");
 
@@ -6797,6 +6818,9 @@ public static partial class Lucide
     /// <summary><c>text-initial</c></summary>
     public static LucideIcon TextInitial => LucideIcon.Of("text-initial", """<path d="M15 5h6"/><path d="M15 12h6"/><path d="M3 19h18"/><path d="m3 12 3.553-7.724a.5.5 0 0 1 .894 0L11 12"/><path d="M3.92 10h6.16"/>""");
 
+    /// <summary><c>text-margins</c></summary>
+    public static LucideIcon TextMargins => LucideIcon.Of("text-margins", """<path d="M3 3v18"/><path d="M21 3v18"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/>""");
+
     /// <summary><c>text-pen</c></summary>
     public static LucideIcon TextPen => LucideIcon.Of("text-pen", """<path d="M12 12H3"/><path d="M21 5H3"/><path d="M21.377 14.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><path d="M8 19H3"/>""");
 
@@ -7375,6 +7399,21 @@ public static partial class Lucide
 
     /// <summary><c>warehouse</c></summary>
     public static LucideIcon Warehouse => LucideIcon.Of("warehouse", """<path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"/><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"/><path d="M6 13h12"/><path d="M6 17h12"/>""");
+
+    /// <summary><c>warehouse-arrow-down</c></summary>
+    public static LucideIcon WarehouseArrowDown => LucideIcon.Of("warehouse-arrow-down", """<path d="m16 18 3 3 3-3"/><path d="M19 15v6"/><path d="M22 12.344V8a2 2 0 0 0-1.133-1.803l-7.948-3.974a2 2 0 0 0-1.837 0l-7.95 3.974A2 2 0 0 0 2 8v11a2 2 0 0 0 2 2h9.355"/><path d="M6 13h9.536"/><path d="M6 17h6.126"/><path d="M6 21V10a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1.126"/>""");
+
+    /// <summary><c>warehouse-arrow-up</c></summary>
+    public static LucideIcon WarehouseArrowUp => LucideIcon.Of("warehouse-arrow-up", """<path d="m16 18 3-3 3 3"/><path d="M19 21v-6"/><path d="M22 12.344V8a2 2 0 0 0-1.133-1.803l-7.948-3.974a2 2 0 0 0-1.837 0l-7.95 3.974A2 2 0 0 0 2 8v11a2 2 0 0 0 2 2h9.355"/><path d="M6 13h9.343"/><path d="M6 17h6.126"/><path d="M6 21V10a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1.126"/>""");
+
+    /// <summary><c>warehouse-lock</c></summary>
+    public static LucideIcon WarehouseLock => LucideIcon.Of("warehouse-lock", """<path d="M14.684 9H7a1 1 0 0 0-1 1v11"/><path d="M20 16v-2a2 2 0 0 0-4 0v2"/><path d="M22 9.529v-1.53a2 2 0 0 0-1.133-1.802l-7.948-3.974a2 2 0 0 0-1.837 0l-7.95 3.974A2 2 0 0 0 2 8v11a2 2 0 0 0 2 2h6.1"/><path d="M6 13h6.001"/><path d="M6 17h4"/><rect x="14" y="16" width="8" height="5" rx="1"/>""");
+
+    /// <summary><c>warehouse-opened</c></summary>
+    public static LucideIcon WarehouseOpened => LucideIcon.Of("warehouse-opened", """<path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"/><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"/><path d="M6 13h12"/>""");
+
+    /// <summary><c>warehouse-plug</c></summary>
+    public static LucideIcon WarehousePlug => LucideIcon.Of("warehouse-plug", """<path d="M13.355 9H7a1 1 0 0 0-1 1v11"/><path d="M16 15v-3"/><path d="M18 20v2"/><path d="M20 15v-3"/><path d="M20 20a2 2 0 0 0 2-2v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v2a2 2 0 0 0 2 2z"/><path d="M22.003 8.537 22 8a2 2 0 0 0-1.133-1.803l-7.948-3.974a2 2 0 0 0-1.837 0l-7.95 3.974A2 2 0 0 0 2 8v11a2 2 0 0 0 2 2h6.804"/><path d="M6 13h5.001"/><path d="M6 17h4"/>""");
 
     /// <summary><c>warehouse-waves</c></summary>
     public static LucideIcon WarehouseWaves => LucideIcon.Of("warehouse-waves", """<path d="M2 11V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8v3"/><path d="M6 11v-1a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/><path d="M2 16q2.5 2 5 0t5 0 5 0 5 0"/><path d="M2 21q2.5 2 5 0t5 0 5 0 5 0"/>""");
