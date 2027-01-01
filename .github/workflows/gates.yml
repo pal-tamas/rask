@@ -230,6 +230,7 @@ jobs:
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
               {"set": "push", "deps": true, "name": "devtools E2E + WASM E2E + benchmarks + CLI build 1/2", "build": "bench+cli+devtools+wasm-e2e", "pack": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "wasm": true}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "browser": true, "wasm": true}, {"when": "bench", "run": "scripts/run-benchmarks-local.sh"}, {"when": "packaging", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "wasm": true}]},
               {"set": "push", "when": "code",      "name": "reached projects compile", "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "reached"},
+              {"set": "push", "when": "code",      "name": "format",             "run": "dotnet run scripts/format.cs", "part": "format"},
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
               {"set": "push", "deps": true, "when": "whole", "name": "CLI image starts + dev host", "wasm": true, "run": "RASK_CLI_SHARD=3 scripts/run-cli-build-e2e.sh && scripts/run-devhost-linux-local.sh", "feed": true, "build": "cli"},
@@ -310,13 +311,13 @@ jobs:
           fi
 
           # CHANGED-ONLY ANALYSIS (owner, 2026-12-10; Laravel Pint's --dirty): a car runs no analyzer shard. Its one
-          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED, and
-          # the formatter over the .cs files it changed (run-unit-local.sh, RASK_ANALYZE=changed); every project is
+          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED
+          # (run-unit-local.sh, RASK_ANALYZE=changed); every project is
           # analysed on the train. Not when the change moves the rules (.editorconfig, Directory.*.props/targets,
           # global.json — scripts/lib/format-scope.sh): every project's findings can move then, so the shards stay.
           analyze=""
           if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && jq -e 'any(.[]; (.part // "") | startswith("analyzers-"))' <<<"$gates" >/dev/null; then
-            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_format_scope | sed -n 's/^ALL\t//p')"
+            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_rules_moved)"
             if [ -z "$rules" ]; then
               analyze=changed
               gates="$(jq -c 'map(select((.part // "") | startswith("analyzers-") | not))' <<<"$gates")"
@@ -900,8 +901,7 @@ jobs:
           RASK_BUILD_PACK: ${{ steps.bcache.outputs.pack == 'true' && steps.bcached.outputs.ok != '1' && format('{0}/build-pack/build.tar.zst', runner.temp) || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
-          # which builds and tests everything. The formatter checks the files the range changed on
-          # either kind (every file when it changed the rules); with no range, none.
+          # which builds and tests everything.
           RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
@@ -1333,7 +1333,6 @@ jobs:
           RASK_ANALYZE: ${{ needs.plan.outputs.analyze }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
-          RASK_NO_FORMAT: '1'   # after the pack is handed on, below
           RASK_COVERAGE: '1'
           RASK_BUILD_SLOTS: 4
           MSBUILDDISABLENODEREUSE: 1
@@ -1376,24 +1375,6 @@ jobs:
           name: ${{ steps.ready.outputs.name }}
           path: ${{ runner.temp }}/unit-build-ready/run
           retention-days: 1
-
-      # A car's formatter, over the .cs files it changed, on what the build above left: no second build.
-      - name: changed files' formatter
-        if: needs.plan.outputs.analyze == 'changed' && needs.plan.outputs.range != ''
-        env:
-          RASK_UNIT_PART: prebuild
-          RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
-          RASK_ANALYZE: changed
-          RASK_FORMAT_ONLY: '1'
-          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
-          RASK_FORMAT_SCOPE: range
-          RASK_COVERAGE: '1'
-          MSBUILDDISABLENODEREUSE: 1
-          GATE_NAME: unit build
-          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
-          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
-        timeout-minutes: 30
-        run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Record the build
         if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''

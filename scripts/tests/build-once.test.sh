@@ -69,7 +69,7 @@ check "it analyses exactly the touched project" "Rask.Jobs" "$(cat "$FAKE_CALLS.
 holds "...and says so" grep -q 'analyzers on for the 1 project(s) the change touched only' <<<"$out"
 holds "it builds the touched project" grep -q 'src/Rask.Jobs/Rask.Jobs.csproj' "$FAKE_CALLS.built"
 holds "...beside the tests it was handed, in one build" grep -q 'tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj' "$FAKE_CALLS.built"
-holds "it formats the .cs file the change touched" grep -q '^format ' "$FAKE_CALLS"
+fails "it formats nothing: a gate of its own does" grep -q '^format ' "$FAKE_CALLS"
 holds "it runs no test" grep -q 'Tests: not in the prebuild part' <<<"$out"
 
 echo '// another' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"
@@ -124,18 +124,6 @@ g "$repo" commit -qam "touch a test"
 out="$(reached RASK_UNIT_PLAN=1)"
 fails "a change its unit shard compiles alone starts no such job" grep -qx 'plan: this part has work' <<<"$out"
 
-echo "==> the build job hands on its pack before its formatter"
-g "$repo" reset -q --hard "$base"
-printf '\n// a change\n' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"
-g "$repo" commit -qam "touch Rask.Jobs again"
-out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj RASK_NO_FORMAT=1)"
-holds "the build step builds" test -s "$FAKE_CALLS.built"
-fails "...and formats nothing" grep -q '^format ' "$FAKE_CALLS"
-holds "...saying the formatter comes later" grep -q 'in a later step of this job' <<<"$out"
-out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj RASK_FORMAT_ONLY=1)"
-fails "the formatter step builds nothing again" test -s "$FAKE_CALLS.built"
-holds "...and formats the changed file" grep -q '^format .*src/Rask.Jobs/' "$FAKE_CALLS"
-
 echo "==> a unit shard waits for the pack, not for the build job"
 mkdir -p "$tmp/gh"
 cat >"$tmp/bin/gh" <<'FAKE'
@@ -187,7 +175,6 @@ check "shard 6 passes with the test-result cache on" "0" "$status"
 [ "$status" = 0 ] || printf '%s\n' "$out" | tail -15 >&2
 holds "shard 6 builds Rask.Site, the project it analyses half of" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
 holds "...with its own shard number, which Directory.Build.targets reads the half by" grep -q -- '-p:RaskAnalyzerShard=6' "$FAKE_CALLS"
-fails "...and formats none of its files (shard 4, its home, does)" grep -q '^format .*src/Rask.Site/' "$FAKE_CALLS"
 out="$(shard 4)"
 holds "shard 4 builds it too" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
 targets="$root/Directory.Build.targets"
@@ -264,8 +251,6 @@ holds "the unit shards start with the plan, beside the build" grep -q "needs: pl
 holds "...and wait for its pack" grep -q 'run: scripts/lib/await_build.sh' "$root/.github/workflows/gates.yml"
 holds "...only when there is one build (not on a car)" \
   grep -q "PREBUILT_WAIT: \${{ needs.plan.outputs.build != '' && '1' || '' }}" "$root/.github/workflows/gates.yml"
-holds "the build job hands on the pack before its formatter" \
-  sh -c "awk '/name: Hand on the pack/ { h = NR } /name: changed files. formatter/ { f = NR } END { exit !(h && f && h < f) }' '$root/.github/workflows/gates.yml'"
 holds "unit shard 5 tests unit shard 0's projects, never an analyzer shard" \
   grep -q "RASK_UNIT_ZERO_HOME: '5'" "$root/.github/workflows/gates.yml"
 holds "...and the analyzer shards run no gate script tests" \
