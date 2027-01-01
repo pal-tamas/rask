@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Rask.Core.Live;
 using Rask.Values;
 
 namespace Rask.Core.Forms;
@@ -7,12 +8,16 @@ namespace Rask.Core.Forms;
 // the checks on their way. Decided by the model, not by what is drawn: a field on a tab, in a collapsed section or past a
 // virtual list's window is the model's still, and is asked (EditContext.Said says what it refuses). An object the model
 // never reached, a field of the page bound inside the form, is no row of it and stays as well.
+//
+// The form walks the model as its chain runs and as it is checked. A press inside a component of the form draws that component alone, so a row may come
+// and go between two walks: a field is met as its control registers it, and the model is looked through for an object no walk has seen.
 public sealed partial class EditContext
 {
     // The walk of the model that last reached each object: one an earlier walk reached and the last did not is gone. None is
     // kept for a control bound with no form around it, whose context a render makes.
     private ConditionalWeakTable<object, Reach>? _reached;
     private long _walk;
+    private WeakReference<LiveRenderContext>? _lookedIn;
 
     /// <summary>
     ///     Every object the model reaches now. Once all are read, the fields of those it reached before and no longer does are
@@ -39,6 +44,45 @@ public sealed partial class EditContext
         {
             ForgetUnreached();
         }
+    }
+
+    /// <summary>A control of <paramref name="field" /> is drawn: notes whether its object is the model's, if no walk has said so yet.</summary>
+    private void Meet(FieldIdentifier field)
+    {
+        if (_reached is not { } reached)
+        {
+            return;
+        }
+
+        var owner = field.Model;
+        while (owner is ValueDraft { Binding: { } binding })
+        {
+            owner = binding.Whole.Model;
+        }
+
+        // What a page or a part holds itself is never a row. One the model didn't hold may have joined it since: asked again, once a drawing.
+        if (owner is Component || owner.GetType().IsValueType || (reached.TryGetValue(owner, out var met) && (met.In > 0 || LookedInThisDrawing())))
+        {
+            return;
+        }
+
+        foreach (var node in ModelGraphWalker.Walk(Model).Where(static node => !node.GetType().IsValueType))
+        {
+            reached.GetValue(node, static _ => new Reach()).In = _walk;
+        }
+
+        reached.GetValue(owner, static _ => new Reach());
+    }
+
+    private bool LookedInThisDrawing()
+    {
+        if (LiveRenderContext.CurrentSync is not { } drawing || (_lookedIn?.TryGetTarget(out var last) == true && ReferenceEquals(last, drawing)))
+        {
+            return true;
+        }
+
+        _lookedIn = new WeakReference<LiveRenderContext>(drawing);
+        return false;
     }
 
     /// <summary>Forgets the fields of the objects the model reached before and no longer does.</summary>
@@ -86,7 +130,7 @@ public sealed partial class EditContext
     private bool IsRemoved(object owner) =>
         owner is ValueDraft { Binding: { } binding }
             ? IsRemoved(binding.Whole.Model)
-            : _reached is { } reached && reached.TryGetValue(owner, out var reach) && reach.In != _walk;
+            : _reached is { } reached && reached.TryGetValue(owner, out var reach) && reach.In > 0 && reach.In != _walk;
 
     private void Forget(FieldIdentifier field)
     {
@@ -115,6 +159,7 @@ public sealed partial class EditContext
 
     private sealed class Reach
     {
+        // The walk that last reached it; 0 for an object that was never the model's.
         public long In { get; set; }
     }
 }

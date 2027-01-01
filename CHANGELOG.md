@@ -7,7 +7,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Security
 - The page that answers a form sent too early links to itself, whatever path was asked for: `//elsewhere.example` led to that host.
-- A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
+- A form with a handler, pressed before the page's runtime was there, was sent by the browser as a GET, with everything typed, a password too, in the address. It is a POST now, is kept on the page, and is sent once when the runtime is there, unless the words around it have changed by then: in a list without keys it may stand for another row. With no script at all, the server answers that nothing was changed. A form that says `.Attributes(("method", "get"))`, and one with no handler, stay as they are.
 - `Authorize(…)[…]` in a keyed row could show its content to someone it doesn't admit: a row that arrived after the first draw, made before a gate without a key, asked only for a signed-in user whatever role the page named, and a kept row went on asking the role it was first drawn with. The writes behind it were refused all the same, by the entry's own `[Authorize]`. It now asks what the page names at this draw; a gate told no rule shows nothing, and throws in development.
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
@@ -135,6 +135,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
 - A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.
+- A row added to a form and taken away again refused every save, with the message of the row that was gone, where a press draws only a part of the page: a form in a dialog, written over its model as `Form.Model(Model)[r => …]`. Its rules, its message and what could not be read in it go with it now. A row that is only hidden is asked as ever.
+- A query that reads its own rows took the whole app down with a stack overflow. It is RASK398 (error) where the build sees it, and else an exception that names the query.
 - `Company.Choices(c => c.Id.Value, c => c.Name)`: a picker by the plain value of a typed id failed as it was asked.
 - An enum whose names come from a `ResourceType` is shown by them in a select.
 - A box bound to a member that turns one of the address round, `bool Closed { get => !Open; set => Open = !value; }`, narrows the list as it is pressed. It waited for the next press.
