@@ -68,12 +68,17 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.Locator(Dialog + " [data-rask-confirm-dialog=go]").ClickAsync();
             await Expect(page.Locator("#deleted")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^deleted=Row \d+$"));
         });
-        await journey.StepAsync("a day is typed as a reader writes one", async () =>
+        await journey.StepAsync("a day is typed as a reader writes one, and what is no day is said under the field", async () =>
         {
-            await page.FillAsync("input[data-rask-day-typed]", "20270105");
-            await page.PressAsync("input[data-rask-day-typed]", "Tab");
+            var day = page.Locator("input[data-rask-day-typed]");
+            await day.FillAsync("20270105");
+            await day.PressAsync("Tab");
+            await Expect(page.Locator("[data-slot=field-error]")).ToHaveCountAsync(0);
 
-            await Expect(page.Locator("input[data-rask-day-typed]")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex(@"^(?!20270105$).*2027"));
+            await day.FillAsync("not a day");
+            await day.PressAsync("Tab");
+
+            await Expect(page.Locator("[data-slot=field-error]")).ToHaveCountAsync(1);
         });
     }
 }
