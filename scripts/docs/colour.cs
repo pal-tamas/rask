@@ -49,13 +49,6 @@ foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "artifacts/docs
     }
 }
 
-// What a page of the site holds that is no page of the generated docs: the commands of the Introduction.
-if (Regex.Match(File.ReadAllText(Path.Combine(root, "src/Rask.Site/Features/Guides/GuidesIndexPage.cs")), "const string Commands = \"(?<text>[^\"]*)\";") is { Success: true } commands)
-{
-    var commandText = CodeKey.Text(commands.Groups["text"].Value.Replace("\\n", "\n", StringComparison.Ordinal));
-    blocks[CodeKey.Of("sh", commandText)] = ("sh", commandText);
-}
-
 using var workspace = new AdhocWorkspace();
 var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Where(static p => Path.GetFileName(p).StartsWith("System.", StringComparison.Ordinal)).Select(static p => MetadataReference.CreateFromFile(p)).ToList();
 var project = workspace.AddProject(Microsoft.CodeAnalysis.ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Create(), "docs", "docs", LanguageNames.CSharp,

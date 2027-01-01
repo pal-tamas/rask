@@ -23,7 +23,7 @@ public sealed partial class DocBody : Component
         {
             yield return Text(Source[from..fence.Index], from);
             var language = fence.Groups["language"].Value;
-            yield return Div.Key("code-" + fence.Index).Class("my-5")[CodePane.Source(fence.Groups["code"].Value).Language(language.Length == 0 ? "text" : language)];
+            yield return Div.Key("code-" + fence.Index).Class("my-5")[CodePane.Source(fence.Groups["code"].Value).Language(language.Length == 0 ? "text" : language).IsPrompt(string.Equals(language, "console", StringComparison.Ordinal))];
             from = fence.Index + fence.Length;
         }
 

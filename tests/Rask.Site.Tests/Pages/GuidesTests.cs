@@ -140,7 +140,7 @@ public sealed partial class GuidesTests : ComponentTest
         var embedded = typeof(GuideCatalog).Assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith("raskdoc/", StringComparison.Ordinal) && n.EndsWith(".md", StringComparison.Ordinal))
             .Select(n => n["raskdoc/".Length..^".md".Length])
-            .Where(leaf => leaf != "README");
+            .Where(leaf => leaf is not ("README" or "docs"));
 
         foreach (var leaf in embedded)
         {

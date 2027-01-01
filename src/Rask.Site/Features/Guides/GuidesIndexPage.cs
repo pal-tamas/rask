@@ -4,12 +4,23 @@ using Rask.Site.Kit;
 
 namespace Rask.Site.Features;
 
-// The repo's user guides (docs/*.md) rendered on-site, grouped as cards. Each card links to
-// /docs/{slug}, where GuidePage renders the markdown with Markdig.
-//
-// The index of the showcase, at ShowcaseLayout's root — which is /docs. Same URL it has always had:
-// this used to be a separate app published under /docs/, and rooting the layout there rather than at /
-// is what let the landing page take the site root without changing a single published link.
+/// <summary>Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.</summary>
+/// <remarks>
+///     <para><b>The install</b></para>
+///     <para>
+///         Nothing preinstalled: the installer brings the .NET SDK with it, under <c>$HOME</c>, with no <c>sudo</c>. On Windows it is
+///         <c>irm https://rask.sh/rask.ps1 | iex</c>. Add <c>--template wasm</c> to <c>rask new</c> for a standalone browser app. Accounts and
+///         cookie sign-in are already on.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="console"><![CDATA[
+/// curl -sSL https://rask.sh/rask.sh | sh
+/// rask new MyApp
+/// cd MyApp && rask dev
+///     ]]></code>
+/// </example>
+/// <page address="/docs" title="Introduction" search="Rask docs: install the CLI and read every guide for a C# web app" />
 [Route("")]
 [ParentRoute(typeof(DocsLayout))]
 public sealed partial class GuidesIndexPage : Component
@@ -21,21 +32,14 @@ public sealed partial class GuidesIndexPage : Component
             + "browser APIs, WebAssembly and deployment in C# and .NET.",
             Routes.GuidesIndexPage());
 
-    private const string Lead = "Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.";
-
-    private const string Commands = "curl -sSL https://rask.sh/rask.sh | sh\nrask new MyApp\ncd MyApp && rask dev";
-
-    /// <summary>The page as Markdown, its twin at <c>/docs.md</c>: what an assistant or "Copy Page" takes.</summary>
+    /// <summary>The page as Markdown, its twin at <c>/docs.md</c>: what an assistant or "Copy Page" takes. The text is the comment above; the guides are listed by the menu.</summary>
     internal static string MarkdownTwin()
     {
-        var text = new System.Text.StringBuilder()
-            .Append("# Introduction\n\n").Append(Lead).Append("\n\n## Start a project\n\n")
-            .Append("Nothing preinstalled: the installer brings the .NET SDK with it, under `$HOME`, with no `sudo`.\n\n```bash\n").Append(Commands).Append("\n```\n\n")
-            .Append("Windows: `irm https://rask.sh/rask.ps1 | iex`. Add `--template wasm` for a standalone browser app. Accounts and cookie sign-in are already on.\n\n## Guides\n");
-        foreach (var group in SiteMenus.Groups().Where(static group => group.Links.Any(static link => !link.Address.StartsWith(SiteAddress.Components, StringComparison.Ordinal))))
+        var text = new System.Text.StringBuilder(Source().TrimEnd()).Append("\n\n## Guides\n");
+        foreach (var group in Guides())
         {
             text.Append("\n### ").Append(group.Title).Append("\n\n");
-            foreach (var link in group.Links.Where(static link => !string.Equals(link.Address, SiteAddress.Docs, StringComparison.Ordinal)))
+            foreach (var link in group.Links)
             {
                 text.Append("- [").Append(link.Name).Append("](").Append(LlmsText.Root).Append(PageMeta.CanonicalPath(link.Address)).Append(")\n");
             }
@@ -44,17 +48,25 @@ public sealed partial class GuidesIndexPage : Component
         return text.ToString();
     }
 
-    protected override Component? Render() =>
-        DocArticle.Title("Introduction").Address(SiteAddress.Docs).Link(SiteRoutes.Of).Headings([new(2, "start-a-project", "Start a project"), new(2, "guides", "Guides")])
-            .Lead(Lead)[
-            H2.Id("start-a-project")["Start a project"],
-            P["Nothing preinstalled: the installer brings the .NET SDK with it, under ", Code["$HOME"], ", with no ", Code["sudo"], "."],
-            CodePane.Source(Commands).Language("sh").IsPrompt(true),
-            P.Class("text-sm text-muted-foreground")[
-                "Windows: ", Code["irm https://rask.sh/rask.ps1 | iex"], ". Add ", Code["--template wasm"], " for a standalone browser app. Accounts and cookie sign-in are already on."],
+    protected override Component? Render()
+    {
+        var source = Source();
+        var title = System.Text.RegularExpressions.Regex.Match(source, "\\A# (?<title>[^\\n]*)\\n\\n(?<lead>[^\\n]*)\\n").Groups;
+        var body = source[title[0].Length..];
+        var headings = global::Rask.Site.Markdown.Headings(body).Select(static h => new SiteHeading(h.Level, h.Id, h.Text)).Append(new SiteHeading(2, "guides", "Guides")).ToList();
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        return DocArticle.Title(title["title"].Value).Address(SiteAddress.Docs).Link(SiteRoutes.Of).Headings(headings).Lead(title["lead"].Value)[
+            DocBody.Markdown(body).Prose(text => global::Rask.Site.Markdown.RenderProse(text, null, ids)),
             H2.Id("guides")["Guides"],
-            SiteMenus.Groups().Where(static group => group.Links.Any(static link => link.Address.StartsWith(SiteAddress.Docs + "/", StringComparison.Ordinal) && !link.Address.StartsWith(SiteAddress.Components, StringComparison.Ordinal)))
-                .Select(group => Div.Key(group.Title)[
-                    H3[group.Title],
-                    Ul[group.Links.Where(static link => !string.Equals(link.Address, SiteAddress.Docs, StringComparison.Ordinal)).Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])];
+            Guides().Select(group => Div.Key(group.Title)[
+                H3[group.Title],
+                Ul[group.Links.Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])];
+    }
+
+    // What pages.cs wrote of the comment above.
+    private static string Source() => GuideCatalog.ReadMarkdown("docs")!;
+
+    private static IEnumerable<SiteMenuGroup> Guides() =>
+        SiteMenus.Groups().Select(static group => new SiteMenuGroup(group.Title, [.. group.Links.Where(static link => link.Address.StartsWith(SiteAddress.Docs + "/", StringComparison.Ordinal) && !link.Address.StartsWith(SiteAddress.Components, StringComparison.Ordinal))]))
+            .Where(static group => group.Links.Count > 0);
 }

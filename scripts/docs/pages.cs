@@ -41,7 +41,8 @@ foreach (var bound in texts.SelectMany(static s => Regex.Matches(s.Text, @"AddRa
 }
 
 var every = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
-var pages = every.Where(static p => !p.IsComponent).ToList();
+var pages = every.Where(static p => !p.IsComponent && !p.IsIndex).ToList();
+var index = every.FirstOrDefault(static p => p.IsIndex);
 var components = every.Where(static p => p.IsComponent).OrderBy(static p => p.Name, StringComparer.Ordinal).ToList();
 var kit = new PartsCode(texts.Where(static s => s.File.StartsWith("src/Rask.Ui/", StringComparison.Ordinal) || s.File.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal))
     .OrderBy(static s => !s.File.Contains("/Generated/", StringComparison.Ordinal)).Select(static s => s.Text), problems);
@@ -64,6 +65,12 @@ var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
         .SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
+if (index is not null)
+{
+    // The Introduction, at /docs itself: its text is written as pages/docs.md, which the site draws and publishes as /docs.md, and is no guide of the catalog.
+    written["docs"] = OfType(index);
+}
+
 entries.ForEach(CheckLinks);
 foreach (var place in entries.GroupBy(static e => (Group: e.Said("group"), Order: e.Said("order"))).Where(static p => p.Count() > 1))
 {
@@ -1021,7 +1028,10 @@ internal sealed record PageOfCode(string Address, string File, string Called, Ty
     public const string Front = "introduction";
 
     // A page of the kit's has its whole address: /docs/components/button.
-    public bool IsComponent => Address.StartsWith('/');
+    public bool IsComponent => Address.StartsWith('/') && !IsIndex;
+
+    // The Introduction: the page at the docs' own address.
+    public bool IsIndex => Address == "/docs";
 
     public string Name => !IsComponent ? Called : Address == "/docs/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
 

@@ -50,11 +50,11 @@ public sealed partial class UiQuestionnaire : UiBlock
         _ => null,
     };
 
-    private System.Text.Json.Nodes.JsonArray? Told => Items is null ? null : [.. Items.Select(static item => new System.Text.Json.Nodes.JsonObject
+    private System.Text.Json.Nodes.JsonArray? Told => Items is null ? null : new System.Text.Json.Nodes.JsonArray(Items.Select(static item => (System.Text.Json.Nodes.JsonNode?)new System.Text.Json.Nodes.JsonObject
     {
         ["name"] = item.Name, ["required"] = item.Required, ["disabled"] = item.Disabled,
         ["choices"] = new System.Text.Json.Nodes.JsonArray([.. item.Choices.Select(static choice => new System.Text.Json.Nodes.JsonObject { ["value"] = choice.Value, ["disabled"] = choice.Disabled })]),
-    })];
+    }).ToArray());
 
     private HTMLFormElement<NoModel> Root()
     {
