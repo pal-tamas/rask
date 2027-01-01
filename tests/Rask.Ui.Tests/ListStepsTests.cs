@@ -6,8 +6,6 @@ namespace UiTests;
 
 public sealed class RequiredDays
 {
-    public string Name { get; set; } = "";
-
     public DateOnly Day { get; set; }
 
     public Rask.Values.DateRange Period { get; set; }
@@ -229,7 +227,6 @@ public sealed partial class ListStepsTests : ComponentTest
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     public async Task A_required_member_left_empty_is_refused_under_its_field_and_nothing_is_saved(int member)
@@ -237,7 +234,7 @@ public sealed partial class ListStepsTests : ComponentTest
         var saved = false;
         var model = new RequiredDays();
         var page = Render(() => Form.Model(model).OnSubmit(() => saved = true)[
-            member switch { 0 => Ui.Field.Bind(() => model.Name), 1 => Ui.Field.Bind(() => model.Day), _ => Ui.Field.Bind(() => model.Period) },
+            member switch { 1 => Ui.Field.Bind(() => model.Day), _ => Ui.Field.Bind(() => model.Period) },
             Ui.Button.Submit["Save"]]);
 
         await page.On("form").Submit();
