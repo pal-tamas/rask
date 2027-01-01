@@ -28,7 +28,7 @@ internal sealed partial class DevToolsErrorsTab : Component
 
     // The report open for editing, by row key, and what the developer has made of each draft so far.
     private string? _reporting;
-    private readonly Dictionary<string, (string Title, string Body)> _drafts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Draft> _drafts = new(StringComparer.Ordinal);
 
     /// <summary>The inspected page's errors.</summary>
     public required DevToolsErrorLog PageErrors { get; set; }
@@ -195,7 +195,8 @@ internal sealed partial class DevToolsErrorsTab : Component
 
         if (!_drafts.TryGetValue(key, out var draft))
         {
-            draft = DevToolsBugReport.Draft(error, environment);
+            var (title, body) = DevToolsBugReport.Draft(error, environment);
+            draft = new Draft { Title = title, Body = body };
             _drafts[key] = draft;
         }
 
@@ -206,12 +207,11 @@ internal sealed partial class DevToolsErrorsTab : Component
             ],
             Ui.Field[
                 Ui.FieldLabel.For("report-title-" + key)["Title"],
-                Ui.Input.Value(draft.Title).Id("report-title-" + key).Live().OnChange(v => _drafts[key] = (v ?? "", _drafts[key].Body))
+                Ui.Input.Bind(() => draft.Title).Id("report-title-" + key).Live()
             ],
             Ui.Field[
                 Ui.FieldLabel.For("report-issue-" + key)["Issue"],
-                Ui.Textarea.Value(draft.Body).Id("report-issue-" + key).Rows(12).Class("font-mono text-xs").Live()
-                    .OnChange(v => _drafts[key] = (_drafts[key].Title, v ?? ""))
+                Ui.Textarea.Bind(() => draft.Body).Id("report-issue-" + key).Rows(12).Class("font-mono text-xs").Live()
             ],
             Div.Class("flex flex-wrap items-center gap-2")[
                 Ui.Button.Sm
@@ -220,6 +220,14 @@ internal sealed partial class DevToolsErrorsTab : Component
                 Ui.Button.Ghost.Sm.OnClick(() => _reporting = null)["Cancel"]
             ]
         ];
+    }
+
+    // Live, so the link to GitHub holds what has been typed when it is pressed.
+    private sealed class Draft
+    {
+        public required string Title { get; set; }
+
+        public required string Body { get; set; }
     }
 
     internal static string KindLabel(DevToolsError error) => error.Kind switch
