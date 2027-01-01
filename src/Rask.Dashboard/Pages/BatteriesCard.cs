@@ -2,8 +2,6 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 /// The batteries that report whether they are configured: each one's name, and <c>configured</c> or
 /// <c>not configured</c> with the setting it waits on.
@@ -20,7 +18,7 @@ internal sealed partial class BatteriesCard(IEnumerable<BatteryStatus> batteries
             return null;
         }
 
-        return Ui.Card.Key("batteries")[Ui.CardHeader[Ui.CardHeading.Level(2)["Batteries"]], Ui.CardBody[
+        return Ui.Card.Key("batteries")[Ui.CardHeader[Ui.CardTitle[H2["Batteries"]]], Ui.CardContent[
             DashboardFacts[
                 listed.Select(b => DashboardFact
                     .Key(b.Battery)

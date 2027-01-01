@@ -16,7 +16,7 @@ namespace Rask.Dashboard.Pages;
 /// <para>
 /// The layout inlines the console's stylesheet via <see cref="HeadAssets" />, and that is the only stylesheet it
 /// has: the kit compiled with the console's own layout utilities, as an app's one sheet is. Every page is drawn
-/// with Flux's pieces from <c>Rask.Old</c>. Head-asset contributions are collected from every component in the tree
+/// with shadcn's parts from <c>Rask.Ui</c>. Head-asset contributions are collected from every component in the tree
 /// and deduplicated by rendered HTML, so the console is styled correctly inside a host that links no
 /// stylesheet of its own, without being emitted twice.
 /// </para>
@@ -204,7 +204,7 @@ public sealed partial class DashboardLayout(
     // only while it applies: an app that defined the policy has real access control and gets no banner.
     private Component? UnsecuredWarning() =>
         security.IsUnsecured
-            ? Ui.Alert.Class("border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50")[
+            ? Ui.Alert.Class(DashboardParts.Amber)[
                 Lucide.ShieldAlert,
                 Ui.AlertTitle["Unsecured — anyone who can reach this URL can read job payloads, stored emails and logs."],
                 Ui.AlertDescription.Class("text-current")[
