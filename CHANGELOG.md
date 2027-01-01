@@ -10,7 +10,6 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Authorize(document, "Delete")` and `IsAuthorized` refuse a type that told no rules, such as a base class: they took its writes for open to anyone.
 
 ### Added
-- `Form.Model(Model).OnSubmit(…).Saved("The supplier is saved.")`: a toast once the save went through, and never for one refused, changed meanwhile or failed. On the list, where the form closes over one.
 - `Ui.Button.Submit` of `Rask.Ui` shows shadcn's spinner while its form saves.
 - An app that imports `Rask.Ui` has the dialogs of `.Confirm("…")`, `Confirm.Ask("…")` and an unsaved form without placing them, in the reader's language. One it draws itself is still the one that asks.
 - `Invoice.Select(i => i.Country).Distinct().Choices()`: the values the rows hold as a picker's choices, by name in the reader's language. One the picker holds is named even when no row has it any more.
@@ -71,7 +70,6 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A browser app whose stylesheet imports `Rask.Ui` no longer downloads what `Rask.Old` draws for the host.
 - `ToastOptions` stands in `Rask.Core`, with a `ToastPosition` of its own: `c.Toasts.At(ToastPosition.TopEnd)`. `Ui.ToastPosition` of `Rask.Old` is still taken.
 - An app builds faster: the analyzers RASK316 and RASK297 asked the compiler about every member an app reads, and were the costliest of all. The publish's prerender takes the project's `<RaskEntries>Used</RaskEntries>` too.
-- A form in `Ui.SheetContent`, `Ui.DialogContent` or `Ui.DrawerContent` of `Rask.Ui` lays itself out: what is in it scrolls, whatever it is, and its footer stays at the foot. Drop `flex min-h-0 flex-1 flex-col` from the form and `min-h-0 flex-1 overflow-y-auto px-4` from the `FieldGroup` in it, both together.
 - **BREAKING** A form over a model with an `OnSubmit` asks before it is left unsaved, with nothing written for it. `.ConfirmLeave(false)` where nothing is lost, as in a sign-in form; `Form.Model(this)` and a form with no `OnSubmit` don't ask.
 - A `Ui.Combobox` of `Rask.Ui` in a sheet, a dialog, a drawer or a popover behind a trigger reads its rows as that is first opened, not with the page. Write the fields as they are, not `_open ? fields : null`.
 - A `Ui.Combobox` of `Rask.Ui` reads its rows again as it is next opened after a save of what they are read from.
