@@ -21,522 +21,522 @@
     },
     {
       "path": "shadcn/blocks/blocks.json",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/__blocks__.json",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/__blocks__.json",
       "sha256": "1685decd8970e32bd50e35752f5832f3f24ea5570fa916ed963f0be49588b305"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/app-sidebar.tsx",
       "sha256": "15902b26a764871a5017133c43486b7d4d46f2624cce5f2b06bd0b06b2b75b61"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/chart-area-interactive.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/chart-area-interactive.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/chart-area-interactive.tsx",
       "sha256": "e1942e184e55549ea7526d37c828ae6a0d9e4f01eaee1322bcb3fa213f7ddb8d"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/data-table.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/data-table.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/data-table.tsx",
       "sha256": "550720f1a152940a42e0013b66cdbf76c44a7e628a4ea3ca7c4ff5f52fb4e297"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/nav-documents.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-documents.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-documents.tsx",
       "sha256": "cb168562f94349f548bb7a620a0b7b880e5e5da4f941a8cfcb4669dacc3ac7fe"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-main.tsx",
       "sha256": "09abbf9776cbe311e241e02bcafba9020922948c6f4b19b0bacaa56d33c47665"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/nav-secondary.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-secondary.tsx",
       "sha256": "60900bfd06854906ca801331cad75a964d3ed19b7ae4a188e205e085a117f4af"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/nav-user.tsx",
       "sha256": "06965da79797f7426a9843eaed370d83902b5b04fa6ac741246f2c3a863fede0"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/section-cards.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/section-cards.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/section-cards.tsx",
       "sha256": "71ce8d0b5051d13390dea7da597752709072ea9e95854d3ced6aab7efd936894"
     },
     {
       "path": "shadcn/blocks/dashboard-01/components/site-header.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/components/site-header.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/components/site-header.tsx",
       "sha256": "b273d4a462c98fb50ebed282ad906f7f20edf7ebe759b80a546b3d81d4e29f7f"
     },
     {
       "path": "shadcn/blocks/dashboard-01/data.json",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/data.json",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/data.json",
       "sha256": "a8dcfbe6d014ab33adb4be2ccc221313d0bbf5d1d69a06bc08527b66148e849a"
     },
     {
       "path": "shadcn/blocks/dashboard-01/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/dashboard-01/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/dashboard-01/page.tsx",
       "sha256": "55a5d9446cb038b9e48b2b6b58201e9f62d15fee27a37c682403e0c85df1912c"
     },
     {
       "path": "shadcn/blocks/login-01/components/login-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-01/components/login-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-01/components/login-form.tsx",
       "sha256": "afcd0f416f4ba6cb556a95aed9cf9990dfadcd5495a394087ceb2977b4fc62dd"
     },
     {
       "path": "shadcn/blocks/login-01/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-01/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-01/page.tsx",
       "sha256": "b580f4c7b6c6e73093c793cafd99500466a86222678cf510eab22660e173932c"
     },
     {
       "path": "shadcn/blocks/login-02/components/login-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-02/components/login-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-02/components/login-form.tsx",
       "sha256": "c757243e16aa9f9fe8883d2eee35fd01856caea9d68aa6a145f76cc3bb1a0da8"
     },
     {
       "path": "shadcn/blocks/login-02/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-02/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-02/page.tsx",
       "sha256": "bd16d2c1a22c0bb74ce46afce694d098f70c1c61df358be4a7547e22863da622"
     },
     {
       "path": "shadcn/blocks/login-03/components/login-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-03/components/login-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-03/components/login-form.tsx",
       "sha256": "f90632a176ac859cb1758f0e2874b09bcb79d269792f0a7143bb2efb4afb7c6c"
     },
     {
       "path": "shadcn/blocks/login-03/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-03/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-03/page.tsx",
       "sha256": "f1a89f962e47c30fbca59e272a277867466033fdf4009dfba23feb273909f725"
     },
     {
       "path": "shadcn/blocks/login-04/components/login-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-04/components/login-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-04/components/login-form.tsx",
       "sha256": "10c42d73ff227550dfe04951edcf1008c9c89cf7573483ce716344b55b853249"
     },
     {
       "path": "shadcn/blocks/login-04/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-04/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-04/page.tsx",
       "sha256": "def8f53c44cb592fec569aa29407d8da5af5fe27b3a9e74e3d0713202c9e94ab"
     },
     {
       "path": "shadcn/blocks/login-05/components/login-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-05/components/login-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-05/components/login-form.tsx",
       "sha256": "fb6662cd1b4802ac1c963b9f78a7e7a27788591611e1617042507ef551c8eccc"
     },
     {
       "path": "shadcn/blocks/login-05/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/login-05/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/login-05/page.tsx",
       "sha256": "6b6e9f37acc2a179fdcf1dd75b5320415c343d4ae59d0879bfe79a1fb7f970b9"
     },
     {
       "path": "shadcn/blocks/sidebar-01/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-01/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-01/components/app-sidebar.tsx",
       "sha256": "0706b80153fd7e36a7da2a42b62f96b14cd1c967173c9479cb7885830acd8c66"
     },
     {
       "path": "shadcn/blocks/sidebar-01/components/search-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-01/components/search-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-01/components/search-form.tsx",
       "sha256": "de56eba498a5d43bc2e87f83a842a7fda84bf95e6ce34da0bd6d61e3b9bd606b"
     },
     {
       "path": "shadcn/blocks/sidebar-01/components/version-switcher.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-01/components/version-switcher.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-01/components/version-switcher.tsx",
       "sha256": "e1bc16c890eeccb583f24f505839e342b49514d30ddb021d941972ccb13954d6"
     },
     {
       "path": "shadcn/blocks/sidebar-01/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-01/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-01/page.tsx",
       "sha256": "da01031b244ffb569a88f1a0a2655cef34bcfa7a50726f3b806f2af56e8a16f8"
     },
     {
       "path": "shadcn/blocks/sidebar-02/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-02/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-02/components/app-sidebar.tsx",
       "sha256": "4c8a8d01dc433202e8efa802cb0f98e64e57366980a1c2c0ec5a34187fc71096"
     },
     {
       "path": "shadcn/blocks/sidebar-02/components/search-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-02/components/search-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-02/components/search-form.tsx",
       "sha256": "de56eba498a5d43bc2e87f83a842a7fda84bf95e6ce34da0bd6d61e3b9bd606b"
     },
     {
       "path": "shadcn/blocks/sidebar-02/components/version-switcher.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-02/components/version-switcher.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-02/components/version-switcher.tsx",
       "sha256": "e1bc16c890eeccb583f24f505839e342b49514d30ddb021d941972ccb13954d6"
     },
     {
       "path": "shadcn/blocks/sidebar-02/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-02/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-02/page.tsx",
       "sha256": "65f1aded5f452919cd3b51ca6281cdf9576859013ce89fac5e99b9432b3834fa"
     },
     {
       "path": "shadcn/blocks/sidebar-03/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-03/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-03/components/app-sidebar.tsx",
       "sha256": "3de1f12afaaf9fec4582562452ac82a0eb4cb88e825ab77f97f08d3d9c019cbe"
     },
     {
       "path": "shadcn/blocks/sidebar-03/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-03/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-03/page.tsx",
       "sha256": "6f431666f924a9982a5b4ed7c26b8c8cbd0e986768364aabe2fe16110d21dea9"
     },
     {
       "path": "shadcn/blocks/sidebar-04/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-04/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-04/components/app-sidebar.tsx",
       "sha256": "171513f5a260d8d47353d3de23f2f918928f836824f8c802aa0187e0abbfd363"
     },
     {
       "path": "shadcn/blocks/sidebar-04/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-04/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-04/page.tsx",
       "sha256": "b97e02e066c378398b2a0324cd0ea3646c8d0896daa14ed8aae473aaa0353970"
     },
     {
       "path": "shadcn/blocks/sidebar-05/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-05/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-05/components/app-sidebar.tsx",
       "sha256": "f1520e8a4743c2482314130c710ab284b1dfa68cf9bf0bb2d58e77a6eef0d160"
     },
     {
       "path": "shadcn/blocks/sidebar-05/components/search-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-05/components/search-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-05/components/search-form.tsx",
       "sha256": "de56eba498a5d43bc2e87f83a842a7fda84bf95e6ce34da0bd6d61e3b9bd606b"
     },
     {
       "path": "shadcn/blocks/sidebar-05/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-05/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-05/page.tsx",
       "sha256": "7572beec7b2379f75e3eea10e5fc5131d18fbf6241bd0bc42358ebf8d0454d37"
     },
     {
       "path": "shadcn/blocks/sidebar-06/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-06/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-06/components/app-sidebar.tsx",
       "sha256": "aae9f68136ae356f2fa46ed6e59922e9fa17ccd0d24e50614375e64d03ecd98d"
     },
     {
       "path": "shadcn/blocks/sidebar-06/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-06/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-06/components/nav-main.tsx",
       "sha256": "33d096ceea5fe0c2236d9f05dfaf132b52606e936b5d7dc9201c17377c3cf2e4"
     },
     {
       "path": "shadcn/blocks/sidebar-06/components/sidebar-opt-in-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-06/components/sidebar-opt-in-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-06/components/sidebar-opt-in-form.tsx",
       "sha256": "d82bb3007bafa328f688be7792a954e0878db9bf5dc7af830c9f72d1d7eb59bf"
     },
     {
       "path": "shadcn/blocks/sidebar-06/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-06/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-06/page.tsx",
       "sha256": "50ddbc4c11c06027a056acd7b4a31252c2847eb7637b7a52cb112682b00c6894"
     },
     {
       "path": "shadcn/blocks/sidebar-07/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/components/app-sidebar.tsx",
       "sha256": "3de8a4fdc1cbce34077579959c78dd73cf8058381a4ded691e391a40127ef838"
     },
     {
       "path": "shadcn/blocks/sidebar-07/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-main.tsx",
       "sha256": "e305bf07808259cbf709a9fd3067a2fbe4a565b54c72698ea51585f31223737d"
     },
     {
       "path": "shadcn/blocks/sidebar-07/components/nav-projects.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-projects.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-projects.tsx",
       "sha256": "b4c4245d5c75134ca93fb1995d6909a0af37eec78f1dfeb4bfc60cd22b5aba4a"
     },
     {
       "path": "shadcn/blocks/sidebar-07/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/components/nav-user.tsx",
       "sha256": "4dfd810639b1791fb53e81a13b34b344087553c74e2a10b19884ddac059e49e8"
     },
     {
       "path": "shadcn/blocks/sidebar-07/components/team-switcher.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/components/team-switcher.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/components/team-switcher.tsx",
       "sha256": "ac4ed5f4fa36c70d30c4898c144195dfda7f218eb92b41d0ff4a9797ba39237c"
     },
     {
       "path": "shadcn/blocks/sidebar-07/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-07/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-07/page.tsx",
       "sha256": "a31f958bd955f190be1eeeb5f54e7c2b81bbbd8057dc67ca4be669ef9e235d6a"
     },
     {
       "path": "shadcn/blocks/sidebar-08/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/components/app-sidebar.tsx",
       "sha256": "f8a7105fd59b8af5336627d23d3c1e11974c3a8865f5663a2ce3d783b900c2ef"
     },
     {
       "path": "shadcn/blocks/sidebar-08/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-main.tsx",
       "sha256": "31ce645c56af08ac231e8ca88a11a3e740f62980e7722ea97c55b7163b56af03"
     },
     {
       "path": "shadcn/blocks/sidebar-08/components/nav-projects.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-projects.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-projects.tsx",
       "sha256": "931600846ef2d6fbb2505c2d1f35c2d01c609859aafd757e0fc454b5c20da513"
     },
     {
       "path": "shadcn/blocks/sidebar-08/components/nav-secondary.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-secondary.tsx",
       "sha256": "f61c3e168ede48fec19bff13b4127ae1192d02c0e2212d41caf4491336563fbc"
     },
     {
       "path": "shadcn/blocks/sidebar-08/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/components/nav-user.tsx",
       "sha256": "df0cb0ea87bd0a4ddf04682362df5dbdc7e0b40d57ad769ebfdef9685bcaa8f4"
     },
     {
       "path": "shadcn/blocks/sidebar-08/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-08/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-08/page.tsx",
       "sha256": "0090713c9150a9291f4f3fd3471cecf6528be20178f249de325d185b1f36d4f2"
     },
     {
       "path": "shadcn/blocks/sidebar-09/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-09/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-09/components/app-sidebar.tsx",
       "sha256": "11fa26562187b50713e3567ddadddd9724b69d9442dce3d19ec831840d42d816"
     },
     {
       "path": "shadcn/blocks/sidebar-09/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-09/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-09/components/nav-user.tsx",
       "sha256": "d3083ee27f6710e4eeb32bee3e64fc6ff8ee05b12d0345246e8d8701e3640d4c"
     },
     {
       "path": "shadcn/blocks/sidebar-09/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-09/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-09/page.tsx",
       "sha256": "3069314272e3a33975f2b34038e065507634e2ccff22f69ca9d070e5af97203a"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/app-sidebar.tsx",
       "sha256": "29f755141a6dcf004a521d556b3fb7e835425020423dd3b6d9986e11187a3cff"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/nav-actions.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-actions.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-actions.tsx",
       "sha256": "89bd29af3ebd8c3dbe75b0cf8979d2c9fcda73c5e1246e04a239f9a6a3cfd092"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/nav-favorites.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-favorites.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-favorites.tsx",
       "sha256": "5e02a40d0096955479206d1f8d43c23c382f94f5d960a3c4bcaa31a41cb3ffe7"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-main.tsx",
       "sha256": "2797717ec72e664acf023a1922013397e05ee0f398df947d2fe284587f38ad7f"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/nav-secondary.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-secondary.tsx",
       "sha256": "eb50a91db1fad901f451dd5ea4488e70ad0ea01293f728b893a2d64d8b706f27"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/nav-workspaces.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-workspaces.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/nav-workspaces.tsx",
       "sha256": "1049b0a8ee6906eb280cede8f290124bab2fa497263f877077f10e4b47a1d470"
     },
     {
       "path": "shadcn/blocks/sidebar-10/components/team-switcher.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/components/team-switcher.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/components/team-switcher.tsx",
       "sha256": "61f72b467462e675db9950a4b567a378f5836632bccad22be5b04c76b4363426"
     },
     {
       "path": "shadcn/blocks/sidebar-10/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-10/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-10/page.tsx",
       "sha256": "a02a0addb2575726ea3b40827ca1505526b7559746022f9d6bbb8e193c51ef6a"
     },
     {
       "path": "shadcn/blocks/sidebar-11/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-11/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-11/components/app-sidebar.tsx",
       "sha256": "2bb62dded6d01585f4b2b63c88ab7fb8747ecb90489583a25e8c08bbac541840"
     },
     {
       "path": "shadcn/blocks/sidebar-11/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-11/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-11/page.tsx",
       "sha256": "36874b69aca49ad619e813ab2bde452edbe28aafbb666d2bf9a356c7d50c564b"
     },
     {
       "path": "shadcn/blocks/sidebar-12/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-12/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-12/components/app-sidebar.tsx",
       "sha256": "294b4d6655295e56dedc9d46a054623d4c5fcf9362b3ab245b7ba08116ed16b6"
     },
     {
       "path": "shadcn/blocks/sidebar-12/components/calendars.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-12/components/calendars.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-12/components/calendars.tsx",
       "sha256": "c0aca4d618b4a9f0e7d71d33360e52cee47a317ce050664c13dd1ca4006b4e04"
     },
     {
       "path": "shadcn/blocks/sidebar-12/components/date-picker.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-12/components/date-picker.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-12/components/date-picker.tsx",
       "sha256": "036516cbc2952ed6c40a8d2796b5838db5cf9fe8236946563b9e8ab1a2dd8858"
     },
     {
       "path": "shadcn/blocks/sidebar-12/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-12/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-12/components/nav-user.tsx",
       "sha256": "49323bff01a3de56870457fe0683da31abd7aa087a956ccefda70977c3f56f91"
     },
     {
       "path": "shadcn/blocks/sidebar-12/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-12/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-12/page.tsx",
       "sha256": "b016eade0abcf944e8dabaf34e17f57fd5aab35377353c214440f3e84a5f8ce3"
     },
     {
       "path": "shadcn/blocks/sidebar-13/components/settings-dialog.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-13/components/settings-dialog.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-13/components/settings-dialog.tsx",
       "sha256": "5eb60a1820a6ff57b30c9bdac437f9820ed6fb5333240968b2ab8d41a0a906bc"
     },
     {
       "path": "shadcn/blocks/sidebar-13/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-13/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-13/page.tsx",
       "sha256": "c880983476c82b24fbde7c8ac282fed5f1854bc68064b6c21c586bb95baca378"
     },
     {
       "path": "shadcn/blocks/sidebar-14/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-14/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-14/components/app-sidebar.tsx",
       "sha256": "36ba0061685aebefefd5f9466552f4743a3305161893438c56f8c7943bdf0692"
     },
     {
       "path": "shadcn/blocks/sidebar-14/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-14/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-14/page.tsx",
       "sha256": "89b8b5bd29da03c3c032f7548569385526ed257bdae203e3737d7ba0acc079aa"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/calendars.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/calendars.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/calendars.tsx",
       "sha256": "8b0601efc1705490c19f8cc5b09b62730325d117b252bd6400088e4ae73e8dd5"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/date-picker.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/date-picker.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/date-picker.tsx",
       "sha256": "036516cbc2952ed6c40a8d2796b5838db5cf9fe8236946563b9e8ab1a2dd8858"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/nav-favorites.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-favorites.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-favorites.tsx",
       "sha256": "a7947335729ef2dbb218a3400f21f7ca528cd682b632874933674bd904caa191"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-main.tsx",
       "sha256": "2797717ec72e664acf023a1922013397e05ee0f398df947d2fe284587f38ad7f"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/nav-secondary.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-secondary.tsx",
       "sha256": "eb50a91db1fad901f451dd5ea4488e70ad0ea01293f728b893a2d64d8b706f27"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-user.tsx",
       "sha256": "098d9aa91f34769941f549e2d7fe27c0f5ef2de0b623fa06aa45ea14842de6b7"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/nav-workspaces.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-workspaces.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/nav-workspaces.tsx",
       "sha256": "1049b0a8ee6906eb280cede8f290124bab2fa497263f877077f10e4b47a1d470"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/sidebar-left.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/sidebar-left.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/sidebar-left.tsx",
       "sha256": "63dd693e312f6d2731f6bccbfc3dc7e9ec5a7bd0175fd9e3345f099bba56263e"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/sidebar-right.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/sidebar-right.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/sidebar-right.tsx",
       "sha256": "77437221cd4c51d80026f02f63efe5c43136068202519cd9dccde00686caa99b"
     },
     {
       "path": "shadcn/blocks/sidebar-15/components/team-switcher.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/components/team-switcher.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/components/team-switcher.tsx",
       "sha256": "b85db69e78db5adf7a0404ca8f6c98b1d3f48ba29df1590de4636ab16771741d"
     },
     {
       "path": "shadcn/blocks/sidebar-15/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-15/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-15/page.tsx",
       "sha256": "8ab6e3a1817c8d0f6be5eaf91d1060df2f680cd245f55248ad94c37d30a57fb3"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/app-sidebar.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/app-sidebar.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/app-sidebar.tsx",
       "sha256": "e9f5ac1a56a677825723c3f57a89a6c14aff75c87acda17dc62432e372431788"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/nav-main.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-main.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-main.tsx",
       "sha256": "354ebd81e14f387804b1108de4ec177c3a77b9008cc7b2abfe9f367613b5bd94"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/nav-projects.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-projects.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-projects.tsx",
       "sha256": "931600846ef2d6fbb2505c2d1f35c2d01c609859aafd757e0fc454b5c20da513"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/nav-secondary.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-secondary.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-secondary.tsx",
       "sha256": "f61c3e168ede48fec19bff13b4127ae1192d02c0e2212d41caf4491336563fbc"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/nav-user.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-user.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/nav-user.tsx",
       "sha256": "10d8c204c882bfe8f4c54d73cc97e606b9af511773411e9cfc3928af0d1fdf6a"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/search-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/search-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/search-form.tsx",
       "sha256": "2b4edc9d1d264ddc649658727967505475d11e44ca24cb58cb13d1b824ad753f"
     },
     {
       "path": "shadcn/blocks/sidebar-16/components/site-header.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/components/site-header.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/components/site-header.tsx",
       "sha256": "299939d076676f771ff1ee10854d9e08d70b5943c89872823e4ed0dc04a31602"
     },
     {
       "path": "shadcn/blocks/sidebar-16/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/sidebar-16/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/sidebar-16/page.tsx",
       "sha256": "97227a120d54f165c63391d6cb09036e31dd04eb13de9821381c393c37d73e27"
     },
     {
       "path": "shadcn/blocks/signup-01/components/signup-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-01/components/signup-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-01/components/signup-form.tsx",
       "sha256": "ea243e4d4022ab6e6ccbbfe8ecb7271bb508129bbfb5ee8317960d416279131b"
     },
     {
       "path": "shadcn/blocks/signup-01/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-01/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-01/page.tsx",
       "sha256": "836d43123a3c39c06711be115ed973001a504a248f93e74716567eaaf3fbf76f"
     },
     {
       "path": "shadcn/blocks/signup-02/components/signup-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-02/components/signup-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-02/components/signup-form.tsx",
       "sha256": "7581dabc05309213907c80298fc3cbae41cf365b089329305bb37dc33988012a"
     },
     {
       "path": "shadcn/blocks/signup-02/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-02/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-02/page.tsx",
       "sha256": "09a99ed4915bbe5284d5677b2bf0af770f4acb4a1c1801ee195d53067554e643"
     },
     {
       "path": "shadcn/blocks/signup-03/components/signup-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-03/components/signup-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-03/components/signup-form.tsx",
       "sha256": "a9d260cf0d6de16b41762db54587819fd0635cf5c00ed4ce9aadbfc4f57748db"
     },
     {
       "path": "shadcn/blocks/signup-03/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-03/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-03/page.tsx",
       "sha256": "9ccdecdf680a1f5dc68cbe397405c4e8eb512c477e9e6093e7bc21913a091574"
     },
     {
       "path": "shadcn/blocks/signup-04/components/signup-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-04/components/signup-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-04/components/signup-form.tsx",
       "sha256": "e56608360e34027e7caea710043ce05527025128f251f28fd4ebd7863a23a618"
     },
     {
       "path": "shadcn/blocks/signup-04/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-04/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-04/page.tsx",
       "sha256": "2f42fae40add52a1196400c6bba77c9567df3d1656628391d5bf653fd98b3707"
     },
     {
       "path": "shadcn/blocks/signup-05/components/signup-form.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-05/components/signup-form.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-05/components/signup-form.tsx",
       "sha256": "205c9cd0de2a9825985d44b33960d3dd81382b409e512e8668d39d20176d4296"
     },
     {
       "path": "shadcn/blocks/signup-05/page.tsx",
-      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/00d00f6a6c64c5854dcfa5be1351d9f00c57383c/apps/v4/registry/bases/base/blocks/signup-05/page.tsx",
+      "from": "https://raw.githubusercontent.com/shadcn-ui/ui/8e277dbcc3cb2753c3f0354455338f68443e63f8/apps/v4/registry/bases/base/blocks/signup-05/page.tsx",
       "sha256": "9c5923c6bd4759b3fd64a1dc2773c857576ddf98f7d50920aa5bc4e9cfe0ce5b"
     },
     {
