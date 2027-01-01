@@ -9,11 +9,26 @@ namespace Rask;
 ///         written for that, and one that is written wins.
 ///     </para>
 ///     <code><![CDATA[
-/// Ui.Sheet[Ui.SheetContent[
-///     Ui.SheetHeader[Ui.SheetTitle["Change supplier"]],
-///     Form.Model(Model).OnSubmit(r => Supplier.Update(Id, r)).Saved("The supplier is saved.")[r => [
-///         Ui.FieldGroup[Ui.Field.Bind(() => r.Name), Ui.Field.Bind(() => r.TaxNumber)],
-///         Ui.SheetFooter[Ui.Button.Submit["Save"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]]]]]
+/// public sealed class SupplierRequest
+/// {
+///     public string Name { get; set; } = "";
+/// }
+///
+/// public sealed partial class SupplierSheet : Component
+/// {
+///     private readonly SupplierRequest _supplier = new() { Name = "Harbour Tea" };
+///
+///     protected override Component? Render() =>
+///         Ui.Sheet[
+///             Ui.SheetTrigger[Ui.Button["Change"]],
+///             Ui.SheetContent[
+///                 Ui.SheetHeader[Ui.SheetTitle["Change supplier"]],
+///                 Form.Model(_supplier).OnSubmit(Save).Saved("The supplier is saved.")[
+///                     Ui.FieldGroup[Ui.Field.Bind(() => _supplier.Name)],
+///                     Ui.SheetFooter[Ui.Button.Submit["Save"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]]]];
+///
+///     private static Task Save(SupplierRequest supplier) => Task.CompletedTask;
+/// }
 ///     ]]></code>
 /// </remarks>
 public sealed partial class UiSheet : UiModal
