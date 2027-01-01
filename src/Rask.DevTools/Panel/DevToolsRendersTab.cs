@@ -5,8 +5,6 @@ using Rask.DevTools.Probe;
 
 namespace Rask.DevTools.Panel;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     The Renders tab: which components of the inspected page actually ran <c>Render()</c>, how often and why — totalled per
 ///     component, or commit by commit.
@@ -86,18 +84,18 @@ internal sealed partial class DevToolsRendersTab : Component
                     ViewButton("By commit", byCommit: true)
                 ],
                 Div.Class("flex flex-wrap items-center gap-3")[
-                    Ui.Switch.Value(Flash ?? false).OnChange(OnFlash).Label("Flash on the page").Left,
+                    DevToolsSwitch.Label("Flash on the page").On(Flash).OnChange(OnFlash),
                     Flash == true
                         ? Span.Class("flex items-center gap-3 text-xs")[
                             Swatch(RenderColour, "rendered"),
                             Swatch(DomColour, "changed in the DOM")
                         ]
                         : null,
-                    Ui.Button.Sm.Title("Forget the renders counted so far").OnClick(Feed.ClearCommits)["Clear"]
+                    Ui.Button.Outline.Sm.Title("Forget the renders counted so far").OnClick(Feed.ClearCommits)["Clear"]
                 ]
             ],
             commits.Length == 0
-                ? Ui.Callout.Secondary.Heading("No renders yet.").Text("Use the page, and every component that renders is counted here, with why.")
+                ? DevToolsNothing.Title("No renders yet.").Text("Use the page, and every component that renders is counted here, with why.")
                 : Counted(commits, stats, renders, ticks)
         ];
     }
@@ -117,7 +115,7 @@ internal sealed partial class DevToolsRendersTab : Component
 
     private Component ViewButton(string label, bool byCommit) =>
         Ui.Button.Sm
-            .Variant(_byCommit == byCommit ? Ui.ButtonVariant.Primary : Ui.ButtonVariant.Outline)
+            .Variant(_byCommit == byCommit ? null : Ui.ButtonVariant.Outline)
             .AriaPressed(_byCommit == byCommit ? AriaPressed.True : AriaPressed.False)
             .OnClick(() => _byCommit = byCommit)[label];
 
@@ -182,19 +180,19 @@ internal sealed partial class DevToolsRendersTab : Component
                 Ui.TableCell.Class("tabular-nums")[Count(stat.Renders)],
                 Ui.TableCell[Reasons(stat.ReasonCounts)],
                 Ui.TableCell.Class("tabular-nums whitespace-nowrap")[Milliseconds(stat.Ticks)],
-                Ui.TableCell.Class("tabular-nums opacity-60")[stat.LastCommit.ToString(CultureInfo.InvariantCulture)]
+                Ui.TableCell.Class("tabular-nums text-muted-foreground")[stat.LastCommit.ToString(CultureInfo.InvariantCulture)]
             ];
         }
 
         return Div.Class("flex flex-col gap-3")[
-            P.Class("text-xs opacity-60")[
+            P.Class("text-xs text-muted-foreground")[
                 shown == stats.Count
                     ? "Most renders first. Time is each component's own Render(), not its children's."
                     : $"The {Count(shown)} components with the most renders, of {Count(stats.Count)}."
             ],
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["Component"], Ui.TableColumn["Renders"], Ui.TableColumn["Why"], Ui.TableColumn["Time"], Ui.TableColumn["Last commit"]],
-                Ui.TableRows[rows]
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Component"], Ui.TableHead["Renders"], Ui.TableHead["Why"], Ui.TableHead["Time"], Ui.TableHead["Last commit"]]],
+                Ui.TableBody[rows]
             ]
         ];
     }
@@ -214,25 +212,25 @@ internal sealed partial class DevToolsRendersTab : Component
             }
 
             rows[i] = Ui.TableRow.Key(commit.Sequence)[
-                Ui.TableCell.Class("tabular-nums opacity-60")[commit.Sequence.ToString(CultureInfo.InvariantCulture)],
+                Ui.TableCell.Class("tabular-nums text-muted-foreground")[commit.Sequence.ToString(CultureInfo.InvariantCulture)],
                 Ui.TableCell.Class("tabular-nums whitespace-nowrap")[$"{Count(commit.Renders.Length)} of {Count(commit.Walked)}"],
                 Ui.TableCell[Rendered(commit)],
                 Ui.TableCell.Class("tabular-nums whitespace-nowrap")[Milliseconds(ticks)],
-                Ui.TableCell.Class("tabular-nums whitespace-nowrap opacity-60")[
+                Ui.TableCell.Class("tabular-nums whitespace-nowrap text-muted-foreground")[
                     at > 0 ? Gap(commits[at - 1].Timestamp, commit.Timestamp) : ""
                 ]
             ];
         }
 
         return Div.Class("flex flex-col gap-3")[
-            P.Class("text-xs opacity-60")[
+            P.Class("text-xs text-muted-foreground")[
                 shown == commits.Length
                     ? "Newest first. Rendered counts the components that ran Render(), of all the render walked."
                     : $"The newest {Count(shown)} of {Count(commits.Length)} commits."
             ],
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["#"], Ui.TableColumn["Rendered"], Ui.TableColumn["Components"], Ui.TableColumn["Time"], Ui.TableColumn["Gap"]],
-                Ui.TableRows[rows]
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["#"], Ui.TableHead["Rendered"], Ui.TableHead["Components"], Ui.TableHead["Time"], Ui.TableHead["Gap"]]],
+                Ui.TableBody[rows]
             ]
         ];
     }
@@ -243,7 +241,7 @@ internal sealed partial class DevToolsRendersTab : Component
     {
         if (commit.Renders.Length == 0)
         {
-            return Span.Class("opacity-60")["nothing: every component was served from its cache"];
+            return Span.Class("text-muted-foreground")["nothing: every component was served from its cache"];
         }
 
         var groups = new List<(string Type, DevToolsRenderReason Reason, int Count)>();
@@ -274,7 +272,7 @@ internal sealed partial class DevToolsRendersTab : Component
 
         if (groups.Count > shown)
         {
-            items.Add(Span.Key("more").Class("opacity-60")[$"and {Count(groups.Count - shown)} more"]);
+            items.Add(Span.Key("more").Class("text-muted-foreground")[$"and {Count(groups.Count - shown)} more"]);
         }
 
         return Div.Class("flex flex-wrap items-center gap-2")[items];
@@ -290,7 +288,7 @@ internal sealed partial class DevToolsRendersTab : Component
     private static Component Name(string type, string? key) =>
         key is null
             ? Span.Class("font-mono")[type]
-            : Span.Class("whitespace-nowrap")[Span.Class("font-mono")[type], " ", Ui.Badge.Sm.Class("font-mono max-w-full break-all whitespace-normal!")[key]];
+            : Span.Class("whitespace-nowrap")[Span.Class("font-mono")[type], " ", Ui.Badge.Outline.Class("h-auto max-w-full font-mono break-all whitespace-normal")[key]];
 
     private static Component Reasons(int[] counts)
     {
@@ -309,8 +307,7 @@ internal sealed partial class DevToolsRendersTab : Component
     private static Component ReasonBadge(DevToolsRenderReason reason, int? count) =>
         Ui.Badge
             .Key((int)reason)
-            .Sm
-            .Color(reason == DevToolsRenderReason.Mount ? Ui.Color.Blue : null)
+            .Variant(reason == DevToolsRenderReason.Mount ? null : Ui.BadgeVariant.Secondary)
             .Title(Explain(reason))[count is { } n and > 1 ? $"{DevToolsNames.Label(reason)} ×{n}" : DevToolsNames.Label(reason)];
 
     private static string Explain(DevToolsRenderReason reason) => reason switch

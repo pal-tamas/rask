@@ -19,7 +19,7 @@ The panel is drawn with the Rask UI kit, so the app references that too:
 
 ```bash
 dotnet add package Rask.DevTools
-dotnet add package Rask.Old
+dotnet add package Rask.Ui
 ```
 
 An app made with `rask new` already has both.
