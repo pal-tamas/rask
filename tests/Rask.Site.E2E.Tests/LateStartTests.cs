@@ -84,7 +84,7 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
     public Task Taking_over_leaves_the_reader_where_he_is() => RunAsync(async () =>
     {
         await OpenWithNoRuntimeYetAsync($"{Docs}/guides/routing/");
-        var link = Page.Locator("main .markdown-body a").Nth(3);
+        var link = Page.Locator("main p a").First;
         await link.EvaluateAsync("a => a.focus({ preventScroll: true })");
         await Page.EvaluateAsync("() => scrollTo({ top: 1200, behavior: 'instant' })");
         var at = await Page.EvaluateAsync<double>("() => scrollY");

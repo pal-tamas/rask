@@ -396,7 +396,8 @@
 
       EFIGS holds English, French, Italian, German and Spanish, each in its first country. CJK holds Chinese, Japanese,
       Korean and English. no_CJK holds everything else, those five among it. icudt.dat holds all of it: for languages
-      across the two, and for an app whose languages are named in code only, which no build can read.
+      across the two, and for an app whose languages are named in code only, which no build can read. _RaskIcuByBrowser
+      leaves the choice to the SDK's loader: rask.sh's own, which has no languages of its own and follows the visitor's.
     -->
     <_RaskIcuEfigs>^(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?)(,(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?))*$</_RaskIcuEfigs>
     <_RaskIcuCjk>^(en|zh|ja|ko)(-[A-Za-z0-9-]+)?(,(en|zh|ja|ko)(-[A-Za-z0-9-]+)?)*$</_RaskIcuCjk>
@@ -406,7 +407,7 @@
     <_RaskIcuFile Condition=" '$(_RaskIcuLanguages)' != '' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuHasCjk))) ">icudt_no_CJK.dat</_RaskIcuFile>
     <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuCjk))) ">icudt_CJK.dat</_RaskIcuFile>
     <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuEfigs))) ">icudt_EFIGS.dat</_RaskIcuFile>
-    <BlazorIcuDataFileName Condition=" '$(BlazorIcuDataFileName)' == '' AND '$(BlazorWebAssemblyLoadAllGlobalizationData)' != 'true' ">$(_RaskIcuFile)</BlazorIcuDataFileName>
+    <BlazorIcuDataFileName Condition=" '$(BlazorIcuDataFileName)' == '' AND '$(BlazorWebAssemblyLoadAllGlobalizationData)' != 'true' AND '$(_RaskIcuByBrowser)' != 'true' ">$(_RaskIcuFile)</BlazorIcuDataFileName>
   </PropertyGroup>
 
   <!--

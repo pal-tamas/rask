@@ -103,8 +103,8 @@
          This also makes the showcase the repo's ICU canary: the opt-in is exercised by the browser
          E2E gate on every push rather than only by an MSBuild property assertion. -->
     <RaskGlobalization>true</RaskGlobalization>
-    <!-- Its languages are the demo's own, not Rask:Cultures', so the build cannot read them: English, French, German and Spanish, the smallest file there is. -->
-    <BlazorIcuDataFileName>icudt_EFIGS.dat</BlazorIcuDataFileName>
+    <!-- It names no languages and writes dates and numbers as each visitor's browser does, so the SDK's own choice is the right one here: the file by the browser's language. -->
+    <_RaskIcuByBrowser>true</_RaskIcuByBrowser>
     <!-- Suppress IL2104 from Microsoft.JSInterop. The underlying warnings (IL2065 / IL2111)
          live in DotNetDispatcher.ScanAssemblyForCallableMethods — Blazor's reflection-driven
          [JSInvokable] scanner. Rask apps that only INVOKE JS (the common case) never trigger
