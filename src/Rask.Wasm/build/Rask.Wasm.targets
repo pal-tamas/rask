@@ -109,7 +109,7 @@
     DbDataReader's methods by name, which keeps them all, and calls none of these. Left out where neither the app nor a library of its has a use for it
     (SchemaTableUseTask). Asked of the assemblies about to be trimmed: the trimmer refuses a file that names one it was not given.
   -->
-  <Target Name="_RaskTrimSchemaTable" AfterTargets="PrepareForILLink"
+  <Target Name="_RaskTrimSchemaTable" AfterTargets="PrepareForILLink" DependsOnTargets="ResolveReferences"
           Condition=" '$(RaskWasm)' == 'true' And Exists('$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll') ">
     <ItemGroup>
       <_RaskSchemaTableReader Include="@(ManagedAssemblyToLink)" Condition=" '%(Filename)' == 'Microsoft.Data.Sqlite' "/>
