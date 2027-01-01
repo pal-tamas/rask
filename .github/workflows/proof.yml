@@ -1,0 +1,18 @@
+name: proof wasm units (never lands)
+on:
+  push:
+    branches: ['proof/wasm-units*']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet test tests/Rask.Wasm.Tests -c Release -p:MinVerSkip=true --nologo
+      - run: dotnet test tests/Rask.TypeScript.Tasks.Tests -c Release -p:MinVerSkip=true --nologo
