@@ -88,7 +88,8 @@ public sealed class ListStepsJourneyTests(PlaywrightFixture playwright) : IClass
             await page.WaitForTimeoutAsync(1500);
             await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "said.txt"), await page.Locator("form").InnerTextAsync());
 
-            await Expect(required).ToHaveCountAsync(1);
+            var left = await page.Locator("form").InnerTextAsync();
+            Assert.Equal(2, left.Split("This field is required.").Length);
         });
         await journey.StepAsync("what is no day is said in words and nothing is saved", async () =>
         {
