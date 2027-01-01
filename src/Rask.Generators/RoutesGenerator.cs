@@ -138,7 +138,11 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         bool IsNotFound,
         bool HasRouteAttr,
         bool IsPubliclyVisible = true,
-        string? OverStray = null);
+        string? OverStray = null,
+        EquatableArray<AddressWriter> Writers = default);
+
+    // A member that is none of the address's and whose setter writes some of it: `bool Closed { get => !Open; set => Open = !value; }`.
+    private readonly record struct AddressWriter(string Member, EquatableArray<string> Writes);
 
     private readonly record struct RoutePropInfo(
         string Name,

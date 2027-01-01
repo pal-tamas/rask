@@ -167,51 +167,65 @@ internal static class PageBinder
         return written;
     }
 
-    /// <summary>Whether <paramref name="member" /> is a <c>[QueryParam]</c> of <paramref name="page" />, a page the router has bound to an address.</summary>
+    // Members that are none of the address's and whose setter writes one: what a control over them writes is the address all the same.
+    private static readonly ConcurrentDictionary<(Type Page, string Member), string[]> _writes = new();
+
+    internal static void Writes(Type page, string member, string[] writes) => _writes[(page, member)] = writes;
+
+    /// <summary>Whether <paramref name="member" /> is a <c>[QueryParam]</c> of <paramref name="page" />, or writes one: a page the router has bound to an address.</summary>
     internal static bool IsQueryMember(Component page, string member) =>
-        _bound.TryGetValue(page, out var bound) && Named(bound, member) is not null;
+        _bound.TryGetValue(page, out var bound) && bound.Held.Keys.Any(held => string.Equals(held.Name, member, StringComparison.Ordinal)
+            || (_writes.TryGetValue((page.GetType(), member), out var writes) && writes.Contains(held.Name, StringComparer.Ordinal)));
 
     /// <summary>Whether the control last drawn over <paramref name="member" /> stands in a form that does something with a submit.</summary>
     internal static void StandsInForm(Component page, string member, bool stands)
     {
-        if (!_bound.TryGetValue(page, out var bound) || Named(bound, member) is not { } property)
+        if (!_bound.TryGetValue(page, out var bound))
         {
             return;
         }
 
-        if (stands)
+        foreach (var property in Written(page, bound, member))
         {
-            bound.InForm.Add(property);
-        }
-        else
-        {
-            bound.InForm.Remove(property);
+            if (stands)
+            {
+                bound.InForm.Add(property);
+            }
+            else
+            {
+                bound.InForm.Remove(property);
+            }
         }
     }
 
     /// <summary>A field of such a form wrote <paramref name="member" />: the address waits for the submit, unless other code writes it.</summary>
     internal static bool HoldsForSubmit(Component page, string member)
     {
-        if (!_bound.TryGetValue(page, out var bound) || Named(bound, member) is not { } property || !bound.InForm.Contains(property))
+        if (!_bound.TryGetValue(page, out var bound))
         {
             return false;
         }
 
-        bound.Waiting[property] = property.GetValue(page);
-        return true;
+        var held = Written(page, bound, member).FindAll(bound.InForm.Contains);
+        held.ForEach(property => bound.Waiting[property] = property.GetValue(page));
+        return held.Count > 0;
     }
 
     /// <summary>The form was submitted: <paramref name="member" />, which waited for it, moves the address.</summary>
     internal static void LetsGo(Component page, string member)
     {
-        if (_bound.TryGetValue(page, out var bound) && Named(bound, member) is { } property)
+        if (_bound.TryGetValue(page, out var bound))
         {
-            bound.Waiting.Remove(property);
+            Written(page, bound, member).ForEach(property => bound.Waiting.Remove(property));
         }
     }
 
-    private static PropertyInfo? Named(BoundPage bound, string member) =>
-        bound.Held.Keys.FirstOrDefault(held => string.Equals(held.Name, member, StringComparison.Ordinal));
+    // The address's members a write to `member` reaches: itself, or those its setter writes.
+    private static List<PropertyInfo> Written(Component page, BoundPage bound, string member)
+    {
+        var names = _writes.TryGetValue((page.GetType(), member), out var writes) ? writes : [member];
+        return [.. bound.Held.Keys.Where(held => names.Contains(held.Name, StringComparer.Ordinal))];
+    }
 
     private static bool Same(BindablePropertyInfo property, object? one, object? other) =>
         property.ElementType is null ? Equals(one, other) : QueryList.SameElements(one, other);
