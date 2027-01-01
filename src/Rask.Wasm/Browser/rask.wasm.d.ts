@@ -10,7 +10,7 @@
 // TypeScript picks a `.d.ts` up automatically for the `.js` of the same name beside it, which is why
 // this is a module rather than a `declare module` block — an ambient one cannot name a relative path.
 //
-// Only `setExports` and `setSatelliteLoader` are called from main.ts; everything else the module does, it does through
+// Only `setExports`, `setSatelliteLoader` and, on a still page, `still` are called from main.ts; everything else the module does, it does through
 // [JSImport] declarations on the managed side (rask-interop.generated.d.ts).
 
-export {setExports, setSatelliteLoader} from "../Resources/rask.wasm.js";
+export {setExports, setSatelliteLoader, still} from "../Resources/rask.wasm.js";

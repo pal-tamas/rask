@@ -40,6 +40,9 @@ declare module "*/dotnet.js" {
 }
 
 interface Window {
+    /** The app's web manifest put into the page (rask-wasm-api.ts): called from C# as the app starts, and by a still page, which has none. */
+    __raskPwa?: { applyManifest(json: string): void };
+
     /**
      * Set by the WASM runtime the first time it applies a frame.
      *

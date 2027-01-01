@@ -2,6 +2,8 @@
 // to rask.wasm.js (which .NET also imports via JSHost.ImportAsync) so click /
 // input / submit handlers can dispatch into [JSExport] Dispatch.
 
+export {}; // a module, for its `await`s: every import of it is made when it is needed
+
 // The page is settling until the app has put its first frame on it (`data-rask-busy`, Rask.Core's rask-busy.ts).
 // Marked here, before the first await, so it is on <html> before the document's `load`: a browser test that opens
 // the page and waits for it (`page.WaitForRask()`) cannot look before the boot has begun. rask.wasm.js takes the
