@@ -6,7 +6,7 @@ using Rask.Values;
 
 namespace UiTests;
 
-/// <summary>What a pump does by itself; nothing is an answer.</summary>
+/// <summary>What a machine does by itself; nothing is an answer.</summary>
 [Flags]
 public enum Autos
 {
@@ -29,12 +29,12 @@ public enum OpenOn : byte
 /// <summary>A member that holds several values of a <c>[Flags]</c> enum is a group of boxes, one for each, under the member's name.</summary>
 public sealed partial class FlagsFieldTests : ComponentTest
 {
-    private readonly Station _station = new() { Autos = Autos.Status };
+    private readonly Machine _machine = new() { Autos = Autos.Status };
 
     [Fact]
     public void It_is_a_fieldset_of_a_box_per_named_bit_with_the_words_of_the_domain()
     {
-        var page = Render(() => Ui.Field.Bind(() => _station.Autos));
+        var page = Render(() => Ui.Field.Bind(() => _machine.Autos));
 
         Assert.Equal(("fieldset", "field-set"), (page.Find("fieldset").Tag, page.Find("fieldset").Attribute("data-slot")));
         Assert.Equal("What it does by itself", page.TextOf("legend"));
@@ -48,35 +48,35 @@ public sealed partial class FlagsFieldTests : ComponentTest
     [Fact]
     public async Task Each_box_turns_its_own_bit_and_none_is_an_answer_where_the_enum_names_it()
     {
-        var page = Render(() => Form.Model(_station)[Ui.Field.Bind(() => _station.Autos)]);
+        var page = Render(() => Form.Model(_machine)[Ui.Field.Bind(() => _machine.Autos)]);
 
         await page.On("#" + page.FindAll("input")[0].Id).Change("true");
-        Assert.Equal(Autos.Clock | Autos.Status, _station.Autos);
+        Assert.Equal(Autos.Clock | Autos.Status, _machine.Autos);
         await page.On("#" + page.FindAll("input")[1].Id).Change("false");
         await page.On("#" + page.FindAll("input")[0].Id).Change("false");
 
-        Assert.Equal(Autos.None, _station.Autos);
+        Assert.Equal(Autos.None, _machine.Autos);
         Assert.Empty(page.FindAll("[data-slot=\"field-error\"]"));
     }
 
     [Fact]
     public async Task Where_the_enum_names_no_none_one_at_least_is_asked_for()
     {
-        _station.Open = OpenOn.Sunday;
-        var page = Render(() => Form.Model(_station)[Ui.Field.Bind(() => _station.Open)]);
+        _machine.Open = OpenOn.Sunday;
+        var page = Render(() => Form.Model(_machine)[Ui.Field.Bind(() => _machine.Open)]);
 
         await page.On("#" + page.FindAll("input")[2].Id).Change("false");
 
         Assert.Equal(Rules.Required, page.TextOf("[data-slot=\"field-error\"]"));
         await page.On("#" + page.FindAll("input")[1].Id).Change("true");
-        Assert.Equal(OpenOn.Saturday, _station.Open);
+        Assert.Equal(OpenOn.Saturday, _machine.Open);
         Assert.Empty(page.FindAll("[data-slot=\"field-error\"]"));
     }
 
     [Fact]
     public void A_member_that_may_be_nothing_starts_with_none_ticked_and_the_page_may_say_the_legend()
     {
-        var page = Render(() => Ui.Field.Bind(() => _station.Maybe).Id("own")[Ui.FieldLegend["Perhaps"]]);
+        var page = Render(() => Ui.Field.Bind(() => _machine.Maybe).Id("own")[Ui.FieldLegend["Perhaps"]]);
 
         Assert.Equal("Perhaps", page.TextOf("legend"));
         Assert.Equal("own", page.Find("fieldset").Id);
@@ -86,25 +86,25 @@ public sealed partial class FlagsFieldTests : ComponentTest
     [Fact]
     public void A_bool_stays_one_box()
     {
-        Assert.Single(Render(() => Ui.Field.Bind(() => _station.Manned)).FindAll("input"));
+        Assert.Single(Render(() => Ui.Field.Bind(() => _machine.Manned)).FindAll("input"));
     }
 
-    // "At least one pistol" had no place: only a control's own member was told of.
+    // "At least one line" had no place: only a control's own member was told of.
     [Fact]
     public async Task What_a_whole_list_is_refused_for_stands_under_it()
     {
-        var page = Render(() => Form.Model(_station).OnSubmit(static _ => { })[
-            Ui.FieldError.Class("list").Bind(() => _station.Pistols),
-            Ui.FieldError.Class("name").Bind(() => _station.Name)
+        var page = Render(() => Form.Model(_machine).OnSubmit(static _ => { })[
+            Ui.FieldError.Class("list").Bind(() => _machine.Lines),
+            Ui.FieldError.Class("name").Bind(() => _machine.Name)
         ]);
         Assert.Empty(page.FindAll("[data-slot=\"field-error\"]"));
 
         await page.On("form").Submit("""{"form":{}}""");
 
-        Assert.Equal("One pistol at least.", Assert.Single(page.FindAll("[data-slot=\"field-error\"]")).TextContent);
+        Assert.Equal("One line at least.", Assert.Single(page.FindAll("[data-slot=\"field-error\"]")).TextContent);
     }
 
-    private sealed class Station : IRules
+    private sealed class Machine : IRules
     {
         [Display(Name = "What it does by itself")] public Autos Autos { get; set; }
 
@@ -116,14 +116,14 @@ public sealed partial class FlagsFieldTests : ComponentTest
 
         public string Name { get; set; } = "";
 
-        public List<string> Pistols { get; set; } = [];
+        public List<string> Lines { get; set; } = [];
 
         public async IAsyncEnumerable<Problem> Rules()
         {
             await Task.CompletedTask;
-            if (Pistols.Count == 0)
+            if (Lines.Count == 0)
             {
-                yield return Problem.At(Pistols, "One pistol at least.");
+                yield return Problem.At(Lines, "One line at least.");
             }
         }
     }

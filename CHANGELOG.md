@@ -27,9 +27,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Pressed.Never(typeof(App).Assembly, with: "Shop.Tests")` in `Rask.Testing`: the handlers no test pressed, by file and line, and the endpoints none asked for. It counts what this project's browser journeys pressed, and what the test project named `with` did.
 - `Ui.Toggle.Pressed(_bold).OnPressedChange(on => _bold = on)`: a toggle the page keeps, bound to nothing.
 - `Ui.Field.Bind(() => r.Autos)` over a `[Flags]` enum draws a group of checkboxes, one for each named single bit, with the words and descriptions of their `[Display]`. A value named for no bit makes "none" an answer; without one, at least one is asked for. `FieldOption` has a `Description`.
-- `Ui.FieldError.Bind(() => r.Pistols)`: what the form refuses a whole list for, under the list.
+- `Ui.FieldError.Bind(() => r.Lines)`: what the form refuses a whole list for, under the list.
 - `.Attributes(…)` on every part and control of `Rask.Ui`, and on what is typed into `Autocapitalize`, `Autocorrect`, `Spellcheck`, `InputMode`, `EnterKeyHint`, `MinLength`, `Debounce`, `Defer`, `Ref`, `OnKeyDown`, `OnFocus` and `OnBlur`; on an input `Min`, `Max`, `Step` and `List` too.
-- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Pistols.Add()`, which returns the new row, and `r.Pistols.Remove(row)`.
+- `Company.IRequest`: what `Company.CreateRequest` and `Company.UpdateRequest` both have, so one method draws the fields of both windows: `Fields(Company.IRequest r) => [Ui.Field.Bind(() => r.ZipCode), …]`. Each form keeps its own request's rules, required marks and messages. A list of rows takes `r.Lines.Add()`, which returns the new row, and `r.Lines.Remove(row)`.
 - `AuthError.PasskeyAlreadyAdded`: `User.AddPasskey(…)` on a device that has one says "This device already has a passkey.". `IWebAuthn.Create` throws `CredentialAlreadyRegisteredException` for it.
 - `await Confirm.Ask("…")` and `await Confirm.Require("…")`, with `.Heading(…)`, `.No(…)`, `.Yes(…)` and `.Primary()`: a question from code, asked in the app's own dialog, whatever kit draws it.
 - `Ui.Sheet`, `Ui.Dialog` and `Ui.Drawer` of `Rask.Ui` on a page over its list (`[Over<…>]`) close back to the list by themselves, its filters and its page kept.
@@ -134,7 +134,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A `Query` that reads by state of a type of the component's own, `private sealed record Kind(…)`, or of one the build generates, reads again as that state changes. It went on showing the rows of the values before.
 - A `Query` over the entities of an aggregate, `RefundLine.Where(…)` with the refund not named, reads again when anybody saves the aggregate. It kept showing the rows it first read.
 - On a dark page the browser's own parts are dark too, a date field's icon among them: the theme switch sets `color-scheme`.
-- A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithPistols))`: a save of it did not draw the page again.
+- A `Query` follows what a method handed on as an argument reads, `Query(() => Page(rows, WithLines))`: a save of it did not draw the page again.
 - A sheet or a dialog of `Rask.Ui` opens on its first control, a form that arrives after it opened included. The box that scrolls in it took the focus, and its frame.
 - A picker's rows of `Rask.Ui` show their `Detail` under the words: two products of one name look different.
 - `Listbox.Choose` of `Rask.Testing.Playwright` picks in the field's own list while another one is still closing.
