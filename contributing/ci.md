@@ -11,13 +11,13 @@ forward, first.
 | `pre-commit` hook | `front-doors.test.sh` when `README.md` or `NUGET.md` is staged; `prose-comments.test.sh` over staged `src/*.cs` |
 | `pre-push` hook | the attribution guard over the commits pushed |
 | `ci.yml`: a push to `main` or `ci/**`, a pull request | the **push** set, only the gates the change can reach (`scripts/lib/affected_gates.py`), fail fast |
-| `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache, no formatter |
+| `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache |
 | `release.yml` on a `v*` tag, `ci.yml` on `ci/release/**` | the push set plus the **release** set: watch hot reload, deploy, storage providers, installer |
 | only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh` |
 
 The gates are listed once, in `.github/workflows/gates.yml`, which the three workflows call. In the push set: `unit K/N`
-(by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors, and the formatter;
-`scripts/lib/analyzer-shards.txt`), browser, server, devtools and WASM E2E, CLI build, templates, `providers`, the
+(by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors;
+`scripts/lib/analyzer-shards.txt`), `format` (`scripts/format.cs`), browser, server, devtools and WASM E2E, CLI build, templates, `providers`, the
 benchmark budgets, `coverage`, `gate scripts`. One gate alone: `gh workflow run ci.yml --ref <branch> -f only='<name>'`
 (a pattern over job names).
 

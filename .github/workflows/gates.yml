@@ -163,20 +163,15 @@ jobs:
           # nothing they do not, and held a runner for 7 minutes of every run. The nightly is pushed the
           # moment every analyzer and unit shard is green (nightly.yml, scripts/lib/nightly_wait.sh — keep
           # the names). "analyzers" is the gate script
-          # tests, the same build with the analyzers on, and the formatter over the .cs files the change
-          # touched (every file when it touched the rules), each shard over its own projects' files
-          # (scripts/lib/format-scope.sh). The tests and the
-          # formatter had five jobs of their own until 2026-11-03, each building the solution again, and
-          # then one job with the analyzers ahead of the tests. run-unit-local.sh says why at
-          # RASK_UNIT_PART. Restore at 1.0: one job, analyzers on, and the whole tree formatted in the
-          # daily full run (contributing/ci.md, "Loosened until 1.0").
+          # tests and the same build with the analyzers on; run-unit-local.sh says why they are apart from the
+          # tests at RASK_UNIT_PART. Restore at 1.0: one job, analyzers on (contributing/ci.md, "Loosened until 1.0").
+          # "format" checks every .cs file (scripts/format.cs) and builds nothing.
           # The analyzer build is cut by project into shards, "analyzers K/N" (part analyzers-K), dealt
           # by measured analyzer seconds in scripts/lib/analyzer-shards.txt — one job per shard number it
           # uses, N the highest (scripts/tests/affected-gates.test.sh holds the two together). Each builds
           # only its own projects, their references with the analyzers off, and ends at once when the
           # scope reaches none of them (so every shard is "code": the script, not the plan, knows which
-          # projects are its own). Shard 1 holds every project the list does not name and the formatting of the
-          # files in no project's directory; the gate script tests are the `gate scripts` job's since 2026-12-18.
+          # projects are its own). Shard 1 holds every project the list does not name; the gate script tests are the `gate scripts` job's since 2026-12-18.
           #
           # The browser suite runs four classes at a time (one browser, a context per test), and is cut
           # five ways (four until 2026-12-19) by class over the ONE site the `site` job publishes, dealt in scripts/lib/e2e-shards.txt
@@ -260,7 +255,7 @@ jobs:
 
           if [ "$SCOPE" = "affected" ] && [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             answer="$(git diff --name-only "$BASE" HEAD | python3 scripts/lib/affected_gates.py . --lane "${LANE:-full}")"
-            # The change's own range, on a whole run too: the formatter checks the files it changed.
+            # The change's own range, on a whole run too: whether it moves the rules is read off it.
             range="$BASE..$(git rev-parse HEAD)"
             case "$answer" in
               FULL*)
@@ -276,7 +271,7 @@ jobs:
             echo "gates: the whole set — no usable base commit ('$BASE') to measure the change from"
           fi
 
-          # A Dependabot pull request runs unscoped, with no base: its formatter checks what it changed.
+          # A Dependabot pull request runs unscoped, with no base: this is what it changed.
           if [ -z "$range" ] && [ -n "$PR_BASE" ] && git cat-file -e "$PR_BASE^{commit}" 2>/dev/null; then
             range="$PR_BASE..$(git rev-parse HEAD)"
           fi
@@ -1269,7 +1264,7 @@ jobs:
   # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
   #
   # On a car it is the run's analysis (CHANGED-ONLY ANALYSIS, plan's `analyze`): the projects the change touched,
-  # compiled with the analyzers on, the formatter over the .cs files it changed, no analyzer shard. It packs nothing
+  # compiled with the analyzers on, no analyzer shard. It packs nothing
   # there: a car's unit shards build their own, at once (plan_cache.sh, `build` empty on a car).
   build:
     needs: plan
@@ -1359,7 +1354,7 @@ jobs:
           if-no-files-found: error
 
       # The pack is ready: the unit shards, waiting beside this job since the plan (scripts/lib/await_build.sh), go on
-      # now — before this job's formatter. The marker names the run whose pack it is: this one, or an earlier one.
+      # now. The marker names the run whose pack it is: this one, or an earlier one.
       - name: Hand on the pack
         if: needs.plan.outputs.build != ''
         env:
@@ -1414,7 +1409,7 @@ jobs:
   # of its own projects at once (plan_cache.sh). A shard whose pack is missing or not this checkout's
   # builds its own projects, as before; one whose build job failed stops, pointing at that job's log.
   unit-gate:
-    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh), not for its formatter
+    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh)
     if: ${{ !cancelled() && needs.plan.outputs.unit_gates != '[]' && needs.plan.outputs.unit_gates != '' }}
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04

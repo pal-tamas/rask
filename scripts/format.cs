@@ -1,5 +1,6 @@
 #:package Microsoft.CodeAnalysis.CSharp.Workspaces
 #:property PublishAot=false
+#:property ImportDirectoryBuildTargets=false
 
 // The formatting check, over every .cs file under src and tests, in well under a minute: no solution is loaded and nothing is compiled.
 //
