@@ -1,0 +1,19 @@
+name: proof web types (never lands)
+on:
+  push:
+    branches: ['proof/web*']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true --nologo -v q
+      - if: always()
+        run: for p in Rask.Web.Tests Rask.Wasm.Tests Rask.TypeScript.Tasks.Tests; do dotnet test tests/$p -c Release -p:MinVerSkip=true -p:RunAnalyzers=false --nologo || bad=1; done; exit ${bad:-0}
