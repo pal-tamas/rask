@@ -288,6 +288,22 @@ public sealed class WebCrossingTests
     }
 
     [Fact]
+    public async Task A_sequence_that_fails_half_way_lets_go_of_the_items_it_kept_and_of_the_array()
+    {
+        var browser = new FakeBrowser().Answers("[true,true]").Fails(3, new InvalidOperationException("the device went away"));
+
+        using (browser.Enter())
+        {
+            var failure = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Navigator.Usb.GetDevices());
+            Assert.Equal("the device went away", failure.Message);
+        }
+
+        // The array and the one item that was kept: the caller never sees either.
+        Assert.Equal(new[] { true, true }, browser.Kept.Select(k => k.Disposed));
+        Assert.Equal(2, browser.Kept.Count);
+    }
+
+    [Fact]
     public async Task An_empty_slot_in_a_sequence_stays_null()
     {
         var browser = new FakeBrowser().Answers("[false,true]");
