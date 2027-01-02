@@ -52,7 +52,7 @@ const corners = new WeakMap<Element, Corner>();
 const lent = new Set<HTMLElement>();
 /** Toasts pressed away, until the page takes them. */
 const going = new WeakMap<Element, number>();
-let away = false; // the window is not the one in use
+let away = document.hidden; // the window is not the one in use, or the page was opened in the background and nobody has seen it yet
 
 function of(corner: Element): Corner {
     let state = corners.get(corner);
@@ -74,7 +74,7 @@ function toasts(corner: Element): HTMLElement[] {
 }
 
 function copies(corner: Element): Element[] {
-    return Array.from(corner.children).filter(function (child) { return child.hasAttribute(COPY); });
+    return Array.from(corner.children).filter(child => child.hasAttribute(COPY));
 }
 
 function say(corner: Element, type: "rask-hold" | "rask-release"): void {
@@ -105,7 +105,7 @@ function arrange(corner: HTMLElement): void {
     const seen = Number(corner.getAttribute("data-rask-toaster")) || 3;
     const heights = all.map(heightOf);
     let above = 0;
-    all.forEach(function (toast, index) {
+    all.forEach((toast, index) => {
         const content = toast.querySelector("[data-slot=toast-content]");
         const isPast = index >= seen;
         set(toast, "--toast-index", "" + index);
@@ -124,14 +124,15 @@ function arrange(corner: HTMLElement): void {
     });
     if (heights.length) set(corner, "--toast-frontmost-height", heights[0] + "px");
     hold(corner, "data-expanded", open ? "" : null);
-    if (open || away) say(corner, "rask-hold");
+    // A toast's time is the time it is seen.
+    say(corner, open || away || isUnseen(corner) ? "rask-hold" : "rask-release");
 }
 
 /** The modal dialogs that are open, the one opened last at the end. */
 const dialogsOpen: HTMLDialogElement[] = [];
 
 function topmost(): HTMLDialogElement | null {
-    document.querySelectorAll<HTMLDialogElement>("dialog:modal").forEach(function (one) { if (dialogsOpen.indexOf(one) < 0) dialogsOpen.push(one); });
+    document.querySelectorAll<HTMLDialogElement>("dialog:modal").forEach(one => { if (dialogsOpen.indexOf(one) < 0) dialogsOpen.push(one); });
     for (let i = dialogsOpen.length - 1; i >= 0; i--) {
         if (dialogsOpen[i].isConnected && dialogsOpen[i].matches(":modal")) return dialogsOpen[i];
         dialogsOpen.splice(i, 1);
@@ -151,8 +152,8 @@ function carry(corner: HTMLElement, to: Node, before: Node | null): void {
     const active = document.activeElement;
     const wasShown = isShown(corner);
     to.insertBefore(corner, before);
-    if (wasShown) still(corner, function () { setShown(corner, true); });
-    if (active instanceof HTMLElement && corner.contains(active)) unasked(function () { active.focus({preventScroll: true}); });
+    if (wasShown) still(corner, () => { setShown(corner, true); });
+    if (active instanceof HTMLElement && corner.contains(active)) unasked(() => { active.focus({preventScroll: true}); });
 }
 
 function home(corner: HTMLElement): void {
@@ -182,10 +183,10 @@ function stage(corner: HTMLElement): void {
 /** Nothing in it comes in anew while `act` runs: each stands where it stood. */
 function still(corner: HTMLElement, act: () => void): void {
     const held = Array.from(corner.children) as HTMLElement[];
-    held.forEach(function (one) { one.style.transition = "none"; });
+    held.forEach(one => { one.style.transition = "none"; });
     act();
     void corner.offsetHeight;
-    held.forEach(function (one) { one.style.transition = ""; });
+    held.forEach(one => { one.style.transition = ""; });
 }
 
 /** What has the focus in a corner that is brought home for a render: there, outside the open dialog, nothing can have it. */
@@ -201,24 +202,35 @@ seam.lent = {
         const back = focused;
         focused = null;
         every(stage);
-        if (back && back.isConnected && document.activeElement !== back) unasked(function () { back.focus({preventScroll: true}); });
+        if (back && back.isConnected && document.activeElement !== back) unasked(() => { back.focus({preventScroll: true}); });
     },
 };
+
+let again = 0;
+
+/** Whether the browser has not shown `corner`, though it could. */
+function isUnseen(corner: HTMLElement): boolean {
+    return "popover" in corner && !isShown(corner);
+}
 
 /** Over everything there is: a dialog opened since is over it, until it is shown again. */
 function promote(corner: HTMLElement, state: Corner): void {
     stage(corner);
     const dialogs = document.querySelectorAll("dialog:modal");
-    const under = Array.from(dialogs).some(function (dialog) { return !state.over.has(dialog); });
+    const under = Array.from(dialogs).some(dialog => !state.over.has(dialog));
     if (isShown(corner) && under) {
-        still(corner, function () {
+        still(corner, () => {
             setShown(corner, false);
             setShown(corner, true);
         });
     } else {
         setShown(corner, true);
     }
-    dialogs.forEach(function (dialog) { state.over.add(dialog); });
+    dialogs.forEach(dialog => { state.over.add(dialog); });
+    // A browser that is busy, or in the middle of something, returns from the call and has shown nothing: it is asked until it has, or no toast is left. A page
+    // nobody sees waits to be seen (visibilitychange).
+    window.clearTimeout(again);
+    if (isUnseen(corner) && !document.hidden) again = window.setTimeout(() => { if (corner.isConnected) arrange(corner); }, 50);
 }
 
 function shut(corner: HTMLElement, state: Corner): void {
@@ -272,7 +284,7 @@ function goes(corner: HTMLElement, toast: HTMLElement, hidden: boolean): void {
     copy.style.transition = "";
     copy.setAttribute("data-ending-style", "");
     arrange(corner);
-    settled(copy, function () {
+    settled(copy, () => {
         copy.remove();
         if (of(corner).leaving) hovers(corner, false); else arrange(corner);
     });
@@ -283,7 +295,7 @@ function handOn(corner: HTMLElement, toast: HTMLElement): void {
     if (!toast.contains(document.activeElement)) return;
     const all = toasts(corner);
     const at = all.indexOf(toast);
-    const next = all.slice(at + 1).concat(all.slice(0, Math.max(at, 0)).reverse()).find(function (one) { return one !== toast && !one.inert; });
+    const next = all.slice(at + 1).concat(all.slice(0, Math.max(at, 0)).reverse()).find(one => one !== toast && !one.inert);
     const back = of(corner).from;
     const to = of(corner).focused && next || (back && back.isConnected ? back : null);
     if (to) to.focus({preventScroll: true}); else (document.activeElement as HTMLElement).blur();
@@ -293,7 +305,7 @@ function handOn(corner: HTMLElement, toast: HTMLElement): void {
 function pressedAway(corner: HTMLElement, toast: HTMLElement): void {
     if (going.has(toast)) return;
     handOn(corner, toast);
-    going.set(toast, window.setTimeout(function () {
+    going.set(toast, window.setTimeout(() => {
         going.delete(toast);
         if (toast.isConnected) {
             toast.style.display = "";
@@ -389,22 +401,22 @@ function every(act: (corner: HTMLElement) => void): void {
     document.querySelectorAll<HTMLElement>(TOASTER).forEach(act);
 }
 
-listen("mouseover", function (e) {
+listen("mouseover", e => {
     const corner = cornerOf(e.target);
     if (corner) hovers(corner, true);
     // Also when the toast under the pointer went: the browser says nothing of having left it.
-    every(function (other) { if (other !== corner) hovers(other, false); });
+    every(other => { if (other !== corner) hovers(other, false); });
 }, {capture: true, passive: true});
 
-listen("mouseout", function (e) {
+listen("mouseout", e => {
     const corner = cornerOf(e.target);
     if (corner && !e.relatedTarget) hovers(corner, false);
 }, {capture: true, passive: true});
 
-listen("pointerdown", function (e) {
+listen("pointerdown", e => {
     const corner = cornerOf(e.target);
     if (e.pointerType === "touch") {
-        every(function (other) {
+        every(other => {
             if (other === corner) return;
             of(other).focused = false;
             of(other).hovered = true;
@@ -429,15 +441,15 @@ listen("pointermove", swipes, {capture: true, passive: false});
 listen("pointerup", swiped, true);
 listen("pointercancel", swiped, true);
 // The page doesn't scroll under a finger that moves a toast.
-listen("touchmove", function (e) { if (swipe && e.cancelable) e.preventDefault(); }, {capture: true, passive: false});
+listen("touchmove", e => { if (swipe && e.cancelable) e.preventDefault(); }, {capture: true, passive: false});
 
-listen("click", function (e) {
+listen("click", e => {
     const corner = cornerOf(e.target);
     const toast = corner && toastOf(e.target, corner);
     if (corner && toast && near(e.target, DISMISS)) pressedAway(corner, toast);
 });
 
-listen("focusin", function (e) {
+listen("focusin", e => {
     const corner = cornerOf(e.target);
     if (!corner) return;
     const from = e.relatedTarget;
@@ -449,7 +461,7 @@ listen("focusin", function (e) {
     }
 }, true);
 
-listen("focusout", function (e) {
+listen("focusout", e => {
     const corner = cornerOf(e.target);
     if (!corner || !of(corner).focused || (e.relatedTarget instanceof Node && corner.contains(e.relatedTarget))) return;
     of(corner).focused = false;
@@ -457,7 +469,7 @@ listen("focusout", function (e) {
     if (!of(corner).hovered && !away) say(corner, "rask-release");
 }, true);
 
-listen("keydown", function (e) {
+listen("keydown", e => {
     const corner = cornerOf(e.target);
     if (e.key === "Escape" && corner) {
         const toast = toastOf(e.target, corner);
@@ -476,7 +488,7 @@ listen("keydown", function (e) {
         return;
     }
     if (e.key !== "F6" || corner || e.defaultPrevented) return;
-    const to = Array.from(document.querySelectorAll<HTMLElement>(TOASTER)).find(function (one) { return toasts(one).length > 0; });
+    const to = Array.from(document.querySelectorAll<HTMLElement>(TOASTER)).find(one => toasts(one).length > 0);
     if (to) {
         e.preventDefault();
         of(to).from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -486,36 +498,40 @@ listen("keydown", function (e) {
     }
 }, true);
 
-window.addEventListener("blur", function () {
+window.addEventListener("blur", () => {
     away = true;
-    every(function (corner) { say(corner, "rask-hold"); });
+    every(corner => { say(corner, "rask-hold"); });
 });
-window.addEventListener("focus", function () {
+window.addEventListener("focus", () => {
     away = false;
-    every(function (corner) { if (!of(corner).hovered && !of(corner).focused) say(corner, "rask-release"); });
+    every(arrange);
 });
-window.addEventListener("resize", function () { every(arrange); });
+listen("visibilitychange", () => {
+    away = document.hidden;
+    every(arrange);
+});
+window.addEventListener("resize", () => { every(arrange); });
 
 // A dialog opens over the toasts, or the one they stand in is closed.
 for (const name of ["toggle", "close"] as const) {
-    listen(name, function (e) {
+    listen(name, e => {
         if (!(e.target instanceof HTMLDialogElement)) return;
         const at = dialogsOpen.indexOf(e.target);
         if (at >= 0 && !e.target.open) dialogsOpen.splice(at, 1);
-        every(function (corner) { if (isShown(corner) || of(corner).home) arrange(corner); });
+        every(corner => { if (isShown(corner) || of(corner).home) arrange(corner); });
     }, true);
 }
 
 // ----- What the page does ------------------------------------------------------------------------------------------
 
-new MutationObserver(function (records) {
+new MutationObserver(records => {
     const changed = new Set<HTMLElement>();
     for (const record of records) {
         const corner = near(record.target instanceof Element ? record.target : record.target.parentElement, TOASTER);
         if (corner && !near(record.target instanceof Element ? record.target : record.target.parentElement, "[" + COPY + "]")) {
             changed.add(corner);
             if (record.target === corner) {
-                record.removedNodes.forEach(function (gone) {
+                record.removedNodes.forEach(gone => {
                     if (!(gone instanceof HTMLElement) || gone.hasAttribute(COPY) || gone.isConnected) return;
                     const pressed = going.get(gone);
                     if (pressed) {
@@ -527,13 +543,13 @@ new MutationObserver(function (records) {
                 });
             }
         }
-        record.addedNodes.forEach(function (added) {
+        record.addedNodes.forEach(added => {
             if (!(added instanceof HTMLElement)) return;
             if (added.matches(TOASTER)) changed.add(added);
-            added.querySelectorAll<HTMLElement>(TOASTER).forEach(function (one) { changed.add(one); });
+            added.querySelectorAll<HTMLElement>(TOASTER).forEach(one => { changed.add(one); });
         });
     }
-    lent.forEach(function (corner) { if (!corner.isConnected) changed.add(corner); });
+    lent.forEach(corner => { if (!corner.isConnected) changed.add(corner); });
     changed.forEach(arrange);
 }).observe(document.documentElement, {subtree: true, childList: true, characterData: true});
 

@@ -35,7 +35,7 @@ public sealed partial class UiBoundToggleGroup<T> : UiBound<T>
     }
 
     private IEnumerable<Component?> Own() =>
-        ((Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))?.Options : null) ?? EnumOptions.Of(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T)))
+        OwnValues.Of(Bind, typeof(T), Answers.In(_kept ? _own : Current(), Several))
             .Select(static option => Ui.ToggleGroupItem.Key(option.Label).Value(option.Value)[option.Label]);
 
     private Task Press(object? value)

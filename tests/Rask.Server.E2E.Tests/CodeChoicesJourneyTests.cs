@@ -11,8 +11,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A select and a radio group bound to a code, with no options written, in a real browser: a value picked is saved,
 ///     a retired one is not offered for a new row, and a row that holds one still shows it — in its cell, its select and
@@ -129,8 +127,8 @@ public sealed partial class CodeChoicesPage : Component
             P.Id("ready")["ready"],
             Div.Id("rows")[
                 Ui.Table[
-                    Ui.TableColumns[Ui.TableColumn["Package"], Ui.TableColumn["Spare"]],
-                    Ui.TableRows[_rows.Select((row, i) => Ui.TableRow.Key(i)[Ui.TableCell.For(() => row.Package), Ui.TableCell.For(() => row.Spare)])]
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Package"], Ui.TableHead["Spare"]]],
+                    Ui.TableBody[_rows.Select((row, i) => Ui.TableRow.Key(i)[Ui.TableCell[row.Package.Name], Ui.TableCell[row.Spare.Name]])]
                 ]
             ],
             Div.Id("new")[FormOf(_new, "save-new", SaveNew)],
@@ -140,9 +138,9 @@ public sealed partial class CodeChoicesPage : Component
 
     private static Component FormOf(Fill fill, string save, Func<Fill, Task> saved) =>
         Form.Model(fill).OnSubmit(saved)[
-            Ui.Select.Bind(() => fill.Package).Label("Package"),
-            Ui.RadioGroup.Bind(() => fill.Spare).Label("Spare"),
-            Ui.Button.Primary.Submit.Id(save)["Save"]
+            Ui.Field[Ui.FieldLabel["Package"], Ui.NativeSelect.Bind(() => fill.Package)],
+            Ui.Field[Ui.FieldLabel["Spare"], Ui.RadioGroup.Bind(() => fill.Spare)],
+            Ui.Button.Submit.Id(save)["Save"]
         ];
 
     private Task SaveNew(Fill fill)

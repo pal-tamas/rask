@@ -10,8 +10,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A page that renders on its own every few dozen milliseconds — a long download reporting its progress — reached
 ///     over a line that brings each page 800 ms late: a press is read from a page twenty renders behind the host's, and
@@ -153,12 +151,12 @@ public sealed partial class PrintersTickingPage : Component
             P.Id("picked")[$"picked={_picked}"],
             P.Id("opened")[$"open={_open}"],
             P.Id("closed")[$"closed={_closed}"],
-            Ui.Dropdown[
-                Ui.Button.Id("menu")["Printers"],
-                Ui.Menu[listed.Select(printer => Ui.MenuItem.Key(printer).OnClick(() => _picked = printer)[printer])]
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.Button.Id("menu")["Printers"]],
+                Ui.DropdownMenuContent[listed.Select(printer => Ui.DropdownMenuItem.Key(printer).OnClick(() => _picked = printer)[printer])]
             ],
             Button.Id("open").OnClick(() => _open = true)["open"],
-            Ui.Dialog.Name("sheet").Open(_open).OnClose(() =>
+            Ui.Dialog.Id("sheet").Open(_open).OnClose(() =>
             {
                 _open = false;
                 _closed++;

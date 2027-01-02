@@ -63,6 +63,24 @@ public sealed partial class SelectValuesTests : MarkupTest
         Assert.Equal("Old crate", Says(page));
     }
 
+    // With no items written the two groups drew nothing at all for a code.
+    [Fact]
+    public async Task A_radio_group_and_a_toggle_group_offer_a_codes_values_and_the_retired_one_that_is_held()
+    {
+        _delivery.Wrapping = Wrapping.Crate;
+        var radios = Render(() => Ui.RadioGroup.Bind(() => _delivery.Wrapping));
+        var toggles = Render(() => Ui.ToggleGroup.Bind(() => _delivery.Wrapping));
+        var offered = (string.Join(' ', radios.FindAll("label").Select(static l => l.TextContent.Trim())), string.Join(' ', toggles.FindAll("button").Select(static b => b.TextContent.Trim())));
+        var held = radios.FindAll("input").Select(static i => i.Attribute("checked") is not null).ToArray();
+
+        await toggles.Click("Box");
+        var (taken, after) = (_delivery.Wrapping, Render(() => Ui.RadioGroup.Bind(() => _delivery.Wrapping)).FindAll("label").Count);
+
+        Assert.Equal(("Box Bag Old crate", "Box Bag Old crate"), offered);
+        Assert.Equal([false, false, true], held);
+        Assert.Equal((Wrapping.Box, 2), (taken, after));
+    }
+
     [Fact]
     public async Task The_browsers_own_list_offers_a_codes_values_too()
     {

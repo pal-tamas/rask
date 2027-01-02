@@ -9,11 +9,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Dialog</c>, a controlled
-///     <c>Ui.Dropdown</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
+///     <c>Ui.DropdownMenu</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
 ///     out the one change the runtime was handed (<see cref="BrowserRefuses" />), on a slow processor and a slow line.
 /// </summary>
 /// <remarks>
@@ -31,7 +29,7 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
 
     private const string Menu = "#menu [data-rask-popover-open]";
 
-    private const string Toast = "[data-ui-toast-dialog]";
+    private const string Toast = "[data-slot=toast]";
 
     [Fact]
     public async Task What_the_server_says_last_is_what_the_browser_shows_on_a_desk_and_on_a_phone()
@@ -107,6 +105,60 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
         }
     }
 
+    // It is asked for until it is on the screen, and its second runs from then: it was up before anybody had seen it.
+    [Fact]
+    public async Task A_toast_the_browser_refuses_for_longer_than_its_time_is_seen_all_the_same()
+    {
+        await using var session = await HookSession.OpenAsync<ServerOpenStatePage>(playwright, journey: nameof(ServerOpenStateConvergesTests) + "-refused");
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+        await BrowserRefuses.InstallAsync(page);
+
+        await session.StepAsync("refused for three times its time it waits, then it shows and goes by itself", async () =>
+        {
+            await BrowserRefuses.NextAsync(page, "showPopover", times: int.MaxValue);
+            await page.ClickAsync("#toast-short");
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(1);
+            await page.WaitForTimeoutAsync(3 * ServerOpenStatePage.ShortMilliseconds);
+            var unseen = (await page.Locator(Toast).CountAsync(), await page.Locator(Toast).IsVisibleAsync());
+            await BrowserRefuses.NextAsync(page, "showPopover", times: 0);
+
+            await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+            Assert.Equal((1, false), unseen);
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
+    // A middle click on a row, a link out of a mail: nobody is on the page yet. The browser says so by document.hidden, which a test's own pages never are:
+    // it is said for them here.
+    [Fact]
+    public async Task A_toast_of_a_page_opened_in_the_background_waits_until_somebody_comes()
+    {
+        await using var session = await HookSession.OpenAsync<ToastFromTheStartPage>(
+            playwright, journey: nameof(ServerOpenStateConvergesTests) + "-background", beforeLoad: page => page.AddInitScriptAsync(
+                """
+                window.__hidden = true;
+                Object.defineProperty(document, "hidden", {get: () => window.__hidden});
+                Object.defineProperty(document, "visibilityState", {get: () => window.__hidden ? "hidden" : "visible"});
+                """));
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+
+        await session.StepAsync("after three times its time it is still there, and it goes once it was seen for its time", async () =>
+        {
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(1);
+            await page.WaitForTimeoutAsync(3 * ServerOpenStatePage.ShortMilliseconds);
+            var waiting = await page.Locator(Toast).CountAsync();
+            await page.EvaluateAsync("() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); }");
+
+            await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+            Assert.Equal(1, waiting);
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
     // What one step asked the browser to refuse and it never got to is not the next step's: each sets its own.
     private static async Task NoneRefusedAsync(IPage page)
     {
@@ -179,11 +231,29 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
     }
 }
 
-/// <summary>A modal, a controlled dropdown and the toasts, each opened and closed by the server.</summary>
+/// <summary>A page that says a toast as it opens.</summary>
+public sealed partial class ToastFromTheStartPage : Component
+{
+    protected override Component? HeadAssets => Markup.Title["toast from the start"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Task OnMount()
+    {
+        Toast.Error("Not saved.").For(TimeSpan.FromMilliseconds(ServerOpenStatePage.ShortMilliseconds));
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => Div[Main[P["A page opened in the background."]], Ui.Toaster];
+}
+
+/// <summary>A modal, a controlled popover and the toasts, each opened and closed by the server.</summary>
 public sealed partial class ServerOpenStatePage : Component
 {
     /// <summary>What the server waits for before it closes the menu: the test says when, no clock.</summary>
     internal static TaskCompletionSource MenuSeen { get; set; } = new();
+
+    internal const int ShortMilliseconds = 1_000;
 
     private bool _modal;
     private bool _menu;
@@ -198,20 +268,21 @@ public sealed partial class ServerOpenStatePage : Component
             P.Id("modal-closes")[$"{_closes}"],
             Ui.Button.Id("open-modal").OnClick(() => { _modal = true; })["Open the modal"],
             Ui.Dialog.Key("server-modal").Open(_modal).OnClose(() => { _modal = false; })[
-                Ui.Heading["Server modal"],
+                Ui.DialogTitle["Server modal"],
                 Ui.Button.Id("close-modal").OnClick(CloseModalLaterAsync)["Close"]
             ],
             Ui.Button.Id("open-menu").OnClick(() => { _menu = true; })["Open the menu"],
             Ui.Button.Id("menu-briefly").OnClick(MenuBriefly)["Show the menu briefly"],
             Div.Id("menu")[
-                Ui.Dropdown.Open(_menu).OnToggle(open => { _menu = open; })[
-                    Ui.Button["Options"],
-                    Ui.Menu[Ui.MenuItem["Edit"], Ui.MenuItem["Copy"]]
+                Ui.Popover.Open(_menu).OnOpenChange(open => { _menu = open; })[
+                    Ui.PopoverTrigger[Ui.Button["Options"]],
+                    Ui.PopoverContent[Button["Edit"], Button["Copy"]]
                 ]
             ],
-            Ui.Button.Id("toast").OnClick(() => Toast.Success("Saved."))["Toast"]
+            Ui.Button.Id("toast").OnClick(() => Toast.Success("Saved."))["Toast"],
+            Ui.Button.Id("toast-short").OnClick(() => Toast.Error("Not saved.").For(TimeSpan.FromMilliseconds(ShortMilliseconds)))["Short toast"]
         ],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     // A job that takes a moment, then closes the modal: what the reported dialog's submit did.

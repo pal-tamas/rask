@@ -10,8 +10,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A field that carries <c>autofocus</c> has focus when its page is reached in place, as it has when the
 ///     same address is loaded — and when it arrives on the page the reader is already on.
@@ -172,10 +170,10 @@ public sealed class AutofocusJourneyTests(PlaywrightFixture playwright) : IClass
 
             await page.ClickAsync("#open-modal");
             await Expect(page.Locator("#modal-first")).ToBeVisibleAsync();
-            var opened = await page.EvaluateAsync<string>("() => document.activeElement.hasAttribute('data-ui-focus-placeholder') ? 'placeholder' : document.activeElement.id || document.activeElement.tagName");
+            var opened = await page.EvaluateAsync<string>("() => document.activeElement.id || document.activeElement.tagName");
             await page.ClickAsync("#modal-more");
 
-            Assert.Equal("placeholder", opened);
+            Assert.Equal("modal-first", opened);
             await Expect(page.Locator("#modal-extra")).ToBeFocusedAsync();
         });
 

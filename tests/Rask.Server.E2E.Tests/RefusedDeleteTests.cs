@@ -8,8 +8,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A list's bin whose delete the store refuses, in a real browser on a live server page that wrote nothing
 ///     for it: the reader is told why in a toast, the row is still there, and the page goes on working.
@@ -44,7 +42,7 @@ public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFix
 
             await page.ClickAsync("#confirm");
 
-            await Expect(page.GetByText(TrailerListPage.Sentence)).ToBeVisibleAsync();
+            await Expect(page.Locator("[data-slot=toast]").Filter(new() { HasText = TrailerListPage.Sentence })).ToBeVisibleAsync();
             await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
             await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
         });
@@ -108,7 +106,7 @@ public sealed partial class TallToastPage : Component
             [], Source: "FK_Long")))["Törlés"],
         Button.Id("corner").Style("position:fixed;top:1rem;right:1rem").OnClick(() => _clicks++)["Sarok"],
         Span.Id("clicks")[_clicks.ToString()]
-    ], Ui.Toast
+    ], Rask.Old.Ui.Toast
     ];
 }
 
@@ -123,7 +121,8 @@ public sealed partial class TrailerListPage : Component
     private readonly List<string> _plates = ["ABC-123", "XYZ-789"];
     private string? _asking;
 
-    protected override Component? HeadAssets => Markup.Title["a delete the store refuses"];
+    // The page has no stylesheet of the kit: its toasts stand in a corner, as they do with one.
+    protected override Component? HeadAssets => [Markup.Title["a delete the store refuses"], Markup.Style["[data-slot=toast-viewport]{inset:auto 0 0 auto}"]];
 
     protected override Component? Render() => Div[Main[
         Ul[_plates.Select(plate => (Component)Li.Key(plate).Id($"row-{plate}")[
@@ -131,11 +130,11 @@ public sealed partial class TrailerListPage : Component
             Button.Id($"bin-{plate}").OnClick(() => _asking = plate)["Törlés"]
         ])],
         Ui.Dialog.Open(_asking is not null).OnClose(() => _asking = null)[
-            Ui.Heading["Biztosan törli?"],
+            Ui.DialogTitle["Biztosan törli?"],
             Ui.Button.Id("cancel").OnClick(() => _asking = null)["Mégse"],
-            Ui.Button.Danger.Id("confirm").OnClick(Delete)["Törlés"]
+            Ui.Button.Destructive.Id("confirm").OnClick(Delete)["Törlés"]
         ]
-    ], Ui.Toast
+    ], Ui.Toaster
     ];
 
     // As an app writes it: the store first, the dialog closed once it took the delete.
