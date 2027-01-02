@@ -180,8 +180,12 @@ elif [ "$suite" != "server" ]; then
     later=(-p:RaskPrerender=false)
     echo "    (RASK_PRERENDER_LATER=1: no prerender in this publish — the pages are rendered afterwards)"
   fi
-  dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo \
+  dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false -p:RaskSiteTextsAreFetched=true --nologo \
     ${later[@]+"${later[@]}"} 2>&1 | tee "$build_log" || build_status=$?
+  # What the site carries in its app is held to a list: a library that came back is red here, and not found by a reader's download (scripts/site-assemblies.cs).
+  if [ "$build_status" -eq 0 ]; then
+    dotnet run scripts/site-assemblies.cs 2>&1 | tee -a "$build_log" || build_status=$?
+  fi
 fi
 
 if [ "$site_step" = "publish" ]; then

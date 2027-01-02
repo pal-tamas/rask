@@ -1,0 +1,51 @@
+# The assemblies the published site (src/Rask.Site) may carry in its app, one a line. scripts/site-assemblies.cs reads the list the published page names and
+# is red for one that is not here, or here and not in the page. A new one is a decision: this list is where it is written down, with what brings it in.
+# Markdig is not here on purpose: the pages' text is fetched, and the library that writes it is not shipped to a reader (RaskSiteTextsAreFetched).
+# Written 2027-01-02 from a publish at kit-texts; dotnet.native is the runtime's.
+ColorCode.Core
+Microsoft.AspNetCore.Authorization
+Microsoft.AspNetCore.Metadata
+Microsoft.Extensions.Configuration.Abstractions
+Microsoft.Extensions.DependencyInjection
+Microsoft.Extensions.DependencyInjection.Abstractions
+Microsoft.Extensions.Diagnostics
+Microsoft.Extensions.Diagnostics.Abstractions
+Microsoft.Extensions.Hosting.Abstractions
+Microsoft.Extensions.Logging
+Microsoft.Extensions.Logging.Abstractions
+Microsoft.Extensions.ObjectPool
+Microsoft.Extensions.Options
+Microsoft.Extensions.Primitives
+Microsoft.JSInterop
+Rask.Core
+Rask.Site
+Rask.Site.Frame
+Rask.Site.Kit
+Rask.Ui
+Rask.Wasm
+Rask.Web
+Rask.Wire
+System.Collections
+System.Collections.Concurrent
+System.Collections.Immutable
+System.ComponentModel
+System.ComponentModel.Annotations
+System.ComponentModel.TypeConverter
+System.Console
+System.Diagnostics.DiagnosticSource
+System.IO.Pipelines
+System.Linq
+System.Linq.Expressions
+System.Memory
+System.Net.Http
+System.Net.Primitives
+System.ObjectModel
+System.Private.CoreLib
+System.Private.Uri
+System.Runtime.InteropServices.JavaScript
+System.Security.Claims
+System.Security.Cryptography
+System.Text.Encodings.Web
+System.Text.Json
+System.Text.RegularExpressions
+dotnet.native

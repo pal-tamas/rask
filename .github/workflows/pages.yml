@@ -108,7 +108,12 @@ jobs:
           SHA: ${{ needs.pick.outputs.sha }}
 
       - name: Publish the site (src/Rask.Site → /)
-        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
+        # RaskSiteTextsAreFetched: the pages' text is fetched as a reader moves there and is not in the app, so the library that writes it is not shipped. It is a property of the
+        # whole build (a publish hands `_IsPublishing` to no project it references), which is why it is said here and not worked out.
+        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:RaskSiteTextsAreFetched=true -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
+
+      - name: The published site carries the assemblies it may
+        run: dotnet run scripts/site-assemblies.cs
 
       # Expected, harmless: with DevTools open each WASM app logs a 404 for _framework/dotnet.runtime.js.map.
       # The Release publish strips all .map files, but the fingerprinted dotnet.runtime.*.js keeps its
