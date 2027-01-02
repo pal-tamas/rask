@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using Rask.Core;
 using Rask.Core.Routing;
 
@@ -14,16 +15,13 @@ public sealed partial class ArticlePage : Component
 
     protected override Component? Render() => Main[
         H1[Name],
-        Nav[A.Id("to-tea").Href(Routes.ArticlePage("tea"))["Tea"], A.Id("to-coffee").Href(Routes.ArticlePage("coffee"))["Coffee"]],
+        Nav[NavLink.Href(Routes.ArticlePage("tea")).Id("to-tea")["Tea"], NavLink.Href(Routes.ArticlePage("coffee")).Id("to-coffee")["Coffee"]],
         ArticleText.Key(Name).Name(Name)];
 }
 
 /// <summary>The text of one article, in pieces, with what is live between them.</summary>
 public sealed partial class ArticleText : Component
 {
-    // The page the app starts on has its text already; every other comes by a fetch.
-    private static bool s_isPublished = true;
-
     private bool _isPublished;
     private string[]? _pieces;
     private int _cups;
@@ -32,7 +30,8 @@ public sealed partial class ArticleText : Component
 
     protected override async Task OnMount()
     {
-        (_isPublished, s_isPublished) = (s_isPublished, false);
+        // Asked of the page itself: one the app started on from its empty shell has no text, nor has one it moved to.
+        _isPublished = Standing($"{Name}-0") is not null;
         if (!_isPublished)
         {
             await Task.Delay(50);
@@ -50,5 +49,8 @@ public sealed partial class ArticleText : Component
         : _pieces is null ? P.Key("waiting-" + at).Aria("busy", "true")["…"]
         : Text(at)[Raw.Value(_pieces[at])];
 
-    private HTMLDivElement Text(int at) => Div.Key($"{Name}-{at}").Class("text").Data("rask-opaque", "");
+    [JSImport("globalThis.document.getElementById")]
+    private static partial JSObject? Standing(string id);
+
+    private HTMLDivElement Text(int at) => Div.Key($"{Name}-{at}").Id($"{Name}-{at}").Class("text").Data("rask-opaque", "");
 }

@@ -61,12 +61,23 @@ public sealed class PublishedTextJourneyTests(PlaywrightFixture playwright) : IC
         });
     }
 
+    [Fact]
+    public async Task A_page_the_app_starts_on_from_its_empty_shell_fetches_its_text()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "wasm", nameof(PublishedTextJourneyTests) + "-shell");
+
+        await journey.Page.GotoAsync(host.BaseUrl + "/article/tea");
+
+        await Expect(journey.Page.Locator(".text")).ToHaveTextAsync(["About tea, fetched.", "More about tea, fetched."], new() { Timeout = 90_000 });
+    }
+
     // The page as a publish writes it: the app's own first drawing, with the texts in their places, in the document the shell makes.
     private static async Task PublishedAsync(IPage page, SignInHost host, Task start)
     {
         var address = host.BaseUrl + "/article/tea";
         await page.GotoAsync(address);
-        await Expect(page.Locator("#cups")).ToBeVisibleAsync(new() { Timeout = 90_000 });
+        await Expect(page.Locator(".text")).ToHaveCountAsync(2, new() { Timeout = 90_000 });
         var drawn = await page.EvaluateAsync<string>(
             """
             texts => {
