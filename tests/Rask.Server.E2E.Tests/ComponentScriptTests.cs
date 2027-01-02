@@ -13,8 +13,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A behaviour one component needs is a script of its own (<c>rask-hook-table.ts</c>): the calendar's arrives with the
 ///     first calendar, whichever way that comes, and what the reader did to it meanwhile is not lost.
@@ -199,7 +197,7 @@ public sealed partial class CalendarElsewherePage(RouteState route) : Component
             Div.Id("bubble").Popover(Popover.Manual).Role("tooltip")["Help"]
         ],
         route.Path == "/calendar"
-            ? Ui.Calendar.Value(_day).Id("calendar").Locale("en-US").OpenTo(new DateOnly(2026, 1, 1)).OnChange(d => _day = d)
+            ? Ui.Calendar.Value(_day).Id("calendar").Month(new DateOnly(2026, 1, 1)).OnChange(d => _day = d)
             : null
     ];
 }

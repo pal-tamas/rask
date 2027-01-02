@@ -10,8 +10,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     An app's supply editor (nightly .3033): two pickers over the same seven rows the editor reads in its
 ///     <c>OnMount</c>, keyed after <c>.Choices(rows)</c> as an app's <c>Picker</c> keys them — one <c>.Live()</c> with an
@@ -31,17 +29,18 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
 
     private static async Task OpenAsync(IPage page, string box)
     {
-        await page.ClickAsync($"#{box} [data-ui-select-button]");
-        await Expect(page.Locator($"#{box} [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
+        await page.ClickAsync($"#{box} [role=combobox]");
+        await Expect(page.Locator($"#{box} [role=combobox]")).ToHaveAttributeAsync("aria-expanded", "true");
     }
 
     private static async Task ListsEveryRowAsync(IPage page, string box)
     {
         await OpenAsync(page, box);
         await Expect(Options(page, box)).ToHaveCountAsync(ChoicesEditor.Rows.Length);
-        await Expect(page.Locator($"#{box} [data-ui-listbox-empty]")).ToBeHiddenAsync();
+        // What the stylesheet shows "nothing found" by; these pages have none.
+        await Expect(page.Locator($"#{box} [data-slot=combobox-content][data-empty]")).ToHaveCountAsync(0);
         await page.Keyboard.PressAsync("Escape");
-        await Expect(page.Locator($"#{box} [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(page.Locator($"#{box} [role=combobox]")).ToHaveAttributeAsync("aria-expanded", "false");
     }
 
     // The editor opened from the list, its rows read.
@@ -79,7 +78,7 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
 
                 await Expect(page.Locator("#company")).ToHaveTextAsync("3");
                 await Expect(page.Locator("#after")).ToHaveTextAsync("1");
-                await Expect(page.Locator("#live [data-ui-select-button]")).ToContainTextAsync("Gamma Bt.");
+                await Expect(page.Locator("#live [role=combobox]")).ToHaveValueAsync("Gamma Bt.");
                 await ListsEveryRowAsync(page, "live");
                 Assert.Empty(session.PageErrors);
             });
@@ -91,7 +90,7 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
                 await page.ClickAsync("#check");
 
                 await Expect(page.Locator("#supplier")).ToHaveTextAsync("7");
-                await Expect(page.Locator("#held [data-ui-select-button]")).ToContainTextAsync("Éta Kft.");
+                await Expect(page.Locator("#held [role=combobox]")).ToHaveValueAsync("Éta Kft.");
                 await ListsEveryRowAsync(page, "held");
                 Assert.Empty(session.PageErrors);
             });
@@ -102,7 +101,7 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
 /// <summary>The app: its router.</summary>
 public sealed partial class ChoicesEditorApp : Component
 {
-    protected override Component? HeadAssets => [Markup.Title["choices"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["choices"];
 
     protected override Component? Render() => Router;
 }
@@ -122,14 +121,14 @@ public sealed partial class ChoicesAfterMountPage : Component
 /// <summary>An app's <c>SupplyEditor</c>: the rows read in <c>OnMount</c>, after an await, and a picker over them each.</summary>
 public sealed partial class ChoicesEditor : Component
 {
-    internal static readonly Ui.Choice<int>[] Rows =
+    internal static readonly ChoiceRow<int>[] Rows =
     [
         new(1, "Alfa Kft."), new(2, "Béta Zrt."), new(3, "Gamma Bt."), new(4, "Delta Kft."),
         new(5, "Epszilon Zrt."), new(6, "Zéta Bt."), new(7, "Éta Kft."),
     ];
 
     private readonly Supply _form = new();
-    private Ui.Choice<int>[] _companies = [];
+    private ChoiceRow<int>[] _companies = [];
     private int _afterBinds;
 
     protected override async Task OnMount()
@@ -143,15 +142,14 @@ public sealed partial class ChoicesEditor : Component
         Form.Model(_form)[
             Div.Id("live")[
                 Ui.Field[
-                    Ui.Label["Company"],
-                    Ui.Select.Bind(() => _form.CompanyId).Choices(_companies)
-                        .Key("company").Live().AfterBind(_ => _afterBinds++).Listbox.Searchable(true)
+                    Ui.FieldLabel["Company"],
+                    Ui.Combobox.Bind(() => _form.CompanyId).Items(_companies).Key("company").AfterBind(_ => _afterBinds++)
                 ]
             ],
             Div.Id("held")[
                 Ui.Field[
-                    Ui.Label["Supplier"],
-                    Ui.Select.Bind(() => _form.SupplierId).Choices(_companies).Key("supplier").Listbox.Searchable(true)
+                    Ui.FieldLabel["Supplier"],
+                    Ui.Combobox.Bind(() => _form.SupplierId).Items(_companies).Key("supplier")
                 ]
             ]
         ],

@@ -10,25 +10,23 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A list of archivable rows in a real browser on a live server page: a row's ⋯ archives it after asking, and it
 ///     leaves the list; the filters' "Archived" switch lists it alone, where its ⋯ offers the restore instead; restored,
 ///     it is back in the list, and a row the reader may not archive offers neither. One journey over one load.
 /// </summary>
 /// <remarks>
-///     What the menu items say and that each asks first is the kit's own test's (<c>UiRowActionsTests</c>); the rule that
+///     What the menu items say and that each asks first is the app's to write; the rule that
 ///     decides <see cref="IArchivableRow.MayArchive" /> and the refused writes of an archived row are Rask.Data's
 ///     (<c>ArchivingTests</c>).
 /// </remarks>
 public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Panel = "dialog[data-ui-flyout]";
+    private const string Panel = "#filters";
     private const string Yes = "#ui-confirm [data-rask-confirm-dialog=go]";
     private const string No = "#ui-confirm [data-rask-confirm-dialog=no]";
 
-    private static string Menu(string plate) => $"#row-{plate} [data-ui-row-actions] [data-ui-tooltip] > button";
+    private static string Menu(string plate) => $"#row-{plate} [data-slot=dropdown-menu-trigger]";
 
     private static string Item(string plate, string key) => $"#row-{plate} [role=menu] [data-rask-key={key}]";
 
@@ -39,7 +37,7 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
         await using var session = await HookSession.OpenAsync<ArchiveJourneyApp>(
             playwright,
             path: "/archive-journey",
-            services: services => services.AddRaskEvents().AddSingleton(rows),
+            services: services => KitQuestions.Drawn(services.AddRaskEvents().AddSingleton(rows)),
             journey: nameof(ArchiveJourneyTests));
         var page = session.Page;
 
@@ -81,11 +79,11 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
 
         await session.StepAsync("the filters' Archived switch lists the archived row alone, kept in the address", async () =>
         {
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-field]").Filter(new() { HasTextString = "Archived" }).Locator("[data-ui-switch]").ClickAsync();
+            await page.ClickAsync("#open-filters");
+            await page.Locator(Panel).GetByRole(Microsoft.Playwright.AriaRole.Switch, new() { Name = "Archived" }).ClickAsync();
 
             await Expect(page).ToHaveURLAsync(new Regex(@"archived=true"));
-            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+            await page.Keyboard.PressAsync("Escape");
             await Expect(page.Locator("tbody tr")).ToHaveCountAsync(1);
             await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
         });
@@ -107,14 +105,14 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
     }
 }
 
-/// <summary>The app: its router, the kit's sheet and its confirm.</summary>
+/// <summary>The app: its router, in a host that draws the kit's questions.</summary>
 public sealed partial class ArchiveJourneyApp : Component
 {
-    protected override Component? HeadAssets => [Markup.Title["archive journey"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["archive journey"];
 
     protected override string? HtmlLang => "en";
 
-    protected override Component? Render() => Div[Router, Ui.Confirm];
+    protected override Component? Render() => Div[Router];
 }
 
 /// <summary>A trailers list as an app writes it: an "Archived" filter in its address and a ⋯ on each row.</summary>
@@ -136,15 +134,20 @@ public sealed partial class ArchiveJourneyPage : Component
 
     protected override Component? Render()
     {
-        var filters = Ui.Filters[Ui.Switch.ShowsArchived(() => Archived)];
-
-        return Main.Class("p-6 space-y-4")[
-            filters,
+        return Main[
+            Ui.Sheet.Id("filters")[
+                Ui.SheetTrigger[Ui.Button.Id("open-filters")["Filters"]],
+                Ui.SheetContent[Ui.SheetTitle["Filters"], Ui.Field[Ui.FieldLabel["Archived"], Ui.Switch.Bind(() => Archived)]]],
             Ui.Table.Class("w-full")[
-                Ui.TableColumns[Ui.TableColumn["Plate"], Ui.TableColumn.End[Span.Class("sr-only")["Actions"]]],
-                Ui.TableRows[(Trailers.Data ?? []).Select(row => Ui.TableRow.Key(row.Plate).Id($"row-{row.Plate}")[
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Plate"], Ui.TableHead["Actions"]]],
+                Ui.TableBody[(Trailers.Data ?? []).Select(row => Ui.TableRow.Key(row.Plate).Id($"row-{row.Plate}")[
                     Ui.TableCell[row.Plate],
-                    Ui.TableCell.End[Ui.RowActions.Key(row.Plate).OnEdit(() => { }).Row(row)]
+                    Ui.TableCell[Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[Ui.Button.Aria("label", "Actions: " + row.Plate)["…"]],
+                        Ui.DropdownMenuContent[
+                            Ui.DropdownMenuItem.Key("edit").OnClick(() => { })["Edit"],
+                            row.MayArchive && !row.IsArchived ? Ui.DropdownMenuItem.Key("archive").OnClick(() => row.Archive()).Confirm("Archive it?")["Archive"] : null,
+                            row.MayArchive && row.IsArchived ? Ui.DropdownMenuItem.Key("restore").OnClick(() => row.Restore()).Confirm("Restore it?")["Restore"] : null]]]
                 ])]
             ]
         ];

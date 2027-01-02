@@ -12,8 +12,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A delete that asks first (<c>.Confirm(…)</c> in <c>Ui.Confirm</c>), in two browser sessions over one real database:
 ///     what somebody else saved since this reader's form showed it is not deleted unseen — the first Yes is told — and the
@@ -26,7 +24,7 @@ using Ui = Rask.Old.Ui;
 [Collection(OneDatabaseCollection.Name)]
 public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>, IAsyncLifetime
 {
-    private const string ToastDialog = "[data-ui-toast] [data-ui-toast-dialog]";
+    private const string ToastDialog = "[data-slot=toast]";
     private const string Dialog = "#ui-confirm";
     private const string Yes = Dialog + " [data-rask-confirm-dialog=go]";
     private const string Refused = "Someone changed this meanwhile. We reloaded it — review it and try again.";
@@ -105,7 +103,7 @@ public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IC
     {
         var tug = await Moored();
         await using var session = await HookSession.OpenAsync<ListedTugPage>(
-            playwright, services: services => services.AddSingleton(new TugShown(tug.Id)), journey: nameof(DeleteSavedElsewhereTests) + ".List");
+            playwright, services: services => KitQuestions.Drawn(services.AddSingleton(new TugShown(tug.Id))), journey: nameof(DeleteSavedElsewhereTests) + ".List");
         var page = session.Page;
         await Expect(page.Locator("#name")).ToHaveTextAsync("Stored");
 
@@ -150,7 +148,7 @@ public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IC
     private async Task<HookSession> OpenAsync(int id)
     {
         var session = await HookSession.OpenAsync<DeletedTugPage>(
-            playwright, services: services => services.AddSingleton(new TugShown(id)), journey: nameof(DeleteSavedElsewhereTests));
+            playwright, services: services => KitQuestions.Drawn(services.AddSingleton(new TugShown(id))), journey: nameof(DeleteSavedElsewhereTests));
         await ReadyAsync(session.Page);
         return session;
     }
@@ -187,13 +185,12 @@ public sealed partial class DeletedTugPage(TugShown shown) : Component
         P.Id("deleted")[_deleted ? "deleted" : ""],
         _deleted
             ? null
-            : Ui.Form.Model(Model).OnSubmit(Save)[r => [
-                Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
+            : Form.Model(Model).OnSubmit(Save)[r => [
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => r.Name).Id("name")],
                 Button.Type(ButtonType.Submit).Id("save")["save"],
-                Ui.Button.Danger.Id("delete").OnClick(Delete).Confirm("Delete the tug?")["Delete"]
+                Ui.Button.Destructive.Id("delete").OnClick(Delete).Confirm("Delete the tug?")["Delete"]
             ]],
-        Ui.Confirm,
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private async Task Save(Tug.RenameRequest request)
@@ -225,7 +222,6 @@ public sealed partial class ListedTugPage(TugShown shown) : Component
                 Button.Id("delete").OnClick(() => Tug.Delete(shown.Id)).Confirm("Delete the tug?")["Delete"]
             ]]
             : null,
-        Ui.Confirm,
-        Ui.Toast
+        Ui.Toaster
     ];
 }
