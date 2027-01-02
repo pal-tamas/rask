@@ -202,7 +202,7 @@
       Pinned rather than floating for reproducibility: scripts/upstream/tools.py moves both to the newest
       stable release every day, with the digests in TypeScriptToolPins.cs.
     -->
-    <RaskTsgoVersion Condition="'$(RaskTsgoVersion)' == ''">7.0.2</RaskTsgoVersion>
+    <RaskTsgoVersion Condition="'$(RaskTsgoVersion)' == ''">7.1.2</RaskTsgoVersion>
     <RaskEsbuildVersion Condition="'$(RaskEsbuildVersion)' == ''">0.28.2</RaskEsbuildVersion>
 
     <RaskTypeScriptRegistry Condition="'$(RaskTypeScriptRegistry)' == ''">https://registry.npmjs.org</RaskTypeScriptRegistry>
