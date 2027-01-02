@@ -17,14 +17,46 @@ public sealed class GuideBodyTests
     }
 
     [Fact]
-    public async Task Code_is_coloured_from_what_was_made_when_the_docs_were_generated_and_a_page_holds_no_highlighter()
+    public async Task Code_is_coloured_from_what_was_made_when_the_docs_were_generated_and_not_by_a_highlighter()
+    {
+        await AssertColouredFromTheGeneratedFileAsync();
+    }
+
+    // The same, after the Code Block page (whose previews draw with the recipe's ColorCode) was drawn in this process: what a guide's code says does not depend on who ran before.
+    [Fact]
+    public async Task A_guides_colours_are_the_generated_ones_also_after_the_code_block_page_was_drawn()
+    {
+        _ = await SiteDocument.At("/docs/components/code-block");
+
+        await AssertColouredFromTheGeneratedFileAsync();
+    }
+
+    private static async Task AssertColouredFromTheGeneratedFileAsync()
     {
         var html = await SiteDocument.At("/docs/forms");
+        var block = System.Text.RegularExpressions.Regex.Match(global::Rask.Site.Features.GuideCatalog.ReadMarkdown("forms")!, "```csharp\n(?<code>.*?)\n```", System.Text.RegularExpressions.RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Groups["code"].Value;
 
-        Assert.Contains("<span class=\"k\">", html, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"l\"", html, StringComparison.Ordinal);
+        // The colours on the page are those of the generated file (colours.txt), which the lookup reads...
+        Assert.True(global::Rask.Site.Kit.Coloured.Has(block, "csharp"), "colours.txt holds no colours for the guide's first block: dotnet run scripts/docs.cs");
+        var expected = global::Rask.Site.Kit.Coloured.Spans(block, "csharp");
+        Assert.StartsWith("<span class=\"k\">", expected, StringComparison.Ordinal);
+        Assert.Contains(expected[..expected.IndexOf('\n', StringComparison.Ordinal)].Replace("<wbr>", string.Empty, StringComparison.Ordinal), html.Replace("<wbr>", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+
+        // ...and not those a highlighter at run time gives, whose classes are long words and whose colours are written in the class.
+        Assert.DoesNotContain("class=\"keyword\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("text-[#cf222e]", html, StringComparison.Ordinal);
-        Assert.DoesNotContain(AppDomain.CurrentDomain.GetAssemblies(), static a => a.GetName().Name is "ColorCode.Core" or "Microsoft.CodeAnalysis.Workspaces");
+
+        // Nothing that draws a guide is made of the highlighter's types.
+        var drawing = new[] { typeof(global::Rask.Site.Kit.DocBody), typeof(global::Rask.Site.Kit.CodePane), typeof(global::Rask.Site.Kit.DocBody).Assembly.GetType("Rask.Site.Kit.Coloured")!, typeof(global::Rask.Site.Kit.DocBody).Assembly.GetType("Rask.Site.Kit.CodeLines")! };
+        var members = drawing.SelectMany(static type => type.GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly))
+            .SelectMany(static member => member switch
+            {
+                System.Reflection.MethodBase method => method.GetParameters().Select(static p => p.ParameterType).Append((method as System.Reflection.MethodInfo)?.ReturnType ?? typeof(void)),
+                System.Reflection.FieldInfo field => [field.FieldType],
+                System.Reflection.PropertyInfo property => [property.PropertyType],
+                _ => [],
+            });
+        Assert.DoesNotContain(members, static type => string.Equals(type.Assembly.GetName().Name, "ColorCode.Core", StringComparison.Ordinal));
     }
 
     [Fact]
