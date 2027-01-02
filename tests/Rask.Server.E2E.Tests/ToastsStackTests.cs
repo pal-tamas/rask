@@ -84,6 +84,7 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
     [InlineData("swipe")]
     [InlineData("action")]
     [InlineData("action twice")]
+    [InlineData("action after the close")]
     [InlineData("countdown twice")]
     public async Task Whatever_closes_a_toast_before_the_page_has_answered_takes_only_that_toast_and_says_nothing(string way)
     {
@@ -92,16 +93,7 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
 
         await staged.Session.StepAsync(way, () => staged.CloseFirstAsTheSecondIsAnsweredAsync(way));
 
-        // One still standing: the one that went is leaving (data-ending-style) for the length of its animation.
-        // "Saved 2." stands first: a count of one before it has come is the first toast, still there.
-        await Expect(page.Locator(Standing, new() { HasTextString = "Saved 2." })).ToHaveCountAsync(1);
-        await Expect(page.Locator(Standing)).ToHaveCountAsync(1);
-        await page.WaitForRask();
-        Assert.DoesNotContain("changed meanwhile", await page.Locator("body").InnerTextAsync());
-        if (way.StartsWith("action", StringComparison.Ordinal))
-        {
-            await Expect(page.Locator("#undone")).ToHaveTextAsync("undone=1");
-        }
+        await ExpectLeftAsync(page, way);
     }
 
     // The same over a network that refuses the socket: what the page sends waits, and goes up after the presses.
@@ -112,6 +104,7 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
     [InlineData("swipe")]
     [InlineData("action")]
     [InlineData("action twice")]
+    [InlineData("action after the close")]
     [InlineData("countdown twice")]
     public async Task Whatever_closes_a_toast_before_the_page_has_answered_takes_only_that_toast_over_plain_HTTP_too(string way)
     {
@@ -142,15 +135,25 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
             sends.SetResult();
         });
 
-        // One still standing: the one that went is leaving (data-ending-style) for the length of its animation.
-        // "Saved 2." stands first: a count of one before it has come is the first toast, still there.
+        await ExpectLeftAsync(page, way);
+    }
+
+    // What stands when the answers have come. A close says nothing. The toast's action, pressed once, runs the app's handler once; pressed
+    // again, or after its toast has gone, it runs nothing and the reader is told, as any press on what has changed is: an "Undo" that
+    // did not run is never silent.
+    private static async Task ExpectLeftAsync(IPage page, string way)
+    {
+        var told = way is "action twice" or "action after the close";
+        // The one that went is leaving (data-ending-style) for the length of its animation; and "Saved 2." stands first: a count of one
+        // before it has come is the first toast, still there.
         await Expect(page.Locator(Standing, new() { HasTextString = "Saved 2." })).ToHaveCountAsync(1);
-        await Expect(page.Locator(Standing)).ToHaveCountAsync(1);
+        await Expect(page.Locator(Standing)).ToHaveCountAsync(told ? 2 : 1);
         await page.WaitForRask();
-        Assert.DoesNotContain("changed meanwhile", await page.Locator("body").InnerTextAsync());
+        var says = (await page.Locator("body").InnerTextAsync()).Contains("changed meanwhile", StringComparison.Ordinal);
+        Assert.Equal(told, says);
         if (way.StartsWith("action", StringComparison.Ordinal))
         {
-            await Expect(page.Locator("#undone")).ToHaveTextAsync("undone=1");
+            await Expect(page.Locator("#undone")).ToHaveTextAsync(way == "action after the close" ? "undone=0" : "undone=1");
         }
     }
 
@@ -193,6 +196,11 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
                 // Two quick presses: the app's handler runs once, and the second, which also closes, is refused without a word.
                 await first.Locator("[data-slot=toast-action]").EvaluateAsync("action => { action.click(); action.click(); }");
                 break;
+            case "action after the close":
+                // The toast has gone from the host by the time the press is read there: its action runs nothing.
+                await first.Locator("[data-rask-dismiss]").EvaluateAsync("close => close.click()");
+                await first.Locator("[data-slot=toast-action]").EvaluateAsync("action => action.click()");
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(way), way, null);
         }
@@ -229,8 +237,12 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
             await Held.AnsweredAsync(after: save);
             Held.Release();
 
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
-            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 2.");
+            // A press that runs nothing is told, beside the toast that stays: what stands is the theory's to say.
+            if (way is not ("action twice" or "action after the close"))
+            {
+                await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
+                await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 2.");
+            }
         }
 
         public ValueTask DisposeAsync() => Session.DisposeAsync();
