@@ -146,6 +146,8 @@ The lines below are written by hand, for the commits up to the one named above. 
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- After a lost connection, a choice made in a select and not yet sent went back to the one before, where a text and a tick stayed.
+- On a prerendered page, a box ticked, a radio chosen or a text typed before the app was there went back to what the page was published with, though nothing in the app listens to that field. It stays as the reader left it.
 - An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
 - A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
 - On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.

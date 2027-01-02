@@ -53,7 +53,33 @@ function ticked(catchUp: boolean, rendered: boolean): boolean {
     return box.checked;
 }
 
+// A select rendered on "a", on which the reader chose "b"; what it holds after the page is morphed in. `news`: this render marks "c". The stub has no children to
+// walk, so the attribute that says so moves the mark, as the walk over the options would.
+function chosen(catchUp: boolean, takeOver: boolean, attrs: Record<string, string>, news: boolean): string {
+    const marked = new Set(["a"]);
+    const options = ["a", "b", "c"].map(value => ({value, selected: value === "b", disabled: false, hasAttribute: (n: string) => n === "selected" && marked.has(value)}));
+    const make = (own: Record<string, string>) => {
+        const select = makeInput(own) as unknown as Record<string, unknown>;
+        const set = select.setAttribute as (n: string, v: string) => void;
+        return Object.defineProperties(select, {
+            nodeName: {value: "SELECT"}, tagName: {value: "SELECT"}, options: {value: options}, multiple: {value: false},
+            setAttribute: {value: (n: string, v: string) => { if (n === "data-news") { marked.clear(); marked.add("c"); } set(n, v); }},
+            selectedIndex: {get: () => options.findIndex(o => o.selected), set: (i: number) => options.forEach((o, at) => { o.selected = at === i; })}
+        }) as unknown as StubControl;
+    };
+    morph(asDom(make(attrs)), asDom(make(news ? {...attrs, "data-news": ""} : attrs)), catchUp, takeOver);
+    return options.filter(o => o.selected).map(o => o.value).join();
+}
+
+const heard = {"data-rask-on-change": "h0"};
+
 report({
+    selectCatchUpRepeats: chosen(true, false, heard, false),
+    selectCatchUpChanges: chosen(true, false, heard, true),
+    selectPageRepeats: chosen(false, false, {}, false),
+    selectTakeOverRepeats: chosen(false, true, {}, false),
+    selectTakeOverChanges: chosen(false, true, {}, true),
+    selectTakeOverHeard: chosen(false, true, heard, false),
     catchUpRepeats: typed(true, ""),
     catchUpChanges: typed(true, "from the server"),
     pageRepeats: typed(false, ""),

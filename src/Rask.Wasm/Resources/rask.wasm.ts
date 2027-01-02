@@ -510,6 +510,9 @@ function applyDiffReply(reply: RaskFrameReply): unknown {
     return window.__raskVt.run(applyBody);
 }
 
+// Whether the page is still the one the publish wrote: until the app's first frame.
+let isPublished = document.documentElement?.hasAttribute("data-rask-prerendered") === true;
+
 function applyFullReply(reply: RaskFrameReply): unknown {
     let freshHtml = null;
     if (typeof reply.html === "string" && reply.html.length > 0) {
@@ -533,7 +536,8 @@ function applyFullReply(reply: RaskFrameReply): unknown {
             const devtools = window.__raskDevtoolsHook;
             const startedAt = devtools ? performance.now() : 0;
             pageApplied(reply);
-            morph(document.documentElement, freshHtml);
+            morph(document.documentElement, freshHtml, false, isPublished);
+            isPublished = false;
             if (devtools) devtools.commit(reply, startedAt);
             root = document.querySelector("[data-rask-root]") || document.body;
             // Pick up any newly-inserted Head-declared external assets so
