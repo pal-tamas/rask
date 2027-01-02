@@ -12,38 +12,6 @@ internal static class Coloured
 {
     private static readonly Lazy<FrozenDictionary<string, string>> Runs = new(Read);
 
-    /// <summary>The text in pieces, each with the kind of its colour (<c>k</c>, <c>s</c> …) or none.</summary>
-    internal static IReadOnlyList<(string Text, char? Kind)> Pieces(string source, string language)
-    {
-        var text = CodeKey.Text(source);
-        if (CodeKey.Language(language) is not { } known || !Runs.Value.TryGetValue(CodeKey.Of(known, text), out var runs))
-        {
-            return [(text, null)];
-        }
-
-        var pieces = new List<(string, char?)>();
-        var at = 0;
-        for (var i = 0; i < runs.Length;)
-        {
-            var kind = runs[i++];
-            var length = 0;
-            while (i < runs.Length && char.IsAsciiDigit(runs[i]))
-            {
-                length = (length * 10) + (runs[i++] - '0');
-            }
-
-            pieces.Add((text.Substring(at, length), kind == '_' ? null : kind));
-            at += length;
-        }
-
-        if (at < text.Length)
-        {
-            pieces.Add((text[at..], null));
-        }
-
-        return pieces;
-    }
-
     /// <summary>The text as HTML, each coloured stretch in a <c>span</c> of the kind's class (<c>k</c> keyword, <c>s</c> string, <c>c</c> comment …), the rest as it is.</summary>
     internal static string Spans(string source, string language)
     {
