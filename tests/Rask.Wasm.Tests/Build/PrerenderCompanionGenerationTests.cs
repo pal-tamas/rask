@@ -309,6 +309,17 @@ public class PrerenderCompanionGenerationTests : IDisposable
     }
 
     [Fact]
+    public async Task An_app_that_calls_JavaScript_with_JSImport_is_prerendered()
+    {
+        // The attribute writes unsafe code, which the app's project allows: the companion did not, and failed with CS0227.
+        var csproj = Path.Combine(_dir, "App.csproj");
+        File.WriteAllText(csproj, File.ReadAllText(csproj).Replace(
+            "<RaskPrerender>true</RaskPrerender>", "<RaskPrerender>true</RaskPrerender><AllowUnsafeBlocks>true</AllowUnsafeBlocks>", StringComparison.Ordinal));
+
+        Assert.Contains("<AllowUnsafeBlocks>true</AllowUnsafeBlocks>", await Generate(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Each_resource_is_emitted_exactly_once()
     {
         // Two emission lines partition the set on whether the item names itself. A condition wrong the
