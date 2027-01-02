@@ -312,7 +312,7 @@ public interface IFormControl<T> : IFormControl
             return null;
         }
 
-        BoundFieldHandlers.RefuseUnreadable(typeof(T), "A control with an OnChange");
+        BoundFieldHandlers.RefuseUnreadable(typeof(T));
 
         // Re-render the component that OWNS the callback (the consumer), not this control. The
         // control is Element-derived (Select/Input/Textarea), so the generator skips AutoCallback
