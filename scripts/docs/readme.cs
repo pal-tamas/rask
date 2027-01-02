@@ -105,11 +105,36 @@ groups.Append("\n[All guides](https://rask.sh/docs/)\n");
 var licence = File.ReadAllLines(Path.Combine(root, "LICENSE"));
 var ending = $"\n## License\n\n{licence[0]}, {licence.First(static l => l.StartsWith("Copyright", StringComparison.Ordinal)).Replace("Copyright (c) ", "© ", StringComparison.Ordinal)}: see [LICENSE](LICENSE). To help, read [CONTRIBUTING](.github/CONTRIBUTING.md).\n";
 
+// Every package there is, one line each: what `dotnet add package` takes, what it is, and where to read on.
+var packages = new StringBuilder();
+foreach (var project in Directory.EnumerateDirectories(Path.Combine(root, "src")).Select(Path.GetFileName).Order(StringComparer.Ordinal))
+{
+    var csproj = Path.Combine(root, "src", project!, project + ".csproj");
+    if (!File.Exists(csproj))
+    {
+        continue;
+    }
+
+    var document = XDocument.Load(csproj);
+    if (document.Descendants("IsPackable").Any(static e => string.Equals(e.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase)))
+    {
+        continue;
+    }
+
+    var declared = document.Descendants("PackageId").FirstOrDefault()?.Value.Trim();
+    var id = string.IsNullOrEmpty(declared) || declared.Contains('$', StringComparison.Ordinal) ? project! : declared;
+    var about = document.Descendants("Description").FirstOrDefault()?.Value.Trim().ReplaceLineEndings(" ") ?? "";
+    var stop = about.IndexOf(". ", StringComparison.Ordinal);
+    about = stop > 0 ? about[..(stop + 1)] : about;
+    var link = guides.GetValueOrDefault(project!) is { Count: > 0 } own ? $"https://rask.sh/docs/{own[0].Address}/" : "https://rask.sh/docs/";
+    packages.Append($"- [`{id}`]({link}): {about}\n");
+}
+
 string Front(bool logo) =>
     (logo ? "<!-- Written by scripts/docs/readme.cs from the site's identity, the Introduction and the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs). Edit those. -->\n<div align=\"center\">\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"assets/rask-logo-dark.svg\">\n  <img alt=\"Rask\" src=\"assets/rask-logo.svg\" width=\"300\">\n</picture>\n\n### " + tagline + "\n\n**[Site ↗](https://rask.sh/)** · **[Docs ↗](https://rask.sh/docs/)**\n\n</div>\n\n"
         : "<!-- Written by scripts/docs/readme.cs from the site's identity, the Introduction and the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs). Edit those. -->\n# Rask\n\n" + tagline + "\n\n")
     + "Components are plain C# classes that return a tree of HTML from `Render()`: state is a field, and an event handler is a delegate.\n\n```csharp\n" + counter + "```\n\n"
-    + introBody.TrimEnd() + "\n\n## Guides\n" + groups.ToString().TrimEnd() + "\n" + (logo ? ending : ending.Replace("(LICENSE)", "(https://github.com/pal-tamas/rask/blob/main/LICENSE)", StringComparison.Ordinal).Replace("(.github/CONTRIBUTING.md)", "(https://github.com/pal-tamas/rask/blob/main/.github/CONTRIBUTING.md)", StringComparison.Ordinal));
+    + introBody.TrimEnd() + "\n\n## Guides\n" + groups.ToString().TrimEnd() + "\n" + (logo ? "\n## Packages\n\nEvery package, with its description, is listed in [NUGET.md](NUGET.md).\n" : "\n## Packages\n\n" + packages) + (logo ? ending : ending.Replace("(LICENSE)", "(https://github.com/pal-tamas/rask/blob/main/LICENSE)", StringComparison.Ordinal).Replace("(.github/CONTRIBUTING.md)", "(https://github.com/pal-tamas/rask/blob/main/.github/CONTRIBUTING.md)", StringComparison.Ordinal));
 foreach (var (file, text) in new[] { ("README.md", Front(true)), ("NUGET.md", Front(false)) })
 {
     var path = Path.Combine(root, file);
