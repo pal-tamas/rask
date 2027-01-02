@@ -5,7 +5,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ## [Unreleased]
 
-<!-- changelog.cs: generated from 76a6fda1b -->
+<!-- changelog.cs: generated from c7fbcfcac -->
 
 The lines below are written by hand, for the commits up to the one named above. From it on, `scripts/changelog.cs` writes them from the commits, at a release and for the site's changelog page.
 
