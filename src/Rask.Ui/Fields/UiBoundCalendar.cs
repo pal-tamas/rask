@@ -19,6 +19,9 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     private T? _own;
     private bool _kept;
     private DateOnly? _turned;
+
+    // The month shown while a day was chosen: a calendar the reader clears, or the page does, stays where he is and does not go to today's month.
+    private DateOnly? _seen;
     private int _turn;
     private Func<DateOnly, Component?>? _draws;
 
@@ -67,15 +70,17 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
         return _kept ? _own : current;
     }
 
-    private CalendarAsk Asking() => new()
+    private CalendarAsk Asking() => Asking(ChosenDays.Of(Held()));
+
+    private CalendarAsk Asking(DateOnly[] chosen) => new()
     {
         Mode = Mode,
-        Chosen = ChosenDays.Of(Held()),
+        Chosen = chosen,
         Today = Clock.Today,
         Culture = CultureInfo.CurrentCulture,
         Min = IsLocked ? DateOnly.MaxValue : Min,
         Max = Max,
-        Month = Month,
+        Month = Month ?? (chosen.Length == 0 ? _turned ?? _seen : null),
         Off = Unavailable ?? [],
         Months = Math.Max(1, NumberOfMonths ?? 1),
         FixedWeeks = FixedWeeks == true,
@@ -120,6 +125,11 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     protected override Component? Render()
     {
         var ask = Asking();
+        if (Month is null && ask.Chosen.Length > 0)
+        {
+            _seen = ask.View;
+        }
+
         var months = ask.Months;
         return UiCalendar.Drawn(Said(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
             .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask)))), Class)[

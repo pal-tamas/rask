@@ -23,7 +23,7 @@ public sealed partial class UiCommandItem : UiBlock
     private HTMLDivElement Item(HTMLDivElement row)
     {
         row = row.Id(_own ??= "ui-command-item-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))
-            .Data(Pairs.Of(("rask-match", (Value ?? UiPickItem.WordsIn(Children)) + " " + Keywords), Pairs.When(Disabled == true, "disabled", "true"), Pairs.When(Checked == true, "checked", "true")))
+            .Data(Pairs.Of(("rask-match", ((Value ?? UiPickItem.WordsIn(Children)) + " " + Keywords).Trim()), Pairs.When(Disabled == true, "disabled", "true"), Pairs.When(Checked == true, "checked", "true")))
             .Aria(Pairs.Of(Pairs.When(Disabled == true, "disabled", "true")));
         return Disabled != true && OnClick.HasValue ? row.OnClick(OnClick) : row;
     }
