@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <!-- For Page.Watching: the kit's tests watch every render they drive and fail on one a live session
-         would answer with the whole page instead of a diff (tests/Rask.Old.Tests/Live/DiffGuard.cs). -->
+         would answer with the whole page instead of a diff (tests/Rask.Ui.Tests/DiffGuard.cs). -->
     <InternalsVisibleTo Include="Rask.Old.Tests"/>
     <!-- For Rendered.SeeClosed: the kit's tests of the markup it writes look into closed windows and lists. -->
     <InternalsVisibleTo Include="Rask.Ui.Tests"/>
