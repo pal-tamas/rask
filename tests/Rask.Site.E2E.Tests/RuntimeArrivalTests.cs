@@ -152,7 +152,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
     // The page with the runtime's files held back until <c>release</c>: what is on screen is what the prerender wrote.
     private async Task<(IBrowserContext Context, IPage Page, Action Release)> OpenHeldAsync(ViewportSize size, string path, bool areScriptsHeld = false)
     {
-        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ViewportSize = size });
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ViewportSize = size, ServiceWorkers = ServiceWorkerPolicy.Block });
         await context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
         var page = await context.NewPageAsync();
         var gate = new TaskCompletionSource();

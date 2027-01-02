@@ -59,12 +59,19 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
     /// </summary>
     protected virtual string? BrowserLocale => null;
 
+    /// <summary>
+    ///     Whether the page may have its service worker. A test that holds a file of the runtime back blocks it: once the worker answers for the page, which is
+    ///     after a tenth of a second, a request goes past every route of the page's.
+    /// </summary>
+    protected virtual ServiceWorkerPolicy ServiceWorkers => ServiceWorkerPolicy.Allow;
+
     public async ValueTask InitializeAsync()
     {
         _ctx = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions
         {
             BaseURL = BaseUrl,
             Locale = BrowserLocale,
+            ServiceWorkers = ServiceWorkers,
             // Grant the browser-gated APIs the /browser showcase exercises so their journey step is
             // deterministic in headless Chromium: clipboard read/write, plus a fixed geolocation fix.
             Permissions = ["clipboard-read", "clipboard-write", "geolocation"],
