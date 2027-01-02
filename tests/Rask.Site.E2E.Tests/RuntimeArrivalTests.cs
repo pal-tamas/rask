@@ -10,6 +10,18 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFixture pw)
 {
+    // What the first journey asserts after the runtime has come.
+    private const string Reading = """
+        () => [
+            document.getElementById('site-search').open,
+            document.querySelector('#site-search input').value,
+            document.activeElement === document.querySelector('#site-search input'),
+            document.documentElement.classList.contains('dark'),
+            document.querySelector('details').open,
+            Math.round(window.scrollY)
+        ].join(' ')
+        """;
+
     [Fact]
     public async Task The_search_View_Code_the_theme_and_Copy_Page_work_before_the_runtime_and_stay_as_they_are_when_it_arrives()
     {
@@ -25,7 +37,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await page.Locator("[data-copy-page]").ClickAsync();
             await Expect(page.Locator("[data-copy-page]")).ToHaveAttributeAsync("data-copied", "");
             await page.Mouse.WheelAsync(0, 500);
-            await page.WaitForTimeoutAsync(300);
+            await Settled.ScrolledToAsync(page, 500);
             var scrolled = await page.EvaluateAsync<double>("window.scrollY");
             await page.Keyboard.PressAsync("Control+k");
             await page.Keyboard.TypeAsync("but");
@@ -34,7 +46,8 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             release();
             await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
-            await page.WaitForTimeoutAsync(1_000);
+            // Nothing moves any more: the reading the assertions make is the same two frames apart.
+            await Settled.ReadingAsync(page, Reading);
 
             Assert.True(await page.EvaluateAsync<bool>("document.getElementById('site-search').open"), "the search closed when the runtime arrived");
             Assert.Equal("but", await page.Locator("#site-search input").InputValueAsync());
@@ -65,7 +78,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             release();
             await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
-            await page.WaitForTimeoutAsync(1_000);
+            await Settled.ReadingAsync(page, "() => document.getElementById('site-menu').scrollTop + ' ' + (document.activeElement === document.querySelector('[data-menu-toggle]'))");
 
             await Expect(menu).ToBeVisibleAsync();
             Assert.InRange(await menu.EvaluateAsync<double>("m => m.scrollTop"), scrolled - 2, scrolled + 2);

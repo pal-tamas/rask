@@ -76,8 +76,7 @@ public sealed partial class SiteExampleTests
             await Expect(page.Locator("body[data-rask-root='wasm']"))
                 .ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
-            await page.WaitForTimeoutAsync(1_000);
-            var after = await Measure(page);
+            var after = await Settled.ReadingAsync(page, MeasureScript);
 
             Assert.Equal(before, after);
         }
@@ -86,7 +85,10 @@ public sealed partial class SiteExampleTests
             await context.CloseAsync();
         }
 
-        static async Task<string> Measure(IPage page) => await page.EvaluateAsync<string>(
+        static async Task<string> Measure(IPage page) => await page.EvaluateAsync<string>(MeasureScript);
+    }
+
+    private const string MeasureScript =
             @"() => {
                 const h1 = document.querySelector('h1').getBoundingClientRect();
                 return [
@@ -94,8 +96,7 @@ public sealed partial class SiteExampleTests
                     'h1=' + Math.round(h1.height) + 'x' + Math.round(h1.width),
                     'face=' + getComputedStyle(document.querySelector('h1')).fontFamily.split(',')[0]
                 ].join(' ');
-            }");
-    }
+            }";
 
     /// <summary>
     ///     A published page arrives with its scoped styles already applicable: the scope attributes on its
@@ -295,7 +296,8 @@ public sealed partial class SiteExampleTests
             await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0);
             // The manifest is applied AFTER the first render; wait for it rather than for a clock.
             await Expect(page.Locator("link[rel='manifest']")).ToHaveCountAsync(1);
-            await page.WaitForTimeoutAsync(500);
+            // What is asserted is that nothing more changes after that, which no event says: the recorded changes are read after two frames past the manifest.
+            await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
 
             var tints = await page.EvaluateAsync<string[]>("() => window.__raskHandover.tints.filter(t => t !== '')");
             Assert.True(tints.Length == 1, $"theme-color changed during boot: {string.Join(" -> ", tints)}");
