@@ -122,7 +122,7 @@ public sealed class LogsPageTests
     public async Task History_pages_are_links_that_carry_the_page()
     {
         // Paging is navigation: each page is the address it lives at, so a page can be shared and the back
-        // button walks back through them — and the page you are on is not a link, it says aria-current.
+        // button walks back through them — and the page you are on says so (aria-current).
         await using var store = new LogStoreFixture();
         await using var harness = store.Dashboard(o => o.PageSize = 2);
         for (var i = 0; i < 5; i++)
@@ -152,7 +152,7 @@ public sealed class LogsPageTests
 
         // Newest first, two to a page: the third and last page holds the oldest entry, and says it is current.
         Assert.Contains("entry 0", html, StringComparison.Ordinal);
-        Assert.Contains("aria-current=\"page\">3</div>", html, StringComparison.Ordinal);
+        Assert.Matches("<a[^>]*aria-current=\"page\"[^>]*>3</a>", html);
     }
 
     // ── The query-string → store-query mapping ──────────────────────────────────────────────────────

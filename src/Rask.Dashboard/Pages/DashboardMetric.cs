@@ -2,7 +2,7 @@ namespace Rask.Dashboard.Pages;
 
 /// <summary>One figure: what it counts, the number, and a line under it — in a card of its own unless it sits in one.</summary>
 /// <remarks>
-/// Flux's dashboard figure: a line of text, the value as a heading under it, and Flux's text below. A colour
+/// A colour
 /// paints the line under the value, which is where the reason a figure is worth noticing is written.
 /// </remarks>
 internal sealed partial class DashboardMetric : Component
@@ -19,30 +19,31 @@ internal sealed partial class DashboardMetric : Component
     /// <summary>Worth a look: painted amber.</summary>
     public bool? Warning { get; set; }
 
-    public Ui.IconName? Icon { get; set; }
+    public LucideIcon? Icon { get; set; }
 
     /// <summary>Drawn without a card, for a figure inside a card already.</summary>
     public bool? Bare { get; set; }
 
     /// <inheritdoc />
-    protected override Component? Render()
-    {
-        Component figure = [
-            Div.Class("flex items-center justify-between gap-2")[
-                Ui.Text[Label],
-                Icon is { } icon ? Ui.Icon.Name(icon).Variant(Ui.IconVariant.Mini).Class("text-zinc-400 dark:text-white/50") : null
-            ],
-            Ui.Heading.Xl.Class("mt-2 tabular-nums")[Value],
-            Caption is null ? null : Ui.Text.Size(Ui.TextSize.Sm).Color(Ink).Class("mt-1")[Caption]
+    protected override Component? Render() =>
+        Bare is true ? Figure() : InACard();
+
+    private Component Figure() =>
+        Div.Class("flex flex-col gap-1")[
+            P.Class("text-sm text-muted-foreground")[Label],
+            P.Class("text-2xl font-semibold tabular-nums")[Value],
+            CaptionLine()
         ];
 
-        return Bare is true ? Div[figure] : Ui.Card[figure];
-    }
+    private Component InACard() =>
+        Ui.Card.Sm[
+            Ui.CardHeader[
+                Ui.CardDescription[Label],
+                Ui.CardTitle.Class("text-2xl font-semibold tabular-nums")[Value],
+                Icon is { } icon ? Ui.CardAction.Class("text-muted-foreground [&_svg]:size-4")[icon] : null
+            ],
+            Caption is null ? null : Ui.CardContent[CaptionLine()]
+        ];
 
-    private Ui.Color? Ink => (Danger, Warning) switch
-    {
-        (true, _) => Ui.Color.Red,
-        (_, true) => Ui.Color.Amber,
-        _ => null,
-    };
+    private Component? CaptionLine() => Caption is null ? null : P.Class("text-sm", DashboardParts.Ink(Danger, Warning) ?? "text-muted-foreground")[Caption];
 }
