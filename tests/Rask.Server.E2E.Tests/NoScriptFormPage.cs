@@ -45,7 +45,7 @@ public sealed partial class NoScriptFormPage(NoScriptOrders orders) : Component
             throw new InvalidOperationException("the store is away");
         }
 
-        orders.Saved.Add(string.Create(CultureInfo.InvariantCulture, $"{order.Name}|{order.Pieces}|{order.Price}|{order.Size}|{order.Notes}|{order.Password}"));
+        orders.Saved.Add(string.Create(CultureInfo.InvariantCulture, $"{order.Name}|{order.Pieces}|{order.Price:0.############}|{order.Size}|{order.Notes}|{order.Password}"));
     }
 
     /// <summary>How big.</summary>
