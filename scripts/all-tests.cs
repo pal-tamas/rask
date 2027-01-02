@@ -123,6 +123,12 @@ if (wanted is null)
     await Script("scripts/docs/readme.cs", "dotnet", "run", "scripts/docs/readme.cs", "--", "--check");
 }
 
+if (rows.Count == 0)
+{
+    Console.Error.WriteLine($"Nothing matches --only {only}. It is held against a path, such as tests/Rask.Core.Tests/Rask.Core.Tests.csproj.");
+    return 2;
+}
+
 // The reds last, where the eye is when it ends.
 var red = rows.Where(static row => row.IsRed).ToList();
 var wide = rows.Max(static row => row.Name.Length);
