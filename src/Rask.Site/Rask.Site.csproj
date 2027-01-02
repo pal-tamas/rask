@@ -130,8 +130,6 @@
     <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <!-- What both apps of the site have around their pages, and in their heads. -->
     <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
-    <!-- The kit's sheets stand outside this project: without this an edit of one leaves app.css as it was. -->
-    <RaskTailwindSource Include="..\..\src\Rask.Ui\Styles\**\*.css"/>
     <!-- What Rask.Ui's targets say of an app that imports its sheets from their source, which they don't look for. -->
     <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"

@@ -19,6 +19,8 @@
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
   <UsingTask TaskName="Rask.Tailwind.Tasks.ImportedStylesheetsTask"
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.StylesheetSourcesTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
   <UsingTask TaskName="Rask.Tailwind.Tasks.WriteTailwindScanSourcesTask"
              AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
 
@@ -69,21 +71,8 @@
                         Exclude="$(MSBuildProjectDirectory)/obj/**/*;$(MSBuildProjectDirectory)/bin/**/*"/>
 
     <!--
-      Anything the stylesheet reaches with Tailwind's `@source` but this project does not contain.
-
-      `@source` is read by TAILWIND, out of the CSS, and nothing hands those paths to MSBuild — so a
-      file outside the project is scanned on a full build and then never watched again: edit a class in
-      it and the sheet keeps the old utility until something else forces a rebuild. The globs above
-      cannot cover it, because they are anchored to $(MSBuildProjectDirectory) by design.
-
-      So the two have to be stated together. Add the same directory here that the stylesheet names:
-
-        <ItemGroup>
-          <RaskTailwindSource Include="../Shop.Components/**/*.cs"/>
-        </ItemGroup>
-
-      The commonest reason to need it is a sibling project of components: their classes are written
-      there, and the stylesheet that compiles them lives in the app.
+      What the stylesheet itself names outside the project, its imports and its `@source` folders, is read out of it in
+      _RaskTailwindSourceList. RaskTailwindSource is for what it doesn't name.
     -->
     <_RaskTailwindSource Include="@(RaskTailwindSource)"/>
 
@@ -173,11 +162,15 @@
     listing it as an input costs nothing on a build where nothing was added or removed.
   -->
   <Target Name="_RaskTailwindSourceList"
-          DependsOnTargets="_RaskTailwindResolve"
+          DependsOnTargets="ResolveProjectReferences;_RaskTailwindResolve"
           Condition="'$(_RaskTailwindDoBuild)' == 'true'">
     <PropertyGroup>
       <_RaskTailwindSourceStamp>$(IntermediateOutputPath)rask-tailwind.sources.txt</_RaskTailwindSourceStamp>
     </PropertyGroup>
+
+    <StylesheetSourcesTask Stylesheet="$(_RaskTailwindInput)" ProjectDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Sources" ItemName="_RaskTailwindSource"/>
+    </StylesheetSourcesTask>
 
     <MakeDir Directories="$(IntermediateOutputPath)"/>
     <WriteLinesToFile File="$(_RaskTailwindSourceStamp)"
