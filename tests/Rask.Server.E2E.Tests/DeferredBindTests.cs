@@ -10,8 +10,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A bound control with no timing step, in a real browser over the real socket: nothing is sent while the
 ///     reader types, chooses or leaves, and everything they entered goes ahead of the next action.
@@ -142,23 +140,36 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         AcceptLeaving(session);
         var page = session.Page;
 
-        await session.StepAsync("a text typed and left, a pick and a choice are kept over the new object's and reach it with the next press", async () =>
+        await session.StepAsync("a text typed and left and a choice are kept over the new object's and reach it with the next press", async () =>
         {
             await Ready(page);
             await page.ClickAsync("#replace-later");
             await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
             await page.Locator("#name").FillAsync("Ada");
             await page.Locator("#plan").SelectOptionAsync("team");
-            await page.GetByLabel("Sales").CheckAsync();
             await page.Locator("#say").FocusAsync();
             ReplacedModelPage.Replace();
             await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro|billing");
 
             await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
             await Expect(page.Locator("#plan")).ToHaveValueAsync("team");
-            await Expect(page.GetByLabel("Sales")).ToBeCheckedAsync();
             await page.ClickAsync("#say");
-            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada|team|sales");
+            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada|team|billing");
+        });
+        // A pick is sent as it is made, and what was typed ahead of it: read from the page as it was, in line behind the handler
+        // that puts another object there. What was written over the old object's word is not put over the new one's unseen.
+        await session.StepAsync("a text sent ahead by a pick, over an object that is gone by its turn, is not written over the new one's, and the reader is told", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#replace-later");
+            await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
+            await page.Locator("#name").FillAsync("Ada");
+            await page.GetByLabel("Sales").CheckAsync();
+            ReplacedModelPage.Replace();
+
+            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro|sales");
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Theirs");
+            await Expect(page.GetByText("This changed meanwhile.")).ToBeVisibleAsync();
         });
         await session.StepAsync("a text still being typed goes on where it was", async () =>
         {
@@ -193,8 +204,8 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await Ready(page);
             await page.GetByLabel("Name").FillAsync("Range one");
             await OpenListAsync(page, "form");
-            await page.Locator("[data-ui-option]").Filter(new() { HasText = "Glock" }).ClickAsync();
-            await page.Locator("[data-ui-option]").Filter(new() { HasText = "Beretta" }).ClickAsync();
+            await page.Locator("[role=option]").Filter(new() { HasText = "Glock" }).ClickAsync();
+            await page.Locator("[role=option]").Filter(new() { HasText = "Beretta" }).ClickAsync();
             await page.Keyboard.PressAsync("Escape");
             await page.GetByLabel("Lanes").FillAsync("12");
             await page.GetByLabel("Size").FillAsync("600");
@@ -203,8 +214,8 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await page.ClickAsync("#save");
 
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Range one|Glock,Beretta|12|600|outdoor|True");
-            // The two picks drew themselves; the list was written once, by the frame of the Save.
-            await Expect(page.Locator("#list-writes")).ToHaveTextAsync("list-writes=1");
+            // Each of the two picks was in the list at once; Save wrote it no third time.
+            await Expect(page.Locator("#list-writes")).ToHaveTextAsync("list-writes=2");
         });
         await session.StepAsync("a whole page reply that lands while a number is being typed leaves it and the fields already left", async () =>
         {
@@ -227,7 +238,7 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
     }
 
     [Fact]
-    public async Task The_kits_chosen_controls_draw_each_pick_and_write_the_model_with_the_next_action()
+    public async Task What_is_ticked_waits_for_the_next_action_and_what_is_picked_is_there_at_once()
     {
         await using var session = await HookSession.OpenAsync<DeferredChosenPage>(
             playwright, beforeLoad: CountFramesAndHoldReplies, journey: nameof(DeferredBindTests) + "-chosen");
@@ -244,36 +255,36 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             var whileChoosing = await SentAsync(page) - before;
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=True|True|||");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=True|True||||");
             Assert.Equal(0, whileChoosing);
             // The two changes and the submit, in one frame.
             Assert.Equal(3, await SentAsync(page) - before);
             Assert.Equal(1, await FramesAsync(page) - framesBefore);
         });
-        await session.StepAsync("a group and two listboxes draw each pick and write the model once each with Save", async () =>
+        await session.StepAsync("a pick in a group, a select, a combobox and a list is in the model at once, told once, and carries what was typed before it", async () =>
         {
             await FreshAsync(session);
-            await page.GetByLabel("Pro").CheckAsync();
-            await page.GetByLabel("Team").CheckAsync();
-            await PickAsync(page, "#room-field", "Attic");
-            await PickAsync(page, "#extras", "Breakfast");
-            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
-            await page.Keyboard.PressAsync("Escape");
-            await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
-            var heardBeforeSave = await page.Locator("#heard").TextContentAsync();
-            var modelBeforeSave = await page.Locator("#model").TextContentAsync();
-            var (before, framesBefore) = (await SentAsync(page), await FramesAsync(page));
-            await page.ClickAsync("#save");
+            await page.FillAsync("#note", "by the window");
 
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|team|Attic|Breakfast,Parking");
-            // Six picks drew themselves; nothing the page wrote ran for any of them, and the page was not drawn.
-            Assert.Equal("writes=0|after=0|handlers=0", heardBeforeSave);
-            Assert.Equal("model=||", modelBeforeSave);
-            // Each member written once, by the frame that carried the submit and nothing else: the room and the extras the
-            // browser held go in it as their bound fields' changes, ahead of the press (rask-hooks/lib/list-held.ts).
-            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=3|after=3|handlers=1");
-            Assert.Equal(3, await SentAsync(page) - before);
-            Assert.Equal(1, await FramesAsync(page) - framesBefore);
+            await page.GetByLabel("Pro").CheckAsync();
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|||");
+            await Expect(page.Locator("#noted")).ToHaveTextAsync("by the window");
+            await PickAsync(page, "#room-field", "Attic");
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic||");
+            await page.ClickAsync("#town-field [role=combobox]");
+            await page.Locator("#town-field [role=option]").Filter(new() { HasText = "Porto" }).ClickAsync();
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic|Porto|");
+            await PickAsync(page, "#extras", "Breakfast");
+            await page.Locator("#extras [role=option]").Filter(new() { HasText = "Parking" }).ClickAsync();
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic|Porto|Breakfast,Parking");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=5|after=5|handlers=0");
+
+            // Picked again, it is no change; and Save writes none of them once more.
+            await PickAsync(page, "#room-field", "Attic");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|pro|Attic|Porto|Breakfast,Parking");
+            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=5|after=5|handlers=1");
         });
         // A reader ahead of the line: the list is opened and two rows are pressed before the page has answered any
         // of it. The opening, the first pick and the second row lighting up are each a render of the list, so the
@@ -283,47 +294,34 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await FreshAsync(session);
             await HeldReplies.HoldAsync(page);
 
-            await page.ClickAsync("#extras [data-ui-select-button]");
-            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Breakfast" }).ClickAsync();
-            await page.Locator("#extras [data-ui-option]").Filter(new() { HasText = "Parking" }).ClickAsync();
-            var drawnWhileHeld = await page.Locator("#extras [data-ui-select-button]").TextContentAsync();
+            await page.ClickAsync("#extras [data-slot=select-trigger]");
+            await page.Locator("#extras [role=option]").Filter(new() { HasText = "Breakfast" }).ClickAsync();
+            await page.Locator("#extras [role=option]").Filter(new() { HasText = "Parking" }).ClickAsync();
+            // The browser ticks both rows at once, whatever the page has not answered yet (rask-hooks/lib/list-sent.ts).
+            await Expect(page.Locator("#extras [role=option][data-rask-list-coming=on]")).ToHaveTextAsync(["Breakfast", "Parking"]);
+            await Expect(page.Locator("#extras [role=option][aria-selected=true]")).ToHaveCountAsync(0);
             await HeldReplies.ReleaseAsync(page);
 
-            await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
-            // The browser holds the picks and draws them at once, whatever the page has not answered yet (rask-hooks/lib/list-held.ts).
-            Assert.Contains("2 selected", drawnWhileHeld, StringComparison.Ordinal);
+            await Expect(page.Locator("#extras [data-slot=select-trigger]")).ToContainTextAsync("Breakfast, Parking");
             await page.Keyboard.PressAsync("Escape");
             await page.ClickAsync("#save");
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False|||Breakfast,Parking");
-        });
-        await session.StepAsync("a live group and listbox write at the pick and the page reads them back", async () =>
-        {
-            await FreshAsync(session);
-            await page.ClickAsync("#go-live");
-            await Expect(page.Locator("#mode")).ToHaveTextAsync("live");
-
-            await page.GetByLabel("Pro").CheckAsync();
-            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro||");
-            await PickAsync(page, "#room-field", "Attic");
-
-            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|Attic|");
-            await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=2|after=2|handlers=1");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=False|False||||Breakfast,Parking");
         });
         await session.StepAsync("a refused Save keeps the picks and puts the message under the control it is about", async () =>
         {
             await FreshAsync(session);
             await PickAsync(page, "#room-field", "Basement");
-            var messageAtThePick = await page.Locator("#room-field [data-ui-error]").TextContentAsync();
+            var messageAtThePick = await page.Locator("#room-field [data-slot=field-error]").CountAsync();
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("Not the basement.");
-            await Expect(page.Locator("#room-field [data-ui-select-button]")).ToContainTextAsync("Basement");
+            await Expect(page.Locator("#room-field [data-slot=field-error]")).ToHaveTextAsync("Not the basement.");
+            await Expect(page.Locator("#room-field [data-slot=select-trigger]")).ToContainTextAsync("Basement");
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-            Assert.Equal("", messageAtThePick?.Trim() ?? "");
+            Assert.Equal(0, messageAtThePick);
             await PickAsync(page, "#room-field", "Attic");
-            await Expect(page.Locator("#room-field [data-ui-error]")).ToHaveTextAsync("");
+            await Expect(page.Locator("#room-field [data-slot=field-error]")).ToHaveCountAsync(0);
         });
-        await session.StepAsync("a pick in a guarded form is an unsaved change before the model hears it", async () =>
+        await session.StepAsync("a pick in a guarded form is an unsaved change", async () =>
         {
             await FreshAsync(session);
             var clean = await UnsavedAsync(page);
@@ -331,8 +329,8 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await page.GetByLabel("Pro").CheckAsync();
 
             Assert.False(clean);
+            await Expect(page.Locator("#model")).ToHaveTextAsync("model=pro|||");
             Assert.True(await UnsavedAsync(page));
-            await Expect(page.Locator("#model")).ToHaveTextAsync("model=||");
         });
     }
 
@@ -454,14 +452,14 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
     private static async Task PickAsync(IPage page, string select, string option)
     {
         await OpenListAsync(page, select);
-        await page.Locator(select + " [data-ui-option]").Filter(new() { HasText = option }).ClickAsync();
+        await page.Locator(select + " [role=option]").Filter(new() { HasText = option }).ClickAsync();
     }
 
     // Open once the PAGE says so. The button's `aria-expanded` is the browser's own word, written at the press
     // (rask-toggle.ts): it is true before the page has heard that the list opened.
     private static async Task OpenListAsync(IPage page, string select)
     {
-        await page.ClickAsync(select + " [data-ui-select-button]");
+        await page.ClickAsync(select + " [data-slot=select-trigger]");
         await Expect(page.Locator(select + " [popover]")).ToBeVisibleAsync();
     }
 
@@ -621,7 +619,9 @@ public sealed partial class ReplacedModelPage : Component
         Button.Id("replace-later").OnClick(ReplaceLater)["replace later"],
         Input.Bind(() => _profile.Name).Id("name"),
         Select.Bind(() => _profile.Plan).Id("plan")[Option.Value("free")["Free"], Option.Value("pro")["Pro"], Option.Value("team")["Team"]],
-        Ui.RadioGroup.Bind(() => _profile.Topic).Label("Topic")[Ui.Radio.Value("billing").Label("Billing"), Ui.Radio.Value("sales").Label("Sales")],
+        Ui.RadioGroup.Bind(() => _profile.Topic)[
+            Ui.RadioGroupItem.Value("billing").Id("billing"), Ui.FieldLabel.For("billing")["Billing"],
+            Ui.RadioGroupItem.Value("sales").Id("sales"), Ui.FieldLabel.For("sales")["Sales"]],
         Button.Id("say").OnClick(() => _said = $"{_profile.Name}|{_profile.Plan}|{_profile.Topic}")["say"]
     ];
 
@@ -660,11 +660,11 @@ public sealed partial class DeferredKitPage : Component
         Button.Id("later").OnClick(TickLater)["later"],
         Button.Id("count").OnClick(() => _count++)["count"],
         Form.Model(_profile).OnSubmit(Save).NoValidate(true).ConfirmLeave("Leave without saving?")[
-            Ui.Input.Bind(() => _profile.Name).Id("name").Validate(Profile.TooShort).ShowValidation(false),
+            Ui.Input.Bind(() => _profile.Name).Id("name").Validate(Profile.TooShort),
             Validation.Message.Template(messages => P.Id("name-error")[messages[0]]).For(() => _profile.Name),
-            Ui.Textarea.Bind(() => _profile.Notes).Id("notes"),
-            Ui.Input.Bind(() => _profile.Age).Id("age"),
-            Ui.Input.Bind(() => _profile.Title).Id("title").Live(),
+            Ui.Field[Ui.Textarea.Bind(() => _profile.Notes).Id("notes")],
+            Ui.Field[Ui.Input.Bind(() => _profile.Age).Id("age")],
+            Ui.Field[Ui.Input.Bind(() => _profile.Title).Id("title").Live()],
             Ui.Button.Submit.Id("save")["save"]
         ]
     ];
@@ -708,23 +708,21 @@ public sealed partial class DeferredRangeFormPage : Component
         Button.Id("ready").OnClick(() => _ready = true)["ready"],
         Button.Id("later").OnClick(TickLater)["later"],
         Form.Model(_form).OnSubmit(Save).ConfirmLeave("Leave without saving?")[
-            Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _form.Name)],
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _form.Name)],
             Ui.Field[
-                Ui.Label["Shelves"],
-                Ui.Select.Bind(() => _form.Ids).Listbox.Multiple().Placeholder("Choose…")[
-                    Shelves.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
-                ]
+                Ui.FieldLabel["Shelves"],
+                Ui.Select.Bind(() => _form.Ids)[
+                    Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                    Ui.SelectContent[Shelves.Select(shelf => Ui.SelectItem.Key(shelf).Value(shelf)[shelf])]]
             ],
-            Ui.Field[Ui.Label["Lanes"], Ui.Input.Bind(() => _form.Lanes).Type(InputType.Number)],
-            Ui.Field[Ui.Label["Size"], Ui.Input.Bind(() => _form.Size).Type(InputType.Number)],
+            Ui.Field[Ui.FieldLabel["Lanes"], Ui.Input.Bind(() => _form.Lanes).Type(InputType.Number)],
+            Ui.Field[Ui.FieldLabel["Size"], Ui.Input.Bind(() => _form.Size).Type(InputType.Number)],
             Ui.Field[
-                Ui.Label["Kind"],
-                Ui.Select.Bind(() => _form.Kind)[
-                    Ui.SelectOption.Value("indoor")["Indoor"], Ui.SelectOption.Value("outdoor")["Outdoor"]
-                ]
+                Ui.FieldLabel["Kind"],
+                Ui.NativeSelect.Bind(() => _form.Kind)[Ui.NativeSelectOption.Value("indoor")["Indoor"], Ui.NativeSelectOption.Value("outdoor")["Outdoor"]]
             ],
-            Ui.Checkbox.Bind(() => _form.Open).Label("Open to visitors"),
-            Ui.Button.Primary.Submit.Id("save")["Save"]
+            Ui.Field[Ui.FieldLabel["Open to visitors"], Ui.Checkbox.Bind(() => _form.Open)],
+            Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 
@@ -774,7 +772,6 @@ public sealed partial class DeferredChosenPage : Component
     private string _saved = "";
     private int _after;
     private int _handlers;
-    private bool _live;
     private bool _ready;
 
     protected override Component? HeadAssets => Markup.Title["deferred bind, the kit's chosen controls"];
@@ -784,48 +781,44 @@ public sealed partial class DeferredChosenPage : Component
     protected override Component? Render() =>
     [
         P.Id("saved")[$"saved={_saved}"],
-        P.Id("model")[$"model={_stay.Plan}|{_stay.Room}|{string.Join(',', _stay.Extras)}"],
+        P.Id("model")[$"model={_stay.Plan}|{_stay.Room}|{_stay.Town}|{string.Join(',', _stay.Extras)}"],
+        P.Id("noted")[_stay.Note],
         P.Id("heard")[$"writes={_stay.Written}|after={_after}|handlers={_handlers}"],
-        P.Id("mode")[_live ? "live" : "waiting"],
         P.Id("is-ready")[_ready ? "ready" : "loading"],
         Button.Id("ready").OnClick(() => _ready = true)["ready"],
-        Button.Id("go-live").OnClick(() => { _live = true; _handlers++; })["live"],
         Form.Model(_stay).OnSubmit(Save).ConfirmLeave("Leave without saving?")[
-            Ui.Checkbox.Bind(() => _stay.Agreed).Label("Agreed"),
-            Ui.Switch.Bind(() => _stay.Notify).Label("Notify"),
-            Ui.RadioGroup.Bind(() => _stay.Plan).Label("Plan").Live(_live).AfterBind(_ => _after++)[
-                Ui.Radio.Value("pro").Label("Pro"),
-                Ui.Radio.Value("team").Label("Team")
+            Ui.Field[Ui.Checkbox.Bind(() => _stay.Agreed), Ui.FieldLabel["Agreed"]],
+            Ui.Field[Ui.Switch.Bind(() => _stay.Notify), Ui.FieldLabel["Notify"]],
+            Ui.Field[Ui.FieldLabel["Note"], Ui.Input.Bind(() => _stay.Note).Id("note")],
+            Ui.RadioGroup.Bind(() => _stay.Plan).AfterBind(_ => _after++)[
+                Ui.RadioGroupItem.Value("pro").Id("pro"), Ui.FieldLabel.For("pro")["Pro"],
+                Ui.RadioGroupItem.Value("team").Id("team"), Ui.FieldLabel.For("team")["Team"]
             ],
             Div.Id("room-field")[
                 Ui.Field[
-                    Ui.Label["Room"],
-                    Ui.Select.Bind(() => _stay.Room).Listbox.Live(_live).Placeholder("Choose…")
-                        .Validate(room => room == "Basement" ? ["Not the basement."] : []).AfterBind(_ => _after++)[
-                        Ui.SelectOption.Key("Attic")["Attic"],
-                        Ui.SelectOption.Key("Basement")["Basement"]
-                    ],
-                    Ui.Error
+                    Ui.FieldLabel["Room"],
+                    Ui.Select.Bind(() => _stay.Room).Validate(room => room == "Basement" ? ["Not the basement."] : []).AfterBind(_ => _after++)[
+                        Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                        Ui.SelectContent[Ui.SelectItem.Value("Attic")["Attic"], Ui.SelectItem.Value("Basement")["Basement"]]]
                 ]
             ],
+            Div.Id("town-field")[Ui.Field[Ui.FieldLabel["Town"], Ui.Combobox.Bind(() => _stay.Town).Items(["Oslo", "Porto"]).AfterBind(_ => _after++)]],
             Div.Id("extras")[
                 Ui.Field[
-                    Ui.Label["Extras"],
-                    Ui.Select.Bind(() => _stay.Extras).Listbox.Multiple().Live(_live).Placeholder("Choose…")
-                        .AfterBind(_ => _after++)[
-                        Ui.SelectOption.Key("Breakfast")["Breakfast"],
-                        Ui.SelectOption.Key("Parking")["Parking"]
-                    ]
+                    Ui.FieldLabel["Extras"],
+                    Ui.Select.Bind(() => _stay.Extras).AfterBind(_ => _after++)[
+                        Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                        Ui.SelectContent[Ui.SelectItem.Value("Breakfast")["Breakfast"], Ui.SelectItem.Value("Parking")["Parking"]]]
                 ]
             ],
-            Ui.Button.Primary.Submit.Id("save")["Save"]
+            Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 
     private void Save()
     {
         _handlers++;
-        _saved = $"{_stay.Agreed}|{_stay.Notify}|{_stay.Plan}|{_stay.Room}|{string.Join(',', _stay.Extras)}";
+        _saved = $"{_stay.Agreed}|{_stay.Notify}|{_stay.Plan}|{_stay.Room}|{_stay.Town}|{string.Join(',', _stay.Extras)}";
     }
 
     private sealed class Stay
@@ -835,6 +828,18 @@ public sealed partial class DeferredChosenPage : Component
         public bool Agreed { get; set; }
 
         public bool Notify { get; set; }
+
+        public string Note { get; set; } = "";
+
+        public string Town
+        {
+            get;
+            set
+            {
+                field = value;
+                Written++;
+            }
+        } = "";
 
         public string Plan
         {
