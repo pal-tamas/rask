@@ -1,0 +1,16 @@
+name: proof all gates (never lands)
+on:
+  push:
+    branches: ['proof/all*']
+permissions:
+  contents: read
+jobs:
+  gates:
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      set: push
+      scope: full
+      parallel: 14
