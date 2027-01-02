@@ -175,7 +175,8 @@ public sealed partial class EditContext : IDisposable
 
     private readonly List<IAsyncFieldValidator> _asyncValidators = new();
     private readonly Dictionary<FieldIdentifier, DelegateRegistration> _fieldDelegates = new();
-    private readonly Dictionary<FieldIdentifier, Type> _fieldDelegateKinds = new();
+    // Made when a control first registers a rule, so that a form of controls with none costs nothing for it.
+    private Dictionary<FieldIdentifier, Type>? _fieldDelegateKinds;
     private readonly Dictionary<FieldIdentifier, FieldState> _states = new();
     private readonly List<IFieldValidator> _validators = new();
 
@@ -475,16 +476,19 @@ public sealed partial class EditContext : IDisposable
     {
         if (validate is null)
         {
-            if (_fieldDelegateKinds.TryGetValue(field, out var owner) && owner != kind)
+            if (_fieldDelegateKinds is not null)
             {
-                return;
-            }
+                if (_fieldDelegateKinds.TryGetValue(field, out var owner) && owner != kind)
+                {
+                    return;
+                }
 
-            _fieldDelegateKinds.Remove(field);
+                _fieldDelegateKinds.Remove(field);
+            }
         }
         else
         {
-            _fieldDelegateKinds[field] = kind;
+            (_fieldDelegateKinds ??= [])[field] = kind;
         }
 
         RegisterFieldValidator(field, validate, valueGetter);
