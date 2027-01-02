@@ -72,12 +72,16 @@ namespace Rask.Core;
 ///         A button whose handler has not answered after 200 ms carries <c>data-loading</c> and <c>aria-busy</c>, and a second press
 ///         is dropped until it answers: style it with <c>[data-loading]</c>.
 ///     </para>
+///     <para><b>When the page is closed</b></para>
+///     <para>
+///         Let the library go in <c>OnUnmount</c> and await it, as the example does. A reader who has closed the page cannot answer, so
+///         the call ends at once: with <c>JSDisconnectedException</c>, or with <c>JSException</c> when it was already on its way. Rask takes
+///         neither for a fault. Catch both only when lines after the call must still run.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Awaiting the library's cleanup in <c>OnUnmount</c>. A session whose connection has closed has nobody to answer, and the
-///         await never ends. Start the call and do not wait for it, as the example does. In the same way, do not write in a render
-///         an attribute a hook owns (<c>data-open</c>, <c>data-copied</c>, a trigger's <c>aria-expanded</c>): the runtime writes it
-///         and holds it against the next render.
+///         Writing in a render an attribute a hook owns (<c>data-open</c>, <c>data-copied</c>, a trigger's <c>aria-expanded</c>):
+///         the runtime writes it and holds it against the next render.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -109,21 +113,12 @@ namespace Rask.Core;
 ///         }
 ///     }
 ///
-///     // Started and not awaited: see the common mistake.
-///     protected override Task OnUnmount()
+///     // Once mounted only. On a page the reader has closed it ends by itself.
+///     protected override async Task OnUnmount()
 ///     {
-///         _ = DestroyQuietly();
-///         return Task.CompletedTask;
-///     }
-///
-///     private async Task DestroyQuietly()
-///     {
-///         try
+///         if (_mounted)
 ///         {
 ///             await js.InvokeVoidAsync("charts.destroy", _host);
-///         }
-///         catch (JSDisconnectedException)
-///         {
 ///         }
 ///     }
 /// }
