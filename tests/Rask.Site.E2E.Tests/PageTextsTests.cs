@@ -38,7 +38,27 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         var asked = await AskedAsync();
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
-        await Page.EvaluateAsync("() => scrollTo({ top: 900, behavior: 'instant' })");
+        await Page.EvaluateAsync("""
+            () => {
+                window.moves = [];
+                addEventListener('scroll', () => moves.push(Math.round(scrollY)));
+                addEventListener('popstate', () => moves.push(location.pathname + location.hash));
+                // What of the page changes its height from one frame to the next, and with it the place of all that is below.
+                const heights = new Map();
+                const look = () => {
+                    for (const part of document.querySelectorAll('article *:not(code *)')) {
+                        const height = part.getBoundingClientRect().height;
+                        if (heights.has(part) && heights.get(part) !== height) moves.push(`${part.tagName} "${part.textContent.slice(0, 20)}" ${heights.get(part)}>${height}`);
+                        heights.set(part, height);
+                    }
+                    requestAnimationFrame(look);
+                };
+                look();
+                scrollTo({ top: 900, behavior: 'instant' });
+            }
+            """);
+        // The page has said so itself before he goes on: what Back returns to is the place the browser knew as he left.
+        await EventuallyAsync("() => moves.includes(900) && scrollY === 900", "() => `never at 900: ${scrollY}, ${moves.join(' ')}`");
 
         await MenuLink("routing").ClickAsync();
         await Expect(Page.Locator("h1")).ToHaveTextAsync("Routing");
@@ -59,7 +79,7 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         await Page.GoBackAsync();
         await Expect(Page.Locator("h1")).ToHaveTextAsync("Forms");
         await Expect(Text("forms").Locator("h2").First).ToBeAttachedAsync();
-        await Page.WaitForFunctionAsync("() => scrollY === 900");
+        await EventuallyAsync("() => scrollY === 900", "() => `at ${scrollY} of ${document.documentElement.scrollHeight}: ${moves.join(' ')}`");
         Assert.Empty(asked);
     });
 
@@ -68,19 +88,22 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
     {
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
-        var arrives = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await Page.RouteAsync("**/docs/routing/article.html", async route =>
-        {
-            await arrives.Task;
-            await route.ContinueAsync();
-        });
-        var id = Regex.Matches(await (await Page.APIRequest.GetAsync("/docs/routing/")).TextAsync(), "<h2 id=\"([^\"]+)\"").Last().Groups[1].Value;
-        await MenuLink("routing").EvaluateAsync("(link, id) => link.href += '#' + id", id);
+        // Held in the page: the service worker asks for it, past any route of the page's.
+        await Page.EvaluateAsync("""
+            () => {
+                const fetched = window.fetch;
+                window.fetch = async (...asked) => {
+                    if (String(asked[0]?.url ?? asked[0]).endsWith('/article.html')) await new Promise(arrives => window.arrive = arrives);
+                    return fetched(...asked);
+                };
+            }
+            """);
+        var id = Regex.Matches(await (await Page.APIRequest.GetAsync("/docs/routing/article.html")).TextAsync(), "<h2 id=\"([^\"]+)\"").Last().Groups[1].Value;
+        await MenuLink("routing").EvaluateAsync("(link, id) => { link.href += '#' + id; link.click(); }", id);
 
-        await MenuLink("routing").ClickAsync();
         await Expect(Page.Locator("h1")).ToHaveTextAsync("Routing");
         await Expect(Page.Locator("[aria-busy=true]")).ToHaveCountAsync(1);
-        arrives.SetResult();
+        await Page.EvaluateAsync("() => window.arrive()");
 
         await Expect(Page.Locator($"[id='{id}']")).ToBeInViewportAsync();
     });
@@ -88,13 +111,14 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
     [Fact]
     public Task A_text_that_does_not_come_says_so_and_can_be_asked_for_again() => RunAsync(async () =>
     {
+        await AskedAsync();
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
-        await Page.RouteAsync("**/docs/routing/article.html", static route => route.AbortAsync());
+        await Page.Context.SetOfflineAsync(true);
 
         await MenuLink("routing").ClickAsync();
         await Expect(Page.Locator("[role=alert]")).ToContainTextAsync("did not come");
-        await Page.UnrouteAsync("**/docs/routing/article.html");
+        await Page.Context.SetOfflineAsync(false);
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Try again" }).ClickAsync();
 
         await Expect(Text("routing").Locator("h2").First).ToBeVisibleAsync();
@@ -107,13 +131,28 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
         // The list is written last: every text is kept by then.
-        await Page.WaitForFunctionAsync("async () => !!(await caches.match('/docs/articles.json'))", null, new PageWaitForFunctionOptions { Timeout = 60_000, PollingInterval = 500 });
+        await EventuallyAsync("async () => !!(await caches.match('/docs/articles.json'))", "async () => (await (await caches.open('rask-cache-v1')).keys()).length + ' files kept'");
 
         await Page.Context.SetOfflineAsync(true);
         await MenuLink("routing").ClickAsync();
 
         await Expect(Text("routing").Locator("h2").First).ToBeVisibleAsync();
     });
+
+    // Polled from here: WaitForFunction takes the promise of an async question for a yes.
+    private async Task EventuallyAsync(string isSo, string otherwise)
+    {
+        var until = DateTime.UtcNow.AddSeconds(60);
+        while (!await Page.EvaluateAsync<bool>(isSo))
+        {
+            if (DateTime.UtcNow > until)
+            {
+                Assert.Fail(await Page.EvaluateAsync<string>(otherwise));
+            }
+
+            await Task.Delay(250, TestContext.Current.CancellationToken);
+        }
+    }
 
     // The texts the page asks for by itself from here on. What is kept for later (texts.js) is another test's.
     private async Task<List<string>> AskedAsync()
