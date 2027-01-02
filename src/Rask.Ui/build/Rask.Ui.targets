@@ -51,8 +51,12 @@
     </ItemGroup>
   </Target>
 
-  <!-- Every **/*.css is a component's own stylesheet to Rask, and these are no component's (RASK015). -->
-  <Target Name="_RaskUiKeepSheetsUnscoped" BeforeTargets="CoreCompile" Condition=" '$(_RaskUiImported)' == 'true' ">
+  <!--
+    Every **/*.css is a component's own stylesheet to Rask, and these are no component's (RASK015). Taken out before the
+    compiler's editorconfig is written, which names every additional file: the first build writes the sheets after the
+    project was read, the second finds them, and a file that named them only then made it compile the app once more.
+  -->
+  <Target Name="_RaskUiKeepSheetsUnscoped" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun;CoreCompile" Condition=" '$(_RaskUiImported)' == 'true' ">
     <ItemGroup>
       <!-- By the path the item was included under, relative as the project writes it: inside a target nothing makes the two alike. -->
       <AdditionalFiles Remove="$([System.IO.Path]::Combine('$([System.IO.Path]::GetDirectoryName('$(RaskTailwindInput)'))', 'vendor', 'rask-ui'))/**/*.css"/>
