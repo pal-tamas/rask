@@ -78,9 +78,7 @@ interface Window {
             Promise<boolean | null>;
     };
     __raskToastDismiss?: boolean;
-    __raskDropzone?: boolean;
     __raskContextMenu?: boolean;
-    __raskShortcuts?: boolean;
 
     /**
      * The legacy IE clipboard object. lib.dom no longer declares it; the one read of it is a fallback

@@ -860,3 +860,9 @@ rask-hooks/dev.js,2373
 bundle,bytes
 rask-hooks.js,57778
 rask-hooks/mask.js,2841
+#
+# 2027-01-02, a drop area's mark and the keyboard shortcuts have a script of their own each, so a page without one no longer downloads it.
+# The rows of the runtimes stand as they were.
+bundle,bytes
+rask-hooks/dropzone.js,652
+rask-hooks/shortcut.js,929
