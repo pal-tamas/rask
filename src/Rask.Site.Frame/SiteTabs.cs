@@ -15,7 +15,6 @@ public sealed partial class SiteTabs : Component
             Nav.Class("flex items-center gap-0.5").Aria("label", "Site")[
                 Tab("Docs", SiteAddress.Docs, "docs-tab"),
                 Tab("Components", SiteAddress.Components, "ui-tab max-sm:hidden"),
-                Tab("Blocks", SiteAddress.Blocks, "blocks-tab max-sm:hidden"),
                 Ui.Button.Ghost.Href(SiteIdentity.Repository)["GitHub"]],
             ThemeButton];
 

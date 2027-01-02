@@ -26,7 +26,7 @@ public sealed partial class BlocksView : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Div.Class("flex min-h-dvh flex-col bg-background text-foreground")[
-            SiteBar.Address(Address),
+            SiteBar.Address(Address).Menu(false).Current(SiteAddress.Blocks),
             Main.Class("flex-1")[
                 Div.Class("mx-auto flex max-w-[1400px] flex-col items-center gap-2 px-6 py-8 text-center md:py-16 lg:py-20 xl:gap-4")[
                     H1.Class("max-w-3xl font-sans! text-3xl leading-tight font-semibold tracking-tight text-balance text-primary xl:text-5xl xl:tracking-tighter")["Building blocks for your app"],

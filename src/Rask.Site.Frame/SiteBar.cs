@@ -11,7 +11,7 @@ public sealed partial class SiteBar : Component
     /// <summary>The link to one of the site's addresses, as <see cref="SiteTabs.Address" /> takes it.</summary>
     public required Func<string, RouteUrl> Address { get; set; }
 
-    /// <summary>The part of the site the page belongs to: <see cref="SiteAddress.Docs" />, <see cref="SiteAddress.Components" /> or <see cref="SiteAddress.Charts" />. Unset, none.</summary>
+    /// <summary>The part of the site the page belongs to: <see cref="SiteAddress.Docs" />, <see cref="SiteAddress.Components" />, <see cref="SiteAddress.Blocks" /> or <see cref="SiteAddress.Charts" />. Unset, none.</summary>
     public string? Current { get; set; }
 
     /// <summary>Whether the page has the left menu (<see cref="SiteMenu" />). The button before the name, on a phone, opens it; without it, the button opens where the tabs lead.</summary>
@@ -43,7 +43,7 @@ public sealed partial class SiteBar : Component
             Tabs.Select(tab => NavLink.Key(tab.Address).Href(Address(tab.Address)).Class("block rounded-md px-2 py-2 text-base text-foreground no-underline hover:bg-muted/60")[tab.Name]).ToArray()];
 
     private static readonly (string Name, string Address)[] Tabs =
-        [("Docs", SiteAddress.Docs), ("Components", SiteAddress.Components), ("Charts", SiteAddress.Charts)];
+        [("Docs", SiteAddress.Docs), ("Components", SiteAddress.Components), ("Blocks", SiteAddress.Blocks), ("Charts", SiteAddress.Charts)];
 
     private Component Link(string name, string address)
     {
