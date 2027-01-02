@@ -1,0 +1,113 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data.Tests;
+
+/// <summary>A one-value value object held inside another.</summary>
+public sealed record HarborPin(string Value);
+
+/// <summary>A value object of several values held inside another: two levels down from the aggregate.</summary>
+public sealed record HarborBerth(string Dock, string? Note);
+
+/// <summary>A value object of several values that is only ever held where it must be there.</summary>
+public sealed record HarborGate(string Code, int Lane);
+
+/// <summary>
+/// A value object of several values, written as a record with private setters: text and a number that may be empty,
+/// and text that may not.
+/// </summary>
+public sealed record HarborAddress
+{
+    private HarborAddress() { }
+
+    public string Street { get; private set; } = "";
+
+    public string? Floor { get; private set; }
+
+    public int? Door { get; private set; }
+
+    public HarborPin? Pin { get; private set; }
+
+    public bool? Lit { get; private set; }
+
+    public HarborBerth Berth { get; private set; } = new("", null);
+
+    public static HarborAddress Of(string street, string? floor, int? door, string? pin, HarborBerth berth) =>
+        new() { Street = street, Floor = floor, Door = door, Pin = pin is null ? null : new HarborPin(pin), Berth = berth };
+}
+
+/// <summary>An aggregate holding one value object that must be there and one that may be absent.</summary>
+public sealed partial class Harbor : Aggregate<int>
+{
+    private Harbor() { }
+
+    public string Name { get; private set; } = "";
+
+    public HarborAddress Address { get; private set; } = HarborAddress.Of("", null, null, null, new("", null));
+
+    public HarborBerth? Spare { get; private set; }
+
+    public HarborAddress? Annex { get; private set; }
+
+    public HarborGate Gate { get; private set; } = new("G", 1);
+
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    public static Harbor Full(string name) =>
+        new()
+        {
+            Name = name,
+            Address = HarborAddress.Of("1 Quay", "2", 7, "P-1", new HarborBerth("D1", "deep")),
+            Spare = new HarborBerth("S9", "shallow"),
+        };
+
+    public void MoveTo(HarborAddress address) => Address = address;
+
+    public static void Configure(EntityTypeBuilder<Harbor> builder) => builder.ToTable("Harbors");
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>
+/// The update is the whole state: what the generated Update is given is what the row holds — a value object it is
+/// given stored member by member, one it is not given cleared whole.
+/// </summary>
+public sealed class ModelIsTheTruthTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    public void Dispose() => _sqlite.Dispose();
+
+    [Fact]
+    public async Task An_update_stores_each_member_of_a_value_object_and_clears_an_optional_one_it_is_given_null_for()
+    {
+        await using var database = await StartDatabaseAsync();
+        var id = await SaveAsync(Harbor.Full("Szeged"));
+        var emptied = HarborAddress.Of("1 Quay", null, 7, null, new HarborBerth("D1", null));
+
+        await Harbor.Update(id, new() { Name = "Szeged", Address = emptied, Gate = new HarborGate("G", 1), Spare = null, Annex = null }, TestContext.Current.CancellationToken);
+
+        Assert.Equal("'1 Quay'|NULL|7|NULL|'D1'|NULL|NULL|NULL", await RowAsync(database, id));
+        Assert.Null((await database.Load<Harbor>(id, TestContext.Current.CancellationToken))!.Spare);
+    }
+
+    // Every value-object column as SQLite spells it, so NULL and '' cannot be mistaken for each other.
+    private static async Task<string> RowAsync(TestDatabase database, int id) =>
+        (await database.Context.Database
+            .SqlQuery<string>($"""
+                SELECT quote(Address_Street) || '|' || quote(Address_Floor) || '|' || quote(Address_Door) || '|' || quote(Address_Pin)
+                    || '|' || quote(Address_Berth_Dock) || '|' || quote(Address_Berth_Note)
+                    || '|' || quote(Spare_Dock) || '|' || quote(Spare_Note) AS Value
+                FROM Harbors WHERE Id = {id}
+                """)
+            .ToListAsync(TestContext.Current.CancellationToken)).Single();
+
+    private static async Task<int> SaveAsync(Harbor harbor)
+    {
+        await harbor.Save(cancellationToken: TestContext.Current.CancellationToken);
+        return harbor.Id;
+    }
+
+    private Task<TestDatabase> StartDatabaseAsync() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

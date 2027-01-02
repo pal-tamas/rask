@@ -1,0 +1,105 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-polar-grid">
+<g class="recharts-polar-grid-concentric">
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="0" class="recharts-polar-grid-concentric-polygon" d="M 160,100L 160,100L 160,100L 160,100L 160,100L 160,100Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="19" class="recharts-polar-grid-concentric-polygon" d="M 160,81L 176.45448267190434,90.5L 176.45448267190434,109.5L 160,119L 143.54551732809566,109.5L 143.54551732809566,90.5Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="38" class="recharts-polar-grid-concentric-polygon" d="M 160,62L 192.9089653438087,81L 192.9089653438087,119L 160,138L 127.09103465619133,119L 127.09103465619134,81Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="57" class="recharts-polar-grid-concentric-polygon" d="M 160,43L 209.363448015713,71.5L 209.363448015713,128.5L 160,157L 110.636551984287,128.5L 110.636551984287,71.5Z">
+</path>
+<path stroke="#ccc" fill="none" cx="160" cy="100" radius="76" class="recharts-polar-grid-concentric-polygon" d="M 160,24L 225.81793068761735,62.00000000000001L 225.81793068761735,138L 160,176L 94.18206931238265,138L 94.18206931238267,61.99999999999999Z">
+</path>
+</g>
+<g class="recharts-polar-grid-angle">
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="160" y2="24">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="225.81793068761735" y2="62.00000000000001">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="225.81793068761735" y2="138">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="160" y2="176">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="94.18206931238265" y2="138">
+</line>
+<line stroke="#ccc" cx="160" cy="100" x1="160" y1="100" x2="94.18206931238267" y2="61.99999999999999">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="190" width="310">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+<g class="recharts-layer recharts-radar">
+<g class="recharts-layer recharts-radar-polygon">
+<path fill="var(--color-desktop)" fill-opacity="0.6" id="recharts-radar-_r_1_" class="recharts-polygon" d="M160,55.825L222.7327,63.7813L208.7464,128.1438L160,117.3375L117.0127,124.8188L115.9843,74.5875L160,55.825Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-radar">
+<g class="recharts-layer recharts-radar-polygon">
+<path fill="var(--color-mobile)" id="recharts-radar-_r_2_" class="recharts-polygon" d="M160,81L201.1362,76.25L184.6817,114.25L160,145.125L133.2615,115.4375L131.2047,83.375L160,81Z">
+</path>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-polar-radius-axis radiusAxis">
+<g class="recharts-layer recharts-polar-radius-axis-ticks">
+<g class="recharts-layer recharts-polar-radius-axis-tick">
+<text transform="rotate(30, 160, 100)" orientation="middle" cx="160" cy="100" stroke="none" x="160" y="100" class="recharts-text recharts-polar-radius-axis-tick-value" text-anchor="middle" fill="var(--foreground)">
+<tspan x="160" dy="0em">0</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-radius-axis-tick">
+<text transform="rotate(30, 169.5, 83.54551732809567)" orientation="middle" cx="160" cy="100" stroke="none" x="169.5" y="83.54551732809567" class="recharts-text recharts-polar-radius-axis-tick-value" text-anchor="middle" fill="var(--foreground)">
+<tspan x="169.5" dy="0em">80</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-radius-axis-tick">
+<text transform="rotate(30, 179, 67.09103465619134)" orientation="middle" cx="160" cy="100" stroke="none" x="179" y="67.09103465619134" class="recharts-text recharts-polar-radius-axis-tick-value" text-anchor="middle" fill="var(--foreground)">
+<tspan x="179" dy="0em">160</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-radius-axis-tick">
+<text transform="rotate(30, 188.5, 50.636551984287)" orientation="middle" cx="160" cy="100" stroke="none" x="188.5" y="50.636551984287" class="recharts-text recharts-polar-radius-axis-tick-value" text-anchor="middle" fill="var(--foreground)">
+<tspan x="188.5" dy="0em">240</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-polar-radius-axis-tick">
+<text transform="rotate(30, 198, 34.182069312382666)" orientation="middle" cx="160" cy="100" stroke="none" x="198" y="34.182069312382666" class="recharts-text recharts-polar-radius-axis-tick-value" text-anchor="middle" fill="var(--foreground)">
+<tspan x="198" dy="0em">320</tspan>
+</text>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

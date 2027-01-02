@@ -1,0 +1,15 @@
+P:System.DateTime.Now;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
+P:System.DateTime.Today;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
+P:System.DateTimeOffset.Now;Read the clock through TimeProvider (injected, or TimeProvider.System) so time is testable and local-vs-UTC is explicit
+P:System.DateTime.UtcNow;Time has ONE source: Clock.Now (or the injected TimeProvider where there is no Rask.Wire), so a test can fake it; Stopwatch.GetTimestamp for elapsed time
+P:System.DateTimeOffset.UtcNow;Time has ONE source: Clock.Now (or the injected TimeProvider where there is no Rask.Wire), so a test can fake it; Stopwatch.GetTimestamp for elapsed time
+M:System.DateTime.ToLocalTime;The machine's zone is not the app's: show a moment with Format.Moment (Clock.Zone), never the server's local time
+M:System.DateTimeOffset.ToLocalTime;The machine's zone is not the app's: show a moment with Format.Moment (Clock.Zone), never the server's local time
+M:System.Threading.Thread.Sleep(System.Int32);Blocks a thread-pool thread; await Task.Delay (or TimeProvider.Delay) instead
+M:System.Threading.Thread.Sleep(System.TimeSpan);Blocks a thread-pool thread; await Task.Delay (or TimeProvider.Delay) instead
+M:System.Environment.Exit(System.Int32);A library never ends the process; throw, or return an exit code to the caller
+M:System.GC.Collect;Let the runtime decide when to collect; a forced GC is a latency spike for every request
+M:System.GC.Collect(System.Int32);Let the runtime decide when to collect; a forced GC is a latency spike for every request
+T:System.ComponentModel.DataAnnotations.Validator;Rask asks no validation attribute: a value's rule is its value object's, a model's its IRules.Rules(), an aggregate's its Saving()
+T:System.ComponentModel.DataAnnotations.ValidationContext;Rask asks no validation attribute: a value's rule is its value object's, a model's its IRules.Rules(), an aggregate's its Saving()
+T:System.ComponentModel.DataAnnotations.IValidatableObject;Write the rules in IRules.Rules() (or an aggregate's Saving()); RASK370 says so in an app

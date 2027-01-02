@@ -1,0 +1,49 @@
+/*
+  The site's stylesheet: Tailwind and shadcn/ui's components (Rask.Ui) in the nova look, compiled into ONE sheet by this project's own build,
+  beside the classes the site's own code writes.
+*/
+@import "../../Rask.Ui/Styles/nova.css";
+@source "../../Rask.Site.Frame";
+@source "../../Rask.Site.Kit";
+@source "..";
+@import "../../Rask.Site.Kit/code.css";
+@import "../../Rask.Site.Frame/Home/home.css";
+
+/* The site's typeface, self-hosted: one variable file per subset, preloaded from the head, so the text is drawn in its real face on the first paint. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The document, drawn as a native app draws it; the root has the ground too, or an overscroll shows white behind a dark page. */
+html {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* A page's sections clear the sticky bar when a link jumps to them. */
+:where(h2, h3) {
+  scroll-margin-top: 5rem;
+}

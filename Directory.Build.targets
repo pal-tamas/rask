@@ -1,0 +1,376 @@
+<Project>
+
+  <!--
+    In-repo auto-import for Rask build integration.
+    Imports unconditionally; each targets file gates its own work
+    (Rask.Spa.Hosting checks @(ProjectReference); Rask.Wasm gates
+    on $(RaskWasm)). Downstream NuGet consumers get the
+    same auto-import via build/ in each .nupkg.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Wasm\build\Rask.Wasm.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Wasm\build\Rask.Wasm.targets') "/>
+
+  <!--
+    Rask.Spa.Hosting gates itself on a ProjectReference to a Rask WebAssembly client (<RaskWasm>true</RaskWasm>
+    in the referenced csproj), so every other project pays one XmlPeek per reference and nothing more.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.targets') "/>
+
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Core\build\Rask.Core.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Core\build\Rask.Core.targets') "/>
+
+  <!--
+    Tailwind, on the same terms as Rask.Core: unconditional here, gating itself on whether the project
+    has a Styles/app.css to compile. This is the in-repo half of what src\RaskTailwindBuildPack.targets
+    ships to consumers inside Rask.Server and Rask.Wasm — the in-repo apps get it here so that none has
+    to hand-wire what a scaffolded app never wires at all.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Tailwind\build\Rask.Tailwind.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Tailwind\build\Rask.Tailwind.targets') "/>
+
+  <!--
+    The kit's build hook, which writes its compiled stylesheet into the app's wwwroot so a browser can
+    cache it instead of re-reading 36.8 KB inlined in every document. A package consumer gets this
+    automatically; in-repo a ProjectReference does not carry it, so it is imported here like the rest.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Old\build\Rask.Old.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Old\build\Rask.Old.targets') "/>
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Ui\build\Rask.Ui.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Ui\build\Rask.Ui.targets') "/>
+
+  <!--
+    The devtools gate: RaskDevTools (Debug by default), the Rask.DevTools.IsEnabled feature switch, and the
+    Release-publish exclusion. Imported unconditionally, like Rask.Core's: a package consumer gets the same
+    file from the package's build/ and buildTransitive/ folders, and in-repo a ProjectReference carries
+    neither. For a project that does not reference Rask.DevTools the switch finds no bootstrap and the
+    exclusion names a package it does not have, so both cost nothing.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.DevTools\buildTransitive\Rask.DevTools.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.DevTools\buildTransitive\Rask.DevTools.targets') "/>
+
+  <!-- Rask.Pdf's browser fetch: the target runs only for an app whose project references Rask.Pdf. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Pdf\build\Rask.Pdf.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Pdf\build\Rask.Pdf.targets') "/>
+
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Server\build\Rask.Server.Client.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Server\build\Rask.Server.Client.targets') "/>
+
+  <!--
+    Auto-enable the repo's git hooks (commit-msg: Conventional Commits + no attribution trailers;
+    pre-commit: the README/NUGET front-door check; pre-push: the attribution guard again) so a fresh
+    clone picks them up on first build — no manual `git config core.hooksPath .githooks`. The hook contents
+    live in .githooks/; this only points git at them. Skipped in CI (GitHub sets CI=true) and during IDE
+    design-time builds, and only runs inside a git working copy (.git present — a directory in the main
+    clone, a file in a worktree), so a restored/consumed package never triggers it. No hook builds or
+    tests anything — the gates run in CI (.github/workflows/ci.yml). Hooks stay advisory: bypass any with
+    the git no-verify flag. See .github/CONTRIBUTING.md.
+
+    READ before writing (#964). `git config` with no per-worktree flag writes the COMMON config, so a build
+    in a linked worktree writes the main checkout's .git/config — and the write takes .git/config.lock. Several
+    worktrees build concurrently on this machine, so an ordinary build could fail to take that lock and
+    report `could not lock config file … File exists` as MSB3073, a warnings-as-errors build failure whose
+    real cause was another worktree building at the same time. Re-asserting a value that is already set is
+    what needed the lock: the value is written once and never changes, so every build after the first now
+    does a lock-free read and stops. A genuine failure to configure the hooks still warns, which matters —
+    an unconfigured core.hooksPath runs NO hooks and says nothing, and that is how two attribution trailers
+    once reached main.
+  -->
+  <Target Name="RaskConfigureGitHooks" BeforeTargets="Build"
+          Condition=" '$(CI)' != 'true' And '$(DesignTimeBuild)' != 'true'
+                      And Exists('$(MSBuildThisFileDirectory).githooks')
+                      And Exists('$(MSBuildThisFileDirectory).git') ">
+    <!--
+      IgnoreExitCode because a `get` of an unset key exits 1, which is the fresh-clone case this target
+      exists to serve, not an error.
+    -->
+    <Exec Command="git config --get core.hooksPath"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          IgnoreExitCode="true"
+          EchoOff="true"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RaskGitHooksPath" />
+    </Exec>
+
+    <Exec Command="git config core.hooksPath .githooks"
+          Condition=" '$(_RaskGitHooksPath)' != '.githooks' "
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low" />
+
+    <!--
+      The `rask-append` merge driver .gitattributes names for CHANGELOG.md: two branches' bullets added at the
+      same spot are both kept instead of conflicting (.githooks/merge-append says why not git's `union`). Read
+      before write, for the lock reason above. Unset, git merges the file with its ordinary text merge, so a
+      clone that has not built yet only loses the convenience. Exec runs a batch file on Windows, where a
+      lone % is eaten, hence the doubled form there.
+    -->
+    <Exec Command="git config --get merge.rask-append.driver"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          IgnoreExitCode="true"
+          EchoOff="true"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RaskAppendDriver" />
+    </Exec>
+
+    <Exec Command="git config merge.rask-append.driver &quot;sh .githooks/merge-append %O %A %B %L&quot;"
+          Condition=" '$(_RaskAppendDriver)' != 'sh .githooks/merge-append %O %A %B %L' And '$(OS)' != 'Windows_NT' "
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low" />
+    <Exec Command="git config merge.rask-append.driver &quot;sh .githooks/merge-append %%O %%A %%B %%L&quot;"
+          Condition=" '$(_RaskAppendDriver)' != 'sh .githooks/merge-append %O %A %B %L' And '$(OS)' == 'Windows_NT' "
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ContinueOnError="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low" />
+  </Target>
+
+  <!--
+    The public-API gate (contributing/api-style.md).
+
+    Microsoft.CodeAnalysis.PublicApiAnalyzers tracks every public member in a checked-in
+    PublicAPI.Shipped.txt / PublicAPI.Unshipped.txt pair. RS0016 (a public member missing from the
+    files) and RS0017 (a file entry with no member behind it) are compiler warnings, so the repo's
+    TreatWarningsAsErrors turns them into build failures — which is the point: a public-surface change
+    cannot land without showing up as a reviewable diff in the same PR.
+
+    Placed here rather than in Directory.Build.props because it keys off $(IsPackable), and a project
+    sets that in its own body — after the .props are imported, before the .targets are.
+  -->
+  <PropertyGroup>
+    <!--
+      src/ only. An app and a test project are applications, not surfaces anyone consumes, and they
+      leave IsPackable at its default — so without this they are tracked too, and `rask new`'s own
+      output starts failing a gate about the framework's API.
+    -->
+    <_RaskInSrc>false</_RaskInSrc>
+    <_RaskInSrc Condition=" $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) ">true</_RaskInSrc>
+
+    <RaskPublicApiTracked Condition=" '$(RaskPublicApiTracked)' == '' AND '$(_RaskInSrc)' == 'true' AND '$(IsPackable)' != 'false' ">true</RaskPublicApiTracked>
+    <!--
+      Rask.Core is IsPackable=false, but only because it is bundled into every host package rather
+      than shipped on its own. Its public surface — the engine AND the HTML/SVG element family — is the
+      one every component author writes against, so it is tracked like any other.
+    -->
+    <RaskPublicApiTracked Condition=" '$(_RaskInSrc)' == 'true' AND '$(MSBuildProjectName)' == 'Rask.Core' ">true</RaskPublicApiTracked>
+    <!--
+      Build-time tooling: Roslyn generators, their code fixes, and MSBuild tasks. Their public types
+      exist because the compiler and MSBuild have to construct them by name — nobody writes code
+      against them, so a diff in that surface tells a reviewer nothing.
+    -->
+    <RaskPublicApiTracked Condition=" $(MSBuildProjectName.EndsWith('.Generators')) OR $(MSBuildProjectName.EndsWith('.Tasks')) OR '$(MSBuildProjectName)' == 'Rask.Generators.CodeFixes' ">false</RaskPublicApiTracked>
+    <RaskPublicApiTracked Condition=" '$(RaskPublicApiTracked)' == '' ">false</RaskPublicApiTracked>
+    <!--
+      A shipped library does not register its own classes for its components (RaskAppServices, Rask.Core.targets): what
+      the framework's components are handed, the framework registers itself, under the battery it belongs to.
+    -->
+    <RaskAppServices Condition=" '$(RaskAppServices)' == '' AND '$(RaskPublicApiTracked)' == 'true' ">false</RaskAppServices>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(RaskPublicApiTracked)' == 'true' ">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
+    <!--
+      Per target framework, uniformly — including the projects that have only one today.
+      Rask.Core and Rask.Wasm build for net11.0 and
+      net11.0-browser, and their surfaces genuinely differ, so one flat file per project would
+      report every browser-only member as missing on the desktop build and vice versa. Keeping the
+      layout the same everywhere means a project that gains a second framework later gets a new
+      empty baseline to fill in, rather than a gate that quietly starts contradicting itself.
+    -->
+    <AdditionalFiles Include="$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Shipped.txt" Condition=" Exists('$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Shipped.txt') "/>
+    <AdditionalFiles Include="$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt" Condition=" Exists('$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt') "/>
+    <!--
+      For scripts/tests/public-api-gate.test.sh ONLY: compiles one extra file into the project, so the gate's self-test
+      can add an unrecorded public member without writing into src/. Empty everywhere else, which declares nothing.
+    -->
+    <Compile Include="$(RaskPublicApiEffectiveProbe)" Condition=" '$(RaskPublicApiEffectiveProbe)' != '' "/>
+  </ItemGroup>
+
+  <!--
+    The third-party static analyzers (contributing/code-analysis.md), on everything under src/ and nothing else:
+    tests and benchmarks keep the SDK's own set, which keeps their builds fast.
+    PrivateAssets="all" keeps every one of them out of the packages — a consumer of Rask gets Rask's own
+    analyzers and none of these. Rule severities, and the reason each tuned rule is tuned, are in .editorconfig.
+  -->
+  <ItemGroup Condition=" '$(_RaskInSrc)' == 'true' ">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
+    <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
+    <PackageReference Include="SonarAnalyzer.CSharp" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive"/>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt"/>
+  </ItemGroup>
+
+  <!--
+    The analyzer shards: CI's analyzer build is one job per shard of projects (.github/workflows/gates.yml,
+    "analyzers K/N"; scripts/run-unit-local.sh at RASK_UNIT_PART), because one build with every analyzer on
+    was the run's critical path — SonarAnalyzer is most of a compile, and src/Rask.Site alone about 45% of it.
+    -p:RaskAnalyzerShard=K leaves RunAnalyzers on only for the projects scripts/lib/analyzer-shards.txt puts
+    in shard K (an unlisted project is in shard 1); every other project the build reaches compiles with them
+    off (the source generators run either way). Unset, as on any hand build, nothing changes. No rule is
+    turned off: between them the shards analyse every project. A global -p:RunAnalyzers=false still wins.
+  -->
+  <PropertyGroup Condition=" '$(RaskAnalyzerShard)' != '' ">
+    <_RaskAnalyzerShardList>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)scripts/lib/analyzer-shards.txt'))</_RaskAnalyzerShardList>
+    <_RaskAnalyzerShardName>$(MSBuildProjectName.Replace('.', '\.'))</_RaskAnalyzerShardName>
+    <_RaskAnalyzerShardListed>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+[0-9]+[ \t]*\r?$'))</_RaskAnalyzerShardListed>
+    <_RaskAnalyzerShardMine>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+$(RaskAnalyzerShard)[ \t]*\r?$'))</_RaskAnalyzerShardMine>
+    <_RaskAnalyzerShardMine Condition=" '$(RaskAnalyzerShard)' == '1' AND '$(_RaskAnalyzerShardListed)' == 'False' ">True</_RaskAnalyzerShardMine>
+    <!--
+      HALF A PROJECT'S ANALYZERS (owner, 2026-12-10): a line "<project> <K> <prefix>" gives shard K the analyzer packages
+      of that project whose file name starts with <prefix> (Rask.Site 6 SonarAnalyzer), and its home shard — its line
+      without a third word — every other one. One project's analysis is one compile, and Rask.Site's took 6.5 minutes
+      of its shard against 1.5 without the analyzers (ci run 48548043266): halved, the two halves compile beside each
+      other. Only packages that hold analyzers alone are ever taken out (_RaskAnalyzerOnlyPackages): the source
+      generators, which the compile needs, stay in both halves, and a package not named there runs in both.
+    -->
+    <_RaskAnalyzerHalfLine>$([System.Text.RegularExpressions.Regex]::Match('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+$(RaskAnalyzerShard)[ \t]+[A-Za-z][^ \t\r\n]*'))</_RaskAnalyzerHalfLine>
+    <_RaskAnalyzerKeep Condition=" '$(_RaskAnalyzerHalfLine)' != '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerHalfLine)', '^[^ \t]+[ \t]+[0-9]+[ \t]+', ''))</_RaskAnalyzerKeep>
+    <_RaskAnalyzerShardMine Condition=" '$(_RaskAnalyzerKeep)' != '' ">True</_RaskAnalyzerShardMine>
+    <!-- The home shard's: every prefix another shard takes of this project, as one alternation. -->
+    <_RaskAnalyzerDrop Condition=" '$(_RaskAnalyzerKeep)' == '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerShardList)', '(?m)^(?!$(_RaskAnalyzerShardName)[ \t]+[0-9]+[ \t]+[A-Za-z]).*(\r?\n|$)', ''))</_RaskAnalyzerDrop>
+    <_RaskAnalyzerDrop Condition=" '$(_RaskAnalyzerDrop)' != '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerDrop.Trim())', '(?m)^[^ \t]+[ \t]+[0-9]+[ \t]+([^ \t\r\n]+)[^\n]*(\r?\n)?', '$1|').TrimEnd('|'))</_RaskAnalyzerDrop>
+    <_RaskAnalyzerOnlyPackages>^(SonarAnalyzer|ILLink\.RoslynAnalyzer|Microsoft\.CodeAnalysis\.(CSharp\.)?(NetAnalyzers|CodeStyle|BannedApiAnalyzers|PublicApiAnalyzers)|Meziantou\.Analyzer|Roslynator\.|xunit\.analyzers)</_RaskAnalyzerOnlyPackages>
+    <RunAnalyzers Condition=" '$(_RaskAnalyzerShardMine)' != 'True' ">false</RunAnalyzers>
+    <!-- A shard is 1 or a number some project is listed in. -->
+    <_RaskAnalyzerShardKnown>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^[^#\s][^ \t]*[ \t]+$(RaskAnalyzerShard)([ \t]+[A-Za-z][^ \t\r\n]*)?[ \t]*\r?$'))</_RaskAnalyzerShardKnown>
+    <_RaskAnalyzerShardKnown Condition=" '$(RaskAnalyzerShard)' == '1' ">True</_RaskAnalyzerShardKnown>
+  </PropertyGroup>
+
+  <!--
+    CHANGED-ONLY ANALYSIS (a car's build job; scripts/run-unit-local.sh, RASK_ANALYZE=changed): -p:RaskAnalyzeOnly=FILE
+    leaves RunAnalyzers on only for the projects named in FILE, one project name per line — the ones the change
+    touched; every other project the build reaches compiles with them off. The train analyses every project.
+  -->
+  <PropertyGroup Condition=" '$(RaskAnalyzeOnly)' != '' ">
+    <_RaskAnalyzeOnlyList>$([System.IO.File]::ReadAllText('$(RaskAnalyzeOnly)'))</_RaskAnalyzeOnlyList>
+    <_RaskAnalyzeOnlyName>$(MSBuildProjectName.Replace('.', '\.'))</_RaskAnalyzeOnlyName>
+    <_RaskAnalyzeOnlyMine>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzeOnlyList)', '(?m)^$(_RaskAnalyzeOnlyName)[ \t]*\r?$'))</_RaskAnalyzeOnlyMine>
+    <RunAnalyzers Condition=" '$(_RaskAnalyzeOnlyMine)' != 'True' ">false</RunAnalyzers>
+  </PropertyGroup>
+
+  <!-- The half of a project's analyzers its shard runs (see _RaskAnalyzerKeep above). -->
+  <Target Name="RaskAnalyzerHalf" BeforeTargets="CoreCompile"
+          Condition=" '$(RunAnalyzers)' != 'false' AND ('$(_RaskAnalyzerKeep)' != '' OR '$(_RaskAnalyzerDrop)' != '') ">
+    <ItemGroup>
+      <_RaskAnalyzerOut Include="@(Analyzer)"
+                        Condition=" '$(_RaskAnalyzerKeep)' != ''
+                                    AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(_RaskAnalyzerOnlyPackages)'))
+                                    AND !$([System.String]::Copy('%(Filename)').StartsWith('$(_RaskAnalyzerKeep)')) "/>
+      <_RaskAnalyzerOut Include="@(Analyzer)"
+                        Condition=" '$(_RaskAnalyzerKeep)' == ''
+                                    AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^($(_RaskAnalyzerDrop))')) "/>
+      <Analyzer Remove="@(_RaskAnalyzerOut)"/>
+    </ItemGroup>
+    <Message Importance="high"
+             Text="Rask analyzer half: $(MSBuildProjectName) in shard $(RaskAnalyzerShard) runs without @(_RaskAnalyzerOut->'%(Filename)', ', ')"/>
+  </Target>
+
+  <!-- A misspelt shard would switch the analyzers off everywhere and pass: refuse it. -->
+  <Target Name="RaskCheckAnalyzerShard" BeforeTargets="CoreCompile"
+          Condition=" '$(RaskAnalyzerShard)' != '' AND '$(_RaskAnalyzerShardKnown)' != 'True' ">
+    <Error Text="RaskAnalyzerShard must be a shard scripts/lib/analyzer-shards.txt names (1, or a number a project is listed in), or unset — not '$(RaskAnalyzerShard)'."/>
+  </Target>
+
+  <!--
+    Which baseline folder a build reads: its own framework's, PublicAPI\net11.0 or PublicAPI\net11.0-browser.
+
+    A project that builds a second .NET version from the same source points that build at the existing
+    folder by setting this in its own body, conditioned on $(TargetFramework), rather than keeping a second
+    copy of every file in step by hand. An unconditioned override would point every framework of the
+    project at one folder, which is why RaskVerifyPublicApiBaseline refuses a folder that exists but that
+    its framework does not read.
+  -->
+  <PropertyGroup>
+    <RaskPublicApiTfm Condition=" '$(RaskPublicApiTfm)' == '' ">$(TargetFramework)</RaskPublicApiTfm>
+    <!--
+      Where the baselines live: the project's own PublicAPI folder. Overridable so the gate's self-test
+      (scripts/tests/public-api-gate.test.sh) can point a build at a copy, or at an empty directory, instead of
+      moving the real folder out of the tree — which it did, while other self-tests walked src/ concurrently and
+      found a directory vanishing under them (#1084). Every reader below goes through it, so none is left looking
+      at the real folder while the analyzer reads another.
+    -->
+    <!--
+      An override applies to the project it NAMES and to nothing else. A global property reaches every project
+      in the build, references included, so without this a test pointing one project at a copied baseline also
+      pointed its dependencies there — and they reported every public symbol of their own as unrecorded. Only
+      ever hit once Rask.Cache gained its first ProjectReference, which is exactly the kind of latent trap that
+      surfaces years later on an unrelated change.
+    -->
+    <RaskPublicApiDir Condition=" '$(RaskPublicApiDir)' == '' ">$(MSBuildProjectDirectory)\PublicAPI\</RaskPublicApiDir>
+    <RaskPublicApiDir>$([MSBuild]::EnsureTrailingSlash('$(RaskPublicApiDir)'))</RaskPublicApiDir>
+
+    <!--
+      RaskPublicApiFor names the ONE project an override belongs to, and every reader below goes through the
+      two properties it decides. A -p: property is GLOBAL: it reaches every project in the build, references
+      included, and cannot be overridden by a PropertyGroup — so a test pointing one project at a copied
+      baseline was pointing its dependencies there too, and they reported every public symbol of their own as
+      unrecorded. That stayed invisible for as long as the project under test had no ProjectReference; it
+      surfaced the day Rask.Cache gained its first one.
+    -->
+    <RaskPublicApiEffectiveDir>$(RaskPublicApiDir)</RaskPublicApiEffectiveDir>
+    <RaskPublicApiEffectiveDir Condition=" '$(RaskPublicApiFor)' != '' and '$(MSBuildProjectName)' != '$(RaskPublicApiFor)' ">$(MSBuildProjectDirectory)\PublicAPI\</RaskPublicApiEffectiveDir>
+    <RaskPublicApiEffectiveDir>$([MSBuild]::EnsureTrailingSlash('$(RaskPublicApiEffectiveDir)'))</RaskPublicApiEffectiveDir>
+
+    <RaskPublicApiEffectiveProbe>$(RaskPublicApiGateProbe)</RaskPublicApiEffectiveProbe>
+    <RaskPublicApiEffectiveProbe Condition=" '$(RaskPublicApiFor)' != '' and '$(MSBuildProjectName)' != '$(RaskPublicApiFor)' "/>
+  </PropertyGroup>
+
+  <!--
+    The Exists() conditions above are what let a project be added before its baseline is written. They
+    are also how this gate would come to pass by not running: delete the two files, or add a framework
+    and forget them, and the analyzer has nothing to compare against, reports nothing, and the build is
+    green. Say so out loud instead.
+  -->
+  <Target Name="RaskVerifyPublicApiBaseline" BeforeTargets="CoreCompile"
+          Condition=" '$(RaskPublicApiTracked)' == 'true' AND '$(TargetFramework)' != '' ">
+    <Error Condition=" !Exists('$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt') "
+           Text="$(MSBuildProjectName) is covered by the public-API gate but has no baseline for $(TargetFramework). Create PublicAPI\$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt (first line '#nullable enable') and PublicAPI.Shipped.txt (empty), then build: every public member is reported as RS0016 with the exact line to record. See contributing/api-style.md. To exempt this project instead, set &lt;RaskPublicApiTracked&gt;false&lt;/RaskPublicApiTracked&gt; in its .csproj and say why." />
+    <!-- A baseline nothing reads is a gate that passes by not running: every edit to it would go unchecked. -->
+    <Error Condition=" '$(RaskPublicApiTfm)' != '$(TargetFramework)' AND Exists('$(RaskPublicApiDir)$(TargetFramework)') "
+           Text="$(MSBuildProjectName) has a PublicAPI\$(TargetFramework) folder, but its $(TargetFramework) build is checked against PublicAPI\$(RaskPublicApiTfm). Delete the folder, or give this framework its own baseline with &lt;RaskPublicApiTfm Condition=&quot;'%24(TargetFramework)' == '$(TargetFramework)'&quot;&gt;$(TargetFramework)&lt;/RaskPublicApiTfm&gt; in the .csproj." />
+  </Target>
+
+  <!--
+    Every shipped package follows the repo's .NET versions, which Directory.Build.props states once as
+    RaskNetTargets / RaskBrowserTfm.
+
+    A project that writes its frameworks out literally keeps building — on the versions it names — so
+    adding a .NET version would quietly skip it: the package would publish without the new lib/ folder and
+    nothing would fail. This turns that into a build error on the project that drifted. It is MSBuild, not
+    a unit test, because the scoped test runner does not run a csproj-scanning test on the commit that
+    edits a csproj, which is exactly the commit that would drift.
+
+    Build tooling (generators, tasks) is never tracked, so it is not asked. A shipped project that must
+    stay on one framework — the `rask` tool rolls forward onto any newer runtime instead — sets
+    <RaskTargetFrameworksExempt>true</RaskTargetFrameworksExempt> and says why.
+  -->
+  <!--
+    Every test is named as a sentence: RASK116, the rule a <RaskStrict> app's tests are held to, switched on as an
+    error for tests/ in .editorconfig. It ships off, in Rask.Generators. A *.Tests project that already loads
+    Rask.Generators as an analyzer has it; every other one gets tests/Rask.TestNames.Analyzer here — the same source
+    file and nothing else, because Rask.Generators would bring every RASK rule into suites that break them on purpose.
+  -->
+  <ItemGroup Condition=" $(MSBuildProjectName.EndsWith('.Tests'))
+                         AND $(MSBuildProjectDirectory.Replace('\', '/').StartsWith('$(MSBuildThisFileDirectory.Replace('\', '/'))tests/'))
+                         AND '@(ProjectReference->WithMetadataValue('Filename', 'Rask.Generators')->WithMetadataValue('OutputItemType', 'Analyzer'))' == '' ">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)tests\Rask.TestNames.Analyzer\Rask.TestNames.Analyzer.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <Target Name="RaskVerifyTargetFrameworks" BeforeTargets="CoreCompile"
+          Condition=" '$(RaskPublicApiTracked)' == 'true' AND '$(RaskTargetFrameworksExempt)' != 'true' ">
+    <Error Condition=" '$(TargetFrameworks)' != '$(RaskNetTargets)' AND '$(TargetFrameworks)' != '$(RaskNetTargets);$(RaskBrowserTfm)' "
+           Text="$(MSBuildProjectName) ships as a package but targets '$(TargetFrameworks)$(TargetFramework)' rather than the repo's .NET versions. Write &lt;TargetFrameworks&gt;%24(RaskNetTargets)&lt;/TargetFrameworks&gt; — or %24(RaskNetTargets);%24(RaskBrowserTfm) for a package with a browser face — so it follows Directory.Build.props. A shipped project that must stay on one framework sets &lt;RaskTargetFrameworksExempt&gt;true&lt;/RaskTargetFrameworksExempt&gt; and says why." />
+  </Target>
+
+</Project>

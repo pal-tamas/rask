@@ -1,0 +1,153 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+
+namespace Rask.Data.Tests;
+
+/// <summary>A property initializer's default (as the generator registers it) on SQLite: the database's default, for the rows Rask does not write.</summary>
+public sealed class DatabaseDefaultTests
+{
+    [Fact]
+    public void A_constant_default_and_the_clock_are_column_defaults_in_the_schema()
+    {
+        using var context = new NeutralContext(Options());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("\"size\" INTEGER NOT NULL DEFAULT (1000)", script, StringComparison.Ordinal);
+        Assert.Contains("\"kind\" INTEGER NOT NULL DEFAULT (1)", script, StringComparison.Ordinal);
+        Assert.Contains("\"created_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00')", script, StringComparison.Ordinal);
+        Assert.Contains("\"counted_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Rask_always_writes_the_value_the_entity_holds()
+    {
+        using var context = new NeutralContext(Options());
+
+        var yard = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageYard))!;
+
+        Assert.All(
+            [nameof(StorageYard.Size), nameof(StorageYard.Kind), nameof(StorageYard.CreatedAt), nameof(StorageYard.CountedAt)],
+            name => Assert.Equal(ValueGenerated.Never, yard.FindProperty(name)!.ValueGenerated));
+    }
+
+    [Fact]
+    public async Task A_size_of_nothing_is_saved_as_nothing_not_as_the_default()
+    {
+        await using var connection = await Open();
+        await using var context = new NeutralContext(Options(connection));
+        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var yard = new StorageYard { Name = "empty", Size = 0, Kind = StandKind.Manual, CreatedAt = Clock.Now };
+
+        context.Add(yard);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var read = await context.Set<StorageYard>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, read.Size);
+        Assert.Equal(StandKind.Manual, read.Kind);
+    }
+
+    [Fact]
+    public async Task A_row_written_without_the_columns_takes_the_defaults_and_the_database_s_clock()
+    {
+        await using var connection = await Open();
+        await using var context = new NeutralContext(Options(connection));
+        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var before = DateTimeOffset.UtcNow.AddMinutes(-1);
+
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO \"storage_yards\" (\"id\", \"name\") VALUES ('7d3f4b1e-0000-0000-0000-000000000001', 'legacy')",
+            TestContext.Current.CancellationToken);
+
+        var read = await context.Set<StorageYard>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1000, read.Size);
+        Assert.Equal(StandKind.Stand, read.Kind);
+        Assert.InRange(read.CreatedAt, before, DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Equal(TimeSpan.Zero, read.CreatedAt.Offset);
+        Assert.InRange(read.CountedAt, before.UtcDateTime, DateTime.UtcNow.AddMinutes(1));
+    }
+
+    [Fact]
+    public void Every_default_is_the_SQL_a_hand_written_HasDefaultValueSql_would_have_said()
+    {
+        using var context = new NeutralContext(Options());
+
+        var yard = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageYard))!;
+        var size = yard.FindProperty(nameof(StorageYard.Size))!;
+
+        Assert.Equal("1000", size.GetDefaultValueSql());
+        Assert.False(size.TryGetDefaultValue(out _));
+    }
+
+    [Fact]
+    public void A_stored_default_the_value_object_refuses_is_written_as_the_column_stores_it()
+    {
+        using var context = new NeutralContext(Options());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("\"number\" INTEGER NOT NULL DEFAULT (0)", script, StringComparison.Ordinal);
+        Assert.Contains("\"locked\" INTEGER NOT NULL DEFAULT (0)", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_stored_default_of_another_type_than_the_column_s_fails_the_model_build_naming_it()
+    {
+        using var context = RefusedContext.Declaring(m => m.Entity<StandRail>(b =>
+        {
+            ValueObjectColumn.Map<RailNumber, int>(b.Property(n => n.Number), v => v.Value);
+            ValueObjectColumn.Map<RailSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
+            b.StoredDefault(n => n.Number, "0");
+        }));
+
+        var refused = Assert.Throws<InvalidOperationException>(() => context.Model);
+
+        Assert.Contains("StoredDefault(x => x.Number, 0)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("stores a Int32, and the default is a String", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_clock_default_is_the_database_s_UTC_clock_for_a_date_time_and_a_value_object_over_one()
+    {
+        using var context = new NeutralContext(Options());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.DoesNotContain("'localtime'", script, StringComparison.Ordinal);
+        Assert.Contains("\"seen_at\" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_row_written_without_a_number_reads_back_the_legacy_zero_and_the_UTC_time()
+    {
+        await using var connection = await Open();
+        await using var context = new NeutralContext(Options(connection));
+        await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var before = TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(-1);
+
+        await context.Database.ExecuteSqlRawAsync(
+            "INSERT INTO \"stand_rails\" (\"id\") VALUES ('7d3f4b1e-0000-0000-0000-000000000002')", TestContext.Current.CancellationToken);
+
+        var row = await context.Database.SqlQueryRaw<int>("SELECT \"number\" AS \"Value\" FROM \"stand_rails\"")
+            .SingleAsync(TestContext.Current.CancellationToken);
+        var sent = await context.Database.SqlQueryRaw<DateTime>("SELECT \"seen_at\" AS \"Value\" FROM \"stand_rails\"")
+            .SingleAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(0, row);
+        Assert.InRange(sent, before, TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(1));
+    }
+
+    private static async Task<SqliteConnection> Open()
+    {
+        var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        return connection;
+    }
+
+    private static DbContextOptions<NeutralContext> Options() =>
+        OptionsLayout.LikeAddDbContext<NeutralContext>().UseSqlite("Data Source=:memory:").Options;
+
+    private static DbContextOptions<NeutralContext> Options(SqliteConnection connection) =>
+        OptionsLayout.LikeAddDbContext<NeutralContext>().UseSqlite(connection).Options;
+}

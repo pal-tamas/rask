@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <!-- IBuildEngine, to drive the task the way MSBuild does. Unlike the task project, this one
+         needs the assemblies at RUNTIME: there is no MSBuild host here to provide them, so
+         ExcludeAssets="runtime" would leave the tests loading a Microsoft.Build.Framework that is
+         not on disk. Matches Rask.Wasm.Tasks.Tests. -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core"/>
+    <!-- InteropDeclarations reads the [JSExport]/[JSImport] declarations from the C# source (they are browser-only, so
+         reflection over the assembly a test loads cannot see them). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.TypeScript.Tasks\Rask.TypeScript.Tasks.csproj"/>
+  </ItemGroup>
+
+  <!-- The repo-walking helper, source-linked rather than referenced: it prunes build output, vendored
+       dependencies and the scaffolder's template payload, so this sweep never type-checks a template's
+       TypeScript against dependencies only a scaffolded app installs. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.TestFiles\RepoFiles.cs" Link="RepoFiles.cs"/>
+    <Using Include="Rask.TestFiles"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is
+       read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
+       that starts reading a new file outside this project must add it here. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\**\*.cs" />
+    <RaskTestReads Include="..\..\src\**\*.ts" />
+    <RaskTestReads Include="..\..\src\**\*.js" />
+    <RaskTestReads Include="..\..\tests\**\*.cs" />
+    <RaskTestReads Include="..\..\tests\**\*.ts" />
+    <RaskTestReads Include="..\..\tests\**\*.js" />
+    <RaskTestReads Include="..\..\**\*.csproj" />
+    <RaskTestReads Include="..\..\src\Rask.Core\build\Rask.Core.targets" />
+    <RaskTestReads Include="..\..\.github\workflows\commitlint.yml" />
+    <RaskTestReads Include="..\..\scripts\lib\conventional-commit.sh" />
+    <RaskTestReads Include="..\..\.githooks\commit-msg" />
+  </ItemGroup>
+
+</Project>

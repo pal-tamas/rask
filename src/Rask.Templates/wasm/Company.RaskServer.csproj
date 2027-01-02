@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Rask WASM marker (gates the framework's wwwroot staging + scoped-asset bake). -->
+    <RaskWasm>true</RaskWasm>
+    <!-- Fingerprint framework assets + fill the index.html import map / preload placeholders on
+         publish so static-host (GitHub Pages) redeploys stay subresource-integrity-safe. -->
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Full WASM AOT is opt-in: publish with -p:RaskWasmAot=true (needs the wasm-tools workload)
+         to AOT-compile IL->WASM; the default keeps the Mono interpreter. Both are gated off the fast
+         no-native build: the SDK's runtime-pack default for this property is empty, so even 'false'
+         is a relink trigger conflicting with -p:WasmBuildNative=false. -->
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' == 'true' ">true</RunAOTCompilation>
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' != 'true' and '$(WasmBuildNative)' != 'false' ">false</RunAOTCompilation>
+    <!-- Trimming is trim-safe: page types reach the runtime via the route registry's generated
+         module initialiser, which emits a [DynamicDependency] per registered page. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <!-- The culture data (ICU, roughly a megabyte) ships when "Rask:Cultures" in wwwroot/appsettings.json
+         names a language other than English, and not otherwise. Set <RaskGlobalization> to decide yourself. -->
+    <!-- IL2104 comes from Microsoft.JSInterop's reflection-driven [JSInvokable] scanner; apps
+         that only INVOKE JS never hit it. If you mark methods [JSInvokable], add a
+         [DynamicDependency] on them (standard Blazor WASM mitigation) instead of suppressing. -->
+    <NoWarn>$(NoWarn);IL2104</NoWarn>
+  </PropertyGroup>
+
+  <!-- rask:if tests -->
+  <PropertyGroup>
+    <!-- The test project lives in a folder of this one, and its files are its own: kept out of this
+         project's sources, content and scoped CSS/TypeScript, or this app would compile them too. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Company.RaskServer.Tests/**</DefaultItemExcludes>
+    <RaskScopedSourceExclude>$(RaskScopedSourceExclude);Company.RaskServer.Tests\**</RaskScopedSourceExclude>
+  </PropertyGroup>
+  <!-- rask:end -->
+
+  <ItemGroup>
+    <PackageReference Include="Rask.Wasm" Version="{{RaskVersion}}"/>
+    <PackageReference Include="Rask.Ui" Version="{{RaskVersion}}"/>
+    <!-- In-page devtools: present in a Debug build in Development, absent from a Release
+         publish. Named directly rather than reached through another package, because a
+         package's build/ hooks are imported for a DIRECT reference only — and those hooks are
+         what drop it from a Release publish. -->
+    <PackageReference Include="Rask.DevTools" Version="{{RaskVersion}}"/>
+  </ItemGroup>
+
+</Project>

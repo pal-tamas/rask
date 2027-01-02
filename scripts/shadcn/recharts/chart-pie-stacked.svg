@@ -1,0 +1,104 @@
+<svg cx="50%" cy="50%" role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="5" y="5" height="190" width="310">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+<g class="recharts-layer recharts-pie" tabindex="0">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-january)" stroke="#fff" name="0" tabindex="-1" data-recharts-item-index="0" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 220,100 A 60,60,0, 0,0, 189.7054,47.8695 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-february)" stroke="#fff" name="1" tabindex="-1" data-recharts-item-index="1" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 189.7054,47.8695 A 60,60,0, 0,0, 103.8944,78.7359 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-march)" stroke="#fff" name="2" tabindex="-1" data-recharts-item-index="2" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 103.8944,78.7359 A 60,60,0, 0,0, 126.5423,149.8055 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-april)" stroke="#fff" name="3" tabindex="-1" data-recharts-item-index="3" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 126.5423,149.8055 A 60,60,0, 0,0, 182.6862,155.5458 L 160,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-may)" stroke="#fff" name="4" tabindex="-1" data-recharts-item-index="4" data-recharts-item-id="recharts-pie-_r_1_" class="recharts-sector" d="M 182.6862,155.5458 A 60,60,0, 0,0, 220,100 L 160,100 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+<g class="recharts-layer recharts-pie" tabindex="0">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-january)" stroke="#fff" name="0" tabindex="-1" data-recharts-item-index="0" data-recharts-item-id="recharts-pie-_r_2_" class="recharts-sector" d="M 250,100 A 90,90,0, 0,0, 228.944,42.1491 L 213.6231,55.0049 A 70,70,0, 0,1, 230,100 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-february)" stroke="#fff" name="1" tabindex="-1" data-recharts-item-index="1" data-recharts-item-id="recharts-pie-_r_2_" class="recharts-sector" d="M 228.944,42.1491 A 90,90,0, 0,0, 91.056,42.1491 L 106.3769,55.0049 A 70,70,0, 0,1, 213.6231,55.0049 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-march)" stroke="#fff" name="2" tabindex="-1" data-recharts-item-index="2" data-recharts-item-id="recharts-pie-_r_2_" class="recharts-sector" d="M 91.056,42.1491 A 90,90,0, 0,0, 75.4277,130.7818 L 94.2215,123.9414 A 70,70,0, 0,1, 106.3769,55.0049 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-april)" stroke="#fff" name="3" tabindex="-1" data-recharts-item-index="3" data-recharts-item-id="recharts-pie-_r_2_" class="recharts-sector" d="M 75.4277,130.7818 A 90,90,0, 0,0, 198.0356,181.5677 L 189.5833,163.4415 A 70,70,0, 0,1, 94.2215,123.9414 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-pie-sector" tabindex="-1">
+<g class="recharts-layer recharts-shape">
+<path cx="160" cy="100" fill="var(--color-may)" stroke="#fff" name="4" tabindex="-1" data-recharts-item-index="4" data-recharts-item-id="recharts-pie-_r_2_" class="recharts-sector" d="M 198.0356,181.5677 A 90,90,0, 0,0, 250,100 L 230,100 A 70,70,0, 0,1, 189.5833,163.4415 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+</g>
+</svg>

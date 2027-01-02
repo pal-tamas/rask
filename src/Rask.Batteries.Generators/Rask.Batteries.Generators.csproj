@@ -1,0 +1,130 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Where the documentation is: what this project says points there. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Build.Shared\DocsSite.cs" Link="Shared\DocsSite.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The wire model and its emitters are internal: they are an implementation detail of the
+         generated code, not an API. The tests assert what an emitter produces, which is cheaper
+         and far more legible than round-tripping it through a full generator run. -->
+    <InternalsVisibleTo Include="Rask.Batteries.Generators.Tests"/>
+  </ItemGroup>
+
+  <!--
+    One analyzer assembly for the batteries: the events dispatch and [OffThread] codec generators plus
+    the jobs, outbox and data generators.
+
+    They were three assemblies (Rask.Cqrs.Generators, Rask.Jobs.Generators, Rask.Outbox.Generators)
+    because an analyzer has to be self-contained — it cannot reference another analyzer without
+    shipping it, and a type reaching a consumer through two packages is emitted twice. The cost was
+    paid in duplicated source: the jobs and outbox generators are the same RegistryGeneratorBase over
+    a different marker interface, so each assembly compiled its own copy of the base AND its own copy
+    of RASK035's descriptor. Two shipped assemblies declaring one diagnostic id is the defect class
+    that RS1019 cannot see across an assembly boundary (it bit RASK022 before).
+
+    Merging is only safe because all three have the same delivery point: the `Rask` package (Rask.Core)
+    packs it beside Rask.Generators (src/RaskAnalyzerPack.targets), and every battery depends on it, so
+    one DLL reaches every consumer transitively — and reaches it exactly ONCE, however many batteries
+    you reference. It stays a separate assembly from the component/routes generator (Rask.Generators):
+    the two are built and tested apart, and only the package that ships them is shared.
+  -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Generators.Shared\RegistryGeneratorBase.cs" Link="Shared\RegistryGeneratorBase.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\StoreNames.cs" Link="Shared\StoreNames.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\LinkClass.cs" Link="Shared\LinkClass.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SymbolRegistration.cs" Link="Shared\SymbolRegistration.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SymbolLocation.cs" Link="Shared\SymbolLocation.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\TypeConstraints.cs" Link="Shared\TypeConstraints.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\DiagnosticHelp.cs" Link="Shared\DiagnosticHelp.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\IsExternalInit.cs" Link="Shared\IsExternalInit.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireShape.cs" Link="Shared\WireShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\TypedIdShape.cs" Link="Shared\TypedIdShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ImpliedTypedId.cs" Link="Shared\ImpliedTypedId.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\TypedIdValue.cs" Link="Shared\TypedIdValue.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\Identifiers.cs" Link="Shared\Identifiers.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireKind.cs" Link="Shared\WireKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SequenceShape.cs" Link="Shared\SequenceShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireMember.cs" Link="Shared\WireMember.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireType.cs" Link="Shared\WireType.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireCodecEmitter.cs" Link="Shared\WireCodecEmitter.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.cs" Link="Shared\GeneratedModelShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.Names.cs" Link="Shared\GeneratedModelShape.Names.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\EquatableArray.cs" Link="Shared\EquatableArray.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\MarkedCalls.cs" Link="Shared\MarkedCalls.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadFaceName.cs" Link="Shared\ReadFaceName.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelMemberRole.cs" Link="Shared\ModelMemberRole.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelValueObjectBuild.cs" Link="Shared\ModelValueObjectBuild.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelWriteKind.cs" Link="Shared\ModelWriteKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelMember.cs" Link="Shared\ModelMember.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelValueObject.cs" Link="Shared\ModelValueObject.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelValueObjectMember.cs" Link="Shared\ModelValueObjectMember.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelChildAccess.cs" Link="Shared\ModelChildAccess.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelChild.cs" Link="Shared\ModelChild.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\AggregateShape.Root.cs" Link="Shared\AggregateShape.Root.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueShape.cs" Link="Shared\UniqueShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueShape.Keys.cs" Link="Shared\UniqueShape.Keys.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniquePart.cs" Link="Shared\UniquePart.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniqueUse.cs" Link="Shared\UniqueUse.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\UniquePartKind.cs" Link="Shared\UniquePartKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ExclusiveShape.cs" Link="Shared\ExclusiveShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ServerOnlySymbols.cs" Link="Shared\ServerOnlySymbols.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\SymbolReach.cs" Link="Shared\SymbolReach.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\AggregateShape.Codes.cs" Link="Shared\AggregateShape.Codes.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\NullableShape.cs" Link="Shared\NullableShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CodeText.cs" Link="Shared\CodeText.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CultureMembers.cs" Link="Shared\CultureMembers.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\BareJson.cs" Link="Shared\BareJson.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WireScalars.cs" Link="Shared\WireScalars.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CompositeKeyShape.cs" Link="Shared\CompositeKeyShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CompositeChildForm.cs" Link="Shared\CompositeChildForm.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CompositeChildKind.cs" Link="Shared\CompositeChildKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\FormListName.cs" Link="Shared\FormListName.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelCompositeChild.cs" Link="Shared\ModelCompositeChild.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ModelReferences.cs" Link="Shared\ModelReferences.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadLink.cs" Link="Shared\ReadLink.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\HasManyShape.cs" Link="Shared\HasManyShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\KeyPart.cs" Link="Shared\KeyPart.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\WriteKind.cs" Link="Shared\WriteKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadModelShape.cs" Link="Shared\ReadModelShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\BelongsToShape.cs" Link="Shared\BelongsToShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\OpenerShape.cs" Link="Shared\OpenerShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\Opener.cs" Link="Shared\Opener.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\OpenerKind.cs" Link="Shared\OpenerKind.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadMember.cs" Link="Shared\ReadMember.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadReference.cs" Link="Shared\ReadReference.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadNavigation.cs" Link="Shared\ReadNavigation.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadRelationship.cs" Link="Shared\ReadRelationship.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ConfiguredRelationships.cs" Link="Shared\ConfiguredRelationships.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ConfiguredJson.cs" Link="Shared\ConfiguredJson.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadChildCollection.cs" Link="Shared\ReadChildCollection.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadValueCollection.cs" Link="Shared\ReadValueCollection.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadShape.cs" Link="Shared\ReadShape.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\ReadHasOne.cs" Link="Shared\ReadHasOne.cs"/>
+  </ItemGroup>
+
+</Project>

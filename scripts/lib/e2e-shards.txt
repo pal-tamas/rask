@@ -1,0 +1,23 @@
+# The browser-journey shards over the published site: which CI job drives which test class
+# (.github/workflows/gates.yml, "browser E2E K/N").
+#
+# One line per class of tests/Rask.Site.E2E.Tests: its name, then its shard number. Shards 1..N-1 run the
+# classes they are dealt here and nothing else; shard N, the highest number any gate names, runs every class
+# the lower shards are not dealt — so a new or renamed class lands in N by itself and cannot fall between two,
+# and naming a class N here only documents where it runs. gates.yml's plan turns this into each shard's
+# VSTest filter (`FullyQualifiedName~.<Class>.`, the dots making it the class and not a prefix of another).
+#
+# Dealt by hand while the suite is small (2027-01-02): the classes are few and none reads the clipboard back. Re-deal by measured seconds
+# (console verbosity normal prints every case's time) when one shard drifts from the others.
+
+PublishedDocsTests 1
+RuntimeArrivalTests 2
+EarlyPressTests 2
+SiteExampleTests 3
+KitPagesTests 4
+DarkModeTests 5
+HomePageTests 1
+LateStartTests 2
+ServiceWorkerEndWasmTests 3
+PageResourcesTests 4
+PublishedSiteDebuggerTests 5

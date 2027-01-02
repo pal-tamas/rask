@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RaskSite: the pages it lists, where it finds the app's build, the app's process — started on a port
+    of its own, waited for, ended — and the data a site arranges on the app's database (RaskSiteArrangeTests). It runs
+    Rask.Testing.Fixture.App the way an app's own E2E project runs its app: referenced, and started by RaskSite<Program>.
+    The journey helpers drive that app in Chromium (GuestbookJourneyTests), which RaskSite installs on first use; the
+    walks too (RaskSiteWalkTests). SignInProbeTests use Playwright's request API, hence the
+    package reference of its own (the driver is copied by its build targets).
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Testing"/>
+  </ItemGroup>
+
+  <!-- A package reference imports this itself; a project reference does not. -->
+  <Import Project="..\..\src\Rask.Testing.Playwright\build\Rask.Testing.Playwright.targets"/>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Testing.Playwright\Rask.Testing.Playwright.csproj"/>
+    <ProjectReference Include="..\Rask.Testing.Fixture.App\Rask.Testing.Fixture.App.csproj"/>
+    <!-- A context for site.Database<TContext>() to open the app's database with (RaskSiteArrangeTests). -->
+    <ProjectReference Include="..\Rask.Testing.Fixture.Stands\Rask.Testing.Fixture.Stands.csproj"/>
+  </ItemGroup>
+
+</Project>

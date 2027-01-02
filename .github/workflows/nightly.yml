@@ -1,0 +1,369 @@
+name: nightly
+
+# Nightly prerelease on every change to main: 0.10.1-alpha.0.N after the v0.10.0 tag, so packs are
+# naturally prerelease on nuget.org. N is NOT MinVer's height -- scripts/lib/nightly_version.py counts
+# every commit the tag does not reach, which no two commits of main share (MinVer's gave a merge and the
+# commit under it the same 0.23.1-alpha.0.526, 2026-10-26). Stable releases (no -prerelease suffix)
+# still come only from tagging via release.yml.
+#
+# EARLY: it starts when main's push run of ci STARTS, packs the commit while that run builds it, and pushes
+# as soon as the run's analyzer and unit shards (the build and the unit tests) are green — GitHub Packages first, usable
+# within seconds, then nuget.org, which validates for five to twenty-five minutes. Browser E2E, templates and
+# the CLI build may still be running, and a red one there is fixed forward by the next push. Until
+# 2026-11-03 it waited for the whole run, and before that for full.yml. Restore at 1.0: follow the whole run
+# of full.yml again (contributing/ci.md, "Loosened until 1.0"). scripts/lib/nightly_pick.sh says
+# which commit, and why; the completed run and the hourly schedule are the backstop for an early nightly
+# that never came or did not finish. workflow_dispatch publishes whatever main holds, verdict or not --
+# unless it names a ci run (ci_run), which it then follows as it would that run's workflow_run: ci's `publish`
+# job asks that for a run the workflow token dispatched, of which GitHub tells no workflow_run (#1341).
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [requested, completed]
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'   # hourly, off the hour
+  workflow_dispatch:
+    inputs:
+      ci_run:
+        description: a ci run of main to publish from, as when it started (empty publishes main's head)
+        type: string
+        default: ''
+
+# The run list shows main's head otherwise -- not the commit a nightly packs.
+run-name: >-
+  ${{ github.event_name == 'workflow_run'
+      && format('nightly {0} ({1} {2})', github.event.workflow_run.head_sha, github.event.workflow_run.event, github.event.action)
+      || inputs.ci_run != '' && format('nightly (ci run {0})', inputs.ci_run)
+      || format('nightly ({0})', github.event_name) }}
+
+permissions:
+  contents: read
+
+# No run-wide group: each stage has its own (below). A newer commit's `prepare` does NOT cancel an older
+# one that is packing or waiting for its build: it queues behind it (one waiting, the newest), so a green
+# build that is being packed is published even when a newer push came along -- until 2026-11-25 the newer
+# one cancelled it, and on a busy day no commit stayed newest long enough to be published at all. An older
+# one whose build goes red ends at once (scripts/lib/nightly_wait.sh) and frees the stage. A
+# push in progress always finishes (half a version's packages is worse than a late one); a push waiting
+# behind it is replaced by a newer one. The verify-and-release stage of an older version is cancelled by a
+# newer one's: the newer release is the one that counts.
+jobs:
+  pick:
+    # A completed run is a backstop only when it passed; a failed one published early if its build passed.
+    if: >-
+      github.event_name != 'workflow_run'
+      || github.event.action == 'requested'
+      || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read    # main's ci runs and their jobs; the other nightly runs
+      contents: read   # the release the last nightly left
+    outputs:
+      sha: ${{ steps.find.outputs.sha }}
+      run: ${{ steps.find.outputs.run }}
+      wait: ${{ steps.find.outputs.wait }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/lib
+
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CI_RUN: ${{ github.event.workflow_run.id }}
+          CI_EVENT: ${{ github.event.workflow_run.event }}
+          CI_TITLE: ${{ github.event.workflow_run.display_title }}
+          ASKED_RUN: ${{ inputs.ci_run }}
+        run: scripts/lib/nightly_pick.sh
+
+  # Pack, then wait for the build: the pack takes about five minutes, the build longer, so the two overlap.
+  prepare:
+    needs: pick
+    if: needs.pick.outputs.sha != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90   # the pack, then up to an hour for the build (scripts/lib/nightly_wait.sh)
+    concurrency:
+      group: nightly-prepare
+      cancel-in-progress: false   # a green build being packed is published; a newer one queues (above)
+    permissions:
+      actions: read    # the ci run's analyzer and unit shards
+      contents: read
+    env:
+      SHA: ${{ needs.pick.outputs.sha }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      # Packed (or already published), and (early) its build passed. A skipped wait -- a backstop or a manual run --
+      # leaves it to the pack.
+      go: ${{ (steps.pack.outcome == 'success' || steps.already.outputs.done == 'true') && (steps.wait.outputs.go || 'true') || 'false' }}
+      # nuget.org already serves this very version from this very commit: nothing is packed or pushed again.
+      already: ${{ steps.already.outputs.done }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0   # the version counts the history
+
+      - uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+
+      # The scripts as of THIS workflow file, which is main's -- the tree above is the commit being packed,
+      # which can be older than them. Read out of the history the checkout already holds, so nothing lands
+      # in the tree being packed.
+      - name: Main's scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/publisher"
+          git archive "$GITHUB_SHA" scripts/lib | tar -x -C "$RUNNER_TEMP/publisher"
+
+      # Early, the pack runs ahead of ci's verdict, so a commit that does not compile fails it too: that is
+      # ci's to report. It is this run's failure only when the build then passes (the last step).
+      # ONE pack, for the whole solution — see release.yml for why the hand-written list went.
+      # MinVerVersionOverride stamps the package AND assembly versions, as MinVer would have.
+      # RunAnalyzers=false: the analyzers change no byte of a package, and ci's `analyzers` job runs them
+      # over the same commit. Restore at 1.0 (contributing/ci.md, "Loosened until 1.0").
+      - id: version
+        run: '"$RUNNER_TEMP/publisher/scripts/lib/nightly_pack.sh"'
+
+      # NEVER TWICE (owner, 2026-12-10): a commit whose packages nuget.org already serves -- every one, at this
+      # version, packed from this commit -- is not packed or pushed again. The set is taken from the feed for the
+      # rolling release; a re-run, or a second trigger for the same commit, costs a download.
+      - id: already
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if python3 "$RUNNER_TEMP/publisher/scripts/lib/publish_packages.py" fetch ./artifacts \
+               --projects src --version "$VERSION" --commit "$SHA" --index nuget.org; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf ./artifacts
+          fi
+
+      - id: pack
+        if: steps.already.outputs.done != 'true'
+        continue-on-error: ${{ needs.pick.outputs.wait == 'true' }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: dotnet pack Rask.slnx -c Release -o ./artifacts -p:MinVerVersionOverride="$VERSION" -p:RaskPublished=true -p:RunAnalyzers=false
+
+      # Before the push, so a publish that fails still leaves the packages it was pushing on the run.
+      - if: steps.pack.outcome == 'success' || steps.already.outputs.done == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-packages
+          path: ./artifacts/*.nupkg
+          if-no-files-found: error
+          retention-days: 7   # the packages are on GitHub Packages and nuget.org; this copy is for a failed push's re-run
+
+      - id: wait
+        if: needs.pick.outputs.wait == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.pick.outputs.run }}
+        run: '"$RUNNER_TEMP/publisher/scripts/lib/nightly_wait.sh" "$RUN"'
+
+      - name: A pack that failed where the build passed
+        if: steps.pack.outcome == 'failure' && steps.wait.outputs.go == 'true'
+        run: |
+          echo "::error::ci's build passed for $SHA, but the pack failed (see the pack step above): nothing was published."
+          exit 1
+
+  push:
+    needs: [pick, prepare]
+    if: needs.prepare.outputs.go == 'true' && needs.prepare.outputs.already != 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60   # pushes only; a hung one must end, or the next nightly's push waits forever
+    concurrency:
+      group: nightly-push
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write   # GitHub Packages
+      id-token: write   # nuget.org trusted publishing: the job's OIDC token buys a one-hour key, no stored secret
+    env:
+      SHA: ${{ needs.pick.outputs.sha }}
+    steps:
+      # The packed commit's src/ (the script checks the set against its packable projects) ...
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+
+      # ... and the publish script as of THIS workflow file, which is main's.
+      - uses: actions/checkout@v7
+        with:
+          path: .publisher
+          sparse-checkout: scripts/lib
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: nightly-packages
+          path: ./artifacts
+
+      # FIRST: GitHub Packages serves a package the moment it is pushed — no validation — so this is the
+      # feed the peer apps restore a nightly from minutes after the push (contributing/releases.md). Same one wave as nuget.org below; --skip-duplicate makes a re-run finish what is missing.
+      - name: Push prerelease to GitHub Packages
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python3 .publisher/scripts/lib/publish_packages.py push ./artifacts
+          --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          --api-key-env GITHUB_PACKAGES_TOKEN
+          --waves 1
+          --jobs 8
+          --projects src
+          --commit "$SHA"
+
+      # ONE wave: every package at once, eight pushes at a time, each retried; nothing waits for nuget.org
+      # until the verify in `release`. Level by level, the gate waited for validation eight times over
+      # (~6.5 min each, most of a nightly's three hours); release.yml still does. The price: for as long as
+      # validation takes, or until a re-run finishes a failed push, a package can be served ahead of a
+      # dependency (2026-10-12: Rask.Server was, for every app floating `0.*-*`). Restore at 1.0: drop
+      # --waves/--jobs (contributing/ci.md, "Loosened until 1.0").
+      # --gate-index stays for the check before the first push: a version nuget.org already serves from
+      # ANOTHER commit is refused (exit 3) — a version is one commit's.
+      # No key is stored: nuget.org's trusted publishing policy for pal-tamas names this repository and
+      # nightly.yml, and the script trades the job's OIDC token for a one-hour key.
+      - name: Push prerelease to nuget.org, all at once
+        run: >-
+          python3 .publisher/scripts/lib/publish_packages.py push ./artifacts
+          --source https://api.nuget.org/v3/index.json
+          --trusted-publisher pal-tamas
+          --gate-index nuget.org
+          --waves 1
+          --jobs 8
+          --projects src
+          --commit "$SHA"
+
+  # Not done until nuget.org serves every package of the version, each THIS commit's; only then does the
+  # rolling release move -- `pick` reads it to know what is published, so a publish that failed above is
+  # tried again by the next run.
+  release:
+    needs: [pick, prepare, push]
+    # After the push -- or with none, when the feed already served the set (prepare's `already`).
+    if: >-
+      ${{ !cancelled() && needs.prepare.outputs.go == 'true'
+          && (needs.push.result == 'success' || needs.push.result == 'skipped' && needs.prepare.outputs.already == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    outputs:
+      served: ${{ steps.feed.outputs.served }}
+    concurrency:
+      group: nightly-release
+      cancel-in-progress: true
+    permissions:
+      contents: write   # the rolling "nightly" prerelease
+    env:
+      SHA: ${{ needs.pick.outputs.sha }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # nightly_anchor.sh walks the packed commit's history
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: nightly-packages
+          path: ./artifacts
+
+      # The packages are pushed and accepted by now: nuget.org slower than the wait (31 packages after 30 minutes,
+      # run 52766136992) is a warning. The rolling release then stays where it is, and the next run (the hourly one at
+      # the latest) finds the version served and moves it.
+      - name: Wait until nuget.org serves the whole version
+        id: feed
+        run: python3 scripts/lib/publish_packages.py verify ./artifacts --late-ok
+
+      # The tag goes where the workflow token may put it (scripts/lib/nightly_anchor.sh: GitHub refuses it a
+      # ref on a commit that changes a workflow -- nightly 41608821292, 2026-11-03); the title names the
+      # commit packed either way. Created before the old one is deleted would be a second release on one tag,
+      # so the delete comes first -- but only once a tag on the anchor is PROVEN creatable: a scratch tag goes
+      # there first, and a refusal ends the step with the previous nightly still listed (#1275: run
+      # 41790959318 deleted it, then was refused 403 on an anchor that changed no workflow, and no nightly was
+      # listed for half an hour). Each GitHub write is tried twice, 30 s apart. A create that still fails
+      # leaves no release, which `pick` reads as "publish again".
+      - name: Update rolling "nightly" prerelease
+        if: steps.feed.outputs.served == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          twice() { "$@" || { echo "retrying in 30 s: $*"; sleep 30; "$@"; }; }
+          # Candidates, best first: the newest commit whose workflows are main's as it is NOW (both 403s of
+          # 2026-11-04 tagged one whose workflows differed from main's), the packed commit, the old anchor.
+          git fetch -q origin main
+          candidates="$(scripts/lib/nightly_anchor.sh "$SHA" --like origin/main) $SHA $(scripts/lib/nightly_anchor.sh "$SHA")"
+          probe="refs/tags/nightly-probe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          anchor=""
+          # shellcheck disable=SC2086  # deliberate word split: one candidate per word, duplicates dropped
+          for candidate in $(printf '%s\n' $candidates | awk '!seen[$0]++'); do
+            if twice gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$probe" -f sha="$candidate" >/dev/null; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$probe" || true
+              anchor="$candidate"
+              break
+            fi
+            echo "GitHub refused a tag on $candidate; trying the next candidate."
+          done
+          if [ -z "$anchor" ]; then
+            echo "::error::GitHub refused a tag on every candidate ($candidates); the previous nightly is kept (#1275)."
+            exit 1
+          fi
+          echo "The nightly tag goes on $anchor."
+          notes="Automated prerelease $VERSION, packed from main @ $SHA and published to GitHub Packages and nuget.org."
+          [ "$anchor" = "$SHA" ] || notes="$notes The \`nightly\` tag is on $anchor, an older commit under it: GitHub does not let a workflow put a tag on a commit whose workflows differ from main's."
+          gh release delete nightly --yes --cleanup-tag || true
+          twice gh release create nightly ./artifacts/*.nupkg \
+            --prerelease \
+            --target "$anchor" \
+            --title "Nightly $VERSION ($SHA)" \
+            --notes "$notes"
+
+  # What a newcomer does with it: `rask new` of the version just published, each template, restored from nuget.org alone,
+  # built, and its own test run. Nobody saw it when a nightly's scaffold pinned the release before and did not build.
+  scaffold:
+    needs: [prepare, release]
+    if: ${{ !cancelled() && needs.release.outputs.served == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      # Served is not yet installable: the tool is asked for in another index of the feed's, which hears of a push last.
+      - id: cli
+        run: python3 scripts/lib/publish_packages.py registered Rask.Cli "$VERSION" --wait 600
+      - if: steps.cli.outputs.listed == 'true'
+        run: |
+          cd "$RUNNER_TEMP"
+          dotnet tool install Rask.Cli --version "$VERSION" --tool-path tools
+          for template in server wasm; do
+            tools/rask new "Try$template" --template "$template" --no-git
+            grep -qF "Include=\"Rask.Ui\" Version=\"$VERSION\"" "Try$template/Try$template.csproj"
+            dotnet test "Try$template/Try$template.Tests" --nologo
+          done
+
+  # The followers land upstream's releases with nobody watching (upstream.yml), so somebody has to notice when they do
+  # not run: here, because this workflow runs every hour and a stopped one is seen the same day. It opens one issue once
+  # a follower has not looked at its upstream for 36 hours, a switched-off workflow included, and closes it when they look again.
+  followers-silent:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read     # upstream.yml's state, runs and jobs
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: dotnet run scripts/upstream/watch.cs -- silent 36

@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The browser host's own journeys in a real Chromium: the fixture app in tests/Rask.Wasm.Fixture.Wasm, published by
+    scripts/run-wasm-e2e-local.sh before this assembly is built, served from an ASP.NET host in this process that also
+    issues the cookie and answers the API — what a WASM app's own server does. Its own gate, because no other publishes
+    the fixture.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Rask.Wasm.E2E.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The workbook the [OffThread] journey reads, written by the host. -->
+    <ProjectReference Include="..\..\src\Rask.Xlsx\Rask.Xlsx.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- One browser install and launch story for every browser suite. -->
+    <Compile Include="..\Shared.Playwright\PlaywrightFixture.cs" Link="PlaywrightFixture.cs"/>
+    <Compile Include="..\Shared.Playwright\Journey.cs" Link="Journey.cs"/>
+    <Using Include="Rask.Tests.Playwright"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\Repository.cs" Link="Infrastructure\Repository.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\AddressListJourneys.cs" Link="Infrastructure\AddressListJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\BackJourneys.cs" Link="Infrastructure\BackJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\SectionJourneys.cs" Link="Infrastructure\SectionJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\ToastActionJourneys.cs" Link="Infrastructure\ToastActionJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\DeletedRowJourneys.cs" Link="Infrastructure\DeletedRowJourneys.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\SubmitOnceJourneys.cs" Link="Infrastructure\SubmitOnceJourneys.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyFormJourneys.cs" Link="Infrastructure\EarlyFormJourneys.cs"/>
+    <!-- The script a publish writes into a page with a form: the journeys bake such a page by hand. -->
+    <Compile Include="..\..\src\Rask.Core\Live\EarlySubmit.cs" Link="Infrastructure\EarlySubmit.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PressedJourneys.cs" Link="Infrastructure\PressedJourneys.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PeersJourneys.cs" Link="Infrastructure\PeersJourneys.cs"/>
+  </ItemGroup>
+
+  <!-- The fixture's publish, which the host serves. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\Rask.Wasm.Fixture.Wasm\**\*"/>
+    <RaskTestReads Include="..\Rask.Wasm.Fixture.OnePage\**\*"/>
+    <!-- Compiled into the fixture: its measured virtual lists. -->
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\AddressListPage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\BackPage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\PressedPage.cs"/>
+    <RaskTestReads Include="..\Rask.Server.E2E.Tests\PeersPage.cs"/>
+  </ItemGroup>
+
+</Project>

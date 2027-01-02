@@ -1,0 +1,126 @@
+using Rask.Cli.Scaffolding;
+using Rask.Cli.Templates;
+using Rask.TestFiles;
+
+namespace Rask.Cli.Tests;
+
+/// <summary>
+///     The committed template trees are intact: every file is tracked, every template has one, and
+///     nothing in them pins a version that should be a token.
+/// </summary>
+public sealed class TemplateTreeIntegrityTests
+{
+    private static readonly string RepoRoot = CliBuildE2E.FindRepoRoot();
+    private static string TemplateRoot => Path.Combine(RepoRoot, "src", "Rask.Templates");
+
+    // An image or font is copied byte for byte; decoding one as text and writing it back corrupts it.
+    [Theory]
+    [InlineData("wwwroot/favicon.ico", true)]
+    [InlineData("wwwroot/hero.PNG", true)]
+    [InlineData("wwwroot/fonts/inter.woff2", true)]
+    [InlineData("wwwroot/icon.svg", false)]
+    [InlineData("Program.cs", false)]
+    public void An_image_or_font_is_copied_as_bytes_and_text_is_not(string path, bool binary)
+    {
+        var asset = new TemplateAsset(path, []);
+
+        Assert.Equal(binary, asset.IsBinary);
+    }
+
+    [Fact]
+    public async Task Every_template_file_is_tracked()
+    {
+        // The templates are payload, and the repository's own ignore rules reach into them. Two
+        // separate mechanisms have already dropped files here with no error of any kind:
+        //
+        //   * the root .gitignore's `.vscode/` line, which matches at any depth, silently excluded
+        //     editor files a template shipped;
+        //   * a template's OWN .gitignore, which the VCS reads as a rule for THIS repository and which
+        //     beats the root file. Those are stored without their leading dot for exactly this reason
+        //     (see TemplateMaterializer.InertNames).
+        //
+        // An untracked template file is invisible: the tree looks complete on the machine that made it
+        // and scaffolds a broken app for everyone else. Only comparing disk against the index catches
+        // it, so that is what this does.
+        var onDisk = Directory
+            .EnumerateFiles(TemplateRoot, "*", SearchOption.AllDirectories)
+            .Select(p => Path.GetRelativePath(RepoRoot, p).Replace(Path.DirectorySeparatorChar, '/'))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(onDisk);
+
+        var listing = await TestProcess.Run(
+            "git",
+            ["ls-files", "--cached", "--others", "--exclude-standard", "--", "src/Rask.Templates"],
+            RepoRoot,
+            cancellationToken: TestContext.Current.CancellationToken);
+        var tracked = listing.StandardOutput
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var untracked = onDisk.Where(p => !tracked.Contains(p)).ToArray();
+
+        Assert.True(
+            untracked.Length == 0,
+            $"{untracked.Length} template file(s) are excluded by an ignore rule, so they are not "
+            + "committed and no scaffold will ever write them:\n  " + string.Join("\n  ", untracked)
+            + "\n\nEither negate the rule in the root .gitignore (a directory has to be re-included, "
+            + "not just the files under it), or store the offending file inert the way gitignore is.");
+    }
+
+    [Fact]
+    public void Every_catalog_template_has_a_committed_tree()
+    {
+        var missing = TemplateCatalog.Keys
+            .Where(key => !TemplateMaterializer.Has(key))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            missing.Length == 0,
+            "These templates are offered by `rask new` and have no committed tree, so choosing one "
+            + $"scaffolds nothing:\n  {string.Join("\n  ", missing)}");
+    }
+
+    [Fact]
+    public void No_template_pins_a_literal_Rask_version()
+    {
+        // A literal version here would pin every scaffolded app to whatever the CLI happened to be when
+        // the template was extracted, which is a package that does not exist yet on the day it ships.
+        var offenders = Directory
+            .EnumerateFiles(TemplateRoot, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(path => File.ReadLines(path)
+                .Select((line, index) => (path, line, index))
+                .Where(l => l.line.Contains("Include=\"Rask.", StringComparison.Ordinal)
+                    && l.line.Contains("Version=\"", StringComparison.Ordinal)
+                    && !l.line.Contains(TemplateMaterializer.VersionToken, StringComparison.Ordinal)))
+            .Select(l => $"{Path.GetRelativePath(RepoRoot, l.path)}:{l.index + 1} {l.line.Trim()}")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            offenders.Length == 0,
+            "These template package references state a version instead of "
+            + $"{TemplateMaterializer.VersionToken}:\n  {string.Join("\n  ", offenders)}");
+    }
+
+    [Fact]
+    public void Every_template_tree_has_a_manifest()
+    {
+        var missing = Directory
+            .EnumerateDirectories(TemplateRoot)
+            // The _vscode* folders are not templates: they hold the editor FRAGMENTS merged into one, so
+            // they have no battery conditionals of their own to record.
+            .Where(d => !Path.GetFileName(d).StartsWith('_'))
+            .Where(d => !File.Exists(Path.Combine(d, TemplateMaterializer.ManifestFile)))
+            .Select(d => Path.GetFileName(d))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            missing.Length == 0,
+            $"These template trees have no {TemplateMaterializer.ManifestFile}, so nothing records "
+            + $"which files a battery owns:\n  {string.Join("\n  ", missing)}");
+    }
+}

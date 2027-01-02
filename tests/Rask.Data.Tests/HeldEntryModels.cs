@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data.Tests;
+
+// A BelongsTo to an entity inside another aggregate (HeldEntryTests) — an app's shape: a fill held by one rebate entry
+// of a claim, the entry a child its claim holds, never an aggregate of its own.
+
+/// <summary>A claim entry's key, a typed id over a <see cref="Guid" />.</summary>
+public readonly partial record struct ClaimEntryId(Guid Value);
+
+/// <summary>A tenant's claim: the aggregate holding its entries.</summary>
+public sealed class ClaimFile : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private ClaimFile() { } // EF materialization
+
+    public string Period { get; private set; } = "";
+
+    public HasMany<ClaimEntry> Entries { get; } = [];
+
+    public static ClaimFile For(string period) => new() { Period = period };
+
+    public ClaimEntry Claim(decimal litres)
+    {
+        var entry = ClaimEntry.Of(litres);
+        Entries.Add(entry);
+        return entry;
+    }
+
+    public void Withdraw(ClaimEntryId entry) => Entries.RemoveAll(e => e.Id == entry);
+}
+
+/// <summary>One entry of a claim: a child, which a fill elsewhere may be held by.</summary>
+public sealed class ClaimEntry : Entity<ClaimEntryId>
+{
+    public const string InUse = "The claim entry cannot be deleted: a claimed fill refers to it. Delete or change that claimed fill first.";
+
+    private ClaimEntry() { } // EF materialization
+
+    public decimal Litres { get; private set; }
+
+    internal static ClaimEntry Of(decimal litres) => new() { Litres = litres };
+}
+
+/// <summary>A tenant's fill, which a claim entry may hold: while held it changes nothing but its <c>HeldBy</c>.</summary>
+public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    public const string Kept = "A claim holds it: it cannot change.";
+
+    private ClaimedFill() { } // EF materialization
+
+    public decimal Litres { get; private set; }
+
+    public BelongsTo<ClaimEntry>? HeldBy { get; private set; }
+
+    public static ClaimedFill Of(decimal litres) => new() { Litres = litres };
+
+    public void HoldFor(ClaimEntryId entry) => HeldBy = entry;
+
+    public void Release() => HeldBy = null;
+
+    public void Correct(decimal litres) => Litres = litres;
+
+    protected override async IAsyncEnumerable<Problem> Updating(Changes changed)
+    {
+        if (HeldBy is not null && changed.AnyExcept(() => HeldBy))
+        {
+            yield return Problem.Whole(Kept);
+        }
+    }
+}

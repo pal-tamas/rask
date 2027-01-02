@@ -1,0 +1,228 @@
+<Project>
+
+  <!--
+    A single-file script (`dotnet run scripts/changelog.cs`) is no project of Rask's: Directory.Build.targets brings it
+    Rask's build, which compiled the TypeScript below the script's folder with a task that only Rask.Core's references
+    build. In a clean clone that task was not there yet, and the site's build, which runs the script, failed with it.
+  -->
+  <PropertyGroup Condition=" '$(FileBasedProgram)' == 'true' ">
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Authors>Tamás Pál</Authors>
+    <Company>Tamás Pál</Company>
+    <Copyright>© Tamás Pál</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- A concise, nuget.org-friendly README (absolute image/link URLs); the 75KB root
+         README with relative links does not render well on the gallery. -->
+    <PackageReadmeFile>NUGET.md</PackageReadmeFile>
+    <!-- Square gallery/IDE icon (NuGet rejects SVG, so a PNG derived from assets/rask-icon.svg).
+         Packed for every packable project by the IsPackable ItemGroup below. -->
+    <PackageIcon>rask-icon.png</PackageIcon>
+    <!-- The site, not the repository: RepositoryUrl already names the repository, and nuget.org renders
+         the two as separate links. This one is labelled "Project website" on every package page, which is
+         a link from nuget.org to the docs a reader actually wants — on every package. -->
+    <PackageProjectUrl>https://rask.sh/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/pal-tamas/rask.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- The fallback for a package that names no tags of its own — Rask, Rask.Server, Rask.Wasm and the other
+         hosts. nuget.org search matches tags, and "web component framework wasm net10" matched nothing a
+         .NET developer looking for a web framework types. -->
+    <PackageTags>web framework components csharp dotnet aspnetcore webassembly wasm ssr blazor-alternative full-stack fullstack web-framework efcore cqrs sqlite net11</PackageTags>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition=" '$(GITHUB_ACTIONS)' == 'true' ">true</ContinuousIntegrationBuild>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <!--
+      Pinned at evaluation time, deliberately, and NOT left to MinVer.
+
+      MinVer sets AssemblyVersion from a TARGET (to $(MinVerMajor).0.0.0 — 0.0.0.0 for our 0.x line).
+      Hot reload does not run targets: Roslyn's EnC service compiles in-process from the project's
+      EVALUATED properties, where MinVer has not run and the SDK falls back to Version 1.0.0 →
+      AssemblyVersion 1.0.0.0. So every hot-reload emit disagreed with the assembly already loaded and
+      Roslyn refused it outright:
+
+        error CS7038: Failed to emit module 'X': Changing the version of an assembly reference is not
+        allowed during debugging: 'Rask.Bootstrap, Version=0.0.0.0' changed version to '1.0.0.0'
+
+      That made the FIRST save of every `rask dev` session on this repo's own samples fail for a reason
+      that had nothing to do with the edit — and it would hit any app that project-references Rask.
+      Pinning it here makes evaluation and target agree. AssemblyVersion is the binary-compat identity
+      and is meant to be stable anyway; the real version still rides on FileVersion/InformationalVersion,
+      which MinVer keeps stamping.
+
+      It only ever bit the PACKABLE projects, which is why it survived so long: MinVer used to be
+      referenced under `Condition=" '$(IsPackable)' != 'false' "`, so an unpackable project read 1.0.0.0
+      both on disk and under EnC and never mismatched. The error named Rask.Bootstrap, never Rask.Core —
+      and anyone investigating via Rask.Core saw nothing wrong. MinVer is referenced by EVERY project
+      now (see the ItemGroup below), so this pin is what keeps evaluation and target agreeing
+      everywhere, not only where a package comes out the other end.
+
+      0.0.0.0 is right only while the major is 0. AssemblyVersionStabilityTests fails when the shipped
+      major leaves 0.x, so this gets moved rather than silently understating compatibility at v1.0.0.
+    -->
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <!--
+    The .NET versions every shipped package builds for, stated once. A packable project reads them as
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>, adding $(RaskBrowserTfm) when it has a
+    browser face. RaskVerifyTargetFrameworks (Directory.Build.targets) fails a shipped project that writes
+    its frameworks out literally instead, because adding a version here would otherwise skip that project
+    without a word — its package would publish with no folder for the new version and nothing would fail.
+
+    The PRIMARY target is the single inner build that owns work producing one shared file, such as a bundle
+    written into the project directory: every framework's build would otherwise race to write it.
+
+    Applications (src/Rask.Site, the templates) and build tooling (generators, tasks) keep their own single
+    framework — an app runs on one runtime, and tooling loads into the compiler or MSBuild. Test projects
+    name theirs as RaskTestTarget, in tests/Directory.Build.props.
+
+    .NET 11 is the only version today, and global.json pins the SDK to its band. A second version is
+    added HERE, as `$(RaskPrimaryNetTarget);netN.0`, and every package follows.
+  -->
+  <PropertyGroup>
+    <RaskPrimaryNetTarget>net11.0</RaskPrimaryNetTarget>
+    <RaskPrimaryBrowserTarget>net11.0-browser</RaskPrimaryBrowserTarget>
+    <RaskNetTargets>$(RaskPrimaryNetTarget)</RaskNetTargets>
+    <RaskBrowserTfm>$(RaskPrimaryBrowserTarget)</RaskBrowserTfm>
+  </PropertyGroup>
+
+  <!--
+    Code-quality gate (enforced by the rask-ship skill, codified here so a plain `dotnet build`
+    enforces it too): .NET analyzers on, code-style run in-build, warnings are errors. The repo
+    builds clean today — keep it that way. Only Roslyn compiler/analyzer warnings escalate;
+    MSBuild-engine warnings (e.g. the transient MSB3026 copy-retry under parallel build) do not.
+    Code-style severities come from .editorconfig (suggestions stay suggestions, not errors).
+  -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!--
+      Emit the XML doc file so the public API's /// comments reach consumer IntelliSense (tooltips,
+      parameter hints) via the NuGet package. Only framework/library projects need it — test,
+      benchmark, and app projects are never consumed as packages, so generating (and validating)
+      their doc comments is pure noise. CS1591 (missing XML comment on a public member) is suppressed
+      rather than escalated: we ship the docs we have without forcing a full-coverage documentation
+      sweep across every public member under warnings-as-errors.
+    -->
+    <GenerateDocumentationFile Condition=" !$(MSBuildProjectName.EndsWith('.Tests')) AND !$(MSBuildProjectName.StartsWith('Rask.Benchmarks')) AND !$(MSBuildProjectName.StartsWith('Rask.Site')) ">true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <!--
+    The .NET analyzers run at latest-recommended for everything under src/ — the shipped code. Tests and
+    benchmarks keep the SDK default. A finding is fixed; one the code genuinely cannot satisfy is silenced at
+    that one site with a #pragma giving the reason. The third-party analyzers are wired in
+    Directory.Build.targets (contributing/code-analysis.md).
+  -->
+  <PropertyGroup Condition=" $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) ">
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Code style and naming keep the severities .editorconfig gives them; the level raises the CA rules only. -->
+    <AnalysisModeStyle>Default</AnalysisModeStyle>
+    <AnalysisModeNaming>Default</AnalysisModeNaming>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(IsPackable)' != 'false' ">
+    <None Include="$(MSBuildThisFileDirectory)NUGET.md" Pack="true" PackagePath="" Visible="false"/>
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="" Visible="false"/>
+    <None Include="$(MSBuildThisFileDirectory)assets\rask-icon.png" Pack="true" PackagePath="" Visible="false"/>
+  </ItemGroup>
+
+  <!--
+    EVERY project, not just the packable ones — the condition that used to be here shipped a wrong
+    version number to every app built on Rask (#1122).
+
+    MinVer stamps InformationalVersion from the tag, and RaskVersion.Current reads it off the assembly
+    that DECLARES it: Rask.Core. Core is IsPackable=false (it has no package of its own; it travels
+    inside every host package), so under `Condition=" '$(IsPackable)' != 'false' "` MinVer never ran for
+    it, the SDK fell back to Version 1.0.0, and the public RaskVersion.Current returned "1.0.0" in every
+    build of every downstream app — the Rask.Wasm startup banner, the DevTools overview page and its bug
+    reports, the site's version badge and the guide banner. rask.sh advertised "v1.0.0" while shipping
+    0.22.0, and pages.yml checks out with fetch-depth 0 specifically so MinVer can resolve a version
+    this ItemGroup then declined to ask for.
+
+    The three RaskVersionTests were green throughout: non-empty, no build metadata, looks like semver.
+    "1.0.0" passes every one of them. RaskVersionTests.Current_MatchesThePackableHostVersion is the one
+    that would have failed.
+
+    PrivateAssets="all" keeps it out of every consumer's graph, and MinVer 8 caches the resolved version
+    across the projects of one build (CacheGet/CacheSet in MinVer.targets), so referencing it everywhere
+    costs one resolve per build rather than one per project. The gates pass -p:MinVerSkip=true and are
+    unaffected either way.
+  -->
+  <ItemGroup>
+    <PackageReference Include="MinVer" PrivateAssets="all"/>
+  </ItemGroup>
+
+  <!--
+    In-repo auto-import for Rask implicit-usings props. Only Rask.Site* opts in — the published site is
+    the in-repo stand-in for a downstream consumer, who picks up the same <Using> items via NuGet's
+    auto-import of build/$(PackageId).props. Framework projects (Rask.Core, Rask.Server, Rask.Wasm,
+    etc.) deliberately don't get the implicit static usings because method-group names like
+    Doctype()/Div()/Span() clash with the like-named classes they define.
+  -->
+  <PropertyGroup>
+    <!--
+      Every condition below is keyed off THIS rather than $(MSBuildProjectName), so that a project's
+      prerender companion is treated as the project it compiles.
+
+      <RaskPrerender> generates `obj/rask-prerender/{App}.Prerender.csproj` out of the app's own sources
+      and builds it under this same Directory.Build.props. When the conditions here were keyed off the
+      raw project name, a by-name exclusion spared the app and not its `.Prerender` companion, so the
+      companion was handed `global using Rask.Validation.*;` for packages the app deliberately does not
+      reference and failed to compile with CS0234 before rendering a single page. The companion must
+      see exactly what the app sees.
+    -->
+    <_RaskUsingsName>$(MSBuildProjectName)</_RaskUsingsName>
+    <_RaskUsingsName Condition=" $(MSBuildProjectName.EndsWith('.Prerender')) ">$(MSBuildProjectName.Substring(0, $([MSBuild]::Subtract($(MSBuildProjectName.Length), 10))))</_RaskUsingsName>
+
+    <!-- The published site (src/Rask.Site) and its test project want the consumer usings: it is the
+         app they were written for, and it renders C# components on the WASM host. Matched by prefix so
+         Rask.Site.Tests comes along; _RaskUsingsName has already stripped '.Prerender', so the prerender
+         companion resolves through this same line rather than needing one of its own.
+
+         A missing entry here does not read as a missing property — it reads as several hundred CS0246s
+         in a tree that was only moved, which is a long way from the one line that caused it.
+
+         NOT the E2E suite, and that exclusion is the whole reason this is not a bare prefix any more.
+         The browser suite was Rask.Examples.E2E.Tests until every project took its area's name;
+         renaming it to Rask.Site.E2E.Tests made it match this prefix for the first time, and it
+         promptly failed to compile with CS0234 on Rask.Core —
+         assemblies it does not reference and should not, because it drives a PUBLISHED BUNDLE over
+         HTTP and never renders a C# component. A prefix condition is a name-shaped assumption, and
+         this is what it costs when the names change. -->
+    <_RaskInRepoImplicitUsings>false</_RaskInRepoImplicitUsings>
+    <_RaskInRepoImplicitUsings Condition=" $(_RaskUsingsName.StartsWith('Rask.Site')) AND !$(_RaskUsingsName.Contains('.E2E')) ">true</_RaskInRepoImplicitUsings>
+  </PropertyGroup>
+
+  <!-- The `Rask` package's own props (the Rask.Core using and the Virtualize alias), which a consumer gets
+       from the package and an in-repo app has to be handed — the hosts' props no longer carry them. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Core\build\Rask.props"
+          Condition=" '$(_RaskInRepoImplicitUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Core\build\Rask.props') "/>
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Server\build\Rask.Server.props"
+          Condition=" '$(_RaskInRepoImplicitUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Server\build\Rask.Server.props') "/>
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Wasm\build\Rask.Wasm.props"
+          Condition=" '$(_RaskInRepoImplicitUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Wasm\build\Rask.Wasm.props') "/>
+  <!-- MDN's globals and the `Types` alias, which a consumer gets from Rask.Web through either host's package. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Web\build\Rask.Web.props"
+          Condition=" '$(_RaskInRepoImplicitUsings)' == 'true' AND Exists('$(MSBuildThisFileDirectory)src\Rask.Web\build\Rask.Web.props') "/>
+  <!-- Knobs only (the WebAssembly client's publish folder), so unlike the implicit-usings props above this
+       one is imported everywhere: the matching .targets reads these defaults, and a consumer gets both
+       automatically from the package's build/ folder. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Spa.Hosting\build\Rask.Spa.Hosting.props') "/>
+
+  <!--
+    The Tailwind defaults, for every project in the repo. Unconditional (unlike the battery usings
+    above) because they are only defaults: a project with no Styles/app.css never runs the compiler,
+    so the properties simply go unused.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Rask.Tailwind\build\Rask.Tailwind.props"
+          Condition=" Exists('$(MSBuildThisFileDirectory)src\Rask.Tailwind\build\Rask.Tailwind.props') "/>
+
+</Project>

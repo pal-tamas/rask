@@ -1,0 +1,262 @@
+{
+  "attachment-group": {
+    "original": "e150440d29054b35db7678d6602db30813148eca1ac66f0175ff2541329728c6",
+    "why": "keeps an icon in a variable of React's and draws it"
+  },
+  "bubble-collapsible": {
+    "original": "e9978c9ada0f76fdac6118b65921bd7bcef83a83ec2f63c2274c57cb5c9817a8",
+    "why": "cuts a text in JavaScript's own way"
+  },
+  "calendar-custom-days": {
+    "original": "3c02d04e7bf38a28e76f9b1af92294d07e9b247f38d3dc8bc6dfd12c5a80de28",
+    "why": "its day's button is a component written into react-day-picker's `components`; Rask's calendar is asked for it by day"
+  },
+  "calendar-hijri": {
+    "original": "e715a8b0003b1a5ffa924c96e0c1aa9e635ce5cb4bd0a7414074389496943a05",
+    "why": "the Persian calendar of another package; a DateOnly is a day of the Gregorian one",
+    "missing": true
+  },
+  "carousel-api": {
+    "original": "a72fcf98e4117e2eed0b859d45f56ba6ec7eddcd5eeb997dc335b7f252ea8ba8",
+    "why": "keeps Embla's object and asks it in an effect; Rask's carousel tells the page"
+  },
+  "data-table-demo": {
+    "original": "0c866650c361ca0ebc6745ccb2993eef6fb88520abb772a41e631d1ef3505e4e",
+    "why": "written with TanStack Table, a library of React's; the app's own DataTable does the same"
+  },
+  "data-table/1": {
+    "original": "a78c4c9d38a5984955d9a8bcdf38ca2ef40765aa45844cf58e228d1c9a268f81",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "Payments.cs"
+    ]
+  },
+  "data-table/3": {
+    "original": "3aef77f65e12e11a3af7069011f0108cb2c175ba316046fc9ac63abb86f705d6",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableColumn.cs",
+      "DataTableColumns.cs"
+    ]
+  },
+  "data-table/4": {
+    "original": "c5801966e4a3beabb1667d57f4379f9eefcd86ab57eac3281310047ac350be92",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTable.cs",
+      "DataTableBase.cs",
+      "IDataTable.cs",
+      "DataTableText.cs",
+      "DataTableWords.cs"
+    ]
+  },
+  "data-table/5": {
+    "original": "abe561e2fe3584b24329cf5dea6e8ea01e08ee4f12a85e46d3ac38754af677e6",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTablePageExample.cs"
+    ]
+  },
+  "data-table/6": {
+    "original": "467dcc5c189930d6126c3da47719f196cfd15ed72df98bdbcad834548ff76d3a",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableCellExample.cs"
+    ]
+  },
+  "data-table/7": {
+    "original": "b76c48732b53ab9d2cbbf27fbd9378e5e3a7749ca33079cb6084209b3e320f25",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableActionsExample.cs"
+    ]
+  },
+  "data-table/8": {
+    "original": "56289d354b931b105680429b649d51f7cb014020d0bd4f7596e4f193120ff716",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/9": {
+    "original": "49f457fcdc69acf5432f65179f03b0cddf983f25ada1d188a05ac0aca920791b",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/10": {
+    "original": "0a4aee4f7b77d92ae43f55e097746d2a58a64b83337a74f772507ce442b97772",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableSortingExample.cs"
+    ]
+  },
+  "data-table/11": {
+    "original": "5242e5a181be985c433e7e904941ecbca53662b541377cde04dc6b79f801cc13",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableFilteringExample.cs"
+    ]
+  },
+  "data-table/12": {
+    "original": "7358412a3259c6e1914d627d649fb23d8e03fc55afb513cdf6e1b735c8ee3838",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableVisibilityExample.cs"
+    ]
+  },
+  "data-table/13": {
+    "original": "a16766f02c83dde507953b6c96938c68ea1fb754ab30112eebb0bcfaaaae5b54",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableSelectionExample.cs"
+    ]
+  },
+  "data-table/14": {
+    "original": "29fabc853c7938cfbfa8ef03bea6373353ab31c97497ccfa68461834286a8aab",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/15": {
+    "original": "b0000241444e0a286ccc8f1bcd7c088cd6e122d30807ab6cbb904c715ec0c423",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/16": {
+    "original": "0453e965ace71c7bd2da461f0e8cff6a3b30b32eb5ec98bd4cbfe08c623dcd42",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/17": {
+    "original": "72a6aa8b40b6ae582318ecb26573ca9098df5b1e453d3fda6c1d2db0fb95ef33",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableSortingExample.cs"
+    ]
+  },
+  "data-table/18": {
+    "original": "46d523a7b14e7f78a792ef140d8592bd9dd047a1d6d2afc1be9566d3f1a77c5a",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTablePagination.cs"
+    ]
+  },
+  "data-table/19": {
+    "original": "5b149b37b02fcc70ec41c202297c2c5365f06acb3dc8ed04ca633324dc62c4a7",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "data-table/20": {
+    "original": "f34d583626778a28c57592bec302b90efcce5f08104fc4d1966d2a35b22d72a5",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": [
+      "DataTableViewOptions.cs"
+    ]
+  },
+  "data-table/21": {
+    "original": "b096fbd8ed9bb69389042ce84fa01612feb6f488f64d7a27c9f3f967ffb31943",
+    "why": "TanStack Table's; the page shows the app's own DataTable",
+    "shows": []
+  },
+  "date-picker-input": {
+    "original": "3f9601a170b0dc21996e761f097462bed504e3195fa801d6bcd549b3011a04a6",
+    "why": "reads a day out of typed text with JavaScript's Date"
+  },
+  "date-picker-natural-language": {
+    "original": "cab7dd423fa2fe787417204d839edbea27935637e171ea0a72c11abbc0c3de22",
+    "why": "reads \"in 2 days\" with the package chrono-node"
+  },
+  "drawer-dialog": {
+    "original": "ce4f1225115ef2142e72c6320d1a7077fea312bc8edfe0e6a41026161a624a0f",
+    "why": "asks in React how wide the screen is and draws one of two; a page of Rask's holds both, and a class shows the one that fits"
+  },
+  "code-block-streaming": {
+    "original": "53bfe5aaa2a23b107b133eec674a4a3eea3a6e0a38d680bf973001984b80e9a9",
+    "why": "cuts its blocks out of one stream with timers of React's"
+  },
+  "code-block-markdown": {
+    "original": "788d62d338488fc81345039432dba823aa2c31e7d1b9ae0545cc6df270067bc3",
+    "why": "reads Markdown with Streamdown and streams it with an AI SDK, libraries of React's"
+  },
+  "trace-thinking": {
+    "original": "05ddda1887a1745a23fa38e62eb105406495f84cbc3c9496f2b7615e3965b604",
+    "why": "streams its answer with an AI SDK for React"
+  },
+  "trace-tool-calls": {
+    "original": "5d97e5a4185e64e1afb8c0bf74ae0b7f89eeb38e9524138f73679dabffea1e9d",
+    "why": "streams its answer with an AI SDK for React"
+  },
+  "trace-demo": {
+    "original": "8fc4af502b008ccac12605c31dd3ee03a8babcd010e26b86e19f9dbcfa7b8d00",
+    "why": "streams its answer with an AI SDK for React"
+  },
+  "message-scroller-opening-position": {
+    "original": "2085ff8012df04552114449e65c86970a5f8a28514a49732b70aa71c184ba7b0",
+    "why": "asks for a place in an effect of React's; a page of Rask's asks as the choice is made"
+  },
+  "message-scroller-scrollable": {
+    "original": "4b111d95f3802a3eda031c7e4c2f129fec7d14eff64030254d669a2444110e41",
+    "why": "reads where the reader is in a hook of React's; the provider tells a page of Rask's"
+  },
+  "message-scroller-anchoring": {
+    "original": "16ab12ebaef043cff039ccb25975c4f0ea9d4c7f761f656763992dba5bd539b2",
+    "why": "keeps the messages that are sent in a list of React's state"
+  },
+  "message-scroller-animation": {
+    "original": "75dbd2fcdae68b3086769b1bbb1f64b13d5cfbe2478d65adb93824e458a0322a",
+    "why": "streams its chat with an AI SDK for React, and moves with Motion, a library of React's"
+  },
+  "message-scroller-commands": {
+    "original": "b7af7fa2261cb4a96aa4828bc8a58f3f7d3bae839283e8d7c6767777cfbb3ed0",
+    "why": "scrolls through a hook of React's in a component of its own; a page of Rask's keeps a ref"
+  },
+  "message-scroller-demo": {
+    "original": "339a7629c3deb0d238566ef63207c38eb625f0a7bafa9bc0d778652e6f8f3454",
+    "why": "streams its chat with an AI SDK for React"
+  },
+  "message-scroller-group-chat": {
+    "original": "c8f741d634dbec070680e5bbab34b70362460f571cc473d5b3cf56cd7aac762c",
+    "why": "tells a message from an event by a union of TypeScript's"
+  },
+  "message-scroller-load-history": {
+    "original": "0656d681170087108a44afddc6063d02dd3ce9ddd3168d4301c506840930f8c8",
+    "why": "reads its messages out of a script written for an AI SDK"
+  },
+  "message-scroller-previous-context": {
+    "original": "2c33050eda0b5d54bd9920c701b565ff582153b0740461f76edea206f97bec94",
+    "why": "streams its chat with an AI SDK for React"
+  },
+  "message-scroller-streaming": {
+    "original": "e866a14e202b788c751313b6c34722c09de48edfb55a719ba0d1fdc07b3813a3",
+    "why": "streams its chat with an AI SDK for React"
+  },
+  "message-scroller-visibility": {
+    "original": "4d34bc0cf216d9bf9423c0254d7a3de565655ef82fffa33bfed7d7ac63286720",
+    "why": "reads the turn in sight in a hook of React's; the provider tells a page of Rask's"
+  },
+  "questionnaire-demo": {
+    "original": "02c1ac5242c4baf6b76817d0b9f24bdb36ee0bed068567dd82ec471deee63c57",
+    "why": "maps one list of objects both to the questions and to what is drawn; a list of records here"
+  },
+  "questionnaire-controlled": {
+    "original": "1cc6f78b7fbd7c0e9b145cf7859c4f1ef2e5608bf6c26a1b4266a9f28466c9f9",
+    "why": "looks its words up in an object of React's"
+  },
+  "questionnaire-navigation-state": {
+    "original": "780a7464ac9378cc394e53dd69b81a81e3dbcefb3a0f2c33318f5a8d5107e8f1",
+    "why": "keeps an object of every question's status"
+  },
+  "questionnaire-progress": {
+    "original": "fe8dfd59ed102662a234918754f0a6f6fe99cf4dc000fc9129b3dd8160a3fbc7",
+    "why": "is handed the state in a function that draws; the progress has `Template`"
+  },
+  "questionnaire-shortcuts": {
+    "original": "af0961479c728b14b8f5dd60014ce4947c32fe7fee8a712eb33063ae1442ed25",
+    "why": "keeps a mode that may be none"
+  },
+  "questionnaire-validation": {
+    "original": "27da778854dd9a9c507ff208e03c8d984a5cbbb2fbf0b534ae26175b3c7e56a0",
+    "why": "checks its answers with Zod, a library for JavaScript"
+  },
+  "chart-tooltip": {
+    "original": "62c2676cc479f95765245e25a38f62ce5e10cd600dbbbda5ad32f413dad849f3",
+    "why": "draws a tooltip's pieces itself, with a component of its own that takes a list"
+  }
+}

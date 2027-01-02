@@ -1,0 +1,156 @@
+using System.Runtime.CompilerServices;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Rask.Tests.Shared;
+
+namespace Rask.Logging.Tests;
+
+/// <summary>Where the harness keeps the log: the two <see cref="ILogs"/> implementations a contract runs against.</summary>
+public enum LogStoreKind
+{
+    /// <summary><c>AddRaskLogging()</c>: a SQLite database of its own, at <c>Rask:ConnectionStrings:Logs</c>.</summary>
+    File,
+
+    /// <summary><c>AddRaskLogging&lt;TContext&gt;()</c>: the RaskLog table in the application's database.</summary>
+    DbContext,
+}
+
+/// <summary>Something an application writes in its own transaction, for the tests that roll one back.</summary>
+public sealed class Widget
+{
+    public int Id { get; set; }
+
+    public string Name { get; set; } = "";
+}
+
+/// <summary>An application context that maps the log table beside a table of its own.</summary>
+public sealed class LogTestDbContext(DbContextOptions<LogTestDbContext> options) : DbContext(options)
+{
+    public DbSet<Widget> Widgets => Set<Widget>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskLogging();
+}
+
+/// <summary>Builds a real-SQLite service provider wired for the log store, with a controllable clock.</summary>
+public sealed class LoggingHarness : IAsyncDisposable
+{
+    private readonly ServiceProvider _provider;
+
+    // A named in-memory database rather than `:memory:` — that one is private to a connection, and the store
+    // opens one per operation. Null when the test brought a database of its own (a file it reopens).
+    private readonly InMemorySqlite? _database;
+
+    public LoggingHarness(
+        Action<LogsOptions>? configure = null,
+        DateTimeOffset? start = null,
+        LogStoreKind kind = LogStoreKind.File,
+        string? connectionString = null)
+    {
+        _database = connectionString is null ? new InMemorySqlite() : null;
+        ConnectionString = connectionString ?? _database!.ConnectionString;
+        Clock = new ManualClock(start);
+
+        void Options(LogsOptions o)
+        {
+            o.FlushInterval = TimeSpan.FromMilliseconds(20);
+            configure?.Invoke(o);
+        }
+
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(Clock); // registered first so AddRaskLogging's TryAddSingleton keeps it
+
+        if (kind == LogStoreKind.File)
+        {
+            services.AddRaskLoggingAt(ConnectionString, Options);
+        }
+        else
+        {
+            // Created on a context built outside the container, so the DDL's own EF Core log lines never reach
+            // the store under test and every count a test asserts is the test's own.
+            using (var db = new LogTestDbContext(
+                       new DbContextOptionsBuilder<LogTestDbContext>().UseSqlite(ConnectionString).Options))
+            {
+                db.Database.EnsureCreated();
+            }
+
+            services.AddDbContextFactory<LogTestDbContext>(o => o.UseSqlite(ConnectionString));
+            services.AddRaskLogging<LogTestDbContext>(Options);
+        }
+
+        // After AddRaskLogging, so the store's own ILoggerProvider is in the collection when the factory is
+        // built — this is what makes the tests exercise the real pipeline rather than the provider directly.
+        services.AddLogging(b => b.SetMinimumLevel(LogLevel.Trace));
+
+        _provider = services.BuildServiceProvider();
+    }
+
+    /// <summary>The connection string of the harness's database, for a second store or a raw connection to it.</summary>
+    public string ConnectionString { get; }
+
+    public ManualClock Clock { get; }
+
+    public ILogs Store => _provider.GetRequiredService<ILogs>();
+
+    public ILoggerFactory LoggerFactory => _provider.GetRequiredService<ILoggerFactory>();
+
+    /// <summary>Resolves a service from the harness's container.</summary>
+    public T Get<T>() where T : notnull => _provider.GetRequiredService<T>();
+
+    /// <summary>The background writer — not the application-database store's boot check, which is hosted too.</summary>
+    public IHostedService Writer => _provider.GetServices<IHostedService>().OfType<LogWriter>().Single();
+
+    /// <summary>Logs through the real pipeline, exactly as application code would.</summary>
+    public ILogger Logger(string category = "Test.Category") => LoggerFactory.CreateLogger(category);
+
+    /// <summary>Starts the writer, waits for <paramref name="until"/>, and stops it again.</summary>
+    public async Task RunUntilAsync(Func<Task<bool>> until, TimeSpan? timeout = null)
+    {
+        await Writer.StartAsync(CancellationToken.None);
+        try
+        {
+            await WaitUntilAsync(until, timeout);
+        }
+        finally
+        {
+            await Writer.StopAsync(CancellationToken.None);
+        }
+    }
+
+    /// <summary>Runs the writer until the store holds at least <paramref name="count"/> entries.</summary>
+    public Task RunUntilStoredAsync(int count, TimeSpan? timeout = null) =>
+        RunUntilAsync(async () => await Store.Count() >= count, timeout);
+
+    /// <summary>
+    ///     Polls <paramref name="condition"/> until it holds. The timeout names the predicate it gave up on
+    ///     (the principle #589 landed in <c>JobsHarness</c>): "Condition not met in time" tells you a wait
+    ///     expired and nothing about which one, on a harness whose callers all wait for different things.
+    /// </summary>
+    public async Task WaitUntilAsync(
+        Func<Task<bool>> condition,
+        TimeSpan? timeout = null,
+        [CallerArgumentExpression(nameof(condition))] string? description = null)
+    {
+        var budget = timeout ?? TimeSpan.FromSeconds(10);
+        var deadline = DateTime.UtcNow + budget;
+        while (!await condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException($"`{description}` was still false after {budget}.");
+            }
+
+            await Task.Delay(20);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _provider.DisposeAsync();
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
+    }
+}

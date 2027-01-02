@@ -1,0 +1,21 @@
+<Project>
+
+  <!--
+    THE PINNED BROWSER: the Chrome for Testing headless shell Rask.Pdf prints with in development, in CI and in the
+    container image. One version, one SHA-256 per platform, checked before anything is unpacked. Google publishes
+    no checksums for these archives, so the hashes are ours: taken when the pin moves, by the dependency check
+    (.agents/skills/check-dependency-updates, scripts/upstream/chrome.py), never at build time.
+
+    Read by the build (build/Rask.Pdf.targets), by the scaffolded Dockerfile through it, and by Rask.Pdf itself,
+    which looks for this version in the user's Rask cache (the assembly carries it as metadata).
+  -->
+  <PropertyGroup>
+    <RaskPdfChromeVersion>159.0.8154.112</RaskPdfChromeVersion>
+    <RaskPdfChromeSha256_linux64>698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802</RaskPdfChromeSha256_linux64>
+    <RaskPdfChromeSha256_linux_arm64>c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00</RaskPdfChromeSha256_linux_arm64>
+    <RaskPdfChromeSha256_mac_arm64>8f64b835cbc04ab0a6f6cf014fcf5b1acd97bc386045e96d5e3d8fddc9714a54</RaskPdfChromeSha256_mac_arm64>
+    <RaskPdfChromeSha256_mac_x64>07deeee4d25bd2e561f7c5c215dd777e0d691f2088956f73d473323a8d3075a8</RaskPdfChromeSha256_mac_x64>
+    <RaskPdfChromeSha256_win64>7ad3b156ffc0c19e6cb6ecb2767c00b4d97496425d1792688e1a98bed58e8ccd</RaskPdfChromeSha256_win64>
+  </PropertyGroup>
+
+</Project>

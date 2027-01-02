@@ -1,0 +1,153 @@
+using System.Net.WebSockets;
+using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
+using Rask.Core;
+using Rask.Data;
+using Rask.Server.Tests.Infrastructure;
+
+namespace Rask.Server.Tests.App;
+
+/// <summary>
+///     An event published from inside a scope of the publisher's own — a job running in the tenant its row recorded, as
+///     the user who enqueued it — reaches an open page in that PAGE's tenant and as its user. Inherited, an Acme user
+///     was shown Globex's orders while a Globex order was being saved.
+/// </summary>
+[Collection(RaskAppCollection.Name)]
+public sealed class PublishedEventScopeTests : IDisposable
+{
+    private static readonly Guid Acme = Guid.NewGuid();
+    private static readonly Guid Globex = Guid.NewGuid();
+    private static readonly Guid Bob = Guid.NewGuid();
+    private static readonly Guid TheJobsUser = Guid.NewGuid();
+
+    public void Dispose() => Db.Reset();
+
+    [Fact]
+    public async Task A_page_hears_an_event_a_job_published_in_another_tenant_in_its_own_tenant_and_as_its_own_user()
+    {
+        using var host = CreateHost();
+        using var ws = await OpenAsBobOfAcmeAsync(host);
+        var log = host.Server.Services.GetRequiredService<ScopeLog>();
+
+        await Task.Run(async () =>
+        {
+            using var tenant = TenantInFlight.Use(Globex);
+            using var user = Current.UseUser(TheJobsUser);
+            await host.Server.Services.GetRequiredService<IEvents>().Publish(new OrdersChanged());
+        }, TestContext.Current.CancellationToken);
+        await WaitFor.True(() => log.Heard.Count == 1, "the page hears it");
+
+        Assert.Equal((Acme, Bob), log.Heard.Single());
+    }
+
+    [Fact]
+    public async Task The_events_own_handler_still_runs_in_the_publishers_tenant_and_as_its_user()
+    {
+        using var host = CreateHost();
+        using var ws = await OpenAsBobOfAcmeAsync(host);
+        var log = host.Server.Services.GetRequiredService<ScopeLog>();
+
+        await Task.Run(async () =>
+        {
+            using var tenant = TenantInFlight.Use(Globex);
+            using var user = Current.UseUser(TheJobsUser);
+            await host.Server.Services.GetRequiredService<IEvents>().Publish(new OrdersChanged());
+        }, TestContext.Current.CancellationToken);
+        await WaitFor.True(() => log.Heard.Count == 1, "the page hears it");
+
+        Assert.Equal((Globex, TheJobsUser), log.Handled.Single());
+    }
+
+    private static RaskTestHost CreateHost() =>
+        RaskTestHost.Create<OrdersPage>(services =>
+        {
+            DataHostSeams.Add(services);
+            services.AddRaskEvents();
+            services.AddSingleton<ScopeLog>();
+        });
+
+    private static async Task<WebSocket> OpenAsBobOfAcmeAsync(RaskTestHost host)
+    {
+        var html = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var sessionId = MarkupAssert.SessionId(html);
+        var session = host.Store.Peek(sessionId)!;
+        var settled = session.AttachesSettled;
+        var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
+        await ws.SendJsonAsync(new { type = "hello", session = sessionId }, ct: TestContext.Current.CancellationToken);
+        await ws.AttachedAsync(host, sessionId);
+        await WaitFor.True(() => session.AttachesSettled > settled, "the attach has adopted its connection's user");
+        await session.LastHandlerTask;
+
+        // Once the attach has adopted the connection's own (anonymous) principal: set before, it would be replaced.
+        session.Users.Set(new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(TenantInFlight.ClaimType, Acme.ToString())],
+            "Test")));
+        await ws.SettledAsync();
+        return ws;
+    }
+}
+
+public sealed record OrdersChanged : IEvent;
+
+/// <summary>Which tenant and which user each side of a published event ran in.</summary>
+public sealed class ScopeLog
+{
+    private readonly Lock _gate = new();
+    private readonly List<(Guid?, Guid?)> _heard = [];
+    private readonly List<(Guid?, Guid?)> _handled = [];
+
+    public IReadOnlyList<(Guid?, Guid?)> Heard
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _heard];
+            }
+        }
+    }
+
+    public IReadOnlyList<(Guid?, Guid?)> Handled
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _handled];
+            }
+        }
+    }
+
+    public void Hear() => Add(_heard);
+
+    public void Handle() => Add(_handled);
+
+    private void Add(List<(Guid?, Guid?)> into)
+    {
+        lock (_gate)
+        {
+            into.Add((TenantInFlight.Key, CurrentUser.Id));
+        }
+    }
+}
+
+// The event's own in-process handler: part of the publisher's work.
+public sealed class OrdersChangedHandler(ScopeLog log) : IEventHandler<OrdersChanged>
+{
+    public Task Handle(OrdersChanged e)
+    {
+        log.Handle();
+        return Task.CompletedTask;
+    }
+}
+
+public sealed partial class OrdersPage(ScopeLog log) : Component, IEventHandler<OrdersChanged>
+{
+    public Task Handle(OrdersChanged e)
+    {
+        log.Hear();
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => Markup.P["orders"];
+}

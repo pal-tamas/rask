@@ -1,0 +1,68 @@
+namespace Rask.Batteries.Generators.Tests;
+
+/// <summary>
+///     An aggregate holding <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> beside the generated writes.
+/// </summary>
+public class BelongsToFormModelTests
+{
+    private const string Source = """
+        using System;
+        using System.ComponentModel.DataAnnotations;
+        using Rask.Data;
+        namespace Fleet;
+
+        public readonly partial record struct VehicleId(int Value);
+
+        public sealed class Vehicle : Aggregate<VehicleId>
+        {
+            public string Plate { get; private set; } = "";
+        }
+
+        public sealed class Driver : Aggregate<int>
+        {
+            public string Name { get; private set; } = "";
+        }
+
+        public sealed class Parcel : Aggregate<Guid>
+        {
+            private Parcel() { }
+
+            public decimal Litres { get; private set; }
+
+            [Display(Name = "Jármű")]
+            public BelongsTo<Vehicle> Vehicle { get; private set; }
+
+            public BelongsTo<Driver>? FilledBy { get; private set; }
+        }
+        """;
+
+    private static GeneratorRun Run() =>
+        GeneratorHarness.Run(
+            Source,
+            [new BelongsToGenerator(), new ModelInputGenerator(), new ModelRegistryGenerator(), new ReadModelGenerator()],
+            "Rask.Data",
+            "Rask.Core",
+            "Microsoft.EntityFrameworkCore");
+
+    [Fact]
+    public void A_reference_on_an_aggregate_with_generated_writes_is_no_RASK194()
+    {
+        var run = Run();
+
+        var refused = run.Diagnostics.Where(static d => d.Id == "RASK194");
+
+        Assert.Empty(refused);
+        Assert.True(run.HasGeneratedSource("Fleet.Parcel.BelongsTo"));
+    }
+
+    [Fact]
+    public void A_references_key_column_on_the_read_face_carries_the_references_Display()
+    {
+        var run = Run();
+
+        var face = run.GeneratedSource("Fleet_ParcelRead.g.cs").ReplaceLineEndings("\n");
+
+        Assert.Matches(@"DisplayAttribute\(Name = ""Jármű""\)\]\n\s+public [\w:.]*VehicleId VehicleId \{ get; init; \}", face);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(face, "Jármű"));
+    }
+}

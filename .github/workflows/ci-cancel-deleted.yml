@@ -1,0 +1,28 @@
+name: ci-cancel-deleted
+
+# A ci/** branch deleted — landed (land-on-main deletes it at once) or abandoned — has nothing left to prove:
+# its ci run, if one is still queued or going, is cancelled, so it stops holding runners the next verdict is
+# waiting for (the account runs twenty jobs at once). A branch the workflow token deletes starts no workflow;
+# scripts/lib/prune_ci_branches.sh cancels those runs itself.
+on:
+  delete:
+
+permissions:
+  contents: read
+
+jobs:
+  cancel:
+    if: github.event.ref_type == 'branch' && startsWith(github.event.ref, 'ci/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5   # a few API calls
+    permissions:
+      actions: write   # cancel the deleted branch's runs
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/lib
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.ref }}
+        run: scripts/lib/cancel_branch_runs.sh "$BRANCH"

@@ -1,0 +1,78 @@
+<Project>
+
+  <!--
+    The guides written in the comments of src/ (a type whose /// has a <page>), made into Markdown and into entries of the
+    guide catalog by scripts/docs/pages.cs. A page takes the place of the docs/ file of its name, whose text it ends with
+    until that is in the code too. A link to nothing fails here.
+  -->
+  <Target Name="RaskSiteDocPages" BeforeTargets="PrepareForBuild;RaskSiteGuideHistory" Condition=" '$(DesignTimeBuild)' != 'true' Or !Exists('$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs') ">
+    <!-- Without the asking project's own properties, or each asker would be another build of it. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../scripts/docs/Pages.proj" Targets="WritePages"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
+  </Target>
+
+  <!-- The changelog page: what the commits say since the hand-written lines ended. Nothing is written without git, and the page then says so. -->
+  <Target Name="RaskSiteChangelog" BeforeTargets="PrepareForBuild" Condition=" '$(DesignTimeBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)../../.git') ">
+    <PropertyGroup>
+      <_Dotnet>$(DOTNET_HOST_PATH)</_Dotnet>
+      <_Dotnet Condition=" '$(_Dotnet)' == '' ">dotnet</_Dotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_Dotnet)&quot; run scripts/changelog.cs -- --out artifacts/docs/changelog.md" WorkingDirectory="$(MSBuildThisFileDirectory)../.." IgnoreExitCode="true" StandardOutputImportance="low"/>
+    <ItemGroup>
+      <_RaskSiteText Include="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md'))" LogicalName="raskdoc/changelog.md" Condition=" Exists('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md') "/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RaskSiteDocPageItems" AfterTargets="RaskSiteDocPages" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_RaskDocPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs'))</_RaskDocPages>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskDocPage Include="$(_RaskDocPages)/pages/*.md"/>
+      <_RaskDocPage LogicalName="raskdoc/%(Filename)%(Extension)"/>
+      <_RaskSiteText Include="@(_RaskDocPage)"/>
+      <!-- The kit's pages: their Markdown is read by KitPages where the app draws them (KitPagesSource). -->
+      <_RaskKitPage Include="$(_RaskDocPages)/components/*.md"/>
+      <_RaskKitPage LogicalName="kit/%(Filename)%(Extension)"/>
+      <_RaskSiteText Include="@(_RaskKitPage)"/>
+      <!-- In the project's folder, where the prerender companion finds the site's sources; there already in every build but the first. -->
+      <_RaskDocCatalog Include="@(Compile)" Condition=" '%(Filename)%(Extension)' == 'CodePages.g.cs' "/>
+      <Compile Remove="@(_RaskDocCatalog)"/>
+      <Compile Include="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The published app fetches each page's text from beside the page (PageTexts), so its Markdown is not in the bundle: only what draws the pages, the prerender
+    companion, has it. Run from source and in the tests, the app has it too. The constant says which build it is, or a publish after a build would keep the
+    assembly of the other. Where the runtime is linked anew for the app, the SDK trims in a publish of its own, in which _IsPublishing is empty and
+    _WasmIsPublishing says what it was: without it the trimmer never heard of the switch, and the app carried all it was to leave out.
+  -->
+  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == '' and ('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true') ">
+    <RaskSiteTextsAreFetched>true</RaskSiteTextsAreFetched>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <DefineConstants>$(DefineConstants);RASK_SITE_TEXTS_ARE_FETCHED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <RuntimeHostConfigurationOption Include="Rask.Site.TextsAreFetched" Value="true" Trim="true"/>
+  </ItemGroup>
+
+  <Target Name="RaskSiteTexts" DependsOnTargets="RaskSiteDocPageItems;RaskSiteChangelog;RaskSiteGuideHistory" BeforeTargets="PrepareForBuild"
+          Condition=" '$(RaskSiteTextsAreFetched)' != 'true' ">
+    <ItemGroup>
+      <EmbeddedResource Include="@(_RaskSiteText)"/>
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);RaskSiteTextsOfTheCompanion</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+  <Target Name="RaskSiteTextsOfTheCompanion" DependsOnTargets="RaskSiteDocPageItems;RaskSiteChangelog;RaskSiteGuideHistory"
+          Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <ItemGroup>
+      <EmbeddedResource Include="@(_RaskSiteText)"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

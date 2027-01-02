@@ -1,0 +1,19 @@
+{
+  "description": "Builds src/Rask.Old/Resources/ui-editor.js, the lazily loaded engine behind Ui.Editor: dotnet run --project scripts/tools/KitBundle -- build editor (no npm, no Node). Every Tiptap package stands at one version; prosemirror-model is held to the last one that writes a style attribute with no trailing semicolon.",
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-highlight": "3.35.2",
+    "@tiptap/extension-link": "3.35.2",
+    "@tiptap/extension-subscript": "3.35.2",
+    "@tiptap/extension-superscript": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/extension-text-align": "3.35.2",
+    "@tiptap/extension-underline": "3.35.2",
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2"
+  },
+  "overrides": {
+    "prosemirror-model": "1.25.1"
+  }
+}

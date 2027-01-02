@@ -1,0 +1,878 @@
+# The client runtimes every visitor downloads, in bytes, RELEASE (esbuild --minify) — and rask-hooks.js, which
+# only a page that carries a hooked attribute downloads.
+#
+# A refresh APPENDS a block: a comment that opens with its date, then the bundle,bytes rows. The gate reads the
+# block with the newest date (of two with one date, the larger row), so two branches' blocks, kept both by
+# .gitattributes' union merge, mean the same in either order.
+#
+# Refreshed 2026-10-12 with whose doing an event is (`unasked` in rask-owned.ts, the module both bundles carry:
+# what the runtime does by itself carries no waiting value ahead of it and says so on the wire — asked by
+# rask-input.ts's one flush, taken by the toast's timed press and a render's focus in rask-dom.ts, the table's
+# browser-raised rows in rask-events.ts, the scroll frame, and the Server host's converge, jsResult and
+# dotNetInvoke): rask.js +416 and rask.wasm.js +409. rask-hooks.js +134: a measured size (rask-plot.ts) and
+# the drawer a navigation unchecks (rask-persist.ts) say it through their own copy.
+# This change's own delta only, measured on main at 100,188 / 88,979 / 50,482: 100,604 / 89,388 / 50,616.
+# On top of `autofocus` after a navigation (main at 100,948 / 89,739 / 50,482): 101,364 / 90,148 / 50,616.
+#
+# Refreshed 2026-10-12 with the reader's last word on open and shut (rask-owned.ts, the one module both bundles
+# carry: a popover, a dialog or a details the reader toggled is not driven by a render until the server has
+# answered that toggle, what a render was refused is carried out then, and the toggle the runtime's own show
+# or hide raises is not sent back; asked by rask-dom.ts's popover reconcile and attribute ops, the morph, and
+# rask-events.ts's toggle listeners, and let go by the hosts' ack): rask.js +2,268 and rask.wasm.js +2,099.
+# rask-hooks.js +531: the dialog reconcile in rask-overlay.ts asks the same, through its own copy.
+# This change's own delta only, measured on main at 97,330 / 86,147 / 49,951: 99,598 / 88,246 / 50,482.
+#
+# Refreshed 2026-10-12 with the field that says what it could not read (rask-input.ts, shared by both runtimes:
+# the frame of a number, date or time input holding text it reports as "" says so; a field bound on blur is
+# sent as it is left, since the browser fires no change for it; and the browser's own refusal of a submit over
+# such a field is called off and the submit sent — but not for a form whose handler takes what was posted,
+# which says `data-rask-unvalidated`): rask.js 95,978 -> 97,246 (+1,268) and rask.wasm.js
+# 84,796 -> 86,063 (+1,267). And with the typed date and time parts saying what they hold when they are left —
+# half filled, or emptied — instead of keeping the last whole value behind them (rask-segments.ts,
+# rask-bound.ts): rask-hooks.js 48,931 -> 49,951 (+1,020).
+#
+# Refreshed 2026-10-09 with the bound control that waits for the next action (rask-input.ts, shared: the
+# controls remembered, the one change frame both hosts and the flush send, the flush asked for by each host's
+# send instead of by every listener): rask.js 95,315 -> 95,825 (+510) and rask.wasm.js 84,080 -> 84,554 (+474).
+# Measured again on top of main's Go.Out and the redirect a lifecycle hook makes, which had grown both hosts
+# without a refresh here (+153 and +242): 95,978 and 84,796.
+#
+# Refreshed 2026-10-09 with the events of one task leaving as one frame (rask-batch.ts, shared by both runtimes:
+# handler events held until the task ends and sent as one batch, anything else sent at once behind them), on top
+# of the menu keyboard moved into the hooks' bundle (94,829 / 83,579 / 48,853 on main): rask.js 94,829 -> 95,315
+# (+486) and rask.wasm.js 83,579 -> 84,080 (+501). And with the chart that draws nothing until it
+# is measured: its first drawing puts the SVG in beside the measured layer, a render that replaces the layer's
+# element, so the measuring hook now watches whatever stands where a watched element was (rask-plot.ts):
+# rask-hooks.js 48,853 -> 48,931 (+78).
+#
+# Refreshed 2026-10-09 with the morph leaving alone a change-only field the reader is typing into, when the
+# render carries the value it had already rendered for it (rask-morph.ts, shared, so both runtimes carry it —
+# the value read before the attributes are synced, and the one comparison): rask.js 97,409 -> 97,583 (+174)
+# and rask.wasm.js 86,167 -> 86,324 (+157). rask-hooks.js is unchanged at 42,367.
+#
+# Refreshed 2026-10-09 with a bound field that waits (`.Debounce(…)` / `.Blur()`, rask-input.ts — the CORE bundle,
+# because what it has to get ahead of is the runtimes' own submit, click, key and navigation): rask.js
+# 96,350 -> 97,409 (+1,059) and rask.wasm.js 85,110 -> 86,167 (+1,057). A timer per paused field and the flush that
+# empties it, the fields bound on blur sent as the change they are ahead of what follows, the check that keeps
+# the browser's own `change` from saying it twice, `compositionend`, the first-edit report (data-rask-on-edit),
+# and one more attribute in the morph's "is this field being typed into". rask-hooks.js is unchanged at 42,367.
+#
+# Refreshed 2026-10-09 with the chart following its container and the pointer (rask-plot.ts — a hook module, so
+# only a page with a chart downloads it): rask-hooks.js 40,669 -> 42,367 (+1,698). A part's text for every row
+# (data-rask-plot-text), rows that run down the area, a plot of shapes for a pie with data-inactive on the other
+# slices, a tooltip kept inside the drawing from wherever it rests; and a measured box that waits to settle, says
+# nothing while hidden or half a pixel off, and tells the page again when a render writes another size over it.
+# rask.js and rask.wasm.js are unchanged at 96,350 and 85,110: no new attribute is a reason to load the bundle.
+#
+# Refreshed 2026-10-09 with typing that waits for .NET: what is typed into a field whose last value is still
+# unanswered is held and sent as one value (rask-input.ts), and a key handler hears only the keys its element
+# lists (`data-rask-keys`, rask-events.ts): rask.js 95,912 -> 96,350 and rask.wasm.js 84,676 -> 85,110, +438 and
+# +434. `data-rask-clear-keys`, the key that empties a field in the browser, is a hook: rask-hooks.js
+# 40,106 -> 40,284 (+178).
+#
+# Refreshed 2026-10-09 with the drawer put away by a press on a link to the page already open
+# (data-rask-uncheck-on-navigate in rask-persist.ts: one click listener that reads the link's address beside the
+# navigation it already heard): rask-hooks.js 40,106 -> 40,491 (+385), 40,669 with both. The runtimes are unchanged by it.
+#
+# Refreshed 2026-10-09 with the runtime running a document once: the morph puts the runtime's own <script> back
+# without running it (keepRuntimeScript in rask-morph.ts, shared, so both runtimes carry the check), a second copy
+# of the Server runtime stands its host down (standDown in rask-host.ts), and the hook loader keeps a place it
+# already reserved: rask.js 95,683 -> 95,912 (+229) and rask.wasm.js 84,539 -> 84,676 (+137). rask-hooks.js is
+# unchanged at 40,106: it never carried a copy of rask-host.ts, which is what the fix had been expected to remove.
+#
+# Refreshed 2026-10-09 with the tablist's arrow keys (rask-tabs.ts, Flux's tabs — a hook module like the others,
+# so a page without a tablist does not download it): rask-hooks.js 39,346 -> 40,106 (+760). The loader's role
+# selector learned `[role=tablist]` beside `input[role=switch]`: rask.js 95,668 -> 95,683 and rask.wasm.js
+# 84,524 -> 84,539, +15 bytes each.
+#
+# Refreshed 2026-10-09 with the pager's scroll hook beside the leave dialog (rask-scroll.ts, data-rask-scroll-to — a
+# hook, so it is in rask-hooks.js; its name in the loader's attribute list is what the runtimes carry of it):
+# rask-hooks.js 39,103 -> 39,346 (+243), rask.js 95,658 -> 95,668 and rask.wasm.js 84,514 -> 84,524, +10 each.
+#
+# Refreshed 2026-10-09 with Ui.ConfirmLeave, the dialog a guarded form asks in: rask-hooks.js 38,621 -> 39,103
+# (+482: the dialog found and opened, the exit kept and made again on Leave, and Back / Forward moved back before
+# the answer). The runtimes hand the guard the navigation to make again, `mayLeave(() => navigate(url, replace))`:
+# rask.js 95,645 -> 95,658 and rask.wasm.js 84,501 -> 84,514, +13 bytes each.
+#
+# Refreshed 2026-10-08 with the unsaved-changes guard (`Form.Model(m).ConfirmLeave("…")`, rask-leave.ts — a hook,
+# so it is in rask-hooks.js): rask-hooks.js 37,263 -> 38,621 (+1,358; the 37,124 recorded below had already
+# drifted by 139 bytes, inside the tolerance). What the runtimes carry of it is the attribute's name in the
+# loader's list and one question asked before a navigation the reader starts (`mayLeave` in rask-owned.ts):
+# rask.js 95,581 -> 95,645 (+64) and rask.wasm.js 84,439 -> 84,501 (+62).
+#
+# Refreshed 2026-10-08 with Flux's menus, whose script is in the CORE runtime (the menu block of rask-dom.ts:
+# roving focus that follows `data-active`, Enter / Space on the focused row, focus handed back after a press
+# outside, the context menu fitted by where it landed and its position kept in a constructable sheet):
+# rask.js 94,135 -> 95,581 and rask.wasm.js 82,993 -> 84,439, +1,446 bytes each; rask-hooks.js is unchanged.
+#
+# Refreshed 2026-10-07 when the behaviour hooks became a bundle of their own, loaded on demand
+# (rask-hook-loader.ts): rask.js 129,658 -> 94,135 and rask.wasm.js 118,437 -> 82,993, with rask-hooks.js at
+# 37,124 (gzip -9: 40,432 -> 29,789, 36,301 -> 25,743, and 11,929). What stayed in the runtimes of the hooks'
+# 39 kB is 3.4 kB: the loader (2.2 kB: the attribute list, the observer, the kept places and the kept events),
+# rask-upload.ts (0.8 kB, which the hosts' own file handling calls) and the morph's half of rask-owned.ts. The
+# rest of the distance to the 90,270 / 79,250 the runtimes weighed before any hook is the runtimes' own growth
+# since. A page with hooks downloads 131,259 where it downloaded 129,658: +1.6 kB, the loader and the second
+# copy of rask-owned.ts.
+#
+# Refreshed 2026-10-07 with round two's third batch (rask-segments.ts and rask-plot.ts): rask.js 122,313 -> 129,658 and
+# rask.wasm.js 111,099 -> 118,437, +7.3 kB each. Round two in all: +15.9 kB on each bundle.
+#
+# Refreshed 2026-10-07 with round two's second batch (rask-drag.ts, rask-requires.ts, rask-upload.ts with the
+# Server host's XMLHttpRequest upload and the WASM host's read progress, the interactive-tooltip focus rule):
+# rask.js 118,884 -> 122,313 (+3.4 kB) and rask.wasm.js 107,798 -> 111,099 (+3.3 kB). Round two so far is
+# +8.5 kB on each bundle.
+#
+# Refreshed 2026-10-07 with round two's first hooks (rask-keys.ts, rask-focus.ts, rask-toggle.ts, the natural
+# heights of rask-toast.ts, and rask-bound.ts taken out of rask-otp.ts): rask.js 113,805 -> 118,884 and
+# rask.wasm.js 102,721 -> 107,798, +5.1 kB each.
+#
+# Refreshed 2026-10-07 with the behaviour hooks (rask-hooks.ts and its ten modules: tooltip and hover popovers,
+# overlay focus and modal dialogs, the page lock, menus, fields, otp cells, toast groups, persisted checkboxes,
+# the carousel): rask.js 90,270 -> 113,805 and rask.wasm.js 79,250 -> 102,721, +23.5 kB each (gzip -9:
+# 28,388 -> 35,223 and 24,345 -> 31,241). The "before" figures are main's sources bundled with the same flags
+# on the same day — NOT the 102,116 / 99,450 this file still carried, which had drifted the other way (the
+# runtime had shrunk by 12 kB since 2026-09-21 and nothing refreshed it).
+#
+# Refreshed 2026-09-21 after ELEVEN DAYS of client work went unmeasured: rask.js 85,264 -> 102,116 and
+# rask.wasm.js 86,174 -> 99,450, about +20% and +15%. Nothing regressed suddenly — the numbers had not
+# been taken since 2026-09-10, and the only commit to touch this file since was a repo-wide path move, so
+# the figures above it were older than that. This gate runs BY HAND (CLAUDE.md: "in no hook and no CI"),
+# which is exactly how it drifted, and is the same failure this file's own note below describes.
+#
+# Where the bytes came from — +75,381 bytes of TypeScript source, all shipped features:
+#   rask-dom.ts             +26,799   the DOM/morph layer
+#   rask-http-transport.ts  +18,467   the live transport's HTTP fallback
+#   browser/auth.ts          +7,265   sign in with a passkey
+#   rask-loading.ts          +6,419   a button waiting on its handler
+#   rask-dom-path.ts         +5,500
+#   rask-morph.ts            +3,570
+#   rask-deverror.ts         +3,463
+#
+# Checked while refreshing, so it is not re-derived next time: DevTools is NOT in the production bundle
+# (zero references). The dev error overlay IS. rask.ts and rask.wasm.ts both import rask-deverror.js
+# statically, so every production visitor downloads an overlay only Development ever shows.
+#
+# MEASURED, by building once with the import stubbed: 5,732 bytes of rask.js, 5.6% of it. Not a rounding
+# error, and it is in the WASM bundle too.
+#
+# A dynamic import does NOT fix it, contrary to what this note first said. The bundle is built
+# `--bundle --format=iife --outfile=...`, and esbuild only splits chunks with --format=esm and --outdir;
+# under iife it inlines the module and resolves the import() against it, saving nothing. Removing it
+# needs a dev-only bundle the host injects in Development, with rask.js calling through a hook instead
+# of importing — build plumbing, a second asset and a script tag, in both the Server and WASM runtimes.
+# A separate change, deliberately not folded in here.
+#
+# Refreshed when the shipped modules were made SELF-CONTAINED — each declaring the vendor shapes it
+# needs instead of leaning on rask-window.d.ts, which never leaves the framework. That is real
+# runtime code (a helper per module to hold the cast), not erased types: +191 and +132 bytes.
+#
+# Measured on the commit that finished splitting the browser layer out of rask-api.ts into one module
+# per API — 37 modules, from a file that was 1975 lines. That split is exactly the change a size gate
+# should have been watching and nothing was: BundleSizeReport prints a table of a published WASM
+# _framework/ and has no committed numbers, so this file could have doubled with every check green.
+#
+# Refreshed 2026-10-09 with a menu's keyboard moved out of the runtime every page loads (the role=menu block of
+# rask-dom.ts is rask-menu-keys.ts in the hooks bundle, asked for by the role): rask.js 96,350 -> 93,559 (-2,791)
+# and rask.wasm.js 85,110 -> 82,328 (-2,782). rask-hooks.js 42,367 -> 45,272 (+2,905): that block, the page
+# lock reading whether a scrollbar shows before it keeps a gutter, a hover-opened panel taking no focus, and a
+# menu's pointer leaving the focused row lit.
+#
+# Refreshed 2026-10-09 with a menu's CURSOR kept in the browser (data-rask-menu-cursor: the arrows, type-ahead,
+# the submenu keys, the lit row and the open flyouts, which were C# state and a round trip each):
+# rask-hooks.js 45,272 -> 48,853 (+3,581). The runtimes every page loads are unchanged by it.
+#
+# Refreshed 2026-10-09 on top of the bind timing (main at 97,409 / 86,167 / 42,367), with the three changes above
+# and the runtime leaving a data-rask-persist box's checked alone before the hooks arrive (ownsChecked in
+# rask-owned.ts, +37 bytes in each runtime): rask.js 94,655, rask.wasm.js 83,422, rask-hooks.js 48,853.
+# And again on top of the full-page reply that keeps a number being typed (main at 97,583 / 86,324 / 42,367):
+# rask.js 94,829, rask.wasm.js 83,579, rask-hooks.js 48,853.
+#
+# Refreshed 2026-10-12 with the loading mark that reaches what is around a press (`data-rask-loading="within"`,
+# rask-loading.ts — the core runtime, shared by both: a scope found above the press, marked and released beside
+# the control, and kept through a morph), and the WASM host waiting for the reads a page went out without
+# before it ends a busy mark (`ReadsSettled`): rask.js 97,330 -> 97,920 (+590) and rask.wasm.js
+# 86,147 -> 86,880 (+733), on top of every event naming its page. rask-hooks.js is unchanged at 49,951.
+#
+# Refresh with:
+#   dotnet build src/Rask.Server -c Release -p:MinVerSkip=true
+#   dotnet build src/Rask.Wasm   -c Release -p:MinVerSkip=true
+#   dotnet run -c Release --project tests/Rask.Benchmarks -- client-bundle-size
+#
+# Build RELEASE before measuring. rask.wasm.js is written into a source directory, and a Debug build
+# overwrites it with an unminified file — measuring that reports a regression that is not real.
+# Refreshed 2026-10-09 with every event naming the page it was read from (rask-batch.ts: `v`, noted when a
+# reply is put on screen, stamped on each event as it is held): rask.js 95,315 -> 95,399 (+84) and
+# rask.wasm.js 84,080 -> 84,164 (+84). rask-hooks.js is unchanged. Measured on top of main's Go.Out and
+# redirect work, which had not been recorded here: rask.js 95,552 and rask.wasm.js 84,406 in all.
+# Both of the above together (the bound control that waits + every event naming its page): 95,978 + 84 and
+# 84,796 + 84.
+# Refreshed 2026-10-12 with `autofocus` acted on for a page reached in place and for an element a render brings
+# (rask-autofocus.ts, asked after every frame by both runtimes): rask.js 97,330 -> 98,090 (+760) and
+# rask.wasm.js 86,147 -> 86,907 (+760). rask-hooks.js is unchanged.
+# And on top of the loading scope (main at 97,920 / 86,880): rask.js 98,680, rask.wasm.js 87,640.
+# And on top of the reader's last word on open and shut (main at 100,188 / 88,979): rask.js 100,948, rask.wasm.js 89,739.
+# Refreshed 2026-10-12 with the focus an `autofocus` field is given marked as the runtime's own (`unasked`,
+# rask-autofocus.ts): rask.js 101,364 -> 101,379 (+15) and rask.wasm.js 90,148 -> 90,163 (+15). rask-hooks.js is unchanged.
+# 2026-10-12, focus leaving the button of an open popover closes it (rask-overlay.ts): rask-hooks.js +147,
+# measured on main at 101,364 / 90,148 / 50,616. The two runtimes are unchanged.
+# 2026-10-13, a hover panel closes from a pointer move looked at once in 100 ms, as Flux's (rask-hover.ts):
+# rask-hooks.js 50,763 -> 51,137 (+374). The two runtimes are unchanged.
+# 2026-10-13, a panel the pointer walked away from hands focus to nobody (rask-hover.ts, rask-menu-keys.ts):
+# rask-hooks.js 51,137 -> 51,200 (+63). The two runtimes are unchanged.
+# 2026-10-13, data-open on a popover that asks for it, in the task that opens it (data-rask-open-mark,
+# rask-toggle.ts): rask-hooks.js 51,200 -> 51,687 (+487). The two runtimes are unchanged.
+# 2026-10-13, an anchored panel is kept inside the viewport as Flux's (data-rask-place, rask-place.ts): rask-hooks.js 51,687 -> 56,371 (+4,684). The two runtimes are unchanged.
+# 2026-10-13, a handler that hears a field's pause and that nothing else sends (data-rask-on-pause,
+# rask-input.ts — Ui.SelectSearch.Debounce): rask.js 101,379 -> 101,724 (+345) and rask.wasm.js 90,163 -> 90,507
+# (+344). rask-hooks.js is unchanged.
+# 2026-10-13, a panel whose --rask-place computes to none is left to the stylesheet (the date picker's phone sheet, rask-place.ts): rask-hooks.js 56,675 -> 56,747 (+72), measured on main, whose hooks bundle builds to 56,675 where this file said 56,371. The two runtimes are unchanged.
+# 2026-10-13, a carousel's autoplay holds while focus is inside it, a padded track rests where scroll snap would leave it, one that rewinds says no end (rask-carousel.ts), and a switch nobody listens to is turned in the browser (data-rask-switch, rask-switch.ts): rask-hooks.js 56,747 -> 57,546 (+799); its attribute in the loader: rask.js 101,724 -> 101,731 and rask.wasm.js 90,507 -> 90,514 (+7 each).
+# 2026-10-13, data-open on what NAMES a popover — a dropdown, its trigger, a context area — so opening one asks the server nothing (data-rask-open-mark="<id>", rask-toggle.ts): rask-hooks.js 56,747 -> 56,937 (+190). The two runtimes are unchanged.
+# 2026-10-13, a password shown and hidden in the click (data-rask-view, rask-field.ts — Ui.Input.Viewable): rask-hooks.js 56,937 -> 57,280 (+343); its name in the loader's list is +5 in rask.js (101,729) and rask.wasm.js (90,512).
+# Both of the above together, by sum (carousel + switch on main at 57,546; the open mark and the viewable input +533): 58,079.
+# 2026-10-13, a key heard only from an empty field (`Backspace:empty`, rask-events.ts): rask.js and rask.wasm.js +60 each, on main at 101,731 / 90,514: 101,791 / 90,574.
+# 2026-10-13, a kit control drawing itself is no action (data-rask-draws, rask-owned.ts `tell`) and a form that asks before it is left reads what the page heard and skips what is not its data (data-rask-edited, data-rask-unguarded, rask-leave.ts): rask.js 101,796 -> 102,200 (+404), rask.wasm.js 90,579 -> 90,985 (+406), rask-hooks.js 58,079 -> 58,415 (+336).
+# 2026-10-13, a tab asks whether the browser's credential changed and reopens its connection before it sends (rask-auth-watch.ts, the Server runtime only): rask.js +1,682, on main at 101,796: 103,478. rask.wasm.js and rask-hooks.js are unchanged.
+# 2026-10-13, a tab told by another does not tell on, 'later' is waited out, and the lost-user mark names its app under __Host- (rask-auth-watch.ts, rask.ts): rask.js 103,478 -> 103,770 (+292). rask.wasm.js and rask-hooks.js are unchanged.
+# Both of the above together, measured from a Release build of the merge (the drawn pick and the guarded form on main at 102,200 / 90,985 / 58,415; the tab watch +1,974 in rask.js): rask.js 104,174, the other two as on main.
+# 2026-10-14, a list of options kept in the browser (data-rask-list, rask-list.ts: cursor, keys, type-ahead, filter and open state of Ui.Select's listbox and combobox, Ui.Pillbox and Ui.Autocomplete), and a pause the list ends itself when it rewrites its field (rask-input.ts `seam.hear`), measured from a Release build of the merge on main 2890084c2: rask.js 104,174 -> 104,422 (+248), rask.wasm.js 90,985 -> 91,233 (+248), rask-hooks.js 58,415 -> 68,900 (+10,485).
+# 2026-10-14, Ui.Phone's hook (data-rask-phone, rask-phone.ts: fetches the phone engine, mounts each field, hands it the
+# picker's events; the engine is Rask.Ui's own file, fetched only by a page with a phone field) — its own delta measured
+# on main 2890084c2 at rask-hooks.js +914 and +6 in each runtime (the loader's list). Measured from a Release build of the
+# merge on main 166d98428: rask.js 105,215, rask.wasm.js 91,845, rask-hooks.js 69,820.
+bundle,bytes
+rask.js,105215
+rask.wasm.js,91845
+rask-hooks.js,69820
+#
+# 2026-10-15, Ui.Composer's two hooks (rask-submit.ts, data-rask-submit-keys; rask-grow.ts, data-rask-grow) on top of
+# Ui.Phone — measured from a Release build of the merge on main 7b554f71f: rask.js 105,232, rask.wasm.js 91,862,
+# rask-hooks.js 70,877.
+bundle,bytes
+rask.js,105232
+rask.wasm.js,91862
+rask-hooks.js,70877
+#
+# 2026-10-15, a submitted form held from the press until its submit is answered (rask-submitting.ts: submit buttons
+# disabled, text inputs readonly; Server releases at the ack, WASM at the dispatch settle): rask.js +1,474, rask.wasm.js
+# +1,312. Measured from a Release build of the merge on main fc7d0fc26: rask.js 106,706, rask.wasm.js 93,174,
+# rask-hooks.js 70,877.
+bundle,bytes
+rask.js,106706
+rask.wasm.js,93174
+rask-hooks.js,70877
+#
+# 2026-10-15, the four Livewire behaviours together (`.Confirm` in rask-confirm.ts, skipped for a form already
+# submitting; the overlay's texts read from #rask-texts and `data-rask-offline` in rask-offline.ts; a field that waited
+# marked `data-loading` in rask-loading.ts), measured from a Release build of the merge on main ec7241937 (106,706 /
+# 93,174 / 70,877): rask.js +1,511, rask.wasm.js +1,153, rask-hooks.js unchanged.
+bundle,bytes
+rask.js,108217
+rask.wasm.js,94327
+rask-hooks.js,70877
+#
+# 2026-10-15, the colour picker and the calendar / date picker drawn in the browser as Flux (rask-color.ts,
+# rask-calendar.ts; rask-drag.ts place(), rask-bound.ts echoed, rask-toggle.ts dialogs): rask-hooks.js +24,379,
+# rask.js and rask.wasm.js +15 each. Measured from a Release build of the merge on main 9115c52fc+: rask.js 108,232,
+# rask.wasm.js 94,342, rask-hooks.js 95,256.
+bundle,bytes
+rask.js,108232
+rask.wasm.js,94342
+rask-hooks.js,95256
+#
+# 2026-10-15, a field the render marks for its correction (data-rask-on-edit) is handed back from the submit's
+# readonly hold (rask-submitting.ts noteRendered / noteAttributeSet; rask-dom.ts calls it on a SetAttribute op):
+# rask.js +292, rask.wasm.js +270. Measured from a Release build of the merge on main b9e1fff71: rask.js 108,524,
+# rask.wasm.js 94,612, rask-hooks.js 95,256.
+bundle,bytes
+rask.js,108524
+rask.wasm.js,94612
+rask-hooks.js,95256
+#
+# 2026-10-15, the time picker drawn in the browser as Flux (rask-time-list.ts; rask-focus.ts no longer reveals a hovered
+# option): rask-hooks.js +2,538, rask.js and rask.wasm.js +10 each. Measured from a Release build of the merge on main
+# f74c323eb: rask.js 108,534, rask.wasm.js 94,622, rask-hooks.js 97,794.
+bundle,bytes
+rask.js,108534
+rask.wasm.js,94622
+rask-hooks.js,97794
+#
+# 2026-10-15, a tab selected and its panel shown in the browser (data-rask-tabs, rask-tabs.ts) and a command palette's
+# filter and highlight in the browser (data-rask-command, rask-command.ts): rask-hooks.js +3,738, the loader's
+# attribute +8 in each runtime. Measured from a Release build of the merge on main b9e1fff71: rask.js 108,240,
+# rask.wasm.js 94,350, rask-hooks.js 98,994.
+bundle,bytes
+rask.js,108240
+rask.wasm.js,94350
+rask-hooks.js,98994
+#
+# 2026-10-16, tabs and the command palette drawn in the browser, merged onto the time picker: rask-hooks.js +3,738,
+# rask.js and rask.wasm.js +8 each over the time picker's block. Measured from a Release build of the merge on main
+# 6421cc137: rask.js 108,542, rask.wasm.js 94,630, rask-hooks.js 101,532.
+bundle,bytes
+rask.js,108542
+rask.wasm.js,94630
+rask-hooks.js,101532
+#
+# 2026-10-16, Ui.Command rebuilt as Flux's command palette: the palette's Enter and close-on-pick left rask-dom.ts for
+# rask-command.ts, which keeps Flux's pointer, focus and empty row too: rask.js -929, rask.wasm.js -911,
+# rask-hooks.js +480. Measured from a Release build of the branch merged with main 3f93efc88: rask.js 107,613,
+# rask.wasm.js 93,719, rask-hooks.js 102,012.
+bundle,bytes
+rask.js,107613
+rask.wasm.js,93719
+rask-hooks.js,102012
+#
+# 2026-10-20, a render no longer removes an attribute the page added itself (rask-written.ts: one attribute watch,
+# asked by the morph, with applyDiff and morph marked as the server's writes) and a row inserted into a table parsed
+# in the table's context (rask-dom.ts parseInsert): rask.js +880, rask.wasm.js +859, rask-hooks.js unchanged.
+# Measured from a Release build of the branch on main d8ddfb60b: rask.js 108,493, rask.wasm.js 94,578, rask-hooks.js 102,012.
+bundle,bytes
+rask.js,108493
+rask.wasm.js,94578
+rask-hooks.js,102012
+#
+# 2026-10-21, Ui.Table.Of(query)'s skeleton rows from the press (rask-skeleton.ts, data-rask-skeleton) and both hosts
+# telling the hooks when the page has answered what it sent (rask-owned.ts `awaiting`, taken per handler event and
+# navigation): measured from a Release build of the branch on main c45114798: rask.js 108,831, rask.wasm.js 94,841,
+# rask-hooks.js 104,224 (+338 / +263 / +2,212 over the block above).
+bundle,bytes
+rask.js,108831
+rask.wasm.js,94841
+rask-hooks.js,104224
+#
+# 2026-10-21, Ui.Confirm: `.Confirm("…")` asks in the kit's dialog when the layout placed one (rask-confirm.ts asks
+# through the seam and hands a yes back as the same press or submit; rask-confirm-dialog.ts answers it, opened by
+# rask-ask.ts, which Ui.ConfirmLeave's rask-leave.ts now shares): rask.js +184, rask.wasm.js +184, rask-hooks.js
+# +1,120. Measured from a Release build of the branch on main b382e5ea9 (108,493 / 94,578 / 102,012 there).
+bundle,bytes
+rask.js,108677
+rask.wasm.js,94762
+rask-hooks.js,103132
+#
+# 2026-10-21, Ui.Confirm (main) with the list skeleton (ci/list-skeleton: rask.js +338, rask.wasm.js +263, rask-hooks.js
+# +2,212) and the lazy modal's report (rask-overlay.ts, rask-hooks.js +278) together, measured from a Release build of
+# ci/ui-filters merged with main d6874fe15: rask.js 109,015, rask.wasm.js 95,025, rask-hooks.js 105,622.
+bundle,bytes
+rask.js,109015
+rask.wasm.js,95025
+rask-hooks.js,105622
+#
+# 2026-10-22, a typed date picker's calendar opens on the date typed in it and a day picked in it fills the parts
+# (rask-calendar.ts, rask-segments.ts, rask-bound.ts), it reopens on the month it was left on and is drawn before it
+# shows, and a second month keeps its title under the header lists (rask-calendar.ts). Placement is main's. The two
+# runtimes are unchanged. Measured from a Release build of the branch merged with main 5b9989c3e: rask.js 109,015,
+# rask.wasm.js 95,025, rask-hooks.js 106,504 (+882).
+bundle,bytes
+rask.js,109015
+rask.wasm.js,95025
+rask-hooks.js,106504
+#
+# 2026-10-22, the WASM host reads the culture cookie and query key the app configured (getCultureSignals takes
+# RaskCultureOptions.CookieName and QueryKey instead of ASP.NET's names written into the script): rask.wasm.js -22,
+# rask.js unchanged. Measured from a Release build of the branch on main 871de3789; rask-hooks.js measures 107,507
+# there, where the block above says 106,504 — main's own drift, not this change's.
+bundle,bytes
+rask.js,109015
+rask.wasm.js,95003
+rask-hooks.js,107507
+#
+# 2026-10-26, Lazy (rask-lazy.ts, a hook; its name in the loader), the tab telling the page it is hidden
+# (rask-visibility.ts, both runtimes) and the page saying what it heard beside a bound field (raskAdoptHeard in
+# rask-morph.ts / rask-dom.ts; a secret gets the count alone and is cleared only by a written value=""), re-landed
+# with navigation that never waits (ci/nav-lazy-reland): rask.js +1,049, rask.wasm.js +1,031, rask-hooks.js +779.
+# Measured by CI's benchmarks job (Release) on 43b86adb4, main a435d57d8 merged in.
+bundle,bytes
+rask.js,110064
+rask.wasm.js,96034
+rask-hooks.js,108286
+#
+# 2026-10-26, a page lock holds the page only while its overlay is on screen (rask-lock.ts, hooks only: a list left
+# open in a dialog that shut no longer keeps the page locked): rask-hooks.js +62, the runtimes unchanged. Measured
+# with the build's own esbuild 0.28.2 command (--minify) on the branch merged with main fd9b6ca62: 115,415 without
+# the change, 115,477 with it — the 7,129 above the block before are main's own drift, not this change's.
+bundle,bytes
+rask-hooks.js,115477
+#
+# 2026-10-26, a picker's × drawn inside its trigger, as Flux draws it: a handler inside a popover invoker keeps
+# the invoker's press from opening the popover (rask-clicks.ts, both runtimes), and a press on one inside a
+# data-rask-toggle is not the toggle's (rask-toggle.ts, a hook): rask.js +36, rask.wasm.js +36, rask-hooks.js +25.
+# Measured locally (Release, the benchmarks job's recipe) with main fd9b6ca62 merged in; without this change 110,064 / 96,034 /
+# 115,415. Landed after the page-lock row above, so the hooks row is its 115,477 + 25.
+bundle,bytes
+rask.js,110100
+rask.wasm.js,96070
+rask-hooks.js,115502
+#
+# 2026-10-26, a range's last-row end rounded as Flux rounds it and the chosen date written in a div (rask-calendar.ts,
+# hooks only: paintDay's corner rule, drawText writes a fresh div or span instead of reusing one): rask-hooks.js -24,
+# the runtimes unchanged. Measured locally (Release, the benchmarks job's recipe) with main 1fca88e61 merged in, on
+# top of the 115,502 above.
+bundle,bytes
+rask.js,110100
+rask.wasm.js,96070
+rask-hooks.js,115478
+#
+# 2026-10-26, the datetime picker's button joins its date and time by CLDR's join for its locale (rask-calendar.ts,
+# hooks only: drawMoments writes " word " in grey or the whole moment as one text from the `join` it is handed):
+# rask-hooks.js +110, the runtimes unchanged. Measured locally (Release, the benchmarks job's recipe) on main
+# 2c4a51356, on top of the 115,478 above.
+bundle,bytes
+rask.js,110100
+rask.wasm.js,96070
+rask-hooks.js,115588
+#
+# 2026-10-26, a box that grows with its text is fitted as it arrives too (rask-grow.ts, hooks only: the page's
+# first boxes and those a render adds, so a placeholder that wraps on a phone is shown whole): rask-hooks.js
+# +339 (115,588 -> 115,927). rask.wasm.js reads 96,099 on main without this change (+29 since its last row, inside
+# the tolerance); recorded as measured. Measured locally (Release, the benchmarks job's recipe) on main f5bdac184.
+bundle,bytes
+rask.js,110100
+rask.wasm.js,96099
+rask-hooks.js,115927
+#
+# 2026-10-26, a chart's tooltip takes the pointer as Flux's does (rask-plot.ts, hooks only: over the box the
+# pointer is off the plot, the box keeps the row it last read when the pointer goes, and it moves in whole
+# pixels): rask-hooks.js +116 (115,927 -> 116,043), the runtimes unchanged. Measured locally (Release, the
+# benchmarks job's recipe) on main 4e7435732.
+bundle,bytes
+rask.js,110100
+rask.wasm.js,96099
+rask-hooks.js,116043
+#
+# 2026-10-27, an event sent into a dying connection is sent again on the next one (rask-resend.ts, Server runtime
+# only: every frame carrying a seq no ack has answered is kept and leaves first on the next connection, and the
+# hello names the newest seq that left): rask.js +700 (110,100 -> 110,800), the others unchanged. Measured locally
+# (Release, the benchmarks job's recipe).
+#
+# 2026-10-27, menus on a touch screen as Flux's: a context menu's long press waits for the finger to lift before
+# it opens (rask-dom.ts, both runtimes +25: 110,100 -> 110,125 and 96,099 -> 96,124); a tap on a submenu's row
+# never closes its flyout, a tap on the row that had focus lights nothing, and a link followed in a `<nav popover>`
+# closes it (rask-menu.ts, rask-menu-keys.ts: rask-hooks.js +163, 116,043 -> 116,206). Measured locally with the
+# build's esbuild flags (--minify) on 76b174b87, whose bundles measured 110,100 / 96,099 / 116,043 the same way.
+#
+# 2026-10-27, a carousel's autoplay ends for good once the reader presses its track or an arrow, and the hover
+# that holds it is the mouse's (rask-carousel.ts, hooks only: Flux measured at 390px with touch and on a desktop):
+# rask-hooks.js +200 (116,043 -> 116,243), the runtimes unchanged. Measured locally (Release, the benchmarks
+# job's recipe) on main 76b174b87.
+#
+# 2026-10-27, a finger shows a tooltip and holds a toast as Flux's does on a phone (rask-hover.ts: a touch shows a
+# tooltip and the press its lifting makes hides it, and once a finger has shown one no finger shows another until
+# a mouse moves; rask-toast.ts and rask-dom.ts: a toast and its group are held by the mouse's over and enter, a
+# tap's too): rask-hooks.js +300 (116,043 -> 116,343), rask.js -4 (110,100 -> 110,096) and rask.wasm.js -4
+# (96,099 -> 96,095). Measured locally (Release, the benchmarks job's recipe) on f1f3793c1.
+#
+# 2026-10-27, popovers, lists and pills answer a finger as Flux's do (rask-lock.ts: the rest of a tap that closed a
+# locked overlay presses nothing; rask-hover.ts: a tap toggles a hover panel; rask-overlay.ts: a tap keeps focus on the
+# button of a searchable list; rask-phone.ts: a finger lights no row). All four of these 2026-10-27 changes together,
+# measured locally (Release, the benchmarks job's recipe) on their merge: rask.js 110,100 -> 110,121, rask.wasm.js
+# 96,099 -> 96,120, rask-hooks.js 116,043 -> 117,568.
+#
+# 2026-10-27, the two sides above merged: the resend (rask.js) and the touch changes together, measured
+# locally (Release, the benchmarks job's recipe) on the merge.
+bundle,bytes
+rask.js,110821
+rask.wasm.js,96120
+rask-hooks.js,117568
+#
+# 2026-10-27, a slow tab is rebuilt, not reloaded (#1258): the runtime reads the record its first page carries
+# (data-rask-resume), counts its open deadline in the time the page could run (pageTimeout), and its HTTP fallback
+# names the session in the Rask-Session header instead of the URL: rask.js 110,821 -> 111,091, the others
+# unchanged (Server runtime only). Measured locally (Release) on the tree merged with main a3c1a41bc.
+bundle,bytes
+rask.js,111091
+rask.wasm.js,96120
+rask-hooks.js,117568
+#
+# 2026-10-27, an HTTP stream that was answered waits out its attach instead of the open deadline (rask-http-
+# transport.ts, Server runtime only): rask.js 111,091 -> 111,095, the others unchanged. Measured locally (Release)
+# on the tree merged with main 2cfce9fc3.
+bundle,bytes
+rask.js,111095
+rask.wasm.js,96120
+rask-hooks.js,117568
+#
+# 2026-10-28, a guarded form in a modal asks before the reader closes the modal (rask-leave.ts, hooks only:
+# Escape, a `cancel`, a closing invoker button, and the dialog scope of `unsavedMessage`): rask-hooks.js
+# 117,568 -> 118,642. The runtimes are untouched by it (measured 111,239 / 96,218 on this tree, which is main's
+# own drift since the last refresh). Measured locally (Release) on main 906f58848.
+bundle,bytes
+rask.js,111095
+rask.wasm.js,96120
+rask-hooks.js,118642
+#
+# 2026-10-28, a slow or failed who-answer is no change (rask-auth-watch.ts: a one-second hold in page time, the
+# question bounded by pageTimeout, failures keep the connection) and the who/upload requests name the session in
+# the Rask-Session header (Server runtime only): rask.js 111,239 -> 111,447 (+208). rask.wasm.js and rask-hooks.js
+# are untouched by it; 96,218 is main's own drift since the last refresh. Re-measured locally (Release, the bundle
+# gate's recipe) on the tree merged with main a8c573342.
+bundle,bytes
+rask.js,111447
+rask.wasm.js,96218
+rask-hooks.js,118642
+#
+# 2026-10-29, a confirmed press made again on the element carrying its handler's id at the answer, read from the
+# page it was asked on (rask-confirm.ts, rask-batch.ts's readFrom; both runtimes): rask.js 111,455 -> 111,971
+# (+516), rask.wasm.js 96,226 -> 96,734 (+508). And one Escape closing a lone toast and the modal under it
+# (rask-toast.ts's data-rask-escape, hooks only): rask-hooks.js 119,981 -> 120,136 (+155). 111,455 / 96,226 /
+# 119,981 is main's own drift since the last refresh. Measured locally (Release, the bundle gate's recipe) on the
+# tree merged with main c7d85fd4b.
+bundle,bytes
+rask.js,111971
+rask.wasm.js,96734
+rask-hooks.js,120136
+# 2026-10-29, an auth reopen that drops nothing releases what the watch holds (rask-auth-watch.ts / rask.ts's
+# reopenForAuth), Server runtime only: rask.js 111,971 -> 112,027 (+56). Measured locally (Release, the bundle gate's
+# recipe) on the tree merged with main 37db75770.
+bundle,bytes
+rask.js,112027
+rask.wasm.js,96734
+rask-hooks.js,120177
+# 2026-10-30, a placing pass that finds nothing moved writes nothing (rask-place.ts's state(), hooks only):
+# rask-hooks.js 120,177 -> 120,724 (+547). Measured locally (Release, the bundle gate's recipe) on main 37db75770
+# with this change; main's merge since touches rask.js's sources alone.
+bundle,bytes
+rask.js,112027
+rask.wasm.js,96734
+rask-hooks.js,120724
+#
+# 2026-10-30, a confirmed press made again on the SAME button, fresh, once the page has caught up (rask-confirm.ts's
+# sameButton/keyPath/onceCaughtUp; both runtimes): rask.js 112,027 -> 112,952 (+925), rask.wasm.js 96,734 ->
+# 97,659 (+925); rask-hooks.js unchanged at 120,177. Measured locally (Release, the bundle gate's recipe) on the
+# tree merged with main 3f0c2e0b3.
+bundle,bytes
+rask.js,112952
+rask.wasm.js,97659
+rask-hooks.js,120177
+#
+# 2026-11-02, a panel by the edge is placed at the width it has where it hangs (rask-place.ts measures it at the side
+# and alignment it asks for, then again where it lands until its width holds): rask-hooks.js 120,177 -> 121,602
+# (+1,425); rask.js 112,952 and rask.wasm.js 97,659 unchanged. Measured locally (Release, the bundle gate's recipe)
+# on the tree at 92b57dd8c plus this change.
+bundle,bytes
+rask.js,112952
+rask.wasm.js,97659
+rask-hooks.js,121602
+# 2026-11-02, a confirmed press made again asks the server whether the page holds every page it sent (`caughtUp`,
+# rask.ts; rask-confirm.ts's pagesCaughtUpBy): rask.js 112,952 -> 113,282 (+330), rask.wasm.js 97,659 -> 97,691
+# (+32); rask-hooks.js 120,724 unchanged. Measured locally (Release, the bundle gate's recipe) on the tree merged
+# with main fa1bdf4ec.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,120724
+# 2026-11-02, a submenu's safe area goes with its flyout, and the pointer over the row it leaves enters that row
+# (rask-menu.ts: an arrow that shuts the flyout under a resting pointer hands the light back to its row, as Flux
+# UI's does): rask-hooks.js 121,602 -> 121,643 (+41); rask.js 113,282 and rask.wasm.js 97,691 unchanged. Measured
+# locally (the bundle gate's esbuild 0.28.2 --minify recipe) on the tree at 7e9d8344c plus this change.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,121643
+# 2026-11-02, a submenu's flyout closes when the pointer moves on out of the menu, heard once per 100 ms as Flux
+# UI's (rask-menu.ts): rask-hooks.js 121,643 -> 122,298 (+655); rask.js 113,282 and rask.wasm.js 97,691
+# unchanged. Measured locally (the bundle gate's esbuild 0.28.2 --minify recipe) on the tree at 3f981ae05 plus
+# this change.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,122298
+# 2026-11-02, the context-menu opener no longer pulls a menu back inside the viewport (rask-dom.ts): the place
+# hook turns it over the pointer as Flux does (rask-place.ts), which now reads the opener's point instead of
+# hearing the right-click again: rask.js 113,282 -> 113,050 (-232), rask.wasm.js 97,691 -> 97,459 (-232),
+# rask-hooks.js 121,602 -> 121,284 (-318). Measured locally (Release, the bundle gate's recipe) on main a2dc2d64c.
+bundle,bytes
+rask.js,113050
+rask.wasm.js,97459
+rask-hooks.js,121284
+# 2026-11-02, Flux's otp submit="auto" (rask-otp.ts: data-rask-otp-submit sends the enclosing form once a typed,
+# pasted or autofilled change leaves every cell filled): rask-hooks.js 121,602 -> 121,873 (+271); rask.js 113,282 and
+# rask.wasm.js 97,691 unchanged. Measured locally (Release, the bundle gate's recipe) on the tree at 3c1e3265d.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,121873
+# 2026-11-02, a WebAssembly tab follows its user (rask-wasm-auth.ts, wiring the Server runtime's rask-auth-watch.ts,
+# now in Rask.Core/Resources and shared): it asks .NET's user provider again on visibility/focus/pageshow, when
+# another tab tells it, and before an event after the answer went stale, holding what the reader does meanwhile.
+# rask.wasm.js 97,691 -> 99,650 (+1,959); rask.js 113,282 and rask-hooks.js 121,602 unchanged. Measured locally
+# (Release, the bundle gate's recipe).
+bundle,bytes
+rask.js,113282
+rask.wasm.js,99650
+rask-hooks.js,121602
+# 2026-11-02, `data-rask-busy` on <html> while the page settles (rask-busy.ts: a hold per unanswered event, queued
+# frame, unsent typing, waiting confirm press, connection or boot, hooks load; what Rask.Testing.Playwright's
+# WaitForRask reads): rask.js 113,282 -> 114,276 (+994), rask.wasm.js 97,691 -> 98,644 (+953), rask-hooks.js
+# 121,602 -> 121,676 (+74). Measured locally with the bundle gate's esbuild recipe on the tree at 7e9d8344c plus
+# this change.
+bundle,bytes
+rask.js,114276
+rask.wasm.js,98644
+rask-hooks.js,121676
+#
+# 2026-11-02, a bound select of one answer holds its pick in the browser until the next action (rask-list-held.ts:
+# the pick drawn and written into the list's one bound field, as Flux's wire:model sends nothing): rask-hooks.js
+# 121,602 -> 124,335 (+2,733); rask.js 113,282 and rask.wasm.js 97,691 unchanged. Measured locally (the bundle
+# gate's esbuild 0.28.2 with its flags, --minify) on the tree at babeac4d5 plus this change.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,124335
+#
+# 2026-11-02, a bound multiple select and a bound pillbox hold their picks in the browser too (rask-list-held.ts:
+# the row switched, the count or the pills drawn, a pill's cross and Backspace taken off, as Flux's wire:model
+# sends nothing): rask-hooks.js 124,335 -> 126,365 (+2,030); rask.js 113,282 and rask.wasm.js 97,691 unchanged.
+# Measured locally (the bundle gate's esbuild 0.28.2 with its flags, --minify) on 62c7a871d plus this change.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,126365
+# 2026-11-04, a row a finger picked is never looked up again at the place the finger lifted from (rask-list.ts,
+# #1260): rask-hooks.js 128,050 -> 128,223 (+173); rask.js and rask.wasm.js unchanged. Measured locally (the
+# bundle gate's esbuild 0.28.2 with its flags, --minify) on c2ad94747 plus this change.
+bundle,bytes
+rask.js,113282
+rask.wasm.js,97691
+rask-hooks.js,128223
+# 2026-11-04, a CORRECTION, not growth: the #1260 block just above (c4c1f7971) moved rask-hooks.js but copied
+# rask.js and rask.wasm.js from an OLDER block (113,282 / 97,691) instead of the baseline then in force (114,276 /
+# 99,650), and as the newest block it became the gate's — so main went red on a00e15c26 with nothing grown. CI's
+# own measurement on a0fc35373, which this block takes: rask.js 114,018, rask.wasm.js 100,401, rask-hooks.js 128,223.
+bundle,bytes
+rask.js,114018
+rask.wasm.js,100401
+rask-hooks.js,128223
+# 2026-11-09, the second press of a double press never dismisses a modal as a press outside (rask-overlay.ts: it
+# landed on the backdrop of the leave guard's question the first press raised, and answered "stay"):
+# rask-hooks.js 128,223 -> 128,237 (+14); rask.js and rask.wasm.js unchanged. Measured locally (the bundle gate's
+# esbuild 0.28.2 with its flags, --minify) on 66417e5b8 plus this change.
+bundle,bytes
+rask.js,114018
+rask.wasm.js,100401
+rask-hooks.js,128237
+# 2026-11-10, a search that asks the page spins at once and its create row waits (rask-loading.ts: an element that
+# says `data-rask-loading-now` is marked the moment its dispatch leaves; rask-list.ts: a create row is aria-disabled
+# while the list's search is out, and holds the list open, spinning, until its own handler is done; rask-clicks.ts: a
+# click on a create row saying aria-disabled is refused). This change's own delta, measured locally (the bundle gate's
+# esbuild 0.28.2 with its flags, --minify) on af922ad58: rask.js 114,209 -> 114,351 (+142), rask.wasm.js 99,575 ->
+# 99,716 (+141), rask-hooks.js 130,729 -> 131,212 (+483). The block sets all three to what main measures with it: the
+# windowed list (d40663a95) had grown rask-hooks.js +2,492 with no refresh, to within 0.1% of the 2% tolerance, and
+# this change's +483 would have crossed it.
+bundle,bytes
+rask.js,114351
+rask.wasm.js,99716
+rask-hooks.js,131212
+# 2026-11-10, table/tabs/chart accessibility: Home/End in a tablist (rask-tabs.ts) and a sticky column's scroll
+# marks (rask-scroll-edges.ts, new; `scroll-edges` in the hook loader's list): rask-hooks.js 130,729 -> 132,252
+# (+1,523); rask.js 114,209 -> 114,222 (+13) and rask.wasm.js 99,575 -> 99,588 (+13), the loader's list. The
+# "before" is CI's own measurement on main (run 42804015661); the after measured locally with the bundle gate's
+# esbuild 0.28.2 and flags (--minify), which reproduced that "before" byte for byte.
+bundle,bytes
+rask.js,114222
+rask.wasm.js,99588
+rask-hooks.js,132252
+# 2026-11-10, the create row's wait (above) on top of the table/tabs/chart accessibility block (rask-scroll-edges.ts):
+# both landed the same day, so this block sets all three to what the merged tree measures, locally with the bundle
+# gate's esbuild 0.28.2 and flags (--minify) on d85594170: rask.js 114,364, rask.wasm.js 99,729, rask-hooks.js 132,735
+# (the accessibility block's 114,222 / 99,588 / 132,252 plus this change's +142 / +141 / +483, byte for byte).
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,132735
+# 2026-11-10, a tall row menu (rask-menu-keys.ts: ArrowDown on a dropdown's trigger asks the popover whether it is open,
+# not the aria-expanded a tooltip on the trigger writes; rask-place.ts: a held height leaves room for the padding and
+# border of a content-box panel): rask-hooks.js 132,735 -> 133,005 (+270); rask.js and rask.wasm.js unchanged.
+# Measured locally (the bundle gate's esbuild 0.28.2 with its flags, --minify) on d131183a6.
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,133005
+# 2026-11-10, a tooltip opens on focus only when the keyboard moved it there, never when a closing menu hands it
+# back (rask-hover.ts: handedBack, and a tooltip the pointer showed leaves with the pointer unless keyboard focus
+# showed it): +285 on rask-hooks.js alone. This block sets all three to what the merged tree measures with the blocks
+# above (and c5ed10189's scroll-edges fix), locally with the bundle gate's esbuild 0.28.2 and flags (--minify):
+# rask-hooks.js 132,735 -> 133,057; rask.js and rask.wasm.js as the block above.
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,133057
+# 2026-11-11, a WebAssembly navigation focused and announced as a Server one is, the top bar at 150 ms in the app's
+# accent, and a refused submit focusing its first invalid field — one shared module each (rask-route-focus.ts,
+# rask-progress.ts, rask-first-invalid.ts), which both runtimes import where the Server host had its own copy and the
+# WASM host had none: rask.js 114,364 -> 116,014 (+1,650), rask.wasm.js 99,729 -> 103,416 (+3,687), rask-hooks.js
+# unchanged at 133,057. Measured locally on the merged tree with the bundle gate's own command (client-bundle-size).
+bundle,bytes
+rask.js,116014
+rask.wasm.js,103416
+rask-hooks.js,133057
+# 2026-11-11, a finger's tap leaves its tooltip shown however many frames pass before it lifts (rask-hover.ts: a tap
+# is a finger lifted within TAP_MS, measured from its pointerdown to its pointerup, in place of the one-frame flag):
+# rask-hooks.js 133,057 -> 133,170 (+113); rask.js and rask.wasm.js unchanged. Measured locally with the bundle
+# gate's esbuild and flags (Release, --minify) on 87e509c03 with this change.
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,133170
+# 2026-11-11, the tall row menu merged with origin/main's tooltip focus-return work (rask-hover.ts, +233 on top of
+# the blocks above): measured locally on 5f4851bb9 with the bundle gate's esbuild 0.28.2 and flags (--minify):
+# rask-hooks.js 133,057 -> 133,290; rask.js and rask.wasm.js unchanged.
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,133290
+# 2026-11-11, the tap that leaves a tooltip shown (+113, above) merged with the tall row menu block: measured locally
+# on the merged tree (Release, the bundle gate's esbuild and --minify): rask-hooks.js 133,290 -> 133,403; rask.js and
+# rask.wasm.js unchanged.
+bundle,bytes
+rask.js,114364
+rask.wasm.js,99729
+rask-hooks.js,133403
+# 2026-11-11, a control the keyboard reaches is revealed whole in its scroll area (data-rask-reveal-focus, rask-focus.ts):
+# measured locally on the merged tree (Release, the bundle gate's esbuild and --minify): rask-hooks.js 133,403 -> 133,810
+# (+407, the focusin listener and revealIn); rask.js 114,364 -> 114,377 and rask.wasm.js 99,729 -> 99,742 (+13 each,
+# " reveal-focus" in the hook loader's attribute list).
+bundle,bytes
+rask.js,114377
+rask.wasm.js,99742
+rask-hooks.js,133810
+# 2026-11-11, the focused-and-announced WASM navigation, progress bar and first-invalid field (+1,650 / +3,687, above)
+# merged with the keyboard focus reveal (+13 each, rask-hooks.js +407): measured locally on the merged tree with the
+# bundle gate's own command — rask.js 116,027, rask.wasm.js 103,429, rask-hooks.js 133,810.
+bundle,bytes
+rask.js,116027
+rask.wasm.js,103429
+rask-hooks.js,133810
+# 2026-11-11, the sweep that carries out the server's last word on every modal and popover it opens (rask-owned.ts,
+# `converges`; an app's modal that stayed open): measured locally on the tree merged with main, with the bundle gate's
+# own command — rask.js 116,027 -> 116,692, rask.wasm.js 103,429 -> 104,091, rask-hooks.js 133,810 -> 134,544.
+bundle,bytes
+rask.js,116692
+rask.wasm.js,104091
+rask-hooks.js,134544
+# 2026-11-11, Escape refused for the modal it goes to wherever focus rests, and an open against the page's word
+# closed by the sweep however it came about (rask-overlay.ts; an app's forced-open modal): measured locally with the
+# Release bundles — rask.js 116,692 and rask.wasm.js 104,091 unchanged, rask-hooks.js 134,544 -> 134,805.
+bundle,bytes
+rask.js,116692
+rask.wasm.js,104091
+rask-hooks.js,134805
+# 2026-11-12, a link to a #fragment keeps its hash (#1310: rask-fragment.ts, which both runtimes carry, leaves a
+# fragment-only popstate to the browser and writes every navigation's history entry): measured on the tree merged
+# with main, with the bundle gate's own command — rask.js 116,692 -> 116,801, rask.wasm.js 104,091 -> 104,265,
+# rask-hooks.js 134,805 unchanged.
+bundle,bytes
+rask.js,116801
+rask.wasm.js,104265
+rask-hooks.js,134805
+# 2026-11-17, a measured virtual list (#1326): rask.js and rask.wasm.js carry the report a measured list's scroll
+# sends beside MDN's state (rask-virtual-report.ts: where its rows stand, which rows the box's edges cut) and the
+# wait ScrollTo answers by (`__raskVirtual.to`), rask-owned.ts the spacers' shared helpers; rask-hooks.js the hook
+# that holds the box steady, follows the tail and scrolls to a row (rask-virtual.ts). This change's own delta,
+# measured on main at 118,567 / 104,632 / 135,011: rask.js +1,737, rask.wasm.js +1,703, rask-hooks.js +4,739.
+bundle,bytes
+rask.js,120304
+rask.wasm.js,106335
+rask-hooks.js,139750
+# 2026-11-17, a list scrolled the moment it opens stays where it was scrolled (#1350: rask-list.ts leaves a box the
+# reader moved before its `toggle` to the reader): measured with the Release bundles — rask.js and rask.wasm.js
+# unchanged, rask-hooks.js 139,750 -> 140,054 (+304).
+bundle,bytes
+rask.js,120304
+rask.wasm.js,106335
+rask-hooks.js,140054
+# 2026-12-09, a form with unsaved changes asks by default, and "changed" means the values differ from what the form
+# opened with (rask-leave.ts keeps each edited field's opened value instead of a count): measured with the Release
+# bundles — rask.js 120,304 -> 122,286 (+1,982), rask.wasm.js 106,335 -> 106,484 (+149), rask-hooks.js 140,054 -> 142,879 (+2,825).
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,142879
+#
+# Refreshed 2026-12-30 with what one component needs taken out of rask-hooks.js: thirteen scripts of its own (the calendar, the
+# list, the colour picker, the chart …), each loaded where that component is drawn (rask-hook-table.ts). The two
+# runtimes' rows stand as they were: the loader that knows which script is whose is within them.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462
+#
+# 2026-12-31, Rask.Ui is packed: each component's own script is held to a size of its own from here on, where all shared one ceiling.
+# The three rows above them stand as they were.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462
+rask-hooks/bar.js,2496
+rask-hooks/calendar.js,28917
+rask-hooks/carousel.js,5825
+rask-hooks/color.js,12531
+rask-hooks/command.js,3774
+rask-hooks/confirm-dialog.js,2956
+rask-hooks/disclosure.js,1527
+rask-hooks/drawer.js,12275
+rask-hooks/indeterminate.js,492
+rask-hooks/leave.js,4726
+rask-hooks/list.js,24180
+rask-hooks/nav-spy.js,1548
+rask-hooks/navigation.js,6893
+rask-hooks/otp.js,3397
+rask-hooks/phone.js,1202
+rask-hooks/plot.js,4924
+rask-hooks/pressed.js,713
+rask-hooks/resizable.js,3925
+rask-hooks/rows.js,2768
+rask-hooks/scroll-edges.js,1976
+rask-hooks/segments.js,6747
+rask-hooks/sidebar.js,3581
+rask-hooks/skeleton.js,2779
+rask-hooks/slider.js,3080
+rask-hooks/slides.js,7367
+rask-hooks/time-list.js,2910
+rask-hooks/toaster.js,10371
+rask-hooks/virtual.js,4092
+#
+# 2026-12-31, the parts of a chat: messages.js keeps a chat where its reader is, questionnaire.js is shadcn's own code over a form, and
+# disclosure.js measures a part before it opens, so that it glides (+888). The other rows stand as they were.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462
+rask-hooks/disclosure.js,2415
+rask-hooks/messages.js,20058
+rask-hooks/questionnaire.js,29146
+#
+# 2026-12-31, shadcn's charts: chart.js says what a chart holds under the pointer or the arrow keys. The other rows stand as they were.
+bundle,bytes
+rask-hooks/chart.js,4924
+# 2026-12-31, both runtimes 9 KB lighter: the event table says each fact once (4 KB; unfolded at start, 0.3 ms more on a CPU slowed six
+# times), WebRTC comes with the first call to it (rtc.js), and the developer's panel only to a page in development (dev.js). The two rows
+# are the sizes measured after it, so that the room is not eaten unseen.
+# The other rows stand as they were.
+bundle,bytes
+rask.js,115320
+rask.wasm.js,99900
+rask-hooks/rtc.js,3527
+rask-hooks/dev.js,2373
+#
+# 2026-12-31, a pattern and an amount have a script of their own (rask-hooks/mask.ts), so a page without one no longer downloads it. rask-hooks.js
+# is the size measured after it, with a navigation telling the new page's own dialog from the old one's.
+bundle,bytes
+rask-hooks.js,57778
+rask-hooks/mask.js,2841
+#
+# 2027-01-01, a select nobody listens to (rask-hooks/own-pick.ts, `data-rask-list-own`): what the reader picks in it is the browser's. A script of its own, only
+# on a page with such a select; rask.js and rask.wasm.js carry its one line of the hook table.
+rask-hooks/own-pick.js,1404
+# 2027-01-02, a drop area's mark and the keyboard shortcuts have a script of their own each, so a page without one no longer downloads it.
+# The rows of the runtimes stand as they were.
+bundle,bytes
+rask-hooks/dropzone.js,652
+rask-hooks/shortcut.js,929
+#
+# 2027-01-02, an amount has a script of its own, apart from a pattern (mask.js, smaller by it). It is 120 bytes more than the two were together: what is pasted is
+# read whole or left as it came, where 12,34 on an English page was saved as 1234.
+# 2027-01-02, leave.js 4,857 -> 4,726 (-131): the hook of a form that asks before it is left was made smaller by 5d0d7c941 (every way out of an unsaved form asks); the row follows the measure, and only lowered.
+bundle,bytes
+rask-hooks/mask.js,1744
+rask-hooks/money.js,2961

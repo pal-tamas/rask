@@ -1,0 +1,586 @@
+#nullable enable
+override Rask.Length.GetHashCode() -> int
+override Rask.Length.ToString() -> string!
+override Rask.Percentage.GetHashCode() -> int
+override Rask.Percentage.ToString() -> string!
+override Rask.Wire.FieldFailure.Equals(object? obj) -> bool
+override Rask.Wire.FieldFailure.GetHashCode() -> int
+override Rask.Wire.FieldFailure.ToString() -> string!
+Rask.Length
+Rask.Length.Equals(Rask.Length other) -> bool
+Rask.Length.Length() -> void
+Rask.Percentage
+Rask.Percentage.Equals(Rask.Percentage other) -> bool
+Rask.Percentage.Percentage() -> void
+Rask.Units.extension(double).Ch.get -> Rask.Length
+Rask.Units.extension(double).Dvh.get -> Rask.Length
+Rask.Units.extension(double).Dvw.get -> Rask.Length
+Rask.Units.extension(double).Em.get -> Rask.Length
+Rask.Units.extension(double).Percent.get -> Rask.Percentage
+Rask.Units.extension(double).Px.get -> Rask.Length
+Rask.Units.extension(double).Rem.get -> Rask.Length
+Rask.Units.extension(double).Vh.get -> Rask.Length
+Rask.Units.extension(double).Vw.get -> Rask.Length
+Rask.Units.extension(int).Ch.get -> Rask.Length
+Rask.Units.extension(int).Dvh.get -> Rask.Length
+Rask.Units.extension(int).Dvw.get -> Rask.Length
+Rask.Units.extension(int).Em.get -> Rask.Length
+Rask.Units.extension(int).Percent.get -> Rask.Percentage
+Rask.Units.extension(int).Px.get -> Rask.Length
+Rask.Units.extension(int).Rem.get -> Rask.Length
+Rask.Units.extension(int).Vh.get -> Rask.Length
+Rask.Units.extension(int).Vw.get -> Rask.Length
+Rask.Wire.AuthApi
+Rask.Wire.AuthError
+Rask.Wire.AuthError.DuplicateAccount = 3 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.EmailAlreadyConfirmed = 11 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.EmailNotConfirmed = 9 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.FirstRunTokenRequired = 5 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.InvalidCredentials = 1 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.InvalidEmail = 7 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.InvalidToken = 8 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.MailNotConfigured = 10 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.None = 0 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.NotAllowed = 6 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.WeakPassword = 4 -> Rask.Wire.AuthError
+Rask.Wire.AuthFailure
+Rask.Wire.AuthFailure.<Clone>$() -> Rask.Wire.AuthFailure!
+Rask.Wire.AuthFailure.AuthFailure(string! Error, string? Message) -> void
+Rask.Wire.AuthFailure.Deconstruct(out string! Error, out string? Message) -> void
+Rask.Wire.AuthFailure.Equals(Rask.Wire.AuthFailure? other) -> bool
+Rask.Wire.AuthFailure.Error.get -> string!
+Rask.Wire.AuthFailure.Error.init -> void
+Rask.Wire.AuthFailure.Message.get -> string?
+Rask.Wire.AuthFailure.Message.init -> void
+Rask.Wire.AuthResult
+Rask.Wire.AuthResult.<Clone>$() -> Rask.Wire.AuthResult!
+Rask.Wire.AuthResult.AuthResult(bool Succeeded, Rask.Wire.AuthError Error = Rask.Wire.AuthError.None, string? Message = null) -> void
+Rask.Wire.AuthResult.Deconstruct(out bool Succeeded, out Rask.Wire.AuthError Error, out string? Message) -> void
+Rask.Wire.AuthResult.Equals(Rask.Wire.AuthResult? other) -> bool
+Rask.Wire.AuthResult.Error.get -> Rask.Wire.AuthError
+Rask.Wire.AuthResult.Error.init -> void
+Rask.Wire.AuthResult.Message.get -> string?
+Rask.Wire.AuthResult.Message.init -> void
+Rask.Wire.AuthResult.Succeeded.get -> bool
+Rask.Wire.AuthResult.Succeeded.init -> void
+Rask.Wire.ConfirmEmailRequest
+Rask.Wire.ConfirmEmailRequest.<Clone>$() -> Rask.Wire.ConfirmEmailRequest!
+Rask.Wire.ConfirmEmailRequest.ConfirmEmailRequest(string! UserId, string! Token) -> void
+Rask.Wire.ConfirmEmailRequest.Deconstruct(out string! UserId, out string! Token) -> void
+Rask.Wire.ConfirmEmailRequest.Equals(Rask.Wire.ConfirmEmailRequest? other) -> bool
+Rask.Wire.ConfirmEmailRequest.Token.get -> string!
+Rask.Wire.ConfirmEmailRequest.Token.init -> void
+Rask.Wire.ConfirmEmailRequest.UserId.get -> string!
+Rask.Wire.ConfirmEmailRequest.UserId.init -> void
+Rask.Wire.CurrentUser
+Rask.Wire.CurrentUser.<Clone>$() -> Rask.Wire.CurrentUser!
+Rask.Wire.CurrentUser.CurrentUser(string? Id, string? Email, System.Collections.Generic.IReadOnlyList<string!>! Roles) -> void
+Rask.Wire.CurrentUser.Deconstruct(out string? Id, out string? Email, out System.Collections.Generic.IReadOnlyList<string!>! Roles) -> void
+Rask.Wire.CurrentUser.Email.get -> string?
+Rask.Wire.CurrentUser.Email.init -> void
+Rask.Wire.CurrentUser.Equals(Rask.Wire.CurrentUser? other) -> bool
+Rask.Wire.CurrentUser.Id.get -> string?
+Rask.Wire.CurrentUser.Id.init -> void
+Rask.Wire.CurrentUser.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Wire.CurrentUser.Roles.init -> void
+Rask.Wire.FieldFailure
+Rask.Wire.FieldFailure.<Clone>$() -> Rask.Wire.FieldFailure!
+Rask.Wire.FieldFailure.Deconstruct(out string! Message, out System.Collections.Generic.IReadOnlyList<string!>! Fields, out System.Collections.Generic.IReadOnlyList<string!>? Marked, out string? Source) -> void
+Rask.Wire.FieldFailure.Equals(Rask.Wire.FieldFailure? other) -> bool
+Rask.Wire.FieldFailure.FieldFailure(string! Message, System.Collections.Generic.IReadOnlyList<string!>! Fields, System.Collections.Generic.IReadOnlyList<string!>? Marked = null, string? Source = null) -> void
+Rask.Wire.FieldFailure.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Wire.FieldFailure.Fields.init -> void
+Rask.Wire.FieldFailure.Marked.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Rask.Wire.FieldFailure.Marked.init -> void
+Rask.Wire.FieldFailure.Message.get -> string!
+Rask.Wire.FieldFailure.Message.init -> void
+Rask.Wire.FieldFailure.Source.get -> string?
+Rask.Wire.FieldFailure.Source.init -> void
+Rask.Wire.FileDownload
+Rask.Wire.FileDownload.ContentType.get -> string!
+Rask.Wire.FileDownload.FileName.get -> string!
+Rask.Wire.FileDownload.Length.get -> long?
+Rask.Wire.FileDownload.OpenReadStream() -> System.IO.Stream!
+Rask.Wire.FileDownload.WriteTo(System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Wire.ForgotPasswordRequest
+Rask.Wire.ForgotPasswordRequest.<Clone>$() -> Rask.Wire.ForgotPasswordRequest!
+Rask.Wire.ForgotPasswordRequest.Deconstruct(out string! Email) -> void
+Rask.Wire.ForgotPasswordRequest.Email.get -> string!
+Rask.Wire.ForgotPasswordRequest.Email.init -> void
+Rask.Wire.ForgotPasswordRequest.Equals(Rask.Wire.ForgotPasswordRequest? other) -> bool
+Rask.Wire.ForgotPasswordRequest.ForgotPasswordRequest(string! Email) -> void
+Rask.Wire.IFieldFailures
+Rask.Wire.IFieldFailures.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.Wire.LoginRequest
+Rask.Wire.LoginRequest.<Clone>$() -> Rask.Wire.LoginRequest!
+Rask.Wire.LoginRequest.Deconstruct(out string! Email, out string! Password, out bool Remember) -> void
+Rask.Wire.LoginRequest.Email.get -> string!
+Rask.Wire.LoginRequest.Email.init -> void
+Rask.Wire.LoginRequest.Equals(Rask.Wire.LoginRequest? other) -> bool
+Rask.Wire.LoginRequest.LoginRequest(string! Email, string! Password, bool Remember = false) -> void
+Rask.Wire.LoginRequest.Password.get -> string!
+Rask.Wire.LoginRequest.Password.init -> void
+Rask.Wire.LoginRequest.Remember.get -> bool
+Rask.Wire.LoginRequest.Remember.init -> void
+Rask.Wire.RegisterRequest
+Rask.Wire.RegisterRequest.<Clone>$() -> Rask.Wire.RegisterRequest!
+Rask.Wire.RegisterRequest.Deconstruct(out string! Email, out string! Password, out string? FirstRunToken) -> void
+Rask.Wire.RegisterRequest.Email.get -> string!
+Rask.Wire.RegisterRequest.Email.init -> void
+Rask.Wire.RegisterRequest.Equals(Rask.Wire.RegisterRequest? other) -> bool
+Rask.Wire.RegisterRequest.FirstRunToken.get -> string?
+Rask.Wire.RegisterRequest.FirstRunToken.init -> void
+Rask.Wire.RegisterRequest.Password.get -> string!
+Rask.Wire.RegisterRequest.Password.init -> void
+Rask.Wire.RegisterRequest.RegisterRequest(string! Email, string! Password, string? FirstRunToken = null) -> void
+Rask.Wire.RemoteFile
+Rask.Wire.RemoteFile.RemoteFile() -> void
+Rask.Wire.ResetPasswordRequest
+Rask.Wire.ResetPasswordRequest.<Clone>$() -> Rask.Wire.ResetPasswordRequest!
+Rask.Wire.ResetPasswordRequest.Deconstruct(out string! UserId, out string! Token, out string! Password) -> void
+Rask.Wire.ResetPasswordRequest.Equals(Rask.Wire.ResetPasswordRequest? other) -> bool
+Rask.Wire.ResetPasswordRequest.Password.get -> string!
+Rask.Wire.ResetPasswordRequest.Password.init -> void
+Rask.Wire.ResetPasswordRequest.ResetPasswordRequest(string! UserId, string! Token, string! Password) -> void
+Rask.Wire.ResetPasswordRequest.Token.get -> string!
+Rask.Wire.ResetPasswordRequest.Token.init -> void
+Rask.Wire.ResetPasswordRequest.UserId.get -> string!
+Rask.Wire.ResetPasswordRequest.UserId.init -> void
+Rask.Wire.WireJson
+abstract Rask.Wire.RemoteFile.ContentType.get -> string!
+abstract Rask.Wire.RemoteFile.Name.get -> string!
+abstract Rask.Wire.RemoteFile.OpenReadStream(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+abstract Rask.Wire.RemoteFile.Size.get -> long
+const Rask.Wire.AuthApi.ConfirmEmail = "/confirm-email" -> string!
+const Rask.Wire.AuthApi.DefaultPrefix = "/api/auth" -> string!
+const Rask.Wire.AuthApi.ForgotPassword = "/forgot-password" -> string!
+const Rask.Wire.AuthApi.Login = "/login" -> string!
+const Rask.Wire.AuthApi.Logout = "/logout" -> string!
+const Rask.Wire.AuthApi.Me = "/me" -> string!
+const Rask.Wire.AuthApi.Register = "/register" -> string!
+const Rask.Wire.AuthApi.RequestHeader = "X-Rask-Auth" -> string!
+const Rask.Wire.AuthApi.ResetPassword = "/reset-password" -> string!
+const Rask.Wire.RemoteFile.UnknownSize = -1 -> long
+override Rask.Wire.AuthFailure.Equals(object? obj) -> bool
+override Rask.Wire.AuthFailure.GetHashCode() -> int
+override Rask.Wire.AuthFailure.ToString() -> string!
+override Rask.Wire.AuthResult.Equals(object? obj) -> bool
+override Rask.Wire.AuthResult.GetHashCode() -> int
+override Rask.Wire.AuthResult.ToString() -> string!
+override Rask.Wire.ConfirmEmailRequest.Equals(object? obj) -> bool
+override Rask.Wire.ConfirmEmailRequest.GetHashCode() -> int
+override Rask.Wire.ConfirmEmailRequest.ToString() -> string!
+override Rask.Wire.CurrentUser.Equals(object? obj) -> bool
+override Rask.Wire.CurrentUser.GetHashCode() -> int
+override Rask.Wire.CurrentUser.ToString() -> string!
+override Rask.Wire.ForgotPasswordRequest.Equals(object? obj) -> bool
+override Rask.Wire.ForgotPasswordRequest.GetHashCode() -> int
+override Rask.Wire.ForgotPasswordRequest.ToString() -> string!
+override Rask.Wire.LoginRequest.Equals(object? obj) -> bool
+override Rask.Wire.LoginRequest.GetHashCode() -> int
+override Rask.Wire.LoginRequest.ToString() -> string!
+override Rask.Wire.RegisterRequest.Equals(object? obj) -> bool
+override Rask.Wire.RegisterRequest.GetHashCode() -> int
+override Rask.Wire.RegisterRequest.ToString() -> string!
+override Rask.Wire.ResetPasswordRequest.Equals(object? obj) -> bool
+override Rask.Wire.ResetPasswordRequest.GetHashCode() -> int
+override Rask.Wire.ResetPasswordRequest.ToString() -> string!
+static Rask.Length.operator !=(Rask.Length left, Rask.Length right) -> bool
+static Rask.Length.operator ==(Rask.Length left, Rask.Length right) -> bool
+static Rask.Percentage.operator !=(Rask.Percentage left, Rask.Percentage right) -> bool
+static Rask.Percentage.operator ==(Rask.Percentage left, Rask.Percentage right) -> bool
+static Rask.Units.get_Ch(double value) -> Rask.Length
+static Rask.Units.get_Ch(int value) -> Rask.Length
+static Rask.Units.get_Dvh(double value) -> Rask.Length
+static Rask.Units.get_Dvh(int value) -> Rask.Length
+static Rask.Units.get_Dvw(double value) -> Rask.Length
+static Rask.Units.get_Dvw(int value) -> Rask.Length
+static Rask.Units.get_Em(double value) -> Rask.Length
+static Rask.Units.get_Em(int value) -> Rask.Length
+static Rask.Units.get_Percent(double value) -> Rask.Percentage
+static Rask.Units.get_Percent(int value) -> Rask.Percentage
+static Rask.Units.get_Px(double value) -> Rask.Length
+static Rask.Units.get_Px(int value) -> Rask.Length
+static Rask.Units.get_Rem(double value) -> Rask.Length
+static Rask.Units.get_Rem(int value) -> Rask.Length
+static Rask.Units.get_Vh(double value) -> Rask.Length
+static Rask.Units.get_Vh(int value) -> Rask.Length
+static Rask.Units.get_Vw(double value) -> Rask.Length
+static Rask.Units.get_Vw(int value) -> Rask.Length
+static Rask.Wire.AuthFailure.operator !=(Rask.Wire.AuthFailure? left, Rask.Wire.AuthFailure? right) -> bool
+static Rask.Wire.AuthFailure.operator ==(Rask.Wire.AuthFailure? left, Rask.Wire.AuthFailure? right) -> bool
+static Rask.Wire.AuthResult.Fail(Rask.Wire.AuthError error, string? message = null) -> Rask.Wire.AuthResult!
+static Rask.Wire.AuthResult.Success.get -> Rask.Wire.AuthResult!
+static Rask.Wire.AuthResult.operator !=(Rask.Wire.AuthResult? left, Rask.Wire.AuthResult? right) -> bool
+static Rask.Wire.AuthResult.operator ==(Rask.Wire.AuthResult? left, Rask.Wire.AuthResult? right) -> bool
+static Rask.Wire.ConfirmEmailRequest.operator !=(Rask.Wire.ConfirmEmailRequest? left, Rask.Wire.ConfirmEmailRequest? right) -> bool
+static Rask.Wire.ConfirmEmailRequest.operator ==(Rask.Wire.ConfirmEmailRequest? left, Rask.Wire.ConfirmEmailRequest? right) -> bool
+static Rask.Wire.CurrentUser.operator !=(Rask.Wire.CurrentUser? left, Rask.Wire.CurrentUser? right) -> bool
+static Rask.Wire.CurrentUser.operator ==(Rask.Wire.CurrentUser? left, Rask.Wire.CurrentUser? right) -> bool
+static Rask.Wire.FieldFailure.operator !=(Rask.Wire.FieldFailure? left, Rask.Wire.FieldFailure? right) -> bool
+static Rask.Wire.FieldFailure.operator ==(Rask.Wire.FieldFailure? left, Rask.Wire.FieldFailure? right) -> bool
+static Rask.Wire.FileDownload.FromBytes(string! fileName, string? contentType, byte[]! bytes) -> Rask.Wire.FileDownload!
+static Rask.Wire.FileDownload.FromStream(string! fileName, string? contentType, System.IO.Stream! stream, long? length = null) -> Rask.Wire.FileDownload!
+static Rask.Wire.ForgotPasswordRequest.operator !=(Rask.Wire.ForgotPasswordRequest? left, Rask.Wire.ForgotPasswordRequest? right) -> bool
+static Rask.Wire.ForgotPasswordRequest.operator ==(Rask.Wire.ForgotPasswordRequest? left, Rask.Wire.ForgotPasswordRequest? right) -> bool
+static Rask.Wire.LoginRequest.operator !=(Rask.Wire.LoginRequest? left, Rask.Wire.LoginRequest? right) -> bool
+static Rask.Wire.LoginRequest.operator ==(Rask.Wire.LoginRequest? left, Rask.Wire.LoginRequest? right) -> bool
+static Rask.Wire.RegisterRequest.operator !=(Rask.Wire.RegisterRequest? left, Rask.Wire.RegisterRequest? right) -> bool
+static Rask.Wire.RegisterRequest.operator ==(Rask.Wire.RegisterRequest? left, Rask.Wire.RegisterRequest? right) -> bool
+static Rask.Wire.RemoteFile.FromBytes(string! name, string? contentType, byte[]! bytes, System.DateTimeOffset? lastModified = null) -> Rask.Wire.RemoteFile!
+static Rask.Wire.RemoteFile.FromStream(string! name, string? contentType, long size, System.Func<System.Threading.CancellationToken, System.IO.Stream!>! openReadStream, System.DateTimeOffset? lastModified = null) -> Rask.Wire.RemoteFile!
+static Rask.Wire.ResetPasswordRequest.operator !=(Rask.Wire.ResetPasswordRequest? left, Rask.Wire.ResetPasswordRequest? right) -> bool
+static Rask.Wire.ResetPasswordRequest.operator ==(Rask.Wire.ResetPasswordRequest? left, Rask.Wire.ResetPasswordRequest? right) -> bool
+static Rask.Wire.WireJson.ExpectStartArray(ref System.Text.Json.Utf8JsonReader reader, string! property) -> void
+static Rask.Wire.WireJson.ExpectStartObject(ref System.Text.Json.Utf8JsonReader reader, string! property) -> void
+static Rask.Wire.WireJson.ReadBoolean(ref System.Text.Json.Utf8JsonReader reader, string! property) -> bool
+static Rask.Wire.WireJson.ReadByte(ref System.Text.Json.Utf8JsonReader reader, string! property) -> byte
+static Rask.Wire.WireJson.ReadBytes(ref System.Text.Json.Utf8JsonReader reader, string! property) -> byte[]?
+static Rask.Wire.WireJson.ReadChar(ref System.Text.Json.Utf8JsonReader reader, string! property) -> char
+static Rask.Wire.WireJson.ReadDateOnly(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.DateOnly
+static Rask.Wire.WireJson.ReadDateTime(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.DateTime
+static Rask.Wire.WireJson.ReadMoment(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.DateTime
+static Rask.Wire.WireJson.ReadDateTimeOffset(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.DateTimeOffset
+static Rask.Wire.WireJson.ReadDecimal(ref System.Text.Json.Utf8JsonReader reader, string! property) -> decimal
+static Rask.Wire.WireJson.ReadDouble(ref System.Text.Json.Utf8JsonReader reader, string! property) -> double
+static Rask.Wire.WireJson.ReadGuid(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.Guid
+static Rask.Wire.WireJson.ReadInt16(ref System.Text.Json.Utf8JsonReader reader, string! property) -> short
+static Rask.Wire.WireJson.ReadInt32(ref System.Text.Json.Utf8JsonReader reader, string! property) -> int
+static Rask.Wire.WireJson.ReadInt64(ref System.Text.Json.Utf8JsonReader reader, string! property) -> long
+static Rask.Wire.WireJson.ReadRequiredString(ref System.Text.Json.Utf8JsonReader reader, string! property) -> string!
+static Rask.Wire.WireJson.ReadSByte(ref System.Text.Json.Utf8JsonReader reader, string! property) -> sbyte
+static Rask.Wire.WireJson.ReadSingle(ref System.Text.Json.Utf8JsonReader reader, string! property) -> float
+static Rask.Wire.WireJson.ReadString(ref System.Text.Json.Utf8JsonReader reader, string! property) -> string?
+static Rask.Wire.WireJson.ReadTimeOnly(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.TimeOnly
+static Rask.Wire.WireJson.ReadTimeSpan(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.TimeSpan
+static Rask.Wire.WireJson.ReadUInt16(ref System.Text.Json.Utf8JsonReader reader, string! property) -> ushort
+static Rask.Wire.WireJson.ReadUInt32(ref System.Text.Json.Utf8JsonReader reader, string! property) -> uint
+static Rask.Wire.WireJson.ReadUInt64(ref System.Text.Json.Utf8JsonReader reader, string! property) -> ulong
+static Rask.Wire.WireJson.ReadUri(ref System.Text.Json.Utf8JsonReader reader, string! property) -> System.Uri?
+static Rask.Wire.WireJson.ResolveFile(System.Collections.Generic.IReadOnlyList<Rask.Wire.RemoteFile!>! files, int index, string! property) -> Rask.Wire.RemoteFile?
+static Rask.Wire.WireJson.SkipValue(ref System.Text.Json.Utf8JsonReader reader) -> void
+static Rask.Wire.WireJson.WriteCharValue(System.Text.Json.Utf8JsonWriter! writer, char value) -> void
+static Rask.Wire.WireJson.WriteDateOnlyValue(System.Text.Json.Utf8JsonWriter! writer, System.DateOnly value) -> void
+static Rask.Wire.WireJson.WriteTimeOnlyValue(System.Text.Json.Utf8JsonWriter! writer, System.TimeOnly value) -> void
+static Rask.Wire.WireJson.WriteTimeSpanValue(System.Text.Json.Utf8JsonWriter! writer, System.TimeSpan value) -> void
+static Rask.Wire.WireJson.WriteUriValue(System.Text.Json.Utf8JsonWriter! writer, System.Uri? value) -> void
+virtual Rask.Wire.RemoteFile.LastModified.get -> System.DateTimeOffset?
+Rask.Wire.AuthError.TooManyAttempts = 2 -> Rask.Wire.AuthError
+const Rask.Wire.AuthApi.LogoutEverywhere = "/logout-everywhere" -> string!
+const Rask.Wire.AuthApi.LogoutOtherDevices = "/logout-other-devices" -> string!
+Rask.Wire.AuthError.PasskeyAlreadyAdded = 14 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.PasskeyRejected = 12 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.AccountArchived = 13 -> Rask.Wire.AuthError
+Rask.Wire.PasskeyCreationChallenge
+Rask.Wire.PasskeyCreationChallenge.<Clone>$() -> Rask.Wire.PasskeyCreationChallenge!
+Rask.Wire.PasskeyCreationChallenge.Challenge.get -> string!
+Rask.Wire.PasskeyCreationChallenge.Challenge.init -> void
+Rask.Wire.PasskeyCreationChallenge.Deconstruct(out string! State, out string! Challenge, out string! RelyingPartyId, out string! RelyingPartyName, out string! UserId, out string! UserName, out string! UserDisplayName, out System.Collections.Generic.IReadOnlyList<string!>! ExcludeCredentials, out int TimeoutMs) -> void
+Rask.Wire.PasskeyCreationChallenge.Equals(Rask.Wire.PasskeyCreationChallenge? other) -> bool
+Rask.Wire.PasskeyCreationChallenge.ExcludeCredentials.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Wire.PasskeyCreationChallenge.ExcludeCredentials.init -> void
+Rask.Wire.PasskeyCreationChallenge.PasskeyCreationChallenge(string! State, string! Challenge, string! RelyingPartyId, string! RelyingPartyName, string! UserId, string! UserName, string! UserDisplayName, System.Collections.Generic.IReadOnlyList<string!>! ExcludeCredentials, int TimeoutMs) -> void
+Rask.Wire.PasskeyCreationChallenge.RelyingPartyId.get -> string!
+Rask.Wire.PasskeyCreationChallenge.RelyingPartyId.init -> void
+Rask.Wire.PasskeyCreationChallenge.RelyingPartyName.get -> string!
+Rask.Wire.PasskeyCreationChallenge.RelyingPartyName.init -> void
+Rask.Wire.PasskeyCreationChallenge.State.get -> string!
+Rask.Wire.PasskeyCreationChallenge.State.init -> void
+Rask.Wire.PasskeyCreationChallenge.TimeoutMs.get -> int
+Rask.Wire.PasskeyCreationChallenge.TimeoutMs.init -> void
+Rask.Wire.PasskeyCreationChallenge.UserDisplayName.get -> string!
+Rask.Wire.PasskeyCreationChallenge.UserDisplayName.init -> void
+Rask.Wire.PasskeyCreationChallenge.UserId.get -> string!
+Rask.Wire.PasskeyCreationChallenge.UserId.init -> void
+Rask.Wire.PasskeyCreationChallenge.UserName.get -> string!
+Rask.Wire.PasskeyCreationChallenge.UserName.init -> void
+Rask.Wire.PasskeyLoginRequest
+Rask.Wire.PasskeyLoginRequest.<Clone>$() -> Rask.Wire.PasskeyLoginRequest!
+Rask.Wire.PasskeyLoginRequest.AuthenticatorData.get -> string!
+Rask.Wire.PasskeyLoginRequest.AuthenticatorData.init -> void
+Rask.Wire.PasskeyLoginRequest.ClientDataJson.get -> string!
+Rask.Wire.PasskeyLoginRequest.ClientDataJson.init -> void
+Rask.Wire.PasskeyLoginRequest.Deconstruct(out string! State, out string! RawId, out string! ClientDataJson, out string! AuthenticatorData, out string! Signature, out string? UserHandle, out bool Remember) -> void
+Rask.Wire.PasskeyLoginRequest.Equals(Rask.Wire.PasskeyLoginRequest? other) -> bool
+Rask.Wire.PasskeyLoginRequest.PasskeyLoginRequest(string! State, string! RawId, string! ClientDataJson, string! AuthenticatorData, string! Signature, string? UserHandle = null, bool Remember = false) -> void
+Rask.Wire.PasskeyLoginRequest.RawId.get -> string!
+Rask.Wire.PasskeyLoginRequest.RawId.init -> void
+Rask.Wire.PasskeyLoginRequest.Remember.get -> bool
+Rask.Wire.PasskeyLoginRequest.Remember.init -> void
+Rask.Wire.PasskeyLoginRequest.Signature.get -> string!
+Rask.Wire.PasskeyLoginRequest.Signature.init -> void
+Rask.Wire.PasskeyLoginRequest.State.get -> string!
+Rask.Wire.PasskeyLoginRequest.State.init -> void
+Rask.Wire.PasskeyLoginRequest.UserHandle.get -> string?
+Rask.Wire.PasskeyLoginRequest.UserHandle.init -> void
+Rask.Wire.PasskeyRegistrationRequest
+Rask.Wire.PasskeyRegistrationRequest.<Clone>$() -> Rask.Wire.PasskeyRegistrationRequest!
+Rask.Wire.PasskeyRegistrationRequest.AttestationObject.get -> string!
+Rask.Wire.PasskeyRegistrationRequest.AttestationObject.init -> void
+Rask.Wire.PasskeyRegistrationRequest.ClientDataJson.get -> string!
+Rask.Wire.PasskeyRegistrationRequest.ClientDataJson.init -> void
+Rask.Wire.PasskeyRegistrationRequest.Deconstruct(out string! State, out string? Name, out string! RawId, out string! ClientDataJson, out string! AttestationObject, out System.Collections.Generic.IReadOnlyList<string!>? Transports) -> void
+Rask.Wire.PasskeyRegistrationRequest.Equals(Rask.Wire.PasskeyRegistrationRequest? other) -> bool
+Rask.Wire.PasskeyRegistrationRequest.Name.get -> string?
+Rask.Wire.PasskeyRegistrationRequest.Name.init -> void
+Rask.Wire.PasskeyRegistrationRequest.PasskeyRegistrationRequest(string! State, string? Name, string! RawId, string! ClientDataJson, string! AttestationObject, System.Collections.Generic.IReadOnlyList<string!>? Transports = null) -> void
+Rask.Wire.PasskeyRegistrationRequest.RawId.get -> string!
+Rask.Wire.PasskeyRegistrationRequest.RawId.init -> void
+Rask.Wire.PasskeyRegistrationRequest.State.get -> string!
+Rask.Wire.PasskeyRegistrationRequest.State.init -> void
+Rask.Wire.PasskeyRegistrationRequest.Transports.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Rask.Wire.PasskeyRegistrationRequest.Transports.init -> void
+Rask.Wire.PasskeyRequestChallenge
+Rask.Wire.PasskeyRequestChallenge.<Clone>$() -> Rask.Wire.PasskeyRequestChallenge!
+Rask.Wire.PasskeyRequestChallenge.Challenge.get -> string!
+Rask.Wire.PasskeyRequestChallenge.Challenge.init -> void
+Rask.Wire.PasskeyRequestChallenge.Deconstruct(out string! State, out string! Challenge, out string! RelyingPartyId, out int TimeoutMs) -> void
+Rask.Wire.PasskeyRequestChallenge.Equals(Rask.Wire.PasskeyRequestChallenge? other) -> bool
+Rask.Wire.PasskeyRequestChallenge.PasskeyRequestChallenge(string! State, string! Challenge, string! RelyingPartyId, int TimeoutMs) -> void
+Rask.Wire.PasskeyRequestChallenge.RelyingPartyId.get -> string!
+Rask.Wire.PasskeyRequestChallenge.RelyingPartyId.init -> void
+Rask.Wire.PasskeyRequestChallenge.State.get -> string!
+Rask.Wire.PasskeyRequestChallenge.State.init -> void
+Rask.Wire.PasskeyRequestChallenge.TimeoutMs.get -> int
+Rask.Wire.PasskeyRequestChallenge.TimeoutMs.init -> void
+Rask.Wire.RemovePasskeyRequest
+Rask.Wire.RemovePasskeyRequest.<Clone>$() -> Rask.Wire.RemovePasskeyRequest!
+Rask.Wire.RemovePasskeyRequest.Deconstruct(out string! Id) -> void
+Rask.Wire.RemovePasskeyRequest.Equals(Rask.Wire.RemovePasskeyRequest? other) -> bool
+Rask.Wire.RemovePasskeyRequest.Id.get -> string!
+Rask.Wire.RemovePasskeyRequest.Id.init -> void
+Rask.Wire.RemovePasskeyRequest.RemovePasskeyRequest(string! Id) -> void
+const Rask.Wire.AuthApi.PasskeyLogin = "/passkeys/login" -> string!
+const Rask.Wire.AuthApi.PasskeyLoginOptions = "/passkeys/login-options" -> string!
+const Rask.Wire.AuthApi.PasskeyRegister = "/passkeys/register" -> string!
+const Rask.Wire.AuthApi.PasskeyRegisterOptions = "/passkeys/register-options" -> string!
+const Rask.Wire.AuthApi.PasskeyRemove = "/passkeys/remove" -> string!
+override Rask.Wire.PasskeyCreationChallenge.Equals(object? obj) -> bool
+override Rask.Wire.PasskeyCreationChallenge.GetHashCode() -> int
+override Rask.Wire.PasskeyCreationChallenge.ToString() -> string!
+override Rask.Wire.PasskeyLoginRequest.Equals(object? obj) -> bool
+override Rask.Wire.PasskeyLoginRequest.GetHashCode() -> int
+override Rask.Wire.PasskeyLoginRequest.ToString() -> string!
+override Rask.Wire.PasskeyRegistrationRequest.Equals(object? obj) -> bool
+override Rask.Wire.PasskeyRegistrationRequest.GetHashCode() -> int
+override Rask.Wire.PasskeyRegistrationRequest.ToString() -> string!
+override Rask.Wire.PasskeyRequestChallenge.Equals(object? obj) -> bool
+override Rask.Wire.PasskeyRequestChallenge.GetHashCode() -> int
+override Rask.Wire.PasskeyRequestChallenge.ToString() -> string!
+override Rask.Wire.RemovePasskeyRequest.Equals(object? obj) -> bool
+override Rask.Wire.RemovePasskeyRequest.GetHashCode() -> int
+override Rask.Wire.RemovePasskeyRequest.ToString() -> string!
+static Rask.Wire.PasskeyCreationChallenge.operator !=(Rask.Wire.PasskeyCreationChallenge? left, Rask.Wire.PasskeyCreationChallenge? right) -> bool
+static Rask.Wire.PasskeyCreationChallenge.operator ==(Rask.Wire.PasskeyCreationChallenge? left, Rask.Wire.PasskeyCreationChallenge? right) -> bool
+static Rask.Wire.PasskeyLoginRequest.operator !=(Rask.Wire.PasskeyLoginRequest? left, Rask.Wire.PasskeyLoginRequest? right) -> bool
+static Rask.Wire.PasskeyLoginRequest.operator ==(Rask.Wire.PasskeyLoginRequest? left, Rask.Wire.PasskeyLoginRequest? right) -> bool
+static Rask.Wire.PasskeyRegistrationRequest.operator !=(Rask.Wire.PasskeyRegistrationRequest? left, Rask.Wire.PasskeyRegistrationRequest? right) -> bool
+static Rask.Wire.PasskeyRegistrationRequest.operator ==(Rask.Wire.PasskeyRegistrationRequest? left, Rask.Wire.PasskeyRegistrationRequest? right) -> bool
+static Rask.Wire.PasskeyRequestChallenge.operator !=(Rask.Wire.PasskeyRequestChallenge? left, Rask.Wire.PasskeyRequestChallenge? right) -> bool
+static Rask.Wire.PasskeyRequestChallenge.operator ==(Rask.Wire.PasskeyRequestChallenge? left, Rask.Wire.PasskeyRequestChallenge? right) -> bool
+static Rask.Wire.RemovePasskeyRequest.operator !=(Rask.Wire.RemovePasskeyRequest? left, Rask.Wire.RemovePasskeyRequest? right) -> bool
+static Rask.Wire.RemovePasskeyRequest.operator ==(Rask.Wire.RemovePasskeyRequest? left, Rask.Wire.RemovePasskeyRequest? right) -> bool
+Rask.Units
+Rask.Units.extension(System.TimeSpan)
+Rask.Units.extension(System.TimeSpan).Ago.get -> System.DateTimeOffset
+Rask.Units.extension(System.TimeSpan).FromNow.get -> System.DateTimeOffset
+Rask.Units.extension(double)
+Rask.Units.extension(double).Days.get -> System.TimeSpan
+Rask.Units.extension(double).Hours.get -> System.TimeSpan
+Rask.Units.extension(double).Milliseconds.get -> System.TimeSpan
+Rask.Units.extension(double).Minutes.get -> System.TimeSpan
+Rask.Units.extension(double).Seconds.get -> System.TimeSpan
+Rask.Units.extension(double).Weeks.get -> System.TimeSpan
+Rask.Units.extension(int)
+Rask.Units.extension(int).Byte.get -> long
+Rask.Units.extension(int).Bytes.get -> long
+Rask.Units.extension(int).Day.get -> System.TimeSpan
+Rask.Units.extension(int).Days.get -> System.TimeSpan
+Rask.Units.extension(int).Gigabyte.get -> long
+Rask.Units.extension(int).Gigabytes.get -> long
+Rask.Units.extension(int).Hour.get -> System.TimeSpan
+Rask.Units.extension(int).Hours.get -> System.TimeSpan
+Rask.Units.extension(int).Kilobyte.get -> long
+Rask.Units.extension(int).Kilobytes.get -> long
+Rask.Units.extension(int).Megabyte.get -> long
+Rask.Units.extension(int).Megabytes.get -> long
+Rask.Units.extension(int).Millisecond.get -> System.TimeSpan
+Rask.Units.extension(int).Milliseconds.get -> System.TimeSpan
+Rask.Units.extension(int).Minute.get -> System.TimeSpan
+Rask.Units.extension(int).Minutes.get -> System.TimeSpan
+Rask.Units.extension(int).Second.get -> System.TimeSpan
+Rask.Units.extension(int).Seconds.get -> System.TimeSpan
+Rask.Units.extension(int).Week.get -> System.TimeSpan
+Rask.Units.extension(int).Weeks.get -> System.TimeSpan
+Rask.Units.extension(long)
+Rask.Units.extension(long).Bytes.get -> long
+Rask.Units.extension(long).Gigabytes.get -> long
+Rask.Units.extension(long).Kilobytes.get -> long
+Rask.Units.extension(long).Megabytes.get -> long
+static Rask.Units.get_Ago(System.TimeSpan span) -> System.DateTimeOffset
+static Rask.Units.get_Byte(int value) -> long
+static Rask.Units.get_Bytes(int value) -> long
+static Rask.Units.get_Bytes(long value) -> long
+static Rask.Units.get_Day(int value) -> System.TimeSpan
+static Rask.Units.get_Days(double value) -> System.TimeSpan
+static Rask.Units.get_Days(int value) -> System.TimeSpan
+static Rask.Units.get_FromNow(System.TimeSpan span) -> System.DateTimeOffset
+static Rask.Units.get_Gigabyte(int value) -> long
+static Rask.Units.get_Gigabytes(int value) -> long
+static Rask.Units.get_Gigabytes(long value) -> long
+static Rask.Units.get_Hour(int value) -> System.TimeSpan
+static Rask.Units.get_Hours(double value) -> System.TimeSpan
+static Rask.Units.get_Hours(int value) -> System.TimeSpan
+static Rask.Units.get_Kilobyte(int value) -> long
+static Rask.Units.get_Kilobytes(int value) -> long
+static Rask.Units.get_Kilobytes(long value) -> long
+static Rask.Units.get_Megabyte(int value) -> long
+static Rask.Units.get_Megabytes(int value) -> long
+static Rask.Units.get_Megabytes(long value) -> long
+static Rask.Units.get_Millisecond(int value) -> System.TimeSpan
+static Rask.Units.get_Milliseconds(double value) -> System.TimeSpan
+static Rask.Units.get_Milliseconds(int value) -> System.TimeSpan
+static Rask.Units.get_Minute(int value) -> System.TimeSpan
+static Rask.Units.get_Minutes(double value) -> System.TimeSpan
+static Rask.Units.get_Minutes(int value) -> System.TimeSpan
+static Rask.Units.get_Second(int value) -> System.TimeSpan
+static Rask.Units.get_Seconds(double value) -> System.TimeSpan
+static Rask.Units.get_Seconds(int value) -> System.TimeSpan
+static Rask.Units.get_Week(int value) -> System.TimeSpan
+static Rask.Units.get_Weeks(double value) -> System.TimeSpan
+static Rask.Units.get_Weeks(int value) -> System.TimeSpan
+Rask.Ambient
+Rask.Ambient.ServicesScope
+Rask.Ambient.ServicesScope.Dispose() -> void
+Rask.Ambient.ServicesScope.ServicesScope() -> void
+Rask.Ambient.TokenScope
+Rask.Ambient.TokenScope.Dispose() -> void
+Rask.Ambient.TokenScope.TokenScope() -> void
+static Rask.Ambient.CancellationToken.get -> System.Threading.CancellationToken
+static Rask.Ambient.Enter(System.IServiceProvider? services) -> Rask.Ambient.ServicesScope
+static Rask.Ambient.Enter(System.Threading.CancellationToken token) -> Rask.Ambient.TokenScope
+static Rask.Ambient.Reach<T>(string! facade, string! unless, string! wiring) -> T!
+static Rask.Ambient.Or(System.Threading.CancellationToken token) -> System.Threading.CancellationToken
+static Rask.Ambient.Services.get -> System.IServiceProvider?
+Rask.Clock
+static Rask.Clock.Now.get -> System.DateTimeOffset
+static Rask.Clock.Today.get -> System.DateOnly
+static Rask.Clock.Zone.get -> System.TimeZoneInfo!
+static Rask.Clock.TimeProvider.get -> System.TimeProvider!
+Rask.Current
+static Rask.Current.Cancellation.get -> System.Threading.CancellationToken
+static Rask.Current.Service<T>() -> T
+Rask.Wire.PushSubscription
+Rask.Wire.PushSubscription.<Clone>$() -> Rask.Wire.PushSubscription!
+Rask.Wire.PushSubscription.Auth.get -> string!
+Rask.Wire.PushSubscription.Auth.init -> void
+Rask.Wire.PushSubscription.Deconstruct(out string! Endpoint, out string! P256dh, out string! Auth, out double? ExpirationTime) -> void
+Rask.Wire.PushSubscription.Endpoint.get -> string!
+Rask.Wire.PushSubscription.Endpoint.init -> void
+Rask.Wire.PushSubscription.Equals(Rask.Wire.PushSubscription? other) -> bool
+Rask.Wire.PushSubscription.ExpirationTime.get -> double?
+Rask.Wire.PushSubscription.ExpirationTime.init -> void
+Rask.Wire.PushSubscription.P256dh.get -> string!
+Rask.Wire.PushSubscription.P256dh.init -> void
+Rask.Wire.PushSubscription.PushSubscription(string! Endpoint, string! P256dh, string! Auth, double? ExpirationTime = null) -> void
+override Rask.Wire.PushSubscription.Equals(object? obj) -> bool
+override Rask.Wire.PushSubscription.GetHashCode() -> int
+override Rask.Wire.PushSubscription.ToString() -> string!
+static Rask.Wire.PushSubscription.operator !=(Rask.Wire.PushSubscription? left, Rask.Wire.PushSubscription? right) -> bool
+static Rask.Wire.PushSubscription.operator ==(Rask.Wire.PushSubscription? left, Rask.Wire.PushSubscription? right) -> bool
+~override Rask.Length.Equals(object obj) -> bool
+~override Rask.Percentage.Equals(object obj) -> bool
+Rask.Wire.ActInTenantRequest
+Rask.Wire.ActInTenantRequest.<Clone>$() -> Rask.Wire.ActInTenantRequest!
+Rask.Wire.ActInTenantRequest.ActInTenantRequest(string? Tenant) -> void
+Rask.Wire.ActInTenantRequest.Deconstruct(out string? Tenant) -> void
+Rask.Wire.ActInTenantRequest.Equals(Rask.Wire.ActInTenantRequest? other) -> bool
+Rask.Wire.ActInTenantRequest.Tenant.get -> string?
+Rask.Wire.ActInTenantRequest.Tenant.init -> void
+const Rask.Wire.AuthApi.Tenant = "/tenant" -> string!
+override Rask.Wire.ActInTenantRequest.Equals(object? obj) -> bool
+override Rask.Wire.ActInTenantRequest.GetHashCode() -> int
+override Rask.Wire.ActInTenantRequest.ToString() -> string!
+static Rask.Wire.ActInTenantRequest.operator !=(Rask.Wire.ActInTenantRequest? left, Rask.Wire.ActInTenantRequest? right) -> bool
+static Rask.Wire.ActInTenantRequest.operator ==(Rask.Wire.ActInTenantRequest? left, Rask.Wire.ActInTenantRequest? right) -> bool
+Rask.Wire.WireRefusals
+Rask.Wire.WireRefusals.WireRefusals() -> void
+Rask.Wire.WireRefusals.Count.get -> int
+Rask.Wire.WireRefusals.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.Wire.WireRefusals.Enter(string! member) -> void
+Rask.Wire.WireRefusals.EnterItem(int index) -> void
+Rask.Wire.WireRefusals.EnterItem(string! key) -> void
+Rask.Wire.WireRefusals.Leave() -> void
+Rask.Wire.WireRefusals.Refuse(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures) -> void
+Rask.Wire.WireRefusals.Require(string! member, string! message) -> void
+Rask.Uuid
+static Rask.Uuid.Create() -> System.Guid
+static Rask.Uuid.Create(System.TimeProvider! time) -> System.Guid
+Rask.StoredTimes
+Rask.StoredTimes.Local = 1 -> Rask.StoredTimes
+Rask.StoredTimes.Utc = 0 -> Rask.StoredTimes
+Rask.Conflict
+Rask.Conflict.Conflict() -> void
+Rask.Conflict.Conflict(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.Conflict.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.Conflict.Sentence.get -> string!
+override Rask.Conflict.Message.get -> string!
+Rask.NotFound
+Rask.NotFound.NotFound() -> void
+Rask.NotFound.NotFound(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.NotFound.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.NotFound.Sentence.get -> string!
+override Rask.NotFound.Message.get -> string!
+Rask.UnprocessableContent
+Rask.UnprocessableContent.UnprocessableContent() -> void
+Rask.UnprocessableContent.UnprocessableContent(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.UnprocessableContent.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.UnprocessableContent.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string![]!>!
+abstract Rask.UnprocessableContent.Sentence.get -> string!
+override Rask.UnprocessableContent.Message.get -> string!
+Rask.Forbidden
+Rask.Forbidden.Forbidden() -> void
+Rask.Forbidden.Forbidden(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>? failures, System.Exception? innerException = null) -> void
+Rask.Forbidden.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+abstract Rask.Forbidden.Sentence.get -> string!
+override Rask.Forbidden.Message.get -> string!
+Rask.Stale
+override Rask.Stale.Sentence.get -> string!
+Rask.InUse
+override Rask.InUse.Sentence.get -> string!
+Rask.Wire.WireRefusals.Refusal() -> Rask.UnprocessableContent!
+Rask.Role
+Rask.Role.Deconstruct(out string! Name) -> void
+Rask.Role.Equals(Rask.Role other) -> bool
+Rask.Role.Name.get -> string!
+Rask.Role.Name.init -> void
+Rask.Role.Role() -> void
+Rask.Role.Role(string! Name) -> void
+override Rask.Role.GetHashCode() -> int
+override Rask.Role.ToString() -> string!
+static Rask.Role.Admin.get -> Rask.Role
+static Rask.Role.User.get -> Rask.Role
+static Rask.Role.operator !=(Rask.Role left, Rask.Role right) -> bool
+static Rask.Role.operator ==(Rask.Role left, Rask.Role right) -> bool
+~override Rask.Role.Equals(object obj) -> bool
+Rask.Archived
+override Rask.Archived.Sentence.get -> string!
+Rask.Values.RowVersion
+Rask.Values.RowVersion.CompareTo(Rask.Values.RowVersion other) -> int
+Rask.Values.RowVersion.Deconstruct(out int Value) -> void
+Rask.Values.RowVersion.Equals(Rask.Values.RowVersion other) -> bool
+Rask.Values.RowVersion.RowVersion() -> void
+Rask.Values.RowVersion.RowVersion(int Value) -> void
+Rask.Values.RowVersion.Value.get -> int
+Rask.Values.RowVersion.Value.init -> void
+override Rask.Values.RowVersion.GetHashCode() -> int
+override Rask.Values.RowVersion.ToString() -> string!
+~override Rask.Values.RowVersion.Equals(object obj) -> bool
+static Rask.Values.RowVersion.operator !=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator <(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator <=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator ==(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator >(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator >=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+Rask.IRefusal
+Rask.IRefusal.Sentence.get -> string!

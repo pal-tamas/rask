@@ -1,0 +1,195 @@
+#nullable enable
+Rask.Server.Authentication.SessionUserProvider
+Rask.Server.Authentication.SessionUserProvider.Clear() -> void
+Rask.Server.Authentication.SessionUserProvider.Current.get -> System.Security.Claims.ClaimsPrincipal!
+Rask.Server.Authentication.SessionUserProvider.SessionUserProvider() -> void
+Rask.Server.Authentication.SessionUserProvider.Set(System.Security.Claims.ClaimsPrincipal! user) -> void
+Rask.Server.Diagnostics.RaskHealthCheckExtensions
+Rask.Server.Diagnostics.RaskLiveHealthCheck
+Rask.Server.Diagnostics.RaskLiveHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>!
+Rask.Server.Diagnostics.RaskLiveHealthCheck.RaskLiveHealthCheck(Rask.Server.LiveSessionStore! store) -> void
+Rask.Server.Diagnostics.RaskMetrics
+Rask.Server.Diagnostics.RaskMetrics.Dispose() -> void
+Rask.Server.Diagnostics.RaskMetrics.RaskMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
+Rask.Server.Diagnostics.RaskReadinessHealthCheck
+Rask.Server.Diagnostics.RaskReadinessHealthCheck.CheckHealthAsync(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult>!
+Rask.Server.Diagnostics.RaskTelemetry
+Rask.Server.Files.RaskUploadOptions
+Rask.Server.Files.RaskUploadOptions.MaxBytesPerSession.get -> long
+Rask.Server.Files.RaskUploadOptions.MaxBytesPerSession.set -> void
+Rask.Server.Files.RaskUploadOptions.MaxFileSize.get -> long
+Rask.Server.Files.RaskUploadOptions.MaxFileSize.set -> void
+Rask.Server.Files.RaskUploadOptions.MaxFilesPerRequest.get -> int
+Rask.Server.Files.RaskUploadOptions.MaxFilesPerRequest.set -> void
+Rask.Server.Files.RaskUploadOptions.RaskUploadOptions() -> void
+Rask.Server.LiveSessionStore
+Rask.Server.LiveSessionStore.Broadcast(System.ReadOnlyMemory<byte> payload) -> System.Threading.Tasks.Task!
+Rask.Server.LiveSessionStore.ConnectedCount.get -> int
+Rask.Server.LiveSessionStore.Count.get -> int
+Rask.Server.LiveSessionStore.DiffMode.get -> Rask.Core.Live.LiveDiffMode
+Rask.Server.LiveSessionStore.DiffMode.init -> void
+Rask.Server.LiveSessionStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rask.Server.LiveSessionStore.LiveSessionStore(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Microsoft.Extensions.Hosting.IHostApplicationLifetime? lifetime = null, Rask.Server.Diagnostics.RaskMetrics? metrics = null) -> void
+Rask.Server.LiveSessionStore.MaxSessions.get -> int
+Rask.Server.LiveSessionStore.MaxSessions.set -> void
+Rask.Server.LiveSessionStore.PendingHandlerCount.get -> int
+Rask.Server.LiveSessionStore.RerenderAll() -> System.Threading.Tasks.Task!
+Rask.Server.RaskDataHostExtensions
+Rask.Server.RaskEndpointExtensions
+Rask.Server.RaskPwaExtensions
+Rask.Server.RaskServerOptions
+Rask.Server.RaskServerOptions.CompressPageHtml.get -> bool
+Rask.Server.RaskServerOptions.CompressPageHtml.set -> void
+Rask.Server.RaskServerOptions.HandlerQuiescenceTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.HandlerQuiescenceTimeout.set -> void
+Rask.Server.RaskServerOptions.HandlerTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.HandlerTimeout.set -> void
+Rask.Server.RaskServerOptions.IdleSocketTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.IdleSocketTimeout.set -> void
+Rask.Server.RaskServerOptions.MaxInboundFrameBytes.get -> int
+Rask.Server.RaskServerOptions.MaxInboundFrameBytes.set -> void
+Rask.Server.RaskServerOptions.MaxInboundFramesPerSecond.get -> int
+Rask.Server.RaskServerOptions.MaxInboundFramesPerSecond.set -> void
+Rask.Server.RaskServerOptions.MaxPendingHandlerBytes.get -> long
+Rask.Server.RaskServerOptions.MaxPendingHandlerBytes.set -> void
+Rask.Server.RaskServerOptions.MaxPendingHandlers.get -> int
+Rask.Server.RaskServerOptions.MaxPendingHandlers.set -> void
+Rask.Server.RaskServerOptions.RaskServerOptions() -> void
+Rask.Server.RaskServerOptions.QuiescenceTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.QuiescenceTimeout.set -> void
+Rask.Server.RaskServerOptions.ResumeTokenLifetime.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.ResumeTokenLifetime.set -> void
+Rask.Server.RaskServerOptions.SendTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.SendTimeout.set -> void
+Rask.Server.RaskServerOptions.SessionGracePeriod.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.SessionGracePeriod.set -> void
+Rask.Server.RaskServerOptions.SessionResume.get -> bool
+Rask.Server.RaskServerOptions.SessionResume.set -> void
+Rask.Server.RaskServerOptions.ShutdownDrainTimeout.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.ShutdownDrainTimeout.set -> void
+Rask.Server.RaskServerOptions.SignInPath.get -> string?
+Rask.Server.RaskServerOptions.SignInPath.set -> void
+Rask.Server.RaskServerOptions.UnconnectedSessionGracePeriod.get -> System.TimeSpan
+Rask.Server.RaskServerOptions.UnconnectedSessionGracePeriod.set -> void
+RaskBuilderSettersRask_Server
+const Rask.Server.Diagnostics.RaskTelemetry.ActivitySourceName = "Rask.Server" -> string!
+const Rask.Server.Diagnostics.RaskTelemetry.MeterName = "Rask.Server" -> string!
+static Rask.Server.Diagnostics.RaskHealthCheckExtensions.AddRaskLiveSessions(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! builder, string! name = "rask_live_sessions", Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus? failureStatus = null, System.Collections.Generic.IEnumerable<string!>? tags = null) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
+static Rask.Server.RaskDataHostExtensions.AddRaskData<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure) -> Rask.Server.DataBuilder<TContext!>!
+static Rask.Server.RaskDataHostExtensions.AddRaskData<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure) -> Rask.Server.DataBuilder<TContext!>!
+static Rask.Server.RaskDataHostExtensions.UseRaskData(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Rask.Server.RaskEndpointExtensions.AddRask(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, Rask.Values.Culture? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Server.RaskEndpointExtensions.MapRask<TApp>(this Microsoft.AspNetCore.Builder.WebApplication! app, string! pattern = "/{**path}", string! pathBase = "") -> Microsoft.AspNetCore.Builder.WebApplication!
+static Rask.Server.RaskEndpointExtensions.MapRask<TApp>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/{**path}", string! pathBase = "") -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Rask.Server.RaskPwaExtensions.AddRaskPwa(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Browser.WebAppManifest! manifest) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.RaskApiValidation
+Rask.RaskApp
+Rask.RaskApp.Build<TApp>(string! pathBase = "") -> Microsoft.AspNetCore.Builder.WebApplication!
+Rask.RaskApp.Configuration.get -> Microsoft.Extensions.Configuration.IConfiguration!
+Rask.RaskApp.Configure(System.Action<Rask.RaskAppOptions!>! configure) -> Rask.RaskApp!
+Rask.RaskApp.Environment.get -> Microsoft.AspNetCore.Hosting.IWebHostEnvironment!
+Rask.RaskApp.MapEndpoints(System.Action<Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!>! map) -> Rask.RaskApp!
+Rask.RaskApp.Run<TApp>(string! pathBase = "") -> void
+Rask.RaskApp.Serve() -> void
+Rask.RaskApp.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.RaskAppDbContext
+Rask.RaskAppDbContext.RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<Rask.RaskAppDbContext!>! options) -> void
+Rask.RaskAppOptions
+Rask.RaskAppOptions.Auth.get -> Rask.Settings<Rask.Auth.AuthOptions!>!
+Rask.RaskAppOptions.BehindProxy.get -> bool
+Rask.RaskAppOptions.BehindProxy.set -> void
+Rask.RaskAppOptions.Cache.get -> Rask.Settings<Rask.Caching.CacheOptions!>!
+Rask.RaskAppOptions.ConnectionString.get -> string?
+Rask.RaskAppOptions.ConnectionString.set -> void
+Rask.RaskAppOptions.Cultures.get -> System.Collections.Generic.IList<Rask.Values.Culture!>!
+Rask.RaskAppOptions.TimeZone.get -> string?
+Rask.RaskAppOptions.TimeZone.set -> void
+Rask.RaskAppOptions.StoredTimes.get -> Rask.StoredTimes?
+Rask.RaskAppOptions.StoredTimes.set -> void
+Rask.RaskAppOptions.Data.get -> Rask.DataBattery!
+Rask.RaskAppOptions.ErrorPath.get -> string!
+Rask.RaskAppOptions.ErrorPath.set -> void
+Rask.RaskAppOptions.HealthPath.get -> string!
+Rask.RaskAppOptions.HealthPath.set -> void
+Rask.RaskAppOptions.MigrateOnStart.get -> bool
+Rask.RaskAppOptions.MigrateOnStart.set -> void
+Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Jobs.JobsOptions!>!
+Rask.RaskAppOptions.Logs.get -> Rask.Settings<Rask.Logging.LogsOptions!>!
+Rask.RaskAppOptions.Mail.get -> Rask.Settings<Rask.Mailing.MailOptions!>!
+Rask.RaskAppOptions.Push.get -> Rask.Settings<Rask.WebPush.PushOptions!>!
+Rask.RaskAppOptions.Pwa.get -> Rask.Settings<Rask.Core.Browser.WebAppManifest!>!
+Rask.RaskAppOptions.RaskAppOptions() -> void
+Rask.RaskAppOptions.RunBeforeDatabaseOpens.get -> System.Func<System.IServiceProvider!, System.Threading.Tasks.Task!>?
+Rask.RaskAppOptions.RunBeforeDatabaseOpens.set -> void
+Rask.RaskAppOptions.Snapshots.get -> Rask.Settings<Rask.SQLite.Snapshots.SqliteSnapshotOptions!>!
+Rask.RaskAppOptions.Storage.get -> Rask.Settings<Rask.Storage.StorageOptions!>!
+Rask.RaskDatabaseDbContextOptionsExtensions
+override Rask.RaskAppDbContext.OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
+override Rask.RaskAppDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
+static Rask.RaskApiValidation.AddRaskApiValidation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.RaskApiValidation.RequireRaskValidation<TBuilder>(this TBuilder builder) -> TBuilder
+static Rask.RaskApp.Create(string![]! args, System.Action<Microsoft.AspNetCore.Builder.WebApplicationBuilder!>? configure = null) -> Rask.RaskApp!
+static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Rask.Server.Authentication.SessionUserProvider.Changed -> System.EventHandler?
+Rask.Configurable<TOptions>
+Rask.Configurable<TOptions>.Configurable() -> void
+Rask.Configurable<TOptions>.Configure(System.Action<TOptions!>! configure) -> Rask.Configurable<TOptions!>!
+Rask.JobsBattery
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!)
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Limit<TJob>() -> Rask.Jobs.Limiting<TJob>!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>() -> Rask.Jobs.RecurringJob!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
+Rask.RaskAppOptions.Live.get -> Rask.Configurable<Rask.Core.Live.RaskLiveOptions!>!
+Rask.RaskAppOptions.Server.get -> Rask.Configurable<Rask.Server.RaskServerOptions!>!
+static Rask.JobsBattery.Limit<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.Limiting<TJob>!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.RecurringJob!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
+Rask.RaskAppOptions.Outbox.get -> Rask.Settings<Rask.Outbox.OutboxOptions!>!
+Rask.WebPush.BrowserPushSubscriptions
+Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!)
+static Rask.WebPush.BrowserPushSubscriptions.Subscribe(Rask.Web.Types.PushSubscriptionJSON! subscription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriber!>!
+static Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!).Subscribe(Rask.Web.Types.PushSubscriptionJSON! subscription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriber!>!
+Rask.Server.RaskVersionEndpointExtensions
+static Rask.Server.RaskVersionEndpointExtensions.MapRaskVersion(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/version") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.Server.DataBuilder<TContext>
+Rask.Server.DataBuilder<TContext>.OwnsSchema(System.Action<Rask.Server.SchemaOwnership!>? configure = null) -> Rask.Server.DataBuilder<TContext!>!
+Rask.Server.DataBuilder<TContext>.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Server.SchemaOwnership
+Rask.Server.SchemaOwnership.Patience(System.TimeSpan timeout) -> Rask.Server.SchemaOwnership!
+Rask.Server.SchemaOwnership.TakesOverFrom(string! migration) -> Rask.Server.SchemaOwnership!
+Rask.Server.SchemaOwnership.WhenTable(string! table) -> Rask.Server.SchemaOwnership!
+Rask.Server.CookieSessionExtensions
+Rask.Server.CookieSessionOptions
+Rask.Server.CookieSessionOptions.CookieSessionOptions() -> void
+Rask.Server.CookieSessionOptions.Domain.get -> string?
+Rask.Server.CookieSessionOptions.Domain.set -> void
+Rask.Server.CookieSessionOptions.Lifetime.get -> System.TimeSpan?
+Rask.Server.CookieSessionOptions.Lifetime.set -> void
+Rask.Server.CookieSessionOptions.Name.get -> string!
+Rask.Server.CookieSessionOptions.Name.set -> void
+static Rask.Server.CookieSessionExtensions.AddRaskCookieSession(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Server.CookieSessionOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Server.TenantChoiceExtensions
+Rask.Server.TenantChoiceOptions
+Rask.Server.TenantChoiceOptions.BelongsToTenant.get -> System.Func<System.Security.Claims.ClaimsPrincipal!, bool>!
+Rask.Server.TenantChoiceOptions.BelongsToTenant.set -> void
+Rask.Server.TenantChoiceOptions.Path.get -> string!
+Rask.Server.TenantChoiceOptions.Path.set -> void
+Rask.Server.TenantChoiceOptions.Role.get -> Rask.Role?
+Rask.Server.TenantChoiceOptions.Role.set -> void
+Rask.Server.TenantChoiceOptions.TenantChoiceOptions() -> void
+static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.DataBattery
+Rask.DataBattery.OwnsSchema(System.Action<Rask.Server.SchemaOwnership!>! configure) -> Rask.DataBattery!
+Rask.Server.TenantChoiceOptions.SignIn.get -> System.Func<System.Security.Claims.ClaimsPrincipal!, string?>?
+Rask.Server.TenantChoiceOptions.SignIn.set -> void
+Rask.Server.TenantChoiceOptions.Cookie(System.Func<System.Security.Claims.ClaimsPrincipal!, string?>! signIn) -> Rask.Server.TenantChoiceOptions!
+static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.Server.Response
+static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!
+Rask.Server.DataMode.DataCallSites
+static Rask.Server.DataMode.DataCallSites.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! op, bool writes, System.Func<System.Text.Json.JsonElement, System.Security.Claims.ClaimsPrincipal!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>>! run) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Server.RaskHostBuilderExtensions
+static Rask.Server.RaskHostBuilderExtensions.AddRask<TBuilder>(this TBuilder builder, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, Rask.Values.Culture? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> TBuilder

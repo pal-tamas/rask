@@ -1,0 +1,193 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+
+namespace Rask.Providers.E2E.Tests;
+
+/// <summary>A crate as the release before wrote it: a label, a note it no longer keeps.</summary>
+public sealed class RetiringCrateRow
+{
+    public Guid Id { get; set; }
+
+    public string Label { get; set; } = "";
+
+    public string Note { get; set; } = "";
+
+    public int Version { get; set; } = 1;
+}
+
+/// <summary>A table the release before had and this one does not.</summary>
+public sealed class RetiringTagRow
+{
+    public Guid Id { get; set; }
+
+    public string Name { get; set; } = "";
+}
+
+/// <summary>
+///     The crate now: its label kept in a column of another name, no note, no tags. The release before does not write the
+///     column the label moves to, nor the Version: its rows take the defaults the migration adds them with.
+/// </summary>
+public sealed class RetiringCrate : Aggregate<Guid>
+{
+    private RetiringCrate() { } // EF materialization
+
+    public string Label { get; private set; } = "";
+
+    internal static RetiringCrate Labelled(string label) => new() { Label = label };
+}
+
+/// <summary>The release before.</summary>
+public sealed class RetiringBeforeContext(DbContextOptions<RetiringBeforeContext> options) : DbContext(options)
+{
+    public const string Schema = "rask_retirement";
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => ModelRegistry.ApplyConventions(configurationBuilder);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
+        modelBuilder.Entity<RetiringCrateRow>(b =>
+        {
+            b.ToTable("retiring_crates");
+            b.Property(r => r.Label).HasColumnName("label");
+            b.Property(r => r.Note).HasColumnName("note");
+        });
+        modelBuilder.Entity<RetiringTagRow>().ToTable("retiring_tags");
+        modelBuilder.ApplyRaskConventions();
+    }
+}
+
+/// <summary>This release, scaffolding its first migration over the release before's snapshot.</summary>
+public sealed class RetiringStepOneContext(DbContextOptions<RetiringStepOneContext> options) : DbContext(options)
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => ModelRegistry.ApplyConventions(configurationBuilder);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => RetiringModel.Map(modelBuilder, Database.IsSqlite());
+}
+
+/// <summary>This release, running on the first migration's snapshot and scaffolding the next.</summary>
+public sealed class RetiringStepTwoContext(DbContextOptions<RetiringStepTwoContext> options) : DbContext(options)
+{
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => ModelRegistry.ApplyConventions(configurationBuilder);
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => RetiringModel.Map(modelBuilder, Database.IsSqlite());
+}
+
+internal static class RetiringModel
+{
+    public static void Map(ModelBuilder modelBuilder, bool sqlite)
+    {
+        modelBuilder.HasDefaultSchema(sqlite ? null : RetiringBeforeContext.Schema);
+        modelBuilder.Entity<RetiringCrate>(b =>
+        {
+            b.ToTable("retiring_crates");
+            b.Property(c => c.Label).HasColumnName("title");
+        });
+        modelBuilder.ApplyRaskConventions();
+    }
+}
+
+/// <summary>
+///     Expand/contract by itself, on every provider: a column, a renamed column and a table the model stopped mapping are
+///     kept by the first migration scaffolded after — so the release before still writes and reads them while both run — and
+///     dropped by the next; and the two applied in one run are refused, naming what to deploy first.
+/// </summary>
+/// <param name="leg">The provider.</param>
+public abstract class RetirementMigrationTests(ProviderLeg leg) : IAsyncLifetime
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        if (leg.Available)
+        {
+            await using var db = Before();
+            await leg.Recreate(db);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        RetiredColumns.SnapshotInFlow.Value = null;
+        if (leg.Available)
+        {
+            await using var db = Before();
+            await leg.Drop(db);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    [Fact]
+    public async Task The_first_scaffold_keeps_what_left_the_model_and_the_next_drops_it_with_both_releases_writing_between()
+    {
+        Assert.SkipUnless(leg.Available, leg.SkipReason);
+        await SeedAsync();
+        var (one, two) = await OverlapSteps.ScaffoldAsync(Before, StepOne, StepTwo);
+
+        await OverlapSteps.ApplyAsync(StepTwo, one);
+        await using (var old = Before())
+        {
+            old.Add(new RetiringCrateRow { Id = Guid.NewGuid(), Label = "written by the release before", Note = "still written" });
+            await old.SaveChangesAsync(Ct);
+        }
+        await using (var now = StepTwo())
+        {
+            now.Add(RetiringCrate.Labelled("written by this release"));
+            await now.SaveChangesAsync(Ct);
+        }
+        var pending = await OverlapSteps.IsPendingAsync(StepTwo, two);
+        await OverlapSteps.ApplyAsync(StepTwo, two);
+        await using var after = StepTwo();
+        var labels = await after.Set<RetiringCrate>().AsNoTracking().Select(static c => c.Label).ToListAsync(Ct);
+
+        Assert.DoesNotContain(one.Up, static o => o is DropColumnOperation or DropTableOperation or RenameColumnOperation);
+        Assert.Contains(one.Up, static o => o is AddColumnOperation { Name: "title" });
+        Assert.Contains(one.Up, static o => o is SqlOperation { Sql: var sql } && sql.Contains("UPDATE ", StringComparison.Ordinal) && sql.Contains("title", StringComparison.Ordinal));
+        Assert.Contains(two.Up, static o => o is DropColumnOperation { Name: "label" });
+        Assert.Contains(two.Up, static o => o is DropColumnOperation { Name: "note" });
+        Assert.Contains(two.Up, static o => o is DropTableOperation { Name: "retiring_tags" });
+        Assert.False(pending);
+        Assert.Contains("copied by the first migration", labels);
+        Assert.Contains("written by this release", labels);
+    }
+
+    [Fact]
+    public async Task The_two_migrations_applied_in_one_run_are_refused_saying_to_deploy_the_first_on_its_own()
+    {
+        Assert.SkipUnless(leg.Available, leg.SkipReason);
+        await SeedAsync();
+        var (one, two) = await OverlapSteps.ScaffoldAsync(Before, StepOne, StepTwo);
+
+        await using var run = StepTwo();
+        await run.Database.OpenConnectionAsync(Ct);
+        await OverlapSteps.ExecuteAsync(run, one.Up, one.Model);
+        var refused = await Record.ExceptionAsync(() => OverlapSteps.ExecuteAsync(run, two.Up, two.Model));
+
+        Assert.NotNull(refused);
+        Assert.Contains("ran in this same run", refused.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Deploy the migration that retired it first", refused.ToString(), StringComparison.Ordinal);
+    }
+
+    private async Task SeedAsync()
+    {
+        await using var db = Before();
+        db.Add(new RetiringCrateRow { Id = Guid.NewGuid(), Label = "copied by the first migration", Note = "kept until the next" });
+        db.Add(new RetiringTagRow { Id = Guid.NewGuid(), Name = "fragile" });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private RetiringBeforeContext Before() => leg.Open<RetiringBeforeContext>(static o => new RetiringBeforeContext(o));
+
+    private RetiringStepOneContext StepOne() => leg.Open<RetiringStepOneContext>(static o => new RetiringStepOneContext(o));
+
+    private RetiringStepTwoContext StepTwo() => leg.Open<RetiringStepTwoContext>(static o => new RetiringStepTwoContext(o));
+}
+
+public sealed class SqliteRetirementMigrationTests() : RetirementMigrationTests(ProviderLeg.Sqlite("retirement"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerRetirementMigrationTests() : RetirementMigrationTests(ProviderLeg.SqlServer("rask_e2e_retirement"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresRetirementMigrationTests() : RetirementMigrationTests(ProviderLeg.Postgres(RetiringBeforeContext.Schema));

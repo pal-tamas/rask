@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.Cache</PackageId>
+    <Title>Rask.Cache — a developer-facing cache on your database</Title>
+    <Description>A developer-facing cache for a Rask app, stored in its own database — no broker, no Redis. Implements the standard `IDistributedCache` (so it drops into ASP.NET session and output caching), plus a typed surface that reads as a sentence, with nothing injected: `Cache.Remember(key, load).For(10.Minutes)`. With a tenant in flight the key is scoped to it, so each tenant gets its own value under the same name. Entries carry absolute and sliding expirations; a recurring prune on Rask.Jobs clears expired rows. Server-side; pairs with EF Core and SQLite.</Description>
+    <!-- Override the framework default tags (web/component/wasm) — a standalone server-side cache. -->
+    <PackageTags>cache distributed-cache idistributedcache entity-framework-core efcore background-service sqlite dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
+  </ItemGroup>
+
+  <!-- CacheOptions binds Rask:Cache. The configuration binding source generator writes that bind at compile time,
+       so no reflection binder runs; the SDK leaves it off unless a project asks. -->
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- The boot-time "is this battery mapped?" check and the options registration, source-linked rather than
+       referenced: the batteries share no common assembly, and this project deliberately has no Rask dependency
+       at all. -->
+  <ItemGroup>
+    <!-- Counting<T> comes from Rask.Jobs, which this references for its b.Prune(…): one public copy, not two. -->
+    <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingContextFactory.cs" Link="Shared\HousekeepingContextFactory.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingServiceCollectionExtensions.cs" Link="Shared\HousekeepingServiceCollectionExtensions.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Cache.Tests"/>
+  </ItemGroup>
+
+  <!-- Ship the global `using Rask.Caching;` to downstream consumers. -->
+  <ItemGroup>
+    <None Include="build\**" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+  </ItemGroup>
+
+
+  <!--
+    The table is an Aggregate<TId> so that it has a read face, which is what this brings. EF Core was already a
+    dependency of this package; what is new is Rask.Data itself.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its expired rows are a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!--
+    READ FACES ONLY — see Rask.Outbox.csproj for the argument in full. This package maps its own table through
+    modelBuilder.AddRaskCache(), so a registry contribution here would map it into every app that merely references
+    the package and a second time for one that calls AddRaskCache. Nothing posts one of these rows either, so the
+    form surface would be meaningless.
+  -->
+  <PropertyGroup>
+    <RaskReadFacesOnly>true</RaskReadFacesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
+  </ItemGroup>
+
+</Project>

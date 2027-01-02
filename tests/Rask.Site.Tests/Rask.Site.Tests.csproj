@@ -1,0 +1,161 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <!-- A [JSImport] of the site's sources, compiled here too, writes unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);RASK014</NoWarn>
+    <!-- The linked site sources call the site's ONE generated Routes class, which lands in the root namespace. -->
+    <RootNamespace>Rask.Site</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+    <!-- Parses the snippets of docs/ and of the package readmes (KitChainSnippetTests). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <!-- The guides are rendered with Markdig and highlighted with ColorCode; the linked sources name
+         both. -->
+    <PackageReference Include="Markdig"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Testing"/>
+    <!-- WaitFor lives in the shared helper library now, so every suite polls the same way (#769). -->
+    <Using Include="Rask.TestSupport"/>
+  </ItemGroup>
+
+  <!--
+    The site is a net11.0-browser EXE, and a net11.0 test project cannot ProjectReference one — so its
+    sources are LINKED and compiled here a second time, the way tests/Rask.Example.Site.Tests already
+    did before the merge. Program.cs is excluded because it is top-level statements: including it would
+    give this assembly a second entry point.
+  -->
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Rask.Site\**\*.cs">
+      <Link>Site/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Compile>
+    <Compile Remove="..\..\src\Rask.Site\obj\**"/>
+    <Compile Remove="..\..\src\Rask.Site\bin\**"/>
+    <Compile Remove="..\..\src\Rask.Site\Program.cs"/>
+  </ItemGroup>
+
+  <!--
+    The scoped .css/.ts that pair with those linked sources, handed to the generator the same way
+    Rask.Core.targets hands the site its own — by folder glob, which only ever covers the project it
+    runs in.
+
+    Without these the pairing simply does not happen here: the components compile, render, and carry NO
+    data-r-* scope id, so ScopedDemoTests' "two components get distinct scopes" assertion reads null and
+    the scoped-CSS feature is untested by anything. That is the specific cost of linking sources instead
+    of referencing a project, and it is worth paying explicitly rather than discovering later.
+  -->
+  <ItemGroup>
+    <AdditionalFiles Include="..\..\src\Rask.Site\**\*.css"
+                     Exclude="..\..\src\Rask.Site\bin\**;..\..\src\Rask.Site\obj\**;..\..\src\Rask.Site\wwwroot\**;..\..\src\Rask.Site\Styles\**"/>
+  </ItemGroup>
+
+  <!--
+    The site's scoped .ts, compiled HERE as the Server client companion compiles an app's Client/ folder:
+    the glob is turned off and the list supplied, rooted at the site so the emitted tree lines up. A
+    component calls its own script through methods generated from the declarations that compile writes
+    (`await Width(_box)`), so without it the linked sources do not compile at all.
+  -->
+  <PropertyGroup>
+    <RaskScopedTsGlob>false</RaskScopedTsGlob>
+    <RaskScopedTsRootDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\src\Rask.Site'))</RaskScopedTsRootDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <_RaskScopedTs Include="..\..\src\Rask.Site\**\*.ts"
+                   Exclude="..\..\src\Rask.Site\bin\**;..\..\src\Rask.Site\obj\**;..\..\src\Rask.Site\wwwroot\**;..\..\src\Rask.Site\Resources\**;..\..\src\Rask.Site\Browser\**;..\..\src\Rask.Site\**\*.d.ts"/>
+  </ItemGroup>
+
+  <!--
+    The guides the site renders, embedded here too — and this is the item most likely to be dropped by
+    someone tidying this file, so it is worth being explicit about what happens then.
+
+    GuideEmbeddingTests and GuidesTests assert that every embedded doc appears in GuideCatalog. With no
+    embedded docs at all that assertion is VACUOUSLY TRUE: the suite goes green having checked nothing,
+    and stays green while the catalog rots. RequireEmbeddedGuides below turns that into a build error
+    rather than trusting the next reader to notice.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\**\*.md">
+      <LogicalName>raskdoc/%(Filename)%(Extension)</LogicalName>
+      <Link>Docs/%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\src\Rask.Site\Features\**\*.cs;..\..\src\Rask.Site\Features\**\*.ts;..\..\src\Rask.Site\Features\**\*.css;..\..\src\Rask.Site\Shared\**\*.cs;..\..\src\Rask.Site\Shared\**\*.ts;..\..\src\Rask.Site\Shared\**\*.css">
+      <LogicalName>raksrc/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- The guides written in the comments of src/, as the site gets them. -->
+  <Import Project="..\..\src\Rask.Site\DocPages.targets"/>
+
+  <!-- The guides' git dates, embedded exactly as the site embeds them: GuideHistory is one of the linked
+       sources, and without this every guide is undated in the one assembly that asserts they are not. -->
+  <Import Project="..\..\src\Rask.Site\GuideHistory.targets"/>
+
+  <Target Name="RequireEmbeddedGuides" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_RaskGuideDoc Include="@(EmbeddedResource)" Condition="$([System.String]::new('%(LogicalName)').StartsWith('raskdoc/'))"/>
+    </ItemGroup>
+    <Error Condition="'@(_RaskGuideDoc->Count())' == '0'"
+           Text="No docs/**/*.md are embedded into this test assembly, so every 'each embedded guide is in the catalog' assertion passes vacuously. Restore the raskdoc EmbeddedResource item above."/>
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <!-- The shipped testing package: this suite tests a sample app, so it drives it the way an
+         app author would. -->
+    <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
+    <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
+    <!-- The linked sources include the WASM-only demos. Rask.Wasm multi-targets
+         net11.0;net11.0-browser, so this net11.0 suite gets the net11.0 face of the same API — which is
+         also how the prerender companion compiles these files. -->
+    <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
+    <!-- The event handler registry and the [OffThread] contracts are GENERATED, and this project compiles the
+         demos' sources rather than referencing a built assembly — so without this analyzer the handlers exist
+         and nothing registers them, and a demo that waits on one renders its placeholder forever. -->
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is
+       read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
+       that starts reading a new file outside this project must add it here. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\contributing\**" />
+    <RaskTestReads Include="..\..\llms.txt" />
+    <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
+    <RaskTestReads Include="..\..\README.md" />
+    <RaskTestReads Include="..\..\NUGET.md" />
+    <!-- Every address the packages name (FrameworkAddressTests). -->
+    <RaskTestReads Include="..\..\src\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
+    <Using Include="Rask.Tests.Shared"/>
+  </ItemGroup>
+
+</Project>

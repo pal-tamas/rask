@@ -1,0 +1,9 @@
+{
+  "description": "Builds src/Rask.Old/Resources/ui-phone.js and ui-phone-utils.js, the lazily loaded engine behind Ui.Phone: dotnet run --project scripts/tools/KitBundle -- build phone (no npm, no Node). intl-tel-input is held at the release the field's formatting is tested against; its utils are that release's own build of Google's libphonenumber. The countries' English names are Unicode CLDR's, read from cldr-localenames-full, never bundled.",
+  "dependencies": {
+    "intl-tel-input": "29.2.3"
+  },
+  "data": {
+    "cldr-localenames-full": "49.0.0"
+  }
+}

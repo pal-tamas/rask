@@ -1,0 +1,490 @@
+#!/usr/bin/env bash
+# gate-inputs: rask\.(sh|ps1)$|README\.md$|NUGET\.md$|llms\.txt$|docs/|src/Rask\.Cli/(NUGET\.md|CliApplication\.cs|CliMetadata\.cs)$|src/Rask\.Site/Features/(Home/InstallTabs|Guides/GuidesIndexPage)\.cs$|\.github/workflows/pages\.yml$
+# Table test for rask.sh — the public installer served at https://rask.sh/rask.sh.
+#
+# Two halves, and the second is the point.
+#
+# The first drives the pure helpers (SDK and workload detection, profile selection, arg
+# parsing) by SOURCING rask.sh with RASK_INSTALL_LIB_ONLY=1. Nothing here downloads or installs.
+#
+# The second asserts structural properties OF THE SHIPPED FILE that no functional test can reach:
+# that its last line is the guarded `main "$@"` (so a truncated `curl | sh` executes nothing), that
+# it stays POSIX sh (the one-liner pipes into `sh`, where a bashism is a syntax error on someone
+# else's machine and never on ours), that --help and the parser list the same flags, and that the
+# install URL is byte-identical everywhere it is documented. Those are exactly the failures that
+# would ship green otherwise — the file parses, the tests pass, and the one-liner is broken.
+#
+# Usage:  scripts/tests/install-script.test.sh   (run by scripts/run-unit-local.sh)
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+failures=0
+checked=0
+
+check() {
+    local name="$1" expected="$2" actual="$3"
+    checked=$((checked + 1))
+    if [ "$actual" = "$expected" ]; then
+        printf '  ok   %-52s -> %s\n' "$name" "$actual"
+    else
+        printf '  FAIL %-52s -> %s (expected %s)\n' "$name" "$actual" "$expected" >&2
+        failures=$((failures + 1))
+    fi
+}
+
+# The seam: the guard on the last line of rask.sh lets us source it without running main.
+RASK_INSTALL_LIB_ONLY=1
+export RASK_INSTALL_LIB_ONLY
+# shellcheck source=../../rask.sh
+. "$root/rask.sh"
+
+# --- rask_workload_installed -----------------------------------------------------------------
+
+installed() { if rask_workload_installed "$1" "$2"; then printf 'yes'; else printf 'no'; fi; }
+
+# The shape `dotnet workload list` prints: a header, a row per workload, then prose.
+workload_list_pair='Installed Workload Id      Manifest Version      Installation Source
+--------------------------------------------------------------------------------
+wasm-tools                 12.0.0/12.0.100       SDK 12.0.100
+wasm-tools-net11           11.0.0/12.0.100       SDK 12.0.100
+
+Use `dotnet workload search` to search for available workloads.'
+workload_list_net11_only='Installed Workload Id      Manifest Version      Installation Source
+--------------------------------------------------------------------------------
+wasm-tools-net11           11.0.0/12.0.100       SDK 12.0.100'
+
+echo "==> rask_workload_installed"
+check "wasm-tools, both installed"             yes "$(installed wasm-tools "$workload_list_pair")"
+check "wasm-tools-net11, both installed"       yes "$(installed wasm-tools-net11 "$workload_list_pair")"
+# The bug this matcher exists for: `wasm-tools-net11` starts with `wasm-tools`, so a prefix test called
+# the pair installed on a machine carrying only the net11 half — and the browser build then failed with
+# the NETSDK1147 the installer step is meant to prevent.
+check "wasm-tools, only net11 installed"       no  "$(installed wasm-tools "$workload_list_net11_only")"
+check "wasm-tools-net11, only net11 installed" yes "$(installed wasm-tools-net11 "$workload_list_net11_only")"
+check "neither, empty list"                    no  "$(installed wasm-tools '')"
+# The word appears in the header and the trailing prose; neither is a row.
+check "prose alone is not an install"          no  "$(installed wasm-tools 'Use dotnet workload search wasm-tools to find it.')"
+
+# --- rask_dotnet_ok --------------------------------------------------------------------------
+# Real `dotnet --list-sdks` output: "<version> [<path>]", newest last, one per line.
+
+sdk_ok() { if printf '%s\n' "$1" | rask_dotnet_ok "${2:-11}"; then printf 'yes'; else printf 'no'; fi; }
+
+echo "==> rask_dotnet_ok"
+check "11.0.100 present" yes "$(sdk_ok '11.0.100 [/usr/share/dotnet/sdk]')"
+check "only 9.0 and 10.0" no "$(sdk_ok '9.0.305 [/usr/share/dotnet/sdk]
+10.0.400 [/usr/share/dotnet/sdk]')"
+check "10.0 and 11.0 side by side" yes "$(sdk_ok '10.0.400 [/usr/share/dotnet/sdk]
+11.0.100 [/usr/share/dotnet/sdk]')"
+# RollForward=Major (Rask.Cli.csproj:14) means a newer major runs the tool fine. Demanding exactly
+# 11 would reinstall an SDK on every .NET 12 box.
+check "12.0 alone satisfies the floor" yes "$(sdk_ok '12.0.100 [/usr/share/dotnet/sdk]')"
+# A scaffold's global.json floors at the GA 11.0.100, which no release candidate satisfies (and the
+# candidates carry the debug proxy CVE-2026-102870 fixed), so a box with only one is not done.
+check "a release candidate alone does not count" no "$(sdk_ok '11.0.100-rc.2.26475.104 [/usr/share/dotnet/sdk]')"
+check "a release candidate beside the release" yes "$(sdk_ok '11.0.100-rc.2.26475.104 [/usr/share/dotnet/sdk]
+11.0.100 [/usr/share/dotnet/sdk]')"
+check "a preview counts when a preview was asked for" yes "$(RASK_INSTALL_DOTNET_QUALITY=preview; sdk_ok '12.0.100-preview.1.27077.1 [/usr/share/dotnet/sdk]' 12)"
+check "no SDKs at all" no "$(sdk_ok '')"
+
+# --- rask_profile_file -----------------------------------------------------------------------
+
+echo "==> rask_profile_file"
+check "zsh"              "$HOME/.zshrc"                   "$(rask_profile_file /bin/zsh Linux)"
+check "bash on Linux"    "$HOME/.bashrc"                  "$(rask_profile_file /bin/bash Linux)"
+# A macOS Terminal tab is a login shell: it reads .bash_profile and never .bashrc.
+check "bash on Darwin"   "$HOME/.bash_profile"            "$(rask_profile_file /bin/bash Darwin)"
+check "fish"             "$HOME/.config/fish/config.fish" "$(rask_profile_file /usr/bin/fish Linux)"
+check "unknown shell"    "$HOME/.profile"                 "$(rask_profile_file /bin/ksh Linux)"
+# A cron job, a Docker RUN layer and a bare `sh -c` all reach here with no SHELL at all. Expressed by
+# unsetting it rather than by passing '', which the `${1:-${SHELL:-}}` default reads as "not supplied"
+# and resolves from the environment — correct for every real caller, which passes nothing.
+check "unset SHELL"      "$HOME/.profile"                 "$(unset SHELL && rask_profile_file '' Linux)"
+
+# --- rask_profile_files ----------------------------------------------------------------------
+# rask_profile_file names ONE profile; rask_profile_files names every profile the block is written
+# into. They differ only for bash, and only because bash is the shell where one file is provably not
+# enough: a login bash (ssh, a tty, a macOS Terminal tab) reads .bash_profile and never .bashrc,
+# while a Linux terminal emulator reads .bashrc and never .bash_profile.
+
+files_for() { rask_profile_files "$1" "$2" | tr '\n' ' ' | sed 's/ $//'; }
+
+echo "==> rask_profile_files"
+check "zsh: one file covers login and interactive" \
+    "$HOME/.zshrc" "$(files_for /bin/zsh Linux)"
+check "fish: one file" \
+    "$HOME/.config/fish/config.fish" "$(files_for /usr/bin/fish Linux)"
+check "unknown shell: one file" \
+    "$HOME/.profile" "$(files_for /bin/ksh Linux)"
+check "bash on Darwin: .bash_profile primary, plus .bashrc" \
+    "$HOME/.bash_profile $HOME/.bashrc" "$(files_for /bin/bash Darwin)"
+
+# The bash-on-Linux cases run against a fake HOME, because the answer depends on which login profile
+# is already on disk. Creating one that is not there would SHADOW the user's .profile — bash reads
+# .profile only when no .bash_profile exists — so a missing login profile means .bashrc alone.
+bash_linux_files() (
+    HOME="$tmp/home-$1"
+    mkdir -p "$HOME"
+    shift
+    for f in "$@"; do : >"$HOME/$f"; done
+    rask_profile_files /bin/bash Linux | sed "s|^$HOME/||" | tr '\n' ' ' | sed 's/ $//'
+)
+
+check "bash on Linux, no login profile: .bashrc only" \
+    ".bashrc" "$(bash_linux_files bare)"
+check "bash on Linux, .profile exists: both" \
+    ".bashrc .profile" "$(bash_linux_files debian .profile)"
+check "bash on Linux, .bash_profile wins over .profile" \
+    ".bashrc .bash_profile" "$(bash_linux_files arch .profile .bash_profile)"
+check "bash on Linux, .bash_login is the middle fallback" \
+    ".bashrc .bash_login" "$(bash_linux_files login .profile .bash_login)"
+
+# --- rask_reload_command ---------------------------------------------------------------------
+# What the closing message tells the user to run in the terminal they are already sitting in.
+# `source` is not POSIX, so .profile — where an unrecognised shell lands — gets the dot form.
+
+echo "==> rask_reload_command"
+check "zshrc"        "source $HOME/.zshrc"       "$(rask_reload_command "$HOME/.zshrc")"
+check "bashrc"       "source $HOME/.bashrc"      "$(rask_reload_command "$HOME/.bashrc")"
+check "config.fish"  "source $HOME/.config/fish/config.fish" \
+    "$(rask_reload_command "$HOME/.config/fish/config.fish")"
+check "profile: dot, not source" ". $HOME/.profile" "$(rask_reload_command "$HOME/.profile")"
+
+# --- rask_path_block -------------------------------------------------------------------------
+# The block lands in more than one file for bash, and the Arch/Debian default .bash_profile sources
+# .bashrc, so a login shell reads it twice. Sourcing it N times must leave PATH as it was after 1 —
+# otherwise PATH grows without bound across nested shells, which is how a $PATH ends up 4KB long.
+
+echo "==> rask_path_block"
+block_path_after() (
+    RASK_INSTALL_DOTNET_ROOT="$tmp/dotnet"
+    rask_path_block "$HOME/.bashrc" >"$tmp/block.sh"
+    PATH="/usr/bin:/bin"
+    local i
+    for ((i = 0; i < $1; i++)); do . "$tmp/block.sh"; done
+    printf '%s' "$PATH"
+)
+
+check "sourcing once prepends both directories" \
+    "$tmp/dotnet/tools:$tmp/dotnet:/usr/bin:/bin" "$(block_path_after 1)"
+check "sourcing three times is identical to once" \
+    "$(block_path_after 1)" "$(block_path_after 3)"
+check "the block leaves no loop variable behind" \
+    "unset" "$(block_path_after 1 >/dev/null; printf '%s' "${rask_dir-unset}")"
+
+# fish is a different language, so its block is asserted on shape rather than executed.
+fish_block="$(RASK_INSTALL_DOTNET_ROOT="$tmp/dotnet" \
+    rask_path_block "$HOME/.config/fish/config.fish")"
+check "fish block guards with contains, not a bare set" \
+    "yes" "$(grep -q 'if not contains \$rask_dir \$PATH' <<<"$fish_block" && echo yes || echo no)"
+check "fish block uses no POSIX case/esac" \
+    "yes" "$(grep -q 'esac' <<<"$fish_block" && echo no || echo yes)"
+
+# --- rask_parse_args -------------------------------------------------------------------------
+# Each case runs in a subshell so the flag state cannot leak into the next.
+
+state_after() {
+    local var="$1"
+    shift
+    (
+        rask_parse_args "$@" >/dev/null 2>&1
+        eval "printf '%s' \"\$$var\""
+    )
+}
+
+code_of() {
+    local code=0
+    ("$@") >/dev/null 2>&1 || code=$?
+    printf '%s' "$code"
+}
+
+echo "==> rask_parse_args"
+check "default: install the SDK"     1 "$(state_after RASK_DO_SDK)"
+check "--no-sdk"                     0 "$(state_after RASK_DO_SDK --no-sdk)"
+check "--no-ef"                      0 "$(state_after RASK_DO_EF --no-ef)"
+check "--no-wasm-tools"              0 "$(state_after RASK_DO_WASM_TOOLS --no-wasm-tools)"
+check "--no-path"                    0 "$(state_after RASK_DO_PATH --no-path)"
+check "--dry-run"                    1 "$(state_after RASK_DRY_RUN --dry-run)"
+check "--quiet"                      1 "$(state_after RASK_QUIET --quiet)"
+check "--prerelease"                 1 "$(state_after RASK_PRERELEASE --prerelease)"
+check "--version takes its value"    0.20.0 "$(state_after RASK_PIN_VERSION --version 0.20.0)"
+check "flags combine"                0 "$(state_after RASK_DO_EF --no-ef --dry-run --quiet)"
+check "--help exits 0"               0 "$(code_of rask_parse_args --help)"
+# Exit 2 for bad argv, matching the CLI. An installer that shrugged off a misspelled --no-ef would
+# install the very thing you opted out of.
+check "unknown flag exits 2"         2 "$(code_of rask_parse_args --no-e)"
+check "--version with no value is 2" 2 "$(code_of rask_parse_args --version)"
+check "a bare word exits 2"          2 "$(code_of rask_parse_args install)"
+
+# --- step_path -------------------------------------------------------------------------------
+# Drives the REAL step_path, not a re-implementation of it, against a fake HOME. SHELL=/bin/sh so
+# the profile resolves the same way on macOS and on Linux.
+
+echo "==> step_path (the shipped function, against a throwaway HOME)"
+mkdir -p "$tmp/home"
+(
+    HOME="$tmp/home"
+    SHELL=/bin/sh
+    RASK_DRY_RUN=0
+    RASK_DO_PATH=1
+    printf 'export EDITOR=vim\n' >"$tmp/home/.profile"
+    step_path >/dev/null
+    step_path >/dev/null
+    step_path >/dev/null
+)
+check "writes exactly one block after three runs" 1 \
+    "$(grep -c '^# >>> rask installer >>>$' "$tmp/home/.profile")"
+check "leaves the pre-existing profile alone" 1 \
+    "$(grep -c '^export EDITOR=vim$' "$tmp/home/.profile")"
+check "puts the tools dir on PATH" 1 \
+    "$(grep -c 'dotnet/tools' "$tmp/home/.profile")"
+check "block is closed" 1 \
+    "$(grep -c '^# <<< rask installer <<<$' "$tmp/home/.profile")"
+
+(
+    HOME="$tmp/home"
+    SHELL=/bin/sh
+    RASK_DRY_RUN=1
+    RASK_DO_PATH=1
+    step_path >/dev/null
+)
+check "--dry-run leaves the profile untouched" 1 \
+    "$(grep -c '^# >>> rask installer >>>$' "$tmp/home/.profile")"
+
+# bash on Linux is the case the whole multi-file change exists for: a terminal emulator starts a
+# non-login interactive bash, which reads .bashrc, while ssh and a tty start a login bash, which
+# reads .bash_profile and never .bashrc. Whichever one is missed is a `command not found` the user
+# cannot explain. The block must land in both — and re-running must still leave one copy in each.
+mkdir -p "$tmp/bash-linux"
+(
+    HOME="$tmp/bash-linux"
+    SHELL=/bin/bash
+    RASK_DRY_RUN=0
+    RASK_DO_PATH=1
+    printf 'export EDITOR=vim\n' >"$HOME/.bash_profile"
+    uname() { echo Linux; }
+    step_path >/dev/null
+    step_path >/dev/null
+)
+check "bash/Linux: the block reaches .bashrc" 1 \
+    "$(grep -c '^# >>> rask installer >>>$' "$tmp/bash-linux/.bashrc" || true)"
+check "bash/Linux: the block reaches .bash_profile too" 1 \
+    "$(grep -c '^# >>> rask installer >>>$' "$tmp/bash-linux/.bash_profile" || true)"
+check "bash/Linux: the existing .bash_profile survives" 1 \
+    "$(grep -c '^export EDITOR=vim$' "$tmp/bash-linux/.bash_profile" || true)"
+
+# The other half of that rule: bash reads .profile ONLY when no .bash_profile exists, so creating one
+# would silently shadow the user's login environment. A HOME with no login profile gets .bashrc alone.
+mkdir -p "$tmp/bash-bare"
+(
+    HOME="$tmp/bash-bare"
+    SHELL=/bin/bash
+    RASK_DRY_RUN=0
+    RASK_DO_PATH=1
+    uname() { echo Linux; }
+    step_path >/dev/null
+)
+check "bash/Linux: no .bash_profile is invented" "absent" \
+    "$([ -e "$tmp/bash-bare/.bash_profile" ] && echo present || echo absent)"
+check "bash/Linux: .bashrc still written" 1 \
+    "$(grep -c '^# >>> rask installer >>>$' "$tmp/bash-bare/.bashrc" || true)"
+
+# DOTNET_ROOT, both directions. PATH alone is not enough for a global tool: its apphost does not
+# search PATH for a runtime, so an SDK outside the default location leaves `rask` reporting "You must
+# install .NET to run this application" while `dotnet` works fine. And the opposite mistake is worse —
+# exporting DOTNET_ROOT to a directory that is not there overrides the default location and breaks a
+# machine-wide SDK that was working. So it is written when, and only when, the local SDK exists.
+(
+    HOME="$tmp/local-sdk"
+    SHELL=/bin/sh
+    RASK_DRY_RUN=0
+    RASK_DO_PATH=1
+    RASK_INSTALL_DOTNET_ROOT="$tmp/local-sdk/.dotnet"
+    mkdir -p "$RASK_INSTALL_DOTNET_ROOT"
+    printf '#!/bin/sh\n' >"$RASK_INSTALL_DOTNET_ROOT/dotnet"
+    chmod +x "$RASK_INSTALL_DOTNET_ROOT/dotnet"
+    step_path >/dev/null
+)
+check "a user-local SDK gets DOTNET_ROOT" 1 \
+    "$(grep -c '^export DOTNET_ROOT=' "$tmp/local-sdk/.profile" || true)"
+
+(
+    HOME="$tmp/system-sdk"
+    SHELL=/bin/sh
+    RASK_DRY_RUN=0
+    RASK_DO_PATH=1
+    RASK_INSTALL_DOTNET_ROOT="$tmp/system-sdk/.dotnet" # deliberately never created
+    mkdir -p "$HOME"
+    step_path >/dev/null
+)
+check "a system-only SDK is left without DOTNET_ROOT" 0 \
+    "$(grep -c '^export DOTNET_ROOT=' "$tmp/system-sdk/.profile" || true)"
+
+# --- shape of the shipped file -----------------------------------------------------------------
+# Properties of rask.sh itself. These are the ones that would otherwise ship green.
+
+echo "==> rask.sh (shape of the artifact)"
+
+# Truncation safety. A dropped connection mid-`curl | sh` hands sh a prefix of this file; because
+# every statement is inside a function and the only top-level call is the very last line, a prefix
+# defines some functions and runs nothing. Same reasoning as HostBootstrap.cs:397.
+check "last non-blank line invokes main" \
+    '[ -n "${RASK_INSTALL_LIB_ONLY:-}" ] || main "$@"' \
+    "$(grep -v '^[[:space:]]*$' rask.sh | tail -n 1)"
+check "main is invoked exactly once, at column 0" 1 \
+    "$(grep -c '^\[ -n "${RASK_INSTALL_LIB_ONLY:-}" \] || main "\$@"$' rask.sh)"
+
+# And the property itself, empirically: feed sh a PREFIX of the file — what a dropped connection
+# leaves behind — and nothing may happen. Every prefix is run for real, with $HOME and the SDK
+# install root pointed into a throwaway directory and the package name poisoned, so even a total failure of
+# this assertion cannot touch the machine running the suite.
+#
+# A prefix that lands mid-heredoc is a syntax error, which is a pass: sh printed a complaint and ran
+# nothing. What we are looking for is the banner main prints, or a byte written into HOME.
+lines="$(wc -l <rask.sh | tr -d ' ')"
+ran_main=""
+wrote_home=""
+for cut in $(seq 10 20 $((lines - 1))) $((lines - 1)); do
+    head -n "$cut" rask.sh >"$tmp/prefix.sh"
+    rm -rf "$tmp/thome"
+    mkdir -p "$tmp/thome"
+    out="$(
+        HOME="$tmp/thome" \
+            RASK_INSTALL_DOTNET_ROOT="$tmp/thome/.dotnet" \
+            RASK_INSTALL_PACKAGE="Rask.Cli.NoSuchPackage.$$" \
+            sh "$tmp/prefix.sh" 2>&1 || true
+    )"
+    case "$out" in
+        *'Installing the rask CLI'*) ran_main="line $cut${ran_main:+, $ran_main}" ;;
+    esac
+    if [ -n "$(ls -A "$tmp/thome" 2>/dev/null)" ]; then
+        wrote_home="line $cut${wrote_home:+, $wrote_home}"
+    fi
+done
+check "no prefix of rask.sh reaches main"     "" "$ran_main"
+check "no prefix of rask.sh writes to \$HOME" "" "$wrote_home"
+
+# POSIX sh, not bash: the advertised one-liner pipes into `sh`, so a bashism is a syntax error on a
+# Debian box and never on a developer's macOS bash. Comments are excluded — this file discusses the
+# very constructs it must not use.
+code_only() { grep -vE '^[[:space:]]*#' rask.sh; }
+
+# `dash -n` is the authoritative check and catches a here-string or a process substitution outright.
+# It does NOT catch `[[ ]]` or `local`, which dash parses happily and then fails on at runtime, or
+# accepts as an extension — hence the greps.
+check "dash accepts it"     ok "$(dash -n rask.sh >/dev/null 2>&1 && printf ok || printf 'parse-error')"
+# `[[` not followed by `:` — so bash's [[ ]] is caught while the POSIX character class `[[:space:]]`,
+# which is legitimate in a grep pattern, is not.
+check "no [[ ]]"            "" "$(code_only | grep -nE '\[\[([^:]|$)' || true)"
+check "no pipefail"         "" "$(code_only | grep -n 'set -o pipefail' || true)"
+check "no local"            "" "$(code_only | grep -nE '^[[:space:]]*local ' || true)"
+check "no declare"          "" "$(code_only | grep -nE '^[[:space:]]*declare ' || true)"
+check "no bash arrays"      "" "$(code_only | grep -nE '=\(' || true)"
+check "shebang is /bin/sh"  "#!/bin/sh" "$(head -n 1 rask.sh)"
+
+# Nothing Rask builds or runs needs Node, so neither installer may fetch one, offer a flag for one or
+# put one on PATH. Comments may say so; code may not mention it.
+check "rask.sh installs no Node"  "" "$(code_only | grep -niE 'node|npm' || true)"
+check "rask.ps1 installs no Node" "" \
+    "$(sed '/^<#/,/^#>/d' rask.ps1 | grep -vE '^[[:space:]]*#' | grep -niE 'node|npm' || true)"
+
+# --help and the parser must list the same flags. A flag documented but unparsed exits 2 on a user
+# who followed the docs; a flag parsed but undocumented is invisible.
+help_flags="$(rask_usage | grep -oE '^  --[a-z-]+' | tr -d ' ' | sort)"
+parser_flags="$(sed -n '/^rask_parse_args()/,/^}/p' rask.sh | grep -oE '^            --[a-z-]+\)' | tr -d ' )' | sort)"
+check "--help and the parser agree on flags" "$help_flags" "$parser_flags"
+
+# --- the install URL, everywhere it is written --------------------------------------------------
+# The one-liner appears in the script, the landing page and seven docs. Nothing but this check stops
+# them drifting apart, and a wrong URL in the README is a broken front door.
+
+echo "==> install URL consistency"
+sh_url="https://rask.sh/rask.sh"
+ps1_url="https://rask.sh/rask.ps1"
+
+for f in \
+    rask.sh \
+    README.md \
+    NUGET.md \
+    src/Rask.Cli/NUGET.md \
+    src/Rask.Cli/CliApplication.cs \
+    tests/Rask.Tutorial.Tests/getting-started/CounterPage.cs \
+    src/Rask.Cli/CliMetadata.cs \
+    llms.txt \
+    src/Rask.Site.Frame/Home/Below.cs \
+    src/Rask.Site/Features/Guides/GuidesIndexPage.cs; do
+    check "$f carries the canonical rask.sh URL" yes \
+        "$(grep -qF "$sh_url" "$f" && printf yes || printf no)"
+done
+
+for f in rask.ps1 README.md src/Rask.Cli/CliMetadata.cs \
+    src/Rask.Site/Features/Guides/GuidesIndexPage.cs; do
+    check "$f carries the canonical rask.ps1 URL" yes \
+        "$(grep -qF "$ps1_url" "$f" && printf yes || printf no)"
+done
+
+# The home page and the guides index each write the command out.
+check "both sites scaffold with the same command" yes \
+    "$(grep -qF 'rask new ' src/Rask.Site.Frame/Home/Below.cs \
+       && grep -qF 'rask new MyApp' src/Rask.Site/Features/Guides/GuidesIndexPage.cs \
+       && printf yes || printf no)"
+
+# A stale host is the drift that actually happens: rask.dev is a domain this project does not own
+# (it exists only as a fake problem-type URI in the Cqrs tests), and a raw.githubusercontent URL
+# would pin the installer to a branch rather than the published site.
+check "nothing advertises rask.dev" "" \
+    "$(grep -rn 'rask\.dev/rask\.\(sh\|ps1\)' README.md NUGET.md docs/ llms.txt rask.sh rask.ps1 2>/dev/null || true)"
+check "nothing advertises a raw.githubusercontent installer" "" \
+    "$(grep -rn 'raw\.githubusercontent\.com.*rask\.\(sh\|ps1\)' README.md NUGET.md docs/ llms.txt 2>/dev/null || true)"
+
+# The GitHub Pages bundle is what actually serves the URL above. If this copy step is dropped, every
+# documented install command 404s while every other test in the repo stays green.
+check "pages.yml publishes rask.sh" yes \
+    "$(grep -qE 'cp .*rask\.sh' .github/workflows/pages.yml && printf yes || printf no)"
+check "pages.yml publishes rask.ps1" yes \
+    "$(grep -qE 'cp .*rask\.ps1' .github/workflows/pages.yml && printf yes || printf no)"
+
+# The site moved from a project sub-path (pal-tamas.github.io/rask/) to the apex custom domain
+# rask.sh, so it is served from the ORIGIN ROOT. That makes the landing app's RaskPathBase a
+# liability rather than a requirement: _RaskRewriteBaseHref would rewrite its <base href> to
+# "/rask/" and every asset URL — all document-relative off that base — would 404 on rask.sh.
+# Nothing else in the repo reads pages.yml, so this regression ships green.
+check "pages.yml roots the landing app at the origin" "" \
+    "$(grep -n 'Rask\.Example\.Site.*RaskPathBase' .github/workflows/pages.yml || true)"
+check "pages.yml uses no /<repo> sub-path" "" \
+    "$(grep -nF 'RaskPathBase=/${{ github.event.repository.name }}' .github/workflows/pages.yml || true)"
+
+# The custom domain, emitted into the bundle so it is reproducible from the tree. GitHub takes the
+# domain from the repo's Pages setting, which no diff ever shows; this file is the copy a reviewer
+# can actually see, and it has to agree with the host every doc advertises.
+check "pages.yml emits the CNAME" yes \
+    "$(grep -qE '^ *echo "rask\.sh" > "\$SITE/CNAME"$' .github/workflows/pages.yml && printf yes || printf no)"
+
+# --- gate wiring --------------------------------------------------------------------------------
+# rask.sh and rask.ps1 sit at the REPO ROOT, where a path filter is most likely to miss them. CI has
+# no path filter — every push runs this file through run-unit-local.sh — and the installer's own
+# end-to-end gate runs before a release. Both are pinned here, because a guard nothing invokes is
+# not a guard.
+echo "==> gate wiring"
+check "CI runs the unit gate, and so this file" yes \
+    "$(grep -q 'scripts/run-unit-local\.sh' .github/workflows/gates.yml && printf yes || printf no)"
+check "CI is not narrowed by a path filter" "" \
+    "$(grep -nE '^ *paths(-ignore)?:' .github/workflows/ci.yml .github/workflows/gates.yml || true)"
+check "the release gates include the installer" yes \
+    "$(grep -q 'scripts/run-install-e2e-local\.sh' .github/workflows/gates.yml && printf yes || printf no)"
+check "a release runs the gates before it publishes (or a run before it passed them all: verified_by.sh)" yes \
+    "$(grep -qE '^    needs: \[verified, gates\]$' .github/workflows/release.yml && grep -q "needs.gates.result == 'success' || needs.gates.result == 'skipped' && needs.verified.outputs.all_run != ''" .github/workflows/release.yml && printf yes || printf no)"
+check "the install gate honours its skip flag" yes \
+    "$(grep -q 'RASK_SKIP_INSTALL_E2E' scripts/run-install-e2e-local.sh && printf yes || printf no)"
+
+echo
+if [ "$failures" -gt 0 ]; then
+    echo "install-script.test.sh: $failures of $checked checks FAILED." >&2
+    exit 1
+fi
+echo "install-script.test.sh: $checked checks passed."

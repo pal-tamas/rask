@@ -1,0 +1,382 @@
+<Project>
+
+  <!--
+    The one-project build for a Rask WebAssembly client.
+
+    `rask new` with its wasm option writes ONE project whose browser app lives in a Client/ folder. A .csproj
+    carries exactly one SDK, and the two halves need
+    different ones — Microsoft.NET.Sdk.Web on net11.0 (or a later version) for the server, and
+    Microsoft.NET.Sdk.WebAssembly on the matching -browser framework for the browser — so the build generates
+    the second project into obj/ and drives it, rather than asking the author to maintain a parallel one.
+
+    Three places say which half a file belongs to:
+
+      Client/**   the browser app: its own Program.cs, the root component, pages, components, and
+                  wwwroot/index.html, the page the browser loads. Compiled into the bundle only.
+      Shared/**   what both halves need — message records, the shapes an API returns. Compiled into both.
+      the rest    the server: Program.cs, handlers, the database. Never reaches the bundle, so a
+                  connection string or a pricing rule cannot end up in a download anybody can read.
+
+    Switched on by convention — Client/Program.cs beside the project file — and off with
+    <RaskClient>false</RaskClient>. `rask dev` reads the same two signals.
+
+    The bundle is a single-page app, and Rask.Spa.Hosting's MapRaskSpa() serves it:
+      * `dotnet publish` publishes the client and copies its wwwroot into this app's wwwroot, where
+        MapRaskSpa finds it first;
+      * every other build — `dotnet build`, `dotnet run`, `rask dev` — BUILDS the client and bakes its
+        build-output manifest, and in Development MapRaskSpa serves that, so a development run never shows
+        a stale publish or a "nothing built yet" page. It is a build, not a publish: no trimming and no
+        runtime link, which is what takes minutes;
+      * an edit in Client/ is rebuilt and the app restarted. `dotnet watch` cannot hot-apply it, because the
+        companion is not a project it knows about.
+  -->
+
+  <PropertyGroup>
+    <RaskClient Condition=" '$(RaskClient)' == '' AND Exists('$(MSBuildProjectDirectory)/Client/Program.cs') ">true</RaskClient>
+    <RaskClient Condition=" '$(RaskClient)' == '' ">false</RaskClient>
+    <!--
+      The bundle's framework follows the SERVER half's, version for version: a net11.0 app ships a
+      net11.0-browser bundle and a net12.0 app a net12.0-browser one. A literal would compile the app's own
+      Client/ sources for a .NET version the app does not target, or run the bundle on an older runtime than
+      its server. Empty in a multi-targeted project's outer evaluation, where nothing below runs, and in any
+      project without a client, which pays nothing for it.
+
+      Each framework gets its own companion folders below. The builds of a multi-targeted server run the
+      companion once per framework, and one shared folder would have them write a single project file with
+      two frameworks in it and build whichever landed last.
+    -->
+    <_RaskClientFramework Condition=" '$(RaskClient)' == 'true' AND '$(TargetFramework)' != '' ">net$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 2))-browser</_RaskClientFramework>
+    <RaskClientCompanionDir Condition=" '$(RaskClientCompanionDir)' == '' ">$(BaseIntermediateOutputPath)rask-client\$(_RaskClientFramework)\</RaskClientCompanionDir>
+    <RaskClientCompanionName Condition=" '$(RaskClientCompanionName)' == '' ">$(AssemblyName).Client</RaskClientCompanionName>
+    <RaskClientCompanionProject>$(RaskClientCompanionDir)$(RaskClientCompanionName).csproj</RaskClientCompanionProject>
+    <!--
+      A SIBLING of the companion's project directory, never a child of it. The companion's static web
+      assets are discovered by globbing its own folder, so publishing into it makes each publish an input to
+      the next: the bundle's own main.js and dotnet.js come back as candidate assets and fail the build. The
+      first publish succeeds and every one after it fails, which is the worst version of this to diagnose.
+    -->
+    <RaskClientCompanionOutput Condition=" '$(RaskClientCompanionOutput)' == '' ">$(BaseIntermediateOutputPath)rask-client-out\$(_RaskClientFramework)\</RaskClientCompanionOutput>
+  </PropertyGroup>
+
+  <!--
+    `$(_RaskSdkDotnet) build` / `publish`, never `dotnet build` / `publish`, for every nested SDK command.
+
+    It starts THIS build's own SDK (`"$(DOTNET_HOST_PATH)" "$(MSBuildBinPath)/dotnet.dll"`) instead of
+    letting a bare `dotnet` pick one again. A bare `dotnet` resolves the SDK from global.json in the
+    directory it runs in — and it runs in the APP's directory — while the build that launched it resolved
+    its SDK from wherever IT was started. Every scaffold now writes a global.json pinning its SDK band, so
+    `dotnet build path/to/App.csproj` from anywhere but the app's own folder (a solution root, an IDE, CI,
+    this repo's own template gate) runs the outer build on the newest SDK installed and the nested one on
+    the pinned band.
+
+    That is not merely two compilers. The child inherits the parent's MSBuildSDKsPath and
+    MSBuildExtensionsPath, which point into the PARENT's SDK, so the child's MSBuild loads another SDK's
+    targets into its own runtime and dies: "System.Runtime, Version=11.0.0.0" cannot be loaded, or, with
+    MSBuild server on, MSB4216 "could not create or connect to a task host" naming the other SDK's MSBuild.
+    Clearing those variables is not an option: Exec cannot unset a variable, and an empty value is read as
+    a path, after which no SDK resolves at all. Running the parent's own dotnet.dll makes the inherited
+    variables true instead of fighting them.
+
+    `dotnet` alone only where there is no .NET host to name — Visual Studio's MSBuild, whose bin path has
+    no dotnet.dll — which is the behaviour that was there before.
+
+    Defined identically, and first-definition-wins, in each package that shells out: Rask.Server,
+    Rask.Wasm and Rask.Spa.Hosting. One app can import two of them (Rask.Server references
+    Rask.Spa.Hosting). NestedDotnetContractTests fails if the definitions drift apart or
+    if a packed .targets file runs a bare `dotnet build` or `dotnet publish` again.
+  -->
+  <PropertyGroup>
+    <_RaskSdkDotnet Condition=" '$(_RaskSdkDotnet)' == '' AND '$(DOTNET_HOST_PATH)' != '' AND Exists('$(MSBuildBinPath)/dotnet.dll') ">&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(MSBuildBinPath)/dotnet.dll&quot;</_RaskSdkDotnet>
+    <_RaskSdkDotnet Condition=" '$(_RaskSdkDotnet)' == '' ">dotnet</_RaskSdkDotnet>
+  </PropertyGroup>
+
+  <!--
+    The server half leaves Client/ alone. The scoped CSS/TypeScript globs in Rask.Core.targets read
+    RaskScopedSourceExclude; Compile and Content are removed here.
+  -->
+  <PropertyGroup Condition=" '$(RaskClient)' == 'true' ">
+    <RaskScopedSourceExclude>$(RaskScopedSourceExclude);Client\**</RaskScopedSourceExclude>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(RaskClient)' == 'true' ">
+    <Compile Remove="Client\**"/>
+    <!-- The Web SDK publishes JSON and config files from every folder as Content; the client's belong to
+         its own bundle, which the companion publishes into wwwroot. -->
+    <Content Remove="Client\**"/>
+    <!-- dotnet watch reacts to Compile items and to Watch items. Client/ is no longer the server's Compile,
+         so an edit there would reach nothing without these. -->
+    <Watch Include="Client\**\*.cs;Client\**\*.css;Client\**\*.ts;Client\wwwroot\**\*;Shared\**\*.cs"/>
+  </ItemGroup>
+
+  <!--
+    After GetAssemblyAttributes, because the kit's Rask.Ui.Stylesheet metadata is carried below and the target that
+    writes it (Rask.Ui's) hooks that one. A build has already run it; this is for the target asked for by name.
+  -->
+  <Target Name="RaskGenerateClientCompanion" Condition=" '$(RaskClient)' == 'true' "
+          DependsOnTargets="GetAssemblyAttributes">
+
+    <!--
+      How the companion references Rask mirrors how the APP references it. An app consuming the packages
+      gets a PackageReference at the same version; the framework's own repo and its tests wire by project
+      path, and RaskClientCompanionSrc is how they say so.
+    -->
+    <PropertyGroup>
+      <_RaskClientBySource Condition=" '$(RaskClientCompanionSrc)' != '' ">true</_RaskClientBySource>
+      <_RaskClientApp>$(MSBuildProjectDirectory)</_RaskClientApp>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_RaskServerPackage Include="@(PackageReference)" Condition=" '%(Identity)' == 'Rask.Server' "/>
+
+      <_RaskClientWebRoot Include="$(_RaskClientApp)\Client\wwwroot\**\*"/>
+
+      <!--
+        The ONE piece of the app's assembly metadata the browser half needs: that the kit is compiled into the
+        app's own stylesheet (Rask.Ui.Stylesheet, from the kit's targets, which look at the app's Styles/app.css).
+        The companion, inside obj\, has no such file, so without this its assembly says nothing and the booted
+        client draws none of the kit's question dialogs. Nothing else crosses: the server's other
+        metadata holds build-machine paths (Rask.SpaDistDir and its kind) that must not reach a public bundle.
+        The value is escaped for XML (& < > ") and for MSBuild (% ; $ @), as the prerender companion's are.
+      -->
+      <_RaskClientMetadata Include="@(AssemblyMetadata)" Condition=" '%(Identity)' == 'Rask.Ui.Stylesheet' ">
+        <EscapedValue>$([System.String]::Copy('%(Value)').Replace('%25','%2525').Replace('%3B','%253B').Replace('%24','%2524').Replace('%40','%2540').Replace('&amp;','&amp;amp;').Replace('&lt;','&amp;lt;').Replace('&gt;','&amp;gt;').Replace('&quot;','&amp;quot;'))</EscapedValue>
+      </_RaskClientMetadata>
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_RaskClientVersion>@(_RaskServerPackage->'%(Version)')</_RaskClientVersion>
+    </PropertyGroup>
+
+    <Error Condition=" '$(_RaskClientBySource)' != 'true' And '$(_RaskClientVersion)' == '' "
+           Text="Rask: Client/Program.cs makes this a one-project WebAssembly app, but no Rask.Server PackageReference was found to take a version from. The browser half is a separate project and must reference the same framework build as this one."/>
+
+    <!--
+      A multi-targeted server publishes one framework at a time (-f), and a publish without one fails before
+      this runs, so this fires only when the target is invoked outside a build of one framework.
+    -->
+    <Error Condition=" '$(_RaskClientFramework)' == '' "
+           Text="Rask: Client/Program.cs makes this a one-project WebAssembly app, and the browser app's framework is derived from this project's TargetFramework, which is not set. Build or publish with -f &lt;framework&gt;."/>
+
+    <Error Condition=" !Exists('$(_RaskClientApp)\Client\wwwroot\index.html') "
+           Text="Rask: Client/Program.cs makes this a one-project WebAssembly app, but Client/wwwroot/index.html is missing — it is the page the browser loads to boot the app. Add one (`rask new --template wasm` writes the standard shell), or turn the client off with &lt;RaskClient&gt;false&lt;/RaskClient&gt;."/>
+
+    <ItemGroup>
+      <!--
+        %2A is '*' and %3B is ';', escaped. These lines are DATA, but MSBuild reads an item Include as a
+        file glob and splits it on semicolons — so an unescaped wildcard line matches nothing on disk and
+        vanishes from the output, and every line carrying a semicolon is cut in two. Both happened.
+      -->
+      <_RaskClientLine Include="&lt;Project Sdk=&quot;Microsoft.NET.Sdk.WebAssembly&quot;&gt;"/>
+      <_RaskClientLine Include="  &lt;!-- GENERATED by Rask from Client/ and Shared/. Edits are lost%3B change the app instead. --&gt;"/>
+
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="  &lt;Import Project=&quot;$(RaskClientCompanionSrc)\Rask.Wasm\build\Rask.Wasm.props&quot; /&gt;"/>
+
+      <_RaskClientLine Include="  &lt;PropertyGroup&gt;"/>
+      <_RaskClientLine Include="    &lt;TargetFramework&gt;$(_RaskClientFramework)&lt;/TargetFramework&gt;"/>
+      <_RaskClientLine Include="    &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt;"/>
+      <_RaskClientLine Include="    &lt;OutputType&gt;Exe&lt;/OutputType&gt;"/>
+      <_RaskClientLine Include="    &lt;Nullable&gt;$(Nullable)&lt;/Nullable&gt;"/>
+      <_RaskClientLine Include="    &lt;ImplicitUsings&gt;$(ImplicitUsings)&lt;/ImplicitUsings&gt;"/>
+      <_RaskClientLine Include="    &lt;LangVersion&gt;$(LangVersion)&lt;/LangVersion&gt;"/>
+      <_RaskClientLine Include="    &lt;RootNamespace&gt;$(RootNamespace)&lt;/RootNamespace&gt;"/>
+      <_RaskClientLine Include="    &lt;AssemblyName&gt;$(RaskClientCompanionName)&lt;/AssemblyName&gt;"/>
+      <_RaskClientLine Include="    &lt;RaskWasm&gt;true&lt;/RaskWasm&gt;"/>
+      <_RaskClientLine Include="    &lt;EnableDefaultCompileItems&gt;false&lt;/EnableDefaultCompileItems&gt;"/>
+      <!--
+        The page the browser loads is Client/wwwroot/index.html, a real document, so the SDK fills its
+        import map and preload hints with the fingerprinted framework files, exactly as it does for a
+        standalone WebAssembly app.
+      -->
+      <_RaskClientLine Include="    &lt;OverrideHtmlAssetPlaceholders&gt;true&lt;/OverrideHtmlAssetPlaceholders&gt;"/>
+      <!--
+        The companion's scoped assets are the app's Client/ components, not files in obj/. The project globs
+        are turned off and the items are named below; tsgo is rooted in Client/ so its output lines up with
+        them.
+      -->
+      <_RaskClientLine Include="    &lt;RaskScopedCssAutoInclude&gt;false&lt;/RaskScopedCssAutoInclude&gt;"/>
+      <_RaskClientLine Include="    &lt;RaskScopedTsGlob&gt;false&lt;/RaskScopedTsGlob&gt;"/>
+      <_RaskClientLine Include="    &lt;RaskScopedTsRootDir&gt;$(_RaskClientApp)\Client&lt;/RaskScopedTsRootDir&gt;"/>
+      <!--
+        The languages are the HOST's: Rask:Cultures in this app's appsettings.json, the one place a hosted app names
+        them. The browser half's build reads them from there (Rask.Wasm.targets) to bake them into the bundle and to
+        decide whether it ships ICU, so the two halves cannot list different languages.
+      -->
+      <_RaskClientLine Include="    &lt;RaskAppSettings&gt;$(_RaskClientApp)\appsettings.json&lt;/RaskAppSettings&gt;"/>
+      <!--
+        The kit's editor engine (wwwroot/js/rask-ui-editor.js) is written by THIS half and by no other: the
+        server's build leaves it alone (Rask.Old.targets), or the publish would find it twice. So the app's one
+        switch for an editor it never draws has to cross, or it would turn nothing off. Only a Web SDK
+        server's `false` is something the app SAID — anywhere else it is the kit's own default.
+      -->
+      <_RaskClientLine Condition=" '$(RaskUiEditorEngine)' == 'false' AND '$(UsingMicrosoftNETSdkWeb)' == 'true' "
+                       Include="    &lt;RaskUiEditorEngine&gt;false&lt;/RaskUiEditorEngine&gt;"/>
+      <!-- The phone engine's switch crosses for the editor's reason. -->
+      <_RaskClientLine Condition=" '$(RaskUiPhoneEngine)' == 'false' AND '$(UsingMicrosoftNETSdkWeb)' == 'true' "
+                       Include="    &lt;RaskUiPhoneEngine&gt;false&lt;/RaskUiPhoneEngine&gt;"/>
+      <!--
+        Ui.Flag's drawings (wwwroot/flags) come with the phone engine unless the app says otherwise, and are
+        written by THIS half alone for the engine's reason. What the app says, it says once, in its one
+        project, so the switch crosses either way.
+      -->
+      <_RaskClientLine Condition=" '$(RaskUiWriteFlags)' == 'true' OR '$(RaskUiWriteFlags)' == 'false' "
+                       Include="    &lt;RaskUiWriteFlags&gt;$(RaskUiWriteFlags)&lt;/RaskUiWriteFlags&gt;"/>
+      <!-- The kit's typeface (wwwroot/fonts/inter-*.woff2) crosses for the editor's reason. -->
+      <_RaskClientLine Condition=" '$(RaskUiWriteFonts)' == 'false' AND '$(UsingMicrosoftNETSdkWeb)' == 'true' "
+                       Include="    &lt;RaskUiWriteFonts&gt;false&lt;/RaskUiWriteFonts&gt;"/>
+      <_RaskClientLine Include="  &lt;/PropertyGroup&gt;"/>
+      <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
+      <_RaskClientLine Include="@(_RaskClientMetadata->'    &lt;AssemblyMetadata Include=&quot;%(Identity)&quot; Value=&quot;%(EscapedValue)&quot; /&gt;')"/>
+      <_RaskClientLine Include="  &lt;/ItemGroup&gt;"/>
+
+      <!--
+        Remove rather than Exclude: an Exclude attribute takes a semicolon-separated list, and every one of
+        those semicolons would split the generated line into separate items on the way out.
+      -->
+      <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
+      <_RaskClientLine Include="    &lt;Compile Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.cs&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;Compile Remove=&quot;$(_RaskClientApp)\Client\wwwroot\%2A%2A&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;Compile Include=&quot;$(_RaskClientApp)\Shared\%2A%2A\%2A.cs&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;AdditionalFiles Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.css&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;AdditionalFiles Remove=&quot;$(_RaskClientApp)\Client\wwwroot\%2A%2A&quot; /&gt;"/>
+      <!-- The browser app's translation catalogs, Client/Resources/Strings.{culture}.json, as additional files. -->
+      <_RaskClientLine Include="    &lt;AdditionalFiles Include=&quot;$(_RaskClientApp)\Client\Resources\%2A%2A\%2A.json&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;_RaskScopedTs Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.ts&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;_RaskScopedTs Remove=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.d.ts&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;_RaskScopedTs Remove=&quot;$(_RaskClientApp)\Client\wwwroot\%2A%2A&quot; /&gt;"/>
+      <_RaskClientLine Include="    &lt;_RaskScopedTsTypes Include=&quot;$(_RaskClientApp)\Client\%2A%2A\%2A.d.ts&quot; /&gt;"/>
+      <_RaskClientLine Include="  &lt;/ItemGroup&gt;"/>
+
+      <!--
+        Project-wide usings for the BUNDLE, named one at a time. Flowing @(Using) wholesale looks right and
+        is wrong: that item carries every using a referenced PACKAGE injected through its own build/*.props
+        as well as the app's, and several of those namespaces exist only on the server.
+      -->
+      <_RaskClientLine Condition=" '@(RaskClientUsing)' != '' " Include="  &lt;ItemGroup&gt;"/>
+      <_RaskClientLine Include="@(RaskClientUsing->'    &lt;Using Include=&quot;%(Identity)&quot; /&gt;')"
+                       Condition=" '%(RaskClientUsing.Alias)' == '' And '%(RaskClientUsing.Static)' != 'true' "/>
+      <_RaskClientLine Include="@(RaskClientUsing->'    &lt;Using Include=&quot;%(Identity)&quot; Alias=&quot;%(Alias)&quot; /&gt;')"
+                       Condition=" '%(RaskClientUsing.Alias)' != '' "/>
+      <_RaskClientLine Include="@(RaskClientUsing->'    &lt;Using Include=&quot;%(Identity)&quot; Static=&quot;true&quot; /&gt;')"
+                       Condition=" '%(RaskClientUsing.Alias)' == '' And '%(RaskClientUsing.Static)' == 'true' "/>
+      <_RaskClientLine Condition=" '@(RaskClientUsing)' != '' " Include="  &lt;/ItemGroup&gt;"/>
+
+      <!--
+        References the BROWSER half needs and the server half must not have.
+        <RaskClientPackageReference Include="..." Version="..." /> is how an app says "this belongs to the
+        bundle only": a plain PackageReference would ship browser-only code into the server process.
+      -->
+      <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
+      <_RaskClientLine Include="@(RaskClientPackageReference->'    &lt;PackageReference Include=&quot;%(Identity)&quot; Version=&quot;%(Version)&quot; /&gt;')"
+                       Condition=" '%(RaskClientPackageReference.Version)' != '' "/>
+      <_RaskClientLine Include="@(RaskClientPackageReference->'    &lt;PackageReference Include=&quot;%(Identity)&quot; /&gt;')"
+                       Condition=" '%(RaskClientPackageReference.Version)' == '' "/>
+      <_RaskClientLine Include="@(RaskClientProjectReference->'    &lt;ProjectReference Include=&quot;%(FullPath)&quot; /&gt;')"/>
+
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' != 'true' "
+                       Include="    &lt;PackageReference Include=&quot;Rask.Wasm&quot; Version=&quot;$(_RaskClientVersion)&quot; /&gt;"/>
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="    &lt;ProjectReference Include=&quot;$(RaskClientCompanionSrc)\Rask.Core\Rask.Core.csproj&quot; /&gt;"/>
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="    &lt;ProjectReference Include=&quot;$(RaskClientCompanionSrc)\Rask.Wasm\Rask.Wasm.csproj&quot; /&gt;"/>
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="    &lt;ProjectReference Include=&quot;$(RaskClientCompanionSrc)\Rask.Generators\Rask.Generators.csproj&quot; OutputItemType=&quot;Analyzer&quot; ReferenceOutputAssembly=&quot;false&quot; /&gt;"/>
+      <_RaskClientLine Include="  &lt;/ItemGroup&gt;"/>
+
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="  &lt;Import Project=&quot;$(RaskClientCompanionSrc)\Rask.Wasm\build\Rask.Wasm.targets&quot; /&gt;"/>
+      <_RaskClientLine Condition=" '$(_RaskClientBySource)' == 'true' "
+                       Include="  &lt;Import Project=&quot;$(RaskClientCompanionSrc)\Rask.Core\build\Rask.Core.targets&quot; /&gt;"/>
+
+      <_RaskClientLine Include="&lt;/Project&gt;"/>
+    </ItemGroup>
+
+    <MakeDir Directories="$(RaskClientCompanionDir)"/>
+    <WriteLinesToFile File="$(RaskClientCompanionProject)" Lines="@(_RaskClientLine)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+
+    <!--
+      The companion's web root is a copy of Client/wwwroot. The WebAssembly SDK discovers static web assets
+      in its own project folder only, and the boot page has to be one of them for the SDK to fill its import
+      map. SkipUnchangedFiles keeps an unchanged file's timestamp, so an incremental build stays incremental.
+    -->
+    <Copy SourceFiles="@(_RaskClientWebRoot)"
+          DestinationFiles="@(_RaskClientWebRoot->'$(RaskClientCompanionDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"/>
+
+    <Message Importance="high" Text="Rask: generated the browser companion at $(RaskClientCompanionProject)"/>
+  </Target>
+
+  <!--
+    Driven with `dotnet publish` / `dotnet build` in a separate process rather than the MSBuild task: the
+    companion carries a different SDK and TargetFramework, and building it in this process would share the
+    global properties and SDK resolution of the project that started it. nodeReuse:false because a reused
+    node holds the previous build's assemblies loaded, and this project did not exist when that node started.
+  -->
+  <Target Name="RaskPublishClientCompanion"
+          Condition=" '$(RaskClient)' == 'true' "
+          DependsOnTargets="RaskGenerateClientCompanion"
+          BeforeTargets="PrepareForPublish">
+
+    <Message Importance="high" Text="Rask: publishing the browser app (this links a WebAssembly runtime and takes a while)"/>
+
+    <Exec Command="$(_RaskSdkDotnet) publish &quot;$(RaskClientCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskClientCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+  </Target>
+
+  <Target Name="RaskCollectClientAssets"
+          Condition=" '$(RaskClient)' == 'true' "
+          DependsOnTargets="RaskPublishClientCompanion"
+          BeforeTargets="PrepareForPublish">
+
+    <ItemGroup>
+      <_RaskClientAsset Include="$(RaskClientCompanionOutput)wwwroot\**\*"/>
+
+      <!-- Into the server's own wwwroot, which is the first place MapRaskSpa looks. -->
+      <ResolvedFileToPublish Include="@(_RaskClientAsset)">
+        <RelativePath>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+
+    <Error Condition=" '@(_RaskClientAsset)' == '' "
+           Text="Rask: the browser app published nothing into wwwroot. Expected a bundle at $(RaskClientCompanionOutput)wwwroot."/>
+
+    <Message Importance="high" Text="Rask: browser bundle staged (@(_RaskClientAsset->Count()) files)"/>
+  </Target>
+
+  <!--
+    Every build that is not a publish builds the client too, so `dotnet run`, `rask dev`, and rask dev's
+    run-once and no-hot-reload modes all serve the client's current code in Development. After Build, because the typed
+    API client the companion compiles is written by this project's own compile. Skipped for a publish, which
+    publishes the client instead, and in a design-time build, which must never shell out.
+  -->
+  <Target Name="RaskBuildClientCompanion"
+          Condition=" '$(RaskClient)' == 'true' AND '$(_IsPublishing)' != 'true' AND '$(DesignTimeBuild)' != 'true' "
+          DependsOnTargets="RaskGenerateClientCompanion"
+          AfterTargets="Build">
+
+    <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskClientCompanionProject)&quot; -c $(Configuration) --nologo -v:minimal -nodeReuse:false"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+  </Target>
+
+  <!--
+    What MapRaskSpa reads to find the bundle with no arguments: the published bundle's directory, which
+    publish also copies next to the app; the client folder, named in the page shown when nothing is built
+    yet; and the build output's static-web-assets manifest, which it serves in Development.
+  -->
+  <Target Name="RaskSetClientMetadata"
+          Condition=" '$(RaskClient)' == 'true' "
+          BeforeTargets="GetAssemblyAttributes">
+    <PropertyGroup>
+      <_RaskClientOutDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(RaskClientCompanionOutput)'))</_RaskClientOutDir>
+      <_RaskClientBinDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(RaskClientCompanionDir)', 'bin', '$(Configuration)', '$(_RaskClientFramework)'))</_RaskClientBinDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.SpaDistDir" Value="$(_RaskClientOutDir)wwwroot"/>
+      <AssemblyMetadata Include="Rask.SpaWasmClient" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'Client'))"/>
+      <AssemblyMetadata Include="Rask.SpaDevManifest"
+                        Value="$(_RaskClientBinDir)$(RaskClientCompanionName).staticwebassets.runtime.json"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

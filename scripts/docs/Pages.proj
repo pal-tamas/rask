@@ -1,0 +1,13 @@
+<Project DefaultTargets="WritePages">
+  <!--
+    Writes artifacts/docs once per build: the site and its tests both ask for it, and MSBuild runs a target of one
+    project with the same properties a single time. pages.cs writes only what changed, so asking is cheap.
+  -->
+  <Target Name="WritePages">
+    <PropertyGroup>
+      <_Dotnet>$(DOTNET_HOST_PATH)</_Dotnet>
+      <_Dotnet Condition=" '$(_Dotnet)' == '' ">dotnet</_Dotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_Dotnet)&quot; run scripts/docs/pages.cs -- artifacts/docs" WorkingDirectory="$(MSBuildThisFileDirectory)../.."/>
+  </Target>
+</Project>

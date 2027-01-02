@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is
+       read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\Rask.Wasm\build\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The task DLL is netstandard2.0; reference it as a real project so the test
+      runner picks up rebuilds. Rask.ScopedAssets.Fixture brings in a real assembly
+      with __RaskScopedCssRegistration / __RaskScopedJsRegistration so the
+      end-to-end bake path can be driven against a known fixture without
+      having to hand-build a synthetic registration class via Reflection.Emit.
+      It used to be Rask.Example.Shared — a showcase that happened to have scoped
+      assets in it, which made this an unnamed dependency on a sample.
+    -->
+    <ProjectReference Include="..\..\src\Rask.Wasm.Tasks\Rask.Wasm.Tasks.csproj" />
+    <ProjectReference Include="..\Rask.ScopedAssets.Fixture\Rask.ScopedAssets.Fixture.csproj" />
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj" />
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

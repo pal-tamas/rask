@@ -1,0 +1,315 @@
+#nullable enable
+Rask.WebPush.IWebPush
+Rask.WebPush.PushSubscriber.ExpiresAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriberReadAccess.extension(Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!)
+Rask.WebPush.PushSubscriberReadAccess.extension(Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.WebPush.PushSubscriber!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.WebPush.PushUrgency
+Rask.WebPush.PushUrgency.High = 3 -> Rask.WebPush.PushUrgency
+Rask.WebPush.PushUrgency.Low = 1 -> Rask.WebPush.PushUrgency
+Rask.WebPush.PushUrgency.Normal = 2 -> Rask.WebPush.PushUrgency
+Rask.WebPush.PushUrgency.VeryLow = 0 -> Rask.WebPush.PushUrgency
+Rask.WebPush.VapidKeys
+Rask.WebPush.VapidKeys.<Clone>$() -> Rask.WebPush.VapidKeys!
+Rask.WebPush.VapidKeys.Deconstruct(out string! PublicKey, out string! PrivateKey) -> void
+Rask.WebPush.VapidKeys.Equals(Rask.WebPush.VapidKeys? other) -> bool
+Rask.WebPush.VapidKeys.PrivateKey.get -> string!
+Rask.WebPush.VapidKeys.PrivateKey.init -> void
+Rask.WebPush.VapidKeys.PublicKey.get -> string!
+Rask.WebPush.VapidKeys.PublicKey.init -> void
+Rask.WebPush.VapidKeys.VapidKeys(string! PublicKey, string! PrivateKey) -> void
+Rask.WebPush.WebPushMessage
+Rask.WebPush.WebPushMessage.<Clone>$() -> Rask.WebPush.WebPushMessage!
+Rask.WebPush.WebPushMessage.Badge.get -> string?
+Rask.WebPush.WebPushMessage.Badge.init -> void
+Rask.WebPush.WebPushMessage.Body.get -> string?
+Rask.WebPush.WebPushMessage.Body.init -> void
+Rask.WebPush.WebPushMessage.Equals(Rask.WebPush.WebPushMessage? other) -> bool
+Rask.WebPush.WebPushMessage.Icon.get -> string?
+Rask.WebPush.WebPushMessage.Icon.init -> void
+Rask.WebPush.WebPushMessage.RawPayload.get -> string?
+Rask.WebPush.WebPushMessage.RawPayload.init -> void
+Rask.WebPush.WebPushMessage.Tag.get -> string?
+Rask.WebPush.WebPushMessage.Tag.init -> void
+Rask.WebPush.WebPushMessage.Title.get -> string?
+Rask.WebPush.WebPushMessage.Title.init -> void
+Rask.WebPush.WebPushMessage.Topic.get -> string?
+Rask.WebPush.WebPushMessage.Topic.init -> void
+Rask.WebPush.WebPushMessage.Ttl.get -> System.TimeSpan
+Rask.WebPush.WebPushMessage.Ttl.init -> void
+Rask.WebPush.WebPushMessage.Urgency.get -> Rask.WebPush.PushUrgency
+Rask.WebPush.WebPushMessage.Urgency.init -> void
+Rask.WebPush.WebPushMessage.Url.get -> string?
+Rask.WebPush.WebPushMessage.Url.init -> void
+Rask.WebPush.WebPushMessage.WebPushMessage() -> void
+Rask.WebPush.PushOptions
+Rask.WebPush.PushOptions.DefaultLifetime.get -> System.TimeSpan
+Rask.WebPush.PushOptions.DefaultLifetime.set -> void
+Rask.WebPush.PushOptions.MaxAnonymousSubscribers.get -> int
+Rask.WebPush.PushOptions.MaxAnonymousSubscribers.set -> void
+Rask.WebPush.PushOptions.RequireUser.get -> bool
+Rask.WebPush.PushOptions.RequireUser.set -> void
+Rask.WebPush.PushOptions.SendTimeout.get -> System.TimeSpan
+Rask.WebPush.PushOptions.SendTimeout.set -> void
+Rask.WebPush.PushOptions.Subject.get -> string?
+Rask.WebPush.PushOptions.Subject.set -> void
+Rask.WebPush.PushOptions.Validate() -> void
+Rask.WebPush.PushOptions.VapidKeys.get -> Rask.WebPush.VapidKeys?
+Rask.WebPush.PushOptions.VapidKeys.set -> void
+Rask.WebPush.PushOptions.PushOptions() -> void
+Rask.WebPush.WebPushResult
+Rask.WebPush.WebPushResult.<Clone>$() -> Rask.WebPush.WebPushResult!
+Rask.WebPush.WebPushResult.Deconstruct(out Rask.WebPush.WebPushStatus Status, out int? StatusCode, out string? ReasonPhrase) -> void
+Rask.WebPush.WebPushResult.Equals(Rask.WebPush.WebPushResult? other) -> bool
+Rask.WebPush.WebPushResult.IsSuccess.get -> bool
+Rask.WebPush.WebPushResult.ReasonPhrase.get -> string?
+Rask.WebPush.WebPushResult.ReasonPhrase.init -> void
+Rask.WebPush.WebPushResult.ShouldDelete.get -> bool
+Rask.WebPush.WebPushResult.ShouldRetry.get -> bool
+Rask.WebPush.WebPushResult.Status.get -> Rask.WebPush.WebPushStatus
+Rask.WebPush.WebPushResult.Status.init -> void
+Rask.WebPush.WebPushResult.StatusCode.get -> int?
+Rask.WebPush.WebPushResult.StatusCode.init -> void
+Rask.WebPush.WebPushResult.WebPushResult(Rask.WebPush.WebPushStatus Status, int? StatusCode = null, string? ReasonPhrase = null) -> void
+Rask.WebPush.WebPushSender
+Rask.WebPush.WebPushSender.WebPushSender(System.Net.Http.HttpClient! http, Rask.WebPush.PushOptions! options, Microsoft.Extensions.Logging.ILogger<Rask.WebPush.WebPushSender!>? logger = null) -> void
+Rask.WebPush.WebPushServiceCollectionExtensions
+Rask.WebPush.WebPushStatus
+Rask.WebPush.WebPushStatus.Expired = 1 -> Rask.WebPush.WebPushStatus
+Rask.WebPush.WebPushStatus.PermanentFailure = 3 -> Rask.WebPush.WebPushStatus
+Rask.WebPush.WebPushStatus.Success = 0 -> Rask.WebPush.WebPushStatus
+Rask.WebPush.WebPushStatus.TransientFailure = 2 -> Rask.WebPush.WebPushStatus
+override Rask.WebPush.VapidKeys.Equals(object? obj) -> bool
+override Rask.WebPush.VapidKeys.GetHashCode() -> int
+override Rask.WebPush.VapidKeys.ToString() -> string!
+override Rask.WebPush.WebPushMessage.Equals(object? obj) -> bool
+override Rask.WebPush.WebPushMessage.GetHashCode() -> int
+override Rask.WebPush.WebPushMessage.ToString() -> string!
+override Rask.WebPush.WebPushResult.Equals(object? obj) -> bool
+override Rask.WebPush.WebPushResult.GetHashCode() -> int
+override Rask.WebPush.WebPushResult.ToString() -> string!
+static Rask.WebPush.PushSubscriberReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.WebPush.PushSubscriber!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.VapidKeys.Generate() -> Rask.WebPush.VapidKeys!
+static Rask.WebPush.VapidKeys.operator !=(Rask.WebPush.VapidKeys? left, Rask.WebPush.VapidKeys? right) -> bool
+static Rask.WebPush.VapidKeys.operator ==(Rask.WebPush.VapidKeys? left, Rask.WebPush.VapidKeys? right) -> bool
+static Rask.WebPush.WebPushMessage.Raw(string! json) -> Rask.WebPush.WebPushMessage!
+static Rask.WebPush.WebPushMessage.Text(string! title, string? body = null, string? url = null) -> Rask.WebPush.WebPushMessage!
+static Rask.WebPush.WebPushMessage.operator !=(Rask.WebPush.WebPushMessage? left, Rask.WebPush.WebPushMessage? right) -> bool
+static Rask.WebPush.WebPushMessage.operator ==(Rask.WebPush.WebPushMessage? left, Rask.WebPush.WebPushMessage? right) -> bool
+static Rask.WebPush.WebPushResult.operator !=(Rask.WebPush.WebPushResult? left, Rask.WebPush.WebPushResult? right) -> bool
+static Rask.WebPush.WebPushResult.operator ==(Rask.WebPush.WebPushResult? left, Rask.WebPush.WebPushResult? right) -> bool
+static Rask.WebPush.WebPushServiceCollectionExtensions.AddRaskWebPush(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.WebPush.PushOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.WebPush.IWebPush.Send(Rask.Wire.PushSubscription! subscription, Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.WebPushResult!>!
+Rask.WebPush.WebPushSender.Send(Rask.Wire.PushSubscription! subscription, Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.WebPushResult!>!
+Rask.WebPush.IPush
+Rask.WebPush.IPush.Deliver(Rask.WebPush.WebPushMessage! message, System.Guid? userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.WebPush.IPush.PublicKey.get -> string?
+Rask.WebPush.IPush.Send(Rask.Wire.PushSubscription! subscription, Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.WebPushResult!>!
+Rask.WebPush.IPush.Subscribe(Rask.Wire.PushSubscription! subscription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriber!>!
+Rask.WebPush.IPush.Unsubscribe(string! endpoint, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.WebPush.Push
+Rask.WebPush.PushExtensions
+Rask.WebPush.PushExtensions.extension(Rask.WebPush.IPush!)
+Rask.WebPush.PushExtensions.extension(Rask.WebPush.IPush!).Send(Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.WebPush.Pushing
+Rask.WebPush.PushFake
+Rask.WebPush.PushFake.Clear() -> void
+Rask.WebPush.PushFake.Dispose() -> void
+Rask.WebPush.PushFake.PublicKey.get -> string?
+Rask.WebPush.PushFake.PublicKey.set -> void
+Rask.WebPush.PushFake.Sent() -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+Rask.WebPush.PushFake.Subscribed() -> Rask.Batteries.Counting<Rask.Wire.PushSubscription!>
+Rask.WebPush.PushFakes
+Rask.WebPush.PushFakes.extension(Rask.WebPush.Push!)
+Rask.WebPush.PushKey
+Rask.WebPush.PushKey.<Clone>$() -> Rask.WebPush.PushKey!
+Rask.WebPush.PushKey.Deconstruct(out string! PublicKey) -> void
+Rask.WebPush.PushKey.Equals(Rask.WebPush.PushKey? other) -> bool
+Rask.WebPush.PushKey.PublicKey.get -> string!
+Rask.WebPush.PushKey.PublicKey.init -> void
+Rask.WebPush.PushKey.PushKey(string! PublicKey) -> void
+Rask.WebPush.PushSubscriber
+Rask.WebPush.PushSubscriber.Auth.get -> string!
+Rask.WebPush.PushSubscriber.Endpoint.get -> string!
+Rask.WebPush.PushSubscriber.P256dh.get -> string!
+Rask.WebPush.PushSubscriber.RefusedAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriber.PushSubscriber() -> void
+Rask.WebPush.PushSubscriber.Subscription.get -> Rask.Wire.PushSubscription!
+Rask.WebPush.PushSubscriber.TenantId.get -> System.Guid?
+Rask.WebPush.PushSubscriber.UserId.get -> System.Guid?
+Rask.WebPush.PushSubscriberRead
+Rask.WebPush.PushSubscriberRead.Auth.get -> string!
+Rask.WebPush.PushSubscriberRead.Auth.init -> void
+Rask.WebPush.PushSubscriberRead.CreatedAt.init -> void
+Rask.WebPush.PushSubscriberRead.Endpoint.get -> string!
+Rask.WebPush.PushSubscriberRead.Endpoint.init -> void
+Rask.WebPush.PushSubscriberRead.ExpiresAt.init -> void
+Rask.WebPush.PushSubscriberRead.RefusedAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriberRead.RefusedAt.init -> void
+Rask.WebPush.PushSubscriberRead.Subscription.get -> Rask.Wire.PushSubscription!
+Rask.WebPush.PushSubscriberRead.Id.get -> System.Guid
+Rask.WebPush.PushSubscriberRead.Id.init -> void
+Rask.WebPush.PushSubscriberRead.P256dh.get -> string!
+Rask.WebPush.PushSubscriberRead.P256dh.init -> void
+Rask.WebPush.PushSubscriberRead.PushSubscriberRead() -> void
+Rask.WebPush.PushSubscriberRead.UpdatedAt.init -> void
+Rask.WebPush.PushSubscriberRead.UserId.get -> System.Guid?
+Rask.WebPush.PushSubscriberRead.UserId.init -> void
+Rask.WebPush.PushSubscriberReadAccess
+Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!)
+Rask.WebPush.Pushing
+Rask.WebPush.Pushing.AsTask() -> System.Threading.Tasks.Task<int>!
+Rask.WebPush.Pushing.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<int>
+Rask.WebPush.Pushing.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<int>
+Rask.WebPush.Pushing.Pushing() -> void
+Rask.WebPush.Pushing.To(System.Guid userId) -> Rask.WebPush.Pushing
+Rask.WebPush.RaskPushEndpointExtensions
+Rask.WebPush.SentPush
+Rask.WebPush.SentPush.<Clone>$() -> Rask.WebPush.SentPush!
+Rask.WebPush.SentPush.Body.get -> string?
+Rask.WebPush.SentPush.Body.init -> void
+Rask.WebPush.SentPush.Deconstruct(out string? Title, out string? Body, out string? Url, out System.Guid? To) -> void
+Rask.WebPush.SentPush.Equals(Rask.WebPush.SentPush? other) -> bool
+Rask.WebPush.SentPush.SentPush(string? Title, string? Body, string? Url, System.Guid? To) -> void
+Rask.WebPush.SentPush.Title.get -> string?
+Rask.WebPush.SentPush.Title.init -> void
+Rask.WebPush.SentPush.To.get -> System.Guid?
+Rask.WebPush.SentPush.To.init -> void
+Rask.WebPush.SentPush.Url.get -> string?
+Rask.WebPush.SentPush.Url.init -> void
+Rask.WebPush.SentPushCounting
+Rask.WebPush.SentPushCounting.extension(Rask.Batteries.Counting<Rask.WebPush.SentPush!>)
+Rask.WebPush.SentPushCounting.extension(Rask.Batteries.Counting<Rask.WebPush.SentPush!>).Saying(string! text) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+Rask.WebPush.SentPushCounting.extension(Rask.Batteries.Counting<Rask.WebPush.SentPush!>).To(System.Guid userId) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+Rask.WebPush.SentPushCounting.extension(Rask.Batteries.Counting<Rask.WebPush.SentPush!>).ToEveryone() -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+Rask.WebPush.SentPushCounting.extension(Rask.Batteries.Counting<Rask.WebPush.SentPush!>).WithTitle(string! title) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+Rask.WebPush.WebPushModelBuilderExtensions
+override Rask.WebPush.PushKey.Equals(object? obj) -> bool
+override Rask.WebPush.PushKey.GetHashCode() -> int
+override Rask.WebPush.PushKey.ToString() -> string!
+override Rask.WebPush.SentPush.Equals(object? obj) -> bool
+override Rask.WebPush.SentPush.GetHashCode() -> int
+override Rask.WebPush.SentPush.ToString() -> string!
+static Rask.WebPush.Push.IsOn.get -> bool
+static Rask.WebPush.Push.PublicKey.get -> string?
+static Rask.WebPush.Push.Send(Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.WebPush.Pushing
+static Rask.WebPush.Push.Send(Rask.Wire.PushSubscription! subscription, Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.WebPushResult!>!
+static Rask.WebPush.Push.Subscribe(Rask.Wire.PushSubscription! subscription, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriber!>!
+static Rask.WebPush.Push.Unsubscribe(string! endpoint, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushExtensions.Send(this Rask.WebPush.IPush! push, Rask.WebPush.WebPushMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.WebPush.Pushing
+static Rask.WebPush.PushFakes.Fake() -> Rask.WebPush.PushFake!
+static Rask.WebPush.PushFakes.extension(Rask.WebPush.Push!).Fake() -> Rask.WebPush.PushFake!
+static Rask.WebPush.PushKey.operator !=(Rask.WebPush.PushKey? left, Rask.WebPush.PushKey? right) -> bool
+static Rask.WebPush.PushKey.operator ==(Rask.WebPush.PushKey? left, Rask.WebPush.PushKey? right) -> bool
+static Rask.WebPush.RaskPushEndpointExtensions.MapRaskPush(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Rask.WebPush.SentPush.operator !=(Rask.WebPush.SentPush? left, Rask.WebPush.SentPush? right) -> bool
+static Rask.WebPush.SentPush.operator ==(Rask.WebPush.SentPush? left, Rask.WebPush.SentPush? right) -> bool
+static Rask.WebPush.SentPushCounting.Saying(this Rask.Batteries.Counting<Rask.WebPush.SentPush!> sent, string! text) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+static Rask.WebPush.SentPushCounting.To(this Rask.Batteries.Counting<Rask.WebPush.SentPush!> sent, System.Guid userId) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+static Rask.WebPush.SentPushCounting.ToEveryone(this Rask.Batteries.Counting<Rask.WebPush.SentPush!> sent) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+static Rask.WebPush.SentPushCounting.WithTitle(this Rask.Batteries.Counting<Rask.WebPush.SentPush!> sent, string! title) -> Rask.Batteries.Counting<Rask.WebPush.SentPush!>
+static Rask.WebPush.WebPushModelBuilderExtensions.AddRaskWebPush(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.WebPush.WebPushServiceCollectionExtensions.AddRaskWebPush<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.WebPush.PushOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.WebPush.PushSubscriberReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!, TProperty>!
+static Rask.WebPush.PushSubscriberReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.WebPush.PushSubscriberRead!, TResult>!
+static Rask.WebPush.PushSubscriberReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsQueryable() -> System.Linq.IQueryable<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!, TProperty>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Search(string? text) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.WebPush.PushSubscriberRead!, TResult>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Skip(int count) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Take(int count) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushSubscriberReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushSubscriberReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.WebPush.PushSubscriberReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).All.get -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Any(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Count(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).First(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Single(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.WebPush.PushSubscriberRead?>!
+static Rask.WebPush.PushSubscriberReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+Rask.WebPush.IPush.Release(string! endpoint, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.Push.Release(string! endpoint, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.WebPush.PushSubscriberReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).ForUpdate() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+Rask.WebPush.PushTestDatabase
+Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!)
+Rask.WebPush.PushTestDatabase.extension(Rask.Data.TestDatabase!).Push.get -> Rask.WebPush.PushFake!
+static Rask.WebPush.PushTestDatabase.get_Push(Rask.Data.TestDatabase! database) -> Rask.WebPush.PushFake!
+Rask.WebPush.PushSubscriberRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.WebPush.PushSubscriberRead.ExpiresAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriberRead.UpdatedAt.get -> Rask.Values.Moment!
+static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.WebPush.PushSubscriberRead!>!>!
+static Rask.WebPush.PushSubscriberReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.WebPush.PushSubscriberReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.WebPush.PushSubscriberReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.WebPush.PushSubscriberReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Average(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.WebPush.PushSubscriberRead!>!>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+Rask.WebPush.PushSubscriber.CreatedAt.get -> Rask.Values.Moment!
+Rask.WebPush.PushSubscriber.UpdatedAt.get -> Rask.Values.Moment!

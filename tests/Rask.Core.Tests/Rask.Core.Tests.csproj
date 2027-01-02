@@ -1,0 +1,131 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+
+    <!--
+      This project has no scoped component assets. Its .ts files are the script fixtures below, which
+      drive framework modules against a stub DOM on an in-process JS engine — so the scoped-TS glob must not
+      claim them and RASK017 must not ask them to name a component they are not paired with.
+
+      A property rather than an item Remove: the csproj body evaluates before Directory.Build.targets
+      imports Rask.Core.targets, so there is no item to remove yet.
+    -->
+    <RaskScopedTsAutoInclude>false</RaskScopedTsAutoInclude>
+
+    <!--
+      The devtools probe seams, observable in every configuration. RaskDevTools defaults to Debug-only, but the unit
+      gate (scripts/run-unit-local.sh) runs this assembly in Release — so without this the switch is off there,
+      RaskDevToolsHook.Active is always null, and DevToolsProbeSeamTests could never see a seam fire. No probe is
+      attached outside those tests, so every other test runs exactly as before.
+    -->
+    <RaskDevTools>true</RaskDevTools>
+
+    <!-- The CLDR names and signs of currencies and countries the money tests write in (Rask.Core.targets embeds them). -->
+    <RaskCldrLanguages>en;hu;de;ja</RaskCldrLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jint" />
+    <!-- The differential oracle of Phones/PhoneOracleTests (RASK_PHONE_ORACLE=1); a test dependency only. -->
+    <PackageReference Include="libphonenumber-csharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Testing"/>
+    <Using Include="Rask.TestSupport"/>
+    <!-- Tag factories and the routing/form/fragment irregulars are all emitted by the
+         source generator into Rask.Core.Components.Components and Rask.Core.Routing.Components.
+         Tests use them unqualified via these two static imports. -->
+    <Using Include="Rask.Core.Components"/>
+    <Using Include="Rask"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
+    <!-- The MDN emitter itself, for what only its build step checks (a hand-written enum's members, a Rask.Web clash). -->
+    <ProjectReference Include="..\..\src\Rask.Dom.Tasks\Rask.Dom.Tasks.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!--
+    The script fixtures. Each Live/*Fixture.ts drives a real framework module — the morph, the diff
+    codec — against a stub DOM, in-process on Jint (ScriptFixture.Run), and its C# test asserts the value it reports.
+
+    They IMPORT what they test, so esbuild bundles each one into a self-contained module beside the
+    test assembly. Before this they read the module off disk and evaluated it with
+    `new Function(src + "return { morph, … }")`, because the shared modules were bare declarations
+    meant to be pasted into a host's scope. Nothing checked that the names in that string still
+    existed, and it stops working the moment the module has real `export`s.
+
+    Bundled during the BUILD rather than from the test, so a fixture that no longer compiles fails
+    the build with the compiler's message instead of failing a test.
+  -->
+  <ItemGroup>
+    <_RaskScriptFixture Include="Live\*Fixture.ts;Browser\*Fixture.ts;ScriptFixtures\*Fixture.ts"/>
+  </ItemGroup>
+
+  <Import Project="..\Rask.TestSupport\ScriptFixtures.targets"/>
+
+  <!--
+    The framework modules the fixtures import. Listed so an edit to the morph re-bundles them —
+    a target's Inputs does not expand wildcards.
+  -->
+  <ItemGroup>
+    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts;..\..\src\Rask.Server\Resources\rask-http-transport.ts;Browser\WebRuntimeWindow.ts"
+                                Exclude="..\..\src\Rask.Core\Resources\**\*.d.ts"/>
+  </ItemGroup>
+
+  <!-- The repo-walking helper, source-linked rather than referenced: it prunes build output, vendored
+       dependencies and the scaffolder's template payload, so a convention test here never reports
+       another project's code (or fifteen Company.RaskServer.csproj files) as though it were ours. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.TestFiles\RepoFiles.cs" Link="RepoFiles.cs"/>
+    <Using Include="Rask.TestFiles"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is
+       read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
+       that starts reading a new file outside this project must add it here. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\**\*.cs" />
+    <RaskTestReads Include="..\..\src\Rask.Server\Resources\**" />
+    <RaskTestReads Include="..\..\src\Rask.Core\Resources\**" />
+    <RaskTestReads Include="..\..\src\Rask.Wasm\Resources\**" />
+    <RaskTestReads Include="..\..\src\Rask.Wasm\Browser\**" />
+    <RaskTestReads Include="..\..\src\Rask.DevTools\Resources\**" />
+    <RaskTestReads Include="..\..\src\Rask.Ui\Rask.Ui.csproj" />
+    <RaskTestReads Include="..\Rask.Benchmarks\Baselines\client-bundle-size.csv" />
+    <RaskTestReads Include="..\..\src\Rask.Core\build\cldr\**" />
+    <RaskTestReads Include="..\..\scripts\upstream\cldr-money.supplement.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
+    <Using Include="Rask.Tests.Shared"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- How the size gate reads its baseline: one rule, held by ClientBundleBaselineTests. -->
+    <Compile Include="..\Rask.Benchmarks\ClientBundleBaseline.cs" Link="Resources\ClientBundleBaseline.cs"/>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,196 @@
+#nullable enable
+Rask.RaskWasmOptions.HandlerQuiescenceTimeout.get -> System.TimeSpan
+Rask.RaskWasmOptions.HandlerQuiescenceTimeout.set -> void
+Rask.Wasm.Authentication.WasmAuthSignIn
+Rask.Wasm.Authentication.WasmAuthSignIn.LogoutPath.get -> string!
+Rask.Wasm.Authentication.WasmAuthSignIn.LogoutPath.init -> void
+Rask.Wasm.Authentication.WasmAuthSignIn.SignOut(string? returnUrl = null, string? scheme = null) -> System.Threading.Tasks.Task!
+Rask.Wasm.RaskWasmBatteryRegistry
+Rask.Wasm.WasmHostBuilder
+Rask.Wasm.WasmHostBuilder.Run<TApp>() -> System.Threading.Tasks.Task!
+Rask.Wasm.WasmHostBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Wasm.WasmHostBuilder.UseCulture(System.Action<Rask.Core.Globalization.RaskCultureOptions!>! configure) -> Rask.Wasm.WasmHostBuilder!
+Rask.Wasm.WasmHostBuilder.UseTimeZone(string! timeZone) -> Rask.Wasm.WasmHostBuilder!
+Rask.Wasm.WasmHostBuilder.UsePwa(Rask.Core.Browser.WebAppManifest! manifest) -> Rask.Wasm.WasmHostBuilder!
+Rask.Wasm.WasmPrerender
+RaskBuilderSettersRask_Wasm
+const Rask.Wasm.WasmPrerender.ClockVariable = "RASK_PRERENDER_CLOCK" -> string!
+const Rask.Wasm.WasmPrerender.OutputVariable = "RASK_PRERENDER_OUT" -> string!
+const Rask.Wasm.WasmPrerender.PathBaseVariable = "RASK_PRERENDER_PATH_BASE" -> string!
+const Rask.Wasm.WasmPrerender.SiteUrlVariable = "RASK_PRERENDER_SITE_URL" -> string!
+const Rask.Wasm.WasmPrerender.TrailingSlashVariable = "RASK_PRERENDER_TRAILING_SLASH" -> string!
+static Rask.Wasm.RaskWasmBatteryRegistry.Use(System.Action<Rask.Wasm.WasmHostBuilder!, Microsoft.Extensions.DependencyInjection.IServiceCollection!>! wire) -> void
+static Rask.Wasm.WasmHostBuilder.BaseAddress.get -> string!
+static Rask.Wasm.WasmHostBuilder.CreateDefault() -> Rask.Wasm.WasmHostBuilder!
+static Rask.Wasm.WasmHostBuilder.CreateDefault(System.Action<Rask.Core.Live.RaskLiveOptions!>? configureLive) -> Rask.Wasm.WasmHostBuilder!
+Rask.Wasm.Authentication.WasmAuthSignIn.SignIn(System.Security.Claims.ClaimsPrincipal! principal, string? returnUrl = null, string? scheme = null, bool persistent = false) -> System.Threading.Tasks.Task!
+Rask.RaskWasmOptions
+Rask.RaskWasmOptions.RaskWasmOptions() -> void
+Rask.WasmHostBuilderExtensions
+static Rask.WasmHostBuilderExtensions.Configure(this Rask.Wasm.WasmHostBuilder! host, System.Action<Rask.RaskWasmOptions!>! configure) -> Rask.Wasm.WasmHostBuilder!
+Rask.Core.WasmElementRefMembers
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!)
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).RequestFullscreen() -> System.Threading.Tasks.ValueTask
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).RequestFullscreen(Rask.Core.FullscreenOptions! options) -> System.Threading.Tasks.ValueTask
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).RequestPointerLock() -> System.Threading.Tasks.ValueTask
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.Element!>!).RequestPointerLock(Rask.Core.PointerLockOptions! options) -> System.Threading.Tasks.ValueTask
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLInputElement!>!)
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLInputElement!>!).ShowPicker() -> System.Threading.Tasks.ValueTask
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLSelectElement!>!)
+Rask.Core.WasmElementRefMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLSelectElement!>!).ShowPicker() -> System.Threading.Tasks.ValueTask
+Rask.Web.Types.AudioWorklet
+Rask.Web.Types.AudioWorkletNode
+Rask.Web.Types.AudioWorkletNode.Parameters.get -> Rask.Web.Types.AudioParamMap!
+Rask.Web.Types.AudioWorkletNode.Port.get -> Rask.Web.Types.MessagePort!
+Rask.Web.WasmMembers
+Rask.Web.WasmMembers.extension(Rask.Web.Types.BaseAudioContext!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.BaseAudioContext!).AudioWorklet.get -> Rask.Web.Types.AudioWorklet!
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Document!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Document!).RequestStorageAccess() -> System.Threading.Tasks.ValueTask
+Rask.Web.WasmMembers.extension(Rask.Web.Types.MediaDevices!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.MediaDevices!).GetDisplayMedia() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.MediaStream!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.MediaDevices!).GetDisplayMedia(Rask.Web.Types.DisplayMediaStreamOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.MediaStream!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Navigator!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Navigator!).Share() -> System.Threading.Tasks.ValueTask
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Navigator!).Share(Rask.Web.Types.ShareData! data) -> System.Threading.Tasks.ValueTask
+Rask.Web.WasmMembers.extension(Rask.Web.Types.PaymentRequest!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.PaymentRequest!).Show() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PaymentResponse!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.ScreenOrientation!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.ScreenOrientation!).Lock(Rask.Web.Types.OrientationLockType orientation) -> System.Threading.Tasks.ValueTask
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Serial!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Serial!).RequestPort() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.SerialPort!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Serial!).RequestPort(Rask.Web.Types.SerialPortRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.SerialPort!>
+static Rask.Core.WasmElementRefMembers.RequestFullscreen(this Rask.Core.IElementRef<Rask.Core.Element!>! element) -> System.Threading.Tasks.ValueTask
+static Rask.Core.WasmElementRefMembers.RequestFullscreen(this Rask.Core.IElementRef<Rask.Core.Element!>! element, Rask.Core.FullscreenOptions! options) -> System.Threading.Tasks.ValueTask
+static Rask.Core.WasmElementRefMembers.RequestPointerLock(this Rask.Core.IElementRef<Rask.Core.Element!>! element) -> System.Threading.Tasks.ValueTask
+static Rask.Core.WasmElementRefMembers.RequestPointerLock(this Rask.Core.IElementRef<Rask.Core.Element!>! element, Rask.Core.PointerLockOptions! options) -> System.Threading.Tasks.ValueTask
+static Rask.Core.WasmElementRefMembers.ShowPicker(this Rask.Core.IElementRef<Rask.Core.HTMLInputElement!>! element) -> System.Threading.Tasks.ValueTask
+static Rask.Core.WasmElementRefMembers.ShowPicker(this Rask.Core.IElementRef<Rask.Core.HTMLSelectElement!>! element) -> System.Threading.Tasks.ValueTask
+static Rask.Web.WasmMembers.GetDisplayMedia(this Rask.Web.Types.MediaDevices! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.MediaStream!>
+static Rask.Web.WasmMembers.GetDisplayMedia(this Rask.Web.Types.MediaDevices! self, Rask.Web.Types.DisplayMediaStreamOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.MediaStream!>
+static Rask.Web.WasmMembers.Lock(this Rask.Web.Types.ScreenOrientation! self, Rask.Web.Types.OrientationLockType orientation) -> System.Threading.Tasks.ValueTask
+static Rask.Web.WasmMembers.RequestPort(this Rask.Web.Types.Serial! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.SerialPort!>
+static Rask.Web.WasmMembers.RequestPort(this Rask.Web.Types.Serial! self, Rask.Web.Types.SerialPortRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.SerialPort!>
+static Rask.Web.WasmMembers.RequestStorageAccess(this Rask.Web.Types.Document! self) -> System.Threading.Tasks.ValueTask
+static Rask.Web.WasmMembers.Share(this Rask.Web.Types.Navigator! self) -> System.Threading.Tasks.ValueTask
+static Rask.Web.WasmMembers.Share(this Rask.Web.Types.Navigator! self, Rask.Web.Types.ShareData! data) -> System.Threading.Tasks.ValueTask
+static Rask.Web.WasmMembers.Show(this Rask.Web.Types.PaymentRequest! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PaymentResponse!>
+static Rask.Web.WasmMembers.get_AudioWorklet(Rask.Web.Types.BaseAudioContext! self) -> Rask.Web.Types.AudioWorklet!
+Rask.Wasm.Authentication.WasmAuthSignIn.WasmAuthSignIn(System.Net.Http.HttpClient! http, Rask.Core.Authentication.IUserProvider! userProvider, Microsoft.JSInterop.IJSRuntime! js) -> void
+Rask.Web.Types.AudioWorklet.Port.get -> Rask.Web.Types.MessagePort!
+Rask.Web.DocumentPictureInPictureWasmMembers
+Rask.Web.DocumentPictureInPictureWasmMembers.extension(Rask.Web.DocumentPictureInPicture!)
+Rask.Web.DocumentWasmMembers
+Rask.Web.DocumentWasmMembers.extension(Rask.Web.Document!)
+Rask.Web.IdleDetectorWasmMembers
+Rask.Web.IdleDetectorWasmMembers.extension(Rask.Web.IdleDetector!)
+Rask.Web.NavigatorWasmMembers
+Rask.Web.NavigatorWasmMembers.extension(Rask.Web.Navigator!)
+Rask.Web.NotificationWasmMembers
+Rask.Web.NotificationWasmMembers.extension(Rask.Web.Notification!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Bluetooth!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Bluetooth!).RequestDevice() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.BluetoothDevice!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Bluetooth!).RequestDevice(Rask.Web.Types.RequestDeviceOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.BluetoothDevice!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.ContactsManager!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.ContactsManager!).Select(Rask.Web.Types.ContactProperty[]! properties) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ContactInfo![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.ContactsManager!).Select(Rask.Web.Types.ContactProperty[]! properties, Rask.Web.Types.ContactsSelectOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ContactInfo![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.DocumentPictureInPicture!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.DocumentPictureInPicture!).RequestWindow() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.DocumentPictureInPicture!).RequestWindow(Rask.Web.Types.DocumentPictureInPictureOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.EyeDropper!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.EyeDropper!).Open() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ColorSelectionResult!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.PresentationRequest!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.PresentationRequest!).Start() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PresentationConnection!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.USB!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.USB!).RequestDevice(Rask.Web.Types.USBDeviceRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.USBDevice!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowDirectoryPicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowDirectoryPicker(Rask.Web.Types.DirectoryPickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowSaveFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowSaveFilePicker(Rask.Web.Types.SaveFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+Rask.Web.WindowWasmMembers
+Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!)
+static Rask.Web.DocumentPictureInPictureWasmMembers.RequestWindow() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.DocumentPictureInPictureWasmMembers.RequestWindow(Rask.Web.Types.DocumentPictureInPictureOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.DocumentPictureInPictureWasmMembers.extension(Rask.Web.DocumentPictureInPicture!).RequestWindow() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.DocumentPictureInPictureWasmMembers.extension(Rask.Web.DocumentPictureInPicture!).RequestWindow(Rask.Web.Types.DocumentPictureInPictureOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.DocumentWasmMembers.RequestStorageAccess() -> System.Threading.Tasks.ValueTask
+static Rask.Web.DocumentWasmMembers.extension(Rask.Web.Document!).RequestStorageAccess() -> System.Threading.Tasks.ValueTask
+static Rask.Web.IdleDetectorWasmMembers.RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.IdleDetectorWasmMembers.extension(Rask.Web.IdleDetector!).RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.NavigatorWasmMembers.Share() -> System.Threading.Tasks.ValueTask
+static Rask.Web.NavigatorWasmMembers.Share(Rask.Web.Types.ShareData! data) -> System.Threading.Tasks.ValueTask
+static Rask.Web.NavigatorWasmMembers.extension(Rask.Web.Navigator!).Share() -> System.Threading.Tasks.ValueTask
+static Rask.Web.NavigatorWasmMembers.extension(Rask.Web.Navigator!).Share(Rask.Web.Types.ShareData! data) -> System.Threading.Tasks.ValueTask
+static Rask.Web.NotificationWasmMembers.RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.NotificationPermission>
+static Rask.Web.NotificationWasmMembers.extension(Rask.Web.Notification!).RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.NotificationPermission>
+static Rask.Web.WasmMembers.Open(this Rask.Web.Types.EyeDropper! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ColorSelectionResult!>
+static Rask.Web.WasmMembers.RequestDevice(this Rask.Web.Types.Bluetooth! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.BluetoothDevice!>
+static Rask.Web.WasmMembers.RequestDevice(this Rask.Web.Types.Bluetooth! self, Rask.Web.Types.RequestDeviceOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.BluetoothDevice!>
+static Rask.Web.WasmMembers.RequestDevice(this Rask.Web.Types.USB! self, Rask.Web.Types.USBDeviceRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.USBDevice!>
+static Rask.Web.WasmMembers.RequestWindow(this Rask.Web.Types.DocumentPictureInPicture! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.WasmMembers.RequestWindow(this Rask.Web.Types.DocumentPictureInPicture! self, Rask.Web.Types.DocumentPictureInPictureOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.Window!>
+static Rask.Web.WasmMembers.Select(this Rask.Web.Types.ContactsManager! self, Rask.Web.Types.ContactProperty[]! properties) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ContactInfo![]!>
+static Rask.Web.WasmMembers.Select(this Rask.Web.Types.ContactsManager! self, Rask.Web.Types.ContactProperty[]! properties, Rask.Web.Types.ContactsSelectOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.ContactInfo![]!>
+static Rask.Web.WasmMembers.ShowDirectoryPicker(this Rask.Web.Types.Window! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WasmMembers.ShowDirectoryPicker(this Rask.Web.Types.Window! self, Rask.Web.Types.DirectoryPickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WasmMembers.ShowSaveFilePicker(this Rask.Web.Types.Window! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+static Rask.Web.WasmMembers.ShowSaveFilePicker(this Rask.Web.Types.Window! self, Rask.Web.Types.SaveFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+static Rask.Web.WasmMembers.Start(this Rask.Web.Types.PresentationRequest! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PresentationConnection!>
+static Rask.Web.WindowWasmMembers.ShowDirectoryPicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WindowWasmMembers.ShowDirectoryPicker(Rask.Web.Types.DirectoryPickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WindowWasmMembers.ShowSaveFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+static Rask.Web.WindowWasmMembers.ShowSaveFilePicker(Rask.Web.Types.SaveFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowDirectoryPicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowDirectoryPicker(Rask.Web.Types.DirectoryPickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemDirectoryHandle!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowSaveFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowSaveFilePicker(Rask.Web.Types.SaveFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.HID!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.HID!).RequestDevice(Rask.Web.Types.HIDDeviceRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.HIDDevice![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).QueryLocalFonts() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).QueryLocalFonts(Rask.Web.Types.QueryOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowOpenFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.Window!).ShowOpenFilePicker(Rask.Web.Types.OpenFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WasmMembers.QueryLocalFonts(this Rask.Web.Types.Window! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WasmMembers.QueryLocalFonts(this Rask.Web.Types.Window! self, Rask.Web.Types.QueryOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WasmMembers.RequestDevice(this Rask.Web.Types.HID! self, Rask.Web.Types.HIDDeviceRequestOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.HIDDevice![]!>
+static Rask.Web.WasmMembers.ShowOpenFilePicker(this Rask.Web.Types.Window! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WasmMembers.ShowOpenFilePicker(this Rask.Web.Types.Window! self, Rask.Web.Types.OpenFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WindowWasmMembers.QueryLocalFonts() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WindowWasmMembers.QueryLocalFonts(Rask.Web.Types.QueryOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WindowWasmMembers.ShowOpenFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WindowWasmMembers.ShowOpenFilePicker(Rask.Web.Types.OpenFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).QueryLocalFonts() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).QueryLocalFonts(Rask.Web.Types.QueryOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FontData![]!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowOpenFilePicker() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+static Rask.Web.WindowWasmMembers.extension(Rask.Web.Window!).ShowOpenFilePicker(Rask.Web.Types.OpenFilePickerOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.FileSystemFileHandle![]!>
+Rask.Web.AudioWorkletNode
+Rask.Web.DeviceMotionEventWasmMembers
+Rask.Web.DeviceMotionEventWasmMembers.extension(Rask.Web.DeviceMotionEvent!)
+Rask.Web.DeviceOrientationEventWasmMembers
+Rask.Web.DeviceOrientationEventWasmMembers.extension(Rask.Web.DeviceOrientationEvent!)
+Rask.Web.WasmMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLVideoElement!>!)
+Rask.Web.WasmMembers.extension(Rask.Core.IElementRef<Rask.Core.HTMLVideoElement!>!).RequestPictureInPicture() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PictureInPictureWindow!>
+Rask.Web.WasmMembers.extension(Rask.Web.Types.BeforeInstallPromptEvent!)
+Rask.Web.WasmMembers.extension(Rask.Web.Types.BeforeInstallPromptEvent!).Prompt() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PromptResponseObject!>
+static Rask.Web.AudioWorkletNode.Create(Rask.Web.Types.BaseAudioContext! context, string! name) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.AudioWorkletNode!>
+static Rask.Web.AudioWorkletNode.Create(Rask.Web.Types.BaseAudioContext! context, string! name, Rask.Web.Types.AudioWorkletNodeOptions! options) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.AudioWorkletNode!>
+static Rask.Web.AudioWorkletNode.IsSupported.get -> System.Threading.Tasks.ValueTask<bool>
+static Rask.Web.DeviceMotionEventWasmMembers.RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.DeviceMotionEventWasmMembers.extension(Rask.Web.DeviceMotionEvent!).RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.DeviceOrientationEventWasmMembers.RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.DeviceOrientationEventWasmMembers.RequestPermission(bool absolute) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.DeviceOrientationEventWasmMembers.extension(Rask.Web.DeviceOrientationEvent!).RequestPermission() -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.DeviceOrientationEventWasmMembers.extension(Rask.Web.DeviceOrientationEvent!).RequestPermission(bool absolute) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PermissionState>
+static Rask.Web.WasmMembers.Prompt(this Rask.Web.Types.BeforeInstallPromptEvent! self) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PromptResponseObject!>
+static Rask.Web.WasmMembers.RequestPictureInPicture(this Rask.Core.IElementRef<Rask.Core.HTMLVideoElement!>! element) -> System.Threading.Tasks.ValueTask<Rask.Web.Types.PictureInPictureWindow!>
+Rask.Web.Types.AudioWorkletNode.OnProcessorError(System.Action! handler, System.TimeSpan? every = null) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Rask.Web.Types.AudioWorkletNode.OnProcessorError(System.Action<Rask.Web.Types.ErrorEvent!>! handler, System.TimeSpan? every = null) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Rask.Web.Types.AudioWorkletNode.OnProcessorError(System.Func<Rask.Web.Types.ErrorEvent!, System.Threading.Tasks.Task!>! handler, System.TimeSpan? every = null) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Rask.Web.Types.AudioWorkletNode.OnProcessorError(System.Func<System.Threading.Tasks.Task!>! handler, System.TimeSpan? every = null) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Rask.Wasm.Authentication.WasmAuthSignIn.SignInWithToken(string! token, string? returnUrl = null) -> System.Threading.Tasks.Task!
+Rask.OffThreadOptions
+Rask.OffThreadOptions.OffThreadOptions() -> void
+Rask.OffThreadOptions.Warm.get -> bool
+Rask.OffThreadOptions.Warm.set -> void
+Rask.RaskWasmOptions.OffThread.get -> Rask.OffThreadOptions!

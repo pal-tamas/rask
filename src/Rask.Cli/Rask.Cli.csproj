@@ -1,0 +1,140 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <!-- Ship as a .NET global/local tool: `dotnet tool install -g Rask.Cli` exposes `rask`. -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>rask</ToolCommandName>
+    <RollForward>Major</RollForward>
+    <!--
+      One framework on purpose, unlike the libraries: a tool is an application, and RollForward=Major already
+      runs it on any newer runtime, so a second build would only double the package. See
+      RaskVerifyTargetFrameworks in Directory.Build.targets.
+    -->
+    <RaskTargetFrameworksExempt>true</RaskTargetFrameworksExempt>
+
+    <PackageId>Rask.Cli</PackageId>
+    <Title>Rask.Cli — the `rask` command-line tool</Title>
+    <Description>The `rask` .NET tool: a productivity front-door for the Rask framework. Scaffold a new project (`rask new`), run it with hot reload (`rask dev`), manage EF Core migrations and back the database up (`rask db`), and deploy to a single host over SSH with auto-HTTPS (`rask deploy`) — a thin wrapper over the .NET SDK. Run it with no arguments for an interactive new-project wizard. Install with `dotnet tool install -g Rask.Cli`.</Description>
+    <PackageTags>rask cli dotnet-tool scaffolding tooling dotnet net11</PackageTags>
+
+    <!-- This is an executable tool, not a consumed library: no public API surface to document. -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Where the documentation is: what this project says points there. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Build.Shared\DocsSite.cs" Link="Shared\DocsSite.cs"/>
+  </ItemGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- `rask db backup` has to take a *consistent* copy of a live SQLite database: with WAL on, the .db
+         file alone is torn or stale, so it needs the Online Backup API. This is the tool's only package
+         reference, and it buys the one thing that cannot be shelled out to — the SDK ships no sqlite
+         verb, and requiring a `sqlite3` binary on the machine would trade a dependency we can pin for one
+         we cannot. Remote backups still need nothing locally: they run inside a container on the host. -->
+    <PackageReference Include="Microsoft.Data.Sqlite"/>
+    <!-- Security: pulls the patched SQLitePCLRaw 3.x bundle over the 2.1.11 one Microsoft.Data.Sqlite
+         pins (CVE-2025-6965). A direct reference is the only lever under CPM — transitive pinning does
+         not move it. See Directory.Packages.props. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+    <!-- Spectre.Console renders every human-facing surface the tool has: the help pages, the
+         `deploy status` and `doctor` tables, the deploy/bootstrap spinners, and the `rask new` wizard.
+         Unlike the SQLite reference above, this one is not something that *cannot* be hand-rolled — the
+         CLI did hand-roll it, in ~270 lines of ANSI escapes, `\r` overwrites and `PadRight` columns that
+         never learned terminal width, wrapping or arrow-key selection. This is a deliberate trade of a
+         dependency we pin for terminal-rendering code we would otherwise keep growing badly.
+
+         Measured, not assumed: a self-contained `PublishTrimmed` build of this tool succeeds with zero IL
+         warnings and runs, with Spectre.Console + Spectre.Console.Ansi trimming to ~0.7 MB. Nothing in the
+         repo enforces trimming today (see the note in JsonOutput.cs), but the option stays open. -->
+    <PackageReference Include="Spectre.Console"/>
+  </ItemGroup>
+
+  <!-- The template trees ARE the scaffolder's payload: `rask new` writes these bytes out, so editing a
+       file under src/Rask.Templates/ changes what the next scaffold produces, with no second copy in C#
+       to drift from it. They live in a sibling directory rather than under this project because a
+       template holds .cs and .csproj files of its own, which this project's Compile glob and MSBuild's
+       project discovery would otherwise pick up as source.
+
+       LogicalName is set explicitly because the default resource name replaces directory separators
+       with dots, which is ambiguous the moment a file is called Company.RaskServer.csproj — there is no
+       way back to the path. Keeping '/' means the resource name IS the relative path. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Rask.Templates\**\*" Visible="false">
+      <LogicalName>RaskTemplate/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+      <!-- WithCulture=false, or MSBuild reads a culture out of the FILENAME and routes the file into a
+           satellite assembly: the server template's Resources/Strings.en.json becomes
+           en/Rask.Cli.resources.dll and disappears from the payload. The scaffold then writes an app
+           whose localization catalog is simply absent, with a green build and nothing said. Every
+           template file is an opaque blob to us, never a culture resource. -->
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- The box side of `rask db rehearse` and `rask ci sweep`: bash the CLI sends over ssh, settings prepended. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Rehearsal\*.sh" LogicalName="RaskBox/%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <!-- The dev-session conventions, source-linked from the one place the hosts that act on them also read:
+       what marks a dev-session build and the line an editor-launched app logs (both carried by the scaffolded
+       .vscode/ files), and the https://<name>.test layout — the hostname, where its certificate lives, the
+       port — which an app launched by F5 has to find exactly where `rask dev` put it. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Hosting.Shared\Dev\*.cs" Link="Shared\Dev\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- VAPID key generation, source-linked from Rask.WebPush rather than referenced. A scaffold with the
+       push battery on mints its own development key pair, and these two internal files are the whole of
+       what that needs: a package reference would put the library inside the tool for twenty lines of
+       ECDsa, and source-linking the public VapidKeys record instead would put a type on this tool's
+       public API surface, which is deliberately empty. The pair the tool writes is therefore produced by
+       the same code the sender later verifies it with. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.WebPush\VapidKeyMaterial.cs" Link="Shared\WebPush\VapidKeyMaterial.cs" />
+    <Compile Include="..\Rask.WebPush\Base64Url.cs" Link="Shared\WebPush\Base64Url.cs" />
+  </ItemGroup>
+
+  <!-- The EF Core version Rask is built against, read off the central pin in Directory.Packages.props and
+       stamped onto the assembly (EfCorePin reads it back). A scaffold's Microsoft.EntityFrameworkCore.Design
+       and `rask db`'s own `dotnet add package` pin THIS number: left to float, they took the newest EF on
+       nuget.org, one patch ahead of what Rask.Server restores, and the app's test project hit MSB3277 at build
+       and a FileNotFoundException at test time. Read from the pin rather than restated, so a Dependabot bump of
+       Microsoft.EntityFrameworkCore moves the CLI with it. -->
+  <Target Name="RaskStampEfCoreVersion" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <_RaskEfCorePin Include="@(PackageVersion)" Condition="'%(Identity)' == 'Microsoft.EntityFrameworkCore'" />
+    </ItemGroup>
+    <Error Condition="'@(_RaskEfCorePin->'%(Version)')' == ''"
+           Text="Microsoft.EntityFrameworkCore is not pinned in Directory.Packages.props; Rask.Cli stamps that pin into every scaffold." />
+    <ItemGroup>
+      <AssemblyMetadata Include="RaskEfCoreVersion" Value="@(_RaskEfCorePin->'%(Version)')" />
+      <!-- Said by the nightly's pack: this prerelease is on nuget.org with its packages, so what it scaffolds pins them. -->
+      <AssemblyMetadata Include="RaskPublished" Value="true" Condition=" '$(RaskPublished)' == 'true' " />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Cli.Tests" />
+    <InternalsVisibleTo Include="Rask.Generators.Tests" />
+    <!-- The template gate scaffolds through the same generator dispatch NewCommand uses, so the arm
+         under test is the one that ships rather than a re-implementation of the switch. -->
+    <InternalsVisibleTo Include="Rask.Templates.E2E.Tests" />
+    <InternalsVisibleTo Include="Rask.Cli.E2E.Tests" />
+  </ItemGroup>
+
+</Project>

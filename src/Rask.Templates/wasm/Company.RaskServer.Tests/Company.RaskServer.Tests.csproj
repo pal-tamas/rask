@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The app's tests: `dotnet test` from the folder above runs them. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit v3 runs the tests as their own program; `dotnet test` drives it through VSTest. -->
+    <OutputType>Exe</OutputType>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <!-- The app's own sources compile here too, and they expect its Routes class in its namespace. -->
+    <RootNamespace>Company.RaskServer</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Renders a page in-process and drives it the way a person would. No browser, no server. -->
+    <PackageReference Include="Rask.Testing" Version="{{RaskVersion}}"/>
+    <PackageReference Include="Rask.Wasm" Version="{{RaskVersion}}"/>
+    <PackageReference Include="Rask.Ui" Version="{{RaskVersion}}"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0"/>
+    <PackageReference Include="xunit.v3" Version="4.0.4"/>
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Testing"/>
+    <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <!-- A browser app cannot be referenced from a test, so its C# is compiled here a second time, against
+       Rask.Wasm's desktop build. Program.cs stays out: it boots the browser. -->
+  <ItemGroup>
+    <Compile Include="..\**\*.cs"
+             Exclude="..\Company.RaskServer.Tests\**;..\**\bin\**;..\**\obj\**;..\Program.cs"
+             LinkBase="App"/>
+  </ItemGroup>
+
+</Project>

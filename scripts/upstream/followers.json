@@ -1,0 +1,220 @@
+{
+  "followers": [
+    {
+      "name": "mdn",
+      "run": "scripts/mdn/follow.sh",
+      "setup": "dotnet",
+      "outputs": [
+        "src/Rask.Core/Dom/mdn.snapshot.json",
+        "src/Rask.Core/PublicAPI/*/PublicAPI.*.txt",
+        "src/Rask.Web/PublicAPI/*/PublicAPI.*.txt",
+        "src/Rask.Wasm/PublicAPI/*/PublicAPI.*.txt"
+      ]
+    },
+    {
+      "name": "images",
+      "run": "scripts/upstream/images.py",
+      "outputs": [
+        "src/Rask.Cli/Commands/DeployCommand.cs",
+        "src/Rask.Cli/Commands/DbCommand.Backup.cs",
+        "tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs",
+        "tests/Rask.Cli.Tests/Deploy*Tests*.cs",
+        "tests/Rask.Providers.E2E.Tests/ProviderServer.cs",
+        "tests/Rask.Benchmarks/PostgresBulkInsertReport.cs",
+        "scripts/run-providers-local.sh"
+      ]
+    },
+    {
+      "name": "iban-registry",
+      "run": "scripts/upstream/iban-registry.py",
+      "outputs": [
+        "src/Rask.Core/Values/Ibans/IbanCountries.g.cs",
+        "scripts/upstream/iban/IBAN_Registry.txt"
+      ]
+    },
+    {
+      "name": "litestream",
+      "run": "scripts/upstream/litestream.py",
+      "outputs": [
+        "src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.props",
+        "src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.targets",
+        "src/Rask.Templates/*/Dockerfile"
+      ]
+    },
+    {
+      "name": "chrome",
+      "run": "scripts/upstream/chrome.py",
+      "outputs": [
+        "src/Rask.Pdf/build/Rask.Pdf.ChromePin.props"
+      ]
+    },
+    {
+      "name": "tools",
+      "run": "scripts/upstream/tools.py",
+      "outputs": [
+        "src/Rask.Core/build/Rask.Core.targets",
+        "src/Rask.TypeScript.Tasks/TypeScriptToolPins.cs",
+        "src/Rask.Tailwind/build/Rask.Tailwind.props",
+        "src/Rask.Tailwind.Tasks/TailwindPins.cs"
+      ]
+    },
+    {
+      "name": "actions",
+      "run": "scripts/upstream/actions.py",
+      "outputs": [
+        "src/Rask.Cli/Scaffolding/GitHubActionsWorkflow.cs"
+      ]
+    },
+    {
+      "name": "cldr",
+      "run": "scripts/upstream/cldr.py",
+      "outputs": [
+        "src/Rask.Old/UiDatetimePickerJoins.g.cs",
+        "src/Rask.Old/Resources/cldr.LICENSE.txt"
+      ]
+    },
+    {
+      "name": "cldr-money",
+      "run": "scripts/upstream/cldr-money.py",
+      "outputs": [
+        "src/Rask.Core/Values/Currency.g.cs",
+        "src/Rask.Core/Values/Country.g.cs",
+        "src/Rask.Core/Values/Culture.g.cs",
+        "src/Rask.Core/build/cldr/??.json",
+        "src/Rask.Core/build/cldr/???.json",
+        "src/Rask.Core/build/cldr/LICENSE.txt",
+        "src/Rask.Core/Globalization/HomeRegions.g.cs",
+        "src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props"
+      ]
+    },
+    {
+      "name": "cldr-text",
+      "run": "scripts/upstream/cldr-text.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/build/cldr/*.text.json"
+      ]
+    },
+    {
+      "name": "cldr-supplemental",
+      "run": "scripts/upstream/cldr-supplemental.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Globalization/Cldr*.g.cs"
+      ]
+    },
+    {
+      "name": "cldr-plurals",
+      "run": "scripts/upstream/cldr-plurals.py",
+      "outputs": [
+        "tests/Rask.Generators.Tests/cldr-plurals.json"
+      ]
+    },
+    {
+      "name": "phonenumbers",
+      "run": "scripts/upstream/phonenumbers.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Phones/PhoneMetadata.g.cs",
+        "src/Rask.Core/build/phonenumbers/LICENSE.txt",
+        "CHANGELOG.md"
+      ]
+    },
+    {
+      "name": "heroicons",
+      "run": "dotnet run --project scripts/tools/KitBundle -- icons",
+      "setup": "dotnet",
+      "outputs": [
+        "src/Rask.Old/UiIconPaths.g.cs",
+        "src/Rask.Old/Ui.IconName.cs",
+        "src/Rask.Old/PublicAPI/*/PublicAPI.*.txt"
+      ]
+    },
+    {
+      "name": "country-flag-icons",
+      "run": "dotnet run --project scripts/tools/KitBundle -- flags",
+      "setup": "dotnet",
+      "outputs": [
+        "src/Rask.Old/UiFlagRegistry.g.cs",
+        "src/Rask.Old/Flags/LICENSE.txt",
+        "src/Rask.Old/Flags/*.svg"
+      ]
+    },
+    {
+      "name": "shadcn",
+      "run": "dotnet run scripts/shadcn/follow.cs",
+      "setup": "dotnet",
+      "outputs": [
+        "scripts/shadcn/snapshot/*",
+        "scripts/shadcn/recharts/*",
+        "scripts/shadcn/left-out.md",
+        "src/Rask.Ui/Generated/*.g.cs",
+        "src/Rask.Ui/PublicAPI/*/PublicAPI.*.txt",
+        "src/Rask.Ui/Styles/generated/*.css",
+        "src/Rask.Site.Kit/Generated/*.g.cs",
+        "src/Rask.Core/Resources/rask-hooks/lib/message-scroller.ts",
+        "src/Rask.Core/Resources/rask-hooks/lib/questionnaire.tsx",
+        "llms.txt"
+      ]
+    },
+    {
+      "name": "roslyn-features",
+      "run": "scripts/upstream/roslyn.py",
+      "outputs": [
+        "tests/Rask.Generators.Editor.Tests/Rask.Generators.Editor.Tests.csproj"
+      ]
+    }
+  ],
+  "manual": [
+    {
+      "name": "tiptap",
+      "generator": "dotnet run --project scripts/tools/KitBundle -- build editor",
+      "outputs": [
+        "src/Rask.Old/Resources/editor/bundle.json",
+        "src/Rask.Old/Resources/editor/bundle-lock.json",
+        "src/Rask.Old/Resources/ui-editor.js",
+        "src/Rask.Old/Resources/ui-editor.LICENSES.txt",
+        "src/Rask.Old/UiEditorEngine.cs"
+      ],
+      "why": "Held at 3.35.2, the last release that builds with the prosemirror-model whose HTML the editor's tests pin. Rask.Old leaves with the last page built on it."
+    },
+    {
+      "name": "intl-tel-input",
+      "generator": "dotnet run --project scripts/tools/KitBundle -- build phone",
+      "outputs": [
+        "src/Rask.Old/Resources/phone/bundle.json",
+        "src/Rask.Old/Resources/phone/bundle-lock.json",
+        "src/Rask.Old/Resources/ui-phone.js",
+        "src/Rask.Old/Resources/ui-phone-utils.js",
+        "src/Rask.Old/Resources/ui-phone.LICENSES.txt",
+        "src/Rask.Old/UiPhoneEngine.cs",
+        "src/Rask.Old/UiPhoneCountries.g.cs"
+      ],
+      "why": "Held at the release Ui.Phone's formatting is tested against, key by key (UiPhoneTests). Rask.Old leaves with the last page built on it."
+    },
+    {
+      "name": "inter",
+      "generator": "",
+      "outputs": [
+        "src/Rask.Old/UiChartInter.Metrics.cs"
+      ],
+      "why": "The widths of Inter as a browser measured them once: a font's widths do not move. Rask.Old leaves with the last page built on it."
+    },
+    {
+      "name": "old-kit-catalogue",
+      "generator": "",
+      "outputs": [
+        "tests/Rask.Old.Tests/Flux/flux.snapshot.json"
+      ],
+      "why": "The parts and props Rask.Old was built with, which its tests hold it to. It is finished and moves no more: Rask.Old leaves with the last page built on it."
+    },
+    {
+      "name": "lucide",
+      "generator": "",
+      "outputs": [
+        "src/Rask.Old/UiEditorIcons.cs"
+      ],
+      "why": "Held at 0.300.0: the drawings Rask.Old's editor was built with. Rask.Old leaves with the last page built on it."
+    }
+  ]
+}

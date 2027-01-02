@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.Xlsx</PackageId>
+    <Title>Rask.Xlsx — an Excel workbook from a list of rows, and back</Title>
+    <Description>Writes an Excel workbook (.xlsx) from headings and rows with nothing but System.IO.Compression: bold frozen headings with a sort-and-filter button, fitted columns, amounts with thousands, days and moments (an instant written in the app's Clock.Zone, as the reader's clock shows it), rows folded under the one before them, and a total row that follows the filter. Xlsx.Write(sheet, headings, rows) returns the file's bytes; Xlsx.Read(file) reads a sheet back with a cell by its heading (row["Litres"]), dates from their number format and merged multi-row headings with HeadingsOn(3, 4). No dependency beyond Rask.Wire; runs on the server and in the browser.</Description>
+    <PackageTags>xlsx excel spreadsheet export import reader openxml workbook dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Xlsx.Tests"/>
+  </ItemGroup>
+
+  <!-- Rask.Wire alone (no package of its own beyond the BCL): Clock.Zone, the zone a cell's moment is written in. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
+  </ItemGroup>
+
+  <!-- A number cell past a double's 15 digits reads as Rask.Core's double.ToDecimal() would: one rule, source-linked. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
+  </ItemGroup>
+
+</Project>

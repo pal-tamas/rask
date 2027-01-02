@@ -1,0 +1,157 @@
+<Project>
+
+  <!-- MUST come first, and must not be deleted as redundant. MSBuild stops at the NEAREST
+       Directory.Build.props, so without this import every test project silently loses the repo-root
+       one — warnings-as-errors, the analyzer set, the target framework, all of it — and the build goes
+       green while checking far less than it did. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove($(MSBuildThisFileName)$(MSBuildThisFileExtension), $(MSBuildThisFileDirectory)../))" />
+
+  <PropertyGroup>
+    <!--
+      Microsoft.CodeCoverage (which arrives with Microsoft.NET.Test.Sdk, NOT with coverlet) hangs a
+      target off CoreCompile that calls back into EVERY project reference to build a deterministic
+      source-root mapping. It exists to make a COLLECTED Microsoft coverage run attribute lines to the
+      right source file. The coverage this repository does collect is coverlet's (the unit shards,
+      scripts/lib/dotnet-test.sh at RASK_COVERAGE), which reads the real source paths the coverage
+      build compiles in instead (-p:DeterministicSourcePaths=false, scripts/run-unit-local.sh).
+
+      Measured with -clp:PerformanceSummary on a warm no-op solution build: MsCoverageReferencedPathMaps
+      was 22.4 s across 51 calls — the single most expensive target in the build after project-reference
+      resolution itself, spent entirely on a file no one reads.
+
+      This is the opt-out the target itself documents. Anyone who does want a coverage run gets the
+      mapping back by unsetting it for that run: `dotnet test -p:DisableMsCoverageReferencedPathMaps=false`.
+    -->
+    <DisableMsCoverageReferencedPathMaps>true</DisableMsCoverageReferencedPathMaps>
+
+    <!-- Each component of a suite is given the chain entries its own code names (Rask.Core.targets): with every entry of every component a suite
+         compiled minutes of code nobody calls. -->
+    <RaskEntries>Used</RaskEntries>
+
+    <!--
+      A test finds the repository through [CallerFilePath], and reads docs, stylesheets and goldens
+      from there. Under ContinuousIntegrationBuild (every GitHub Actions build) the compiler maps the
+      source root to /_/, which is right for a package and leaves these tests looking for /_/src/….
+      Nothing under tests/ is packed, so they keep the real path.
+    -->
+    <DeterministicSourcePaths>false</DeterministicSourcePaths>
+  </PropertyGroup>
+
+  <!--
+    The ONE .NET version a test run builds and runs on. Test projects name it as
+    <TargetFramework>$(RaskTestTarget)</TargetFramework> rather than writing it out, so the suite follows the
+    primary target, and one environment variable would rerun it on another version — MSBuild reads
+    an environment variable as a property, and the condition below yields to it.
+
+    A property of its own rather than -p:TargetFramework: a global TargetFramework flows into every project a
+    test references, including the netstandard2.0 generators and tasks, which do not have that framework.
+    Nothing outside tests/ reads this one.
+  -->
+  <!-- RASK115 tells an app with tenant-scoped tables how to say which aggregate is its tenant (ITenant). A test
+       assembly keeps tenant-scoped tables of every key type side by side, which no single tenant agrees with, and
+       names its tenant to CurrentRows itself where it needs one. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);RASK115</NoWarn>
+  </PropertyGroup>
+
+  <!-- RASK325 asks a unique index declared through the builder, HasIndex(…).IsUnique(), to be said by a value object saying Unique. The
+       test models write the builder's index ON PURPOSE: the index as EF Core declares it is what those suites assert
+       (tenancy, migrations, provider parity, dry runs). -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);RASK325</NoWarn>
+  </PropertyGroup>
+
+  <!-- BL0016 (ASP.NET Core 11) asks a component to wrap each JS interop call in try/catch. The test apps call interop
+       bare ON PURPOSE: what the suites assert is how Rask's runtime carries the call and its failure, and a catch in the
+       caller would swallow exactly that. Shipped code under src/ keeps the rule. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RaskTestTarget Condition=" '$(RaskTestTarget)' == '' ">$(RaskPrimaryNetTarget)</RaskTestTarget>
+  </PropertyGroup>
+
+  <!-- xUnit v3 runs each test assembly as its own process, so every `*.Tests` project is an executable —
+       the xunit.v3 package refuses to build one that is not. Set once here rather than in 60 csproj files;
+       the fixtures, benchmarks and Rask.TestSupport under tests/ keep their own output type.
+
+       The suites run through VSTest (`dotnet test` + xunit.runner.visualstudio), because every gate filters
+       with VSTest's filter syntax. xunit.v3 also wires the project up as a Microsoft.Testing.Platform app,
+       and the .NET 10 SDK refuses to run one of those through VSTest, so that half is switched off. The
+       program the build emits still answers both; the VSTest adapter launches it as xUnit's console runner. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <OutputType>Exe</OutputType>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+
+  <!-- coverlet's VSTest collector, in every unit/integration suite and nowhere else: the unit shards measure line and
+       branch coverage of the shipped packages from their own test runs (scripts/lib/coverage.py). Once here, so a
+       new suite is measured without anybody remembering to add it; the end-to-end suites run published apps,
+       which coverlet cannot see into. It does nothing unless a run asks for it (`collect XPlat Code Coverage`). -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And !$(MSBuildProjectName.EndsWith('.E2E.Tests'))">
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Where a gate's run writes this project's TRX and blame files: a directory per project, so the
+       projects one `dotnet test Rask.slnx` runs side by side never write the same file. The gate passes
+       RaskTestResults (scripts/lib/dotnet-test.sh) and then checks every TRX under it
+       (scripts/lib/test_verdict.py) — a host that died must not read as a pass (#1308). -->
+  <PropertyGroup Condition="'$(RaskTestResults)' != ''">
+    <VSTestResultsDirectory>$(RaskTestResults)/$(MSBuildProjectName)</VSTestResultsDirectory>
+  </PropertyGroup>
+
+  <!-- Bound how many tests one assembly runs at once.
+
+       This is the second half of the machine's slot budget (scripts/lib/machine-lane.sh). That budget
+       caps how many ASSEMBLIES are in flight, via -m on the gate's `dotnet test`; without a cap in
+       here, each of those assemblies is still free to start a thread per core. xUnit's default
+       maxParallelThreads is the processor count, so the product on this 14-core box was 14 x 14, and
+       three worktrees running the gate at once reached load average 98 at 0.0% idle — at which point
+       every timing-sensitive test in all three runs was untrustworthy.
+
+       EIGHT, not two. Two was set against a CPU-bound model of this suite, and the measurement says
+       that model is wrong: a full unit run finishes at 112% CPU on a 14-core box — about one core and
+       a tenth — because these tests are overwhelmingly waiting, on timers, sockets and each other,
+       not computing. A ceiling tuned for saturation therefore bought nothing and cost the critical
+       path, which is one assembly: Rask.Server.Tests is 221 s of test time and, through two threads,
+       118 s of wall clock that nothing else in the gate could overlap away.
+
+       Measured on that assembly alone, back to back, all 408 green at every setting:
+
+           2 threads -> 109 s     8 threads -> 65 s     16 threads -> 53-65 s     32 threads -> 59 s
+
+       Eight is where the curve flattens; past it the remaining floor is the collections that declare
+       DisableParallelization and a handful of multi-second drain tests, which no thread count can
+       overlap. It is a static number because xunit.runner.json is read from beside the assembly, long
+       after the gate has chosen its size; the dynamic half is the -m the gate passes, so a contended
+       box still shrinks (assemblies in flight) x (threads each) as it always did.
+
+       If timing flakes ever start tracking this number, halve it back rather than chasing the
+       individual tests — the original advice, and still right. A suite that only passes at low
+       parallelism is telling you something.
+
+       'conservative' matches what tests/Rask.Site.E2E.Tests already chose: it does not spin up
+       extra threads when a test blocks, which is the behaviour that makes the ceiling mean something.
+
+       Skipped for any project that ships its own file, so the E2E suite keeps its 4 — a browser
+       collection is a published host plus a Chromium page, and it is tuned against the exclusive claim
+       that suite takes rather than against this budget. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != '' And !Exists('$(MSBuildProjectDirectory)/xunit.runner.json')">
+    <None Include="$(MSBuildThisFileDirectory)xunit.runner.json"
+          Link="xunit.runner.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A test named as a sentence is RASK116, an analyzer every *.Tests project gets from Directory.Build.targets
+       and .editorconfig makes an error under tests/: a compile-time check, so it runs wherever that project builds. -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <!-- One way to run a process to completion: both streams read at once, and a timeout that kills the tree. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared.TestFiles/TestProcess.cs"
+             Link="Shared/TestProcess.cs" />
+  </ItemGroup>
+
+</Project>

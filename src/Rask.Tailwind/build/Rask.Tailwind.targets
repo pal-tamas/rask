@@ -1,0 +1,250 @@
+<Project>
+
+  <!--
+    Rask.Tailwind build integration: compile the app's stylesheet with Tailwind before the app builds.
+
+    Tailwind is a compiler, not a stylesheet — it reads your source, finds the class names you actually
+    wrote, and emits only those utilities. On a C# host that means it has to scan .cs files, which it
+    does automatically: Tailwind v4 detects sources from the project directory with no `content` array
+    and no config file, and it finds classes inside C# string literals (`Div.Class("flex gap-4")`),
+    including arbitrary values like `w-[137px]`.
+
+    Everything below no-ops when the input stylesheet is absent, because this file is imported into
+    EVERY project of every consumer — same as Rask.Spa.Hosting.targets.
+  -->
+
+  <UsingTask TaskName="Rask.Tailwind.Tasks.ResolveTailwindCliTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.WriteTailwindClassListTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.ImportedStylesheetsTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.StylesheetSourcesTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+  <UsingTask TaskName="Rask.Tailwind.Tasks.WriteTailwindScanSourcesTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Tailwind.Tasks.dll"/>
+
+  <PropertyGroup>
+    <_RaskTailwindInput Condition="'$(RaskTailwindInput)' != ''"
+    >$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskTailwindInput)'))</_RaskTailwindInput>
+    <_RaskTailwindOutput Condition="'$(RaskTailwindOutput)' != ''"
+    >$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskTailwindOutput)'))</_RaskTailwindOutput>
+
+    <!--
+      Whether any of this happens. Two conditions, and neither is a switch.
+
+      Design-time builds are excluded: an IDE reloading the project must never download a binary or
+      shell out to a compiler.
+
+      The input stylesheet must exist. This file is imported by every Rask host package, so it is
+      evaluated in projects that have no UI at all — a class library, a test project, the static-file
+      half of a hosted WASM app. Those have nothing to compile, and compiling nothing is correct for
+      them. A project that DOES have a stylesheet has no way to skip it.
+    -->
+    <_RaskTailwindDoBuild
+      Condition="'$(DesignTimeBuild)' != 'true' AND Exists('$(_RaskTailwindInput)')"
+    >true</_RaskTailwindDoBuild>
+
+    <!--
+      Where Tailwind's own source detection starts: the folder it runs in. The project, unless a project
+      hands it a prepared tree instead — Rask.Old points it at its sources with the comments taken out
+      (WriteTailwindScanSourcesTask), so a word of prose is never read as a class (#1214).
+    -->
+    <RaskTailwindSourceRoot Condition="'$(RaskTailwindSourceRoot)' == ''">$(MSBuildProjectDirectory)</RaskTailwindSourceRoot>
+
+    <_RaskTailwindInputDir Condition="'$(_RaskTailwindInput)' != ''"
+    >$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetDirectoryName('$(_RaskTailwindInput)'))))</_RaskTailwindInputDir>
+  </PropertyGroup>
+
+  <!--
+    What the generated CSS depends on: the input sheet, and every source file Tailwind scans for class
+    names. This has to be an ItemGroup — a target's Inputs attribute does NOT expand wildcards, it
+    treats the pattern as a literal filename, decides it "does not exist", and rebuilds every time.
+
+    The globs are narrow on purpose: obj/ and bin/ are excluded because the generated output itself
+    lives under one of them in some layouts, and a target whose input includes its own output never
+    settles.
+  -->
+  <ItemGroup Condition="'$(_RaskTailwindDoBuild)' == 'true'">
+    <_RaskTailwindSource Include="$(_RaskTailwindInput)"/>
+    <_RaskTailwindSource Include="$(MSBuildProjectDirectory)/**/*.cs;$(MSBuildProjectDirectory)/**/*.razor;$(MSBuildProjectDirectory)/**/*.html"
+                        Exclude="$(MSBuildProjectDirectory)/obj/**/*;$(MSBuildProjectDirectory)/bin/**/*"/>
+
+    <!--
+      What the stylesheet itself names outside the project, its imports and its `@source` folders, is read out of it in
+      _RaskTailwindSourceList. RaskTailwindSource is for what it doesn't name.
+    -->
+    <_RaskTailwindSource Include="@(RaskTailwindSource)"/>
+
+    <!--
+      Whatever sits beside the stylesheet: a sheet it imports, a plugin it loads, a class list it reads
+      with `@source`. Tailwind follows those out of the CSS and nothing tells MSBuild, so a kit upgrade
+      that replaces Styles/vendor/rask-ui.kit.css would otherwise leave the compiled sheet a version
+      behind. Only where the stylesheet has a folder of its own — beside a stylesheet in the project
+      root, "everything next to it" is the project.
+    -->
+    <_RaskTailwindSource Include="$(_RaskTailwindInputDir)**/*.css;$(_RaskTailwindInputDir)**/*.mjs;$(_RaskTailwindInputDir)**/*.js;$(_RaskTailwindInputDir)**/*.txt"
+                        Exclude="$(_RaskTailwindInput);$(_RaskTailwindOutput)"
+                        Condition="'$(_RaskTailwindInputDir)' != '' AND '$(_RaskTailwindInputDir)' != '$([MSBuild]::EnsureTrailingSlash($(MSBuildProjectDirectory)))'"/>
+  </ItemGroup>
+
+  <!--
+    Resolving the engine is separate from running it so the download happens once per build at most,
+    and so a failure to resolve reports as itself rather than as a failed Exec.
+  -->
+  <!--
+    DependsOnTargets="ResolveProjectReferences" for the same reason as _RaskResolveTsgo in
+    Rask.Core.targets, except here it is load-bearing rather than defensive: _RaskTailwindBuild, the
+    only caller, runs at BeforeTargets="BeforeBuild", which is ahead of CoreBuild and so ahead of the
+    reference resolution that produces Rask.Tailwind.Tasks.dll in this folder. Nothing in-repo imports
+    this file today — Directory.Build.targets imports only Rask.Core.targets — so a clean-tree build
+    has never reached it. The day one does, this is #878 again, in a package where the first symptom
+    would be MSB4062 in a consumer's Tailwind build.
+  -->
+  <Target Name="_RaskTailwindResolve"
+          DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(_RaskTailwindDoBuild)' == 'true'">
+    <ResolveTailwindCliTask Version="$(RaskTailwindVersion)"
+                            CacheRoot="$(RaskTailwindCacheRoot)"
+                            ExecutablePath="$(RaskTailwindPath)"
+                            Offline="$(RaskTailwindOffline)"
+                            ExpectedSha256="$(RaskTailwindSha256)"
+                            ReleaseBaseUrl="$(RaskTailwindReleaseBaseUrl)"
+                            RetryWaits="$(_RaskFetchRetryWaits)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskTailwindTool"/>
+    </ResolveTailwindCliTask>
+  </Target>
+
+  <!--
+    Rask auto-includes every **/*.css as a SCOPED stylesheet and expects a component of the same name
+    beside it (RASK015). The Tailwind input is a global stylesheet, not a scoped one, so it has to be
+    taken back out — precisely, by full path, rather than by turning the whole convention off with
+    RaskScopedCssAutoInclude=false, which would silently un-scope every other .css in the project.
+
+    A target rather than a bare ItemGroup because the removal has to happen AFTER Rask.Core.targets has
+    added it, and the order two packages' targets are imported in is not something to rely on.
+  -->
+  <!-- The prerender companion copies the app's scoped CSS: asked for by name (Rask.Wasm), it needs this first. -->
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);_RaskTailwindExcludeInputFromScopedCss</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+
+  <!-- After the references, as _RaskTailwindResolve is: in this repository one of them builds the task it runs. -->
+  <Target Name="_RaskTailwindExcludeInputFromScopedCss"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(_RaskTailwindInput)' != ''">
+    <ItemGroup>
+      <!-- Both spellings: Rask.Core's glob adds it relative (Styles\app.css), but a project that named
+           the input by absolute path would have it that way instead. Remove matches on the item spec, so
+           one form does not cover the other. -->
+      <AdditionalFiles Remove="$(RaskTailwindInput)"/>
+      <AdditionalFiles Remove="$(_RaskTailwindInput)"/>
+    </ItemGroup>
+    <!-- And what it imports is a part of it, wherever it stands: Features\Print\print.css. -->
+    <ImportedStylesheetsTask Stylesheet="$(_RaskTailwindInput)" Files="@(AdditionalFiles)" Condition="Exists('$(_RaskTailwindInput)')">
+      <Output TaskParameter="Imported" ItemName="_RaskImportedStylesheet"/>
+    </ImportedStylesheetsTask>
+    <ItemGroup>
+      <AdditionalFiles Remove="@(_RaskImportedStylesheet)"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The source LIST, written where the build can compare it (#1016).
+
+    Inputs/Outputs compares timestamps, and a DELETED file has none. Remove the last component using
+    `bg-sky-600` and every remaining source is older than the sheet, so the target is skipped and the
+    sheet keeps a utility nothing writes any more. The page still renders, so the staleness shows up as
+    styling that is a version behind — the shape this repository's casebook keeps recording.
+
+    WriteOnlyWhenDifferent means the stamp's timestamp moves only when the SET of sources changes, so
+    listing it as an input costs nothing on a build where nothing was added or removed.
+  -->
+  <Target Name="_RaskTailwindSourceList"
+          DependsOnTargets="ResolveProjectReferences;_RaskTailwindResolve"
+          Condition="'$(_RaskTailwindDoBuild)' == 'true'">
+    <PropertyGroup>
+      <_RaskTailwindSourceStamp>$(IntermediateOutputPath)rask-tailwind.sources.txt</_RaskTailwindSourceStamp>
+    </PropertyGroup>
+
+    <StylesheetSourcesTask Stylesheet="$(_RaskTailwindInput)" ProjectDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Sources" ItemName="_RaskTailwindSource"/>
+    </StylesheetSourcesTask>
+
+    <MakeDir Directories="$(IntermediateOutputPath)"/>
+    <WriteLinesToFile File="$(_RaskTailwindSourceStamp)"
+                      Lines="@(_RaskTailwindSource->'%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"/>
+  </Target>
+
+  <Target Name="_RaskTailwindBuild"
+          BeforeTargets="BeforeBuild"
+          DependsOnTargets="_RaskTailwindResolve;_RaskTailwindSourceList"
+          Condition="'$(_RaskTailwindDoBuild)' == 'true'"
+          Inputs="@(_RaskTailwindSource);$(IntermediateOutputPath)rask-tailwind.sources.txt"
+          Outputs="$(_RaskTailwindOutput)">
+    <PropertyGroup>
+      <_RaskTailwindMinify Condition="'$(RaskTailwindMinify)' == 'true'"> --minify</_RaskTailwindMinify>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="Rask.Tailwind: building $(RaskTailwindOutput) from $(RaskTailwindInput)"/>
+
+    <!-- BeforeBuild runs before the SDK has created the output directory. -->
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_RaskTailwindOutput)'))"/>
+
+    <!--
+      WorkingDirectory is $(RaskTailwindSourceRoot), the project unless set: Tailwind v4 detects its
+      sources relative to where it runs, so running it anywhere else scans the wrong tree and silently
+      emits an almost-empty stylesheet.
+
+      IgnoreStandardErrorWarningFormat: the CLI writes its progress banner to stderr as a matter of
+      course, and Exec turns any stderr line into MSB3077 even when the command exited 0.
+    -->
+    <Exec Command="&quot;$(_RaskTailwindTool)&quot; --input &quot;$(_RaskTailwindInput)&quot; --output &quot;$(_RaskTailwindOutput)&quot;$(_RaskTailwindMinify)"
+          WorkingDirectory="$(RaskTailwindSourceRoot)"
+          IgnoreStandardErrorWarningFormat="true"/>
+
+    <!--
+      The CLI leaves the file alone when the CSS it would write is the CSS already there. Correct for a
+      watcher, wrong for Inputs/Outputs: after an edit that changes no class — a comment, a rename — the
+      sheet stays older than its sources and this target runs again on every build from then on.
+    -->
+    <Touch Files="$(_RaskTailwindOutput)" Condition="Exists('$(_RaskTailwindOutput)')"/>
+  </Target>
+
+  <!--
+    The class names the compiled sheet defines, for ANOTHER project's Tailwind build (RaskTailwindClassList).
+
+    A component library ships as an assembly, and an app's Tailwind cannot scan an assembly for the class
+    names inside it. So the library compiles its own sheet — which is Tailwind's verdict on its sources —
+    and writes down what that sheet defines; the app's build reads the list with `@source` and emits the
+    same rules into its one stylesheet. Rask.Old is the library this was built for.
+
+    No Inputs/Outputs: the task rewrites the file only when the list changed, so the timestamp moves
+    exactly when a consumer has something to recompile.
+  -->
+  <Target Name="_RaskTailwindClassList"
+          AfterTargets="_RaskTailwindBuild"
+          DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(_RaskTailwindDoBuild)' == 'true' AND '$(RaskTailwindClassList)' != ''">
+    <WriteTailwindClassListTask Stylesheet="$(_RaskTailwindOutput)"
+                                Output="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskTailwindClassList)'))"/>
+  </Target>
+
+  <!--
+    Tells the host where the compiled stylesheet is served, so RaskApp and the WASM host link it and the
+    App does not have to. Read at runtime as the app assembly's Rask.Stylesheet metadata, relative to
+    wwwroot; an output outside wwwroot is not served, so it is not announced.
+  -->
+  <Target Name="_RaskTailwindStylesheetMetadata" BeforeTargets="GetAssemblyAttributes"
+          Condition=" Exists('$(_RaskTailwindInput)')
+                      AND $([System.String]::Copy('$(RaskTailwindOutput)').Replace('\','/').StartsWith('wwwroot/')) ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.Stylesheet"
+                        Value="$([System.String]::Copy('$(RaskTailwindOutput)').Replace('\','/').Substring(8))"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

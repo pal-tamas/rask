@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+    <PackageReference Include="Microsoft.Extensions.Logging"/>
+    <!-- ConfigurationBuilder: the options bind Rask:Litestream and derive the database from Rask:ConnectionStrings:App. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.SQLite.Litestream"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.SQLite.Litestream\Rask.SQLite.Litestream.csproj"/>
+  </ItemGroup>
+
+  <!-- A loopback release host that answers 504 on cue and counts requests, for the build-fetch tests. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.TestFiles\FlakyHttpServer.cs" Link="Shared\FlakyHttpServer.cs"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in (LitestreamBuildFetchTests runs
+       MSBuild over them). Never evaluated: read by scripts/lib/affected_projects.py. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\Rask.SQLite.Litestream\build\**" />
+    <RaskTestReads Include="..\..\src\Rask.Build.Shared\**" />
+  </ItemGroup>
+
+</Project>

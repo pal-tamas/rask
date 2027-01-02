@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      netstandard2.0 matches what MSBuild loads at build time: the task runs inside the MSBuild host
+      process, which on Windows may still be full-framework MSBuild.exe. Same constraint, and the same
+      reasoning, as Rask.Wasm.Tasks.
+    -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Rask.Tailwind.Tasks</RootNamespace>
+
+    <!-- Build-only: it ships inside Rask.Tailwind's build/ folder, loaded by an explicit <UsingTask>,
+         and is never a compile reference or a package of its own. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Where the documentation is: what this project says points there. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Build.Shared\DocsSite.cs" Link="Shared\DocsSite.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ExcludeAssets=runtime: MSBuild's own resolver provides these to a task at runtime, and shipping
+         a second copy alongside risks loading two versions of the same assembly into one process. -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" ExcludeAssets="runtime" PrivateAssets="all"/>
+  </ItemGroup>
+
+  <!--
+    Deploy next to Rask.Tailwind.targets so <UsingTask AssemblyFile="$(MSBuildThisFileDirectory)…"/>
+    resolves identically for in-repo consumers and for NuGet consumers, which get build/ verbatim.
+  -->
+  <Target Name="CopyTaskAssemblyToRaskTailwindBuild" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\Rask.Tailwind\build\"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+  <!-- The one fetch every native binary goes through: retries with growing pauses, the HTTP status as a number. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Build.Shared\RaskFetchVerifiedFile.cs" Link="Shared\RaskFetchVerifiedFile.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Tailwind.Tasks.Tests"/>
+  </ItemGroup>
+
+</Project>

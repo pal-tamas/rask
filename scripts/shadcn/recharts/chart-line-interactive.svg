@@ -1,0 +1,99 @@
+<svg role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-cartesian-grid">
+<g class="recharts-cartesian-grid-horizontal">
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="170" x2="308" y2="170">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="127.5" x2="308" y2="127.5">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="85" x2="308" y2="85">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="42.5" x2="308" y2="42.5">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="0" x2="308" y2="0">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="12" y="0" height="170" width="296">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+<g class="recharts-layer recharts-line">
+<g class="recharts-layer recharts-shape">
+<path stroke="var(--color-desktop)" stroke-width="2" fill="none" id="recharts-line-_r_1_" height="170" width="296" class="recharts-curve recharts-line-curve" stroke-dasharray="0px 0px" d="M12,107.1C13.096,124.808,14.193,142.517,15.289,142.517C16.385,142.517,17.481,129.531,18.578,122.683C19.674,115.836,20.77,111.161,21.867,101.433C22.963,91.706,24.059,64.317,25.156,64.317C26.252,64.317,27.348,78.672,28.444,84.717C29.541,90.761,30.637,100.583,31.733,100.583C32.83,100.583,33.926,54.117,35.022,54.117C36.119,54.117,37.215,153.283,38.311,153.283C39.407,153.283,40.504,108.517,41.6,96.05C42.696,83.583,43.793,77.35,44.889,77.35C45.985,77.35,47.081,87.267,48.178,87.267C49.274,87.267,50.37,73.1,51.467,73.1C52.563,73.1,53.659,127.972,54.756,131.183C55.852,134.394,56.948,136,58.044,136C59.141,136,60.237,134.3,61.333,130.9C62.43,127.5,63.526,43.633,64.622,43.633C65.719,43.633,66.815,57.281,67.911,66.867C69.007,76.453,70.104,88.164,71.2,101.15C72.296,114.136,73.393,144.783,74.489,144.783C75.585,144.783,76.681,137.558,77.778,131.183C78.874,124.808,79.97,106.533,81.067,106.533C82.163,106.533,83.259,130.9,84.356,130.9C85.452,130.9,86.548,60.35,87.644,60.35C88.741,60.35,89.837,94.35,90.933,109.083C92.03,123.817,93.126,148.75,94.222,148.75C95.319,148.75,96.415,61.483,97.511,61.483C98.607,61.483,99.704,135.433,100.8,135.433C101.896,135.433,102.993,96.428,104.089,80.75C105.185,65.072,106.281,41.367,107.378,41.367C108.474,41.367,109.57,123.25,110.667,123.25C111.763,123.25,112.859,86.983,113.956,86.983C115.052,86.983,116.148,100.017,117.244,100.017C118.341,100.017,119.437,71.967,120.533,60.917C121.63,49.867,122.726,36.928,123.822,33.717C124.919,30.506,126.015,28.9,127.111,28.9C128.207,28.9,129.304,43.586,130.4,60.067C131.496,76.547,132.593,127.783,133.689,127.783C134.785,127.783,135.881,112.483,136.978,105.683C138.074,98.883,139.17,92.083,140.267,86.983C141.363,81.883,142.459,75.083,143.556,75.083C144.652,75.083,145.748,114.183,146.844,114.183C147.941,114.183,149.037,114.183,150.133,114.183C151.23,114.183,152.326,47.789,153.422,43.067C154.519,38.344,155.615,35.983,156.711,35.983C157.807,35.983,158.904,74.233,160,74.233C161.096,74.233,162.193,28.617,163.289,28.617C164.385,28.617,165.481,68.283,166.578,80.75C167.674,93.217,168.77,96.9,169.867,103.417C170.963,109.933,172.059,112.625,173.156,119.85C174.252,127.075,175.348,146.578,176.444,146.767C177.541,146.956,178.637,147.05,179.733,147.05C180.83,147.05,181.926,106.533,183.022,98.6C184.119,90.667,185.215,86.7,186.311,86.7C187.407,86.7,188.504,113.05,189.6,113.05C190.696,113.05,191.793,111.917,192.889,109.65C193.985,107.383,195.081,51,196.178,51C197.274,51,198.37,87.833,199.467,103.983C200.563,120.133,201.659,147.9,202.756,147.9C203.852,147.9,204.948,73.667,206.044,73.667C207.141,73.667,208.237,119.567,209.333,119.567C210.43,119.567,211.526,119.567,212.622,119.567C213.719,119.567,214.815,36.833,215.911,36.833C217.007,36.833,218.104,140.817,219.2,140.817C220.296,140.817,221.393,45.617,222.489,45.617C223.585,45.617,224.681,145.067,225.778,145.067C226.874,145.067,227.97,92.178,229.067,86.7C230.163,81.222,231.259,82.781,232.356,78.483C233.452,74.186,234.548,66.347,235.644,60.917C236.741,55.486,237.837,45.9,238.933,45.9C240.03,45.9,241.126,114.183,242.222,126.083C243.319,137.983,244.415,143.933,245.511,143.933C246.607,143.933,247.704,30.6,248.8,30.6C249.896,30.6,250.993,147.05,252.089,147.05C253.185,147.05,254.281,49.3,255.378,49.3C256.474,49.3,257.57,83.017,258.667,83.017C259.763,83.017,260.859,72.817,261.956,64.883C263.052,56.95,264.148,35.417,265.244,35.417C266.341,35.417,267.437,139.683,268.533,139.683C269.63,139.683,270.726,86.039,271.822,73.383C272.919,60.728,274.015,54.4,275.111,54.4C276.207,54.4,277.304,122.117,278.4,122.117C279.496,122.117,280.593,94.869,281.689,80.183C282.785,65.497,283.881,34,284.978,34C286.074,34,287.17,132.6,288.267,132.6C289.363,132.6,290.459,131.75,291.556,130.05C292.652,128.35,293.748,49.678,294.844,47.033C295.941,44.389,297.037,43.067,298.133,43.067C299.23,43.067,300.326,119.094,301.422,127.783C302.519,136.472,303.615,140.817,304.711,140.817C305.807,140.817,306.904,92.225,308,43.633">
+</path>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-cartesian-axis recharts-xAxis xAxis">
+<g class="recharts-cartesian-axis-ticks recharts-xAxis-ticks">
+<g class="recharts-cartesian-axis-tick-lines recharts-xAxis-tick-lines">
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+<g class="recharts-cartesian-axis-tick-labels recharts-xAxis-tick-labels">
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="21.866666666666667" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="21.866666666666667" dy="0.71em">Apr 4</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="90.93333333333334" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="90.93333333333334" dy="0.71em">Apr 25</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="163.2888888888889" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="163.2888888888889" dy="0.71em">May 17</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="232.35555555555555" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="232.35555555555555" dy="0.71em">Jun 7</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="300.296875" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="300.296875" dy="0.71em">Jun 30</tspan>
+</text>
+</g>
+</g>
+</g>
+</svg>

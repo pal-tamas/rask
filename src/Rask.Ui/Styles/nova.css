@@ -1,0 +1,6 @@
+/* shadcn's nova look. An app's stylesheet takes it with one line: @import "…/nova.css"; */
+@import "tailwindcss";
+@import "./generated/theme.css";
+@import "./kit.css";
+@import "./parts.css";
+@import "./generated/nova.css";

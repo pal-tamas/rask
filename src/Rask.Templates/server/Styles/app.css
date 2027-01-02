@@ -1,0 +1,28 @@
+/*
+  Tailwind and shadcn/ui's components (Rask.Ui), compiled into ONE stylesheet by this project's own build.
+
+  The line below is the whole setup: Tailwind, shadcn's theme and `dark` variant, and the look of the components,
+  compiled beside the classes this project writes. nova is the look shadcn's own pages show; vega.css has larger controls.
+
+  Styles/vendor/ is written by the build and is not yours to edit or commit.
+*/
+@import "./vendor/rask-ui/nova.css";
+
+/* Your own CSS goes here. Anything below participates in the same build, so @apply and
+   @theme work, and the output still contains only what this project actually uses.
+
+   The colours, the radius and the fonts are shadcn's variables: set --primary or --radius in :root and in .dark, here,
+   and every component follows. */
+
+/* Your app's document, drawn as a native app draws it: text smoothed in greyscale on macOS and iOS and, installed
+   to a home screen, no rubber-band bounce of the whole app at its ends (a browser tab keeps the browser's). */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}

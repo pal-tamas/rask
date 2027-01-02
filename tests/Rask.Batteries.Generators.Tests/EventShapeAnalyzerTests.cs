@@ -1,0 +1,104 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Batteries.Generators.Analyzers;
+
+namespace Rask.Batteries.Generators.Tests;
+
+/// <summary>RASK205: an event handler changes another aggregate through its entry.</summary>
+public class EventShapeAnalyzerTests
+{
+    private const string Package = """
+        using System.Threading.Tasks;
+        using Rask;
+        using Rask.Data;
+        namespace Package;
+
+        public sealed record ChipsChanged(int Yard) : IEvent;
+
+        public sealed class Yard : Aggregate<int>
+        {
+            public void Refill() { }
+        }
+
+        MEMBER
+        """;
+
+    private static async Task<IReadOnlyList<string>> Ids(string member)
+    {
+        var compilation = ModelStateAnalyzerHarness.Compile(Package.Replace("MEMBER", member, StringComparison.Ordinal));
+
+        var diagnostics = await compilation
+            .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new EventShapeAnalyzer()))
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        return [.. diagnostics.Select(static d => d.Id)];
+    }
+
+    [Fact]
+    public async Task A_handler_that_changes_an_aggregate_it_loaded_is_refused()
+    {
+        var ids = await Ids("""
+            public static class Refills
+            {
+                static Task On(ChipsChanged e, Yard yard)
+                {
+                    yard.Refill();
+                    return Task.CompletedTask;
+                }
+            }
+            """);
+
+        Assert.Equal(["RASK205"], ids);
+    }
+
+    [Fact]
+    public async Task A_step_ForEach_runs_on_the_aggregate_it_loaded_is_let_through()
+    {
+        var ids = await Ids("""
+            public static class YardReadAccess
+            {
+                public static Task ForEach(this ModelQuery<Yard> query, System.Action<Yard> each) => Task.CompletedTask;
+            }
+
+            public static class Refills
+            {
+                static Task On(ChipsChanged e, ModelQuery<Yard> yards) => yards.ForEach(t => t.Refill());
+            }
+
+            public static class RefillsAsync
+            {
+                static Task On(ChipsChanged e, AggregatePages<Yard> yards) => yards.ForEach(t =>
+                {
+                    t.Refill();
+                    return Task.CompletedTask;
+                });
+            }
+            """);
+
+        Assert.Empty(ids);
+    }
+
+    [Fact]
+    public async Task A_held_aggregate_changed_inside_a_ForEach_or_another_lambda_is_still_refused()
+    {
+        var ids = await Ids("""
+            public static class Refills
+            {
+                static Task On(ChipsChanged e, Yard yard, AggregatePages<Yard> yards) => yards.ForEach(t => yard.Refill());
+            }
+
+            public static class RefillsByHand
+            {
+                static Task On(ChipsChanged e, Yard yard)
+                {
+                    System.Action<Yard> refill = t => t.Refill();
+                    refill(yard);
+                    return Task.CompletedTask;
+                }
+            }
+            """);
+
+        Assert.Equal(["RASK205", "RASK205"], ids);
+    }
+}

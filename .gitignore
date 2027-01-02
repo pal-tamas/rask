@@ -1,0 +1,205 @@
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.tlog
+*.swp
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+*.pfx
+*.publishsettings
+node_modules/
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+
+# Visual Studio
+.vs/
+*.VisualState.xml
+TestResult.xml
+TestResults/
+nunit-*.xml
+[Dd]ebugPS/
+[Rr]eleasePS/
+dlldata.c
+BenchmarkDotNet.Artifacts/
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.log
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+
+# JetBrains Rider
+.idea/
+*.sln.iml
+.idea.*/
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+riderModule.iml
+
+# ReSharper
+_ReSharper.Caches/
+*.[Rr]e[Ss]harper
+
+# Visual Studio Code
+.vscode/
+# ...except inside the template trees, where a .vscode/ folder is PAYLOAD rather than one of our own
+# working files: create-vite and the Angular CLI ship editor recommendations, and `rask new` has to be
+# able to write them into the scaffolded app. Without this, eight files are silently left out of the
+# templates and nothing says so. The directory itself has to be re-included, not just the files —
+# a path under an excluded directory cannot be negated.
+!/src/Rask.Templates/**/.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# What a Rask app leaves beside itself when it runs. Every battery is on by default now, so ANY app
+# that starts — the site, a scaffolded project under test — creates its database, its log store, its
+# mail pickup directory and its snapshot directory.
+#
+# A GLOB, because the per-name list this replaces claimed not to be one and was: it named app.db and
+# logs.db, so an auth example's auth-sample.db and a WASM host's own database were never ignored and
+# got COMMITTED. That is worse than clutter — those apps built their schema with EnsureCreated, which
+# does nothing to a database that already exists, so the committed file froze the schema and every
+# battery table added afterwards was silently missing. It surfaced as a browser journey dying on
+# "Cannot create a DbSet for 'QueuedMail'" long after the table was added.
+#
+# Verified against `git ls-files` that this swallows nothing else tracked.
+*.db
+*.db-shm
+*.db-wal
+mail-pickup/
+snapshots/
+storage/
+
+# Coverage
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+coverage*.info
+# ...except the committed per-package coverage floor (scripts/lib/coverage.py).
+!scripts/coverage-baseline.json
+
+# Claude Code
+.claude/settings.local.json
+
+# Linked git worktrees created by tooling live INSIDE the repo, so without this an IDE opened on the repo
+# root indexes a complete second copy of the framework per worktree. Every component type then exists
+# N times over, the generator injects its chain entries into each copy, and a bare `Div` stops resolving
+# to an entry — CS0119 on essentially every file, with nothing wrong in the code itself.
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+
+# Other
+*.swp
+*.bak
+*.cache
+# Rask.Cache is a source package, not a build artifact — but its directory name matches the *.cache glob
+# above on case-insensitive filesystems, which would ignore the whole package. Re-include it (its own
+# bin/obj build output is still ignored by the [Bb]in/ and [Oo]bj/ rules, and *.cache files within still match).
+!src/Rask.Cache/
+*.dbmdl
+*.dbproj.schemaview
+*.publishsettings
+publish/
+PublishProfiles/
+*.[Pp]ublish.xml
+
+# Generated MSBuild task assembly — built by Rask.Wasm.Tasks and copied here on every
+# build (see CopyTaskAssemblyToRaskWasmBuild). Its MVID/timestamp/PDB-hash differ per
+# build environment, so committing it made it perpetually dirty in git.
+src/Rask.Wasm/build/Rask.Wasm.Tasks.dll
+src/Rask.Tailwind/build/Rask.Tailwind.Tasks.dll
+src/Rask.Core/build/Rask.TypeScript.Tasks.dll
+
+# Ad-hoc SQLite load-harness runs (the committed reference lives in Baselines/).
+tests/Rask.Benchmarks.Sqlite/Results/
+
+# The WASM browser bundles are build output: esbuild writes them from Browser/main.ts and
+# Resources/*.ts. They lived in git while the build assembled them by pasting files together at
+# `// @@RASK_*@@` markers, because the spliced result was the only readable form of the whole
+# runtime. The TypeScript is that form now.
+src/Rask.Wasm/Browser/main.js
+src/Rask.Wasm/Browser/rask.wasm.js
+src/Rask.Wasm/Browser/rask-hooks.js
+src/Rask.Wasm/Browser/rask-hooks/
+src/Rask.Wasm/Browser/rask-sw.js
+src/Rask.Wasm/Browser/rask-offthread.js
+src/Rask.Wasm/Browser/rask-worker.js
+
+# Tailwind output. Rask.Tailwind compiles Styles/app.css into wwwroot/css/ at build, so the file in the
+# tree is a build artifact: committing it means a stale stylesheet can be served by a checkout that never
+# ran the build, and every build shows up as a diff.
+**/wwwroot/css/app.css
+# Rask.Old writes its compiled stylesheet into the consuming app's wwwroot at build, for the same
+# reason: the file in the tree is build output, not source.
+**/wwwroot/css/rask-ui.css
+# …and the editor's engine, for a project that sets RaskUiEditor=true (build/Rask.Old.targets).
+**/wwwroot/js/rask-ui-editor.js
+**/wwwroot/js/rask-ui-editor.LICENSES.txt
+# …and the phone engine, its utils and their notices, for an app that gets the engine (RaskUiPhoneEngine).
+**/wwwroot/js/rask-ui-phone.js
+**/wwwroot/js/rask-ui-phone-utils.js
+**/wwwroot/js/rask-ui-phone.LICENSES.txt
+# …and Ui.Flag's drawings, for a project that sets RaskUiWriteFlags=true: copied from src/Rask.Old/Flags.
+**/wwwroot/flags/
+# …and the kit's typeface, for every app (RaskUiWriteFonts): copied from src/Rask.Old/Fonts. File by file, since
+# wwwroot/fonts holds an app's own fonts too. Rask.Site commits the same two woff2 files; tracked, they stay so.
+**/wwwroot/fonts/inter-latin.woff2
+**/wwwroot/fonts/inter-latin-ext.woff2
+**/wwwroot/fonts/inter.LICENSE.txt
+# And the kit's Tailwind sources beside an app's own stylesheet, for an app that compiles the kit into
+# its one sheet (`@import "./vendor/rask-ui.css";`): written at build, never source.
+**/Styles/vendor/
+
+
+# The browser half of the MDN element events, written by src/Rask.Core/Dom/Rask.Dom.targets on every build.
+src/Rask.Core/Resources/generated/
+
+# Python byte code, from the scripts that import a sibling module (scripts/upstream/upstream.py).
+__pycache__/
+
+# A deploy target belongs to the app it deploys, never to the framework repo: a committed one made every
+# `rask deploy` / `rask host` run from a Rask checkout reach that app's real box.
+/.rask/
+
+# The catalog entries of the guides written in the comments of src/ (scripts/docs/pages.cs)
+src/Rask.Site/Features/Guides/CodePages.g.cs
+src/Rask.Site.Kit/KitPages.g.cs

@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="PdfPig"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Pdf"/>
+    <!-- The site's report, linked below, is written against the usings an app gets. -->
+    <Using Include="Rask.Core"/>
+  </ItemGroup>
+
+  <!-- ChromiumCacheTests reads the pin file the build fetches by; the kit's fonts the report prints with. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\Rask.Pdf\build\Rask.Pdf.ChromePin.props" />
+    <!-- ChromiumBuildFetchTests runs MSBuild over the targets and the shared fetch they compile. -->
+    <RaskTestReads Include="..\..\src\Rask.Pdf\build\Rask.Pdf.targets" />
+    <RaskTestReads Include="..\..\src\Rask.Build.Shared\**" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Fonts\**" />
+  </ItemGroup>
+
+  <!-- A loopback release host that answers 504 on cue and counts requests, for ChromiumBuildFetchTests. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.TestFiles\FlakyHttpServer.cs" Link="Shared\FlakyHttpServer.cs"/>
+  </ItemGroup>
+
+  <!-- A real report, drawn with the kit and printed here (Host/ShippingReport.cs): a document with its fonts, tables that break across pages. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj" />
+  </ItemGroup>
+
+  <!-- The pages printed in the host tests are real Rask pages, on a real Rask.Server host. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Pdf\Rask.Pdf.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one shared polling wait, by source: its hang ceiling is the suite's, not this project's own number. -->
+    <Compile Include="..\Rask.TestSupport\WaitFor.cs" Link="WaitFor.cs"/>
+    <Using Include="Rask.TestSupport"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
+</Project>

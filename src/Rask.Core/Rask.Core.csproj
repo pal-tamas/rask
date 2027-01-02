@@ -1,0 +1,215 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Multi-targets net11.0-browser purely so the trim + AOT Roslyn analysers run over Core's own
+      source (they are ignored on plain net11.0 — NETSDK1210). Core is IsPackable=false (it ships
+      transitively from the host packages), so the extra TFM changes no published package; it only
+      gives the warnings-as-errors build continuous IL2xxx/IL3050 coverage for the framework's
+      AOT-sensitive paths (routing, forms binding).
+    -->
+    <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!--
+      The `Rask` package: everything the server and the browser share — components, the element chain,
+      routing, forms, the typed browser APIs, scoped CSS/TypeScript — plus the source generators and the
+      build integration. Rask.Server and Rask.Wasm depend on it; a component library references it alone.
+      The assembly keeps its name, Rask.Core, which the analyzers key on.
+    -->
+    <PackageId>Rask</PackageId>
+    <Title>Rask — the shared core</Title>
+    <Description>The core of Rask, a full-stack .NET web framework: C# components and the element chain, routing, forms, the typed browser APIs and scoped CSS/TypeScript, with the source generators and build integration that make them work. Shared by the server host (Rask.Server) and the browser host (Rask.Wasm); reference it on its own from a library of components.</Description>
+    <IsAotCompatible Condition="'$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser'">true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- Where the documentation is: what this project says points there. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Build.Shared\DocsSite.cs" Link="Shared\DocsSite.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ObjectPool"/>
+    <PackageReference Include="Microsoft.AspNetCore.Authorization"/>
+    <!--
+      IJSRuntime abstractions only — pulls in the contract + base JSRuntime class so user
+      components can take IJSRuntime via ctor injection and Rask.Core can ship
+      InvokeScopedAsync extensions. Does NOT drag in the Blazor renderer/circuit.
+    -->
+    <PackageReference Include="Microsoft.JSInterop"/>
+    <!--
+      .NET 11's validation options: a form's DataAnnotations messages are looked up through the app's
+      ValidationOptions.LocalizerProvider and IStringLocalizerFactory, the keys .NET's own pipeline uses. The
+      package carries .NET's validation source generator too; Core has no AddValidation call for it to
+      intercept, so it stays out of this compilation (and, as an analyzer, never flows to an app anyway).
+    -->
+    <PackageReference Include="Microsoft.Extensions.Validation" ExcludeAssets="analyzers"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Rask.Testing is a SHIPPED package that wraps Core's internal live-render + handler-invoke seam
+         (RenderAsLiveRoot / TryInvokeHandlerAsync) into a supported public testing API. -->
+    <InternalsVisibleTo Include="Rask.Testing"/>
+    <InternalsVisibleTo Include="Rask.Testing.Tests"/>
+    <InternalsVisibleTo Include="Rask.Testing.Host.Tests"/>
+    <InternalsVisibleTo Include="Rask.Core.Tests"/>
+    <InternalsVisibleTo Include="Rask.Events.Tests"/>
+    <!-- For LiveDiffGate: the kit's guard test asks the gate itself whether a state change ships as a diff. -->
+    <InternalsVisibleTo Include="Rask.Old.Tests"/>
+    <InternalsVisibleTo Include="Rask.Ui.Tests"/>
+    <InternalsVisibleTo Include="Rask.Server"/>
+    <InternalsVisibleTo Include="Rask.Server.Tests"/>
+    <!-- Same surface as Rask.Server.Tests; a separate assembly so MetadataUpdaterSupport can be on. -->
+    <InternalsVisibleTo Include="Rask.Server.HotReload.Tests"/>
+    <InternalsVisibleTo Include="Rask.Wasm"/>
+    <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
+    <InternalsVisibleTo Include="Rask.Wasm.Invariant.Tests"/>
+    <InternalsVisibleTo Include="Rask.Web"/>
+    <InternalsVisibleTo Include="Rask.Web.Tests"/>
+    <!-- Hosts cannot reference the devtools (the devtools reference the hosts), so they meet in Core: the
+         loader and the probe seam live here, internal, and Rask.DevTools implements them. -->
+    <InternalsVisibleTo Include="Rask.DevTools"/>
+    <InternalsVisibleTo Include="Rask.DevTools.Tests"/>
+    <!-- For Navigator.EnterHandler: the remote-dispatch file bridge extends Navigator, so its tests need
+         the same handler scope Rask.Core.Tests uses to exercise Download. -->
+    <!-- A committed save tells the queries of every open page what it wrote (Querying/QueryChanges). -->
+    <InternalsVisibleTo Include="Rask.Data"/>
+    <InternalsVisibleTo Include="Rask.Data.Tests"/>
+    <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth"/>
+    <!-- Who may read a job's work on the bell is its handler's [Authorize], evaluated by AccessRule (Rask.Jobs' WorkAccess). -->
+    <InternalsVisibleTo Include="Rask.Jobs"/>
+    <!-- For ToastOutlet.TemplateTimes: Ui.Toast hands each toast's countdown to the browser, where it pauses under
+         the pointer, so the outlet it mounts must start no timer of its own. -->
+    <InternalsVisibleTo Include="Rask.Old"/>
+    <InternalsVisibleTo Include="Rask.Ui"/>
+    <!-- Mail is a base with the markup entries, as a component is (RaskMarkup). -->
+    <InternalsVisibleTo Include="Rask.Mail"/>
+    <InternalsVisibleTo Include="Rask.Auth.Tests"/>
+    <!-- For OfflineCache.Clear: BrowserAuth empties the service worker's cache on sign-out, as WasmAuthSignIn does. -->
+    <InternalsVisibleTo Include="Rask.Auth.Client"/>
+    <!-- For Navigator.EnterHandler: signing out ends in a navigation, which needs a handler scope. -->
+    <InternalsVisibleTo Include="Rask.Auth.Client.Tests"/>
+    <InternalsVisibleTo Include="Rask.Benchmarks"/>
+    <InternalsVisibleTo Include="Rask.Benchmarks.VsBlazor"/>
+    <InternalsVisibleTo Include="Rask.Site.Tests"/>
+    <!-- The dashboard's harness renders the console the way its mount does: against the console's own route
+         table (RouteState.Table), which the main table no longer carries ([assembly: MountOnlyRoutes]). -->
+    <InternalsVisibleTo Include="Rask.Dashboard.Tests"/>
+    <!-- The dashboard's panels read again on a timer, and draw only what changed (Component.RedrawnAfterAwaits). -->
+    <InternalsVisibleTo Include="Rask.Dashboard"/>
+    <!-- Rask.Pdf prints a page the way a first GET renders it, which only the server host can do; Rask.Server
+         cannot be referenced by a package it may one day wire, so they meet in Core: IPrintablePages is declared
+         here, internal, and Rask.Server implements it. -->
+    <InternalsVisibleTo Include="Rask.Pdf"/>
+    <!-- RaskSite.Pages<Program>() lists an app's pages from its route table the way the router flattens it
+         (RouteFlattener), rather than re-deriving how a [ParentRoute] chain joins its templates. -->
+    <InternalsVisibleTo Include="Rask.Testing.Playwright"/>
+  </ItemGroup>
+
+  <!--
+    The auth WIRE contract — the /api/auth paths and DTOs, and the AuthResult/AuthError pair IAuth
+    answers with. In Rask.Wire rather than here because the accounts battery has to work on a host
+    that carries no Rask.Core at all (#1069): Core is IsPackable=false and travels inside the host
+    packages that render components, so anything that needs it is confined to those hosts. Rask.Wire
+    is zero-dependency and trimming-clean, which is why it can sit under both halves.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
+  </ItemGroup>
+
+  <!-- The reference a person quotes for an exception they were never shown is minted the same way by the
+       remote dispatch endpoint, which carries no Rask.Core: one source file, compiled into both. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Hosting.Shared\ErrorReferenceId.cs" Link="Shared\ErrorReferenceId.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\ClientNetwork.cs" Link="Shared\ClientNetwork.cs"/>
+  </ItemGroup>
+
+  <!-- The development error panel's markup: rendered here for a fault the app survived, and by `rask dev`'s status
+       endpoint (which carries no Rask.Core) for a build that broke. One source file, compiled into both. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Hosting.Shared\Dev\DevErrorPanel.cs" Link="Shared\Dev\DevErrorPanel.cs"/>
+  </ItemGroup>
+
+  <!-- Double.ToDecimal's rule, the one a workbook's number cell and a value object's stated bound are read by too. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\NameWords.cs" Link="Shared\NameWords.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The devtools probe seam is read at a dozen render-path sites across Core; one project-wide
+         import keeps each of them a one-line `RaskDevToolsHook.Active` check. -->
+    <Using Include="Rask.Core.Diagnostics.DevTools"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MDN is the source of truth for the element surface: the generator reads the snapshot
+         scripts/mdn/refresh.sh writes. It is Rask.Core's alone, so it is not in build/Rask.Core.targets. -->
+    <AdditionalFiles Include="Dom\mdn.snapshot.json"/>
+
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+
+    <!--
+      Build-order-only dependency on the TypeScript task project, the same arrangement Rask.Wasm has
+      with Rask.Wasm.Tasks. Rask.TypeScript.Tasks compiles the assembly and (via its
+      CopyTaskAssemblyToRaskCoreBuild target) drops it into build/ here, where build/Rask.Core.targets
+      loads it through <UsingTask AssemblyFile=…> and the pack items below ship it in the `Rask`
+      package.
+
+      Without this edge the DLL exists only on a machine that happened to build the task project
+      already: a clean clone would evaluate the UsingTask's Exists() guard as false, skip the compile
+      target, and produce an app whose scoped TypeScript silently never compiled. The guard is what
+      keeps that from being an error, so nothing would say so.
+
+      ReferenceOutputAssembly="false" keeps it purely an ordering edge — no compile reference and no
+      nupkg dependency on a netstandard2.0 build-only assembly.
+    -->
+    <ProjectReference Include="..\Rask.TypeScript.Tasks\Rask.TypeScript.Tasks.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"/>
+
+    <!-- The same ordering edge for the MDN element emitter Dom\Rask.Dom.targets runs; never shipped. -->
+    <ProjectReference Include="..\Rask.Dom.Tasks\Rask.Dom.Tasks.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"/>
+  </ItemGroup>
+
+  <!-- This package's own readme, in place of the framework overview Directory.Build.props packs by default. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md"/>
+    <None Remove="NUGET.md"/>
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false"/>
+    <!-- The licences of the code ported into Core (stdnum-js's EU VAT checks), which MIT says must travel with it. -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" Visible="false"/>
+  </ItemGroup>
+
+  <!--
+    The build integration, packed from here into build/ (a direct reference) and buildTransitive/ (an app
+    that reaches this package through Rask.Server or Rask.Wasm, which is every app). build/Rask.targets is
+    the entry point NuGet auto-imports; Rask.Core.targets is the payload it pulls in.
+
+    The task DLL is named literally, not left to the glob: a glob is expanded at evaluation, before the
+    ProjectReference that produces the DLL has built, so on a clean tree the glob packs nothing and pack
+    still exits 0 (#852). The Error below makes a missing one fail the pack instead of a consumer's build.
+  -->
+  <ItemGroup>
+    <None Include="build\**" Exclude="build\Rask.TypeScript.Tasks.dll" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Exclude="build\Rask.TypeScript.Tasks.dll" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+    <None Include="build\Rask.TypeScript.Tasks.dll" Pack="true" PackagePath="build\"/>
+    <None Include="build\Rask.TypeScript.Tasks.dll" Pack="true" PackagePath="buildTransitive\Rask.TypeScript.Tasks.dll"/>
+  </ItemGroup>
+
+  <Target Name="_RaskVerifyBuildIntegrationPacked" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('build\Rask.TypeScript.Tasks.dll')"
+           Text="build\Rask.TypeScript.Tasks.dll is missing — build Rask.TypeScript.Tasks before packing, or every consumer's scoped TypeScript silently never compiles."/>
+  </Target>
+
+  <!-- The analyzers, generator and IDE code-fixes, into analyzers/dotnet/cs/. -->
+  <Import Project="..\RaskAnalyzerPack.targets"/>
+  <Import Project="Dom\Rask.Dom.targets"/>
+
+</Project>

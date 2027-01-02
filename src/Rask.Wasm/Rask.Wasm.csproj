@@ -1,0 +1,299 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Rask.Wasm</RootNamespace>
+    <!-- Rask.Web.targets writes what only WebAssembly runs of MDN's web APIs (imported below). -->
+    <RaskWebWasm>true</RaskWebWasm>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <PackageId>Rask.Wasm</PackageId>
+    <Title>Rask — Browser WASM Runtime</Title>
+    <Description>The Rask browser host: runs a Rask app's C# components client-side on .NET WebAssembly, with the client halves of the batteries — the mediator and query cache, remote dispatch, accounts, validation and the component kit — on by default. Ships the JS boot scripts, the page shell, and the MSBuild integration that stages them into the published bundle — and, opted in, prerenders every route to static HTML with a sitemap.xml at publish, so a static host serves real pages to visitors and crawlers. Depends on Rask, the shared core.</Description>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser'">
+    <IsTrimmable>true</IsTrimmable>
+    <!-- Runs the trim + AOT Roslyn analysers over the runtime's browser code so the
+         warnings-as-errors build continuously guarantees a full-AOT (RunAOTCompilation=true)
+         publish stays clean — no native relink needed on every build. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <DefineConstants>$(DefineConstants);RASK_BROWSER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The shared core, as an ordinary dependency — the `Rask` package. PrivateAssets="none" so the nuspec
+      dependency carries its analyzers and build hooks to the app: the default excludes both, and an app
+      referencing this package alone would then compile with no chain generator and no scoped CSS.
+    -->
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <!--
+      THE CLIENT HALVES, on by default (Batteries/WasmHostBuilderExtensions wires the events and the [OffThread]
+      worker, which Rask.Core holds). What is deliberately NOT here: Rask.Data and Rask.Jobs both
+      need EF Core, and EF Core survives the browser trimmer only with its three assemblies rooted — about 2 MB
+      brotli on top of an app, measured. A local-first app references them itself and roots EF knowingly
+      (https://rask.sh/docs/sqlite/). Everything here is source-generated and reflection-free, so the bundle stays trimmed.
+    -->
+    <ProjectReference Include="..\Rask.Auth.Client\Rask.Auth.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <!--
+      Every web API from MDN. What only WebAssembly can run (a call that needs the user's click in progress, the
+      per-frame WebGL/WebGPU/audio-worklet families) is generated HERE, as extensions of Rask.Web's own types, so a
+      server app calling one is a compile error rather than a NotAllowedError in the browser (Rask.Web.targets).
+    -->
+    <ProjectReference Include="..\Rask.Web\Rask.Web.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <ProjectReference Include="..\Rask.Dom.Tasks\Rask.Dom.Tasks.csproj" ReferenceOutputAssembly="false" PrivateAssets="all"/>
+    <!-- The request validators the mediator runs, on both hosts: the same rules a Form applies, again at dispatch. -->
+    <Compile Include="..\Rask.Hosting.Shared\Batteries\*.cs" Link="Shared\Batteries\%(Filename)%(Extension)"/>
+    <!--
+      Build-order-only dependency on the MSBuild task project. Rask.Wasm.Tasks compiles
+      Rask.Wasm.Tasks.dll and (via its CopyTaskAssemblyToRaskWasmBuild target) drops it into
+      build/ here, where build/Rask.Wasm.targets loads it through <UsingTask AssemblyFile=...>
+      and where the build\** Pack glob picks it up for the nupkg. The DLL is a generated build
+      artifact (gitignored, not committed), so this reference guarantees it exists before
+      Rask.Wasm builds or packs. ReferenceOutputAssembly="false" + SkipGetTargetFrameworkProperties
+      keep it purely an ordering edge: no compile reference, no nupkg dependency, no cross-TFM
+      (net11.0-browser vs netstandard2.0) compatibility check.
+    -->
+    <ProjectReference Include="..\Rask.Wasm.Tasks\Rask.Wasm.Tasks.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"/>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+    <PackageReference Include="Microsoft.Extensions.Logging"/>
+    <!--
+      IHostedService, so AddHostedService means the same thing here as on the server (see
+      WasmHostedServices). Abstractions only — no generic host, no reflection, nothing that would
+      trouble the browser trimmer.
+    -->
+    <!--
+      Rask.Core uses Microsoft.AspNetCore.Authorization (in RouteAuthorizationGuard).
+      On the WASM track there's no Microsoft.AspNetCore.App framework reference, so we
+      surface this dep at the package boundary so consumers can restore it.
+    -->
+    <PackageReference Include="Microsoft.AspNetCore.Authorization"/>
+    <!--
+      Same reasoning: this project uses Microsoft.JSInterop directly (JSInterop/WasmJSRuntime,
+      WasmLiveSession, the Browser/* wrappers), but it only ever arrived transitively through the
+      PrivateAssets="all" Rask.Core reference — which deliberately keeps Core out of the nuspec, so
+      the dep was never declared for consumers to restore.
+    -->
+    <PackageReference Include="Microsoft.JSInterop"/>
+    <!--
+      Same reasoning again, and the one that was missed: Rask.Core pools its StringBuilders through
+      Microsoft.Extensions.ObjectPool (RaskStringBuilderPool.Shared, on the render path in Component,
+      Live/LivePayload and HeadAssetRegistry). Core is bundled into lib/ with PrivateAssets="all", so its
+      package dependencies never reach the nuspec, and nothing else this package declares brings ObjectPool
+      in transitively — Rask.Server is only immune because Microsoft.AspNetCore.App carries it, and the WASM
+      track has no framework reference. Without this line a consumer restoring the published package boots
+      and then dies with a FileNotFoundException on the first render. See #742; pinned by
+      PackageDependencyTests.
+    -->
+    <PackageReference Include="Microsoft.Extensions.ObjectPool"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
+    <InternalsVisibleTo Include="Rask.Wasm.Invariant.Tests"/>
+  </ItemGroup>
+
+  <!--
+    Browser-shipped assets live under Browser/ and are wired into a consumer's WASM build via
+    build/Rask.Wasm.targets, which sets WasmMainJSPath and appends to WasmExtraFilesToDeploy.
+    Browser/ and build/ are packed at the package root so the auto-import in the consumer's project
+    sees them under the package's top-level folders, matching the in-repo layout that
+    Directory.Build.targets imports from.
+
+    All three .js files there are BUILD OUTPUT and are not tracked in git — the readable form is the
+    TypeScript they are bundled from. They were tracked while the build assembled them by pasting
+    files together at `// @@RASK_*@@` markers, because the spliced result was the only place the
+    whole runtime could be read as one thing. Edit Resources/*.ts and Browser/main.ts instead.
+  -->
+  <Import Project="..\Rask.Core\Resources\rask-hooks\hook-scripts.props"/>
+  <ItemGroup>
+    <None Include="Browser\index.html" Pack="true" PackagePath="Browser\"/>
+    <None Include="Browser\main.js" Pack="true" PackagePath="Browser\"/>
+    <None Include="Browser\rask.wasm.js" Pack="true" PackagePath="Browser\"/>
+    <None Include="Browser\rask-hooks.js" Pack="true" PackagePath="Browser\"/>
+    <!-- From the sources, not a glob over Browser\: that is expanded before the build has written them. -->
+    <None Include="@(RaskHookTs->'Browser\rask-hooks\%(Filename).js')" Pack="true" PackagePath="Browser\rask-hooks\"/>
+    <None Include="Browser\rask-sw.js" Pack="true" PackagePath="Browser\"/>
+    <None Include="Browser\rask-offthread.js" Pack="true" PackagePath="Browser\"/>
+    <None Include="Browser\rask-worker.js" Pack="true" PackagePath="Browser\"/>
+    <!--
+      Rask.Wasm.Tasks.dll is named explicitly and excluded from the glob: a glob is expanded at
+      project EVALUATION, before the ProjectReference that produces this DLL has built, so on a tree
+      where it is not already on disk the pack SUCCEEDS and ships a package whose <UsingTask> points
+      at a file that is not in it. A literal Include needs the file only when the item is copied, so
+      it is collected — and a genuinely missing one is NU5019 rather than a silent omission (#852).
+
+      Rask.TypeScript.Tasks.dll is NOT named here. It does not live in this project's build folder:
+      it is copied into src/Rask.Core/build/ and packed into the `Rask` package from there by
+      Rask.Core.csproj, which names it literally for the same reason.
+    -->
+    <None Include="build\**" Exclude="build\Rask.Wasm.Tasks.dll" Pack="true" PackagePath="build\"/>
+    <None Include="build\Rask.Wasm.Tasks.dll" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Exclude="build\Rask.Wasm.Tasks.dll" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+    <None Include="build\Rask.Wasm.Tasks.dll" Pack="true" PackagePath="buildTransitive\Rask.Wasm.Tasks.dll"/>
+  </ItemGroup>
+
+  <!--
+    Every file the browser bundles can reach, so an edit to any of them re-bundles. Stated as
+    ItemGroups rather than in the targets' Inputs because a target's Inputs does not expand
+    wildcards — it would treat the pattern as a literal filename and rebuild unconditionally.
+  -->
+  <ItemGroup>
+    <_RaskWasmSharedTs Include="..\Rask.Core\Resources\**\*.ts"
+                       Exclude="..\Rask.Core\Resources\rask-sw-shared.ts;..\Rask.Core\Resources\**\*.d.ts"/>
+    <_RaskWasmClientTs Include="Resources\rask.wasm.ts;Resources\rask-wasm-api.ts;Resources\rask-wasm-auth.ts;Resources\rask-offline-cache.ts;@(_RaskWasmSharedTs)"/>
+    <_RaskWasmMainTs Include="Browser\main.ts"/>
+    <_RaskWasmOffThreadTs Include="Resources\rask-offthread.ts;Resources\rask-worker.ts"/>
+    <_RaskWasmSwTs Include="Resources\rask-sw.ts;Resources\rask-offline-cache.ts;..\Rask.Core\Resources\rask-sw-shared.ts;..\Rask.Core\Resources\rask-hook-table.ts"/>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_RaskEsbuildMinify Condition=" '$(Configuration)' == 'Release' ">--minify</_RaskEsbuildMinify>
+    <!--
+      The browser bundles are the same bytes for every TargetFramework, and this project
+      multi-targets: without this, both inner builds run the same esbuild command against the same
+      output path at the same time. One inner build owns them.
+    -->
+    <_RaskBundleBrowserAssets Condition=" '$(TargetFramework)' == '$(RaskPrimaryBrowserTarget)' ">true</_RaskBundleBrowserAssets>
+  </PropertyGroup>
+
+  <!--
+    The WASM client runtime. Resources/rask.wasm.ts is the host entry point: it IMPORTS the shared
+    modules it needs from Rask.Core/Resources and esbuild bundles the graph into Browser/rask.wasm.js.
+
+    This replaces an MSBuild string-replace splice that pasted eleven files into one template at
+    `// @@RASK_*@@` markers. The order was load-bearing, the cross-module references were implicit
+    `window.__rask*` globals, and nothing checked either.
+
+    Format is esm, not iife: .NET imports this module by name through JSHost.ImportAsync and main.js
+    imports it for setExports, so its exports have to survive as real module exports.
+  -->
+  <Target Name="_RaskBundleClientJs" BeforeTargets="PrepareForBuild;AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+          Condition=" '$(_RaskBundleBrowserAssets)' == 'true' "
+          Inputs="@(_RaskWasmClientTs)"
+          Outputs="$(IntermediateOutputPath)rask-bundles\rask.wasm.stamp">
+    <ResolveTypeScriptToolTask Tool="esbuild"
+                               Version="$(RaskEsbuildVersion)"
+                               CacheRoot="$(RaskTypeScriptCacheRoot)"
+                               Registry="$(RaskTypeScriptRegistry)"
+                               Offline="$(RaskTypeScriptOffline)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskEsbuildPath"/>
+    </ResolveTypeScriptToolTask>
+
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Resources/rask.wasm.ts&quot; --bundle --format=esm --target=es2020 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask.wasm.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <!--
+      The behaviour hooks, classic scripts served beside the module, which loads each when a page first
+      asks for it (Rask.Core/Resources/rask-hook-loader.ts). The same bytes the Server host embeds. The folder is
+      emptied first: what it holds is what an app is served, and a hook that was renamed must not stay in it.
+    -->
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/Browser/rask-hooks"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskAloneScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
+    <Touch Files="$(IntermediateOutputPath)rask-bundles\rask.wasm.stamp" AlwaysCreate="true"/>
+  </Target>
+
+  <!--
+    The boot hook. Browser/main.ts boots the .NET runtime and hands the assembly exports to the
+    client runtime.
+
+    Two imports stay EXTERNAL rather than being bundled in. `./_framework/dotnet.js` is the .NET
+    runtime's own file, emitted by the WASM SDK into the published app and not ours to inline;
+    `./rask.wasm.js` is the sibling bundle above, which .NET also imports by that name — inlining it
+    would give the page two copies of the runtime, each with its own state.
+  -->
+  <Target Name="_RaskBundleMainJs" BeforeTargets="PrepareForBuild;AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+          Condition=" '$(_RaskBundleBrowserAssets)' == 'true' "
+          Inputs="@(_RaskWasmMainTs)"
+          Outputs="$(IntermediateOutputPath)rask-bundles\main.stamp">
+    <ResolveTypeScriptToolTask Tool="esbuild"
+                               Version="$(RaskEsbuildVersion)"
+                               CacheRoot="$(RaskTypeScriptCacheRoot)"
+                               Registry="$(RaskTypeScriptRegistry)"
+                               Offline="$(RaskTypeScriptOffline)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskEsbuildPath"/>
+    </ResolveTypeScriptToolTask>
+
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Browser/main.ts&quot; --bundle --format=esm --target=es2022 --log-level=warning --external:./_framework/* --external:./rask.wasm.js --outfile=&quot;$(MSBuildProjectDirectory)/Browser/main.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
+    <Touch Files="$(IntermediateOutputPath)rask-bundles\main.stamp" AlwaysCreate="true"/>
+  </Target>
+
+  <!--
+    Resources/rask-sw.ts holds the WASM worker's offline app-shell strategy, and IMPORTS the Core shared push / notificationclick handlers; esbuild bundles the two
+    into the served Browser/rask-sw.js. Replaces an MSBuild string-replace over a @@RASK_SW@@ marker,
+    so the dependency is stated in the file that has it and checked by the compiler.
+
+    Edit Resources/rask-sw.ts, never Browser/rask-sw.js — the latter is build output.
+  -->
+  <Target Name="_RaskBundleServiceWorker" BeforeTargets="PrepareForBuild;AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+          Condition=" '$(_RaskBundleBrowserAssets)' == 'true' "
+          Inputs="@(_RaskWasmSwTs)"
+          Outputs="$(IntermediateOutputPath)rask-bundles\rask-sw.stamp">
+    <ResolveTypeScriptToolTask Tool="esbuild"
+                               Version="$(RaskEsbuildVersion)"
+                               CacheRoot="$(RaskTypeScriptCacheRoot)"
+                               Registry="$(RaskTypeScriptRegistry)"
+                               Offline="$(RaskTypeScriptOffline)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskEsbuildPath"/>
+    </ResolveTypeScriptToolTask>
+
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Resources/rask-sw.ts&quot; --bundle --format=iife --target=es2019 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-sw.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
+    <Touch Files="$(IntermediateOutputPath)rask-bundles\rask-sw.stamp" AlwaysCreate="true"/>
+  </Target>
+
+  <!--
+    [OffThread]: Resources/rask-offthread.ts is the page's end, which .NET imports the first time it sends
+    one; Resources/rask-worker.ts is the Web Worker that runs a second .NET runtime from the app's own _framework. Two
+    module bundles beside the others, so a page that never calls an [OffThread] method downloads neither.
+  -->
+  <Target Name="_RaskBundleOffThread" BeforeTargets="PrepareForBuild;AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+          Condition=" '$(_RaskBundleBrowserAssets)' == 'true' "
+          Inputs="@(_RaskWasmOffThreadTs)"
+          Outputs="$(IntermediateOutputPath)rask-bundles\rask-offthread.stamp">
+    <ResolveTypeScriptToolTask Tool="esbuild"
+                               Version="$(RaskEsbuildVersion)"
+                               CacheRoot="$(RaskTypeScriptCacheRoot)"
+                               Registry="$(RaskTypeScriptRegistry)"
+                               Offline="$(RaskTypeScriptOffline)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskEsbuildPath"/>
+    </ResolveTypeScriptToolTask>
+
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Resources/rask-offthread.ts&quot; --bundle --format=esm --target=es2022 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-offthread.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Resources/rask-worker.ts&quot; --bundle --format=esm --target=es2022 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-worker.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
+    <Touch Files="$(IntermediateOutputPath)rask-bundles\rask-offthread.stamp" AlwaysCreate="true"/>
+  </Target>
+
+  <!-- Tailwind's build integration, packed beside this package's own targets and imported from them. The core's
+       integration and the analyzers arrive through the `Rask` dependency. -->
+  <Import Project="..\RaskTailwindBuildPack.targets"/>
+
+  <Import Project="..\Rask.Web\Rask.Web.targets"/>
+
+</Project>

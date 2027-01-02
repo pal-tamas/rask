@@ -1,0 +1,318 @@
+#nullable enable
+Rask.Storage.AzureStorageOptions
+Rask.Storage.AzureStorageOptions.AzureStorageOptions() -> void
+Rask.Storage.AzureStorageOptions.ConnectionString.get -> string?
+Rask.Storage.AzureStorageOptions.ConnectionString.set -> void
+Rask.Storage.AzureStorageOptions.Container.get -> string!
+Rask.Storage.AzureStorageOptions.Container.set -> void
+Rask.Storage.DiskStorageOptions
+Rask.Storage.DiskStorageOptions.DiskStorageOptions() -> void
+Rask.Storage.DiskStorageOptions.Root.get -> string?
+Rask.Storage.DiskStorageOptions.Root.set -> void
+Rask.Storage.FileRejectedException
+Rask.Storage.FileRejectedException.ContentType.get -> string?
+Rask.Storage.FileRejectedException.Limit.get -> long?
+Rask.Storage.FileRejectedException.Reason.get -> Rask.Storage.FileRejection
+Rask.Storage.FileRejectedException.Size.get -> long?
+Rask.Storage.FileRejection
+Rask.Storage.FileRejection.TooLarge = 0 -> Rask.Storage.FileRejection
+Rask.Storage.FileRejection.TypeNotAllowed = 1 -> Rask.Storage.FileRejection
+Rask.Storage.IFiles
+Rask.Storage.IFiles.Download(System.Guid id) -> Microsoft.AspNetCore.Http.IResult!
+Rask.Storage.IFiles.Url(System.Guid id) -> string!
+Rask.Storage.RaskStorageEndpointExtensions
+Rask.Storage.RaskStorageServiceCollectionExtensions
+Rask.Storage.S3StorageOptions
+Rask.Storage.S3StorageOptions.AccessKeyId.get -> string?
+Rask.Storage.S3StorageOptions.AccessKeyId.set -> void
+Rask.Storage.S3StorageOptions.Bucket.get -> string!
+Rask.Storage.S3StorageOptions.Bucket.set -> void
+Rask.Storage.S3StorageOptions.Region.get -> string!
+Rask.Storage.S3StorageOptions.Region.set -> void
+Rask.Storage.S3StorageOptions.S3StorageOptions() -> void
+Rask.Storage.S3StorageOptions.SecretAccessKey.get -> string?
+Rask.Storage.S3StorageOptions.SecretAccessKey.set -> void
+Rask.Storage.S3StorageOptions.ServiceUrl.get -> System.Uri?
+Rask.Storage.S3StorageOptions.ServiceUrl.set -> void
+Rask.Storage.S3StorageOptions.SessionToken.get -> string?
+Rask.Storage.S3StorageOptions.SessionToken.set -> void
+Rask.Storage.S3StorageOptions.UsePathStyle.get -> bool
+Rask.Storage.S3StorageOptions.UsePathStyle.set -> void
+Rask.Storage.StorageModelBuilderExtensions
+Rask.Storage.StorageOptions
+Rask.Storage.StorageOptions.AllowedTypes.get -> System.Collections.Generic.IList<string!>!
+Rask.Storage.StorageOptions.Azure.get -> Rask.Storage.AzureStorageOptions!
+Rask.Storage.StorageOptions.Disk.get -> Rask.Storage.DiskStorageOptions!
+Rask.Storage.StorageOptions.MaxFileSize.get -> long
+Rask.Storage.StorageOptions.MissingKeys.get -> string?
+Rask.Storage.StorageOptions.MaxFileSize.set -> void
+Rask.Storage.StorageOptions.OrphanGracePeriod.get -> System.TimeSpan
+Rask.Storage.StorageOptions.OrphanGracePeriod.set -> void
+Rask.Storage.StorageOptions.Prefix.get -> string!
+Rask.Storage.StorageOptions.Prefix.set -> void
+Rask.Storage.StorageOptions.Provider.get -> Rask.Storage.StorageProvider
+Rask.Storage.StorageOptions.Provider.set -> void
+Rask.Storage.StorageOptions.PublicBaseUrl.get -> string?
+Rask.Storage.StorageOptions.PublicBaseUrl.set -> void
+Rask.Storage.StorageOptions.S3.get -> Rask.Storage.S3StorageOptions!
+Rask.Storage.StorageOptions.StorageOptions() -> void
+Rask.Storage.StorageOptions.SweepInterval.get -> System.TimeSpan
+Rask.Storage.StorageOptions.SweepInterval.set -> void
+Rask.Storage.StorageProvider
+Rask.Storage.StorageProvider.Azure = 2 -> Rask.Storage.StorageProvider
+Rask.Storage.StorageProvider.Database = 3 -> Rask.Storage.StorageProvider
+Rask.Storage.StorageProvider.Disk = 0 -> Rask.Storage.StorageProvider
+Rask.Storage.StorageProvider.S3 = 1 -> Rask.Storage.StorageProvider
+Rask.Storage.StoredFile
+Rask.Storage.StoredFile.ContentType.get -> string!
+Rask.Storage.StoredFile.Key.get -> string!
+Rask.Storage.StoredFile.Name.get -> string!
+Rask.Storage.StoredFile.Provider.get -> Rask.Storage.StorageProvider
+Rask.Storage.StoredFile.Public.get -> bool
+Rask.Storage.StoredFile.Sha256.get -> string!
+Rask.Storage.StoredFile.Size.get -> long
+Rask.Storage.StoredFile.StoredFile() -> void
+Rask.Storage.StoredFile.TenantId.get -> System.Guid?
+Rask.Storage.StoredFileRead
+Rask.Storage.StoredFileRead.ContentType.get -> string!
+Rask.Storage.StoredFileRead.ContentType.init -> void
+Rask.Storage.StoredFileRead.CreatedAt.init -> void
+Rask.Storage.StoredFileRead.Id.get -> System.Guid
+Rask.Storage.StoredFileRead.Id.init -> void
+Rask.Storage.StoredFileRead.Key.get -> string!
+Rask.Storage.StoredFileRead.Key.init -> void
+Rask.Storage.StoredFileRead.Name.get -> string!
+Rask.Storage.StoredFileRead.Name.init -> void
+Rask.Storage.StoredFileRead.Provider.get -> Rask.Storage.StorageProvider
+Rask.Storage.StoredFileRead.Provider.init -> void
+Rask.Storage.StoredFileRead.Public.get -> bool
+Rask.Storage.StoredFileRead.Public.init -> void
+Rask.Storage.StoredFileRead.Sha256.get -> string!
+Rask.Storage.StoredFileRead.Sha256.init -> void
+Rask.Storage.StoredFileRead.Size.get -> long
+Rask.Storage.StoredFileRead.Size.init -> void
+Rask.Storage.StoredFileRead.StoredFileRead() -> void
+Rask.Storage.StoredFileRead.UpdatedAt.init -> void
+Rask.Storage.StoredFileReadAccess
+Rask.Storage.StoredFileReadAccess.extension(Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!)
+Rask.Storage.StoredFileReadAccess.extension(Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Storage.StoredFile!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!)
+const Rask.Storage.StorageOptions.DefaultMaxFileSize = 52428800 -> long
+static Rask.Storage.RaskStorageEndpointExtensions.MapRaskStorage(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+static Rask.Storage.RaskStorageServiceCollectionExtensions.AddRaskStorage<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Storage.StorageOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Storage.StorageModelBuilderExtensions.AddRaskStorage(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+Rask.Batteries.Counting<T>
+Rask.Batteries.Counting<T>.Count.get -> int
+Rask.Batteries.Counting<T>.Counting() -> void
+Rask.Batteries.Counting<T>.Counting(System.Collections.Generic.IReadOnlyList<T>! all, string! noun, string! verb, System.Func<T, string!>! describe, string? whenNoneAtAll = null) -> void
+Rask.Batteries.Counting<T>.Exactly(int times) -> void
+Rask.Batteries.Counting<T>.None() -> void
+Rask.Batteries.Counting<T>.Once() -> void
+Rask.Batteries.Counting<T>.Twice() -> void
+Rask.Batteries.Counting<T>.Where(System.Func<T, bool>! predicate, string! said) -> Rask.Batteries.Counting<T>
+Rask.Batteries.CountingException
+Rask.Batteries.CountingException.CountingException(string! message) -> void
+Rask.Storage.Files
+Rask.Storage.FilesExtensions
+Rask.Storage.FilesExtensions.extension(Rask.Storage.IFiles!)
+Rask.Storage.FilesExtensions.extension(Rask.Storage.IFiles!).Save(System.Func<long, System.Threading.CancellationToken, System.IO.Stream!>! openRead, string! name, long size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+Rask.Storage.FilesExtensions.extension(Rask.Storage.IFiles!).Save(System.IO.Stream! content, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+Rask.Storage.FilesExtensions.extension(Rask.Storage.IFiles!).Share(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Sharing
+Rask.Storage.FilesFake
+Rask.Storage.FilesFake.Add(System.Func<long, System.Threading.CancellationToken, System.IO.Stream!>! openRead, string! name, long size, bool isPublic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile!>!
+Rask.Storage.FilesFake.Add(System.IO.Stream! content, string! name, bool isPublic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile!>!
+Rask.Storage.FilesFake.Bytes(System.Guid id) -> byte[]?
+Rask.Storage.FilesFake.Clear() -> void
+Rask.Storage.FilesFake.Delete(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Storage.FilesFake.Deleted() -> Rask.Batteries.Counting<System.Guid>
+Rask.Storage.FilesFake.Deleted(System.Guid id) -> Rask.Batteries.Counting<System.Guid>
+Rask.Storage.FilesFake.Dispose() -> void
+Rask.Storage.FilesFake.Download(System.Guid id) -> Microsoft.AspNetCore.Http.IResult!
+Rask.Storage.FilesFake.Get(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile?>!
+Rask.Storage.FilesFake.OpenRead(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+Rask.Storage.FilesFake.Saved() -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+Rask.Storage.FilesFake.SharedUrl(System.Guid id, System.TimeSpan lifetime, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+Rask.Storage.FilesFake.Url(System.Guid id) -> string!
+Rask.Storage.FilesFakes
+Rask.Storage.FilesFakes.extension(Rask.Storage.Files!)
+Rask.Storage.IFiles.Add(System.Func<long, System.Threading.CancellationToken, System.IO.Stream!>! openRead, string! name, long size, bool isPublic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile!>!
+Rask.Storage.IFiles.Add(System.IO.Stream! content, string! name, bool isPublic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile!>!
+Rask.Storage.IFiles.Delete(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Storage.IFiles.Get(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile?>!
+Rask.Storage.IFiles.OpenRead(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+Rask.Storage.IFiles.SharedUrl(System.Guid id, System.TimeSpan lifetime, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+Rask.Storage.SavedFile
+Rask.Storage.SavedFile.<Clone>$() -> Rask.Storage.SavedFile!
+Rask.Storage.SavedFile.Deconstruct(out System.Guid Id, out string! Name, out long Size, out bool IsPublic) -> void
+Rask.Storage.SavedFile.Equals(Rask.Storage.SavedFile? other) -> bool
+Rask.Storage.SavedFile.Id.get -> System.Guid
+Rask.Storage.SavedFile.Id.init -> void
+Rask.Storage.SavedFile.IsPublic.get -> bool
+Rask.Storage.SavedFile.IsPublic.init -> void
+Rask.Storage.SavedFile.Name.get -> string!
+Rask.Storage.SavedFile.Name.init -> void
+Rask.Storage.SavedFile.SavedFile(System.Guid Id, string! Name, long Size, bool IsPublic) -> void
+Rask.Storage.SavedFile.Size.get -> long
+Rask.Storage.SavedFile.Size.init -> void
+Rask.Storage.SavedFileCounting
+Rask.Storage.SavedFileCounting.extension(Rask.Batteries.Counting<Rask.Storage.SavedFile!>)
+Rask.Storage.SavedFileCounting.extension(Rask.Batteries.Counting<Rask.Storage.SavedFile!>).Named(string! name) -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+Rask.Storage.SavedFileCounting.extension(Rask.Batteries.Counting<Rask.Storage.SavedFile!>).Private() -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+Rask.Storage.SavedFileCounting.extension(Rask.Batteries.Counting<Rask.Storage.SavedFile!>).Public() -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+Rask.Storage.Saving
+Rask.Storage.Saving.As(string! contentType) -> Rask.Storage.Saving
+Rask.Storage.Saving.AsTask() -> System.Threading.Tasks.Task<Rask.Storage.StoredFile!>!
+Rask.Storage.Saving.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<Rask.Storage.StoredFile!>
+Rask.Storage.Saving.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<Rask.Storage.StoredFile!>
+Rask.Storage.Saving.Public() -> Rask.Storage.Saving
+Rask.Storage.Saving.Saving() -> void
+Rask.Storage.Sharing
+Rask.Storage.Sharing.For(System.TimeSpan lifetime) -> System.Threading.Tasks.Task<string?>!
+Rask.Storage.Sharing.Sharing() -> void
+override Rask.Storage.SavedFile.Equals(object? obj) -> bool
+override Rask.Storage.SavedFile.GetHashCode() -> int
+override Rask.Storage.SavedFile.ToString() -> string!
+static Rask.Storage.Files.Delete(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Storage.Files.Download(System.Guid id) -> Microsoft.AspNetCore.Http.IResult!
+static Rask.Storage.Files.Get(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFile?>!
+static Rask.Storage.Files.OpenRead(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+static Rask.Storage.Files.Save(System.Func<long, System.Threading.CancellationToken, System.IO.Stream!>! openRead, string! name, long size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+static Rask.Storage.Files.Save(System.IO.Stream! content, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+static Rask.Storage.Files.Share(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Sharing
+static Rask.Storage.Files.Url(System.Guid id) -> string!
+static Rask.Storage.FilesExtensions.Save(this Rask.Storage.IFiles! files, System.Func<long, System.Threading.CancellationToken, System.IO.Stream!>! openRead, string! name, long size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+static Rask.Storage.FilesExtensions.Save(this Rask.Storage.IFiles! files, System.IO.Stream! content, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Saving
+static Rask.Storage.FilesExtensions.Share(this Rask.Storage.IFiles! files, System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Storage.Sharing
+static Rask.Storage.FilesFakes.Fake() -> Rask.Storage.FilesFake!
+static Rask.Storage.FilesFakes.extension(Rask.Storage.Files!).Fake() -> Rask.Storage.FilesFake!
+static Rask.Storage.SavedFile.operator !=(Rask.Storage.SavedFile? left, Rask.Storage.SavedFile? right) -> bool
+static Rask.Storage.SavedFile.operator ==(Rask.Storage.SavedFile? left, Rask.Storage.SavedFile? right) -> bool
+static Rask.Storage.SavedFileCounting.Named(this Rask.Batteries.Counting<Rask.Storage.SavedFile!> saved, string! name) -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+static Rask.Storage.SavedFileCounting.Private(this Rask.Batteries.Counting<Rask.Storage.SavedFile!> saved) -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+static Rask.Storage.SavedFileCounting.Public(this Rask.Batteries.Counting<Rask.Storage.SavedFile!> saved) -> Rask.Batteries.Counting<Rask.Storage.SavedFile!>
+static Rask.Storage.Files.IsOn.get -> bool
+static Rask.Storage.StoredFileReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Storage.StoredFile!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!, TProperty>!
+static Rask.Storage.StoredFileReadAccess.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Storage.StoredFileRead!, TResult>!
+static Rask.Storage.StoredFileReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsQueryable() -> System.Linq.IQueryable<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!, TProperty>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Storage.StoredFileRead!, TResult>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Take(int count) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+Rask.Batteries.Counting<T>.Only() -> T
+Rask.Batteries.CountingException.CountingException() -> void
+Rask.Batteries.CountingException.CountingException(string! message, System.Exception! innerException) -> void
+Rask.Storage.FileRejectedException.FileRejectedException() -> void
+Rask.Storage.FileRejectedException.FileRejectedException(string! message) -> void
+Rask.Storage.FileRejectedException.FileRejectedException(string! message, System.Exception! innerException) -> void
+static Rask.Storage.StoredFileReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Storage.StoredFileReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Storage.StoredFileReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Storage.StoredFileReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).All.get -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).First(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Storage.StoredFileRead?>!
+static Rask.Storage.StoredFileReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+Rask.Storage.Attachment
+Rask.Storage.Attachment.<Clone>$() -> Rask.Storage.Attachment!
+Rask.Storage.Attachment.ContentType.get -> string!
+Rask.Storage.Attachment.Equals(Rask.Storage.Attachment? other) -> bool
+Rask.Storage.Attachment.Id.get -> System.Guid
+Rask.Storage.Attachment.IsPending.get -> bool
+Rask.Storage.Attachment.Name.get -> string!
+Rask.Storage.Attachment.Size.get -> long
+override Rask.Storage.Attachment.Equals(object? obj) -> bool
+override Rask.Storage.Attachment.GetHashCode() -> int
+override Rask.Storage.Attachment.ToString() -> string!
+static Rask.Storage.Attachment.Of(Rask.Storage.Saving saving, string? field = null) -> Rask.Storage.Attachment!
+static Rask.Storage.Attachment.Of(Rask.Values.FileValue! file, string? field = null) -> Rask.Storage.Attachment!
+static Rask.Storage.Attachment.Of(Rask.Storage.StoredFile! file) -> Rask.Storage.Attachment!
+static Rask.Storage.Attachment.operator !=(Rask.Storage.Attachment? left, Rask.Storage.Attachment? right) -> bool
+static Rask.Storage.Attachment.operator ==(Rask.Storage.Attachment? left, Rask.Storage.Attachment? right) -> bool
+static Rask.Storage.StoredFileReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+Rask.Storage.FilesTestDatabase
+Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!)
+Rask.Storage.FilesTestDatabase.extension(Rask.Data.TestDatabase!).Files.get -> Rask.Storage.FilesFake!
+static Rask.Storage.FilesTestDatabase.get_Files(Rask.Data.TestDatabase! database) -> Rask.Storage.FilesFake!
+Rask.Storage.StoredFileRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Storage.StoredFileRead.UpdatedAt.get -> Rask.Values.Moment!
+static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Storage.StoredFileRead!>!>!
+static Rask.Storage.StoredFileReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Storage.StoredFileReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Storage.StoredFileReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Storage.StoredFileReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Storage.StoredFileRead!>!>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+Rask.Storage.StoredFile.CreatedAt.get -> Rask.Values.Moment!
+Rask.Storage.StoredFile.UpdatedAt.get -> Rask.Values.Moment!
+static Rask.Storage.StoredFileReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
+static Rask.Storage.StoredFileReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!

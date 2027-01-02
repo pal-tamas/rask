@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.Logging</PackageId>
+    <Title>Rask.Logging — a durable log store on your database</Title>
+    <Description>A durable, queryable log store for ASP.NET Core apps built with Rask — kept in a SQLite file of its own, or in the application's PostgreSQL or SQL Server database through EF Core, with no agent and no hosted log service. Registers a standard `ILoggerProvider`, so it captures exactly what every other sink sees, buffers entries through a bounded channel that never blocks the caller, and writes them in batches on a background service. Retention is enforced by age and by row count, swept in short pages so locks are never held for long. Pairs with Rask.Dashboard, whose Logs page reads the store. Server-side.</Description>
+    <!-- Override the framework default tags (web/component/wasm) — a standalone server-side log store. -->
+    <PackageTags>logging log-store ilogger structured-logging sqlite postgresql sql-server entity-framework-core efcore background-service observability dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Rask.Batteries.Shared\Counting.cs" Link="Shared\Counting.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\CountingException.cs" Link="Shared\CountingException.cs"/>
+
+    <ProjectReference Include="..\Rask.SQLite\Rask.SQLite.csproj"/>
+
+    <!-- Ambient (for the `Logs` facade) and Clock. A dependency-free leaf, so this adds nothing else. -->
+    <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Microsoft.Data.Sqlite flows in transitively via Rask.SQLite; referenced explicitly because the
+         store issues its own commands against it. Same reasoning as Rask.SQLite's own csproj. -->
+    <PackageReference Include="Microsoft.Data.Sqlite"/>
+    <!-- The application-database store (AddRaskLogging<TContext>): EF Core for the context, Relational for the
+         table mapping. The file store uses neither. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
+  </ItemGroup>
+
+  <!-- LogsOptions binds Rask:Logs and the store's connection string comes from Rask:ConnectionStrings:Logs.
+       The configuration binding source generator writes the bind at compile time, so no reflection binder runs. -->
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
+  </ItemGroup>
+
+  <!-- The boot-time "is the log table mapped?" check for AddRaskLogging<TContext>, source-linked like every
+       other battery's: the batteries share no common assembly. -->
+  <ItemGroup>
+    <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingContextFactory.cs" Link="Shared\HousekeepingContextFactory.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingServiceCollectionExtensions.cs" Link="Shared\HousekeepingServiceCollectionExtensions.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Logging.Tests"/>
+  </ItemGroup>
+
+  <!-- Ship the global `using Rask.Logging;` to downstream consumers. -->
+  <ItemGroup>
+    <None Include="build\**" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+  </ItemGroup>
+
+</Project>

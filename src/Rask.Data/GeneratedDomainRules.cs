@@ -1,0 +1,74 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
+
+namespace Rask.Data;
+
+/// <summary>
+///     What each aggregate and entity is asked before a save writes it: its own <c>Saving()</c>, <c>Creating()</c>,
+///     <c>Updating(changed)</c> and <c>Deleting()</c>.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Filled by a generated <c>[ModuleInitializer]</c> per assembly, so nothing is found by reflection and the
+///         trimmer cannot remove a rule. Not an API to write against: override the hook, and every save asks it (<see cref="DomainValidation" />).
+///     </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class GeneratedDomainRules
+{
+    private static readonly ConcurrentDictionary<Type, DomainRules> ByType = new();
+
+    // Read on every save: a process whose entities declare nothing pays one field read for this whole feature.
+    private static volatile bool _any;
+
+    /// <summary>Whether any entity in the process has a rule to ask.</summary>
+    internal static bool Any => _any;
+
+    /// <summary>Registers what <typeparamref name="TEntity" /> is asked before a save writes it.</summary>
+    /// <typeparam name="TEntity">The aggregate or entity.</typeparam>
+    /// <param name="saving">Its <c>Saving()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="creating">Its <c>Creating()</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="updating">Its <c>Updating(changed)</c>, or <see langword="null" /> when it overrides none.</param>
+    /// <param name="deleting">Its <c>Deleting()</c>, or <see langword="null" /> when it overrides none.</param>
+    public static void Add<TEntity>(
+        Func<TEntity, IAsyncEnumerable<Problem>>? saving,
+        Func<TEntity, IAsyncEnumerable<Problem>>? creating,
+        Func<TEntity, Changes, IAsyncEnumerable<Problem>>? updating,
+        Func<TEntity, IAsyncEnumerable<Problem>>? deleting)
+        where TEntity : class
+    {
+        ByType[typeof(TEntity)] = new DomainRules(
+            saving is null ? null : entity => saving((TEntity)entity),
+            creating is null ? null : entity => creating((TEntity)entity),
+            updating is null ? null : (entity, changed) => updating((TEntity)entity, changed),
+            deleting is null ? null : entity => deleting((TEntity)entity));
+        _any = true;
+    }
+
+    /// <summary>What <paramref name="entity" />'s own <c>Saving()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="entity">An entity.</param>
+    /// <returns>Its problems.</returns>
+    public static IAsyncEnumerable<Problem> SavingOf(object entity) => Ruled(entity).Saving();
+
+    /// <summary>What <paramref name="entity" />'s own <c>Creating()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="entity">An entity.</param>
+    /// <returns>What the new entity breaks.</returns>
+    public static IAsyncEnumerable<Problem> CreatingOf(object entity) => Ruled(entity).Creating();
+
+    /// <summary>What <paramref name="entity" />'s own <c>Updating(changed)</c> yields: the generated registration's call of it.</summary>
+    /// <param name="entity">An entity.</param>
+    /// <param name="changed">What the save changes of it.</param>
+    /// <returns>What the change breaks.</returns>
+    public static IAsyncEnumerable<Problem> UpdatingOf(object entity, Changes changed) => Ruled(entity).Updating(changed);
+
+    /// <summary>What <paramref name="entity" />'s own <c>Deleting()</c> yields: the generated registration's call of it.</summary>
+    /// <param name="entity">An aggregate or a child entity.</param>
+    /// <returns>Why it may not go.</returns>
+    public static IAsyncEnumerable<Problem> DeletingOf(object entity) => Ruled(entity).Deleting();
+
+    /// <summary>What <paramref name="type" /> is asked, or null when it declares nothing.</summary>
+    internal static DomainRules? Of(Type type) => ByType.GetValueOrDefault(type);
+
+    private static IRuled Ruled(object entity) =>
+        entity as IRuled ?? throw new ArgumentException($"{entity?.GetType().Name} is no Rask entity.", nameof(entity));
+}

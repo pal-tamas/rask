@@ -1,0 +1,183 @@
+name: pages
+
+# Runs AFTER main's ci run — the gates a push could reach, scoped (ci.yml), or a `main verdict` dispatch for a
+# commit a workflow landed — and only from a commit such a run passed. Until 2026-11-03 it followed
+# full.yml, the whole push set, which ran a second time behind every push; main now runs once. Restore at 1.0: follow full.yml again (contributing/ci.md,
+# "Loosened until 1.0"). workflow_dispatch deploys whatever main holds -- or, with verdict, what main's verdict
+# runs last passed: ci's `publish` job asks that for a run the workflow token dispatched, of which GitHub
+# sends no workflow_run (#1341).
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      verdict:
+        description: deploy the newest commit a verdict run of ci passed on main, not main's head
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # The commit to deploy: the newest one main's ci passed in a verdict run — a push, or the `main verdict`
+  # dispatch a workflow that landed a commit with its own token starts (scripts/lib/ci_runs.sh). Not simply
+  # the run that triggered this one: main's runs are not one at a time, so an older push's run can end after
+  # a newer one's, and deploying its commit would put rask.sh back. A pull request or a narrowed manual ci
+  # run is no verdict on main.
+  pick:
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+          && (github.event.workflow_run.event == 'push'
+              || (github.event.workflow_run.event == 'workflow_dispatch'
+                  && startsWith(github.event.workflow_run.display_title, 'main verdict '))))
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: read   # the last green ci run on main
+    outputs:
+      sha: ${{ steps.find.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/lib
+
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          VERDICT: ${{ inputs.verdict }}
+        run: |
+          . scripts/lib/ci_runs.sh
+          sha="$GITHUB_SHA"
+          if [ "$EVENT" = "workflow_run" ] || [ "$VERDICT" = "true" ]; then
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=30" \
+              --jq "[.workflow_runs[] | select($MAIN_VERDICT)][0].head_sha // empty")"
+          fi
+          echo "Deploying \`${sha:-nothing}\`." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: pick
+    if: needs.pick.outputs.sha != ''
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pick.outputs.sha }} # the commit ci passed
+          fetch-depth: 0 # MinVer needs full history + tags to resolve the version
+
+      # The shared setup — the SDK, the workload and the NuGet cache — so this workflow cannot drift from
+      # release and nightly again.
+      - uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+
+      # The Pages site is ONE Rask WASM app served from the apex custom domain https://rask.sh: the
+      # landing page at /, the showcase and guides at /docs. It used to be three separately-published
+      # apps stitched together here, each needing its own RaskPathBase to have its <base href> rewritten
+      # to its sub-path; one app at the origin root needs none at all (its <base href="/"> is already
+      # correct, and _RaskRewriteBaseHref no-ops on '' and '/'). Publishing under /<repo>/ — as this
+      # workflow did while the site lived at pal-tamas.github.io/rask/ — would 404 every asset on the
+      # apex. Every asset URL and the SRI-pinned import map stays document-relative.
+      # (Microsoft.NET.Sdk.WebAssembly fingerprints the framework assets and fills the import map with
+      # integrity at publish, keeping static-host redeploys SRI-safe.)
+      # The landing app sets <RaskPrerender>true</RaskPrerender> in its csproj, so this publish also
+      # renders its route to real HTML and splices it into the boot shell — no flag needed here. Look
+      # for the "[Rask.Prerender] result written=N" line in this step's log: it is the only thing that
+      # says whether the pass produced anything, since the file it writes is the one the shell occupies.
+      # No analyzers: this publishes a commit the gates' analyzer shards already
+      # held to them, warnings-as-errors, and they change no byte of what is published.
+      # The version the site shows is the one nightly.yml packs this commit as, or the newest published below it: ONE place decides
+      # (scripts/lib/nightly_version.py, read through scripts/lib/published_version.py), and MinVer's own height, which counts
+      # another way, is not asked. scripts/tests/version-one-place.test.sh keeps the workflows to it.
+      - name: The version of this commit
+        id: version
+        run: echo "version=$(python3 scripts/lib/published_version.py . --commit "$SHA")" >> "$GITHUB_OUTPUT"
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+
+      - name: Publish the site (src/Rask.Site → /)
+        run: scripts/lib/publish_site.sh -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
+
+      # Expected, harmless: with DevTools open each WASM app logs a 404 for _framework/dotnet.runtime.js.map.
+      # The Release publish strips all .map files, but the fingerprinted dotnet.runtime.*.js keeps its
+      # trailing `//# sourceMappingURL=` comment, so the browser fetches a map that isn't shipped. It
+      # never loads on a normal page view and doesn't affect the app. We can't strip the comment
+      # post-publish: the runtime JS is SRI-pinned in the import map (see #63), so changing its bytes
+      # breaks the integrity check. Shipping the 270 KB map to silence a DevTools-only 404 isn't worth
+      # it on a size-tuned bundle (we already drop ICU).
+      - name: Assemble the Pages bundle
+        id: bundle
+        run: |
+          SITE_PUBLISH=src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+          if [ ! -d "$SITE_PUBLISH" ]; then
+            echo "Could not locate published wwwroot: $SITE_PUBLISH" >&2
+            find . -maxdepth 6 -type d -name wwwroot
+            exit 1
+          fi
+          SITE="$RUNNER_TEMP/site"
+          mkdir -p "$SITE"
+          cp -r "$SITE_PUBLISH"/. "$SITE"/            # one app: landing at /, showcase at /docs
+          # The installers every doc advertises: https://<site>/rask.sh and /rask.ps1. They live at
+          # the repo root as the single source of truth and are published from there rather than
+          # duplicated into the landing app's wwwroot, so there is exactly one copy to review, test
+          # and keep in step with the docs. scripts/tests/install-script.test.sh asserts these two
+          # lines exist — without them every documented install command 404s while the rest of the
+          # suite stays green.
+          cp rask.sh "$SITE/rask.sh"
+          cp rask.ps1 "$SITE/rask.ps1"
+          # The apex custom domain. GitHub reads this from the repo's Pages *setting*, so the site
+          # would serve correctly without the file; we emit it anyway so the domain is reproducible
+          # from the tree rather than living only in a settings field nobody diffs. It must match the
+          # configured domain — a CNAME that disagrees with the setting is how a site quietly starts
+          # answering on the wrong host. www.rask.sh CNAMEs to pal-tamas.github.io and GitHub 301s it
+          # here; the apex carries the A/AAAA records.
+          echo "rask.sh" > "$SITE/CNAME"
+          # GitHub Pages serves /404.html for any unknown path. There is nothing to copy here any
+          # more: /docs/ is a route inside the one app rather than a nested sub-app, and the prerender
+          # pass writes an untouched boot shell to 404.html itself (#974). Copying a RENDERED page over
+          # it is what that issue was about — every deep link would boot into whatever page got copied.
+          echo "--- <base> ---"; grep -i "<base" "$SITE/index.html" || true
+          echo "dir=$SITE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ steps.bundle.outputs.dir }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-26.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # What was published says the version it was built as: the page the site answers is read back, as a reader gets it, and must name it.
+      - name: The published site names its version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          # The start page names it in one place: its script's address, `home.js?v=<version>` (HomePage.cs). The page is read whole first, so that grep
+          # stopping at its first match cannot cut curl off, and the closing quote is matched, or .127 would be found in .1275.
+          for attempt in 1 2 3 4 5 6; do
+            page=$(curl -fsSL "$URL") || page=""
+            if grep -qF "home.js?v=$VERSION\"" <<<"$page"; then echo "$URL names v$VERSION."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::$URL does not name v$VERSION"; exit 1
