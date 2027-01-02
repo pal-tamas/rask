@@ -4603,11 +4603,10 @@ public static partial class RaskEndpointExtensions
     // posture the WS handshake takes); an authenticated session requires the request to carry the
     // same authenticated identity.
     //
-    // A signed-in principal with neither a NameIdentifier nor a Name claim has nothing to compare, and matches nobody
-    // (#1102). Comparing two such keys used to compare null with null, which is equal, so ANY keyless user passed as
-    // the owner of ANY other keyless user's session. Refused instead, and said once, because the app's sign-in is
-    // what has to change: a session whose owner carries no key cannot be reattached even by its owner, so its tab
-    // reloads on every reconnect until the principal gets one.
+    // A signed-in principal with neither a NameIdentifier nor a Name claim is compared by everything else its sign-in
+    // says (ReaderBinding), and it is said once, because the app's sign-in is what has to change. Comparing two missing
+    // keys used to compare null with null, which is equal, so ANY keyless user passed as the owner of ANY other keyless
+    // user's session (#1102).
     internal static bool SameSessionUser(ClaimsPrincipal request, ClaimsPrincipal owner)
     {
         if (owner.Identity?.IsAuthenticated != true)
@@ -4620,13 +4619,14 @@ public static partial class RaskEndpointExtensions
             return false;
         }
 
-        if (UserKey(owner) is not { } ownerKey || UserKey(request) is not { } requestKey)
+        var (ownerKey, requestKey) = (UserKey(owner), UserKey(request));
+        if (ownerKey is not null && requestKey is not null)
         {
-            ReportKeylessPrincipalOnce();
-            return false;
+            return string.Equals(requestKey, ownerKey, StringComparison.Ordinal);
         }
 
-        return string.Equals(requestKey, ownerKey, StringComparison.Ordinal);
+        ReportKeylessPrincipalOnce();
+        return CryptographicOperations.FixedTimeEquals(ReaderBinding.Of(request), ReaderBinding.Of(owner));
     }
 
     private static int _keylessPrincipalReported;
@@ -4637,9 +4637,9 @@ public static partial class RaskEndpointExtensions
         {
             RaskDiagnostics.Report(
                 RaskLogLevel.Warning, "Rask.Live",
-                "A signed-in user has neither a NameIdentifier nor a Name claim, so Rask cannot tell whether a "
-                + "reconnect, an upload or a download comes from the same user, and refuses it: the page reloads "
-                + "on every reconnect. Add a ClaimTypes.NameIdentifier (or ClaimTypes.Name) claim when signing in.");
+                "A signed-in user has neither a NameIdentifier nor a Name claim, so Rask can tell readers apart only by "
+                + "everything else their sign-in says: two people whose sign-ins say the same are one person to it, and a "
+                + "page reloads when any claim has changed. Add a ClaimTypes.NameIdentifier claim when signing in.");
         }
     }
 
@@ -4687,7 +4687,10 @@ public static partial class RaskEndpointExtensions
 
     /// <summary>Who a principal is to a live session: its NameIdentifier, or its Name when it has none.</summary>
     internal static string? UserKey(ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.Identity?.Name;
+        NullIfEmpty(user.FindFirst(ClaimTypes.NameIdentifier)?.Value) ?? NullIfEmpty(user.Identity?.Name);
+
+    // An empty id names nobody, and two of them not the same one.
+    private static string? NullIfEmpty(string? said) => string.IsNullOrEmpty(said) ? null : said;
 
     private static async Task<string> ResolveAuthSchemeAsync(IServiceProvider services, string? explicitScheme)
     {
