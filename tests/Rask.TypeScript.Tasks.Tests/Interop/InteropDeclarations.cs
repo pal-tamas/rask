@@ -64,7 +64,8 @@ internal static class InteropDeclarations
         + "// Holds each module .NET imports from to the functions rask-interop.generated.d.ts says it imports: a module that\n"
         + "// stops exporting one, or declares parameters the .NET marshaller does not pass, fails the runtime type-check. Nothing\n"
         + "// imports this file and no bundle contains it; it exists to be compiled. Module \"rask-worker\" is not a module but\n"
-        + "// the object rask-worker.ts hands setModuleImports, which `satisfies RaskWorkerModuleImports` there.\n"
+        + "// the object rask-worker.ts hands setModuleImports, which `satisfies RaskWorkerModuleImports` there. A function of the\n"
+        + "// browser's own, imported from no module, is held to being one: a name the browser does not have fails here.\n"
         + "//\n"
         + Regenerate;
 
@@ -98,14 +99,16 @@ internal static class InteropDeclarations
 
         var exports = new List<InteropExport>();
         var imports = new List<InteropImport>();
+        var browser = new List<string>();
         foreach (var (relative, text) in sources)
         {
             var found = Parse(relative, text);
             exports.AddRange(found.Exports);
             imports.AddRange(found.Imports);
+            browser.AddRange(found.BrowserFunctions);
         }
 
-        return new InteropSurface(exports, imports);
+        return new InteropSurface(exports, imports, browser);
     }
 
     /// <summary>The <c>[JSExport]</c> and <c>[JSImport]</c> methods of one C# file, as the browser build compiles it.</summary>
@@ -118,9 +121,12 @@ internal static class InteropDeclarations
 
         var exports = methods.Where(m => AttributeNamed(m, "JSExport") is not null)
             .Select(m => ExportOf(m, relative)).ToList();
-        var imports = methods.Where(m => AttributeNamed(m, "JSImport") is not null)
-            .Select(m => ImportOf(m, AttributeNamed(m, "JSImport")!, relative)).ToList();
-        return new InteropSurface(exports, imports);
+        var imported = methods.Where(m => AttributeNamed(m, "JSImport") is not null)
+            .ToLookup(m => BrowserFunctionOf(m, AttributeNamed(m, "JSImport")!, relative));
+        return new InteropSurface(
+            exports,
+            [.. imported[null].Select(m => ImportOf(m, AttributeNamed(m, "JSImport")!, relative))],
+            [.. imported.Select(g => g.Key).OfType<string>()]);
     }
 
     /// <summary>The ambient declarations: the memory view, each exporting class, each assembly's tree, each module.</summary>
@@ -170,6 +176,18 @@ internal static class InteropDeclarations
         {
             ts.Append("export type ").Append(Pascal(name)).Append("Module = Implements<")
                 .Append(Pascal(name)).Append("ModuleImports, typeof ").Append(Camel(name)).Append(">;\n");
+        }
+
+        if (surface.BrowserFunctions.Count > 0)
+        {
+            ts.Append('\n').Append("type Functions<TFunctions extends ((...args: never[]) => unknown)[]> = TFunctions;\n").Append('\n')
+                .Append("export type BrowserFunctions = Functions<[\n");
+            foreach (var name in surface.BrowserFunctions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+            {
+                ts.Append("    typeof ").Append(name).Append(",\n");
+            }
+
+            ts.Append("]>;\n");
         }
 
         return ts.ToString();
@@ -244,13 +262,18 @@ internal static class InteropDeclarations
         return new InteropExport(AssemblyOf(relative), ns, type.Identifier.ValueText, relative, member);
     }
 
+    // The function of the browser's own a [JSImport] without a module names, `globalThis.fetch`; null for any other import.
+    private static string? BrowserFunctionOf(MethodDeclarationSyntax method, AttributeSyntax attribute, string relative) =>
+        attribute.ArgumentList?.Arguments is [var only] && Constant(only.Expression, method, relative) is var name
+                                                        && name.StartsWith("globalThis.", StringComparison.Ordinal) ? name : null;
+
     private static InteropImport ImportOf(MethodDeclarationSyntax method, AttributeSyntax attribute, string relative)
     {
         var arguments = attribute.ArgumentList?.Arguments ?? default;
         if (arguments.Count != 2)
         {
             throw new InvalidOperationException(
-                $"{relative}: [JSImport] on {method.Identifier.ValueText} names no module; a global function has no module to hold to it.");
+                $"{relative}: [JSImport] on {method.Identifier.ValueText} names no module, and no function of the browser's own (globalThis.…).");
         }
 
         var name = Constant(arguments[0].Expression, method, relative);
@@ -415,7 +438,7 @@ internal static class InteropDeclarations
 }
 
 /// <summary>The interop .NET declares: what JavaScript may call, and what it has to provide.</summary>
-internal sealed record InteropSurface(IReadOnlyList<InteropExport> Exports, IReadOnlyList<InteropImport> Imports);
+internal sealed record InteropSurface(IReadOnlyList<InteropExport> Exports, IReadOnlyList<InteropImport> Imports, IReadOnlyList<string> BrowserFunctions);
 
 /// <summary>One <c>[JSExport]</c> method, as the member line of its class's interface.</summary>
 internal sealed record InteropExport(string Assembly, string Namespace, string Class, string File, string Member);
