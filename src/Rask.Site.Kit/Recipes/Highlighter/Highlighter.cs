@@ -1,3 +1,7 @@
+using ColorCode;
+using ColorCode.Common;
+using ColorCode.Parsing;
+
 namespace Rask.Site.Kit;
 
 /// <summary>Colours code and terminal output for a <c>CodeBlockLine</c>, in GitHub's light and dark colours.</summary>
@@ -7,14 +11,29 @@ internal static class Highlighter
     public static IReadOnlyList<Component> HighlightCode(string code, string language)
     {
         var text = code.EndsWith('\n') ? code[..^1] : code; // it would be an empty line more
-        IEnumerable<(string Text, string? Colour)> pieces = language.ToLowerInvariant() switch
+        var pieces = language.ToLowerInvariant() switch
         {
             "ansi" => Terminal(text),
-            _ => Coloured.Pieces(text, language).Select(static piece => (piece.Text, piece.Kind is { } kind ? Colour(kind) : null)).ToList(),
+            var name when Language(name) is { } known => new Painter().Paint(text, known),
+            _ => [(text, null)],
         };
 
         return [.. Lines(pieces)];
     }
+
+    // Add the languages you need: ColorCode has more, and takes one of your own.
+    private static ILanguage? Language(string name) => name switch
+    {
+        "css" => Languages.Css,
+        "csharp" or "cs" => Languages.CSharp,
+        "html" or "xml" => Languages.Html,
+        "javascript" or "js" or "jsx" or "json" => Languages.JavaScript,
+        "markdown" or "md" => Languages.Markdown,
+        "python" or "py" => Languages.Python,
+        "sql" => Languages.Sql,
+        "typescript" or "ts" or "tsx" => Languages.Typescript,
+        _ => null,
+    };
 
     private static IEnumerable<Component> Lines(IEnumerable<(string Text, string? Colour)> pieces)
     {
@@ -71,15 +90,58 @@ internal static class Highlighter
         _ => null,
     };
 
-    // What each stretch of the code is was found when the docs were generated (Coloured).
-    private static string? Colour(char kind) => kind switch
+    // ColorCode finds what each stretch of the code is.
+    private sealed class Painter() : CodeColorizerBase(null, null)
     {
-        'k' => "text-[#cf222e] dark:text-[#ff7b72]",
-        's' => "text-[#0a3069] dark:text-[#a5d6ff]",
-        'c' => "text-[#59636e] dark:text-[#9198a1]",
-        'n' or 'e' or 'a' => "text-[#0550ae] dark:text-[#79c0ff]",
-        't' => "text-[#953800] dark:text-[#ffa657]",
-        'g' => "text-[#116329] dark:text-[#7ee787]",
-        _ => null,
-    };
+        private readonly List<(string Text, string? Colour)> _pieces = [];
+
+        public List<(string Text, string? Colour)> Paint(string code, ILanguage language)
+        {
+            languageParser.Parse(code, language, Write);
+            return _pieces;
+        }
+
+        protected override void Write(string parsedSourceCode, IList<Scope> scopes)
+        {
+            var colours = new string?[parsedSourceCode.Length];
+            foreach (var scope in scopes)
+            {
+                Mark(scope);
+            }
+
+            for (int from = 0, at = 1; at <= colours.Length; at++)
+            {
+                if (at == colours.Length || colours[at] != colours[from])
+                {
+                    _pieces.Add((parsedSourceCode[from..at], colours[from]));
+                    from = at;
+                }
+            }
+
+            // What stands in a scope says more of its own stretch than the scope around it.
+            void Mark(Scope scope)
+            {
+                if (Colour(scope.Name) is { } colour)
+                {
+                    Array.Fill(colours, colour, scope.Index, Math.Min(scope.Length, colours.Length - scope.Index));
+                }
+
+                foreach (var inner in scope.Children)
+                {
+                    Mark(inner);
+                }
+            }
+        }
+
+        private static string? Colour(string kind) => kind switch
+        {
+            ScopeName.Keyword or ScopeName.ControlKeyword or ScopeName.PseudoKeyword or ScopeName.PreprocessorKeyword => "text-[#cf222e] dark:text-[#ff7b72]",
+            ScopeName.String or ScopeName.StringCSharpVerbatim or ScopeName.CssPropertyValue or ScopeName.HtmlAttributeValue => "text-[#0a3069] dark:text-[#a5d6ff]",
+            ScopeName.Comment or ScopeName.HtmlComment or ScopeName.XmlDocComment or ScopeName.XmlDocTag => "text-[#59636e] dark:text-[#9198a1]",
+            ScopeName.Number or ScopeName.StringEscape or ScopeName.CssPropertyName or ScopeName.HtmlAttributeName => "text-[#0550ae] dark:text-[#79c0ff]",
+            ScopeName.ClassName or ScopeName.Type or ScopeName.TypeVariable => "text-[#953800] dark:text-[#ffa657]",
+            ScopeName.CssSelector or ScopeName.HtmlElementName => "text-[#116329] dark:text-[#7ee787]",
+            _ => null,
+        };
+    }
 }
