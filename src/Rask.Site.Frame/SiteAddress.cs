@@ -27,6 +27,9 @@ public static class SiteAddress
     /// <summary>The id of the bar's links on a phone, for a page without the left menu.</summary>
     public const string TabsElement = "site-tabs";
 
+    /// <summary>A component's page of the kit.</summary>
+    public static string Component(string name) => Components + "/" + name;
+
     /// <summary>shadcn's blocks.</summary>
     public const string Blocks = "/blocks";
 

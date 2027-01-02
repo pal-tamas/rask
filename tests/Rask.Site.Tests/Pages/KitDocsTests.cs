@@ -29,6 +29,29 @@ public sealed partial class KitDocsTests
 
     [Theory]
     [MemberData(nameof(Pages))]
+    public void The_layout_the_app_has_of_a_page_is_the_one_its_markdown_has(string name)
+    {
+        var markers = KitDocument.Split(KitPages.Body(name)).OfType<KitLive>().Select(static live => new KitExampleEntry(live.Name, live.Room, live.IsBlock));
+
+        Assert.Equal(KitPages.Find(name)!.Examples, markers);
+        Assert.Equal(KitPages.Find(name)!.EmptyGaps, KitDocument.Gaps(KitDocument.Split(KitPages.Body(name))).Select(static (gap, i) => (gap, i)).Where(static x => x.gap.Blocks.Count == 0).Select(static x => x.i));
+    }
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public async Task A_page_is_its_text_in_pieces_between_its_examples_and_the_code_of_each_inside_its_box(string name)
+    {
+        var html = await SiteDocument.At(global::Rask.Site.Routes.KitComponentPage(name));
+
+        var examples = KitPages.Find(name)!.Examples.Count;
+        var ids = Regex.Matches(html, "data-rask-opaque=\"\"[^>]*?id=\"([^\"]*~[^\"]*)\"|id=\"([^\"]*~[^\"]*)\"[^>]*?data-rask-opaque").Select(static m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
+
+        var address = $"/docs/components/{name}";
+        Assert.Equal(Enumerable.Range(0, examples + 1).Except(KitPages.Find(name)!.EmptyGaps).Select(i => $"{address}~{i}").Concat(Enumerable.Range(0, examples).Select(i => $"{address}~c{i}")).Order(StringComparer.Ordinal), ids.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(Pages))]
     public void A_search_result_says_what_the_page_is_in_the_room_there_is(string name)
     {
         var page = KitPages.Find(name)!;
