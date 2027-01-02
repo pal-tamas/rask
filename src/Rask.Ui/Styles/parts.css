@@ -309,6 +309,12 @@
     [data-rask-list-chips]:has(> [data-rask-list-coming="on"]) > input::placeholder {
       color: transparent;
     }
+    /* A message longer than the screen, a store's refusal with all its reasons: it scrolls in its toast, and the cross beside it stays in reach. */
+    [data-slot="toast-content"] > :has(> [data-slot="toast-title"], > [data-slot="toast-description"]) {
+      max-height: 50dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
     /* Toasts at the top (Ui.Toaster.Position, sonner's setting): shadcn's stack turned over, by the measures its own rules are worked out from. They come
        from below by its rule, and go there: `translate` takes them past it, over the edge they stand at. */
     [data-slot="toast-viewport"][data-position^="top"] {
