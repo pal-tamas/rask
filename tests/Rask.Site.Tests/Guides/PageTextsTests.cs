@@ -49,6 +49,18 @@ public sealed class PageTextsTests
     public void A_text_with_something_in_it_that_only_the_app_answers_fails_the_publish() =>
         Assert.Throws<InvalidOperationException>(() => PageTexts.Cut("<!--text--><button data-rask-on-click=\"h1\">x</button><!--/text--><!--sections--><!--/sections-->"));
 
+    // The script leaves a cache of another name alone without a word, so a new name is noticed here.
+    [Fact]
+    public async Task The_texts_are_kept_where_the_service_worker_looks()
+    {
+        var worker = await File.ReadAllTextAsync(Path.Combine(RepoPaths.Root, "src", "Rask.Wasm", "Resources", "rask-offline-cache.ts"), TestContext.Current.CancellationToken);
+        var script = await File.ReadAllTextAsync(Path.Combine(RepoPaths.Root, "src", "Rask.Site", "wwwroot", "texts.js"), TestContext.Current.CancellationToken);
+        var name = System.Text.RegularExpressions.Regex.Match(worker, "RASK_CACHE = \"([^\"]+)\"").Groups[1].Value;
+
+        Assert.NotEmpty(name);
+        Assert.Contains($"const own = \"{name}\";", script, StringComparison.Ordinal);
+    }
+
     // The title and the sentence are in the code, where the app has them without the text: they are to be the text's own.
     [Theory]
     [InlineData("/docs", "docs")]

@@ -5,8 +5,10 @@
   window.raskTexts = true;
   const list = (document.currentScript.dataset.base || "") + "/docs/articles.json";
   const keep = async () => {
-    // The service worker's own cache: without a connection it answers from there.
-    const cache = await caches.open("rask-cache-v1");
+    // The service worker's own cache: without a connection it answers from there. One of another name is not its, and would be filled for nobody.
+    const own = "rask-cache-v1";
+    if (!await caches.has(own)) return;
+    const cache = await caches.open(own);
     const held = await cache.match(list).then((kept) => kept ? kept.json() : {});
     const answer = await fetch(list, {priority: "low", cache: "no-cache"});
     if (!answer.ok) return;
