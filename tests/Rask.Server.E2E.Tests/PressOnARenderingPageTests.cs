@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A press on a header's notices bell — a keyed, tooltip'd square button in a child component — opens its flyout
 ///     while the page renders on its own every 100 ms: a printer's progress in a row, pushed by the server, in the

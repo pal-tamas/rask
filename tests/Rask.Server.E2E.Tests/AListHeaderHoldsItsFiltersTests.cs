@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list's header: the Filters button beside an Export dropdown and a toggle, a badge of
 ///     forty vehicles, a badge of one long route — and the list under it, a sortable column of numbers kept at the end.

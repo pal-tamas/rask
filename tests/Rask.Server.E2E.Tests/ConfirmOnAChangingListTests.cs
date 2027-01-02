@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list whose rows change while <c>.Confirm("…")</c> asks about one of them, every row asking the same words. The
 ///     yes acts on the row the question was asked about, as it was then, or the reader is told once and nothing runs —

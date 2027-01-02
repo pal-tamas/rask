@@ -14,7 +14,7 @@ namespace Rask.Server.E2E.Tests;
 ///     One journey: the save that throws, then the second try.
 /// </summary>
 /// <remarks>
-///     That the toast says nothing of the exception is the kit's own test's (<c>Rask.OldTests.Live.SaveThatThrowsTests</c>).
+///     That the toast says nothing of the exception is <c>SaveThatThrowsTests</c>' (Rask.Ui.Tests).
 /// </remarks>
 public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -49,7 +49,7 @@ public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFi
 
             await page.ClickAsync("#save");
 
-            await Expect(page.GetByText(Hungarian)).ToBeVisibleAsync();
+            await Expect(page.Locator("[data-slot=toast]").Filter(new() { HasText = Hungarian })).ToBeVisibleAsync();
             await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=1");
             await Expect(page.Locator("#name")).ToHaveValueAsync("Glock 17");
             await Expect(page.Locator("#note")).ToHaveValueAsync("kölcsönben");
@@ -80,7 +80,7 @@ public sealed partial class ThrowingSavePage : Component
             Button.Type(ButtonType.Submit).Id("save")["Mentés"]
         ],
         P.Id("saves")[$"saves={_saves}"]
-    ], Ui.Toast
+    ], Ui.Toaster
     ];
 
     private async Task Save(Shelf shelf)

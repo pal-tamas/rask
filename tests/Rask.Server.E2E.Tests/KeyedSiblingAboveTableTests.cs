@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A keyed bar of actions whose count text comes and goes above a kit table, ticked in a real
 ///     browser: the column headings stay on their columns, and only the count comes and goes.

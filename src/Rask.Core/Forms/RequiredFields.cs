@@ -152,10 +152,11 @@ internal sealed class RequiredFields
         return false;
     }
 
-    // A value object a hand model holds as it is, in a property that may not be null: `YardCapacity Size`.
+    // A value object a hand model holds as it is, in a property that may not be null: `YardCapacity Size`. A period is one, and a
+    // period left empty is none: `DateRange Issued`.
     private static bool HoldsValue(Type owner, string name) =>
         Property(owner, name) is { } property
-        && Rask.Values.ValueFields.Of(property.PropertyType) is not null
+        && (Rask.Values.ValueFields.Of(property.PropertyType) is not null || typeof(Rask.Values.DateRange).IsAssignableFrom(property.PropertyType))
         && !BoundFieldHandlers.IsNullableProperty(property, null, property.PropertyType);
 
     // The type that declares the property speaks for every type derived from it.

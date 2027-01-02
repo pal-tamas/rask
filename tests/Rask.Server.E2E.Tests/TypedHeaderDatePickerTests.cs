@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The date picker both apps put on every form: typed into by hand, with the month and the year chosen from the
 ///     header's lists — <c>.SelectableHeader().Trigger(Ui.DatePickerInput)</c>, bound and not live — low in a

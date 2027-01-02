@@ -11,6 +11,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A select and a radio group bound to a code, with no options written, in a real browser: a value picked is saved,
 ///     a retired one is not offered for a new row, and a row that holds one still shows it — in its cell, its select and

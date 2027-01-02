@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list of archivable rows in a real browser on a live server page: a row's ⋯ archives it after asking, and it
 ///     leaves the list; the filters' "Archived" switch lists it alone, where its ⋯ offers the restore instead; restored,

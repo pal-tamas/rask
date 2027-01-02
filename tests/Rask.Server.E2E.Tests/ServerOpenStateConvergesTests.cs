@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Dialog</c>, a controlled
 ///     <c>Ui.Dropdown</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
@@ -136,10 +138,12 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
                 await Expect(page.Locator(Modal)).ToBeHiddenAsync();
                 break;
             case "menu-hide":
-                // Opened, then closed by the server a moment later in the same handler: nothing outside it is pressed.
+                // Opened, then closed by the server once it was seen: nothing outside it is pressed.
                 await BrowserRefuses.NextAsync(page, "hidePopover");
+                ServerOpenStatePage.MenuSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 await page.ClickAsync("#menu-briefly");
                 await Expect(page.Locator(Menu)).ToBeVisibleAsync();
+                ServerOpenStatePage.MenuSeen.SetResult();
                 await Expect(page.Locator(Menu)).ToHaveAttributeAsync("data-rask-popover-open", "false");
                 await Expect(page.Locator(Menu)).ToBeHiddenAsync();
                 break;
@@ -178,6 +182,9 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
 /// <summary>A modal, a controlled dropdown and the toasts, each opened and closed by the server.</summary>
 public sealed partial class ServerOpenStatePage : Component
 {
+    /// <summary>What the server waits for before it closes the menu: the test says when, no clock.</summary>
+    internal static TaskCompletionSource MenuSeen { get; set; } = new();
+
     private bool _modal;
     private bool _menu;
     private int _closes;
@@ -215,7 +222,7 @@ public sealed partial class ServerOpenStatePage : Component
         _closes++;
     }
 
-    // Open now; closed by the server a moment later, in a render no event of the page asked for.
+    // Open now; closed by the server later, in a render no event of the page asked for.
     private void MenuBriefly()
     {
         _menu = true;
@@ -224,7 +231,7 @@ public sealed partial class ServerOpenStatePage : Component
 
     private async Task CloseMenuLaterAsync()
     {
-        await Task.Delay(600);
+        await MenuSeen.Task;
         _menu = false;
         StateHasChanged();
     }

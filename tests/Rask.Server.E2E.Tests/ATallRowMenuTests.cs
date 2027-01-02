@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An app's printers on a Server page: every row's ⋯ opens eighteen actions in three groups, taller than a phone. Opened from a
 ///     row at the top, in the middle and at the bottom of the viewport, the whole menu is reachable — its box inside the

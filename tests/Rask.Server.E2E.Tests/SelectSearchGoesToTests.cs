@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list's filter as an app writes it: a multiple listbox over what the address holds, whose pick goes to the
 ///     address that holds the new answers, with a search field the page answers from its own rows.

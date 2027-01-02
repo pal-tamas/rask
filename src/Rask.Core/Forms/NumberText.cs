@@ -27,7 +27,7 @@ internal static class NumberText
     internal static string? Invariant(string raw, NumberFormatInfo format)
     {
         var text = Pointed(raw, format.NumberDecimalSeparator, format.NumberGroupSeparator).AsSpan().Trim();
-        var negative = text.StartsWith("-", StringComparison.Ordinal);
+        var negative = text.StartsWith("-", StringComparison.Ordinal) || text.StartsWith(Minus, StringComparison.Ordinal);
         if (negative || text.StartsWith("+", StringComparison.Ordinal))
         {
             text = text[1..];
@@ -40,7 +40,9 @@ internal static class NumberText
             return null;
         }
 
-        var whole = Ungrouped(point < 0 ? text : text[..point], format.NumberGroupSeparator);
+        // ",5" is a half.
+        var digits = point < 0 ? text : text[..point];
+        var whole = point is 0 ? "0" : Ungrouped(digits, format.NumberGroupSeparator);
         if (whole is null)
         {
             return null;
@@ -54,11 +56,51 @@ internal static class NumberText
     ///     thousands. The number pad has a dot, and 12.5 is not 125.
     /// </summary>
     /// <remarks>So 1.234 is 1,234 there, one and a bit; 1.234,56 and 1.234.567 are as a German writes them, and keep their dots.</remarks>
-    // rask-hooks/mask.ts does the same as it is typed or pasted (maskMoney).
+    // rask-hooks/money.ts does the same as it is typed or pasted (maskMoney).
     internal static string Pointed(string text, string mark, string thousands) =>
         mark is not "." && thousands is not "." && !text.Contains(mark, StringComparison.Ordinal) && text.AsSpan().Count('.') == 1
             ? text.Replace(".", mark, StringComparison.Ordinal)
             : text;
+
+    /// <summary>
+    ///     A number copied from elsewhere, in marks that are not the reader's, in the parsers' spelling; null where it is none, or could be read as two.
+    /// </summary>
+    /// <remarks>
+    ///     What stands last of two different marks is the decimal one: <c>1,234,567.89</c> and <c>1.234.567,89</c>. A mark that comes more than once groups
+    ///     thousands, and so do a space and an apostrophe. One comma alone, <c>12,5</c> where a comma groups, could be either, and is none.
+    /// </remarks>
+    internal static string? Copied(string raw, string mark)
+    {
+        var text = raw.Trim().Replace(Minus, "-", StringComparison.Ordinal);
+        // 1,5E+05: an exponent leaves no doubt what the number is; before it stands the reader's mark, or the dot all programs write.
+        if (text.AsSpan().ContainsAny('e', 'E'))
+        {
+            return WrittenOut(text.Replace(mark, ".", StringComparison.Ordinal));
+        }
+
+        var (dot, comma) = (text.LastIndexOf('.'), text.LastIndexOf(','));
+        var spaced = text.Any(static c => IsSpace(c) || IsApostrophe(c));
+        var last = Math.Max(dot, comma);
+        // The mark before the decimals: the last of two kinds, or the only one where something else groups.
+        var hasDecimals = last >= 0 && text.IndexOf(text[last], StringComparison.Ordinal) == last && ((dot >= 0 && comma >= 0) || spaced);
+        if (!hasDecimals && !spaced && text.Count(static c => c is '.' or ',') < 2)
+        {
+            return null;
+        }
+
+        var fraction = hasDecimals ? text[(last + 1)..] : string.Empty;
+        var negative = text.StartsWith('-');
+        var groups = string.Concat((hasDecimals ? text[..last] : text)[(negative ? 1 : 0)..].Select(static c => IsSpace(c) || IsApostrophe(c) || c is '.' or ',' ? ' ' : c));
+        if (Ungrouped(groups, " ") is not { } whole || fraction.AsSpan().ContainsAnyExcept(Digits) || (hasDecimals && fraction.Length == 0))
+        {
+            return null;
+        }
+
+        return string.Concat(negative ? "-" : string.Empty, whole, hasDecimals ? "." : string.Empty, fraction);
+    }
+
+    // What a spreadsheet and a typesetter write before a negative number.
+    private const string Minus = "\u2212";
 
     /// <summary>A number written with an exponent, written out: <c>1e3</c> is <c>1000</c>. Null for anything else.</summary>
     internal static string? WrittenOut(string text) =>
@@ -96,6 +138,8 @@ internal static class NumberText
     // A culture that groups with a space writes a no-break one; a reader types the one on the keyboard.
     private static bool Separates(char c, string separator) =>
         separator.Length == 1 && (c == separator[0] || (IsSpace(c) && IsSpace(separator[0])));
+
+    private static bool IsApostrophe(char c) => c is '\'' or '\u2019';
 
     private static bool IsSpace(char c) => c is ' ' or ' ' or ' ';
 }

@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Carousel</c> and an unbound <c>Ui.Toggle</c> on a live SERVER page: a gesture that only changes
 ///     what the component draws is the browser's, and sends the server nothing — as Flux's does.

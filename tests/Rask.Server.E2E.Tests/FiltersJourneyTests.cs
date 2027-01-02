@@ -12,6 +12,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list's filters as a reader uses them: the panel opened by its button, a pick and a typed search applied as
 ///     they are made, each said by a badge above the list, one taken off by its cross and the rest by "Clear all" —

@@ -70,6 +70,71 @@ public sealed partial class AmountTests : ComponentTest
         Assert.Equal(decimal.Parse(held, CultureInfo.InvariantCulture), _bill.Rate);
     });
 
+    // Pasted, dropped or filled in by the browser (money.ts leaves such a text as it came). On an English page 12,34 was saved as 1234, 1 234 567,89 as
+    // 123456789 and \u221212,5 as 125.
+    [Theory]
+    [InlineData("hu-HU", "1 234 567,89", "1234567.89")]
+    [InlineData("hu-HU", "1\u00a0234\u00a0567,89", "1234567.89")]
+    [InlineData("hu-HU", "1\u202f234\u202f567,89", "1234567.89")]
+    [InlineData("hu-HU", "1.234.567,89", "1234567.89")]
+    [InlineData("hu-HU", "1,234,567.89", "1234567.89")]
+    [InlineData("hu-HU", "1'234'567.89", "1234567.89")]
+    [InlineData("hu-HU", "1.234.567", "1234567")]
+    [InlineData("hu-HU", "1.234,5", "1234.5")]
+    [InlineData("hu-HU", "-1.234,5", "-1234.5")]
+    [InlineData("hu-HU", "\u221212,5", "-12.5")]
+    [InlineData("hu-HU", " 12,5 ", "12.5")]
+    [InlineData("hu-HU", ",5", "0.5")]
+    [InlineData("hu-HU", "1,5E+05", "150000")]
+    [InlineData("hu-HU", "1.5e-3", "0.0015")]
+    [InlineData("hu-HU", "0,12345678901234", "0.12345678901234")]
+    [InlineData("en-US", "1 234 567,89", "1234567.89")]
+    [InlineData("en-US", "1.234.567,89", "1234567.89")]
+    [InlineData("en-US", "1 234", "1234")]
+    [InlineData("en-US", "1,234", "1234")]
+    [InlineData("en-US", "1.5e3", "1500")]
+    public Task A_number_copied_from_elsewhere_is_read_where_it_can_be_one_only(string culture, string text, string held) => In(culture, async () =>
+    {
+        var page = Render(() => Ui.Input.Bind(() => _bill.Rate));
+
+        await Type(page, "input", text);
+
+        Assert.Equal(decimal.Parse(held, CultureInfo.InvariantCulture), _bill.Rate);
+    });
+
+    [Theory]
+    [InlineData("en-US", "12,34")]
+    [InlineData("en-US", "1234567,89")]
+    [InlineData("en-US", "1,5E+05")]
+    [InlineData("hu-HU", "12,5 Ft")]
+    [InlineData("hu-HU", "10 hl")]
+    [InlineData("hu-HU", "12-5")]
+    [InlineData("hu-HU", "1.23.456")]
+    [InlineData("hu-HU", "1,2,3")]
+    [InlineData("hu-HU", "1e400")]
+    [InlineData("hu-HU", "abc")]
+    public Task What_could_be_another_number_or_none_is_not_taken_and_is_told_of(string culture, string text) => In(culture, async () =>
+    {
+        _bill.Rate = 7;
+        var page = Render(() => Form.Model(_bill).OnSubmit(static _ => { })[Ui.Field[Ui.Input.Bind(() => _bill.Rate)]]);
+
+        await Type(page, "input", text);
+
+        Assert.Equal(7, _bill.Rate);
+        Assert.Equal("Enter a number.", page.Find("[data-slot=\"field-error\"]").TextContent);
+    });
+
+    // A rule of two decimals over a price held with three: what is shown is what is held.
+    [Fact]
+    public Task A_decimal_that_is_held_is_never_left_out() => In("hu-HU", () =>
+    {
+        _bill.Price = 12.345m;
+        var page = Render(() => Ui.Input.Bind(() => _bill.Price));
+
+        Assert.Equal("12,345", page.Find("input").Attribute("value"));
+        return Task.CompletedTask;
+    });
+
     // A percent kept with nine decimals, `Number(Value, Scale: 9)`, came back from its decimal(18,9) as "612,000000000".
     // As stored, 10000.0, it was "10 000,0"; a price of two decimals was "10 000,5".
     [Theory]

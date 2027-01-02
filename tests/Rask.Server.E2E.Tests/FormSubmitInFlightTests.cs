@@ -124,7 +124,7 @@ public sealed partial class InFlightFormPage : Component
         P.Id("saves")[$"saves={_saves}"],
         Form.Model(_model).OnSubmit(Save)[
             Input.Bind(() => _model.Name).Id("name"),
-            Ui.Button.Primary.Submit.Id("save")["Save"]
+            Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 

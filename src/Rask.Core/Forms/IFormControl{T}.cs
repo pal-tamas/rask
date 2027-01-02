@@ -275,8 +275,9 @@ public interface IFormControl<T> : IFormControl
             return;
         }
 
-        context.RegisterFieldValidator(
+        context.RegisterControlValidator(
             accessor.Field,
+            GetType(),
             RequiredValue.Of(
                 DraftRule.Of<T>(ValueBinding.Rule<T>(RaskValidation.RuleFor<T>(accessor.Field, Validator, accessor.UnderOptional), accessor), accessor, context),
                 accessor),

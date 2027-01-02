@@ -12,6 +12,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A table drawn from a query (<c>Ui.Table.Of(query)</c>), in a real browser, paint by paint: a page change, a
 ///     sort, a filter and a tab show the rows, then skeleton rows of exactly their size from the very press, then the
@@ -323,9 +325,9 @@ public sealed partial class TableSkeletonPage : Component
             ],
     ];
 
-    private UiPagination Pager()
+    private Rask.Old.UiPagination Pager()
     {
-        var pager = Ui.Pagination.Paginator(new UiPaginator { Page = Page, PerPage = PerPage, Total = Total });
+        var pager = Ui.Pagination.Paginator(new Rask.Old.UiPaginator { Page = Page, PerPage = PerPage, Total = Total });
         return Links ? pager.Href(page => new RouteUrl("/", $"?links=1&page={page}", typeof(TableSkeletonPage))) : pager.OnPage(page => _page = page);
     }
 

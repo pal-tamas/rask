@@ -21,11 +21,14 @@ namespace Rask.Server.E2E.Tests;
 /// </remarks>
 public sealed class FieldBusyMarkTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
+    private static TaskCompletionSource Unanswered() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private static readonly Regex Any = new(".*", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     [Fact]
     public async Task A_field_is_marked_while_the_value_it_sent_is_being_answered_and_only_then()
     {
+        FieldBusyPage.Answered = Unanswered();
         await using var session = await HookSession.OpenAsync<FieldBusyPage>(playwright, journey: nameof(FieldBusyMarkTests));
         var page = session.Page;
 
@@ -35,6 +38,7 @@ public sealed class FieldBusyMarkTests(PlaywrightFixture playwright) : IClassFix
 
             await Expect(page.Locator("#live")).ToHaveAttributeAsync("data-loading", "");
             await Expect(page.Locator("#live")).Not.ToHaveAttributeAsync("aria-busy", Any);
+            FieldBusyPage.Answered.SetResult();
             await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=ada", new() { Timeout = 10_000 });
             await Expect(page.Locator("#live")).Not.ToHaveAttributeAsync("data-loading", Any);
         });
@@ -55,9 +59,12 @@ public sealed class FieldBusyMarkTests(PlaywrightFixture playwright) : IClassFix
         });
         await session.StepAsync("a second value sent before the first is answered keeps the mark until the last", async () =>
         {
+            FieldBusyPage.Answered = Unanswered();
             await page.FillAsync("#live", "a");
             await Expect(page.Locator("#live")).ToHaveAttributeAsync("data-loading", "");
             await page.FillAsync("#live", "ab");
+            await Expect(page.Locator("#live")).ToHaveAttributeAsync("data-loading", "");
+            FieldBusyPage.Answered.SetResult();
 
             await Expect(page.Locator("#heard")).ToHaveTextAsync("heard=ab", new() { Timeout = 15_000 });
             await Expect(page.Locator("#live")).Not.ToHaveAttributeAsync("data-loading", Any);
@@ -78,6 +85,10 @@ internal sealed class FieldBusyModel
 public sealed partial class FieldBusyPage : Component
 {
     private readonly FieldBusyModel _model = new();
+
+    /// <summary>What the live field's answer waits for: the test says when, no clock.</summary>
+    internal static TaskCompletionSource Answered { get; set; } = new();
+
     private string _heard = "";
 
     protected override Component? HeadAssets => Markup.Title["field busy"];
@@ -87,7 +98,7 @@ public sealed partial class FieldBusyPage : Component
     protected override Component? Render() =>
     [
         P.Id("heard")[$"heard={_heard}"],
-        Input.Bind(() => _model.Live).Live().AfterBind(async v => { await Task.Delay(900); _heard = v; }).Id("live"),
+        Input.Bind(() => _model.Live).Live().AfterBind(async v => { await Answered.Task; _heard = v; }).Id("live"),
         Input.Bind(() => _model.Waits).Id("waits"),
         Input.Bind(() => _model.Quiet).Live().Data("rask-loading", "off").AfterBind(async v => { await Task.Delay(900); _heard = v; }).Id("quiet")
     ];

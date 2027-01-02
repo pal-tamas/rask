@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Input.Viewable()</c> on a live SERVER page: the button shows the password and hides it again in the
 ///     browser, and what it shows is kept through a render the page makes meanwhile.

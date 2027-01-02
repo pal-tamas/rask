@@ -121,7 +121,7 @@ public sealed partial class LedgerJourneyPage : Component
     [
         P.Id("state")[$"rows={string.Join(',', _rows.Select(row => row.Id))};removing={_removing?.Id};removed={_removed};closed={_closed};"],
         Ui.Table[
-            Ui.TableRows[
+            Ui.TableBody[
                 _rows.Select(row => Ui.TableRow.Key(row.Id)[
                     Ui.TableCell[row.Name],
                     Ui.TableCell[A.Href($"/rows/{row.Id}")["edit"]],
@@ -132,7 +132,7 @@ public sealed partial class LedgerJourneyPage : Component
         Ui.Dialog.Key("confirm-removal").Open(_removing is not null)[
             P[$"Remove {_removing?.Name}?"],
             Ui.Button.Id("no").OnClick(() => { _removing = null; _closed++; })["Nem"],
-            Ui.Button.Danger.Id("yes").OnClick(Remove)["Igen"]
+            Ui.Button.Destructive.Id("yes").OnClick(Remove)["Igen"]
         ]
     ];
 

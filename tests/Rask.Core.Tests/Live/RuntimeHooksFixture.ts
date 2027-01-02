@@ -7,7 +7,8 @@
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 import {COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
-import {maskMoney, maskPattern, settleMoney} from "../../../src/Rask.Core/Resources/rask-hooks/mask.js";
+import {maskPattern} from "../../../src/Rask.Core/Resources/rask-hooks/mask.js";
+import {maskMoney, readsAsMoney, settleMoney} from "../../../src/Rask.Core/Resources/rask-hooks/money.js";
 import {otpChars} from "../../../src/Rask.Core/Resources/rask-hooks/otp.js";
 import {safeArea} from "../../../src/Rask.Core/Resources/rask-menu.js";
 import {disown, own, ownsAttr, ownsChecked} from "../../../src/Rask.Core/Resources/rask-owned.js";
@@ -77,6 +78,15 @@ report({
         european: maskMoney("1234567,891", ",.2").value,
         dots: ["12.5", "1 234.5", "0.05", ".5", "1.234", "1.234,56", "1.234.567", "-2.5", "12."].map((typed) => maskMoney(typed, ", 2").value)
             .concat(maskMoney("12.5", ",.2").value, maskMoney("12.5", ", 0").value),
+        // What may be shaped though it came at once, and what stands as it came, in Hungarian and in English.
+        reads: [
+            ["12,34", "12.34", "1 234 567,8", "1\u00a0234,5", "-12,5", ",5", " 7 ", "1234567", "1.234,5", "1.234.567"].map((text) => readsAsMoney(text, ", 2=")),
+            ["12,345", "1.23,5", "12 34", "\u221212,5", "12,5 Ft", "1,5E+05", "12-5", "-", "abc"].map((text) => readsAsMoney(text, ", 2=")),
+            ["1,234.5", "12.34", "1234"].map((text) => readsAsMoney(text, "")),
+            ["12,34", "1 234", "1.234,5", "1.5e3"].map((text) => readsAsMoney(text, "")),
+        ],
+        // Left as it was brought, no zero is added behind it.
+        unsettled: ["12,345", "12,5 Ft"].map((text) => settleMoney(text, ", 2=")),
         whole: maskMoney("1234.5", ".,0").value,
         zeros: maskMoney("007", "").value,
         settled: [["10 000,5", ", 2="], ["10 000", ", 2="], ["10 000,", ", 2="], ["-3,456", ", 2="], ["7", ", 0="], ["", ", 2="], ["-", ", 2="], ["10 000,50", ", 10-"], ["10 000,0", ", 10-"], ["0,050", ", 10-"], ["1.50", ".,2"]]

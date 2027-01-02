@@ -3,8 +3,8 @@ namespace Rask;
 /// <summary>How an amount is written while it is typed: the reader's decimal mark, digits in groups of three, and as many decimals as its rule allows. Left, a price of two has them both; any other number none that is a zero at its end.</summary>
 internal static class NumberMarks
 {
-    // No rule says how many decimals there are: as many as a decimal is typed with, so nothing the member holds is cut.
-    private const int Unlimited = 10;
+    // No rule says how many decimals there are: as many as a decimal holds, so nothing that is typed or brought is cut.
+    private const int Unlimited = 28;
 
     private const int PriceDecimals = 2;
 

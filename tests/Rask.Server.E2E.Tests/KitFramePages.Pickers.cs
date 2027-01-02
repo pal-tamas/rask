@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>The pickers: a month paged, a list walked and a colour dragged are sent when a value is chosen, not before.</summary>
 public sealed partial class KitPickerFramePage : KitFramePage
 {

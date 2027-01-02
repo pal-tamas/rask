@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A pillbox over 500 searched products that pages as its list scrolls (<c>.Choices((typed, page) =&gt; …)</c>, #1354),
 ///     in a real browser over the real socket, at a desktop's width and a phone's: the wheel and the End key reach the last

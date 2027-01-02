@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's typed date and time pickers on an edit form, in a real browser: parts left half filled are not
 ///     saved as the value the row already had. The field says so, the first key of a correction takes the

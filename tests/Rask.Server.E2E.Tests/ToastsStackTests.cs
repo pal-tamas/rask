@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A save's toast while the one before it is still up — in Flux's place on its own, beside it in a stack — and the
 ///     earlier one closing as that save is answered takes only itself down.

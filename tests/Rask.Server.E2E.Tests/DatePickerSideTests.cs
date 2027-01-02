@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An open date picker's calendar is on the side Flux's is, month by month. Reported from a form: a
 ///     <c>Ui.DatePicker</c> whose trigger ends 616 px down a 1440 × 950 window opens under it on October, and paged

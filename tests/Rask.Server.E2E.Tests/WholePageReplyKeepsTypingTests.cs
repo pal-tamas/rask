@@ -167,9 +167,9 @@ public sealed partial class SlowWholePagePage : Component
         Form.Model(_form).OnSubmit(() => _saved = $"{_form.Name}|{_form.Size}|{_form.Count}")[
             // The same change as a child of the form: the form's children are morphed, the fields with them.
             _swappedInside ? Div.Id("shape-inside")["div"] : Span.Id("shape-inside")["span"],
-            Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _form.Name)],
-            Ui.Field[Ui.Label["Size"], Ui.Input.Bind(() => _form.Size).Type(InputType.Number)],
-            Ui.Field[Ui.Label["Count"], Ui.Input.Bind(() => _form.Count).Type(InputType.Number)],
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _form.Name)],
+            Ui.Field[Ui.FieldLabel["Size"], Ui.Input.Bind(() => _form.Size).Type(InputType.Number)],
+            Ui.Field[Ui.FieldLabel["Count"], Ui.Input.Bind(() => _form.Count).Type(InputType.Number)],
             Ui.Button.Submit.Id("save")["Save"]
         ],
         P.Id("saved")[_saved],

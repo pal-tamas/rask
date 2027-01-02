@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A <c>Ui.Form</c> that says nothing about leaving asks anyway, in a real browser: changed and navigated away from it
 ///     asks in <c>Ui.ConfirmLeave</c>, Stay keeps the page and what was typed, Leave goes on; a value typed back to what the

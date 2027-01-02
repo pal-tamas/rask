@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The hook for a time picker's list (<c>data-rask-time-list</c>), in a real browser: one journey over one page
 ///     that opens the list, lights rows with the pointer, walks them with the keys, closes it with Tab, opens it

@@ -869,3 +869,9 @@ rask-hooks/own-pick.js,1404
 bundle,bytes
 rask-hooks/dropzone.js,652
 rask-hooks/shortcut.js,929
+#
+# 2027-01-02, an amount has a script of its own, apart from a pattern (mask.js, smaller by it). It is 120 bytes more than the two were together: what is pasted is
+# read whole or left as it came, where 12,34 on an English page was saved as 1234.
+bundle,bytes
+rask-hooks/mask.js,1744
+rask-hooks/money.js,2961

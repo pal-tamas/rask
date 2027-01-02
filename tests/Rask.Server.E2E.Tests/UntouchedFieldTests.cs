@@ -126,7 +126,7 @@ public sealed class UntouchedFieldTests(PlaywrightFixture playwright) : IClassFi
 
             await Expect(page.Locator(Invalid)).ToHaveCountAsync(3);
             await Expect(page.Locator("#length")).ToHaveAttributeAsync("aria-invalid", "true");
-            await Expect(page.Locator("[data-ui-error]").Filter(new() { HasText = "Enter 1 or more." })).ToHaveCountAsync(1);
+            await Expect(page.Locator("[data-slot=field-error]").Filter(new() { HasText = "Enter 1 or more." })).ToHaveCountAsync(1);
             await Expect(page.Locator("#quay")).ToBeFocusedAsync();
         });
 
@@ -204,11 +204,12 @@ public sealed partial class PontoonPage : Component
         P.Id("saves")[_saves.ToString(CultureInfo.InvariantCulture)],
         P.Id("heard")[Model.Name],
         P.Id("long")[string.Create(CultureInfo.InvariantCulture, $"{Model.Length}")],
-        Ui.Form.Model(Model).OnSubmit(Save)[r => [
-            Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
-            Ui.Input.Bind(() => r.Quay).Label("Quay").Id("quay"),
-            Ui.Input.Bind(() => r.Length).Label("Length").Id("length"),
-            Ui.Input.Bind(() => r.Depth).Label("Depth").Id("depth"),
+        Form.Model(Model).OnSubmit(Save)[r => [
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => r.Name).Id("name")],
+            Ui.Field[Ui.FieldLabel["Quay"], Ui.Input.Bind(() => r.Quay).Id("quay")],
+            // The browser's own number field, whose `min` is what the page answers for.
+            Ui.Field[Ui.FieldLabel["Length"], Input.Bind(() => r.Length).Id("length")],
+            Ui.Field[Ui.FieldLabel["Depth"], Ui.Input.Bind(() => r.Depth).Id("depth")],
             Button.Type(ButtonType.Submit).Id("save")["save"]
         ]]
     ];

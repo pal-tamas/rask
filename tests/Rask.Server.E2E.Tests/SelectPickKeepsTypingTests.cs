@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A form with a multiple select among its fields, filled in by somebody who does not wait: a pick, and at
 ///     once a number in the next field.

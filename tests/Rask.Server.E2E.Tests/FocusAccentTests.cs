@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A focused field is ringed in the app's accent, inside its own box (owner, 2026-11-03): an app's quantity field in a
 ///     table row inside a flyout drew Safari's blue glow, cut in half by the table's scroll frame.

@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A guarded form inside a <c>Ui.Dialog</c> in a real browser: closing the modal is leaving the form, so every
 ///     way the reader closes it asks first in <c>Ui.ConfirmLeave</c>, staying keeps the modal and what was typed,

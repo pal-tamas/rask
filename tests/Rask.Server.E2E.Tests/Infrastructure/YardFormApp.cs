@@ -7,6 +7,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Server.E2E.Tests.Infrastructure;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The app a whole page a pick was reported from, as its sources write it: a sidebar layout with the toasts
 ///     and the leave dialog, a page that reads what it edits in <c>OnUpdated</c>, and the editor as its keyed child.

@@ -5,6 +5,8 @@ using Rask.Core;
 
 namespace Rask.OldTests.Live;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An app's report form, its columns tab as the app writes it: the columns shown, the grouped ones first, each a kit row
 ///     keyed by its column, moved up and down among those of its kind by buttons that are disabled at its ends.

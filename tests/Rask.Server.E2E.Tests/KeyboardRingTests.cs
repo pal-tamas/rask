@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     THE KEYBOARD RING on the Server host (owner, 2026-11-10): an app's list, wider than a phone, its ⋯ held in the table's
 ///     sticky last cell, drew Safari's blue ring there, cut by the table's scroll frame. Every control Tab reaches on

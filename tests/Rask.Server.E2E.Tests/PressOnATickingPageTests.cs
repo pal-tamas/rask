@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A page that renders on its own every few dozen milliseconds — a long download reporting its progress — reached
 ///     over a line that brings each page 800 ms late: a press is read from a page twenty renders behind the host's, and

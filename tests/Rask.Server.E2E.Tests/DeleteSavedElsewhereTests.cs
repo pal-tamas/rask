@@ -12,6 +12,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A delete that asks first (<c>.Confirm(…)</c> in <c>Ui.Confirm</c>), in two browser sessions over one real database:
 ///     what somebody else saved since this reader's form showed it is not deleted unseen — the first Yes is told — and the
