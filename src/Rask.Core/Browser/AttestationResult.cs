@@ -10,6 +10,7 @@ namespace Rask.Core.Browser;
 /// <param name="AttestationObject">CBOR attestation object (base64url) — holds the new public key.</param>
 /// <param name="Transports">Transport hints the authenticator advertised (may be empty/null).</param>
 /// <param name="Type">Credential type — <c>"public-key"</c>.</param>
+[JsonWire(typeof(BrowserJson.AttestationResultJson))]
 public sealed record AttestationResult(
     string Id,
     string RawId,

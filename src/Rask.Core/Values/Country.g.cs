@@ -11,1039 +11,1043 @@ namespace Rask.Values;
 public sealed partial record Country
 {
     /// <summary>AC.</summary>
-    public static Country AC { get; } = new("AC", [(Currency.SHP, new global::System.DateOnly(1976, 1, 1), null)]);
+    public static Country AC => Of("AC");
 
     /// <summary>AD.</summary>
-    public static Country AD { get; } = new("AD", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17)), (Currency.ADP, new global::System.DateOnly(1936, 1, 1), new global::System.DateOnly(2001, 12, 31)), (Currency.ESP, new global::System.DateOnly(1873, 1, 1), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country AD => Of("AD");
 
     /// <summary>AE.</summary>
-    public static Country AE { get; } = new("AE", [(Currency.AED, new global::System.DateOnly(1973, 5, 19), null)]);
+    public static Country AE => Of("AE");
 
     /// <summary>AF.</summary>
-    public static Country AF { get; } = new("AF", [(Currency.AFN, new global::System.DateOnly(2002, 10, 7), null), (Currency.AFA, new global::System.DateOnly(1927, 3, 14), new global::System.DateOnly(2002, 12, 31))]);
+    public static Country AF => Of("AF");
 
     /// <summary>AG.</summary>
-    public static Country AG { get; } = new("AG", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country AG => Of("AG");
 
     /// <summary>AI.</summary>
-    public static Country AI { get; } = new("AI", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country AI => Of("AI");
 
     /// <summary>AL.</summary>
-    public static Country AL { get; } = new("AL", [(Currency.ALL, new global::System.DateOnly(1965, 8, 16), null), (Currency.ALK, new global::System.DateOnly(1946, 11, 1), new global::System.DateOnly(1965, 8, 16))]);
+    public static Country AL => Of("AL");
 
     /// <summary>AM.</summary>
-    public static Country AM { get; } = new("AM", [(Currency.AMD, new global::System.DateOnly(1993, 11, 22), null), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1993, 11, 22)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country AM => Of("AM");
 
     /// <summary>AO.</summary>
-    public static Country AO { get; } = new("AO", [(Currency.AOA, new global::System.DateOnly(1999, 12, 13), null), (Currency.AOR, new global::System.DateOnly(1995, 7, 1), new global::System.DateOnly(2000, 2, 1)), (Currency.AON, new global::System.DateOnly(1990, 9, 25), new global::System.DateOnly(2000, 2, 1)), (Currency.AOK, new global::System.DateOnly(1977, 1, 8), new global::System.DateOnly(1991, 3, 1))]);
+    public static Country AO => Of("AO");
 
     /// <summary>AQ.</summary>
-    public static Country AQ { get; } = new("AQ", []);
+    public static Country AQ => Of("AQ");
 
     /// <summary>AR.</summary>
-    public static Country AR { get; } = new("AR", [(Currency.ARS, new global::System.DateOnly(1992, 1, 1), null), (Currency.ARA, new global::System.DateOnly(1985, 6, 14), new global::System.DateOnly(1992, 1, 1)), (Currency.ARP, new global::System.DateOnly(1983, 6, 1), new global::System.DateOnly(1985, 6, 14)), (Currency.ARL, new global::System.DateOnly(1970, 1, 1), new global::System.DateOnly(1983, 6, 1)), (Currency.ARM, new global::System.DateOnly(1881, 11, 5), new global::System.DateOnly(1970, 1, 1))]);
+    public static Country AR => Of("AR");
 
     /// <summary>AS.</summary>
-    public static Country AS { get; } = new("AS", [(Currency.USD, new global::System.DateOnly(1904, 7, 16), null)]);
+    public static Country AS => Of("AS");
 
     /// <summary>AT.</summary>
-    public static Country AT { get; } = new("AT", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.ATS, new global::System.DateOnly(1947, 12, 4), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country AT => Of("AT");
 
     /// <summary>AU.</summary>
-    public static Country AU { get; } = new("AU", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country AU => Of("AU");
 
     /// <summary>AW.</summary>
-    public static Country AW { get; } = new("AW", [(Currency.AWG, new global::System.DateOnly(1986, 1, 1), null), (Currency.ANG, new global::System.DateOnly(1940, 5, 10), new global::System.DateOnly(1986, 1, 1))]);
+    public static Country AW => Of("AW");
 
     /// <summary>AX.</summary>
-    public static Country AX { get; } = new("AX", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null)]);
+    public static Country AX => Of("AX");
 
     /// <summary>AZ.</summary>
-    public static Country AZ { get; } = new("AZ", [(Currency.AZN, new global::System.DateOnly(2006, 1, 1), null), (Currency.AZM, new global::System.DateOnly(1993, 11, 22), new global::System.DateOnly(2006, 12, 31)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1994, 1, 1)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country AZ => Of("AZ");
 
     /// <summary>BA.</summary>
-    public static Country BA { get; } = new("BA", [(Currency.BAM, new global::System.DateOnly(1995, 1, 1), null), (Currency.BAN, new global::System.DateOnly(1994, 8, 15), new global::System.DateOnly(1997, 7, 1)), (Currency.BAD, new global::System.DateOnly(1992, 7, 1), new global::System.DateOnly(1994, 8, 15)), (Currency.YUR, new global::System.DateOnly(1992, 7, 1), new global::System.DateOnly(1993, 10, 1)), (Currency.YUN, new global::System.DateOnly(1990, 1, 1), new global::System.DateOnly(1992, 7, 1)), (Currency.YUD, new global::System.DateOnly(1966, 1, 1), new global::System.DateOnly(1990, 1, 1))]);
+    public static Country BA => Of("BA");
 
     /// <summary>BB.</summary>
-    public static Country BB { get; } = new("BB", [(Currency.BBD, new global::System.DateOnly(1973, 12, 3), null), (Currency.XCD, new global::System.DateOnly(1965, 10, 6), new global::System.DateOnly(1973, 12, 3))]);
+    public static Country BB => Of("BB");
 
     /// <summary>BD.</summary>
-    public static Country BD { get; } = new("BD", [(Currency.BDT, new global::System.DateOnly(1972, 1, 1), null), (Currency.PKR, new global::System.DateOnly(1948, 4, 1), new global::System.DateOnly(1972, 1, 1)), (Currency.INR, new global::System.DateOnly(1835, 8, 17), new global::System.DateOnly(1948, 4, 1))]);
+    public static Country BD => Of("BD");
 
     /// <summary>BE.</summary>
-    public static Country BE { get; } = new("BE", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.BEF, new global::System.DateOnly(1831, 2, 7), new global::System.DateOnly(2002, 2, 28)), (Currency.NLG, new global::System.DateOnly(1816, 12, 15), new global::System.DateOnly(1831, 2, 7))]);
+    public static Country BE => Of("BE");
 
     /// <summary>BF.</summary>
-    public static Country BF { get; } = new("BF", [(Currency.XOF, new global::System.DateOnly(1984, 8, 4), null)]);
+    public static Country BF => Of("BF");
 
     /// <summary>BG.</summary>
-    public static Country BG { get; } = new("BG", [(Currency.EUR, new global::System.DateOnly(2026, 1, 1), null), (Currency.BGN, new global::System.DateOnly(1999, 7, 5), new global::System.DateOnly(2026, 1, 31)), (Currency.BGL, new global::System.DateOnly(1962, 1, 1), new global::System.DateOnly(1999, 7, 5)), (Currency.BGM, new global::System.DateOnly(1952, 5, 12), new global::System.DateOnly(1962, 1, 1)), (Currency.BGO, new global::System.DateOnly(1879, 7, 8), new global::System.DateOnly(1952, 5, 12))]);
+    public static Country BG => Of("BG");
 
     /// <summary>BH.</summary>
-    public static Country BH { get; } = new("BH", [(Currency.BHD, new global::System.DateOnly(1965, 10, 16), null)]);
+    public static Country BH => Of("BH");
 
     /// <summary>BI.</summary>
-    public static Country BI { get; } = new("BI", [(Currency.BIF, new global::System.DateOnly(1964, 5, 19), null)]);
+    public static Country BI => Of("BI");
 
     /// <summary>BJ.</summary>
-    public static Country BJ { get; } = new("BJ", [(Currency.XOF, new global::System.DateOnly(1975, 11, 30), null)]);
+    public static Country BJ => Of("BJ");
 
     /// <summary>BL.</summary>
-    public static Country BL { get; } = new("BL", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country BL => Of("BL");
 
     /// <summary>BM.</summary>
-    public static Country BM { get; } = new("BM", [(Currency.BMD, new global::System.DateOnly(1970, 2, 6), null)]);
+    public static Country BM => Of("BM");
 
     /// <summary>BN.</summary>
-    public static Country BN { get; } = new("BN", [(Currency.BND, new global::System.DateOnly(1967, 6, 12), null), (Currency.MYR, new global::System.DateOnly(1963, 9, 16), new global::System.DateOnly(1967, 6, 12))]);
+    public static Country BN => Of("BN");
 
     /// <summary>BO.</summary>
-    public static Country BO { get; } = new("BO", [(Currency.BOB, new global::System.DateOnly(1987, 1, 1), null), (Currency.BOP, new global::System.DateOnly(1963, 1, 1), new global::System.DateOnly(1986, 12, 31)), (Currency.BOL, new global::System.DateOnly(1863, 6, 23), new global::System.DateOnly(1963, 1, 1))]);
+    public static Country BO => Of("BO");
 
     /// <summary>BQ.</summary>
-    public static Country BQ { get; } = new("BQ", [(Currency.USD, new global::System.DateOnly(2011, 1, 1), null), (Currency.ANG, new global::System.DateOnly(2010, 10, 10), new global::System.DateOnly(2011, 1, 1))]);
+    public static Country BQ => Of("BQ");
 
     /// <summary>BR.</summary>
-    public static Country BR { get; } = new("BR", [(Currency.BRL, new global::System.DateOnly(1994, 7, 1), null), (Currency.BRR, new global::System.DateOnly(1993, 8, 1), new global::System.DateOnly(1994, 7, 1)), (Currency.BRE, new global::System.DateOnly(1990, 3, 16), new global::System.DateOnly(1993, 8, 1)), (Currency.BRN, new global::System.DateOnly(1989, 1, 15), new global::System.DateOnly(1990, 3, 16)), (Currency.BRC, new global::System.DateOnly(1986, 2, 28), new global::System.DateOnly(1989, 1, 15)), (Currency.BRB, new global::System.DateOnly(1967, 2, 13), new global::System.DateOnly(1986, 2, 28)), (Currency.BRZ, new global::System.DateOnly(1942, 11, 1), new global::System.DateOnly(1967, 2, 13))]);
+    public static Country BR => Of("BR");
 
     /// <summary>BS.</summary>
-    public static Country BS { get; } = new("BS", [(Currency.BSD, new global::System.DateOnly(1966, 5, 25), null)]);
+    public static Country BS => Of("BS");
 
     /// <summary>BT.</summary>
-    public static Country BT { get; } = new("BT", [(Currency.BTN, new global::System.DateOnly(1974, 4, 16), null), (Currency.INR, new global::System.DateOnly(1907, 1, 1), null)]);
+    public static Country BT => Of("BT");
 
     /// <summary>BV.</summary>
-    public static Country BV { get; } = new("BV", [(Currency.NOK, new global::System.DateOnly(1905, 6, 7), null)]);
+    public static Country BV => Of("BV");
 
     /// <summary>BW.</summary>
-    public static Country BW { get; } = new("BW", [(Currency.BWP, new global::System.DateOnly(1976, 8, 23), null), (Currency.ZAR, new global::System.DateOnly(1961, 2, 14), new global::System.DateOnly(1976, 8, 23))]);
+    public static Country BW => Of("BW");
 
     /// <summary>BY.</summary>
-    public static Country BY { get; } = new("BY", [(Currency.BYN, new global::System.DateOnly(2016, 7, 1), null), (Currency.BYR, new global::System.DateOnly(2000, 1, 1), new global::System.DateOnly(2017, 1, 1)), (Currency.BYB, new global::System.DateOnly(1994, 8, 1), new global::System.DateOnly(2000, 12, 31)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1994, 11, 8)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country BY => Of("BY");
 
     /// <summary>BZ.</summary>
-    public static Country BZ { get; } = new("BZ", [(Currency.BZD, new global::System.DateOnly(1974, 1, 1), null)]);
+    public static Country BZ => Of("BZ");
 
     /// <summary>CA.</summary>
-    public static Country CA { get; } = new("CA", [(Currency.CAD, new global::System.DateOnly(1858, 1, 1), null)]);
+    public static Country CA => Of("CA");
 
     /// <summary>CC.</summary>
-    public static Country CC { get; } = new("CC", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country CC => Of("CC");
 
     /// <summary>CD.</summary>
-    public static Country CD { get; } = new("CD", [(Currency.CDF, new global::System.DateOnly(1998, 7, 1), null), (Currency.ZRN, new global::System.DateOnly(1993, 11, 1), new global::System.DateOnly(1998, 7, 1)), (Currency.ZRZ, new global::System.DateOnly(1971, 10, 27), new global::System.DateOnly(1993, 11, 1))]);
+    public static Country CD => Of("CD");
 
     /// <summary>CF.</summary>
-    public static Country CF { get; } = new("CF", [(Currency.XAF, new global::System.DateOnly(1993, 1, 1), null)]);
+    public static Country CF => Of("CF");
 
     /// <summary>CG.</summary>
-    public static Country CG { get; } = new("CG", [(Currency.XAF, new global::System.DateOnly(1993, 1, 1), null)]);
+    public static Country CG => Of("CG");
 
     /// <summary>CH.</summary>
-    public static Country CH { get; } = new("CH", [(Currency.CHF, new global::System.DateOnly(1799, 3, 17), null)]);
+    public static Country CH => Of("CH");
 
     /// <summary>CI.</summary>
-    public static Country CI { get; } = new("CI", [(Currency.XOF, new global::System.DateOnly(1958, 12, 4), null)]);
+    public static Country CI => Of("CI");
 
     /// <summary>CK.</summary>
-    public static Country CK { get; } = new("CK", [(Currency.NZD, new global::System.DateOnly(1967, 7, 10), null)]);
+    public static Country CK => Of("CK");
 
     /// <summary>CL.</summary>
-    public static Country CL { get; } = new("CL", [(Currency.CLP, new global::System.DateOnly(1975, 9, 29), null), (Currency.CLE, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(1975, 9, 29))]);
+    public static Country CL => Of("CL");
 
     /// <summary>CM.</summary>
-    public static Country CM { get; } = new("CM", [(Currency.XAF, new global::System.DateOnly(1973, 4, 1), null)]);
+    public static Country CM => Of("CM");
 
     /// <summary>CN.</summary>
-    public static Country CN { get; } = new("CN", [(Currency.CNY, new global::System.DateOnly(1953, 3, 1), null)]);
+    public static Country CN => Of("CN");
 
     /// <summary>CO.</summary>
-    public static Country CO { get; } = new("CO", [(Currency.COP, new global::System.DateOnly(1905, 1, 1), null)]);
+    public static Country CO => Of("CO");
 
     /// <summary>CP.</summary>
-    public static Country CP { get; } = new("CP", []);
+    public static Country CP => Of("CP");
 
     /// <summary>CQ.</summary>
-    public static Country CQ { get; } = new("CQ", []);
+    public static Country CQ => Of("CQ");
 
     /// <summary>CR.</summary>
-    public static Country CR { get; } = new("CR", [(Currency.CRC, new global::System.DateOnly(1896, 10, 26), null)]);
+    public static Country CR => Of("CR");
 
     /// <summary>CU.</summary>
-    public static Country CU { get; } = new("CU", [(Currency.CUC, new global::System.DateOnly(1994, 1, 1), new global::System.DateOnly(2021, 6, 1)), (Currency.USD, new global::System.DateOnly(1899, 1, 1), new global::System.DateOnly(1959, 1, 1)), (Currency.CUP, new global::System.DateOnly(1859, 1, 1), null)]);
+    public static Country CU => Of("CU");
 
     /// <summary>CV.</summary>
-    public static Country CV { get; } = new("CV", [(Currency.CVE, new global::System.DateOnly(1914, 1, 1), null), (Currency.PTE, new global::System.DateOnly(1911, 5, 22), new global::System.DateOnly(1975, 7, 5))]);
+    public static Country CV => Of("CV");
 
     /// <summary>CW.</summary>
-    public static Country CW { get; } = new("CW", [(Currency.XCG, new global::System.DateOnly(2025, 3, 31), null), (Currency.ANG, new global::System.DateOnly(2010, 10, 10), new global::System.DateOnly(2025, 6, 30))]);
+    public static Country CW => Of("CW");
 
     /// <summary>CX.</summary>
-    public static Country CX { get; } = new("CX", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country CX => Of("CX");
 
     /// <summary>CY.</summary>
-    public static Country CY { get; } = new("CY", [(Currency.EUR, new global::System.DateOnly(2008, 1, 1), null), (Currency.CYP, new global::System.DateOnly(1914, 9, 10), new global::System.DateOnly(2008, 1, 31))]);
+    public static Country CY => Of("CY");
 
     /// <summary>CZ.</summary>
-    public static Country CZ { get; } = new("CZ", [(Currency.CZK, new global::System.DateOnly(1993, 1, 1), null), (Currency.CSK, new global::System.DateOnly(1953, 6, 1), new global::System.DateOnly(1993, 3, 1))]);
+    public static Country CZ => Of("CZ");
 
     /// <summary>DE.</summary>
-    public static Country DE { get; } = new("DE", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.DEM, new global::System.DateOnly(1948, 6, 20), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country DE => Of("DE");
 
     /// <summary>DG.</summary>
-    public static Country DG { get; } = new("DG", [(Currency.USD, new global::System.DateOnly(1965, 11, 8), null)]);
+    public static Country DG => Of("DG");
 
     /// <summary>DJ.</summary>
-    public static Country DJ { get; } = new("DJ", [(Currency.DJF, new global::System.DateOnly(1977, 6, 27), null)]);
+    public static Country DJ => Of("DJ");
 
     /// <summary>DK.</summary>
-    public static Country DK { get; } = new("DK", [(Currency.DKK, new global::System.DateOnly(1873, 5, 27), null)]);
+    public static Country DK => Of("DK");
 
     /// <summary>DM.</summary>
-    public static Country DM { get; } = new("DM", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country DM => Of("DM");
 
     /// <summary>DO.</summary>
-    public static Country DO { get; } = new("DO", [(Currency.DOP, new global::System.DateOnly(1947, 10, 1), null), (Currency.USD, new global::System.DateOnly(1905, 6, 21), new global::System.DateOnly(1947, 10, 1))]);
+    public static Country DO => Of("DO");
 
     /// <summary>DZ.</summary>
-    public static Country DZ { get; } = new("DZ", [(Currency.DZD, new global::System.DateOnly(1964, 4, 1), null)]);
+    public static Country DZ => Of("DZ");
 
     /// <summary>EA.</summary>
-    public static Country EA { get; } = new("EA", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null)]);
+    public static Country EA => Of("EA");
 
     /// <summary>EC.</summary>
-    public static Country EC { get; } = new("EC", [(Currency.USD, new global::System.DateOnly(2000, 10, 2), null), (Currency.ECS, new global::System.DateOnly(1884, 4, 1), new global::System.DateOnly(2000, 10, 2))]);
+    public static Country EC => Of("EC");
 
     /// <summary>EE.</summary>
-    public static Country EE { get; } = new("EE", [(Currency.EUR, new global::System.DateOnly(2011, 1, 1), null), (Currency.EEK, new global::System.DateOnly(1992, 6, 21), new global::System.DateOnly(2010, 12, 31)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1992, 6, 20))]);
+    public static Country EE => Of("EE");
 
     /// <summary>EG.</summary>
-    public static Country EG { get; } = new("EG", [(Currency.EGP, new global::System.DateOnly(1885, 11, 14), null)]);
+    public static Country EG => Of("EG");
 
     /// <summary>EH.</summary>
-    public static Country EH { get; } = new("EH", [(Currency.MAD, new global::System.DateOnly(1976, 2, 26), null)]);
+    public static Country EH => Of("EH");
 
     /// <summary>ER.</summary>
-    public static Country ER { get; } = new("ER", [(Currency.ERN, new global::System.DateOnly(1997, 11, 8), null), (Currency.ETB, new global::System.DateOnly(1993, 5, 24), new global::System.DateOnly(1997, 11, 8))]);
+    public static Country ER => Of("ER");
 
     /// <summary>ES.</summary>
-    public static Country ES { get; } = new("ES", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.ESP, new global::System.DateOnly(1868, 10, 19), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country ES => Of("ES");
 
     /// <summary>ET.</summary>
-    public static Country ET { get; } = new("ET", [(Currency.ETB, new global::System.DateOnly(1976, 9, 15), null)]);
+    public static Country ET => Of("ET");
 
     /// <summary>FI.</summary>
-    public static Country FI { get; } = new("FI", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FIM, new global::System.DateOnly(1963, 1, 1), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country FI => Of("FI");
 
     /// <summary>FJ.</summary>
-    public static Country FJ { get; } = new("FJ", [(Currency.FJD, new global::System.DateOnly(1969, 1, 13), null)]);
+    public static Country FJ => Of("FJ");
 
     /// <summary>FK.</summary>
-    public static Country FK { get; } = new("FK", [(Currency.FKP, new global::System.DateOnly(1901, 1, 1), null)]);
+    public static Country FK => Of("FK");
 
     /// <summary>FM.</summary>
-    public static Country FM { get; } = new("FM", [(Currency.USD, new global::System.DateOnly(1944, 1, 1), null), (Currency.JPY, new global::System.DateOnly(1914, 10, 3), new global::System.DateOnly(1944, 1, 1))]);
+    public static Country FM => Of("FM");
 
     /// <summary>FO.</summary>
-    public static Country FO { get; } = new("FO", [(Currency.DKK, new global::System.DateOnly(1948, 1, 1), null)]);
+    public static Country FO => Of("FO");
 
     /// <summary>FR.</summary>
-    public static Country FR { get; } = new("FR", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country FR => Of("FR");
 
     /// <summary>GA.</summary>
-    public static Country GA { get; } = new("GA", [(Currency.XAF, new global::System.DateOnly(1993, 1, 1), null)]);
+    public static Country GA => Of("GA");
 
     /// <summary>GB.</summary>
-    public static Country GB { get; } = new("GB", [(Currency.GBP, new global::System.DateOnly(1694, 7, 27), null)]);
+    public static Country GB => Of("GB");
 
     /// <summary>GD.</summary>
-    public static Country GD { get; } = new("GD", [(Currency.XCD, new global::System.DateOnly(1967, 2, 27), null)]);
+    public static Country GD => Of("GD");
 
     /// <summary>GE.</summary>
-    public static Country GE { get; } = new("GE", [(Currency.GEL, new global::System.DateOnly(1995, 9, 23), null), (Currency.GEK, new global::System.DateOnly(1993, 4, 5), new global::System.DateOnly(1995, 9, 25)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1993, 6, 11)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country GE => Of("GE");
 
     /// <summary>GF.</summary>
-    public static Country GF { get; } = new("GF", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country GF => Of("GF");
 
     /// <summary>GG.</summary>
-    public static Country GG { get; } = new("GG", [(Currency.GBP, new global::System.DateOnly(1830, 1, 1), null)]);
+    public static Country GG => Of("GG");
 
     /// <summary>GH.</summary>
-    public static Country GH { get; } = new("GH", [(Currency.GHS, new global::System.DateOnly(2007, 7, 3), null), (Currency.GHC, new global::System.DateOnly(1979, 3, 9), new global::System.DateOnly(2007, 12, 31))]);
+    public static Country GH => Of("GH");
 
     /// <summary>GI.</summary>
-    public static Country GI { get; } = new("GI", [(Currency.GIP, new global::System.DateOnly(1713, 1, 1), null)]);
+    public static Country GI => Of("GI");
 
     /// <summary>GL.</summary>
-    public static Country GL { get; } = new("GL", [(Currency.DKK, new global::System.DateOnly(1873, 5, 27), null)]);
+    public static Country GL => Of("GL");
 
     /// <summary>GM.</summary>
-    public static Country GM { get; } = new("GM", [(Currency.GMD, new global::System.DateOnly(1971, 7, 1), null)]);
+    public static Country GM => Of("GM");
 
     /// <summary>GN.</summary>
-    public static Country GN { get; } = new("GN", [(Currency.GNF, new global::System.DateOnly(1986, 1, 6), null), (Currency.GNS, new global::System.DateOnly(1972, 10, 2), new global::System.DateOnly(1986, 1, 6))]);
+    public static Country GN => Of("GN");
 
     /// <summary>GP.</summary>
-    public static Country GP { get; } = new("GP", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country GP => Of("GP");
 
     /// <summary>GQ.</summary>
-    public static Country GQ { get; } = new("GQ", [(Currency.XAF, new global::System.DateOnly(1993, 1, 1), null), (Currency.GQE, new global::System.DateOnly(1975, 7, 7), new global::System.DateOnly(1986, 6, 1))]);
+    public static Country GQ => Of("GQ");
 
     /// <summary>GR.</summary>
-    public static Country GR { get; } = new("GR", [(Currency.EUR, new global::System.DateOnly(2001, 1, 1), null), (Currency.GRD, new global::System.DateOnly(1954, 5, 1), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country GR => Of("GR");
 
     /// <summary>GS.</summary>
-    public static Country GS { get; } = new("GS", [(Currency.GBP, new global::System.DateOnly(1908, 1, 1), null)]);
+    public static Country GS => Of("GS");
 
     /// <summary>GT.</summary>
-    public static Country GT { get; } = new("GT", [(Currency.GTQ, new global::System.DateOnly(1925, 5, 27), null)]);
+    public static Country GT => Of("GT");
 
     /// <summary>GU.</summary>
-    public static Country GU { get; } = new("GU", [(Currency.USD, new global::System.DateOnly(1944, 8, 21), null)]);
+    public static Country GU => Of("GU");
 
     /// <summary>GW.</summary>
-    public static Country GW { get; } = new("GW", [(Currency.XOF, new global::System.DateOnly(1997, 3, 31), null), (Currency.GWP, new global::System.DateOnly(1976, 2, 28), new global::System.DateOnly(1997, 3, 31)), (Currency.GWE, new global::System.DateOnly(1914, 1, 1), new global::System.DateOnly(1976, 2, 28))]);
+    public static Country GW => Of("GW");
 
     /// <summary>GY.</summary>
-    public static Country GY { get; } = new("GY", [(Currency.GYD, new global::System.DateOnly(1966, 5, 26), null)]);
+    public static Country GY => Of("GY");
 
     /// <summary>HK.</summary>
-    public static Country HK { get; } = new("HK", [(Currency.HKD, new global::System.DateOnly(1895, 2, 2), null)]);
+    public static Country HK => Of("HK");
 
     /// <summary>HM.</summary>
-    public static Country HM { get; } = new("HM", [(Currency.AUD, new global::System.DateOnly(1967, 2, 16), null)]);
+    public static Country HM => Of("HM");
 
     /// <summary>HN.</summary>
-    public static Country HN { get; } = new("HN", [(Currency.HNL, new global::System.DateOnly(1926, 4, 3), null)]);
+    public static Country HN => Of("HN");
 
     /// <summary>HR.</summary>
-    public static Country HR { get; } = new("HR", [(Currency.EUR, new global::System.DateOnly(2023, 1, 1), null), (Currency.HRK, new global::System.DateOnly(1994, 5, 30), new global::System.DateOnly(2023, 1, 14)), (Currency.HRD, new global::System.DateOnly(1991, 12, 23), new global::System.DateOnly(1995, 1, 1)), (Currency.YUN, new global::System.DateOnly(1990, 1, 1), new global::System.DateOnly(1991, 12, 23)), (Currency.YUD, new global::System.DateOnly(1966, 1, 1), new global::System.DateOnly(1990, 1, 1))]);
+    public static Country HR => Of("HR");
 
     /// <summary>HT.</summary>
-    public static Country HT { get; } = new("HT", [(Currency.USD, new global::System.DateOnly(1915, 1, 1), null), (Currency.HTG, new global::System.DateOnly(1872, 8, 26), null)]);
+    public static Country HT => Of("HT");
 
     /// <summary>HU.</summary>
-    public static Country HU { get; } = new("HU", [(Currency.HUF, new global::System.DateOnly(1946, 7, 23), null)]);
+    public static Country HU => Of("HU");
 
     /// <summary>IC.</summary>
-    public static Country IC { get; } = new("IC", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null)]);
+    public static Country IC => Of("IC");
 
     /// <summary>ID.</summary>
-    public static Country ID { get; } = new("ID", [(Currency.IDR, new global::System.DateOnly(1965, 12, 13), null)]);
+    public static Country ID => Of("ID");
 
     /// <summary>IE.</summary>
-    public static Country IE { get; } = new("IE", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.IEP, new global::System.DateOnly(1922, 1, 1), new global::System.DateOnly(2002, 2, 9)), (Currency.GBP, new global::System.DateOnly(1800, 1, 1), new global::System.DateOnly(1922, 1, 1))]);
+    public static Country IE => Of("IE");
 
     /// <summary>IL.</summary>
-    public static Country IL { get; } = new("IL", [(Currency.ILS, new global::System.DateOnly(1985, 9, 4), null), (Currency.ILR, new global::System.DateOnly(1980, 2, 22), new global::System.DateOnly(1985, 9, 4)), (Currency.ILP, new global::System.DateOnly(1948, 8, 16), new global::System.DateOnly(1980, 2, 22))]);
+    public static Country IL => Of("IL");
 
     /// <summary>IM.</summary>
-    public static Country IM { get; } = new("IM", [(Currency.GBP, new global::System.DateOnly(1840, 1, 3), null)]);
+    public static Country IM => Of("IM");
 
     /// <summary>IN.</summary>
-    public static Country IN { get; } = new("IN", [(Currency.INR, new global::System.DateOnly(1835, 8, 17), null)]);
+    public static Country IN => Of("IN");
 
     /// <summary>IO.</summary>
-    public static Country IO { get; } = new("IO", [(Currency.USD, new global::System.DateOnly(1965, 11, 8), null)]);
+    public static Country IO => Of("IO");
 
     /// <summary>IQ.</summary>
-    public static Country IQ { get; } = new("IQ", [(Currency.IQD, new global::System.DateOnly(1931, 4, 19), null), (Currency.EGP, new global::System.DateOnly(1920, 11, 11), new global::System.DateOnly(1931, 4, 19)), (Currency.INR, new global::System.DateOnly(1920, 11, 11), new global::System.DateOnly(1931, 4, 19))]);
+    public static Country IQ => Of("IQ");
 
     /// <summary>IR.</summary>
-    public static Country IR { get; } = new("IR", [(Currency.IRR, new global::System.DateOnly(1932, 5, 13), null)]);
+    public static Country IR => Of("IR");
 
     /// <summary>IS.</summary>
-    public static Country IS { get; } = new("IS", [(Currency.ISK, new global::System.DateOnly(1981, 1, 1), null), (Currency.ISJ, new global::System.DateOnly(1918, 12, 1), new global::System.DateOnly(1981, 1, 1)), (Currency.DKK, new global::System.DateOnly(1873, 5, 27), new global::System.DateOnly(1918, 12, 1))]);
+    public static Country IS => Of("IS");
 
     /// <summary>IT.</summary>
-    public static Country IT { get; } = new("IT", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.ITL, new global::System.DateOnly(1862, 8, 24), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country IT => Of("IT");
 
     /// <summary>JE.</summary>
-    public static Country JE { get; } = new("JE", [(Currency.GBP, new global::System.DateOnly(1837, 1, 1), null)]);
+    public static Country JE => Of("JE");
 
     /// <summary>JM.</summary>
-    public static Country JM { get; } = new("JM", [(Currency.JMD, new global::System.DateOnly(1969, 9, 8), null)]);
+    public static Country JM => Of("JM");
 
     /// <summary>JO.</summary>
-    public static Country JO { get; } = new("JO", [(Currency.JOD, new global::System.DateOnly(1950, 7, 1), null)]);
+    public static Country JO => Of("JO");
 
     /// <summary>JP.</summary>
-    public static Country JP { get; } = new("JP", [(Currency.JPY, new global::System.DateOnly(1871, 6, 1), null)]);
+    public static Country JP => Of("JP");
 
     /// <summary>KE.</summary>
-    public static Country KE { get; } = new("KE", [(Currency.KES, new global::System.DateOnly(1966, 9, 14), null)]);
+    public static Country KE => Of("KE");
 
     /// <summary>KG.</summary>
-    public static Country KG { get; } = new("KG", [(Currency.KGS, new global::System.DateOnly(1993, 5, 10), null), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1993, 5, 10)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country KG => Of("KG");
 
     /// <summary>KH.</summary>
-    public static Country KH { get; } = new("KH", [(Currency.KHR, new global::System.DateOnly(1980, 3, 20), null)]);
+    public static Country KH => Of("KH");
 
     /// <summary>KI.</summary>
-    public static Country KI { get; } = new("KI", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country KI => Of("KI");
 
     /// <summary>KM.</summary>
-    public static Country KM { get; } = new("KM", [(Currency.KMF, new global::System.DateOnly(1975, 7, 6), null)]);
+    public static Country KM => Of("KM");
 
     /// <summary>KN.</summary>
-    public static Country KN { get; } = new("KN", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country KN => Of("KN");
 
     /// <summary>KP.</summary>
-    public static Country KP { get; } = new("KP", [(Currency.KPW, new global::System.DateOnly(1959, 4, 17), null)]);
+    public static Country KP => Of("KP");
 
     /// <summary>KR.</summary>
-    public static Country KR { get; } = new("KR", [(Currency.KRW, new global::System.DateOnly(1962, 6, 10), null), (Currency.KRH, new global::System.DateOnly(1953, 2, 15), new global::System.DateOnly(1962, 6, 10)), (Currency.KRO, new global::System.DateOnly(1945, 8, 15), new global::System.DateOnly(1953, 2, 15))]);
+    public static Country KR => Of("KR");
 
     /// <summary>KW.</summary>
-    public static Country KW { get; } = new("KW", [(Currency.KWD, new global::System.DateOnly(1961, 4, 1), null)]);
+    public static Country KW => Of("KW");
 
     /// <summary>KY.</summary>
-    public static Country KY { get; } = new("KY", [(Currency.KYD, new global::System.DateOnly(1971, 1, 1), null), (Currency.JMD, new global::System.DateOnly(1969, 9, 8), new global::System.DateOnly(1971, 1, 1))]);
+    public static Country KY => Of("KY");
 
     /// <summary>KZ.</summary>
-    public static Country KZ { get; } = new("KZ", [(Currency.KZT, new global::System.DateOnly(1993, 11, 5), null)]);
+    public static Country KZ => Of("KZ");
 
     /// <summary>LA.</summary>
-    public static Country LA { get; } = new("LA", [(Currency.LAK, new global::System.DateOnly(1979, 12, 10), null)]);
+    public static Country LA => Of("LA");
 
     /// <summary>LB.</summary>
-    public static Country LB { get; } = new("LB", [(Currency.LBP, new global::System.DateOnly(1948, 2, 2), null)]);
+    public static Country LB => Of("LB");
 
     /// <summary>LC.</summary>
-    public static Country LC { get; } = new("LC", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country LC => Of("LC");
 
     /// <summary>LI.</summary>
-    public static Country LI { get; } = new("LI", [(Currency.CHF, new global::System.DateOnly(1921, 2, 1), null)]);
+    public static Country LI => Of("LI");
 
     /// <summary>LK.</summary>
-    public static Country LK { get; } = new("LK", [(Currency.LKR, new global::System.DateOnly(1978, 5, 22), null)]);
+    public static Country LK => Of("LK");
 
     /// <summary>LR.</summary>
-    public static Country LR { get; } = new("LR", [(Currency.LRD, new global::System.DateOnly(1944, 1, 1), null)]);
+    public static Country LR => Of("LR");
 
     /// <summary>LS.</summary>
-    public static Country LS { get; } = new("LS", [(Currency.LSL, new global::System.DateOnly(1980, 1, 22), null), (Currency.ZAR, new global::System.DateOnly(1961, 2, 14), null)]);
+    public static Country LS => Of("LS");
 
     /// <summary>LT.</summary>
-    public static Country LT { get; } = new("LT", [(Currency.EUR, new global::System.DateOnly(2015, 1, 1), null), (Currency.LTL, new global::System.DateOnly(1993, 6, 25), new global::System.DateOnly(2014, 12, 31)), (Currency.LTT, new global::System.DateOnly(1992, 10, 1), new global::System.DateOnly(1993, 6, 25)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1992, 10, 1))]);
+    public static Country LT => Of("LT");
 
     /// <summary>LU.</summary>
-    public static Country LU { get; } = new("LU", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.LUF, new global::System.DateOnly(1944, 9, 4), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country LU => Of("LU");
 
     /// <summary>LV.</summary>
-    public static Country LV { get; } = new("LV", [(Currency.EUR, new global::System.DateOnly(2014, 1, 1), null), (Currency.LVL, new global::System.DateOnly(1993, 6, 28), new global::System.DateOnly(2013, 12, 31)), (Currency.LVR, new global::System.DateOnly(1992, 5, 7), new global::System.DateOnly(1993, 10, 17)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1992, 7, 20))]);
+    public static Country LV => Of("LV");
 
     /// <summary>LY.</summary>
-    public static Country LY { get; } = new("LY", [(Currency.LYD, new global::System.DateOnly(1971, 9, 1), null)]);
+    public static Country LY => Of("LY");
 
     /// <summary>MA.</summary>
-    public static Country MA { get; } = new("MA", [(Currency.MAD, new global::System.DateOnly(1959, 10, 17), null), (Currency.MAF, new global::System.DateOnly(1881, 1, 1), new global::System.DateOnly(1959, 10, 17))]);
+    public static Country MA => Of("MA");
 
     /// <summary>MC.</summary>
-    public static Country MC { get; } = new("MC", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17)), (Currency.MCF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country MC => Of("MC");
 
     /// <summary>MD.</summary>
-    public static Country MD { get; } = new("MD", [(Currency.MDL, new global::System.DateOnly(1993, 11, 29), null), (Currency.MDC, new global::System.DateOnly(1992, 6, 1), new global::System.DateOnly(1993, 11, 29))]);
+    public static Country MD => Of("MD");
 
     /// <summary>ME.</summary>
-    public static Country ME { get; } = new("ME", [(Currency.EUR, new global::System.DateOnly(2002, 1, 1), null), (Currency.DEM, new global::System.DateOnly(1999, 10, 2), new global::System.DateOnly(2002, 5, 15)), (Currency.YUM, new global::System.DateOnly(1994, 1, 24), new global::System.DateOnly(2002, 5, 15))]);
+    public static Country ME => Of("ME");
 
     /// <summary>MF.</summary>
-    public static Country MF { get; } = new("MF", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country MF => Of("MF");
 
     /// <summary>MG.</summary>
-    public static Country MG { get; } = new("MG", [(Currency.MGA, new global::System.DateOnly(1983, 11, 1), null), (Currency.MGF, new global::System.DateOnly(1963, 7, 1), new global::System.DateOnly(2004, 12, 31))]);
+    public static Country MG => Of("MG");
 
     /// <summary>MH.</summary>
-    public static Country MH { get; } = new("MH", [(Currency.USD, new global::System.DateOnly(1944, 1, 1), null)]);
+    public static Country MH => Of("MH");
 
     /// <summary>MK.</summary>
-    public static Country MK { get; } = new("MK", [(Currency.MKD, new global::System.DateOnly(1993, 5, 20), null), (Currency.MKN, new global::System.DateOnly(1992, 4, 26), new global::System.DateOnly(1993, 5, 20))]);
+    public static Country MK => Of("MK");
 
     /// <summary>ML.</summary>
-    public static Country ML { get; } = new("ML", [(Currency.XOF, new global::System.DateOnly(1984, 6, 1), null), (Currency.MLF, new global::System.DateOnly(1962, 7, 2), new global::System.DateOnly(1984, 8, 31)), (Currency.XOF, new global::System.DateOnly(1958, 11, 24), new global::System.DateOnly(1962, 7, 2))]);
+    public static Country ML => Of("ML");
 
     /// <summary>MM.</summary>
-    public static Country MM { get; } = new("MM", [(Currency.MMK, new global::System.DateOnly(1989, 6, 18), null), (Currency.BUK, new global::System.DateOnly(1952, 7, 1), new global::System.DateOnly(1989, 6, 18))]);
+    public static Country MM => Of("MM");
 
     /// <summary>MN.</summary>
-    public static Country MN { get; } = new("MN", [(Currency.MNT, new global::System.DateOnly(1915, 3, 1), null)]);
+    public static Country MN => Of("MN");
 
     /// <summary>MO.</summary>
-    public static Country MO { get; } = new("MO", [(Currency.MOP, new global::System.DateOnly(1901, 1, 1), null)]);
+    public static Country MO => Of("MO");
 
     /// <summary>MP.</summary>
-    public static Country MP { get; } = new("MP", [(Currency.USD, new global::System.DateOnly(1944, 1, 1), null)]);
+    public static Country MP => Of("MP");
 
     /// <summary>MQ.</summary>
-    public static Country MQ { get; } = new("MQ", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1960, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country MQ => Of("MQ");
 
     /// <summary>MR.</summary>
-    public static Country MR { get; } = new("MR", [(Currency.MRU, new global::System.DateOnly(2018, 1, 1), null), (Currency.MRO, new global::System.DateOnly(1973, 6, 29), new global::System.DateOnly(2018, 6, 30)), (Currency.XOF, new global::System.DateOnly(1958, 11, 28), new global::System.DateOnly(1973, 6, 29))]);
+    public static Country MR => Of("MR");
 
     /// <summary>MS.</summary>
-    public static Country MS { get; } = new("MS", [(Currency.XCD, new global::System.DateOnly(1967, 2, 27), null)]);
+    public static Country MS => Of("MS");
 
     /// <summary>MT.</summary>
-    public static Country MT { get; } = new("MT", [(Currency.EUR, new global::System.DateOnly(2008, 1, 1), null), (Currency.MTL, new global::System.DateOnly(1968, 6, 7), new global::System.DateOnly(2008, 1, 31)), (Currency.MTP, new global::System.DateOnly(1914, 8, 13), new global::System.DateOnly(1968, 6, 7))]);
+    public static Country MT => Of("MT");
 
     /// <summary>MU.</summary>
-    public static Country MU { get; } = new("MU", [(Currency.MUR, new global::System.DateOnly(1934, 4, 1), null)]);
+    public static Country MU => Of("MU");
 
     /// <summary>MV.</summary>
-    public static Country MV { get; } = new("MV", [(Currency.MVR, new global::System.DateOnly(1981, 7, 1), null), (Currency.MVP, new global::System.DateOnly(1947, 1, 1), new global::System.DateOnly(1981, 7, 1))]);
+    public static Country MV => Of("MV");
 
     /// <summary>MW.</summary>
-    public static Country MW { get; } = new("MW", [(Currency.MWK, new global::System.DateOnly(1971, 2, 15), null)]);
+    public static Country MW => Of("MW");
 
     /// <summary>MX.</summary>
-    public static Country MX { get; } = new("MX", [(Currency.MXN, new global::System.DateOnly(1993, 1, 1), null), (Currency.MXP, new global::System.DateOnly(1822, 1, 1), new global::System.DateOnly(1992, 12, 31))]);
+    public static Country MX => Of("MX");
 
     /// <summary>MY.</summary>
-    public static Country MY { get; } = new("MY", [(Currency.MYR, new global::System.DateOnly(1963, 9, 16), null)]);
+    public static Country MY => Of("MY");
 
     /// <summary>MZ.</summary>
-    public static Country MZ { get; } = new("MZ", [(Currency.MZN, new global::System.DateOnly(2006, 7, 1), null), (Currency.MZM, new global::System.DateOnly(1980, 6, 16), new global::System.DateOnly(2006, 12, 31)), (Currency.MZE, new global::System.DateOnly(1975, 6, 25), new global::System.DateOnly(1980, 6, 16))]);
+    public static Country MZ => Of("MZ");
 
     /// <summary>NA.</summary>
-    public static Country NA { get; } = new("NA", [(Currency.NAD, new global::System.DateOnly(1993, 1, 1), null), (Currency.ZAR, new global::System.DateOnly(1961, 2, 14), null)]);
+    public static Country NA => Of("NA");
 
     /// <summary>NC.</summary>
-    public static Country NC { get; } = new("NC", [(Currency.XPF, new global::System.DateOnly(1985, 1, 1), null)]);
+    public static Country NC => Of("NC");
 
     /// <summary>NE.</summary>
-    public static Country NE { get; } = new("NE", [(Currency.XOF, new global::System.DateOnly(1958, 12, 19), null)]);
+    public static Country NE => Of("NE");
 
     /// <summary>NF.</summary>
-    public static Country NF { get; } = new("NF", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country NF => Of("NF");
 
     /// <summary>NG.</summary>
-    public static Country NG { get; } = new("NG", [(Currency.NGN, new global::System.DateOnly(1973, 1, 1), null)]);
+    public static Country NG => Of("NG");
 
     /// <summary>NI.</summary>
-    public static Country NI { get; } = new("NI", [(Currency.NIO, new global::System.DateOnly(1991, 4, 30), null), (Currency.NIC, new global::System.DateOnly(1988, 2, 15), new global::System.DateOnly(1991, 4, 30))]);
+    public static Country NI => Of("NI");
 
     /// <summary>NL.</summary>
-    public static Country NL { get; } = new("NL", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.NLG, new global::System.DateOnly(1813, 1, 1), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country NL => Of("NL");
 
     /// <summary>NO.</summary>
-    public static Country NO { get; } = new("NO", [(Currency.NOK, new global::System.DateOnly(1905, 6, 7), null), (Currency.SEK, new global::System.DateOnly(1873, 5, 27), new global::System.DateOnly(1905, 6, 7))]);
+    public static Country NO => Of("NO");
 
     /// <summary>NP.</summary>
-    public static Country NP { get; } = new("NP", [(Currency.NPR, new global::System.DateOnly(1933, 1, 1), null), (Currency.INR, new global::System.DateOnly(1870, 1, 1), new global::System.DateOnly(1966, 10, 17))]);
+    public static Country NP => Of("NP");
 
     /// <summary>NR.</summary>
-    public static Country NR { get; } = new("NR", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country NR => Of("NR");
 
     /// <summary>NU.</summary>
-    public static Country NU { get; } = new("NU", [(Currency.NZD, new global::System.DateOnly(1967, 7, 10), null)]);
+    public static Country NU => Of("NU");
 
     /// <summary>NZ.</summary>
-    public static Country NZ { get; } = new("NZ", [(Currency.NZD, new global::System.DateOnly(1967, 7, 10), null)]);
+    public static Country NZ => Of("NZ");
 
     /// <summary>OM.</summary>
-    public static Country OM { get; } = new("OM", [(Currency.OMR, new global::System.DateOnly(1972, 11, 11), null)]);
+    public static Country OM => Of("OM");
 
     /// <summary>PA.</summary>
-    public static Country PA { get; } = new("PA", [(Currency.USD, new global::System.DateOnly(1903, 11, 18), null), (Currency.PAB, new global::System.DateOnly(1903, 11, 4), null)]);
+    public static Country PA => Of("PA");
 
     /// <summary>PE.</summary>
-    public static Country PE { get; } = new("PE", [(Currency.PEN, new global::System.DateOnly(1991, 7, 1), null), (Currency.PEI, new global::System.DateOnly(1985, 2, 1), new global::System.DateOnly(1991, 7, 1)), (Currency.PES, new global::System.DateOnly(1863, 2, 14), new global::System.DateOnly(1985, 2, 1))]);
+    public static Country PE => Of("PE");
 
     /// <summary>PF.</summary>
-    public static Country PF { get; } = new("PF", [(Currency.XPF, new global::System.DateOnly(1945, 12, 26), null)]);
+    public static Country PF => Of("PF");
 
     /// <summary>PG.</summary>
-    public static Country PG { get; } = new("PG", [(Currency.PGK, new global::System.DateOnly(1975, 9, 16), null), (Currency.AUD, new global::System.DateOnly(1966, 2, 14), new global::System.DateOnly(1975, 9, 16))]);
+    public static Country PG => Of("PG");
 
     /// <summary>PH.</summary>
-    public static Country PH { get; } = new("PH", [(Currency.PHP, new global::System.DateOnly(1946, 7, 4), null)]);
+    public static Country PH => Of("PH");
 
     /// <summary>PK.</summary>
-    public static Country PK { get; } = new("PK", [(Currency.PKR, new global::System.DateOnly(1948, 4, 1), null), (Currency.INR, new global::System.DateOnly(1835, 8, 17), new global::System.DateOnly(1947, 8, 15))]);
+    public static Country PK => Of("PK");
 
     /// <summary>PL.</summary>
-    public static Country PL { get; } = new("PL", [(Currency.PLN, new global::System.DateOnly(1995, 1, 1), null), (Currency.PLZ, new global::System.DateOnly(1950, 10, 28), new global::System.DateOnly(1994, 12, 31))]);
+    public static Country PL => Of("PL");
 
     /// <summary>PM.</summary>
-    public static Country PM { get; } = new("PM", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1972, 12, 21), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country PM => Of("PM");
 
     /// <summary>PN.</summary>
-    public static Country PN { get; } = new("PN", [(Currency.NZD, new global::System.DateOnly(1969, 1, 13), null)]);
+    public static Country PN => Of("PN");
 
     /// <summary>PR.</summary>
-    public static Country PR { get; } = new("PR", [(Currency.USD, new global::System.DateOnly(1898, 12, 10), null), (Currency.ESP, new global::System.DateOnly(1800, 1, 1), new global::System.DateOnly(1898, 12, 10))]);
+    public static Country PR => Of("PR");
 
     /// <summary>PS.</summary>
-    public static Country PS { get; } = new("PS", [(Currency.JOD, new global::System.DateOnly(1996, 2, 12), null), (Currency.ILS, new global::System.DateOnly(1985, 9, 4), null), (Currency.ILP, new global::System.DateOnly(1967, 6, 1), new global::System.DateOnly(1980, 2, 22)), (Currency.JOD, new global::System.DateOnly(1950, 7, 1), new global::System.DateOnly(1967, 6, 1))]);
+    public static Country PS => Of("PS");
 
     /// <summary>PT.</summary>
-    public static Country PT { get; } = new("PT", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.PTE, new global::System.DateOnly(1911, 5, 22), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country PT => Of("PT");
 
     /// <summary>PW.</summary>
-    public static Country PW { get; } = new("PW", [(Currency.USD, new global::System.DateOnly(1944, 1, 1), null)]);
+    public static Country PW => Of("PW");
 
     /// <summary>PY.</summary>
-    public static Country PY { get; } = new("PY", [(Currency.PYG, new global::System.DateOnly(1943, 11, 1), null)]);
+    public static Country PY => Of("PY");
 
     /// <summary>QA.</summary>
-    public static Country QA { get; } = new("QA", [(Currency.QAR, new global::System.DateOnly(1973, 5, 19), null)]);
+    public static Country QA => Of("QA");
 
     /// <summary>RE.</summary>
-    public static Country RE { get; } = new("RE", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1975, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country RE => Of("RE");
 
     /// <summary>RO.</summary>
-    public static Country RO { get; } = new("RO", [(Currency.RON, new global::System.DateOnly(2005, 7, 1), null), (Currency.ROL, new global::System.DateOnly(1952, 1, 28), new global::System.DateOnly(2006, 12, 31))]);
+    public static Country RO => Of("RO");
 
     /// <summary>RS.</summary>
-    public static Country RS { get; } = new("RS", [(Currency.RSD, new global::System.DateOnly(2006, 10, 25), null), (Currency.CSD, new global::System.DateOnly(2002, 5, 15), new global::System.DateOnly(2006, 10, 25)), (Currency.YUM, new global::System.DateOnly(1994, 1, 24), new global::System.DateOnly(2002, 5, 15))]);
+    public static Country RS => Of("RS");
 
     /// <summary>RU.</summary>
-    public static Country RU { get; } = new("RU", [(Currency.RUB, new global::System.DateOnly(1999, 1, 1), null), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1998, 12, 31))]);
+    public static Country RU => Of("RU");
 
     /// <summary>RW.</summary>
-    public static Country RW { get; } = new("RW", [(Currency.RWF, new global::System.DateOnly(1964, 5, 19), null)]);
+    public static Country RW => Of("RW");
 
     /// <summary>SA.</summary>
-    public static Country SA { get; } = new("SA", [(Currency.SAR, new global::System.DateOnly(1952, 10, 22), null)]);
+    public static Country SA => Of("SA");
 
     /// <summary>SB.</summary>
-    public static Country SB { get; } = new("SB", [(Currency.SBD, new global::System.DateOnly(1977, 10, 24), null), (Currency.AUD, new global::System.DateOnly(1966, 2, 14), new global::System.DateOnly(1978, 6, 30))]);
+    public static Country SB => Of("SB");
 
     /// <summary>SC.</summary>
-    public static Country SC { get; } = new("SC", [(Currency.SCR, new global::System.DateOnly(1903, 11, 1), null)]);
+    public static Country SC => Of("SC");
 
     /// <summary>SD.</summary>
-    public static Country SD { get; } = new("SD", [(Currency.SDG, new global::System.DateOnly(2007, 1, 10), null), (Currency.SDD, new global::System.DateOnly(1992, 6, 8), new global::System.DateOnly(2007, 6, 30)), (Currency.SDP, new global::System.DateOnly(1957, 4, 8), new global::System.DateOnly(1998, 6, 1)), (Currency.EGP, new global::System.DateOnly(1889, 1, 19), new global::System.DateOnly(1958, 1, 1)), (Currency.GBP, new global::System.DateOnly(1889, 1, 19), new global::System.DateOnly(1958, 1, 1))]);
+    public static Country SD => Of("SD");
 
     /// <summary>SE.</summary>
-    public static Country SE { get; } = new("SE", [(Currency.SEK, new global::System.DateOnly(1873, 5, 27), null)]);
+    public static Country SE => Of("SE");
 
     /// <summary>SG.</summary>
-    public static Country SG { get; } = new("SG", [(Currency.SGD, new global::System.DateOnly(1967, 6, 12), null), (Currency.MYR, new global::System.DateOnly(1963, 9, 16), new global::System.DateOnly(1967, 6, 12))]);
+    public static Country SG => Of("SG");
 
     /// <summary>SH.</summary>
-    public static Country SH { get; } = new("SH", [(Currency.SHP, new global::System.DateOnly(1917, 2, 15), null)]);
+    public static Country SH => Of("SH");
 
     /// <summary>SI.</summary>
-    public static Country SI { get; } = new("SI", [(Currency.EUR, new global::System.DateOnly(2007, 1, 1), null), (Currency.SIT, new global::System.DateOnly(1992, 10, 7), new global::System.DateOnly(2007, 1, 14))]);
+    public static Country SI => Of("SI");
 
     /// <summary>SJ.</summary>
-    public static Country SJ { get; } = new("SJ", [(Currency.NOK, new global::System.DateOnly(1905, 6, 7), null)]);
+    public static Country SJ => Of("SJ");
 
     /// <summary>SK.</summary>
-    public static Country SK { get; } = new("SK", [(Currency.EUR, new global::System.DateOnly(2009, 1, 1), null), (Currency.SKK, new global::System.DateOnly(1992, 12, 31), new global::System.DateOnly(2009, 1, 1)), (Currency.CSK, new global::System.DateOnly(1953, 6, 1), new global::System.DateOnly(1992, 12, 31))]);
+    public static Country SK => Of("SK");
 
     /// <summary>SL.</summary>
-    public static Country SL { get; } = new("SL", [(Currency.SLE, new global::System.DateOnly(2022, 7, 1), null), (Currency.SLL, new global::System.DateOnly(1964, 8, 4), new global::System.DateOnly(2023, 12, 31)), (Currency.GBP, new global::System.DateOnly(1808, 11, 30), new global::System.DateOnly(1966, 2, 4))]);
+    public static Country SL => Of("SL");
 
     /// <summary>SM.</summary>
-    public static Country SM { get; } = new("SM", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.ITL, new global::System.DateOnly(1865, 12, 23), new global::System.DateOnly(2001, 2, 28))]);
+    public static Country SM => Of("SM");
 
     /// <summary>SN.</summary>
-    public static Country SN { get; } = new("SN", [(Currency.XOF, new global::System.DateOnly(1959, 4, 4), null)]);
+    public static Country SN => Of("SN");
 
     /// <summary>SO.</summary>
-    public static Country SO { get; } = new("SO", [(Currency.SOS, new global::System.DateOnly(1960, 7, 1), null)]);
+    public static Country SO => Of("SO");
 
     /// <summary>SR.</summary>
-    public static Country SR { get; } = new("SR", [(Currency.SRD, new global::System.DateOnly(2004, 1, 1), null), (Currency.SRG, new global::System.DateOnly(1940, 5, 10), new global::System.DateOnly(2003, 12, 31)), (Currency.NLG, new global::System.DateOnly(1815, 11, 20), new global::System.DateOnly(1940, 5, 10))]);
+    public static Country SR => Of("SR");
 
     /// <summary>SS.</summary>
-    public static Country SS { get; } = new("SS", [(Currency.SSP, new global::System.DateOnly(2011, 7, 18), null), (Currency.SDG, new global::System.DateOnly(2007, 1, 10), new global::System.DateOnly(2011, 9, 1))]);
+    public static Country SS => Of("SS");
 
     /// <summary>ST.</summary>
-    public static Country ST { get; } = new("ST", [(Currency.STN, new global::System.DateOnly(2018, 1, 1), null), (Currency.STD, new global::System.DateOnly(1977, 9, 8), new global::System.DateOnly(2017, 12, 31))]);
+    public static Country ST => Of("ST");
 
     /// <summary>SV.</summary>
-    public static Country SV { get; } = new("SV", [(Currency.USD, new global::System.DateOnly(2001, 1, 1), null), (Currency.SVC, new global::System.DateOnly(1919, 11, 11), new global::System.DateOnly(2001, 1, 1))]);
+    public static Country SV => Of("SV");
 
     /// <summary>SX.</summary>
-    public static Country SX { get; } = new("SX", [(Currency.XCG, new global::System.DateOnly(2025, 3, 31), null), (Currency.ANG, new global::System.DateOnly(2010, 10, 10), new global::System.DateOnly(2025, 6, 30))]);
+    public static Country SX => Of("SX");
 
     /// <summary>SY.</summary>
-    public static Country SY { get; } = new("SY", [(Currency.SYP, new global::System.DateOnly(1948, 1, 1), null)]);
+    public static Country SY => Of("SY");
 
     /// <summary>SZ.</summary>
-    public static Country SZ { get; } = new("SZ", [(Currency.SZL, new global::System.DateOnly(1974, 9, 6), null)]);
+    public static Country SZ => Of("SZ");
 
     /// <summary>TA.</summary>
-    public static Country TA { get; } = new("TA", [(Currency.GBP, new global::System.DateOnly(1938, 1, 12), null)]);
+    public static Country TA => Of("TA");
 
     /// <summary>TC.</summary>
-    public static Country TC { get; } = new("TC", [(Currency.USD, new global::System.DateOnly(1969, 9, 8), null)]);
+    public static Country TC => Of("TC");
 
     /// <summary>TD.</summary>
-    public static Country TD { get; } = new("TD", [(Currency.XAF, new global::System.DateOnly(1993, 1, 1), null)]);
+    public static Country TD => Of("TD");
 
     /// <summary>TF.</summary>
-    public static Country TF { get; } = new("TF", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1959, 1, 1), new global::System.DateOnly(2002, 2, 17))]);
+    public static Country TF => Of("TF");
 
     /// <summary>TG.</summary>
-    public static Country TG { get; } = new("TG", [(Currency.XOF, new global::System.DateOnly(1958, 11, 28), null)]);
+    public static Country TG => Of("TG");
 
     /// <summary>TH.</summary>
-    public static Country TH { get; } = new("TH", [(Currency.THB, new global::System.DateOnly(1928, 4, 15), null)]);
+    public static Country TH => Of("TH");
 
     /// <summary>TJ.</summary>
-    public static Country TJ { get; } = new("TJ", [(Currency.TJS, new global::System.DateOnly(2000, 10, 26), null), (Currency.TJR, new global::System.DateOnly(1995, 5, 10), new global::System.DateOnly(2000, 10, 25)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1995, 5, 10))]);
+    public static Country TJ => Of("TJ");
 
     /// <summary>TK.</summary>
-    public static Country TK { get; } = new("TK", [(Currency.NZD, new global::System.DateOnly(1967, 7, 10), null)]);
+    public static Country TK => Of("TK");
 
     /// <summary>TL.</summary>
-    public static Country TL { get; } = new("TL", [(Currency.USD, new global::System.DateOnly(1999, 10, 20), null), (Currency.IDR, new global::System.DateOnly(1975, 12, 7), new global::System.DateOnly(2002, 5, 20)), (Currency.TPE, new global::System.DateOnly(1959, 1, 2), new global::System.DateOnly(2002, 5, 20))]);
+    public static Country TL => Of("TL");
 
     /// <summary>TM.</summary>
-    public static Country TM { get; } = new("TM", [(Currency.TMT, new global::System.DateOnly(2009, 1, 1), null), (Currency.TMM, new global::System.DateOnly(1993, 11, 1), new global::System.DateOnly(2009, 1, 1)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1993, 11, 1)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country TM => Of("TM");
 
     /// <summary>TN.</summary>
-    public static Country TN { get; } = new("TN", [(Currency.TND, new global::System.DateOnly(1958, 11, 1), null)]);
+    public static Country TN => Of("TN");
 
     /// <summary>TO.</summary>
-    public static Country TO { get; } = new("TO", [(Currency.TOP, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country TO => Of("TO");
 
     /// <summary>TR.</summary>
-    public static Country TR { get; } = new("TR", [(Currency.TRY, new global::System.DateOnly(2005, 1, 1), null), (Currency.TRL, new global::System.DateOnly(1922, 11, 1), new global::System.DateOnly(2005, 12, 31))]);
+    public static Country TR => Of("TR");
 
     /// <summary>TT.</summary>
-    public static Country TT { get; } = new("TT", [(Currency.TTD, new global::System.DateOnly(1964, 1, 1), null)]);
+    public static Country TT => Of("TT");
 
     /// <summary>TV.</summary>
-    public static Country TV { get; } = new("TV", [(Currency.AUD, new global::System.DateOnly(1966, 2, 14), null)]);
+    public static Country TV => Of("TV");
 
     /// <summary>TW.</summary>
-    public static Country TW { get; } = new("TW", [(Currency.TWD, new global::System.DateOnly(1949, 6, 15), null)]);
+    public static Country TW => Of("TW");
 
     /// <summary>TZ.</summary>
-    public static Country TZ { get; } = new("TZ", [(Currency.TZS, new global::System.DateOnly(1966, 6, 14), null)]);
+    public static Country TZ => Of("TZ");
 
     /// <summary>UA.</summary>
-    public static Country UA { get; } = new("UA", [(Currency.UAH, new global::System.DateOnly(1996, 9, 2), null), (Currency.UAK, new global::System.DateOnly(1992, 11, 13), new global::System.DateOnly(1993, 10, 17)), (Currency.RUR, new global::System.DateOnly(1991, 12, 25), new global::System.DateOnly(1992, 11, 13)), (Currency.SUR, new global::System.DateOnly(1961, 1, 1), new global::System.DateOnly(1991, 12, 25))]);
+    public static Country UA => Of("UA");
 
     /// <summary>UG.</summary>
-    public static Country UG { get; } = new("UG", [(Currency.UGX, new global::System.DateOnly(1987, 5, 15), null), (Currency.UGS, new global::System.DateOnly(1966, 8, 15), new global::System.DateOnly(1987, 5, 15))]);
+    public static Country UG => Of("UG");
 
     /// <summary>UM.</summary>
-    public static Country UM { get; } = new("UM", [(Currency.USD, new global::System.DateOnly(1944, 1, 1), null)]);
+    public static Country UM => Of("UM");
 
     /// <summary>US.</summary>
-    public static Country US { get; } = new("US", [(Currency.USD, new global::System.DateOnly(1792, 1, 1), null)]);
+    public static Country US => Of("US");
 
     /// <summary>UY.</summary>
-    public static Country UY { get; } = new("UY", [(Currency.UYU, new global::System.DateOnly(1993, 3, 1), null), (Currency.UYP, new global::System.DateOnly(1975, 7, 1), new global::System.DateOnly(1993, 3, 1))]);
+    public static Country UY => Of("UY");
 
     /// <summary>UZ.</summary>
-    public static Country UZ { get; } = new("UZ", [(Currency.UZS, new global::System.DateOnly(1994, 7, 1), null)]);
+    public static Country UZ => Of("UZ");
 
     /// <summary>VA.</summary>
-    public static Country VA { get; } = new("VA", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.ITL, new global::System.DateOnly(1870, 10, 19), new global::System.DateOnly(2002, 2, 28))]);
+    public static Country VA => Of("VA");
 
     /// <summary>VC.</summary>
-    public static Country VC { get; } = new("VC", [(Currency.XCD, new global::System.DateOnly(1965, 10, 6), null)]);
+    public static Country VC => Of("VC");
 
     /// <summary>VE.</summary>
-    public static Country VE { get; } = new("VE", [(Currency.VES, new global::System.DateOnly(2018, 8, 20), null), (Currency.VEF, new global::System.DateOnly(2008, 1, 1), new global::System.DateOnly(2018, 8, 20)), (Currency.VEB, new global::System.DateOnly(1871, 5, 11), new global::System.DateOnly(2008, 6, 30))]);
+    public static Country VE => Of("VE");
 
     /// <summary>VG.</summary>
-    public static Country VG { get; } = new("VG", [(Currency.USD, new global::System.DateOnly(1833, 1, 1), null), (Currency.GBP, new global::System.DateOnly(1833, 1, 1), new global::System.DateOnly(1959, 1, 1))]);
+    public static Country VG => Of("VG");
 
     /// <summary>VI.</summary>
-    public static Country VI { get; } = new("VI", [(Currency.USD, new global::System.DateOnly(1837, 1, 1), null)]);
+    public static Country VI => Of("VI");
 
     /// <summary>VN.</summary>
-    public static Country VN { get; } = new("VN", [(Currency.VND, new global::System.DateOnly(1985, 9, 14), null), (Currency.VNN, new global::System.DateOnly(1978, 5, 3), new global::System.DateOnly(1985, 9, 14))]);
+    public static Country VN => Of("VN");
 
     /// <summary>VU.</summary>
-    public static Country VU { get; } = new("VU", [(Currency.VUV, new global::System.DateOnly(1981, 1, 1), null)]);
+    public static Country VU => Of("VU");
 
     /// <summary>WF.</summary>
-    public static Country WF { get; } = new("WF", [(Currency.XPF, new global::System.DateOnly(1961, 7, 30), null)]);
+    public static Country WF => Of("WF");
 
     /// <summary>WS.</summary>
-    public static Country WS { get; } = new("WS", [(Currency.WST, new global::System.DateOnly(1967, 7, 10), null)]);
+    public static Country WS => Of("WS");
 
     /// <summary>XI: Northern Ireland, a user-assigned code CLDR does not name (scripts/upstream/cldr-money.supplement.json).</summary>
-    public static Country XI { get; } = new("XI", [(Currency.GBP, new global::System.DateOnly(1694, 7, 27), null)]);
+    public static Country XI => Of("XI");
 
     /// <summary>XK.</summary>
-    public static Country XK { get; } = new("XK", [(Currency.EUR, new global::System.DateOnly(2002, 1, 1), null), (Currency.DEM, new global::System.DateOnly(1999, 9, 1), new global::System.DateOnly(2002, 3, 9)), (Currency.YUM, new global::System.DateOnly(1994, 1, 24), new global::System.DateOnly(1999, 9, 30))]);
+    public static Country XK => Of("XK");
 
     /// <summary>YE.</summary>
-    public static Country YE { get; } = new("YE", [(Currency.YER, new global::System.DateOnly(1990, 5, 22), null)]);
+    public static Country YE => Of("YE");
 
     /// <summary>YT.</summary>
-    public static Country YT { get; } = new("YT", [(Currency.EUR, new global::System.DateOnly(1999, 1, 1), null), (Currency.FRF, new global::System.DateOnly(1976, 2, 23), new global::System.DateOnly(2002, 2, 17)), (Currency.KMF, new global::System.DateOnly(1975, 1, 1), new global::System.DateOnly(1976, 2, 23))]);
+    public static Country YT => Of("YT");
 
     /// <summary>ZA.</summary>
-    public static Country ZA { get; } = new("ZA", [(Currency.ZAR, new global::System.DateOnly(1961, 2, 14), null)]);
+    public static Country ZA => Of("ZA");
 
     /// <summary>ZM.</summary>
-    public static Country ZM { get; } = new("ZM", [(Currency.ZMW, new global::System.DateOnly(2013, 1, 1), null), (Currency.ZMK, new global::System.DateOnly(1968, 1, 16), new global::System.DateOnly(2013, 1, 1))]);
+    public static Country ZM => Of("ZM");
 
     /// <summary>ZW.</summary>
-    public static Country ZW { get; } = new("ZW", [(Currency.ZWG, new global::System.DateOnly(2024, 6, 25), null), (Currency.USD, new global::System.DateOnly(2009, 4, 12), null), (Currency.ZWL, new global::System.DateOnly(2009, 2, 2), new global::System.DateOnly(2024, 8, 31)), (Currency.ZWR, new global::System.DateOnly(2008, 8, 1), new global::System.DateOnly(2009, 2, 2)), (Currency.ZWD, new global::System.DateOnly(1980, 4, 18), new global::System.DateOnly(2008, 8, 1)), (Currency.RHD, new global::System.DateOnly(1970, 2, 17), new global::System.DateOnly(1980, 4, 18))]);
+    public static Country ZW => Of("ZW");
+
+    // Each code and the currencies it has paid in, the newest first, each with its first day and its last: HU HUF19460823-.
+    private const string Written =
+        "AC SHP19760101-;"
+        + "AD EUR19990101- FRF19600101-20020217 ADP19360101-20011231 ESP18730101-20020228;"
+        + "AE AED19730519-;"
+        + "AF AFN20021007- AFA19270314-20021231;"
+        + "AG XCD19651006-;"
+        + "AI XCD19651006-;"
+        + "AL ALL19650816- ALK19461101-19650816;"
+        + "AM AMD19931122- RUR19911225-19931122 SUR19610101-19911225;"
+        + "AO AOA19991213- AOR19950701-20000201 AON19900925-20000201 AOK19770108-19910301;"
+        + "AQ;"
+        + "AR ARS19920101- ARA19850614-19920101 ARP19830601-19850614 ARL19700101-19830601 ARM18811105-19700101;"
+        + "AS USD19040716-;"
+        + "AT EUR19990101- ATS19471204-20020228;"
+        + "AU AUD19660214-;"
+        + "AW AWG19860101- ANG19400510-19860101;"
+        + "AX EUR19990101-;"
+        + "AZ AZN20060101- AZM19931122-20061231 RUR19911225-19940101 SUR19610101-19911225;"
+        + "BA BAM19950101- BAN19940815-19970701 BAD19920701-19940815 YUR19920701-19931001 YUN19900101-19920701 YUD19660101-19900101;"
+        + "BB BBD19731203- XCD19651006-19731203;"
+        + "BD BDT19720101- PKR19480401-19720101 INR18350817-19480401;"
+        + "BE EUR19990101- BEF18310207-20020228 NLG18161215-18310207;"
+        + "BF XOF19840804-;"
+        + "BG EUR20260101- BGN19990705-20260131 BGL19620101-19990705 BGM19520512-19620101 BGO18790708-19520512;"
+        + "BH BHD19651016-;"
+        + "BI BIF19640519-;"
+        + "BJ XOF19751130-;"
+        + "BL EUR19990101- FRF19600101-20020217;"
+        + "BM BMD19700206-;"
+        + "BN BND19670612- MYR19630916-19670612;"
+        + "BO BOB19870101- BOP19630101-19861231 BOL18630623-19630101;"
+        + "BQ USD20110101- ANG20101010-20110101;"
+        + "BR BRL19940701- BRR19930801-19940701 BRE19900316-19930801 BRN19890115-19900316 BRC19860228-19890115 BRB19670213-19860228 BRZ19421101-19670213;"
+        + "BS BSD19660525-;"
+        + "BT BTN19740416- INR19070101-;"
+        + "BV NOK19050607-;"
+        + "BW BWP19760823- ZAR19610214-19760823;"
+        + "BY BYN20160701- BYR20000101-20170101 BYB19940801-20001231 RUR19911225-19941108 SUR19610101-19911225;"
+        + "BZ BZD19740101-;"
+        + "CA CAD18580101-;"
+        + "CC AUD19660214-;"
+        + "CD CDF19980701- ZRN19931101-19980701 ZRZ19711027-19931101;"
+        + "CF XAF19930101-;"
+        + "CG XAF19930101-;"
+        + "CH CHF17990317-;"
+        + "CI XOF19581204-;"
+        + "CK NZD19670710-;"
+        + "CL CLP19750929- CLE19600101-19750929;"
+        + "CM XAF19730401-;"
+        + "CN CNY19530301-;"
+        + "CO COP19050101-;"
+        + "CP;"
+        + "CQ;"
+        + "CR CRC18961026-;"
+        + "CU CUC19940101-20210601 USD18990101-19590101 CUP18590101-;"
+        + "CV CVE19140101- PTE19110522-19750705;"
+        + "CW XCG20250331- ANG20101010-20250630;"
+        + "CX AUD19660214-;"
+        + "CY EUR20080101- CYP19140910-20080131;"
+        + "CZ CZK19930101- CSK19530601-19930301;"
+        + "DE EUR19990101- DEM19480620-20020228;"
+        + "DG USD19651108-;"
+        + "DJ DJF19770627-;"
+        + "DK DKK18730527-;"
+        + "DM XCD19651006-;"
+        + "DO DOP19471001- USD19050621-19471001;"
+        + "DZ DZD19640401-;"
+        + "EA EUR19990101-;"
+        + "EC USD20001002- ECS18840401-20001002;"
+        + "EE EUR20110101- EEK19920621-20101231 SUR19610101-19920620;"
+        + "EG EGP18851114-;"
+        + "EH MAD19760226-;"
+        + "ER ERN19971108- ETB19930524-19971108;"
+        + "ES EUR19990101- ESP18681019-20020228;"
+        + "ET ETB19760915-;"
+        + "FI EUR19990101- FIM19630101-20020228;"
+        + "FJ FJD19690113-;"
+        + "FK FKP19010101-;"
+        + "FM USD19440101- JPY19141003-19440101;"
+        + "FO DKK19480101-;"
+        + "FR EUR19990101- FRF19600101-20020217;"
+        + "GA XAF19930101-;"
+        + "GB GBP16940727-;"
+        + "GD XCD19670227-;"
+        + "GE GEL19950923- GEK19930405-19950925 RUR19911225-19930611 SUR19610101-19911225;"
+        + "GF EUR19990101- FRF19600101-20020217;"
+        + "GG GBP18300101-;"
+        + "GH GHS20070703- GHC19790309-20071231;"
+        + "GI GIP17130101-;"
+        + "GL DKK18730527-;"
+        + "GM GMD19710701-;"
+        + "GN GNF19860106- GNS19721002-19860106;"
+        + "GP EUR19990101- FRF19600101-20020217;"
+        + "GQ XAF19930101- GQE19750707-19860601;"
+        + "GR EUR20010101- GRD19540501-20020228;"
+        + "GS GBP19080101-;"
+        + "GT GTQ19250527-;"
+        + "GU USD19440821-;"
+        + "GW XOF19970331- GWP19760228-19970331 GWE19140101-19760228;"
+        + "GY GYD19660526-;"
+        + "HK HKD18950202-;"
+        + "HM AUD19670216-;"
+        + "HN HNL19260403-;"
+        + "HR EUR20230101- HRK19940530-20230114 HRD19911223-19950101 YUN19900101-19911223 YUD19660101-19900101;"
+        + "HT USD19150101- HTG18720826-;"
+        + "HU HUF19460723-;"
+        + "IC EUR19990101-;"
+        + "ID IDR19651213-;"
+        + "IE EUR19990101- IEP19220101-20020209 GBP18000101-19220101;"
+        + "IL ILS19850904- ILR19800222-19850904 ILP19480816-19800222;"
+        + "IM GBP18400103-;"
+        + "IN INR18350817-;"
+        + "IO USD19651108-;"
+        + "IQ IQD19310419- EGP19201111-19310419 INR19201111-19310419;"
+        + "IR IRR19320513-;"
+        + "IS ISK19810101- ISJ19181201-19810101 DKK18730527-19181201;"
+        + "IT EUR19990101- ITL18620824-20020228;"
+        + "JE GBP18370101-;"
+        + "JM JMD19690908-;"
+        + "JO JOD19500701-;"
+        + "JP JPY18710601-;"
+        + "KE KES19660914-;"
+        + "KG KGS19930510- RUR19911225-19930510 SUR19610101-19911225;"
+        + "KH KHR19800320-;"
+        + "KI AUD19660214-;"
+        + "KM KMF19750706-;"
+        + "KN XCD19651006-;"
+        + "KP KPW19590417-;"
+        + "KR KRW19620610- KRH19530215-19620610 KRO19450815-19530215;"
+        + "KW KWD19610401-;"
+        + "KY KYD19710101- JMD19690908-19710101;"
+        + "KZ KZT19931105-;"
+        + "LA LAK19791210-;"
+        + "LB LBP19480202-;"
+        + "LC XCD19651006-;"
+        + "LI CHF19210201-;"
+        + "LK LKR19780522-;"
+        + "LR LRD19440101-;"
+        + "LS LSL19800122- ZAR19610214-;"
+        + "LT EUR20150101- LTL19930625-20141231 LTT19921001-19930625 SUR19610101-19921001;"
+        + "LU EUR19990101- LUF19440904-20020228;"
+        + "LV EUR20140101- LVL19930628-20131231 LVR19920507-19931017 SUR19610101-19920720;"
+        + "LY LYD19710901-;"
+        + "MA MAD19591017- MAF18810101-19591017;"
+        + "MC EUR19990101- FRF19600101-20020217 MCF19600101-20020217;"
+        + "MD MDL19931129- MDC19920601-19931129;"
+        + "ME EUR20020101- DEM19991002-20020515 YUM19940124-20020515;"
+        + "MF EUR19990101- FRF19600101-20020217;"
+        + "MG MGA19831101- MGF19630701-20041231;"
+        + "MH USD19440101-;"
+        + "MK MKD19930520- MKN19920426-19930520;"
+        + "ML XOF19840601- MLF19620702-19840831 XOF19581124-19620702;"
+        + "MM MMK19890618- BUK19520701-19890618;"
+        + "MN MNT19150301-;"
+        + "MO MOP19010101-;"
+        + "MP USD19440101-;"
+        + "MQ EUR19990101- FRF19600101-20020217;"
+        + "MR MRU20180101- MRO19730629-20180630 XOF19581128-19730629;"
+        + "MS XCD19670227-;"
+        + "MT EUR20080101- MTL19680607-20080131 MTP19140813-19680607;"
+        + "MU MUR19340401-;"
+        + "MV MVR19810701- MVP19470101-19810701;"
+        + "MW MWK19710215-;"
+        + "MX MXN19930101- MXP18220101-19921231;"
+        + "MY MYR19630916-;"
+        + "MZ MZN20060701- MZM19800616-20061231 MZE19750625-19800616;"
+        + "NA NAD19930101- ZAR19610214-;"
+        + "NC XPF19850101-;"
+        + "NE XOF19581219-;"
+        + "NF AUD19660214-;"
+        + "NG NGN19730101-;"
+        + "NI NIO19910430- NIC19880215-19910430;"
+        + "NL EUR19990101- NLG18130101-20020228;"
+        + "NO NOK19050607- SEK18730527-19050607;"
+        + "NP NPR19330101- INR18700101-19661017;"
+        + "NR AUD19660214-;"
+        + "NU NZD19670710-;"
+        + "NZ NZD19670710-;"
+        + "OM OMR19721111-;"
+        + "PA USD19031118- PAB19031104-;"
+        + "PE PEN19910701- PEI19850201-19910701 PES18630214-19850201;"
+        + "PF XPF19451226-;"
+        + "PG PGK19750916- AUD19660214-19750916;"
+        + "PH PHP19460704-;"
+        + "PK PKR19480401- INR18350817-19470815;"
+        + "PL PLN19950101- PLZ19501028-19941231;"
+        + "PM EUR19990101- FRF19721221-20020217;"
+        + "PN NZD19690113-;"
+        + "PR USD18981210- ESP18000101-18981210;"
+        + "PS JOD19960212- ILS19850904- ILP19670601-19800222 JOD19500701-19670601;"
+        + "PT EUR19990101- PTE19110522-20020228;"
+        + "PW USD19440101-;"
+        + "PY PYG19431101-;"
+        + "QA QAR19730519-;"
+        + "RE EUR19990101- FRF19750101-20020217;"
+        + "RO RON20050701- ROL19520128-20061231;"
+        + "RS RSD20061025- CSD20020515-20061025 YUM19940124-20020515;"
+        + "RU RUB19990101- RUR19911225-19981231;"
+        + "RW RWF19640519-;"
+        + "SA SAR19521022-;"
+        + "SB SBD19771024- AUD19660214-19780630;"
+        + "SC SCR19031101-;"
+        + "SD SDG20070110- SDD19920608-20070630 SDP19570408-19980601 EGP18890119-19580101 GBP18890119-19580101;"
+        + "SE SEK18730527-;"
+        + "SG SGD19670612- MYR19630916-19670612;"
+        + "SH SHP19170215-;"
+        + "SI EUR20070101- SIT19921007-20070114;"
+        + "SJ NOK19050607-;"
+        + "SK EUR20090101- SKK19921231-20090101 CSK19530601-19921231;"
+        + "SL SLE20220701- SLL19640804-20231231 GBP18081130-19660204;"
+        + "SM EUR19990101- ITL18651223-20010228;"
+        + "SN XOF19590404-;"
+        + "SO SOS19600701-;"
+        + "SR SRD20040101- SRG19400510-20031231 NLG18151120-19400510;"
+        + "SS SSP20110718- SDG20070110-20110901;"
+        + "ST STN20180101- STD19770908-20171231;"
+        + "SV USD20010101- SVC19191111-20010101;"
+        + "SX XCG20250331- ANG20101010-20250630;"
+        + "SY SYP19480101-;"
+        + "SZ SZL19740906-;"
+        + "TA GBP19380112-;"
+        + "TC USD19690908-;"
+        + "TD XAF19930101-;"
+        + "TF EUR19990101- FRF19590101-20020217;"
+        + "TG XOF19581128-;"
+        + "TH THB19280415-;"
+        + "TJ TJS20001026- TJR19950510-20001025 RUR19911225-19950510;"
+        + "TK NZD19670710-;"
+        + "TL USD19991020- IDR19751207-20020520 TPE19590102-20020520;"
+        + "TM TMT20090101- TMM19931101-20090101 RUR19911225-19931101 SUR19610101-19911225;"
+        + "TN TND19581101-;"
+        + "TO TOP19660214-;"
+        + "TR TRY20050101- TRL19221101-20051231;"
+        + "TT TTD19640101-;"
+        + "TV AUD19660214-;"
+        + "TW TWD19490615-;"
+        + "TZ TZS19660614-;"
+        + "UA UAH19960902- UAK19921113-19931017 RUR19911225-19921113 SUR19610101-19911225;"
+        + "UG UGX19870515- UGS19660815-19870515;"
+        + "UM USD19440101-;"
+        + "US USD17920101-;"
+        + "UY UYU19930301- UYP19750701-19930301;"
+        + "UZ UZS19940701-;"
+        + "VA EUR19990101- ITL18701019-20020228;"
+        + "VC XCD19651006-;"
+        + "VE VES20180820- VEF20080101-20180820 VEB18710511-20080630;"
+        + "VG USD18330101- GBP18330101-19590101;"
+        + "VI USD18370101-;"
+        + "VN VND19850914- VNN19780503-19850914;"
+        + "VU VUV19810101-;"
+        + "WF XPF19610730-;"
+        + "WS WST19670710-;"
+        + "XI GBP16940727-;"
+        + "XK EUR20020101- DEM19990901-20020309 YUM19940124-19990930;"
+        + "YE YER19900522-;"
+        + "YT EUR19990101- FRF19760223-20020217 KMF19750101-19760223;"
+        + "ZA ZAR19610214-;"
+        + "ZM ZMW20130101- ZMK19680116-20130101;"
+        + "ZW ZWG20240625- USD20090412- ZWL20090202-20240831 ZWR20080801-20090202 ZWD19800418-20080801 RHD19700217-19800418";
 
     private static readonly global::System.Collections.Frozen.FrozenDictionary<string, Country> ByCode =
-        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new global::System.Collections.Generic.Dictionary<string, Country>(global::System.StringComparer.OrdinalIgnoreCase)
-    {
-        ["AC"] = AC,
-        ["AD"] = AD,
-        ["AE"] = AE,
-        ["AF"] = AF,
-        ["AG"] = AG,
-        ["AI"] = AI,
-        ["AL"] = AL,
-        ["AM"] = AM,
-        ["AO"] = AO,
-        ["AQ"] = AQ,
-        ["AR"] = AR,
-        ["AS"] = AS,
-        ["AT"] = AT,
-        ["AU"] = AU,
-        ["AW"] = AW,
-        ["AX"] = AX,
-        ["AZ"] = AZ,
-        ["BA"] = BA,
-        ["BB"] = BB,
-        ["BD"] = BD,
-        ["BE"] = BE,
-        ["BF"] = BF,
-        ["BG"] = BG,
-        ["BH"] = BH,
-        ["BI"] = BI,
-        ["BJ"] = BJ,
-        ["BL"] = BL,
-        ["BM"] = BM,
-        ["BN"] = BN,
-        ["BO"] = BO,
-        ["BQ"] = BQ,
-        ["BR"] = BR,
-        ["BS"] = BS,
-        ["BT"] = BT,
-        ["BV"] = BV,
-        ["BW"] = BW,
-        ["BY"] = BY,
-        ["BZ"] = BZ,
-        ["CA"] = CA,
-        ["CC"] = CC,
-        ["CD"] = CD,
-        ["CF"] = CF,
-        ["CG"] = CG,
-        ["CH"] = CH,
-        ["CI"] = CI,
-        ["CK"] = CK,
-        ["CL"] = CL,
-        ["CM"] = CM,
-        ["CN"] = CN,
-        ["CO"] = CO,
-        ["CP"] = CP,
-        ["CQ"] = CQ,
-        ["CR"] = CR,
-        ["CU"] = CU,
-        ["CV"] = CV,
-        ["CW"] = CW,
-        ["CX"] = CX,
-        ["CY"] = CY,
-        ["CZ"] = CZ,
-        ["DE"] = DE,
-        ["DG"] = DG,
-        ["DJ"] = DJ,
-        ["DK"] = DK,
-        ["DM"] = DM,
-        ["DO"] = DO,
-        ["DZ"] = DZ,
-        ["EA"] = EA,
-        ["EC"] = EC,
-        ["EE"] = EE,
-        ["EG"] = EG,
-        ["EH"] = EH,
-        ["ER"] = ER,
-        ["ES"] = ES,
-        ["ET"] = ET,
-        ["FI"] = FI,
-        ["FJ"] = FJ,
-        ["FK"] = FK,
-        ["FM"] = FM,
-        ["FO"] = FO,
-        ["FR"] = FR,
-        ["GA"] = GA,
-        ["GB"] = GB,
-        ["GD"] = GD,
-        ["GE"] = GE,
-        ["GF"] = GF,
-        ["GG"] = GG,
-        ["GH"] = GH,
-        ["GI"] = GI,
-        ["GL"] = GL,
-        ["GM"] = GM,
-        ["GN"] = GN,
-        ["GP"] = GP,
-        ["GQ"] = GQ,
-        ["GR"] = GR,
-        ["GS"] = GS,
-        ["GT"] = GT,
-        ["GU"] = GU,
-        ["GW"] = GW,
-        ["GY"] = GY,
-        ["HK"] = HK,
-        ["HM"] = HM,
-        ["HN"] = HN,
-        ["HR"] = HR,
-        ["HT"] = HT,
-        ["HU"] = HU,
-        ["IC"] = IC,
-        ["ID"] = ID,
-        ["IE"] = IE,
-        ["IL"] = IL,
-        ["IM"] = IM,
-        ["IN"] = IN,
-        ["IO"] = IO,
-        ["IQ"] = IQ,
-        ["IR"] = IR,
-        ["IS"] = IS,
-        ["IT"] = IT,
-        ["JE"] = JE,
-        ["JM"] = JM,
-        ["JO"] = JO,
-        ["JP"] = JP,
-        ["KE"] = KE,
-        ["KG"] = KG,
-        ["KH"] = KH,
-        ["KI"] = KI,
-        ["KM"] = KM,
-        ["KN"] = KN,
-        ["KP"] = KP,
-        ["KR"] = KR,
-        ["KW"] = KW,
-        ["KY"] = KY,
-        ["KZ"] = KZ,
-        ["LA"] = LA,
-        ["LB"] = LB,
-        ["LC"] = LC,
-        ["LI"] = LI,
-        ["LK"] = LK,
-        ["LR"] = LR,
-        ["LS"] = LS,
-        ["LT"] = LT,
-        ["LU"] = LU,
-        ["LV"] = LV,
-        ["LY"] = LY,
-        ["MA"] = MA,
-        ["MC"] = MC,
-        ["MD"] = MD,
-        ["ME"] = ME,
-        ["MF"] = MF,
-        ["MG"] = MG,
-        ["MH"] = MH,
-        ["MK"] = MK,
-        ["ML"] = ML,
-        ["MM"] = MM,
-        ["MN"] = MN,
-        ["MO"] = MO,
-        ["MP"] = MP,
-        ["MQ"] = MQ,
-        ["MR"] = MR,
-        ["MS"] = MS,
-        ["MT"] = MT,
-        ["MU"] = MU,
-        ["MV"] = MV,
-        ["MW"] = MW,
-        ["MX"] = MX,
-        ["MY"] = MY,
-        ["MZ"] = MZ,
-        ["NA"] = NA,
-        ["NC"] = NC,
-        ["NE"] = NE,
-        ["NF"] = NF,
-        ["NG"] = NG,
-        ["NI"] = NI,
-        ["NL"] = NL,
-        ["NO"] = NO,
-        ["NP"] = NP,
-        ["NR"] = NR,
-        ["NU"] = NU,
-        ["NZ"] = NZ,
-        ["OM"] = OM,
-        ["PA"] = PA,
-        ["PE"] = PE,
-        ["PF"] = PF,
-        ["PG"] = PG,
-        ["PH"] = PH,
-        ["PK"] = PK,
-        ["PL"] = PL,
-        ["PM"] = PM,
-        ["PN"] = PN,
-        ["PR"] = PR,
-        ["PS"] = PS,
-        ["PT"] = PT,
-        ["PW"] = PW,
-        ["PY"] = PY,
-        ["QA"] = QA,
-        ["RE"] = RE,
-        ["RO"] = RO,
-        ["RS"] = RS,
-        ["RU"] = RU,
-        ["RW"] = RW,
-        ["SA"] = SA,
-        ["SB"] = SB,
-        ["SC"] = SC,
-        ["SD"] = SD,
-        ["SE"] = SE,
-        ["SG"] = SG,
-        ["SH"] = SH,
-        ["SI"] = SI,
-        ["SJ"] = SJ,
-        ["SK"] = SK,
-        ["SL"] = SL,
-        ["SM"] = SM,
-        ["SN"] = SN,
-        ["SO"] = SO,
-        ["SR"] = SR,
-        ["SS"] = SS,
-        ["ST"] = ST,
-        ["SV"] = SV,
-        ["SX"] = SX,
-        ["SY"] = SY,
-        ["SZ"] = SZ,
-        ["TA"] = TA,
-        ["TC"] = TC,
-        ["TD"] = TD,
-        ["TF"] = TF,
-        ["TG"] = TG,
-        ["TH"] = TH,
-        ["TJ"] = TJ,
-        ["TK"] = TK,
-        ["TL"] = TL,
-        ["TM"] = TM,
-        ["TN"] = TN,
-        ["TO"] = TO,
-        ["TR"] = TR,
-        ["TT"] = TT,
-        ["TV"] = TV,
-        ["TW"] = TW,
-        ["TZ"] = TZ,
-        ["UA"] = UA,
-        ["UG"] = UG,
-        ["UM"] = UM,
-        ["US"] = US,
-        ["UY"] = UY,
-        ["UZ"] = UZ,
-        ["VA"] = VA,
-        ["VC"] = VC,
-        ["VE"] = VE,
-        ["VG"] = VG,
-        ["VI"] = VI,
-        ["VN"] = VN,
-        ["VU"] = VU,
-        ["WF"] = WF,
-        ["WS"] = WS,
-        ["XI"] = XI,
-        ["XK"] = XK,
-        ["YE"] = YE,
-        ["YT"] = YT,
-        ["ZA"] = ZA,
-        ["ZM"] = ZM,
-        ["ZW"] = ZW,
-    }, global::System.StringComparer.OrdinalIgnoreCase);
+        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(
+            global::System.Linq.Enumerable.Select(Written.Split(';'), static written => new Country(written[..2], written[2..])),
+            static known => known.Code,
+            global::System.StringComparer.OrdinalIgnoreCase);
 }

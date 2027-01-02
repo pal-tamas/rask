@@ -70,8 +70,9 @@ tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj"
     with="$with scripts/run-devtools-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"
     ;;
   wasm-e2e)
-    # The WASM fixture's Release publish and the journeys' own project.
+    # The WASM fixtures' Release publishes and the journeys' own project.
     projects="tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj
+tests/Rask.Wasm.Fixture.OnePage/Rask.Wasm.Fixture.OnePage.csproj
 tests/Rask.Wasm.E2E.Tests/Rask.Wasm.E2E.Tests.csproj"
     flavour="wasm-e2e"
     with="$with scripts/run-wasm-e2e-local.sh scripts/lib/build-failure.sh scripts/lib/e2e-admission.sh scripts/lib/e2e-concurrency.sh scripts/lib/machine-lane.sh scripts/lib/playwright.sh"

@@ -7,4 +7,5 @@ namespace Rask.Core.Browser;
 ///     <c>byte[]</c> doesn't marshal.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
+[JsonWire(typeof(BrowserJson.RtcMessageWireJson))]
 public sealed record RtcMessageWire(string? Text, string? Data);
