@@ -52,7 +52,9 @@ public sealed partial class UiQuestionnaire : UiBlock
 
     private System.Text.Json.Nodes.JsonArray? Told => Items is null ? null : new System.Text.Json.Nodes.JsonArray(Items.Select(static item => (System.Text.Json.Nodes.JsonNode?)new System.Text.Json.Nodes.JsonObject
     {
-        ["name"] = item.Name, ["required"] = item.Required, ["disabled"] = item.Disabled,
+        ["name"] = item.Name,
+        ["required"] = item.Required,
+        ["disabled"] = item.Disabled,
         ["choices"] = new System.Text.Json.Nodes.JsonArray([.. item.Choices.Select(static choice => new System.Text.Json.Nodes.JsonObject { ["value"] = choice.Value, ["disabled"] = choice.Disabled })]),
     }).ToArray());
 
