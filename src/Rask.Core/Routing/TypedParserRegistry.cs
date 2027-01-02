@@ -1,14 +1,13 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Numerics;
 
 namespace Rask.Core.Routing;
 
 /// <summary>
 ///     A reflection-free, AOT-safe map from a value type to a delegate that parses a string into it
-///     via <see cref="IParsable{TSelf}" />. Seeded at static-init with every BCL <c>IParsable</c>
-///     primitive; each seed is a <em>closed</em> generic instantiation the AOT compiler sees, so no
+///     via <see cref="IParsable{TSelf}" />. Seeded at static-init with the BCL's <c>IParsable</c>
+///     primitives; each seed is a <em>closed</em> generic instantiation the AOT compiler sees, so no
 ///     runtime code generation (<c>MakeGenericMethod</c>) is needed for the common case.
 ///     <para>
 ///         Custom <c>IParsable</c> value types are auto-registered for routed pages by the routes
@@ -29,7 +28,8 @@ internal static class TypedParserRegistry
 
     static TypedParserRegistry()
     {
-        // Integers (incl. native-sized and 128-bit) and arbitrary-precision.
+        // Integers (incl. native-sized and 128-bit). Not BigInteger, which every browser app would download a library for:
+        // a page's is registered by the routes generator, as any type of the app's own.
         Register<byte>();
         Register<sbyte>();
         Register<short>();
@@ -42,7 +42,6 @@ internal static class TypedParserRegistry
         Register<nuint>();
         Register<Int128>();
         Register<UInt128>();
-        Register<BigInteger>();
 
         // Floating point.
         Register<Half>();
