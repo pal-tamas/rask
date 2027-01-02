@@ -630,6 +630,11 @@ let catchingUp = false;
 // shows what the app holds, or the two would disagree from there on.
 let takingOver = false;
 
+// Whether a render that says nothing new of this field leaves it to the reader. Listened to is as an event finds its handler: on the field or around it.
+function isHis(field: Element): boolean {
+    return catchingUp || takingOver && !field.closest("[data-rask-on-change],[data-rask-on-input]");
+}
+
 export function morph(fromNode: Node, toNode: Node, catchUp = false, takeOver = false): void {
     beginPatch();
     catchingUp = catchUp;
@@ -667,9 +672,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
     const valueBefore = from.tagName === "INPUT" ? from.getAttribute("value")
         : from.tagName === "TEXTAREA" ? from.getAttribute("value") ?? from.textContent : null;
     const checkedBefore = from.tagName === "INPUT" && from.hasAttribute("checked");
-    // Whether a render that says nothing new of this field leaves it to the reader.
-    const isHis = catchingUp || takingOver && !to.hasAttribute("data-rask-on-change") && !to.hasAttribute("data-rask-on-input");
-    const marksBefore = isHis && from.tagName === "SELECT" ? raskMarks(from as HTMLSelectElement) : null;
+    const marksBefore = from.tagName === "SELECT" && isHis(to) ? raskMarks(from as HTMLSelectElement) : null;
 
     // A submitting form's controls stay disabled and readonly until it is done; what this render says of them
     // is what they get then (rask-submitting.ts).
@@ -735,7 +738,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
             // change (newVal !== valueBefore) still wins, as before.
             //
             // A catch-up knows nothing newer than the reader about ANY field it renders as before, focused or not.
-            const untold = (isHis || document.activeElement === from) && newVal === valueBefore;
+            const untold = (isHis(to) || document.activeElement === from) && newVal === valueBefore;
             // A secret has no echo to tell a lagging frame by: a value the server did not just change is not a clear.
             const stale = newVal !== null
                 && (from.hasAttribute("data-rask-secret") ? newVal === valueBefore || raskIsUnsent(from) : raskShouldSuppressValue(from, newVal));
@@ -753,7 +756,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
                 // A checkbox whose state is the reader's, kept in storage (data-rask-persist), is not the
                 // render's to reset: the server never knew which way it was left.
                 if (!raskShouldSuppressChecked(from, checked) && fromInput.checked !== checked
-                    && !ownsChecked(from) && !(isHis && checked === checkedBefore)) {
+                    && !ownsChecked(from) && !(isHis(to) && checked === checkedBefore)) {
                     fromInput.checked = checked;
                 }
             }
