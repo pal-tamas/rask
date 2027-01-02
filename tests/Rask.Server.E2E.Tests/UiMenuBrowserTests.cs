@@ -35,33 +35,35 @@ public sealed class UiMenuBrowserTests(PlaywrightFixture playwright) : IClassFix
         });
 
         var before = Volatile.Read(ref sent);
-        await journey.StepAsync("the pointer lights a row without moving focus and the first arrow lands on that row", async () =>
+        // shadcn's own dropdown menu on ui.shadcn.com, probed with the same keys and pointer on 2027-01-02, is what each of these says.
+        await journey.StepAsync("the pointer lights a row and puts focus on it, and the first arrow goes on to the next row", async () =>
         {
             await OverAsync(page, "Invite users");
-            await SeeAsync(page, "Invite users | menu | 2");
-            await page.Keyboard.PressAsync("ArrowDown");
-            await SeeAsync(page, "Invite users | Invite users | 1");
+            await SeeAsync(page, "Invite users | Invite users | 2");
             await page.Keyboard.PressAsync("ArrowDown");
             await SeeAsync(page, "New Team⌘+T | New Team⌘+T | 1");
         });
 
-        await journey.StepAsync("a row the pointer lit goes dark when it leaves and the keyboard's row stays lit", async () =>
+        await journey.StepAsync("a row the pointer lit goes dark with the pointer and focus goes back to the menu, the keyboard's row stays lit", async () =>
         {
-            // The keyboard's row stays lit when the pointer goes.
             await page.Mouse.MoveAsync(1200, 800, new() { Steps = 4 });
             await SeeAsync(page, "New Team⌘+T | New Team⌘+T | 1");
             await OverAsync(page, "Team");
-            await SeeAsync(page, "Team | New Team⌘+T | 1");
-            // Only a row the pointer lit goes dark with it.
+            await SeeAsync(page, "Team | Team | 1");
             await page.Mouse.MoveAsync(1200, 800, new() { Steps = 4 });
-            await SeeAsync(page, " | New Team⌘+T | 1");
+            await SeeAsync(page, " | menu | 1");
         });
 
-        await journey.StepAsync("ArrowRight goes into a flyout with its row still lit, ArrowLeft comes out, Escape gives focus back", async () =>
+        await journey.StepAsync("from the button, ArrowDown opens it on its first row, ArrowRight goes into a flyout, ArrowLeft comes out and Escape gives focus back", async () =>
         {
-            await page.Keyboard.PressAsync("ArrowUp");
+            await page.Keyboard.PressAsync("Escape");
+            await SeeAsync(page, " | Open | 0");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await SeeAsync(page, "Team | Team | 1");
+            await page.Keyboard.PressAsync("ArrowDown");
+            await SeeAsync(page, "Invite users | Invite users | 1");
             await page.Keyboard.PressAsync("ArrowRight");
-            await SeeAsync(page, "Invite users+Email | Email | 2");
+            await SeeAsync(page, "Email | Email | 2");
             await page.Keyboard.PressAsync("ArrowLeft");
             await SeeAsync(page, "Invite users | Invite users | 1");
             await page.Keyboard.PressAsync("Escape");
@@ -75,31 +77,30 @@ public sealed class UiMenuBrowserTests(PlaywrightFixture playwright) : IClassFix
     }
 
     [Fact]
-    public async Task The_arrows_step_over_a_disabled_row_and_stop_at_the_ends_and_a_letter_jumps()
+    public async Task The_arrows_go_round_the_rows_disabled_one_included_Home_and_End_go_to_the_ends_and_a_letter_goes_to_the_next_match()
     {
         await using var app = await SampleApp.StartAsync();
         await using var journey = await Open(app, "/view/dropdown-menu-basic", 1280);
         var page = journey.Page;
-        await page.GetByRole(AriaRole.Button, new() { Name = "Open" }).ClickAsync();
-        await Until(page, "[...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Open" }).FocusAsync();
 
-        await journey.StepAsync("down to the last enabled row and no further", async () =>
+        await journey.StepAsync("probed on shadcn's basic dropdown menu: round the rows and the keys that go to the ends", async () =>
         {
             const string focused = "() => document.activeElement.textContent.trim()";
             var walked = new List<string>();
-            foreach (var key in (string[])["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp"])
+            foreach (var key in (string[])["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "End", "Home", "PageDown", "PageUp", "ArrowUp", "ArrowUp", "s"])
             {
                 await page.Keyboard.PressAsync(key);
+                await page.WaitForTimeoutAsync(250);
                 walked.Add(await page.EvaluateAsync<string>(focused));
             }
 
-            Assert.Equal(["Profile", "Billing", "Settings", "GitHub", "Support", "Support", "GitHub", "Settings", "Billing", "Profile", "Profile", "Profile"], walked);
+            // The disabled "API" is reached like any row, the last row goes on to the first, and "s" from "Support" goes on to "Settings".
+            Assert.Equal(["Profile", "Billing", "Settings", "GitHub", "Support", "API", "Profile", "API", "Profile", "Profile", "Profile", "API", "Support", "Settings"], walked);
         });
 
-        await journey.StepAsync("a letter jumps to a row that starts with it and Enter picks and closes", async () =>
+        await journey.StepAsync("Enter picks and closes and gives focus back", async () =>
         {
-            await page.Keyboard.PressAsync("s");
-            await Until(page, "document.activeElement.textContent.trim().toLowerCase().startsWith('s')");
             await page.Keyboard.PressAsync("Enter");
 
             await Until(page, "![...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())");
@@ -143,6 +144,92 @@ public sealed class UiMenuBrowserTests(PlaywrightFixture playwright) : IClassFix
             Assert.True(await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())"));
         });
     }
+
+    [Fact]
+    public async Task A_pointer_crossing_other_rows_on_its_way_from_a_submenu_row_to_its_flyout_keeps_the_flyout_open()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Open(app, "/view/dropdown-menu-submenu", 1280);
+        var page = journey.Page;
+        await page.GetByRole(AriaRole.Button, new() { Name = "Open" }).ClickAsync();
+        await Until(page, "[...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())");
+
+        await journey.StepAsync("from the row to the last row of its flyout in a straight line, the flyout stands and the pointer lights the row it reaches", async () =>
+        {
+            // Probed the same way on shadcn's own dropdown menu on ui.shadcn.com: its flyout stands and the row reached is lit.
+            await OverAsync(page, "Invite users");
+            await SeeAsync(page, "Invite users | Invite users | 2");
+            var row = (await Row(page, "Invite users").BoundingBoxAsync())!;
+            var target = (await Row(page, "Advanced...").BoundingBoxAsync())!;
+            for (var step = 1; step <= 12; step++)
+            {
+                await page.Mouse.MoveAsync(
+                    (float)(row.X + (row.Width / 2) + ((target.X + 8 - row.X - (row.Width / 2)) * step / 12)),
+                    (float)(row.Y + (row.Height / 2) + ((target.Y + (target.Height / 2) - row.Y - (row.Height / 2)) * step / 12)));
+                await page.WaitForTimeoutAsync(16);
+            }
+
+            await SeeAsync(page, "Advanced... | Advanced... | 2");
+        });
+    }
+
+    [Fact]
+    public async Task A_finger_taps_into_a_submenu_and_it_stays_open_a_swipe_closes_nothing_and_a_tap_outside_closes_it()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(UiMenuBrowserTests) + ".Phone",
+            new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true, Locale = "en-GB" });
+        var page = journey.Page;
+        await page.GotoAsync(app.BaseUrl + "/view/dropdown-menu-submenu");
+
+        // Probed on shadcn's own dropdown menu with the same taps: the first tap on a submenu's row lights and focuses it and opens its flyout,
+        // the second leaves all three as they are.
+        await journey.StepAsync("a tap opens a submenu and a second tap leaves it open and its row lit", async () =>
+        {
+            await TapAsync(page, page.GetByRole(AriaRole.Button, new() { Name = "Open" }));
+            await Until(page, "[...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())");
+            await TapAsync(page, Row(page, "Invite users"));
+            await SeeAsync(page, "Invite users | Invite users | 2");
+
+            await TapAsync(page, Row(page, "Invite users"));
+
+            await SeeAsync(page, "Invite users | Invite users | 2");
+        });
+
+        await journey.StepAsync("a finger swiping the locked page leaves the menu open and a tap outside closes it", async () =>
+        {
+            // The finger is sent as touch events: where the page under an overlay cannot scroll, Chromium lifts such a finger with a pointerup
+            // (no pointercancel), which a light dismiss used to close a menu on.
+            var finger = await page.Context.NewCDPSessionAsync(page);
+            await SwipeAsync(page, finger, 195, 790, 640);
+            Assert.True(await page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())"));
+
+            await page.Touchscreen.TapAsync(195, 800);
+
+            await Until(page, "![...document.querySelectorAll('[role=menu]')].some(m => m.checkVisibility())");
+        });
+    }
+
+    private static async Task TapAsync(IPage page, ILocator target)
+    {
+        var box = (await target.BoundingBoxAsync())!;
+        await page.Touchscreen.TapAsync((float)(box.X + (box.Width / 2)), (float)(box.Y + (box.Height / 2)));
+        await page.WaitForTimeoutAsync(300);
+    }
+
+    private static async Task SwipeAsync(IPage page, ICDPSession finger, double x, double from, double to)
+    {
+        await finger.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchStart", ["touchPoints"] = new[] { Point(x, from) } });
+        for (var step = 1; step <= 6; step++)
+        {
+            await finger.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchMove", ["touchPoints"] = new[] { Point(x, from + ((to - from) * step / 6)) } });
+        }
+
+        await finger.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = "touchEnd", ["touchPoints"] = Array.Empty<object>() });
+        await page.WaitForTimeoutAsync(400);
+    }
+
+    private static Dictionary<string, object> Point(double x, double y) => new() { ["x"] = x, ["y"] = y };
 
     private async Task<Journey> Open(SampleApp app, string path, int width)
     {
