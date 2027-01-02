@@ -1,0 +1,107 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Rask.Data.Tests;
+
+/// <summary>A value-object shaped struct that an aggregate only COMPUTES.</summary>
+public readonly record struct PermitKind(string Name, int Rank);
+
+/// <summary>An aggregate with a computed get-only property of a record struct type: no column behind it.</summary>
+public sealed class Permit : Aggregate<int>
+{
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
+    private Permit() { } // EF materialization
+
+    public int Level { get; private set; }
+
+    public PermitKind Kind => Level > 1 ? new PermitKind("senior", 2) : new PermitKind("junior", 1);
+
+    public static Permit AtLevel(int level) => new() { Level = level };
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>An aggregate whose field-backed lists sit beside members computed from them.</summary>
+public sealed class Hamper : Aggregate<Guid>
+{
+    private readonly List<HamperItem> _items = [];
+    private readonly List<string> _labels = [];
+
+    private Hamper() { } // EF materialization
+
+    public string Owner { get; private set; } = "";
+
+    public IReadOnlyList<HamperItem> Items => _items;
+
+    public IEnumerable<HamperItem> HeavyItems => _items.Where(i => i.Grams >= 500);
+
+    public IReadOnlyList<string> Labels => _labels;
+
+    public IReadOnlyList<string> SortedLabels => [.. _labels.Order(StringComparer.Ordinal)];
+
+    public int TotalGrams => _items.Sum(i => i.Grams);
+
+    public static Hamper Pack(string owner, params (string Name, int Grams)[] items)
+    {
+        var hamper = new Hamper { Owner = owner };
+        hamper._items.AddRange(items.Select(static i => HamperItem.Of(i.Name, i.Grams)));
+        hamper._labels.AddRange(["fragile", "chilled"]);
+        return hamper;
+    }
+
+    public new void Delete() => base.Delete();
+}
+
+public sealed class HamperItem : Entity<Guid>
+{
+    private HamperItem() { } // EF materialization
+
+    public string Name { get; private set; } = "";
+
+    public int Grams { get; private set; }
+
+    internal static HamperItem Of(string name, int grams) => new() { Name = name, Grams = grams };
+}
+
+public sealed class ComputedValueObjectTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    public void Dispose() => _sqlite.Dispose();
+
+    [Fact]
+    public async Task A_member_computed_from_a_field_backed_list_is_not_mapped_and_the_lists_load_back()
+    {
+        await using var database = await StartAsync();
+        var hamper = Hamper.Pack("ada", ("cheese", 700), ("jam", 300));
+        await hamper.Save(cancellationToken: TestContext.Current.CancellationToken);
+
+        var found = await Hamper.Find(hamper.Id, cancellationToken: TestContext.Current.CancellationToken);
+
+        var mapped = database.Context.Model.FindEntityType(typeof(Hamper))!;
+        Assert.Null(mapped.FindNavigation(nameof(Hamper.HeavyItems)));
+        Assert.Null(mapped.FindProperty(nameof(Hamper.SortedLabels)));
+        Assert.Null(mapped.FindProperty(nameof(Hamper.TotalGrams)));
+        Assert.Equal(["cheese", "jam"], found!.Items.Select(i => i.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["fragile", "chilled"], found.Labels);
+    }
+
+    [Fact]
+    public async Task A_computed_get_only_property_of_a_struct_type_is_not_a_column()
+    {
+        await using var database = await StartAsync();
+        database.Context.Add(Permit.AtLevel(2));
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var permit = await Permit.Where(p => p.Level == 2).First(TestContext.Current.CancellationToken);
+
+        var mapped = database.Context.Model.FindEntityType(typeof(Permit))!;
+        Assert.Null(mapped.FindProperty(nameof(Permit.Kind)));
+        Assert.Null(mapped.FindComplexProperty(nameof(Permit.Kind)));
+        Assert.NotNull(permit);
+        Assert.Equal("senior", (await database.Context.Set<Permit>().SingleAsync(TestContext.Current.CancellationToken)).Kind.Name);
+    }
+
+    private Task<TestDatabase> StartAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

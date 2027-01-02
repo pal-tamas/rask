@@ -1,0 +1,50 @@
+{
+  "files": {
+    ".dockerignore": [
+      "docker"
+    ],
+    "Company.RaskServer.Tests/Company.RaskServer.Tests.csproj": [
+      "tests"
+    ],
+    "Company.RaskServer.Tests/Features/Home/HomePageTests.cs": [
+      "tests"
+    ],
+    "Dockerfile": [
+      "docker"
+    ],
+    "Features/Auth/AuthMessages.cs": [
+      "data"
+    ],
+    "Features/Auth/AuthPage.cs": [
+      "data"
+    ],
+    "Features/Auth/ConfirmEmailPage.cs": [
+      "data"
+    ],
+    "Features/Auth/DevicesPage.cs": [
+      "data"
+    ],
+    "Features/Auth/ForgotPasswordPage.cs": [
+      "data"
+    ],
+    "Features/Auth/LoginPage.cs": [
+      "data"
+    ],
+    "Features/Auth/LogoutPage.cs": [
+      "data"
+    ],
+    "Features/Auth/RegisterPage.cs": [
+      "data"
+    ],
+    "Features/Auth/ResetPasswordPage.cs": [
+      "data"
+    ],
+    "Features/Shared/User.cs": [
+      "data"
+    ],
+    "Resources/Strings.en.json": [
+      "localization"
+    ]
+  },
+  "template": "server"
+}

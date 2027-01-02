@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.WebPush</PackageId>
+    <Title>Rask.WebPush — Web Push on your own database and keys</Title>
+    <Description>Server-side Web Push for Rask: the browsers that subscribed, kept on the app's own database, and a send that reaches them — Push.Send(message) for everyone, .To(userId) for one person's devices — dropping subscriptions the push service says are gone. Signs VAPID (RFC&#160;8292) and encrypts (RFC&#160;8291 aes128gcm) with in-box System.Security.Cryptography, and maps the subscribe endpoints a WebAssembly client or SPA posts to. Push.Fake() for tests.</Description>
+    <PackageTags>web-push push-notifications vapid rfc8291 rfc8292 aes128gcm notifications pwa dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <!-- Endpoint routing and IResult (the subscribe endpoints) and HttpClient come with the shared framework, as for
+       Rask.Storage; the Microsoft.Extensions.* abstractions do too, and naming them as well is what NU1510 rejects. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+  </ItemGroup>
+
+  <!-- PushOptions binds Rask:Push. The configuration binding source generator writes that bind at compile
+       time, so no reflection binder runs; the SDK leaves it off unless a project asks. -->
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- Source-linked, as every battery does: the boot-time "is this table mapped?" check, the sentence-shaped counts
+       the fake answers with, and the one registration every server-side options type binds through. -->
+  <ItemGroup>
+    <!-- Counting<T> comes from Rask.Jobs, which this references for its b.Prune(…): one public copy, not two. -->
+    <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\ClientNetwork.cs" Link="Shared\ClientNetwork.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.WebPush.Tests"/>
+  </ItemGroup>
+
+  <!-- The subscriber table is an Aggregate<TId>, which is what brings Rask.Data (and the tenant, the clock, Current). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its refused and expired subscriptions are a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!-- READ FACES ONLY, as Rask.Storage: the table is mapped by modelBuilder.AddRaskWebPush(), never by the registry. -->
+  <PropertyGroup>
+    <RaskReadFacesOnly>true</RaskReadFacesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
+  </ItemGroup>
+
+</Project>

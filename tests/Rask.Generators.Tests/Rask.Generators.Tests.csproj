@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The compiler an app of today is built with: the examples use C# 15, which the version the generators are built against does not know. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.13.0"/>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.13.0"/>
+    <!-- What the kit's Highlighter colours with: a page shows the file, and it is compiled as an app has it. -->
+    <PackageReference Include="ColorCode.HTML"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"/>
+    <!-- TemplatesCompileTests materialises what `rask new` writes and compiles it against the hosts. -->
+    <ProjectReference Include="..\..\src\Rask.Cli\Rask.Cli.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <!-- What `rask new` gives an app, so the examples in the comments may draw with it. -->
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators.CodeFixes\Rask.Generators.CodeFixes.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <!-- Rask.Server (and, transitively, the ASP.NET Core shared framework) so AuthBeforeRaskAnalyzer
+         tests can resolve the real MapRask / UseAuthentication symbols in their test compilations. -->
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <!-- The other analyzer assembly, referenced as a plain library (not as an analyzer) so
+         DiagnosticDescriptorTests can enumerate the WHOLE RASK family by reflection. RASK028/029 and
+         RASK053 live here, as does RASK035 via the shared RegistryGeneratorBase; a family-wide
+         invariant that skipped them would be checking part of a rule. The jobs and outbox generators
+         used to be two more, each compiling its own copy of RASK035's descriptor. -->
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"/>
+    <!-- Rask.Data, as a plain library, so the RASK084/RASK085 quick-fix tests compile their entities against
+         the real Model base. Both analyzers resolve Rask.Data.Model by metadata name and register nothing
+         without it, so a fix test over a stub would report no diagnostic to fix. -->
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <!-- The examples of the testing pages. -->
+    <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
+    <!-- Rask.Xlsx, as a plain library, so the renamed-API quick-fix test compiles an Excel cell's `.WallClock` against the real type. -->
+    <ProjectReference Include="..\..\src\Rask.Xlsx\Rask.Xlsx.csproj"/>
+    <!-- Rask.Pdf, for the examples in its comment. -->
+    <ProjectReference Include="..\..\src\Rask.Pdf\Rask.Pdf.csproj"/>
+  </ItemGroup>
+
+  <!-- The repo-walking helper, source-linked rather than referenced: it prunes build output, vendored
+       dependencies and the scaffolder's template payload, so a convention test here never reports
+       another project's code (or fifteen Company.RaskServer.csproj files) as though it were ours. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.TestFiles\RepoFiles.cs" Link="RepoFiles.cs"/>
+    <Using Include="Rask.TestFiles"/>
+  </ItemGroup>
+
+  <!-- The run result every generator suite asserts against — one copy, so a fix to it (diagnostics counted once,
+       generated trees parsed under their own paths) reaches this suite too. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.GeneratorTests\GeneratorHarness.cs" Link="GeneratorHarness.cs"/>
+    <Compile Include="..\Shared.GeneratorTests\ReadShorthandSources.cs" Link="ReadShorthandSources.cs"/>
+    <Using Include="Rask.Generators.TestSupport"/>
+  </ItemGroup>
+
+  <!-- CLDR's plural rules, which PluralRulesMatchCldrTests holds the curated table to. The cldr-plurals follower
+       (scripts/upstream/cldr-plurals.py) moves it; nothing here writes it. -->
+  <ItemGroup>
+    <None Include="cldr-plurals.json" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is
+       read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
+       that starts reading a new file outside this project must add it here. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\**\*.cs" />
+    <RaskTestReads Include="..\..\src\**\*.targets" />
+    <RaskTestReads Include="..\..\src\**\*.props" />
+    <RaskTestReads Include="..\..\src\Rask.Core\build\*.globalconfig" />
+    <RaskTestReads Include="..\..\global.json" />
+    <RaskTestReads Include="..\..\src\**\*.csproj" />
+    <RaskTestReads Include="..\..\.github\workflows\**" />
+    <RaskTestReads Include="..\..\NUGET.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
+</Project>

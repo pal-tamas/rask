@@ -1,0 +1,64 @@
+name: full
+
+# The whole push set against main, unscoped: once a day as the backstop, and by hand.
+#
+# A push to main runs only the gates its change can reach (ci.yml), which is what makes that verdict
+# take minutes. This is the other half of the bargain: everything, unscoped, so a break no scoped run
+# could see is found within a day. It ran behind every push until 2026-11-03, which put two runs on every
+# commit of main (ci and this); it no longer gates publishing either — nightly.yml and pages.yml follow
+# main's ci. Restore at 1.0: the push trigger, and publishing from a commit this workflow passed
+# (contributing/ci.md, "Loosened until 1.0").
+#
+# A red run here with green pushes on top of it means exactly that: something a scoped run does not
+# cover is broken on main. Fix it forward; `gh run list --workflow full --branch main` is where to look.
+on:
+  schedule:
+    - cron: '47 2 * * *'   # daily, off the hour (the top of the hour is when Actions queues)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full
+  # A run in progress gets its verdict; a dispatched one waits behind it.
+  cancel-in-progress: false
+
+jobs:
+  # Has main moved since the last commit this workflow passed? If not, the scheduled run cancels itself:
+  # an unchanged main has nothing new to tell.
+  moved:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10   # seconds of gh, and the minute it waits for its own cancel
+    permissions:
+      actions: write   # read the last green run, cancel this one
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          green="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)"
+          if [ "$EVENT" = "schedule" ] && [ "$green" = "$GITHUB_SHA" ]; then
+            echo "full: main is still at $GITHUB_SHA, which already passed — nothing to run."
+            gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
+            sleep 60   # the cancellation lands while this job is still the only one
+          else
+            echo "full: main is at $GITHUB_SHA, last green ${green:-none} — running the whole set."
+          fi
+
+  gates:
+    needs: moved
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read   # asked by gates.yml's fail-fast watch (fail_fast), which this run leaves off
+      contents: read
+    with:
+      set: push
+      scope: full
+      # Six of the account's twenty concurrent jobs: the scoped runs of the ci/** branches and main are the
+      # verdicts somebody is waiting for, and nobody waits for this one. At fourteen, a run dispatched by day
+      # left six runners for every branch at once, and their gates queued for ten minutes and more
+      # (2026-12-01). At night the schedule has the runners to itself and is only slower.
+      parallel: 6

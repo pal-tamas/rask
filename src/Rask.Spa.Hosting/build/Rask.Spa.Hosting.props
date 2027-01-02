@@ -1,0 +1,24 @@
+<Project>
+
+  <!--
+    Consumer-facing knobs for the WebAssembly client build Rask.Spa.Hosting runs. Override any of these in
+    your host project, or with -p:.
+  -->
+  <PropertyGroup>
+    <!--
+      Master switch. False skips the referenced WebAssembly client's publish, and the host serves the
+      client's build output instead — which is the only way hot reload can reach the browser.
+
+      RaskDevSession is that dev session: ONE switch, passed by `rask dev` and by the scaffolded VS Code
+      build task alike, that each Rask package expands into what it needs. An explicit RaskSpaBuild
+      still wins.
+    -->
+    <RaskSpaBuild Condition="'$(RaskSpaBuild)' == '' AND '$(RaskDevSession)' == 'true'">false</RaskSpaBuild>
+    <RaskSpaBuild Condition="'$(RaskSpaBuild)' == ''">true</RaskSpaBuild>
+
+    <!-- Where the built app is copied inside the publish output, and the first place MapRaskSpa looks
+         at runtime. Change it only if the host already owns a wwwroot of its own. -->
+    <RaskSpaPublishDir Condition="'$(RaskSpaPublishDir)' == ''">wwwroot</RaskSpaPublishDir>
+  </PropertyGroup>
+
+</Project>

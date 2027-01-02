@@ -1,0 +1,237 @@
+name: ci
+
+# Every gate that used to run in a git hook, run here instead, AFTER the push. Nothing in this
+# workflow blocks a commit or a push: own work lands on main directly and this says, a few minutes
+# later, whether it should have. A red main is fixed forward.
+#
+# A push to main or a ci/** branch and a pull request are SCOPED: they run the gates their OWN change can
+# reach — on main, measured from the head of main's newest earlier run that started its gates, green or
+# red; on a ci/** branch, from where it left main (scripts/lib/green_base.sh finds it,
+# scripts/lib/affected_gates.py decides, and refuses to narrow
+# whatever it cannot reason about — a change to the CI itself, a gate script, the package pins). That is what makes the verdict take minutes.
+# What it buys it with: a break a scoped run cannot see is found by the next whole run instead —
+# full.yml, once a day. Main runs ONCE per push: nightly.yml and pages.yml publish from a commit THIS
+# workflow passed on a push to main (until 2026-11-03 they followed full.yml, which ran behind every push
+# too). Restore at 1.0: see contributing/ci.md, "Loosened until 1.0".
+#
+# A car's pull request (ci/<topic> -> main, same repository) runs nothing: the push run gates its sha (`gates`).
+#
+# A ci/** branch runs the push set without landing anything, scoped by its own commits, and fails fast like
+# main: it is where every change is proved before it lands (land-on-main; nothing is built on the Mac). (It ran the whole set until 2026-11-02, and fifteen branches of 26 jobs each held the
+# account's twenty runners for hours; then, measured from main's last green commit, every CI file main had
+# touched since sent it to the whole set anyway — 60% of the runner minutes, 2026-11-03.) A ci/release/** branch runs the whole set and the release-only
+# gates (see gates.yml), which have no key to be scoped by — how to find out before tagging rather than
+# from a failed release.
+#
+# THE FAST LANE (owner, 2026-12-10): a CAR — a ci/** branch that is neither a train (ci/train-*) nor a release
+# (ci/release/**) — proves the area it touched, fast: the analyzer and unit shards its change reaches (build, tests),
+# the formatting check, the gate script tests, and a heavy gate (browser E2E, benchmarks, CLI and templates, providers,
+# coverage) only when it touched that gate's own inputs (scripts/lib/affected_gates.py, FAST_OWN_INPUTS). A change
+# to ci.yml, gates.yml or the setup action still runs the whole set. The TRAIN (ci/train-*) runs every gate its
+# change reaches before it goes to main: car readiness is a green fast lane, the train run is the full gate. A
+# newer push to a car or a train cancels its superseded run (concurrency, below).
+#
+# A dispatch of the push set on main is main's VERDICT on its head, as a push run is: the title below says so
+# to nightly.yml, pages.yml, upstream.yml and scripts/lib/ci_runs.sh (MAIN_VERDICT), which publish from
+# either. A commit a workflow lands on main with its own token starts no push run — GitHub starts no workflow
+# for what that token does, save a dispatch — so the workflow that landed it dispatches this (#1341), and the
+# `publish` job below stands in for the workflow_run GitHub fires for no such run. Every other run keeps
+# GitHub's own title (an empty run-name is GitHub's default).
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.set == 'push'
+      && inputs.only == '' && format('main verdict {0}', github.sha) || '' }}
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  # By hand, on any ref, and narrowed to the gates worth a runner:
+  #   gh workflow run ci.yml --ref <branch> -f set=all -f only='CLI build|deploy'
+  workflow_dispatch:
+    inputs:
+      set:
+        description: push | deps | release | all
+        type: choice
+        options: [push, deps, release, all]
+        default: push
+      only:
+        description: an ERE over gate names (e.g. 'CLI build|unit'); empty runs the whole set
+        type: string
+        default: ''
+      base:
+        description: a commit to measure the change from — runs the scoped set a push from there would
+        type: string
+        default: ''
+      lane:
+        description: full | fast — fast runs what a car's push would (with base, the car's own change)
+        type: choice
+        options: [full, fast]
+        default: full
+      no_cache:
+        description: run every selected gate, even one whose exact inputs already passed (the test-result cache)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# On main every push gets a run of its own, at once: none waits behind the one before it, and none that
+# has started a gate is dropped for a newer one, so a red run names the push that caused it. One still
+# waiting for its first gate when a newer push's run starts is cancelled by that run (its cancel job,
+# scripts/lib/cancel_superseded.sh): the newer run's scope holds its change, and it names nothing yet. (One group for the branch kept a
+# single run waiting, the newest — a push landed during a run waited that run out, and the ones between
+# were never run at all.) The runners are free for a public repository and a scoped run is a few jobs
+# of the twenty that may run at once. A ci/release/** run is a release rehearsal and is never cancelled by a newer
+# push either. Anywhere else (a car, a train, a pull request) runs one at a time in a shared group (see below).
+concurrency:
+  # ONE RASK RUN AT A TIME (owner, 2026-12-17): every car push (ci/**) and every pull request that runs gates
+  # (a fork's, Dependabot's) share one group, so a second run waits for the first instead of running beside
+  # it, and the one running gets all twenty runners. GitHub keeps one run waiting per group; a newer one
+  # replaces it. main, a ci/release/** rehearsal, a manual run and a car's own pull-request event (which
+  # skips: the push run gates that sha) keep a group of their own, as before.
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    || startsWith(github.ref, 'refs/heads/ci/release/')
+    || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'ci/')
+    && github.event.pull_request.head.repo.full_name == github.repository))
+    && format('ci-{0}-{1}-{2}', github.event_name, github.ref, github.run_id) || 'ci-one-at-a-time' }}
+  cancel-in-progress: false
+
+jobs:
+  # Where a scoped run measures the change from, its lane, and whether an earlier ci/** run already proved this very
+  # commit are its plan's (gates.yml, input `find`; scripts/lib/find_base.sh, scripts/lib/proven_by.sh): a `base` job of
+  # their own until 2026-12-19, a runner and about twenty seconds ahead of every plan (CI under five minutes). What is
+  # left of it is main's housekeeping, beside the gates rather than ahead of them: a push to main cancels the earlier
+  # runs still waiting for their first gate, whose change this push's run holds.
+  #
+  # A CAR'S PULL REQUEST (owner, 2026-12-17): a car opens a pull request ci/<topic> -> main from this repository, and
+  # its push run already gates that very sha — the pull request shows that run's checks (they hang on the commit).
+  # Its own run would gate the same tree a second time, so every job of it is skipped: the gates here, and the rest
+  # run on a push to main only. A pull request from a fork (any branch name) and Dependabot's still run.
+  cancel:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10   # a few API calls; a hung one must not hold a runner
+    permissions:
+      actions: write   # cancel the runs this push supersedes
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # cancel_superseded.sh asks which runs' commits this one descends from
+          filter: blob:none
+      - name: Cancel what this push supersedes
+        continue-on-error: true   # best effort: a run that slips through just runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/lib/cancel_superseded.sh "$GITHUB_RUN_ID"
+
+  gates:
+    if: >-
+      github.event_name != 'pull_request'
+      || !startsWith(github.head_ref, 'ci/')
+      || github.event.pull_request.head.repo.full_name != github.repository
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read   # gates.yml's fail-fast watch: has a gate of this run gone red
+      contents: read
+    with:
+      # A Dependabot pull request gets the short set, unscoped: it changes the package pins, which
+      # nothing can narrow, and several arrive at once on the runners main is waiting for.
+      set: >-
+        ${{ github.event_name == 'workflow_dispatch' && inputs.set
+            || startsWith(github.ref, 'refs/heads/ci/release/') && 'all'
+            || (github.event_name == 'pull_request' && github.actor == 'dependabot[bot]') && 'deps'
+            || 'push' }}
+      only: ${{ inputs.only }}
+      find: true   # the plan decides the scope, base and lane (scripts/lib/find_base.sh), and whether this commit is proven
+      base: ${{ inputs.base }}   # what a dispatch asked for: find_base.sh reads it
+      lane: ${{ inputs.lane || 'full' }}
+      fail_fast: true   # the first red gate cancels the run (contributing/ci.md, "Fail fast")
+      no_cache: ${{ inputs.no_cache || false }}   # the test-result cache (gates.yml): a dispatch may ask it to skip nothing
+
+  # A ci/** branch is the proof a change was green before it landed (land-on-main); once main holds it, it
+  # is deleted here, with the caches of branches already gone. Beside the gates, whatever they conclude.
+  prune:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30   # a fetch and a few API calls; a restore of the solution when the pins moved
+    permissions:
+      contents: write   # delete the landed ci/** branches
+      actions: write    # delete their caches
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # is-ancestor of each ci/** head against main
+          filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true   # housekeeping: never what makes main red
+        run: scripts/lib/prune_ci_branches.sh
+
+      # The NuGet cache every gate restores (.github/actions/setup): saved here alone, once per set of package
+      # pins, as exactly what a restore of the whole solution needs — never seeded from an older copy, so it
+      # holds no superseded version. Seconds when the key exists, which is every push that moved no pin.
+      - id: nuget
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+          lookup-only: true
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+          nuget-cache: 'false'
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        name: Restore the whole solution
+        continue-on-error: true   # a cache that is not saved costs the next run time, never a verdict
+        run: dotnet restore Rask.slnx
+      - if: steps.nuget.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Directory.Packages.props', 'global.json') }}
+
+  # Do the followers still look (upstream.yml)? nightly.yml asks every hour, and would say nothing if it were switched off itself
+  # (2026-12-16 to 31, with the followers): every landing asks too, for both.
+  followers-silent:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      actions: read     # the workflows' state, runs and jobs
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true   # nightly.yml is red when its issue cannot be written; a landing is not
+        run: dotnet run scripts/upstream/watch.cs -- silent 36
+
+  # nightly.yml and pages.yml follow main's verdict runs by workflow_run, and GitHub fires none for a run the
+  # workflow token dispatched (ci 42813033870, 2026-11-10: no nightly, no pages): the run a Dependabot merge or
+  # a follower's landing asks for (#1341) tells them itself, once it passed. A person's dispatch needs none.
+  publish:
+    needs: gates
+    if: >-
+      success() && github.event_name == 'workflow_dispatch' && github.triggering_actor == 'github-actions[bot]'
+      && github.ref == 'refs/heads/main' && inputs.set == 'push' && inputs.only == ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10   # two dispatches
+    permissions:
+      actions: write   # start nightly and pages
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -eu
+          gh workflow run nightly.yml --ref main -f ci_run="$GITHUB_RUN_ID"
+          gh workflow run pages.yml --ref main -f verdict=true

@@ -1,0 +1,104 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.Jobs</PackageId>
+    <Title>Rask.Jobs — durable background jobs on your database</Title>
+    <Description>Durable background jobs for a Rask app, stored in its own database — no broker, no Redis. Enqueue a job (an `IJob`, run by its `IJobHandler`, its payload validated at the call) with `Jobs.Enqueue` and a background `JobProcessor` polls the table and runs it — at-least-once, with exponential-backoff retries. Supports delayed (run-at) jobs and durable interval-recurring jobs. A source generator registers each job type and its handler for reflection-free lookup. Server-side; pairs with EF Core.</Description>
+    <!-- Override the framework default tags (web/component/wasm) — a standalone server-side job queue. -->
+    <PackageTags>background-jobs jobs queue scheduler recurring retry entity-framework-core efcore background-service sqlite dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
+  </ItemGroup>
+
+  <!--
+    JobsOptions binds Rask:Jobs. The configuration binding source generator writes that bind at compile time,
+    so no reflection binder runs; the SDK leaves it off unless a project asks.
+
+    SYSLIB1100/1101 are the generator saying it skips JobsOptions' recurring schedule — a list of job
+    factories, which appsettings cannot express and Run<TJob>() alone fills. Suppressed here because the
+    generator's diagnostics do not honour #pragma, and this project makes exactly one Bind call, so nothing
+    else can hide behind it. RaskJobsOptionsBindingTests pins that every settable property still binds.
+  -->
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <NoWarn>$(NoWarn);SYSLIB1100;SYSLIB1101</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\Counting.cs" Link="Shared\Counting.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\CountingException.cs" Link="Shared\CountingException.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingContextFactory.cs" Link="Shared\HousekeepingContextFactory.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingServiceCollectionExtensions.cs" Link="Shared\HousekeepingServiceCollectionExtensions.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Jobs.Tests"/>
+    <!-- Reads which limits a battery's c.Jobs.Limit<T>() left on the options, beside configuration's. -->
+    <InternalsVisibleTo Include="Rask.Server.Tests"/>
+    <!-- The real-server suite races ClaimAsync from many "instances" against one database. -->
+    <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The table is an Aggregate<TId> so it has a read face, which is what this brings. -->
+    <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+  </ItemGroup>
+
+  <!--
+    The registration source generator is referenced as an analyzer (no runtime assembly reference).
+    In-repo only: analyzers do not flow through a ProjectReference, so this is what makes the job
+    registry generate for projects that reference Rask.Jobs from the source tree.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!--
+    READ FACES ONLY — see Rask.Outbox.csproj for the whole argument. This package maps its own tables through
+    modelBuilder.AddRaskJobs(), so a registry contribution here would map them into every app that references
+    it, jobs switched off included, and a second time for one that calls AddRaskJobs.
+  -->
+  <PropertyGroup>
+    <RaskReadFacesOnly>true</RaskReadFacesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
+  </ItemGroup>
+
+  <!-- Ship the global `using Rask.Jobs;` to downstream consumers. -->
+  <ItemGroup>
+    <None Include="build\**" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+  </ItemGroup>
+
+  <!--
+    This package deliberately does NOT pack the generator. The job registry generator shares an
+    assembly with the events and outbox ones, and the Rask package (Rask.Core) — which this package
+    depends on through Rask.Data — is the one place that ships it, so it arrives here transitively. Packing a second copy would put the same
+    generator on a consumer's analyzer path twice and emit every registry type twice.
+  -->
+
+</Project>

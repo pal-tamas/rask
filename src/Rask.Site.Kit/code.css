@@ -1,0 +1,54 @@
+/*
+  What a block of code is drawn with: the colours of GitHub's two themes for the kinds scripts/docs/colour.cs gives (k keyword, s string, e escape, c comment,
+  n number, t type, a attribute or property, g tag or selector), the line that wraps with a hanging indent, and the copy button's two icons. Short class names,
+  because a page such as the diagnostics holds thousands of them.
+*/
+:is([data-slot="code"], pre) .k { color: #cf222e; }
+:is([data-slot="code"], pre) .s { color: #0a3069; }
+:is([data-slot="code"], pre) :is(.e, .n, .a) { color: #0550ae; }
+:is([data-slot="code"], pre) .c { color: #59636e; }
+:is([data-slot="code"], pre) .t { color: #953800; }
+:is([data-slot="code"], pre) .g { color: #116329; }
+
+.dark :is([data-slot="code"], pre) .k { color: #ff7b72; }
+.dark :is([data-slot="code"], pre) .s { color: #a5d6ff; }
+.dark :is([data-slot="code"], pre) :is(.e, .n, .a) { color: #79c0ff; }
+.dark :is([data-slot="code"], pre) .c { color: #9198a1; }
+.dark :is([data-slot="code"], pre) .t { color: #ffa657; }
+.dark :is([data-slot="code"], pre) .g { color: #7ee787; }
+
+/* A line too long for a phone goes on in the next, further in than it began; the spaces a line starts with are there to be copied and take no room. */
+[data-slot="code"] .l {
+  position: relative;
+  display: block;
+  padding-right: 2.5rem;
+  padding-left: calc(1rem + var(--i) * 1ch);
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-slot="code"] .w {
+  position: absolute;
+  left: 1rem;
+  text-indent: 0;
+}
+
+.ci {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+[data-copied] .ci {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+/* A shell's commands after the prompt, which is drawn here and so is not part of what is copied. */
+[data-slot="code"].prompt .l::before {
+  content: "$ ";
+  color: var(--muted-foreground);
+  user-select: none;
+}

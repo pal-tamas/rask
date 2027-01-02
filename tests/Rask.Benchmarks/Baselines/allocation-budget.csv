@@ -1,0 +1,9 @@
+Scenario,BytesPerOperation
+LiveUpdate20Rows,2496
+TypedIdReadOverPlainRead,0
+TenantGuardRowOverUnguarded,0
+RowCallbacks20Rows,680000
+FieldLeft8Fields,150000
+StartedHostUpdate20Rows,2496
+OwnLanguageUpdate20Rows,2496
+OtherLanguageUpdate20Rows,3024

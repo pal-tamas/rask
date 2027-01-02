@@ -1,0 +1,109 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- Rask.Auth's bcrypt option. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
+    <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageVersion Include="CliWrap" Version="3.12.0" />
+    <PackageVersion Include="ColorCode.HTML" Version="2.0.15" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="Jint" Version="4.18.2" />
+    <!--
+      tests/Rask.Core.Tests only: the C# port of Google's libphonenumber, a differential oracle for Rask.Core's own phone
+      engine (Phones/, generated from the same metadata by scripts/upstream/phonenumbers.py). Never a src/ reference: its
+      carrier, geocoding and time-zone resources survive trimming. PhoneOracleTests runs only with RASK_PHONE_ORACLE=1, so a
+      release of either side that moves first never turns a gate red.
+    -->
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.357" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.13.1" />
+    <!-- Compiled against only, by Rask.Wasm.Tasks: what runs it is the copy of the MSBuild that runs the task. The SDK this repository asks for (global.json, 11.0) brings 11.0 to
+         `dotnet build`, and 10.0 to the tasks Visual Studio runs; raise this to no more than the lower of the two. -->
+    <PackageVersion Include="System.Reflection.Metadata" Version="9.0.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Localization" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.JSInterop" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
+    <PackageVersion Include="MinVer" Version="8.0.0" />
+    <!-- Rask.Postgres. Npgsql versions on its own line (11.0.x tracks EF Core 11 but not its patch numbers), so it
+         is deliberately outside the Microsoft platform-stack family the pin tests hold to one version. 11.0.0 asks
+         for EF Core [11.0.0, 12.0.0), the line the platform stack above is on. -->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <!-- Test-only: Rask.Pdf.Tests reads the printed PDFs back (text, page sizes, page count). Rask.Pdf itself has
+         no dependency. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <!--
+      Spectre.Console renders the `rask` CLI's terminal surface. Keep the two entries on the same
+      version: Spectre.Console.Testing ships the input/console doubles the CLI's prompt tests drive,
+      and it is built against the exact matching Spectre.Console.
+    -->
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+    <PackageVersion Include="Spectre.Console.Testing" Version="0.57.2" />
+    <!--
+      SQLitePCLRaw is held at the 3.x family deliberately, ahead of what Microsoft.Data.Sqlite and
+      Microsoft.EntityFrameworkCore.Sqlite ask for (they still pin the 2.1.11 family).
+
+      Why: 2.1.11's SQLitePCLRaw.lib.e_sqlite3 bundles SQLite 3.49.1, which is vulnerable to
+      CVE-2025-6965 (GHSA-2m69-gcr7-jv3q, memory corruption; fixed in SQLite 3.50.2). The 3.x family
+      drops lib.e_sqlite3 entirely in favour of the SQLite package, which carries SQLite 3.53.4 — so
+      moving the family off 2.1.x removes the vulnerable package rather than version-bumping around it.
+
+      How: every project with a direct Microsoft.Data.Sqlite / EF Core Sqlite reference also references
+      SQLitePCLRaw.bundle_e_sqlite3 explicitly. A direct reference is the only lever that lifts these —
+      CentralPackageTransitivePinning does NOT move them, and a PackageVersion alone only binds the
+      projects that already reference the package directly, which would split the family across majors.
+
+      Compatibility is verified, not assumed: Microsoft.Data.Sqlite 10.0.10 is built against
+      SQLitePCLRaw.core 2.x (AssemblyVersion 2.0.0.0; core 3.x is 8.0.0.0), but .NET resolves these by
+      simple name, and the SQLite suites pass against the 3.x family. `select sqlite_version()` through
+      the real graph reports 3.53.4. That build also compiles in FTS5 (Rask.Data's HasFullTextSearch), JSON,
+      R*Tree and the math functions, on the server RIDs and in browser-wasm's e_sqlite3.a alike — the
+      FullTextSearch tests are what notice if a future bundle drops FTS5. Re-check both if this family moves.
+    -->
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.5" />
+    <!--
+      Pinned above what Microsoft.Data.SqlClient (through EF Core SqlServer) asks for:
+      10.0.0 and 9.0.11 carry CVE-2026-84008 and CVE-2026-70162 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7),
+      fixed in 10.0.13 and in every 11.0 release this pin now follows. Rask.SqlServer references it directly — the only lever that lifts a
+      transitive package (see SQLitePCLRaw above). Drop the reference once SqlClient asks for a fixed version (MailKit 5 / MimeKit.Core 5 no longer depend on it).
+    -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!--
+      tests/Rask.Providers.E2E.Tests: the SQL Server and PostgreSQL its server legs run on, one container each per run,
+      started on first use (CI only by default — tests/Rask.Providers.E2E.Tests/ProviderServer.cs). One family, one version.
+    -->
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+
+</Project>

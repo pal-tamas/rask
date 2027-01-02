@@ -1,0 +1,35 @@
+#nullable enable
+Rask.Pdf.Pdf
+Rask.Pdf.PdfPage
+Rask.Pdf.PdfPage.Landscape.get -> Rask.Pdf.PdfPage!
+const Rask.Pdf.Pdf.ContentType = "application/pdf" -> string!
+static Rask.Pdf.PdfPage.A4.get -> Rask.Pdf.PdfPage!
+Rask.Pdf.PdfMargins
+Rask.Pdf.PdfOptions
+Rask.Pdf.PdfOptions.Footer.get -> string?
+Rask.Pdf.PdfOptions.Footer.init -> void
+Rask.Pdf.PdfOptions.Margins.get -> Rask.Pdf.PdfMargins!
+Rask.Pdf.PdfOptions.Margins.init -> void
+Rask.Pdf.PdfOptions.Page.get -> Rask.Pdf.PdfPage!
+Rask.Pdf.PdfOptions.Page.init -> void
+Rask.Pdf.PdfOptions.PageNumbers.get -> bool
+Rask.Pdf.PdfOptions.PageNumbers.init -> void
+Rask.Pdf.PdfOptions.PdfOptions() -> void
+Rask.Pdf.PdfOptions.Tagged.get -> bool
+Rask.Pdf.PdfOptions.Tagged.init -> void
+static Rask.Pdf.PdfMargins.Millimetres(double all) -> Rask.Pdf.PdfMargins!
+static Rask.Pdf.PdfMargins.Millimetres(double vertical, double horizontal) -> Rask.Pdf.PdfMargins!
+Rask.Pdf.PdfServiceCollectionExtensions
+static Rask.Pdf.Pdf.From(Rask.Core.Component! component, Rask.Pdf.PdfOptions? options = null) -> System.Threading.Tasks.Task<byte[]!>!
+static Rask.Pdf.Pdf.From(Rask.Core.Routing.RouteUrl route, Rask.Pdf.PdfOptions? options = null) -> System.Threading.Tasks.Task<byte[]!>!
+static Rask.Pdf.PdfServiceCollectionExtensions.AddRaskPdf(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Pdf.PageNotSettledException
+Rask.Pdf.PageNotSettledException.Budget.get -> System.TimeSpan
+Rask.Pdf.PageNotSettledException.Budget.init -> void
+Rask.Pdf.PageNotSettledException.Page.get -> string!
+Rask.Pdf.PageNotSettledException.Page.init -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException() -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException(string! message) -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException(string! message, System.Exception? innerException) -> void
+Rask.Pdf.PageNotSettledException.Pending.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Pdf.PageNotSettledException.Pending.init -> void

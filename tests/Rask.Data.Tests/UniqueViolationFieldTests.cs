@@ -1,0 +1,166 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data.Tests;
+
+/// <summary>An aggregate whose children carry a number unique across every armory.</summary>
+public sealed class Armory : Aggregate<int>
+{
+    private readonly List<Shelf> _shelves = [];
+
+    private Armory() { }
+
+    public string Name { get; private set; } = "";
+
+    public IReadOnlyList<Shelf> Shelves => _shelves;
+
+    public static Armory Named(string name) => new() { Name = name };
+
+    public Armory Holding(string number)
+    {
+        _shelves.Add(Shelf.Numbered(number));
+        return this;
+    }
+
+    public new void Delete() => base.Delete();
+}
+
+public sealed class Shelf : Entity<int>
+{
+    public const string NumberTaken = "A shelf with this number is already registered.";
+
+    private Shelf() { }
+
+    public string Number { get; private set; } = "";
+
+    internal static Shelf Numbered(string number) => new() { Number = number };
+
+    public static void Configure(EntityTypeBuilder<Shelf> builder) =>
+        builder.HasIndex(p => p.Number).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NumberTaken);
+}
+
+/// <summary>An aggregate whose unique column is a normalised copy of what the form edits.</summary>
+public sealed class PlateLocker : Aggregate<int>
+{
+    public const string PlateTaken = "A locker with this plate already exists.";
+
+    private PlateLocker() { }
+
+    public string Plate { get; private set; } = "";
+
+    public string NormalizedPlate { get; private set; } = "";
+
+    public static PlateLocker Plated(string plate) => new() { Plate = plate, NormalizedPlate = plate.ToUpperInvariant() };
+
+    public static void Configure(EntityTypeBuilder<PlateLocker> builder) =>
+        builder.HasIndex(l => l.NormalizedPlate).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, PlateTaken).HasAnnotation(UniqueViolation.FieldAnnotation, nameof(Plate));
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>A plain EF Core entity whose unique index is over a member of a complex property.</summary>
+public sealed class Logsheet
+{
+    public const string StartTaken = "Another waybill starts at this reading.";
+
+    public int Id { get; set; }
+
+    public OdometerSpan Km { get; set; } = new();
+}
+
+public sealed class OdometerSpan
+{
+    public int Start { get; set; }
+
+    public int End { get; set; }
+}
+
+public sealed class LogsheetContext(DbContextOptions<LogsheetContext> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<Logsheet>(b =>
+        {
+            b.ComplexProperty(w => w.Km);
+            b.HasIndex(w => w.Km.Start).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Logsheet.StartTaken);
+        });
+}
+
+/// <summary>
+/// A unique index's violation lands under the field a form shows: the one the index's field annotation names, a complex
+/// property's member by its path, and a child row of an aggregate under its row.
+/// </summary>
+public sealed class UniqueViolationFieldTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    public void Dispose() => _sqlite.Dispose();
+
+    [Fact]
+    public async Task A_collision_on_a_normalised_column_is_shown_under_the_field_it_names()
+    {
+        await using var database = await StartDatabaseAsync();
+        await PlateLocker.Plated("abc-1").Save(cancellationToken: Cancellation);
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+            () => PlateLocker.Plated("ABC-1").Save(cancellationToken: Cancellation));
+
+        Assert.Equal(["Plate"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal([PlateLocker.PlateTaken], refused.Errors["Plate"]);
+    }
+
+    [Fact]
+    public async Task A_collision_in_a_child_row_is_shown_under_that_row()
+    {
+        await using var database = await StartDatabaseAsync();
+        await Armory.Named("North").Holding("P-1").Save(cancellationToken: Cancellation);
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+            () => Armory.Named("South").Holding("P-2").Holding("P-1").Save(cancellationToken: Cancellation));
+
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(Shelf.NumberTaken, failure.Message);
+        Assert.Contains("Shelves[1].Number", failure.Fields);
+        Assert.All(failure.Fields, field => Assert.Matches(@"^Shelves\[\d\]\.Number$", field));
+    }
+
+    [Fact]
+    public async Task A_collision_on_a_complex_propertys_member_is_shown_under_its_path()
+    {
+        await using var db = new LogsheetContext(OptionsLayout.LikeAddDbContext<LogsheetContext>()
+            .UseSqlite(_sqlite.ConnectionString)
+            .AddInterceptors(new ViolationMessageInterceptor())
+            .Options);
+        await db.Database.EnsureCreatedAsync(Cancellation);
+        db.Add(new Logsheet { Km = new OdometerSpan { Start = 100, End = 200 } });
+        await db.SaveChangesAsync(Cancellation);
+
+        db.Add(new Logsheet { Km = new OdometerSpan { Start = 100, End = 300 } });
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Cancellation));
+
+        Assert.Equal(["Km.Start"], Assert.Single(refused.Failures).Fields);
+    }
+
+    [Fact]
+    public async Task A_collision_an_execute_update_makes_is_shown_under_the_indexs_field()
+    {
+        await using var db = new LogsheetContext(OptionsLayout.LikeAddDbContext<LogsheetContext>()
+            .UseSqlite(_sqlite.ConnectionString)
+            .AddInterceptors(new ViolationMessageInterceptor())
+            .Options);
+        await db.Database.EnsureCreatedAsync(Cancellation);
+        db.AddRange(new Logsheet { Km = new OdometerSpan { Start = 100, End = 200 } }, new Logsheet { Km = new OdometerSpan { Start = 300, End = 400 } });
+        await db.SaveChangesAsync(Cancellation);
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.Set<Logsheet>()
+            .Where(w => w.Km.Start == 300)
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.Km.Start, 100), Cancellation));
+
+        Assert.Equal(Logsheet.StartTaken, Assert.Single(refused.Failures).Message);
+        Assert.Equal(["Km.Start"], refused.Failures[0].Fields);
+    }
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private Task<TestDatabase> StartDatabaseAsync() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

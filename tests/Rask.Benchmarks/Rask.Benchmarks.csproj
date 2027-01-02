@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- BenchmarkDotNet needs Release builds; this project is hand-run, not part of `dotnet test`. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet"/>
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <!-- PageRequestBenchmarks drives the page endpoint in memory: the cost under measurement is the
+         handler's, and a socket would only add noise the same on both sides of a comparison. -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <!-- ConfigurationBuilder: UseRaskSqlite reads Rask:ConnectionStrings:App, which TestConnectionStrings supplies. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration"/>
+    <!-- PostgresBulkInsertBenchmarks (#1063): the provider directly, so the raw ADO.NET arms and the EF arms share one driver. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL"/>
+    <!-- PostgresBulkInsertReport starts the server those arms run against; never a hand-started one. -->
+    <PackageReference Include="Testcontainers.PostgreSql"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copied to the output dir so the payload-bytes regression check can read the committed baseline
+         at runtime regardless of the working directory (resolved from AppContext.BaseDirectory in CI). -->
+    <None Include="Baselines\payload-bytes.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Baselines\client-bundle-size.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Baselines\allocation-budget.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <!-- UiTableCellRenderBenchmarks and BigTableReport draw the kit's table (BigTableReport against bare tr/td). -->
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite\Rask.SQLite.csproj"/>
+    <!-- The bulk-insert arms compare Rask.Data's write paths against raw ADO.NET, so they need the EF Core
+         side of the SQLite story (UseRaskSqlite + the production pragmas) as well as the raw one. -->
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
+</Project>

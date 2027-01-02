@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tutorial's app. Its files are the chapters: what stands in /* */ is the text, the rest is the code a reader types
+    (contributing/documentation.md). They build here as they would in the reader's app, and its tests run.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Shop</RootNamespace>
+    <!-- A chapter keeps an aggregate and its value objects in one file. -->
+    <NoWarn>$(NoWarn);MA0048</NoWarn>
+    <!-- Inside a test every Rask call uses the test's own token by itself. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+    <!-- Security: the patched SQLitePCLRaw bundle over the one EF Core pins (see Directory.Packages.props). -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- What the web SDK adds to an app, what `rask new` puts in GlobalUsings.cs, and what the packages add by themselves. -->
+  <ItemGroup>
+    <Using Include="System.Net.Http.Json"/>
+    <Using Include="Microsoft.AspNetCore.Builder"/>
+    <Using Include="Microsoft.AspNetCore.Hosting"/>
+    <Using Include="Microsoft.AspNetCore.Http"/>
+    <Using Include="Microsoft.AspNetCore.Routing"/>
+    <Using Include="Microsoft.Extensions.Configuration"/>
+    <Using Include="Microsoft.Extensions.DependencyInjection"/>
+    <Using Include="Microsoft.Extensions.Hosting"/>
+    <Using Include="Microsoft.Extensions.Logging"/>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Markup" Static="true"/>
+    <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Authentication"/>
+    <Using Include="Rask.Core.Browser"/>
+    <Using Include="Rask.Core.Forms"/>
+    <Using Include="Rask.Core.Live"/>
+    <Using Include="Rask.Core.Routing"/>
+    <Using Include="Rask.Data"/>
+    <Using Include="Rask.Jobs"/>
+    <Using Include="Rask.Mailing"/>
+    <Using Include="Rask.Caching"/>
+    <Using Include="Rask.Outbox"/>
+    <Using Include="Rask.Storage"/>
+    <Using Include="Rask.Values"/>
+    <Using Include="Rask.Values.Range" Alias="Range"/>
+    <Using Include="Rask.Web"/>
+    <Using Include="Rask.Wire"/>
+    <Using Include="Rask.Testing"/>
+    <Using Include="Xunit"/>
+  </ItemGroup>
+
+  <!-- The account `rask new` writes, from its own template. -->
+  <Target Name="ShopUser" BeforeTargets="CoreCompile" Inputs="..\..\src\Rask.Templates\server\Features\Shared\User.cs"
+          Outputs="$(MSBuildProjectDirectory)/obj/User.cs">
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)/obj/User.cs" Overwrite="true"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../src/Rask.Templates/server/Features/Shared/User.cs').Replace('Company.RaskServer', 'Shop').Replace(';', '%3B'))"/>
+  </Target>
+  <ItemGroup>
+    <Compile Include="$(MSBuildProjectDirectory)/obj/User.cs"/>
+  </ItemGroup>
+
+  <!-- A package reference imports this itself; a project reference does not. -->
+  <Import Project="..\..\src\Rask.Testing\build\Rask.Testing.targets"/>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Testing.Data\Rask.Testing.Data.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+</Project>

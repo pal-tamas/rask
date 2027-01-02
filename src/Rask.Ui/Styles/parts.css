@@ -1,0 +1,519 @@
+/*
+  What the single parts need beside their generated look: beside kit.css, which is for all of them.
+*/
+
+/* The tab that is shown: Core moves data-selected as the reader chooses. */
+@custom-variant own-data-chosen (&:where([data-selected]));
+@custom-variant data-chosen (&:where([data-selected]):not(ui));
+
+/* The browser's own box, ticked. */
+@custom-variant own-native-checked (&:where(:checked));
+@custom-variant native-checked (&:where(:checked):not(ui));
+
+/* What is said of a drawer is said of it alone: one inside it is told its own. The first five are Base UI's, which registers them so that a swipe redraws no more than the panel. */
+@property --drawer-swipe-movement-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-movement-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-snap-point-offset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --drawer-swipe-progress {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --drawer-swipe-strength {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --nested-drawers {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --drawer-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-frontmost-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-width {
+  syntax: "*";
+  inherits: false;
+}
+@property --drawer-content-max-height {
+  syntax: "*";
+  inherits: false;
+}
+@property --translate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --translate-y {
+  syntax: "*";
+  inherits: false;
+}
+
+@layer base {
+  /* The corner toasts stand in is a popover, over everything there is; shadcn's own classes say where. */
+  [data-slot="toast-viewport"] {
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+  }
+}
+
+@layer components {
+  @layer ui-look, ui-kit;
+
+  @layer ui-kit {
+    /* An app's Tailwind reads the app's files only: a utility the kit writes in its C# would be in no sheet. What it needs has its own class here. */
+    .ui-no-box {
+      display: contents;
+    }
+    /* A shut popup is not seen, whatever `display` a class at the call site gives its content: shadcn's own hover card says `flex`. */
+    .ui-popup:not(:popover-open),
+    .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
+      visibility: hidden;
+    }
+    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last.
+       Only that it goes is timed (kit.css): it is drawn, and seen, until its way out is over. */
+    .ui-popup,
+    .ui-menu-flyout {
+      transition-property: display, overlay, visibility;
+    }
+    .ui-popup[data-slot="context-menu-content"] {
+      --transform-origin: left top;
+    }
+    .ui-select-whole,
+    /* A field is as wide as what it holds; a select's button stands in the list's own box there. */
+    .ui-field-orientation-vertical > .ui-no-box > [data-slot="select-trigger"] {
+      width: 100%;
+    }
+    /* What a search leaves out of a list of commands, the headings of groups with nothing left, and the lines between them while it lasts. */
+    :is([data-slot="command-item"], [data-slot="command-empty"])[data-hidden],
+    [data-slot="command-group"]:not(:has([role="option"]:not([data-hidden]))),
+    [data-rask-searching] [data-slot="command-separator"] {
+      display: none;
+    }
+    /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
+    .ui-otp-cell {
+      padding: 0;
+      text-align: center;
+    }
+    .ui-toast-said {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* A drawer takes longer on its way out than a dialog, and one that isn't modal is in nobody's way but its own panel's. */
+    .ui-modal[data-rask-drawer] {
+      transition-duration: 0.45s;
+    }
+    .ui-modal[popover] {
+      pointer-events: none;
+    }
+    /* The box a navigation menu's panel is placed by: the browser's popover, with nothing of its own to see. */
+    [data-rask-navigation-panel] {
+      --available-width: calc(100vw - 10px);
+      --transform-origin: top;
+      border: 0;
+      padding: 0;
+      overflow: visible;
+      background: transparent;
+      color: inherit;
+      transition-property: top, left, right, bottom, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+    [data-rask-navigation-panel]:not(:popover-open) {
+      pointer-events: none;
+    }
+    /* A carousel's view: a finger scrolls it, a mouse drags it and no wheel moves it, as with Embla. The browser brings a slide to rest. */
+    [data-rask-slides-view] {
+      scrollbar-width: none;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+    }
+    [data-rask-slides-view="vertical"] {
+      scroll-snap-type: y mandatory;
+      overscroll-behavior: auto contain;
+    }
+    [data-rask-slides-view][data-dragging] {
+      scroll-snap-type: none;
+      user-select: none;
+    }
+    @media (any-pointer: coarse) {
+      [data-rask-slides-view] {
+        overflow-x: auto;
+      }
+      [data-rask-slides-view="vertical"] {
+        overflow: hidden auto;
+      }
+    }
+    [data-rask-slides-view] > * > * {
+      scroll-snap-align: center;
+      scroll-margin-block-start: var(--rask-slides-lead, 0px);
+      scroll-margin-inline-start: var(--rask-slides-lead, 0px);
+    }
+    [data-rask-slides-align="start"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: start;
+    }
+    [data-rask-slides-align="end"] [data-rask-slides-view] > * > * {
+      scroll-snap-align: end;
+    }
+    .ui-toast-link {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .ui-choice-label {
+      font-weight: 400;
+    }
+
+    /* The browser's own radio, drawn as shadcn's: its dot is the box's own ::before, whose look is the generated one's. */
+    input[data-slot="radio-group-item"] {
+      appearance: none;
+    }
+    input[data-slot="radio-group-item"]:checked::before {
+      content: "";
+    }
+    input[data-slot="switch"][data-size="sm"]::before {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+
+    /* Tooltip: Base UI measures where its point stands; it is the middle of the side, or near the edge lined up with. */
+    .ui-popup[data-slot="tooltip-content"] {
+      overflow: visible;
+      width: max-content;
+      color: var(--background);
+    }
+    .ui-popup[data-slot="tooltip-content"]:popover-open {
+      display: inline-flex;
+    }
+    .ui-tooltip-point {
+      position: absolute;
+    }
+    :is([data-side="top"], [data-side="bottom"]) > .ui-tooltip-point {
+      inset-inline-start: calc(50% - 0.3125rem);
+    }
+    :is([data-side="top"], [data-side="bottom"])[data-align="start"] > .ui-tooltip-point {
+      inset-inline-start: 0.625rem;
+    }
+    :is([data-side="top"], [data-side="bottom"])[data-align="end"] > .ui-tooltip-point {
+      inset-inline: auto 0.625rem;
+    }
+
+    /* A menu beside a row: shown while the runtime marks their box open. Fixed, so the menu around it doesn't cut it. */
+    .ui-menu-flyout {
+      --available-height: calc(100dvh - 2rem);
+      --transform-origin: left top;
+      display: none;
+      position: fixed;
+      top: calc(anchor(top) - 4px);
+      left: anchor(right);
+      width: max-content;
+      position-try-fallbacks: flip-inline, flip-block;
+    }
+    .ui-menu-sub[data-open] > .ui-menu-flyout {
+      display: block;
+    }
+
+    /* The browser's own <details>: no marker of its own, and its content glides open where the browser can. */
+    [data-slot="accordion-trigger"] {
+      list-style: none;
+      cursor: pointer;
+    }
+    [data-slot="accordion-trigger"]::-webkit-details-marker {
+      display: none;
+    }
+    [data-slot="accordion-content"] {
+      --accordion-panel-height: auto;
+    }
+
+    /* A part that glides open is as high as what is in it, but while it moves: the runtime says how high it is then. */
+    [data-slot="trace-collapsible-content"] {
+      --collapsible-panel-height: auto;
+    }
+
+    /* A button that copies: the browser marks it once it has. */
+    [data-copied] .ui-unless-copied,
+    :not([data-copied]) > .ui-when-copied {
+      display: none;
+    }
+    [data-slot="accordion-item"] {
+      interpolate-size: allow-keywords;
+    }
+    [data-slot="accordion-item"]::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 0.2s ease-out, content-visibility 0.2s allow-discrete;
+    }
+    [data-slot="accordion-item"][open]::details-content {
+      block-size: auto;
+    }
+
+    /* The picture stands over its fallback, which shows until it is there. */
+    [data-slot="avatar-image"] {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* A list: the browser hides the rows a search leaves out, and shows the words for no match once none is left. */
+    :is([data-slot="combobox-item"], [data-slot="combobox-empty"], [data-slot="combobox-group"], [data-slot="select-item"])[data-hidden],
+    [data-slot="combobox-group"]:not(:has([role="option"]:not([data-hidden]))),
+    [data-slot="combobox-group"]:not(:has(~ [data-slot="combobox-group"] [role="option"]:not([data-hidden]))) > [data-slot="combobox-separator"] {
+      display: none;
+    }
+    [data-slot="combobox-empty"]:not([data-hidden]) {
+      display: flex;
+    }
+    [data-slot="combobox-list"]:not(:has([role="option"]:not([data-hidden]))) {
+      padding: 0;
+    }
+    /* The cross takes the place of the arrow: shadcn hides the arrow's button beside it, and both are an input group's button. */
+    .ui-input-group-button[data-slot="combobox-clear"] {
+      display: flex;
+    }
+    /* A pick the page has not answered yet (rask-hooks/lib/list-sent.ts): what is going is not seen, and a chip that is coming stands before the input. */
+    [data-slot="combobox-chip"][data-rask-list-coming="off"],
+    [role="option"][data-rask-list-coming="off"] > [aria-hidden="true"]:last-child {
+      display: none;
+    }
+    [data-rask-list-chips] > input {
+      order: 1;
+    }
+    [data-rask-list-chips]:has(> [data-rask-list-coming="on"]) > input::placeholder {
+      color: transparent;
+    }
+    /* A message longer than the screen, a store's refusal with all its reasons: it scrolls in its toast, and the cross beside it stays in reach. */
+    [data-slot="toast-content"] > :has(> [data-slot="toast-title"], > [data-slot="toast-description"]) {
+      max-height: 50dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* Toasts at the top (Ui.Toaster.Position, sonner's setting): shadcn's stack turned over, by the measures its own rules are worked out from. They come
+       from below by its rule, and go there: `translate` takes them past it, over the edge they stand at. */
+    [data-slot="toast-viewport"][data-position^="top"] {
+      top: 1rem;
+      bottom: auto;
+    }
+    [data-slot="toast-viewport"][data-position^="top"] > [data-slot="toast"] {
+      --offset-y: calc(var(--toast-offset-y) + var(--toast-index) * var(--gap) + var(--toast-swipe-movement-y));
+      --peek: -0.75rem;
+      --shrink: calc(var(--scale) - 1);
+      top: 0;
+      bottom: auto;
+      transform-origin: top;
+      transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), translate 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms, height 150ms;
+      &[data-ending-style]:not([data-limited], [data-swipe-direction]) {
+        translate: 0 -300%;
+      }
+      @starting-style {
+        translate: 0 -300%;
+      }
+    }
+    /* The words of a row of a list, on one line. */
+    .ui-row {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The muted line under them: what tells two rows of one name apart. */
+    .ui-row-detail {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted-foreground);
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    /* The words Core says while an answer is on its way stand over the ones for no match. */
+    [data-rask-list]:has([data-loading]) [data-rask-list-loading] {
+      font-size: 0;
+    }
+    [data-rask-list]:has([data-loading]) [data-rask-list-loading]::after {
+      content: attr(data-rask-list-loading);
+      font-size: 0.875rem;
+    }
+    /* The rows of a long list that are not drawn yet: a line for each, where its words would start. */
+    .ui-list-unseen {
+      background-image: linear-gradient(transparent calc(50% - 0.375rem), var(--muted) calc(50% - 0.375rem) calc(50% + 0.375rem), transparent calc(50% + 0.375rem));
+      background-position: 0.375rem 0;
+      background-size: calc(60% - 0.375rem) 28px;
+      background-repeat: repeat-y;
+    }
+
+    /* The words over a calendar's list of months or years: shadcn's caption label of a dropdown, whose arrow is part of it. */
+    .ui-calendar-list-label {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      height: 100%;
+      padding-inline: 0.5rem 0.25rem;
+    }
+    .ui-calendar-list-label > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
+    /* A slider: where its thumbs stand is said in numbers, 0 to 1. A thumb is moved back by as much of itself, so it never leaves the track. */
+    .ui-slider-fill {
+      position: absolute;
+      inset-inline: calc(var(--from) * 100%) calc((1 - var(--to)) * 100%);
+    }
+    .ui-slider-fill[data-orientation="vertical"] {
+      inset-inline: 0;
+      inset-block: calc((1 - var(--to)) * 100%) calc(var(--from) * 100%);
+    }
+    .ui-slider-at {
+      inset-inline-start: calc(var(--at) * 100%);
+      translate: calc(var(--at) * -100%);
+    }
+    .ui-slider-at:dir(rtl) {
+      translate: calc(var(--at) * 100%);
+    }
+    [data-orientation="vertical"] > .ui-slider-at {
+      inset-inline-start: auto;
+      bottom: calc(var(--at) * 100%);
+      translate: 0 calc(var(--at) * 100%);
+    }
+    .ui-slider-at input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* A sidebar's box is a popover only for a phone: from there up it is the panel shadcn's classes make it, open or not. */
+    [data-slot="sidebar-container"] {
+      overflow: visible;
+      background: transparent;
+      color: inherit;
+    }
+    /* The browser puts a popover at every edge, and of two the left one wins. */
+    [data-slot="sidebar-container"][data-side="right"] {
+      left: auto;
+    }
+    /* On a phone it is shadcn's sheet. Its frame draws nothing there, and a popover can't be shown inside one that is hidden. */
+    @media (width < 48rem) {
+      .ui-sidebar-frame {
+        display: contents;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-gap"] {
+        display: none;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"] {
+        inset-block: 0;
+        width: var(--sidebar-width-mobile);
+        max-width: 24rem;
+        padding: 0;
+        background: var(--sidebar);
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        opacity: 0;
+        translate: -2.5rem;
+        transition: opacity 0.2s ease-in-out, translate 0.2s ease-in-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="left"] {
+        inset-inline: 0 auto;
+        border-right-width: 1px;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="right"] {
+        inset-inline: auto 0;
+        border-left-width: 1px;
+        translate: 2.5rem;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open {
+        display: flex;
+        opacity: 1;
+        translate: 0;
+      }
+      @starting-style {
+        .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open {
+          opacity: 0;
+          translate: -2.5rem;
+        }
+        .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="right"]:popover-open {
+          translate: 2.5rem;
+        }
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]::backdrop {
+        background: rgb(0 0 0 / 0.1);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        transition: opacity 0.15s, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open::backdrop {
+        opacity: 1;
+      }
+      @starting-style {
+        .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open::backdrop {
+          opacity: 0;
+        }
+      }
+    }
+    .ui-sidebar-menu-button > [data-slot="tooltip-content"]::before {
+      content: attr(data-words);
+    }
+    /* The words of a row stand beside its icon alone. */
+    [data-slot="sidebar"]:not([data-collapsible="icon"]) .ui-sidebar-menu-button > [data-slot="tooltip-content"] {
+      display: none;
+    }
+
+    /* A submit button's spinner, seen while its form saves: in the place of the icon before its words, spaced as shadcn spaces that. One written by hand stands instead. */
+    .ui-button > [data-rask-waits],
+    .ui-button[data-loading]:has(> [data-rask-waits]) > svg:not([data-slot="spinner"], [data-icon="inline-end"]),
+    .ui-button[data-loading]:has(> [data-slot="spinner"]:not([data-rask-waits])) > [data-rask-waits] {
+      display: none;
+    }
+    .ui-button[data-loading] > [data-rask-waits] {
+      display: block;
+    }
+    .ui-button[data-loading]:is(.ui-button-size-default, .ui-button-size-lg):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 2);
+    }
+    .ui-button[data-loading]:is(.ui-button-size-xs, .ui-button-size-sm):has(> [data-rask-waits]) {
+      padding-inline-start: calc(var(--spacing) * 1.5);
+    }
+
+    /* A select whose pick is the browser's: the tick stands in every row, and is seen in the chosen one. Its `display` is a row's own class's to say. */
+    [data-rask-list-own] [role="option"]:not([aria-selected="true"]) > .ui-select-item-indicator {
+      visibility: hidden;
+    }
+
+    /* The browser's own bars, thin and in shadcn's colour. */
+    [data-slot="scroll-area-viewport"] {
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+  }
+}

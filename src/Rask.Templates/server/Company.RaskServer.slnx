@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Company.RaskServer.csproj" />
+  <!-- rask:if tests -->
+  <Project Path="Company.RaskServer.Tests/Company.RaskServer.Tests.csproj" />
+  <!-- rask:end -->
+</Solution>

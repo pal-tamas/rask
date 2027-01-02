@@ -1,0 +1,240 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Rask.Providers.E2E.Tests;
+
+/// <summary>
+///     Two saves that each check "is this shelf still free?" through a read face and then take it. Inside
+///     <c>Db.Transaction</c> at <see cref="IsolationLevel.Serializable" /> the check runs in the save's own transaction,
+///     so the database refuses or serialises the second — exactly one claim lands. At the default isolation both do,
+///     which is the race this exists to close.
+/// </summary>
+internal static class ShelfRace
+{
+    private static readonly TimeSpan BothChecked = TimeSpan.FromSeconds(30);
+
+    /// <summary>Both claims, and what each ended in (null when it completed).</summary>
+    internal static async Task<(int Claims, Exception?[] Failures)> Run(
+        Func<TenancyDbContext> open, Action<DbContextOptionsBuilder> provider, IsolationLevel? isolation)
+    {
+        var services = new ServiceCollection();
+        services.AddRaskData<TenancyDbContext>();
+        services.AddDbContextFactory<TenancyDbContext>((sp, o) =>
+        {
+            provider(o);
+            o.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+        });
+        services.AddDbContextFactory<RaskReadDbContext>(provider);
+        await using var app = services.BuildServiceProvider(validateScopes: true);
+        // Both halves bound to this flow alone — the claims' Task.Runs and a retried attempt inherit it — never the
+        // process, where another class's Configure or Reset would move them mid-race.
+        using var bound = Db.Use(app);
+
+        var shelf = Guid.NewGuid();
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var failures = await Task.WhenAll(
+            Task.Run(() => Claim(shelf, "ada@example.com", first, second.Task, isolation)),
+            Task.Run(() => Claim(shelf, "bob@example.com", second, first.Task, isolation)));
+
+        await using var db = open();
+        var claims = await db.Members.CountAsync(m => m.Owner == shelf, TestContext.Current.CancellationToken);
+        return (claims, failures);
+    }
+
+    /// <summary>What each claim ended in, for an assertion's message: "landed", or the exception chain it threw.</summary>
+    internal static string Said(int claims, Exception?[] failures) =>
+        $"claims={claims}; " + string.Join(" | ", failures.Select(static f => f is null ? "landed" : Chain(f)));
+
+    private static string Chain(Exception e)
+    {
+        var parts = new List<string>();
+        for (var x = e; x is not null; x = x.InnerException)
+        {
+            parts.Add(x is Microsoft.Data.SqlClient.SqlException sql ? $"SqlException {sql.Number}: {sql.Message}" : $"{x.GetType().Name}: {x.Message}");
+        }
+
+        return string.Join(" -> ", parts);
+    }
+
+    private static async Task<Exception?> Claim(
+        Guid shelf, string holder, TaskCompletionSource mine, Task theirs, IsolationLevel? isolation)
+    {
+        try
+        {
+            await Db.Transaction(async () =>
+            {
+                var taken = await Member.Count(m => m.Owner == shelf, TestContext.Current.CancellationToken);
+
+                // Both have looked before either writes: the interleaving that let two saves take one shelf.
+                mine.TrySetResult();
+                await theirs.WaitAsync(BothChecked, TestContext.Current.CancellationToken);
+
+                if (taken == 0)
+                {
+                    await GeneratedModelWrites.Create(Member.For(holder, shelf), cancellationToken: TestContext.Current.CancellationToken);
+                }
+            }, isolation, TestContext.Current.CancellationToken);
+
+            return null;
+        }
+#pragma warning disable CA1031 // the test asserts on what each claim ended in, whatever it was
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            // A refused claim must not leave its partner waiting for a check it will never make.
+            mine.TrySetResult();
+            return e;
+        }
+    }
+}
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresDbTransactionRaceTests
+{
+    private const string Schema = "tenancy";
+
+    [Fact]
+    public async Task Serializable_lets_one_claim_land_and_retries_the_other_into_seeing_it()
+    {
+        Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
+        await Reset();
+
+        var (claims, failures) = await ShelfRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), IsolationLevel.Serializable);
+
+        // Retrying is on by default, and 40001 is transient: the loser runs again, sees the shelf taken, writes nothing.
+        Assert.Equal(1, claims);
+        Assert.All(failures, Assert.Null);
+    }
+
+    [Fact]
+    public async Task Serializable_without_retrying_refuses_the_second_claim()
+    {
+        Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
+        await Reset();
+
+        var (claims, failures) = await ShelfRace.Run(
+            Open, o => o.UseRaskPostgresAt(Postgres.Required, p => p.Retry.Enabled = false), IsolationLevel.Serializable);
+
+        Assert.Equal(1, claims);
+        Assert.Single(failures, f => f is not null);
+    }
+
+    [Fact]
+    public async Task At_the_default_isolation_both_claims_land()
+    {
+        Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
+        await Reset();
+
+        var (claims, failures) = await ShelfRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), isolation: null);
+
+        // Read committed: what the check saw was true when it ran and false by the time either wrote.
+        Assert.Equal(2, claims);
+        Assert.All(failures, Assert.Null);
+    }
+
+    private static async Task Reset()
+    {
+        await using var db = Open();
+        await Postgres.ResetSchemaAsync(db, Schema);
+    }
+
+    private static TenancyDbContext Open() =>
+        new(new DbContextOptionsBuilder<TenancyDbContext>().UseRaskPostgresAt(Postgres.Required).Options);
+}
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
+{
+    private const string DatabaseName = "rask_db_transaction_race";
+
+    public async ValueTask InitializeAsync()
+    {
+        if (SqlServer.Available)
+        {
+            await using var db = Open();
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.EnsureCreatedAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (SqlServer.Available)
+        {
+            await using var db = Open();
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Serializable_lets_one_claim_land_and_retries_the_deadlock_victim_into_seeing_it()
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+
+        var (claims, failures) = await ShelfRace.Run(
+            Open, o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName)), IsolationLevel.Serializable);
+
+        // Both hold the range they counted; each insert waits on the other's; 1205 picks a victim, which is retried.
+        Assert.Equal(1, claims);
+        Assert.All(failures, Assert.Null);
+    }
+
+    [Fact]
+    public async Task Serializable_without_retrying_refuses_the_second_claim()
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+
+        var (claims, failures) = await ShelfRace.Run(
+            Open,
+            o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false),
+            IsolationLevel.Serializable);
+
+        // Seen twice in CI (2026-12-09, 2026-12-11) as claims=0 as this class's first test: say what each claim threw.
+        Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, ShelfRace.Said(claims, failures));
+    }
+
+    [Fact]
+    public async Task At_the_default_isolation_both_claims_land()
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+
+        var (claims, failures) = await ShelfRace.Run(
+            Open, o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName)), isolation: null);
+
+        Assert.Equal(2, claims);
+        Assert.All(failures, Assert.Null);
+    }
+
+    [Fact]
+    public async Task A_read_face_reads_its_Guids_as_the_write_side_stores_them()
+    {
+        // Offline: the two models alone. TenancyDbContext names none of Rask's model conventions, and UseRaskSqlServer
+        // stores its Guids by time all the same; the faces must compare them so, stored once — the retry above counted no
+        // claim when they did not.
+        var services = new ServiceCollection();
+        services.AddRaskData<TenancyDbContext>();
+        services.AddDbContextFactory<TenancyDbContext>(static o => o.UseRaskSqlServerAt(Unused));
+        services.AddDbContextFactory<RaskReadDbContext>(static o => o.UseRaskSqlServerAt(Unused));
+        await using var app = services.BuildServiceProvider(validateScopes: true);
+        using var bound = Db.Use(app);
+
+        await using var write = await app.GetRequiredService<IDbContextFactory<TenancyDbContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+        await using var read = await app.GetRequiredService<IDbContextFactory<RaskReadDbContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+        var written = write.Model.FindEntityType(typeof(Member))!.FindProperty(nameof(Member.Owner))!;
+        var face = read.Model.GetEntityTypes().Single(static e => e.GetTableName() == "Member").FindProperty(nameof(Member.Owner))!;
+
+        var id = Guid.CreateVersion7();
+
+        Assert.Equal(SqlServerGuidOrder.ToStore(id), written.GetTypeMapping().Converter?.ConvertToProvider(id));
+        Assert.Equal(SqlServerGuidOrder.ToStore(id), face.GetTypeMapping().Converter?.ConvertToProvider(id));
+    }
+
+    private const string Unused = "Server=unused;Database=unused";
+
+    private static TenancyDbContext Open() =>
+        new(new DbContextOptionsBuilder<TenancyDbContext>().UseRaskSqlServerAt(SqlServer.Database(DatabaseName)).Options);
+}

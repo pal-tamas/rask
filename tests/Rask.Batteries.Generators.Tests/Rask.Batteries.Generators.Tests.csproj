@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="xunit.v3"/>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit"/>
+    <Using Include="Rask.Generators.TestSupport"/>
+    <!-- The value objects' generator ships with the Rask package (Rask.Generators); the suites run it beside these. -->
+    <Using Include="Rask.Generators.ValueObjectFactoryGenerator" Alias="ValueObjectFactoryGenerator"/>
+    <Using Include="Rask.Generators.SecretValueGenerator" Alias="SecretValueGenerator"/>
+    <Using Include="Rask.Generators.CodeGenerator" Alias="CodeGenerator"/>
+  </ItemGroup>
+
+  <!-- Files these tests read from disk at runtime that no reference brings in. Never evaluated: it is read by
+       scripts/lib/affected_projects.py, so a change to one of these runs these tests. -->
+  <ItemGroup Condition="false">
+    <RaskTestReads Include="..\..\src\Rask.Core\build\rask-strict.globalconfig" />
+  </ItemGroup>
+
+  <!-- Shared with Rask.Generators.Tests so every generator is driven identically. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.GeneratorTests\GeneratorHarness.cs" Link="GeneratorHarness.cs"/>
+    <Compile Include="..\Shared.GeneratorTests\ReadShorthandSources.cs" Link="ReadShorthandSources.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Drive the generators manually, so reference the analyzer (and the runtimes) as normal assemblies
+      rather than as analyzers. One suite covers all three battery generators now that they share an
+      assembly; the harness resolves a test compilation's references by assembly name, so every runtime
+      a generated snippet compiles against has to be referenced here.
+    -->
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"/>
+
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <!-- The component and routes generators, as a plain assembly, with the Rask.Core they generate against:
+         a component prop typed as a generated model can only be checked by compiling the model generator's
+         output together with theirs, and the model generator lives here. -->
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Jobs\Rask.Jobs.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Outbox\Rask.Outbox.csproj"/>
+    <!-- Attachment, which a stored member of a generated snippet may be. -->
+    <ProjectReference Include="..\..\src\Rask.Storage\Rask.Storage.csproj"/>
+    <!-- The accounts battery, whose types a generated snippet may name. -->
+    <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
+    <!-- The three providers and their drivers, whose APIs RASK177 reports in app code (ProviderSpecificCodeAnalyzerTests). -->
+    <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
+  </ItemGroup>
+
+</Project>

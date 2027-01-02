@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What the site draws with the kit of today: the kit's pages, made from the comments of src/Rask.Ui (scripts/docs/pages.cs, in every
+    build), shadcn's examples in C# (Generated/, by scripts/shadcn/generate.cs), and the code pane every sample is shown in. Apart from Rask.Site, whose own pages still draw with Rask.Old: inside the
+    namespace Rask.Site both would be called Ui.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- As the site: hundreds of components, each given the chain entries its own code names. -->
+    <RaskEntries>Used</RaskEntries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Site"/>
+    <!-- The same site, built once more to draw its pages as it is published. -->
+    <InternalsVisibleTo Include="Rask.Site.Prerender"/>
+    <InternalsVisibleTo Include="Rask.Site.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Code\colours.txt" LogicalName="colours.txt"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only for the Code Block page's examples: Recipes/Highlighter is the file a reader copies, and it colours with ColorCode, a package the reader installs. -->
+    <PackageReference Include="ColorCode.HTML"/>
+    <PackageReference Include="Markdig"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Components"/>
+    <Using Include="Rask.Core.Routing"/>
+    <Using Include="Rask.Web"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Not handed on to the site's compiler, which has the other kit. -->
+    <ProjectReference Include="..\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile"/>
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\Rask.Web\Rask.Web.csproj"/>
+    <ProjectReference Include="..\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!-- The pages and their catalog. A design-time build writes them only where there are none, so an edit is not a run of the script. -->
+  <Target Name="RaskKitPages" BeforeTargets="PrepareForBuild" Condition=" '$(DesignTimeBuild)' != 'true' Or !Exists('$(MSBuildThisFileDirectory)KitPages.g.cs') ">
+    <!-- Without the asking project's own properties, or each asker would be another build of it. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../scripts/docs/Pages.proj" Targets="WritePages"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
+  </Target>
+
+  <Target Name="RaskKitPageItems" AfterTargets="RaskKitPages" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_RaskKitPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/components'))</_RaskKitPages>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskKitPage Include="$(_RaskKitPages)/*.md"/>
+      <!-- Not in the published site's app, which fetches what its pages say: it carries the pages' Markdown with its other texts where it draws them (Rask.Site's DocPages.targets, KitPagesSource). -->
+      <EmbeddedResource Include="@(_RaskKitPage)" LogicalName="kit/%(Filename)%(Extension)" Condition=" '$(RaskSiteTextsAreFetched)' != 'true' and !('$(RaskSiteTextsAreFetched)' == '' and ('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true')) "/>
+      <!-- There already in every build but the first. -->
+      <Compile Remove="KitPages.g.cs"/>
+      <Compile Include="KitPages.g.cs"/>
+    </ItemGroup>
+  </Target>
+
+
+</Project>

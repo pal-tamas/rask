@@ -1,0 +1,711 @@
+<Project>
+
+  <!--
+    How the kit's styles reach a project that draws with it. Two ways, and never both in one document:
+
+    1. THROUGH THE PROJECT'S OWN TAILWIND BUILD (RaskUiWriteTailwindSources). An app whose stylesheet
+       says `@import "./vendor/rask-ui.css";` is handed the kit's Tailwind sources and compiles ONE
+       sheet. This is what `rask new` writes and what rask.sh does.
+
+    2. AS A PRECOMPILED FILE (RaskUiWriteStylesheet), copied into wwwroot for a project with no Tailwind
+       build of its own, linked with UiStylesheet.Href(). The sheet is also embedded in the assembly
+       (UiStylesheet.Css) for a surface that inlines it — Rask.DevTools, drawn inside somebody else's
+       page. It was once inlined into every document of every app; a file the browser caches costs its
+       36.8 KB gzipped once (#1018), and copying a plain file needs no Razor SDK and no _content/ path.
+
+    RaskUiCheckStylesheets refuses the two together: a precompiled kit sheet beside an app's own Tailwind
+    output is two `@layer utilities` ranked by link order alone.
+  -->
+
+  <PropertyGroup>
+    <!-- Where the sheet lands, relative to the consuming project. -->
+    <RaskUiStylesheetOutput Condition="'$(RaskUiStylesheetOutput)' == ''">wwwroot/css/rask-ui.css</RaskUiStylesheetOutput>
+
+    <!--
+      OPT IN, not opt out. Referencing the kit is not the same as wanting a file in your wwwroot: a
+      library that renders kit components into someone else's host wants no such file, and neither
+      does a host package that merely re-exports it. Defaulting this on wrote the sheet into six
+      projects, two of them libraries.
+
+      An app that wants the cached sheet says so:
+          <RaskUiWriteStylesheet>true</RaskUiWriteStylesheet>
+      and links it with UiStylesheet.Href(). Everything else keeps UiStylesheet.Css and inlines.
+    -->
+    <RaskUiWriteStylesheet Condition="'$(RaskUiWriteStylesheet)' == ''">false</RaskUiWriteStylesheet>
+
+    <!--
+      THE KIT THROUGH THIS PROJECT'S OWN TAILWIND BUILD — one stylesheet, as a Flux app has.
+
+      An app that runs Tailwind takes the kit in with one line in its stylesheet,
+
+          @import "./vendor/rask-ui.css";
+
+      and its build compiles Tailwind, the kit's theme and `dark` variant, and the classes the kit's
+      components write, beside the classes the app writes. Every utility then exists ONCE, so
+      Tailwind's own ordering holds between the two: a base utility before its variants, a shorthand
+      before its longhands. The alternative — the app's sheet linked after the kit's precompiled one —
+      is two `@layer utilities` in link order, where an app's `bg-white` beats the kit's
+      `dark:bg-zinc-800` and its `m-0` beats the kit's `mt-auto`.
+
+      Unset, this follows the stylesheet: on when $(RaskTailwindInput) imports rask-ui.css (or
+      rask-ui.kit.css, for a sheet that composes the entry itself), off otherwise. Say true or false to
+      decide it regardless.
+    -->
+    <RaskUiTailwind Condition="'$(RaskUiTailwind)' == ''">auto</RaskUiTailwind>
+
+    <!--
+      Where the kit's Tailwind sources land: beside the app's stylesheet, in vendor/, because Tailwind
+      resolves `@import`, `@plugin` and `@source` against the FILE that names them. Unset, it is the
+      stylesheet's own folder plus vendor/ — Styles/vendor/ for Styles/app.css.
+    -->
+    <RaskUiTailwindDirectory Condition="'$(RaskUiTailwindDirectory)' == '' AND '$(RaskTailwindInput)' != ''">$([System.IO.Path]::Combine('$([System.IO.Path]::GetDirectoryName('$(RaskTailwindInput)'))', 'vendor'))</RaskUiTailwindDirectory>
+
+    <!--
+      Whether the stylesheet imports the kit — read out of the file, at evaluation, because that line is
+      the one thing an app author writes and a second switch in the csproj would be a second place to
+      forget. A line that STARTS with the import, so prose mentioning it in a comment does not count.
+    -->
+    <_RaskOldSheetImportsKit>false</_RaskOldSheetImportsKit>
+    <_RaskOldSheetImportsKit Condition="'$(RaskTailwindInput)' != '' AND Exists('$([MSBuild]::NormalizePath(`$(MSBuildProjectDirectory)`, `$(RaskTailwindInput)`))')">$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$([MSBuild]::NormalizePath(`$(MSBuildProjectDirectory)`, `$(RaskTailwindInput)`))')), `^[ \t]*@import\s+["'][^"']*rask-ui[.\w]*\.css["']`, System.Text.RegularExpressions.RegexOptions.Multiline))</_RaskOldSheetImportsKit>
+  </PropertyGroup>
+
+  <!--
+    Declares the written sheet as Content before it exists, so a FIRST build serves it.
+
+    RaskUiWriteStylesheet below copies the file during the build, after this project was evaluated, and static web
+    assets are discovered from what evaluation saw. On a clean checkout the file is not on disk at evaluation, so the
+    first build's manifest had no css/rask-ui.css: a run with no rebuild after it, and a `dotnet publish` from a
+    fresh clone (the Docker image's build) answered /css/rask-ui.css with 404 and every kit colour resolved to
+    nothing. A second build found the file and hid it, which is why only the template journey saw it (#1105).
+
+    A literal Include, not a glob: it does not consult the disk, so the item exists regardless and the file is only
+    required when it is copied, after the target above has run. Rask.Tailwind declares its own output the same way.
+    Guarded on !Exists so a later build, whose wwwroot glob already matches the file, does not declare it twice;
+    Pack="false" because a served sheet reaches a package through static web assets, never as content.
+  -->
+  <ItemGroup Condition=" '$(RaskUiWriteStylesheet)' == 'true'
+                         AND '$(RaskUiStylesheetOutput)' != ''
+                         AND !Exists('$([MSBuild]::NormalizePath(`$(MSBuildProjectDirectory)`, `$(RaskUiStylesheetOutput)`))') ">
+    <Content Include="$(RaskUiStylesheetOutput)" Pack="false"/>
+  </ItemGroup>
+
+  <!--
+    The precompiled sheet an EARLIER build wrote into wwwroot, when this project still linked it, is not
+    content of a project that now compiles the kit in. The SDK's wwwroot glob has already picked it up by
+    the time anything here runs, so it is taken back out — otherwise it is published and precached, and
+    deleting it mid-build (RaskUiWriteTailwindSources does) fails static-web-asset discovery on a file
+    the evaluation promised.
+  -->
+  <ItemGroup Condition=" '$(_RaskOldSheetImportsKit)' == 'true' AND '$(RaskUiTailwind)' != 'false'
+                         AND '$(RaskUiWriteStylesheet)' != 'true' AND '$(RaskUiStylesheetOutput)' != '' ">
+    <Content Remove="$(RaskUiStylesheetOutput)"/>
+  </ItemGroup>
+
+  <Target Name="_RaskOldResolveReference">
+
+    <!--
+      Only for a project that actually draws with the kit, and decided HERE rather than in a property
+      condition because an item list cannot be read twice at evaluation time (MSB4099).
+
+      In-repo these targets are imported for EVERY project by Directory.Build.targets, since a
+      ProjectReference does not carry a package's build hooks. Without this the sheet is written into
+      the wwwroot of Rask.Core, Rask.Generators and the rest — it was, on the first run:
+      eleven copies of a 241 KB file, staged for commit. A package consumer reaches this only by
+      referencing Rask.Old, so the check costs them nothing.
+    -->
+    <ItemGroup>
+      <_RaskOldKitReference Include="@(ProjectReference)"
+                           Condition="$([System.String]::Copy('%(Identity)').Contains('Rask.Old.csproj'))"/>
+      <_RaskOldKitReference Include="@(PackageReference)" Condition="'%(Identity)' == 'Rask.Old'"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_RaskOldReferenced>false</_RaskOldReferenced>
+      <_RaskOldReferenced Condition="'@(_RaskOldKitReference)' != ''">true</_RaskOldReferenced>
+      <!-- The kit itself compiles the sheet; it does not consume it. -->
+      <_RaskOldReferenced Condition="'$(MSBuildProjectName)' == 'Rask.Old'">false</_RaskOldReferenced>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    Where the kit's compiled sheet is, for a project that draws with it — looked up AFTER ResolveProjectReferences,
+    because in this repository the sheet is the kit's own build output: a lookup that ran first, on a clean checkout,
+    found nothing and stayed that way for the rest of the build (a target runs once), so RaskUiWriteStylesheet
+    failed in an in-repo app (#1315, full.yml run 42608057980). A package consumer's references resolve just the same.
+  -->
+  <Target Name="_RaskOldResolveStylesheet" DependsOnTargets="ResolveProjectReferences;_RaskOldResolveReference">
+
+    <ItemGroup Condition="'$(_RaskOldReferenced)' == 'true'">
+      <!-- From the package: the compiled sheet packed beside these targets. -->
+      <_RaskOldStylesheetSource Include="$(MSBuildThisFileDirectory)ui.css"
+                               Condition="Exists('$(MSBuildThisFileDirectory)ui.css')"/>
+    </ItemGroup>
+
+    <!--
+      In-repo there is no package, so the file above does not exist: a consumer references the PROJECT,
+      and the sheet is still in Rask.Old's own obj/. Conditioned on the packed item being empty so a
+      package consumer never evaluates this path. Without it the in-repo build silently writes nothing
+      and every page links a stylesheet that was never produced.
+
+      NOT A HARD-CODED TFM, and that is the whole point of the two steps below.
+
+      It was `obj/net11.0/ui.generated.css`. Rask.Old multi-targets net11.0;net11.0-browser, so that
+      path exists only if something built the net11.0 face — which a developer's machine always has,
+      and a clean CI checkout building a browser-WASM app never does. The published site at rask.sh
+      shipped ENTIRELY UNSTYLED for exactly this reason: every colour the kit's components write lives in
+      this sheet, so with it missing nothing had a colour. The page was
+      structurally perfect and completely grey, and the only trace was one warning in a build log.
+
+      So: the consumer's own TFM first, because that is the matching sheet, and any TFM the kit has
+      built as the fallback — the generated CSS is Tailwind's scan of Rask.Old's own sources and does
+      not vary by target.
+    -->
+    <ItemGroup Condition="'$(_RaskOldReferenced)' == 'true' AND '@(_RaskOldStylesheetSource)' == ''">
+      <_RaskOldStylesheetSource
+          Include="$(MSBuildThisFileDirectory)../obj/$(TargetFramework)/ui.generated.css"
+          Condition="Exists('$(MSBuildThisFileDirectory)../obj/$(TargetFramework)/ui.generated.css')"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(_RaskOldReferenced)' == 'true' AND '@(_RaskOldStylesheetSource)' == ''">
+      <_RaskOldStylesheetCandidate Include="$(MSBuildThisFileDirectory)../obj/*/ui.generated.css"/>
+    </ItemGroup>
+
+    <!-- Batches to ONE value, because Copy pairs SourceFiles with a single DestinationFiles and two
+         matches would fail the build on an argument-count mismatch rather than on anything real. -->
+    <PropertyGroup Condition="'@(_RaskOldStylesheetCandidate)' != ''">
+      <_RaskOldStylesheetFallback>%(_RaskOldStylesheetCandidate.FullPath)</_RaskOldStylesheetFallback>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(_RaskOldStylesheetFallback)' != ''">
+      <_RaskOldStylesheetSource Include="$(_RaskOldStylesheetFallback)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="RaskOldWriteStylesheet"
+          Condition="'$(RaskUiWriteStylesheet)' == 'true'"
+          DependsOnTargets="_RaskOldResolveStylesheet"
+          BeforeTargets="BeforeBuild">
+
+    <!--
+      FAILS rather than warns, and that is a change made after the warning shipped a broken site.
+
+      This target only runs when the project set <RaskUiWriteStylesheet>true</RaskUiWriteStylesheet> —
+      an explicit request for this file. There is no ambiguity left for a warning to be kind about: the
+      project asked for the sheet, the sheet is not there, and continuing produces an app whose every
+      colour resolves to nothing. That is not a degraded build, it is a broken one that looks fine
+      until someone loads it.
+
+      The warning form of this ran green through CI and deployed rask.sh entirely unstyled. A warning
+      in a build log is not a gate.
+    -->
+    <Error Condition="'$(_RaskOldReferenced)' == 'true' AND '@(_RaskOldStylesheetSource)' == ''"
+           Text="Rask.Old: this project set RaskUiWriteStylesheet=true but the kit's stylesheet could not be found, so $(RaskUiStylesheetOutput) cannot be written and every kit colour would resolve to nothing. In this repository, build src/Rask.Old first (it writes obj/&lt;tfm&gt;/ui.generated.css); from the package, the sheet ships beside these targets as build/ui.css."/>
+
+    <MakeDir Condition="'@(_RaskOldStylesheetSource)' != ''"
+             Directories="$([System.IO.Path]::GetDirectoryName('$([MSBuild]::NormalizePath(`$(MSBuildProjectDirectory)`, `$(RaskUiStylesheetOutput)`))'))"/>
+
+    <Copy Condition="'@(_RaskOldStylesheetSource)' != ''"
+          SourceFiles="@(_RaskOldStylesheetSource)"
+          DestinationFiles="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskUiStylesheetOutput)'))"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+  <!--
+    Does this project compile the kit into its own stylesheet? It has to draw with the kit, have a
+    stylesheet for Tailwind to compile, and — unless RaskUiTailwind says otherwise — import the kit there.
+  -->
+  <Target Name="_RaskOldResolveTailwind" DependsOnTargets="_RaskOldResolveReference">
+    <PropertyGroup>
+      <_RaskOldTailwindSheet Condition="'$(RaskTailwindInput)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskTailwindInput)'))</_RaskOldTailwindSheet>
+
+      <_RaskOldHasTailwind>false</_RaskOldHasTailwind>
+      <_RaskOldHasTailwind Condition="'$(_RaskOldReferenced)' == 'true' AND '$(_RaskOldTailwindSheet)' != '' AND Exists('$(_RaskOldTailwindSheet)')">true</_RaskOldHasTailwind>
+
+      <_RaskOldImported>false</_RaskOldImported>
+      <_RaskOldImported Condition="'$(_RaskOldHasTailwind)' == 'true'">$(_RaskOldSheetImportsKit)</_RaskOldImported>
+
+      <_RaskOldTailwind>false</_RaskOldTailwind>
+      <_RaskOldTailwind Condition="'$(_RaskOldHasTailwind)' == 'true' AND '$(RaskUiTailwind)' == 'true'">true</_RaskOldTailwind>
+      <_RaskOldTailwind Condition="'$(_RaskOldHasTailwind)' == 'true' AND '$(RaskUiTailwind)' == 'auto' AND '$(_RaskOldImported)' == 'true'">true</_RaskOldTailwind>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    THE TWO SHEETS THAT MUST NOT MEET, refused at build rather than found in a browser.
+
+    Both pairings below put the kit's precompiled sheet in a document beside the app's own Tailwind output.
+    Each has an `@layer utilities`, and between two sheets the cascade has nothing left to go on but link
+    order — so whichever is linked last wins every tie, base utility over variant included. It rendered a
+    Flux modal white in dark mode (`.bg-white` from the app over `dark:bg-zinc-800` from the kit) with
+    every class correct in the markup and every gate green.
+
+    Errors, not warnings: RaskUiWriteStylesheet is an explicit request, and what it asks for here is the
+    broken arrangement.
+  -->
+  <Target Name="RaskOldCheckStylesheets"
+          DependsOnTargets="_RaskOldResolveTailwind"
+          BeforeTargets="_RaskTailwindBuild;BeforeBuild">
+
+    <Error Condition="'$(_RaskOldTailwind)' == 'true' AND '$(RaskUiWriteStylesheet)' == 'true'"
+           Text="Rask.Old: $(RaskTailwindInput) compiles the kit into this project's own stylesheet (it imports rask-ui.css), and RaskUiWriteStylesheet=true asks for the kit's precompiled sheet as well. That is the kit twice, in two sheets whose utilities are ranked by link order alone, so one of this app's utilities can outrank a kit variant (bg-white over dark:bg-zinc-800). Remove &lt;RaskUiWriteStylesheet&gt; from the project and any link to UiStylesheet.Href() from the app."/>
+
+    <Error Condition="'$(_RaskOldHasTailwind)' == 'true' AND '$(_RaskOldTailwind)' != 'true' AND '$(RaskUiWriteStylesheet)' == 'true'"
+           Text="Rask.Old: this project compiles its own Tailwind stylesheet ($(RaskTailwindInput)) and RaskUiWriteStylesheet=true links the kit's precompiled sheet beside it. Two sheets each carry an `@layer utilities`, ranked by link order alone, so one of this app's utilities can outrank a kit variant (bg-white over dark:bg-zinc-800). Compile ONE sheet instead: in $(RaskTailwindInput) replace `@import &quot;tailwindcss&quot;;` (and any layer statement of its own) with `@import &quot;./vendor/rask-ui.css&quot;;`, and remove &lt;RaskUiWriteStylesheet&gt; from the project. See https://rask.sh/docs/components/."/>
+
+    <Error Condition="'$(_RaskOldHasTailwind)' == 'true' AND '$(_RaskOldImported)' == 'true' AND '$(RaskUiTailwind)' == 'false'"
+           Text="Rask.Old: $(RaskTailwindInput) imports the kit's Tailwind sources (rask-ui.css) but RaskUiTailwind=false tells the build not to write them, so the import cannot resolve. Remove one of the two."/>
+  </Target>
+
+  <Target Name="_RaskOldResolveTailwindSources" DependsOnTargets="_RaskOldResolveTailwind">
+
+    <!-- From the package: packed beside these targets, under the names an app's sheet imports. -->
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true' AND Exists('$(MSBuildThisFileDirectory)rask-ui.kit.css')">
+      <_RaskOldTailwindSource Include="$(MSBuildThisFileDirectory)rask-ui.css" Name="rask-ui.css"/>
+      <_RaskOldTailwindSource Include="$(MSBuildThisFileDirectory)rask-ui.kit.css" Name="rask-ui.kit.css"/>
+      <_RaskOldTailwindSource Include="$(MSBuildThisFileDirectory)rask-ui.classes.txt" Name="rask-ui.classes.txt"/>
+    </ItemGroup>
+
+    <!--
+      In-repo there is no package: the two sources are in the kit's own Styles/ (ui.css is what ships as
+      rask-ui.kit.css), and the class list is build output in its obj/ — per TFM, so the consumer's own
+      face first and any face the kit has built as the fallback, exactly as for the precompiled sheet
+      above and for the reason recorded there. The kit has been built by now: this runs as a hook on
+      _RaskTailwindBuild, whose own dependencies resolve the project references first.
+    -->
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true' AND '@(_RaskOldTailwindSource)' == ''">
+      <_RaskOldTailwindSource Include="$(MSBuildThisFileDirectory)../Styles/rask-ui.css" Name="rask-ui.css"/>
+      <_RaskOldTailwindSource Include="$(MSBuildThisFileDirectory)../Styles/ui.css" Name="rask-ui.kit.css"/>
+      <_RaskOldClassList Include="$(MSBuildThisFileDirectory)../obj/$(TargetFramework)/rask-ui.classes.txt"
+                        Condition="Exists('$(MSBuildThisFileDirectory)../obj/$(TargetFramework)/rask-ui.classes.txt')"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true' AND '@(_RaskOldTailwindSource->Count())' == '2' AND '@(_RaskOldClassList)' == ''">
+      <_RaskOldClassListCandidate Include="$(MSBuildThisFileDirectory)../obj/*/rask-ui.classes.txt"/>
+    </ItemGroup>
+
+    <!-- Batches to ONE value: the list does not vary by framework, and Copy takes one source per name. -->
+    <PropertyGroup Condition="'@(_RaskOldClassListCandidate)' != ''">
+      <_RaskOldClassListFallback>%(_RaskOldClassListCandidate.FullPath)</_RaskOldClassListFallback>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_RaskOldClassList Include="$(_RaskOldClassListFallback)" Condition="'$(_RaskOldClassListFallback)' != ''"/>
+      <_RaskOldTailwindSource Include="@(_RaskOldClassList)" Name="rask-ui.classes.txt"/>
+      <_RaskOldTailwindMissing Include="@(_RaskOldTailwindSource)" Condition="!Exists('%(FullPath)')"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Puts the kit's Tailwind sources where the app's stylesheet imports them from.
+
+    _RaskTailwindBuild EXPLICITLY, and not BeforeBuild alone. Rask.Tailwind also hooks BeforeBuild, and the
+    order between two targets that share one BeforeTargets is import order — which is not something this
+    file gets to decide. Naming the compile directly is what guarantees the files are on disk before
+    Tailwind follows the import. BeforeBuild stays as the fallback.
+  -->
+  <Target Name="RaskOldWriteTailwindSources"
+          DependsOnTargets="RaskOldCheckStylesheets;_RaskOldResolveTailwindSources"
+          BeforeTargets="_RaskTailwindBuild;BeforeBuild"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+
+    <!--
+      FAILS rather than warns. Without the class list the import still resolves and the sheet still
+      compiles — with none of the kit's classes in it, so every component renders unstyled on a green
+      build. That is the failure this whole file keeps recording.
+    -->
+    <Error Condition="'$(_RaskOldTailwind)' == 'true' AND ('@(_RaskOldTailwindSource->Count())' != '3' OR '@(_RaskOldTailwindMissing)' != '')"
+           Text="Rask.Old: $(RaskTailwindInput) compiles the kit in, but the kit's Tailwind sources could not all be found (found @(_RaskOldTailwindSource->Count()) of 3; missing on disk: @(_RaskOldTailwindMissing)), so $(RaskUiTailwindDirectory) cannot be written and the kit's components would render unstyled. In this repository, build src/Rask.Old first (it writes obj/&lt;tfm&gt;/rask-ui.classes.txt); from the package they ship beside these targets as build/rask-ui.css, rask-ui.kit.css and rask-ui.classes.txt."/>
+
+    <PropertyGroup Condition="'$(_RaskOldTailwind)' == 'true'">
+      <_RaskOldTailwindDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskUiTailwindDirectory)'))</_RaskOldTailwindDirectory>
+      <_RaskOldTailwindStamp>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)rask-ui.tailwind.stamp'))</_RaskOldTailwindStamp>
+    </PropertyGroup>
+
+    <Copy Condition="'$(_RaskOldTailwind)' == 'true'"
+          SourceFiles="@(_RaskOldTailwindSource)"
+          DestinationFiles="@(_RaskOldTailwindSource->'$(_RaskOldTailwindDirectory)/%(Name)')"
+          SkipUnchangedFiles="true">
+      <Output TaskParameter="WroteAtLeastOneFile" PropertyName="_RaskOldTailwindWrote"/>
+    </Copy>
+
+    <!--
+      Anything else in the folder is a file an older kit wrote there (a plugin bundle it no longer loads).
+      The folder is inside the tree Tailwind scans, so a stale file is read for class names on every build.
+    -->
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true'">
+      <_RaskOldTailwindStale Include="$(_RaskOldTailwindDirectory)/*"
+                            Exclude="@(_RaskOldTailwindSource->'$(_RaskOldTailwindDirectory)/%(Name)')"/>
+    </ItemGroup>
+    <Delete Condition="'@(_RaskOldTailwindStale)' != ''" Files="@(_RaskOldTailwindStale)"/>
+
+    <!--
+      A copy keeps its source's timestamp, and a package's files are dated when the package was built —
+      which can be before this app's last compile. So "the kit changed" is recorded in a stamp of its own
+      and handed to the Tailwind compile as an input, or an upgraded kit would leave the sheet a version
+      behind with everything up to date.
+    -->
+    <MakeDir Condition="'$(_RaskOldTailwind)' == 'true'"
+             Directories="$([System.IO.Path]::GetDirectoryName('$(_RaskOldTailwindStamp)'))"/>
+
+    <Touch Condition="'$(_RaskOldTailwind)' == 'true' AND ('$(_RaskOldTailwindWrote)' == 'true' OR !Exists('$(_RaskOldTailwindStamp)'))"
+           Files="$(_RaskOldTailwindStamp)"
+           AlwaysCreate="true"/>
+
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true'">
+      <_RaskTailwindSource Include="$(_RaskOldTailwindStamp)"/>
+    </ItemGroup>
+
+    <!--
+      The precompiled sheet an earlier build wrote, when this project still linked it. Left in wwwroot it
+      is published, precached and — by anything that still links it — loaded, which is the double include
+      again from a file no property asks for any more.
+    -->
+    <Delete Condition="'$(_RaskOldTailwind)' == 'true' AND '$(RaskUiStylesheetOutput)' != '' AND Exists('$([MSBuild]::NormalizePath(`$(MSBuildProjectDirectory)`, `$(RaskUiStylesheetOutput)`))')"
+            Files="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RaskUiStylesheetOutput)'))"/>
+  </Target>
+
+  <!--
+    The kit's sheets in Styles/vendor/ are not scoped CSS. Rask auto-includes every **/*.css as a
+    component's own stylesheet and expects a class of the same name beside it (RASK015) — true of nothing
+    in that folder. Taken back out here, by folder, for the reason Rask.Tailwind takes its input out the
+    same way: turning the convention off would un-scope every other .css in the project. On the first
+    build the folder is empty at evaluation and nothing was included; this is for the second.
+  -->
+  <!-- The prerender companion copies the app's scoped CSS: asked for by name (Rask.Wasm), it needs this first. -->
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);_RaskOldExcludeTailwindSourcesFromScopedCss</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+
+  <Target Name="_RaskOldExcludeTailwindSourcesFromScopedCss"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="_RaskOldResolveTailwind"
+          Condition="'$(RaskUiTailwindDirectory)' != ''">
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true'">
+      <AdditionalFiles Remove="$(RaskUiTailwindDirectory)/**/*.css"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Tells the host the kit is already in the app's stylesheet, so RaskApp and the WASM host link that one
+    sheet and not the precompiled kit beside it. Read at runtime as the app assembly's Rask.Old.Stylesheet
+    metadata (RaskDocument), the same way Rask.Tailwind announces where the app's sheet is served.
+  -->
+  <Target Name="_RaskOldStylesheetMetadata"
+          DependsOnTargets="_RaskOldResolveTailwind"
+          BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup Condition="'$(_RaskOldTailwind)' == 'true'">
+      <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    THE EDITOR'S ENGINE, for every app that references the kit.
+
+    Ui.Editor is Tiptap and ProseMirror in the browser: 374 KB, 117 KB gzipped. That is too much to hand
+    every PAGE, so it is in neither Rask's runtime nor the kit's assembly (a browser-WASM app downloads
+    every assembly up front, used or not). It is one static file, written into wwwroot here and fetched by
+    a page the first time an editor mounts on it (UiEditor.ts, UiEditorEngine) — and by no page before that:
+    nothing links it, nothing preloads it, and Rask's service worker caches only what a page asked for.
+
+    NO SWITCH: Flux's editor needs no configuration, so neither does this one. An APP gets the file — a
+    project built with the Web or the WebAssembly SDK — and a library that merely references the kit does
+    not, since nothing serves a library's wwwroot. The cost of an editor nobody draws is 374 KB on disk in
+    the publish folder and zero bytes on any page.
+
+        <RaskUiEditorEngine>false</RaskUiEditorEngine>   an app that will never draw one keeps its wwwroot clean
+        <RaskUiEditorEngine>true</RaskUiEditorEngine>    a host that is not a Web SDK project (a test host on Kestrel)
+
+    A copied plain file, as the stylesheet is: it needs no Razor SDK and no _content/ path, and it is
+    served by every host the same way — a Server app's static files, a browser-WASM app's publish folder.
+    The path is fixed (UiEditorEngine.Path) because the component is what asks for it.
+  -->
+  <PropertyGroup>
+    <RaskUiEditorEngine Condition="'$(RaskUiEditorEngine)' == '' AND ('$(UsingMicrosoftNETSdkWeb)' == 'true' OR '$(UsingMicrosoftNETSdkWebAssembly)' == 'true')">true</RaskUiEditorEngine>
+    <RaskUiEditorEngine Condition="'$(RaskUiEditorEngine)' == ''">false</RaskUiEditorEngine>
+    <_RaskOldEditorOutput>wwwroot/js/rask-ui-editor.js</_RaskOldEditorOutput>
+    <!-- The notices of what the engine bundles (Tiptap, ProseMirror: MIT) and of the toolbar's Lucide icons
+         (ISC). Those licences ask that the notice travel with every copy, and the app's wwwroot is one. -->
+    <_RaskOldEditorNotices>wwwroot/js/rask-ui-editor.LICENSES.txt</_RaskOldEditorNotices>
+  </PropertyGroup>
+
+  <!--
+    Does this project reference the kit? From the package these targets only exist where it does. In this
+    repository they are imported into every project (Directory.Build.targets), so the reference is looked
+    for: the kit itself, or a host that carries it.
+
+    NOT THE SERVER HALF OF A ONE-PROJECT WEBASSEMBLY APP ($(RaskClient), Rask.Server.Client.targets). That app
+    is one project built twice — this server, and a browser app generated from Client/ whose wwwroot is merged
+    into this one's publish. Both reference the kit, both wrote the engine, and the publish found one relative
+    path twice: NETSDK1152, and no app with a Client/ browser half published. The BROWSER half owns the file: the page that
+    mounts an editor runs there, and MapRaskSpa serves that half's files in a build and in a publish alike.
+    Read in an item's condition, never a property's: items are evaluated after every property of every
+    import, so this holds whichever of the two packages' targets NuGet happens to import first.
+  -->
+  <ItemGroup Condition="'$(RaskUiEditorEngine)' == 'true' AND '$(RaskClient)' != 'true'">
+    <_RaskOldEditorKit Include="package" Condition="Exists('$(MSBuildThisFileDirectory)rask-ui-editor.js')"/>
+    <_RaskOldEditorKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Old'))"/>
+    <_RaskOldEditorKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Server'))"/>
+    <_RaskOldEditorKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Wasm'))"/>
+  </ItemGroup>
+
+  <!-- Declared before they exist, so a FIRST build serves them: see the stylesheet's own note above (#1105). -->
+  <ItemGroup Condition=" '@(_RaskOldEditorKit)' != '' AND !Exists('$(MSBuildProjectDirectory)/$(_RaskOldEditorOutput)') ">
+    <Content Include="$(_RaskOldEditorOutput)" Pack="false"/>
+  </ItemGroup>
+  <ItemGroup Condition=" '@(_RaskOldEditorKit)' != '' AND !Exists('$(MSBuildProjectDirectory)/$(_RaskOldEditorNotices)') ">
+    <Content Include="$(_RaskOldEditorNotices)" Pack="false"/>
+  </ItemGroup>
+
+  <!--
+    The copy an EARLIER build wrote into the server half's wwwroot, before that half left the file to its
+    browser app. The Web SDK's wwwroot glob has already picked it up, so it is taken back out of what is
+    published — it is the collision again otherwise — and deleted, or the server's own static files would
+    answer /js/rask-ui-editor.js with whatever version that build left there.
+  -->
+  <ItemGroup Condition="'$(RaskClient)' == 'true'">
+    <Content Remove="$(_RaskOldEditorOutput);$(_RaskOldEditorNotices)"/>
+  </ItemGroup>
+
+  <Target Name="RaskOldLeaveEditorToClient"
+          Condition="'$(RaskClient)' == 'true'"
+          BeforeTargets="BeforeBuild">
+    <Delete Files="$(MSBuildProjectDirectory)/$(_RaskOldEditorOutput);$(MSBuildProjectDirectory)/$(_RaskOldEditorNotices)"/>
+  </Target>
+
+  <Target Name="RaskOldWriteEditor"
+          Condition="'@(_RaskOldEditorKit)' != ''"
+          BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <!-- From the package: beside these targets. In this repository: the committed bundle in the kit's sources. -->
+      <_RaskOldEditorSource Condition="Exists('$(MSBuildThisFileDirectory)rask-ui-editor.js')">$(MSBuildThisFileDirectory)rask-ui-editor.js</_RaskOldEditorSource>
+      <_RaskOldEditorSource Condition="'$(_RaskOldEditorSource)' == ''">$(MSBuildThisFileDirectory)../Resources/ui-editor.js</_RaskOldEditorSource>
+      <_RaskOldEditorNoticesSource Condition="Exists('$(MSBuildThisFileDirectory)rask-ui-editor.LICENSES.txt')">$(MSBuildThisFileDirectory)rask-ui-editor.LICENSES.txt</_RaskOldEditorNoticesSource>
+      <_RaskOldEditorNoticesSource Condition="'$(_RaskOldEditorNoticesSource)' == ''">$(MSBuildThisFileDirectory)../Resources/ui-editor.LICENSES.txt</_RaskOldEditorNoticesSource>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(_RaskOldEditorSource)')"
+           Text="Rask.Old: the editor's engine could not be found ($(_RaskOldEditorSource)), so $(_RaskOldEditorOutput) cannot be written and every Ui.Editor would stay a block of plain markup. From the package it ships beside these targets as build/rask-ui-editor.js; in this repository it is src/Rask.Old/Resources/ui-editor.js, built by scripts/tools/KitBundle (build editor). An app that draws no editor can say &lt;RaskUiEditorEngine&gt;false&lt;/RaskUiEditorEngine&gt;."/>
+
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(MSBuildProjectDirectory)/$(_RaskOldEditorOutput)'))"/>
+    <Copy SourceFiles="$(_RaskOldEditorSource)"
+          DestinationFiles="$(MSBuildProjectDirectory)/$(_RaskOldEditorOutput)"
+          SkipUnchangedFiles="true"/>
+    <Copy SourceFiles="$(_RaskOldEditorNoticesSource)"
+          DestinationFiles="$(MSBuildProjectDirectory)/$(_RaskOldEditorNotices)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RaskOldEditorNoticesSource)')"/>
+  </Target>
+
+  <!--
+    THE PHONE ENGINE, for every app that references the kit, as the editor's is.
+
+    Ui.Phone is intl-tel-input, the library fluxui.dev's phone field runs: rask-ui-phone.js (61 KB, 21 KB
+    gzipped) and, beside it, its utils — Google's libphonenumber, compiled — rask-ui-phone-utils.js (263 KB,
+    61 KB gzipped). Neither is in Rask's runtime nor in the kit's assembly: the runtime's hook fetches the engine
+    the first time a page carries a phone field (data-rask-phone, UiPhoneEngine), and the engine the utils when
+    its first field mounts. A page with no phone field fetches neither.
+
+    NO SWITCH, as the editor's: an APP gets the files, a library does not. The flags the picker draws come with
+    them (RaskUiWriteFlags, below, follows this switch unless the app says otherwise), so a phone field needs no
+    second setting. What an app that draws none carries is 0.5 MB on disk in its publish folder, and nothing on
+    any page.
+
+        <RaskUiPhoneEngine>false</RaskUiPhoneEngine>   an app that will never draw one keeps its wwwroot clean
+        <RaskUiPhoneEngine>true</RaskUiPhoneEngine>    a host that is not a Web SDK project (a test host on Kestrel)
+
+    NOT THE SERVER HALF OF A ONE-PROJECT WEBASSEMBLY APP ($(RaskClient)), for the editor's reason (NETSDK1152):
+    the browser half owns the files.
+  -->
+  <PropertyGroup>
+    <RaskUiPhoneEngine Condition="'$(RaskUiPhoneEngine)' == '' AND ('$(UsingMicrosoftNETSdkWeb)' == 'true' OR '$(UsingMicrosoftNETSdkWebAssembly)' == 'true')">true</RaskUiPhoneEngine>
+    <RaskUiPhoneEngine Condition="'$(RaskUiPhoneEngine)' == ''">false</RaskUiPhoneEngine>
+    <!-- From the package: beside these targets. In this repository: the committed files in the kit's sources. -->
+    <_RaskOldPhoneSource>$(MSBuildThisFileDirectory)</_RaskOldPhoneSource>
+    <_RaskOldPhoneSource Condition="!Exists('$(MSBuildThisFileDirectory)rask-ui-phone.js')">$(MSBuildThisFileDirectory)../Resources/</_RaskOldPhoneSource>
+    <_RaskOldPhonePrefix>rask-ui-</_RaskOldPhonePrefix>
+    <_RaskOldPhonePrefix Condition="!Exists('$(MSBuildThisFileDirectory)rask-ui-phone.js')">ui-</_RaskOldPhonePrefix>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RaskUiPhoneEngine)' == 'true' AND '$(RaskClient)' != 'true'">
+    <_RaskOldPhoneKit Include="package" Condition="Exists('$(MSBuildThisFileDirectory)rask-ui-phone.js')"/>
+    <_RaskOldPhoneKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Old'))"/>
+    <_RaskOldPhoneKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Server'))"/>
+    <_RaskOldPhoneKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Wasm'))"/>
+  </ItemGroup>
+
+  <!-- The three files: what each is called where it lands, and where it comes from. -->
+  <ItemGroup>
+    <_RaskOldPhoneFile Include="wwwroot/js/rask-ui-phone.js" Source="$(_RaskOldPhoneSource)$(_RaskOldPhonePrefix)phone.js"/>
+    <_RaskOldPhoneFile Include="wwwroot/js/rask-ui-phone-utils.js" Source="$(_RaskOldPhoneSource)$(_RaskOldPhonePrefix)phone-utils.js"/>
+    <_RaskOldPhoneFile Include="wwwroot/js/rask-ui-phone.LICENSES.txt" Source="$(_RaskOldPhoneSource)$(_RaskOldPhonePrefix)phone.LICENSES.txt"/>
+  </ItemGroup>
+
+  <!-- Declared before they exist, so a FIRST build serves them: see the stylesheet's own note above (#1105). -->
+  <ItemGroup Condition=" '@(_RaskOldPhoneKit)' != '' ">
+    <Content Include="wwwroot/js/rask-ui-phone.js" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/js/rask-ui-phone.js')" Pack="false"/>
+    <Content Include="wwwroot/js/rask-ui-phone-utils.js" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/js/rask-ui-phone-utils.js')" Pack="false"/>
+    <Content Include="wwwroot/js/rask-ui-phone.LICENSES.txt" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/js/rask-ui-phone.LICENSES.txt')" Pack="false"/>
+  </ItemGroup>
+
+  <!-- Copies an earlier build left in the server half, before it had a browser half: the collision again. -->
+  <ItemGroup Condition="'$(RaskClient)' == 'true'">
+    <Content Remove="@(_RaskOldPhoneFile)"/>
+  </ItemGroup>
+
+  <Target Name="RaskOldLeavePhoneToClient"
+          Condition="'$(RaskClient)' == 'true'"
+          BeforeTargets="BeforeBuild">
+    <Delete Files="@(_RaskOldPhoneFile->'$(MSBuildProjectDirectory)/%(Identity)')"/>
+  </Target>
+
+  <Target Name="RaskOldWritePhone"
+          Condition="'@(_RaskOldPhoneKit)' != ''"
+          BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('%(_RaskOldPhoneFile.Source)')"
+           Text="Rask.Old: the phone engine's file %(_RaskOldPhoneFile.Source) could not be found, so %(_RaskOldPhoneFile.Identity) cannot be written and every Ui.Phone would stay a plain field. From the package it ships beside these targets; in this repository it is in src/Rask.Old/Resources, built by scripts/tools/KitBundle (build phone). An app that draws no phone field can say &lt;RaskUiPhoneEngine&gt;false&lt;/RaskUiPhoneEngine&gt;."/>
+    <MakeDir Directories="$(MSBuildProjectDirectory)/wwwroot/js"/>
+    <Copy SourceFiles="@(_RaskOldPhoneFile->'%(Source)')"
+          DestinationFiles="@(_RaskOldPhoneFile->'$(MSBuildProjectDirectory)/%(Identity)')"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+  <!--
+    UI.FLAG'S DRAWINGS, for an app that says it shows flags.
+
+    254 SVGs, 172 KB: not in the kit's assembly, for the editor engine's reason — a browser-WASM app downloads
+    every assembly up front, and an app that shows three flags should fetch three. They are static files in
+    wwwroot/flags, and Ui.Flag's <img> asks for the one it draws.
+
+    WITH THE PHONE ENGINE, whose picker draws a flag a country: an app that gets that engine (above) gets the
+    drawings, and one that does not gets none. Either can say otherwise:
+        <RaskUiWriteFlags>true</RaskUiWriteFlags>    flags for an app with no phone engine (a library's host)
+        <RaskUiWriteFlags>false</RaskUiWriteFlags>   none, phone engine or not (its picker then draws empty frames)
+    The path is fixed (UiFlag asks for /flags/<CC>.svg). The notice travels with the drawings: MIT asks for
+    it in every copy.
+
+    NOT THE SERVER HALF OF A ONE-PROJECT WEBASSEMBLY APP ($(RaskClient)), as with the engine above and for
+    the same reason: both halves writing wwwroot/flags is every relative path twice in the publish
+    (NETSDK1152). The browser half owns them — Rask.Server.Client.targets hands it the switch. Read in an
+    item's condition, never a property's, so it holds whichever package's targets are imported first.
+  -->
+  <PropertyGroup>
+    <_RaskOldFlagsOutput>wwwroot/flags</_RaskOldFlagsOutput>
+    <!-- From the package: flags/ at its root, one folder up from these targets and from their twin in
+         buildTransitive/. In this repository: the kit's own Flags folder, one folder up as well. -->
+    <_RaskOldFlagsSource>$(MSBuildThisFileDirectory)../flags</_RaskOldFlagsSource>
+    <_RaskOldFlagsSource Condition="!Exists('$(_RaskOldFlagsSource)/LICENSE.txt')">$(MSBuildThisFileDirectory)../Flags</_RaskOldFlagsSource>
+  </PropertyGroup>
+
+  <!-- Asked for by name, or unsaid in an app that gets the phone engine. -->
+  <ItemGroup Condition="'$(RaskUiWriteFlags)' == 'true' OR ('$(RaskUiWriteFlags)' == '' AND '@(_RaskOldPhoneKit)' != '')">
+    <_RaskOldFlagSource Include="$(_RaskOldFlagsSource)/*.svg;$(_RaskOldFlagsSource)/LICENSE.txt"/>
+    <_RaskOldFlagFile Include="@(_RaskOldFlagSource)" Condition="'$(RaskClient)' != 'true'"/>
+  </ItemGroup>
+
+  <!-- Declared before they exist, so a FIRST build serves them: see the stylesheet's own note above (#1105). -->
+  <ItemGroup Condition=" '@(_RaskOldFlagFile)' != '' AND !Exists('$(MSBuildProjectDirectory)/$(_RaskOldFlagsOutput)') ">
+    <Content Include="@(_RaskOldFlagFile->'$(_RaskOldFlagsOutput)/%(Filename)%(Extension)')" Pack="false"/>
+  </ItemGroup>
+
+  <!-- Copies an earlier build left in the server half, before it had a browser half: the collision again. -->
+  <ItemGroup Condition="'$(RaskClient)' == 'true'">
+    <_RaskOldFlagLeft Include="$(_RaskOldFlagsSource)/*.svg;$(_RaskOldFlagsSource)/LICENSE.txt"/>
+    <Content Remove="@(_RaskOldFlagLeft->'$(_RaskOldFlagsOutput)/%(Filename)%(Extension)')"/>
+  </ItemGroup>
+
+  <Target Name="RaskOldLeaveFlagsToClient"
+          Condition="'$(RaskClient)' == 'true'"
+          BeforeTargets="BeforeBuild">
+    <Delete Files="@(_RaskOldFlagLeft->'$(MSBuildProjectDirectory)/$(_RaskOldFlagsOutput)/%(Filename)%(Extension)')"/>
+  </Target>
+
+  <Target Name="RaskOldWriteFlags"
+          Condition="'@(_RaskOldFlagFile)' != '' OR ('$(RaskUiWriteFlags)' == 'true' AND '$(RaskClient)' != 'true')"
+          BeforeTargets="BeforeBuild">
+    <!-- Fails rather than warns: the project asked for the flags by name, and without them every Ui.Flag is an empty frame. -->
+    <Error Condition="'@(_RaskOldFlagFile)' == ''"
+           Text="Rask.Old: this project set RaskUiWriteFlags=true but the flag drawings could not be found ($(_RaskOldFlagsSource)), so $(_RaskOldFlagsOutput) cannot be written and every Ui.Flag would draw an empty frame. From the package they ship as flags/ at its root; in this repository they are src/Rask.Old/Flags, written by flux flags."/>
+
+    <Copy SourceFiles="@(_RaskOldFlagFile)"
+          DestinationFolder="$(MSBuildProjectDirectory)/$(_RaskOldFlagsOutput)"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+  <!--
+    THE KIT'S TYPEFACE, for every app that references the kit, as the editor's engine is.
+
+    The kit is drawn in Inter — Flux's face, and the one UiChartInter measures a chart's labels with — and its
+    theme names it first in its default sans (font-sans, Styles/ui.css), which an app's preflight and the kit's own document
+    reset both read. A family the page cannot load is skipped for the next one in the stack, so without the
+    files every app drew in the system face and every chart label was measured for a font it was not painted
+    in. Two woff2 files, Inter's variable face (every weight in one) cut at latin and latin-ext: the second is
+    not optional, it is where ő and ű are. A page fetches only the subset its text uses, and only once text
+    is drawn in the face.
+
+    ON BY DEFAULT, as the editor's engine is: an APP gets the files, a library does not.
+        <RaskUiWriteFonts>false</RaskUiWriteFonts>   an app that serves Inter itself, or draws in another face
+        <RaskUiWriteFonts>true</RaskUiWriteFonts>    a host that is not a Web SDK project (a test host on Kestrel)
+    The path is fixed (the @font-face rules in the kit's theme ask for /fonts/inter-latin.woff2): a sheet
+    cannot know where it is served from, so the url is absolute. The folder is SHARED — an app keeps its own
+    fonts in wwwroot/fonts too — so the files are named one by one, never the folder, and the notice the OFL
+    asks to travel with them is inter.LICENSE.txt rather than a LICENSE.txt an app may already have there.
+
+    NOT THE SERVER HALF OF A ONE-PROJECT WEBASSEMBLY APP ($(RaskClient)), for the editor's reason (NETSDK1152):
+    the browser half owns the files, and Rask.Server.Client.targets hands it the switch.
+  -->
+  <PropertyGroup>
+    <RaskUiWriteFonts Condition="'$(RaskUiWriteFonts)' == '' AND ('$(UsingMicrosoftNETSdkWeb)' == 'true' OR '$(UsingMicrosoftNETSdkWebAssembly)' == 'true')">true</RaskUiWriteFonts>
+    <RaskUiWriteFonts Condition="'$(RaskUiWriteFonts)' == ''">false</RaskUiWriteFonts>
+    <!-- From the package: fonts/ at its root, one folder up from these targets and from their twin in
+         buildTransitive/, as the flags are. In this repository: the kit's own Fonts folder. -->
+    <_RaskOldFontsSource>$(MSBuildThisFileDirectory)../fonts</_RaskOldFontsSource>
+    <_RaskOldFontsSource Condition="!Exists('$(_RaskOldFontsSource)/LICENSE.txt')">$(MSBuildThisFileDirectory)../Fonts</_RaskOldFontsSource>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RaskUiWriteFonts)' == 'true' AND '$(RaskClient)' != 'true'">
+    <!-- Not ../fonts: on a case-insensitive disk that is this repository's ../Fonts too, and every Web SDK
+         project here would count as a consumer. The kit's sheet beside the targets is in the package alone. -->
+    <_RaskOldFontsKit Include="package" Condition="Exists('$(MSBuildThisFileDirectory)rask-ui.kit.css')"/>
+    <_RaskOldFontsKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Old'))"/>
+    <_RaskOldFontsKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Server'))"/>
+    <_RaskOldFontsKit Include="@(ProjectReference->WithMetadataValue('Filename', 'Rask.Wasm'))"/>
+  </ItemGroup>
+
+  <!-- The three files: what each is called where it lands, and where it comes from. -->
+  <ItemGroup>
+    <_RaskOldFontFile Include="wwwroot/fonts/inter-latin.woff2" Source="$(_RaskOldFontsSource)/inter-latin.woff2"/>
+    <_RaskOldFontFile Include="wwwroot/fonts/inter-latin-ext.woff2" Source="$(_RaskOldFontsSource)/inter-latin-ext.woff2"/>
+    <_RaskOldFontFile Include="wwwroot/fonts/inter.LICENSE.txt" Source="$(_RaskOldFontsSource)/LICENSE.txt"/>
+  </ItemGroup>
+
+  <!-- Declared before they exist, so a FIRST build serves them: see the stylesheet's own note above (#1105).
+       One by one, since the folder may already exist with an app's own fonts in it. -->
+  <ItemGroup Condition=" '@(_RaskOldFontsKit)' != '' ">
+    <Content Include="wwwroot/fonts/inter-latin.woff2" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/fonts/inter-latin.woff2')" Pack="false"/>
+    <Content Include="wwwroot/fonts/inter-latin-ext.woff2" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/fonts/inter-latin-ext.woff2')" Pack="false"/>
+    <Content Include="wwwroot/fonts/inter.LICENSE.txt" Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/fonts/inter.LICENSE.txt')" Pack="false"/>
+  </ItemGroup>
+
+  <!-- Copies an earlier build left in the server half, before it had a browser half: the collision again. -->
+  <ItemGroup Condition="'$(RaskClient)' == 'true'">
+    <Content Remove="@(_RaskOldFontFile)"/>
+  </ItemGroup>
+
+  <Target Name="RaskOldLeaveFontsToClient"
+          Condition="'$(RaskClient)' == 'true'"
+          BeforeTargets="BeforeBuild">
+    <Delete Files="@(_RaskOldFontFile->'$(MSBuildProjectDirectory)/%(Identity)')"/>
+  </Target>
+
+  <Target Name="RaskOldWriteFonts"
+          Condition="'@(_RaskOldFontsKit)' != ''"
+          BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('%(_RaskOldFontFile.Source)')"
+           Text="Rask.Old: the kit's typeface file %(_RaskOldFontFile.Source) could not be found, so %(_RaskOldFontFile.Identity) cannot be written and the kit would draw in the system face. From the package it ships as fonts/ at its root; in this repository it is in src/Rask.Old/Fonts. An app that serves its own face can say &lt;RaskUiWriteFonts&gt;false&lt;/RaskUiWriteFonts&gt;."/>
+    <MakeDir Directories="$(MSBuildProjectDirectory)/wwwroot/fonts"/>
+    <Copy SourceFiles="@(_RaskOldFontFile->'%(Source)')"
+          DestinationFiles="@(_RaskOldFontFile->'$(MSBuildProjectDirectory)/%(Identity)')"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+</Project>

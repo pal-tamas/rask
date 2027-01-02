@@ -1,0 +1,98 @@
+# Added by Rask.Strict.targets to every project of an app that sets <RaskStrict>.
+is_global = true
+
+# A name that is a Visual Basic keyword (Shared, Select, Option, Get): an app is C#, and Features/Shared is where
+# `rask new` keeps what features share. Rask turns it off in its own repository for the same reason.
+dotnet_diagnostic.CA1716.severity = none
+
+# An aggregate or entity that stores a bare string, number, moment or Guid where a value object would carry its rules
+# (RASK130). A suggestion everywhere else; under <RaskStrict> a warning — at errors too, where it does not fail the
+# build (Rask.Strict.targets keeps it out of TreatWarningsAsErrors).
+dotnet_diagnostic.RASK130.severity = warning
+
+# Domain code (an aggregate, an entity, a value object) and its data rules: suggestions everywhere else, warnings under
+# <RaskStrict> — and, at errors, errors like every other warning. Each names one line to change.
+#   RASK140  the machine's clock (DateTime.Now, Today, UtcNow, DateTimeOffset.Now, ToLocalTime) — Clock.Now / Wall / Today
+#   RASK141  Current.Service<T>() inside an aggregate, an entity or a value object
+#   RASK142  Task.WhenAll over database work inside Db.Transaction, whose work shares one connection
+#   RASK143  [Key] on an aggregate or an entity, which is keyed by the Id it inherits
+#   RASK178  a Db.Transaction writing two different aggregates without manyAggregates: "why"
+#   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — a Conflict case of its own
+#   RASK185  an aggregate loaded before Db.Transaction and changed inside it — load it inside the block
+#   RASK186  X.Update(id, x => x.M(…)) where M has a generated entry — X.M(id, …), which asks its roles
+#   RASK187  ExecuteUpdate / ExecuteDelete over a DbSet of an aggregate — the model's own query instead: X.Where(…).ExecuteUpdate(…)
+#   RASK133  DbSet/DbContext Add, Update or Remove of an aggregate, then SaveChanges — its generated entry instead
+#   RASK373  if (cond) throw new X(); over a class that says only its sentence — Conflict.When / UnprocessableContent.When
+dotnet_diagnostic.RASK140.severity = warning
+dotnet_diagnostic.RASK141.severity = warning
+dotnet_diagnostic.RASK142.severity = warning
+dotnet_diagnostic.RASK143.severity = warning
+dotnet_diagnostic.RASK178.severity = warning
+dotnet_diagnostic.RASK184.severity = warning
+dotnet_diagnostic.RASK185.severity = warning
+dotnet_diagnostic.RASK186.severity = warning
+dotnet_diagnostic.RASK187.severity = warning
+dotnet_diagnostic.RASK133.severity = warning
+dotnet_diagnostic.RASK373.severity = warning
+
+# An event raised in an aggregate's constructor, or about an entity the same method just made, that reads a key the
+# database produces only on insert (RASK145): the event carries 0 for good. A warning everywhere else; under <RaskStrict>
+# an error, since the handlers that run after the commit are handed the wrong row.
+dotnet_diagnostic.RASK145.severity = error
+
+# A bare DateTime or DateTimeOffset held by an aggregate, an entity, a value object, a domain event or a read model
+# (RASK147): time is a Moment (an instant, stored as UTC) or a Day. A warning everywhere else; under <RaskStrict> an
+# error, since PostgreSQL refuses a DateTime that is not UTC only when the row is saved.
+dotnet_diagnostic.RASK147.severity = error
+
+# A catch of KeyNotFoundException around a Rask read or write, or of InvalidOperationException around a Rask First or
+# Find (RASK298): Rask throws NotFound for a missing row, so the catch compiles and catches nothing. A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix deletes an empty catch and catches NotFound otherwise.
+dotnet_diagnostic.RASK298.severity = error
+
+# Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, SQL in the model
+# (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql, HasFilter, ToSqlQuery). The app's tests run
+# on SQLite in memory; Rask proves only what it translates on all three databases. A suggestion everywhere else; a
+# warning under <RaskStrict>, and an error at errors. Migrations, generated code and the call that selects the
+# provider are not reported.
+dotnet_diagnostic.RASK177.severity = warning
+
+# Raw SQL (RASK209 in app code: FromSql*, ExecuteSql*, SqlQuery*, MigrationBuilder.Sql outside a migration; RASK213 in a
+# migration newer than <RaskLegacyMigrationsThrough>): a strict app sends the database no SQL of its own. A suggestion
+# everywhere else; under <RaskStrict> an error — a LINQ query, a change through the aggregate, a data step in C#
+# (b.Data), Db.Lock(name) and ForUpdate() say each of them on every database.
+dotnet_diagnostic.RASK209.severity = error
+dotnet_diagnostic.RASK213.severity = error
+
+# An aggregate's children held by hand (RASK193): a private List<X> behind a read-only view, or a public List<X>,
+# ICollection<X> or other mutable collection of them (RASK085 leaves these to it), where one HasMany<X> says the same
+# and only the aggregate changes it. A suggestion everywhere else; under <RaskStrict> an error — the quick-fix makes
+# the move, and it is no migration.
+dotnet_diagnostic.RASK193.severity = error
+
+# A factory of an aggregate or an entity that leaves unset a non-nullable member only it can set (RASK198): CS8618 is
+# suppressed on that member (RASKSUP004), since EF Core fills it on a load, so a factory that forgets it makes one
+# holding null. A warning everywhere else; under <RaskStrict> an error.
+dotnet_diagnostic.RASK198.severity = error
+
+# A member started as '= null!' or '= default!' (RASK199): a value said to be there that is not. On an aggregate's or
+# an entity's member EF Core materializes and the factories set, it says nothing (RASKSUP004, RASK198). A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix deletes it, Fix all included.
+dotnet_diagnostic.RASK199.severity = error
+
+# Children declared another way than the one (RASK201): public HasMany<X> Xs { get; } = new(); (= new HasMany<X>(), a
+# partial declaration) where public HasMany<X> Xs { get; } = []; says the same. A suggestion everywhere else; under
+# <RaskStrict> an error — the quick-fix (Fix all) makes the move, and it is no migration.
+dotnet_diagnostic.RASK201.severity = error
+
+# A main edit named otherwise than CRUD (RASK138): Change rather than Update. A suggestion everywhere else; under
+# <RaskStrict> an error — the quick-fix (Fix all) renames the method, its generated entries and request, and every call.
+dotnet_diagnostic.RASK138.severity = error
+
+# An event that carries an aggregate or an entity (RASK212): stored as JSON and handed over later, a frozen copy of the
+# row. A warning everywhere else; under <RaskStrict> an error — carry the id and the small facts.
+dotnet_diagnostic.RASK212.severity = error
+
+# A moment of the app's own clock written into a column marked StoredInUtc() (RASK167), which is for times that arrive
+# as UTC from outside the app (a data logger's download). A warning everywhere else; under <RaskStrict> an error.
+dotnet_diagnostic.RASK167.severity = error

@@ -1,0 +1,219 @@
+#nullable enable
+Rask.Outbox.OutboxInterceptor
+Rask.Outbox.OutboxMessage
+Rask.Outbox.OutboxMessage.Attempts.get -> int
+Rask.Outbox.OutboxMessage.ClaimedUntil.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessage.ClaimToken.get -> System.Guid?
+Rask.Outbox.OutboxMessage.Error.get -> string?
+Rask.Outbox.OutboxMessage.Failed(string! error) -> void
+Rask.Outbox.OutboxMessage.OccurredAt.get -> Rask.Values.Moment!
+Rask.Outbox.OutboxMessage.Payload.get -> string!
+Rask.Outbox.OutboxMessage.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessage.Published(Rask.Values.Moment! at) -> void
+Rask.Outbox.OutboxMessage.Release() -> void
+Rask.Outbox.OutboxMessage.TenantId.get -> System.Guid?
+Rask.Outbox.OutboxMessage.Type.get -> string!
+Rask.Outbox.OutboxMessage.UserId.get -> System.Guid?
+Rask.Outbox.OutboxMessageConfiguration
+Rask.Outbox.OutboxMessageConfiguration.OutboxMessageConfiguration() -> void
+Rask.Outbox.OutboxMessageRead
+Rask.Outbox.OutboxMessageRead.Attempts.get -> int
+Rask.Outbox.OutboxMessageRead.Attempts.init -> void
+Rask.Outbox.OutboxMessageRead.ClaimToken.get -> System.Guid?
+Rask.Outbox.OutboxMessageRead.ClaimToken.init -> void
+Rask.Outbox.OutboxMessageRead.ClaimedUntil.init -> void
+Rask.Outbox.OutboxMessageRead.Error.get -> string?
+Rask.Outbox.OutboxMessageRead.Error.init -> void
+Rask.Outbox.OutboxMessageRead.Id.get -> System.Guid
+Rask.Outbox.OutboxMessageRead.Id.init -> void
+Rask.Outbox.OutboxMessageRead.OccurredAt.init -> void
+Rask.Outbox.OutboxMessageRead.OutboxMessageRead() -> void
+Rask.Outbox.OutboxMessageRead.Payload.get -> string!
+Rask.Outbox.OutboxMessageRead.Payload.init -> void
+Rask.Outbox.OutboxMessageRead.ProcessedAt.init -> void
+Rask.Outbox.OutboxMessageRead.Type.get -> string!
+Rask.Outbox.OutboxMessageRead.Type.init -> void
+Rask.Outbox.OutboxMessageRead.UserId.get -> System.Guid?
+Rask.Outbox.OutboxMessageRead.UserId.init -> void
+Rask.Outbox.OutboxMessageRead.UpdatedAt.init -> void
+Rask.Outbox.OutboxMessageReadAccess
+Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!)
+Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Outbox.OutboxMessage!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)
+Rask.Outbox.OutboxMetrics
+Rask.Outbox.OutboxMetrics.DeadLettered(string! messageType) -> void
+Rask.Outbox.OutboxMetrics.Dispose() -> void
+Rask.Outbox.OutboxMetrics.Failed(string! messageType) -> void
+Rask.Outbox.OutboxMetrics.Interrupted(string! messageType) -> void
+Rask.Outbox.OutboxMetrics.ObserveQueueDepth(int pending, int deadLetters) -> void
+Rask.Outbox.OutboxMetrics.OutboxMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
+Rask.Outbox.OutboxMetrics.Processed(string! messageType, double milliseconds) -> void
+Rask.Outbox.OutboxMetrics.WantsQueueDepth.get -> bool
+Rask.Outbox.OutboxModelBuilderExtensions
+Rask.Outbox.OutboxOptions
+Rask.Outbox.OutboxOptions.BatchSize.get -> int
+Rask.Outbox.OutboxOptions.BatchSize.set -> void
+Rask.Outbox.OutboxOptions.LeaseDuration.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.LeaseDuration.set -> void
+Rask.Outbox.OutboxOptions.MaxAttempts.get -> int
+Rask.Outbox.OutboxOptions.MaxAttempts.set -> void
+Rask.Outbox.OutboxOptions.OutboxOptions() -> void
+Rask.Outbox.OutboxOptions.PollInterval.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.PollInterval.set -> void
+Rask.Outbox.OutboxOptions.ShutdownGracePeriod.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.ShutdownGracePeriod.set -> void
+Rask.Outbox.OutboxProcessor<TContext>
+Rask.Outbox.OutboxSerializerRegistry
+Rask.Outbox.RaskOutboxServiceCollectionExtensions
+const Rask.Outbox.OutboxMetrics.MeterName = "Rask.Outbox" -> string!
+override Rask.Outbox.OutboxInterceptor.SavingChanges(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result) -> Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>
+override Rask.Outbox.OutboxInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
+override Rask.Outbox.OutboxProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, Rask.Values.Moment! occurredAt) -> Rask.Outbox.OutboxMessage!
+static Rask.Outbox.OutboxMessageReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Outbox.OutboxMessage!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxModelBuilderExtensions.AddRaskOutbox(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Outbox.OutboxSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.IEvent?
+static Rask.Outbox.OutboxSerializerRegistry.RegisterEvent(string! typeName, System.Type! type) -> void
+static Rask.Outbox.RaskOutboxServiceCollectionExtensions.AddRaskOutbox<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Outbox.OutboxOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Outbox.OutboxMessageReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!, TProperty>!
+static Rask.Outbox.OutboxMessageReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Outbox.OutboxMessageRead!, TResult>!
+static Rask.Outbox.OutboxMessageReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).AsQueryable() -> System.Linq.IQueryable<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!, TProperty>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Outbox.OutboxMessageRead!, TResult>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Take(int count) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+Rask.Outbox.OutboxMessageConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Outbox.OutboxMessage!>! builder) -> void
+static Rask.Outbox.OutboxMessageReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Outbox.OutboxMessageReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Outbox.OutboxMessageReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Outbox.OutboxMessageReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).All.get -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).First(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Outbox.OutboxMessageRead?>!
+static Rask.Outbox.OutboxMessageReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+Rask.Outbox.OutboxMessage.Handler.get -> string?
+Rask.Outbox.OutboxMessageRead.Handler.get -> string?
+Rask.Outbox.OutboxMessageRead.Handler.init -> void
+Rask.Outbox.OutboxProcessor<TContext>.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Rask.Outbox.OutboxProcessor<TContext>.OutboxProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Outbox.OutboxOptions! options, System.TimeProvider! timeProvider, Rask.Outbox.OutboxMetrics! metrics, Rask.Outbox.OutboxSignal! signal, Microsoft.Extensions.Logging.ILogger<Rask.Outbox.OutboxProcessor<TContext!>!>! logger) -> void
+Rask.Outbox.OutboxSignal
+Rask.Outbox.OutboxSignal.Dispose() -> void
+override Rask.Outbox.OutboxInterceptor.SaveChangesFailed(Microsoft.EntityFrameworkCore.Diagnostics.DbContextErrorEventData! eventData) -> void
+override Rask.Outbox.OutboxInterceptor.SaveChangesFailedAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextErrorEventData! eventData, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+override Rask.Outbox.OutboxInterceptor.SavedChanges(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result) -> int
+override Rask.Outbox.OutboxInterceptor.SavedChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<int>
+static Rask.Outbox.OutboxSerializerRegistry.Serialize(Rask.IEvent! e) -> (string! Type, string! Payload)
+Rask.Outbox.Outbox
+Rask.Outbox.OutboxFake
+Rask.Outbox.OutboxFake.Clear() -> void
+Rask.Outbox.OutboxFake.Dispose() -> void
+Rask.Outbox.OutboxFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Outbox.OutboxFakes
+Rask.Outbox.OutboxFakes.extension(Rask.Outbox.Outbox!)
+static Rask.Outbox.OutboxFakes.Fake() -> Rask.Outbox.OutboxFake!
+static Rask.Outbox.OutboxFakes.extension(Rask.Outbox.Outbox!).Fake() -> Rask.Outbox.OutboxFake!
+Rask.Outbox.OutboxOptions.HandlerInTransaction.get -> bool
+Rask.Outbox.OutboxOptions.HandlerInTransaction.set -> void
+static Rask.Outbox.OutboxMessageReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+Rask.Outbox.OutboxMessageRead.ClaimedUntil.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessageRead.OccurredAt.get -> Rask.Values.Moment!
+Rask.Outbox.OutboxMessageRead.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessageRead.UpdatedAt.get -> Rask.Values.Moment!
+static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Outbox.OutboxMessageRead!>!>!
+static Rask.Outbox.OutboxMessageReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Outbox.OutboxMessageReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Outbox.OutboxMessageReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Outbox.OutboxMessageReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Outbox.OutboxMessageRead!>!>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Outbox.OutboxMessageRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+Rask.Outbox.OutboxFake.Stored<TEvent>() -> Rask.Batteries.Counting<TEvent>
+Rask.Outbox.OutboxMessageRead.Stream.get -> string?
+Rask.Outbox.OutboxMessageRead.Stream.init -> void
+Rask.Outbox.OutboxMessageRead.NextAttemptAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxMessageRead.NextAttemptAt.init -> void
+static Rask.Outbox.OutboxMessage.For(string! type, string! payload, string! handler, string? stream, Rask.Values.Moment! occurredAt) -> Rask.Outbox.OutboxMessage!
+Rask.Outbox.OutboxMessage.Failed(string! error, Rask.Values.Moment! retryAt) -> void
+Rask.Outbox.OutboxMessage.Stream.get -> string?
+Rask.Outbox.OutboxMessage.NextAttemptAt.get -> Rask.Values.Moment?
+Rask.Outbox.OutboxOptions.RetryDelay.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.RetryDelay.set -> void
+Rask.Outbox.OutboxOptions.MaxRetryDelay.get -> System.TimeSpan
+Rask.Outbox.OutboxOptions.MaxRetryDelay.set -> void
+Rask.Outbox.DurableEvent
+Rask.Outbox.DurableEvent.Attempt.get -> int
+Rask.Outbox.DurableEvent.DurableEvent(System.Guid messageId, int attempt) -> void
+Rask.Outbox.DurableEvent.MessageId.get -> System.Guid
+static Rask.Outbox.DurableEvent.Current.get -> Rask.Outbox.DurableEvent?
+static Rask.Outbox.DurableEvent.Use(Rask.Outbox.DurableEvent! running) -> System.IDisposable!
+Rask.Outbox.OutboxMessage.UpdatedAt.get -> Rask.Values.Moment!

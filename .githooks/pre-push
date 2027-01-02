@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Pre-push: the attribution guard, and nothing else.
+#
+# The unit gate that ran here moved to CI (.github/workflows/ci.yml), which runs the format check,
+# the warnings-as-errors build, the unit suite and the browser E2E on every push to main. The gates
+# that need containers or a real host run before a release (.github/workflows/release.yml).
+# scripts/run-unit-local.sh and scripts/run-all-gates.sh still run all of it by hand.
+#
+# Enable the hooks once with:  git config core.hooksPath .githooks
+# Bypass:  git push --no-verify
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+
+# .githooks/commit-msg already rejects Co-authored-by / Generated-with footers at
+# commit time — but ONLY when core.hooksPath is set. A fresh clone that never ran
+# that config, or an agent committing in a new worktree, bypasses it in silence.
+# That is exactly how two AI trailers reached main and put two extra accounts on
+# GitHub's contributor list, which counts co-authors and not just authors. Taking
+# them back off cost a rewrite of all 970 commits and a force-push of main plus
+# 18 release tags.
+#
+# So the rule is re-checked here, against the commits actually being pushed. This
+# is the last boundary at which the fix is still free: one line, one amend. It is
+# also the one check CI cannot take over — by the time CI sees the commit it is on main.
+# shellcheck source=../scripts/lib/attribution.sh
+. "$root/scripts/lib/attribution.sh"
+
+zero="0000000000000000000000000000000000000000"
+offending=""
+
+# git feeds the hook "<local ref> <local sha> <remote ref> <remote sha>" per ref, on stdin.
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ -n "$local_sha" ] || continue          # the empty line a here-string appends
+  [ "$local_sha" = "$zero" ] && continue   # branch deletion — nothing to inspect
+
+  # Only what no remote already has. A branch that merged main carries main's commits in
+  # $remote_sha..$local_sha, and those are published already: rejecting the push for one of them
+  # (a Dependabot sign-off that landed through its pull request) blocks work that added nothing.
+  if [ "$remote_sha" = "$zero" ]; then
+    range_args="$local_sha --not --remotes"
+  else
+    range_args="$remote_sha..$local_sha --not --remotes"
+  fi
+
+  # shellcheck disable=SC2086  # range_args is deliberately word-split into rev-list
+  for sha in $(git rev-list $range_args); do
+    if git log -1 --format=%B "$sha" | rask_message_has_attribution; then
+      offending="$offending$(git log -1 --format='  %h %s' "$sha")
+"
+    fi
+  done
+done <<EOF
+$(cat)
+EOF
+
+if [ -n "$offending" ]; then
+  cat >&2 <<EOF
+✖ pre-push: these commits carry an attribution trailer:
+
+$offending
+  This repository credits a single contributor. GitHub counts Co-authored-by
+  trailers toward the contributor list, so pushing these adds accounts that only
+  a full history rewrite can remove.
+
+  Fix with:  git rebase -i --exec 'git commit --amend --no-edit' <base>
+  or, for the tip commit:  git commit --amend
+
+  Install the commit-time guard so this never reaches push again:
+      git config core.hooksPath .githooks
+EOF
+  exit 1
+fi

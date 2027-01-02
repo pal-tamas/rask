@@ -1,0 +1,437 @@
+<Project>
+
+  <!--
+    `$(_RaskSdkDotnet) build` / `publish` — this build's own SDK, never a bare `dotnet` that re-resolves one
+    from the app's global.json and then loads the parent SDK's inherited MSBuild paths into the wrong
+    runtime. The reasoning is in Rask.Server's Rask.Server.Client.targets; the definition is identical in
+    every package that shells out, and NestedDotnetContractTests holds it so.
+  -->
+  <PropertyGroup>
+    <_RaskSdkDotnet Condition=" '$(_RaskSdkDotnet)' == '' AND '$(DOTNET_HOST_PATH)' != '' AND Exists('$(MSBuildBinPath)/dotnet.dll') ">&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(MSBuildBinPath)/dotnet.dll&quot;</_RaskSdkDotnet>
+    <_RaskSdkDotnet Condition=" '$(_RaskSdkDotnet)' == '' ">dotnet</_RaskSdkDotnet>
+  </PropertyGroup>
+
+  <!--
+    Build-time prerendering for a browser-WebAssembly app.
+
+    Such an app has no server, so the first thing anything receives is the boot shell: a spinner, and
+    the word "Loading". The real markup does not exist until megabytes of runtime have downloaded, so
+    that is what a crawler indexes and what a social card previews.
+
+    This renders each route to real HTML at publish and writes it beside the bundle. The bundle still
+    boots and takes the page over; the difference is what arrives before it does.
+
+    Opt in with <RaskPrerender>true</RaskPrerender>. Publish-only, like the bundle itself.
+
+    HOW IT RUNS: a browser-wasm assembly cannot execute on the desktop, so the app's own sources are
+    compiled a second time for the matching desktop framework (net11.0 for net11.0-browser) into a
+    companion project in obj/, and that is what renders. The companion compiles Program.cs TOO —
+    deliberately. That file is where the app registers its services, and a page that injects anything
+    would otherwise find nothing registered. WasmHostBuilder.Run sees RASK_PRERENDER_OUT and
+    prerenders instead of booting, so the app's real entry point drives it and there is no second place
+    to keep registrations in sync.
+  -->
+
+  <PropertyGroup>
+    <RaskPrerender Condition=" '$(RaskPrerender)' == '' ">false</RaskPrerender>
+    <RaskPrerenderCompanionDir Condition=" '$(RaskPrerenderCompanionDir)' == '' ">$(BaseIntermediateOutputPath)rask-prerender\</RaskPrerenderCompanionDir>
+    <RaskPrerenderCompanionName Condition=" '$(RaskPrerenderCompanionName)' == '' ">$(AssemblyName).Prerender</RaskPrerenderCompanionName>
+    <RaskPrerenderCompanionProject>$(RaskPrerenderCompanionDir)$(RaskPrerenderCompanionName).csproj</RaskPrerenderCompanionProject>
+    <!--
+      A SIBLING of the companion's project directory, never a child. The companion globs its own folder
+      for sources, so building into it would make each run an input to the next.
+    -->
+    <RaskPrerenderCompanionOutput Condition=" '$(RaskPrerenderCompanionOutput)' == '' ">$(BaseIntermediateOutputPath)rask-prerender-bin\</RaskPrerenderCompanionOutput>
+  </PropertyGroup>
+
+  <!--
+    After GetAssemblyAttributes, because the app's assembly metadata is carried below and the targets that
+    write it (Rask.Tailwind's, Rask.Ui's) hook that one. A publish has already run it; this is for the
+    target asked for by name.
+  -->
+  <!--
+    RaskGeneratePrerenderCompanionDependsOn: what must have run before the companion copies the app's items. A publish
+    has run everything; asked for by name, a target that takes an item back out before CoreCompile has not — Rask.Tailwind
+    takes its input stylesheet out of the scoped CSS that way, and without it the companion compiled Styles/app.css
+    as a scoped stylesheet with no component (RASK015, ci run 48554569330). Such a package adds its target here.
+    PrepareForBuild for the targets that ADD an item before it: the site's guide history (GuideHistory.targets) and
+    Rask.Core's CLDR data are EmbeddedResource items written in a target, and without them the companion rendered
+    every guide undated and the sitemap had no <lastmod> (ci run 48558736674).
+  -->
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>GetAssemblyAttributes;PrepareForBuild;$(RaskGeneratePrerenderCompanionDependsOn)</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+
+  <Target Name="RaskGeneratePrerenderCompanion" Condition=" '$(RaskPrerender)' == 'true' "
+          DependsOnTargets="$(RaskGeneratePrerenderCompanionDependsOn)">
+
+    <!--
+      No framework version to sniff and no source-tree escape hatch: the companion carries the app's OWN
+      references, so it reaches Rask.Wasm exactly the way the app does — as a package in a consuming app,
+      as a project inside this repo. An earlier version named the framework packages itself and had to
+      ask which form to use; carrying the references removed the question.
+    -->
+
+    <ItemGroup>
+      <!--
+        The app's packages minus the ones its SDK injected. Microsoft.NET.Sdk.WebAssembly.Pack and
+        Microsoft.NET.ILLink.Tasks arrive implicitly from the WebAssembly SDK, mean nothing to a desktop
+        build, and carry versions the SDK owns — which Central Package Management then refuses, because
+        under CPM a PackageReference may not name its own version.
+
+        …and minus the ones Directory.Build.props already adds, which the companion would otherwise
+        declare TWICE. It is generated into the app's own obj/, so MSBuild's walk up from there finds the
+        same Directory.Build.props the app imported: everything that file adds to every project, it adds
+        to the companion on its own, and copying those across produces
+
+          warning NU1504: Duplicate 'PackageReference' items found … MinVer , MinVer
+
+        DefiningProjectFullPath is well-known metadata MSBuild puts on every item, so this asks where each
+        reference was written rather than naming packages — a repo that adds a second one to that file
+        does not have to find this target. $(DirectoryBuildPropsPath) is empty when there is no such file
+        (or its import is disabled), and the condition then keeps everything.
+      -->
+      <_RaskAppPackage Include="@(PackageReference)"
+                       Condition=" '%(PackageReference.IsImplicitlyDefined)' != 'true'
+                                   AND ( '$(DirectoryBuildPropsPath)' == ''
+                                         OR '%(PackageReference.DefiningProjectFullPath)' != '$(DirectoryBuildPropsPath)' ) "/>
+    </ItemGroup>
+
+    <!--
+      THE APP'S OWN EMBEDDED RESOURCES, split by how each one names itself in the manifest.
+
+      A resource is looked up by NAME at runtime, and the companion is a different assembly in a
+      different directory — so re-globbing the files is not enough. An item that already carries a
+      LogicalName can simply keep it. One that does not gets its name computed by the SDK from its path
+      relative to the project, which for a file included from the companion's obj\ directory is a
+      different string; Link is what pins it back to the app's own layout, and the companion inherits the
+      app's RootNamespace so the two halves of the computed name agree.
+    -->
+    <ItemGroup>
+      <_RaskAppResourceNamed Include="@(EmbeddedResource)"
+                             Condition=" '%(EmbeddedResource.LogicalName)' != '' "/>
+      <_RaskAppResourceLinked Include="@(EmbeddedResource)"
+                              Condition=" '%(EmbeddedResource.LogicalName)' == '' "/>
+      <_RaskAppResourceLinked Condition=" '%(_RaskAppResourceLinked.Link)' == '' ">
+        <Link>$([MSBuild]::MakeRelative($(MSBuildProjectDirectory), %(_RaskAppResourceLinked.FullPath)))</Link>
+      </_RaskAppResourceLinked>
+
+      <!--
+        THE APP'S SCOPED STYLESHEETS, as the app's own build resolved them — so its excludes, its
+        RaskScopedSourceExclude and an opt-out of the auto-include all carry over rather than being
+        re-derived. See the AdditionalFiles lines below for what went wrong without them.
+      -->
+      <_RaskAppScopedCss Include="@(AdditionalFiles)" Condition=" '%(AdditionalFiles.Extension)' == '.css' "/>
+
+      <!--
+        The app's assembly metadata, its values escaped twice over for the line that carries them: for XML
+        (& < > ") so a value cannot end the attribute or the element, and for MSBuild (% ; $ @) so the
+        companion reads back the value the app set rather than a property, an item or a list. (MSBuild
+        cannot quote an apostrophe inside a property function's argument, so one in a value is not kept.)
+      -->
+      <_RaskAppMetadata Include="@(AssemblyMetadata)">
+        <EscapedValue>$([System.String]::Copy('%(Value)').Replace('%25','%2525').Replace('%3B','%253B').Replace('%24','%2524').Replace('%40','%2540').Replace('&amp;','&amp;amp;').Replace('&lt;','&amp;lt;').Replace('&gt;','&amp;gt;').Replace('&quot;','&amp;quot;'))</EscapedValue>
+      </_RaskAppMetadata>
+    </ItemGroup>
+
+    <!-- Without the commit the SDK has added to it by now: the companion's build adds the same one itself. -->
+    <PropertyGroup>
+      <_RaskAppInformationalVersion>$(InformationalVersion)</_RaskAppInformationalVersion>
+      <_RaskAppInformationalVersion Condition=" '$(SourceRevisionId)' != '' ">$(InformationalVersion.Replace('+$(SourceRevisionId)', '').Replace('.$(SourceRevisionId)', ''))</_RaskAppInformationalVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <!--
+        %2A is '*' and %3B is ';', escaped. These lines are DATA, but MSBuild reads an item Include as a
+        file glob and splits it on semicolons — so an unescaped wildcard line matches nothing on disk and
+        vanishes from the output entirely, and a line carrying a semicolon is cut in two.
+      -->
+      <_RaskPrerenderLine Include="&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;"/>
+      <_RaskPrerenderLine Include="  &lt;!-- GENERATED by Rask on publish. Edits are lost%3B change the app instead. --&gt;"/>
+      <_RaskPrerenderLine Include="  &lt;PropertyGroup&gt;"/>
+      <!--
+        The desktop twin of the app's browser framework: net11.0-browser renders under net11.0,
+        net12.0-browser under net12.0. The companion carries the app's own package references, so any
+        other version would restore a different build of every one of them than the app was compiled
+        against — and render with it.
+      -->
+      <_RaskPrerenderLine Include="    &lt;TargetFramework&gt;net$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 2))&lt;/TargetFramework&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;OutputType&gt;Exe&lt;/OutputType&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;Nullable&gt;$(Nullable)&lt;/Nullable&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;ImplicitUsings&gt;$(ImplicitUsings)&lt;/ImplicitUsings&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;LangVersion&gt;$(LangVersion)&lt;/LangVersion&gt;"/>
+      <!-- An app that calls JavaScript with [JSImport] has it, for the code that is written for it: CS0227 in the companion otherwise. -->
+      <_RaskPrerenderLine Condition=" '$(AllowUnsafeBlocks)' == 'true' " Include="    &lt;AllowUnsafeBlocks&gt;true&lt;/AllowUnsafeBlocks&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;RootNamespace&gt;$(RootNamespace)&lt;/RootNamespace&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;AssemblyName&gt;$(RaskPrerenderCompanionName)&lt;/AssemblyName&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(RaskEntries)' != '' " Include="    &lt;RaskEntries&gt;$(RaskEntries)&lt;/RaskEntries&gt;"/>
+      <!--
+        The app's own version. An app that shows it (a footer, an About page) reads it off its assembly, and
+        the companion's assembly is another one: without these lines every prerendered page said 1.0.0 and the
+        booted app the real number.
+      -->
+      <_RaskPrerenderLine Condition=" '$(Version)' != '' " Include="    &lt;Version&gt;$(Version)&lt;/Version&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(AssemblyVersion)' != '' " Include="    &lt;AssemblyVersion&gt;$(AssemblyVersion)&lt;/AssemblyVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(FileVersion)' != '' " Include="    &lt;FileVersion&gt;$(FileVersion)&lt;/FileVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(_RaskAppInformationalVersion)' != '' " Include="    &lt;InformationalVersion&gt;$(_RaskAppInformationalVersion)&lt;/InformationalVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(IncludeSourceRevisionInInformationalVersion)' != '' " Include="    &lt;IncludeSourceRevisionInInformationalVersion&gt;$(IncludeSourceRevisionInInformationalVersion)&lt;/IncludeSourceRevisionInInformationalVersion&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;EnableDefaultCompileItems&gt;false&lt;/EnableDefaultCompileItems&gt;"/>
+      <!-- The app's EmbeddedResource items are carried over explicitly below. The SDK's default glob is
+           relative to the COMPANION's directory, which is inside the app's obj\ — so leaving it on would
+           sweep up whatever the build has left there. -->
+      <_RaskPrerenderLine Include="    &lt;EnableDefaultEmbeddedResourceItems&gt;false&lt;/EnableDefaultEmbeddedResourceItems&gt;"/>
+      <!-- The app's own analyzers would re-report what the real build already reported. -->
+      <_RaskPrerenderLine Include="    &lt;RunAnalyzers&gt;false&lt;/RunAnalyzers&gt;"/>
+      <!--
+        Nor is the companion a shippable library, so the repo-wide public-API gate must not cover it.
+        It is GENERATED into the app's obj\, which is under src\ where that gate applies, and it can
+        never carry a PublicAPI baseline of its own — nothing tracks a file the build writes afresh.
+        The app opting out does NOT reach a project generated from it, so without this the gate failed
+        the publish with "no baseline for net11.0" and took the whole browser E2E gate down with it,
+        before a single test ran. Deterministic on any clean obj\, which is why a warm one hid it.
+      -->
+      <_RaskPrerenderLine Include="    &lt;RaskPublicApiTracked&gt;false&lt;/RaskPublicApiTracked&gt;"/>
+      <!--
+        Nor may a warning fail this build, for the same reason and one stronger one: the companion's
+        reference closure is NOT the app's. It targets the desktop framework, so a multi-targeted
+        dependency resolves its non-browser face — and the Rask metapackage's server face carries the
+        server-only pieces the browser app never saw, Rask.Dashboard among them. Two components that never
+        met in the app meet here, and RASK040 (a warning) became an error under warnings-as-errors and
+        failed the whole publish. That diagnostic is about which chain entries the app gets; the companion
+        only renders, and the real build is what judges the app's own code.
+      -->
+      <_RaskPrerenderLine Include="    &lt;TreatWarningsAsErrors&gt;false&lt;/TreatWarningsAsErrors&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;WarningsAsErrors&gt;&lt;/WarningsAsErrors&gt;"/>
+      <!--
+        The scoped-asset globs in Rask.Core.targets run from the COMPANION's directory, inside obj\, where no
+        component lives. They are turned off and the app's own assets are named below instead, the way
+        Rask.Server's client companion does it; tsgo is rooted at the app so its output tree lines up.
+      -->
+      <_RaskPrerenderLine Include="    &lt;RaskScopedCssAutoInclude&gt;false&lt;/RaskScopedCssAutoInclude&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;RaskScopedTsGlob&gt;false&lt;/RaskScopedTsGlob&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;RaskScopedTsRootDir&gt;$(MSBuildProjectDirectory)&lt;/RaskScopedTsRootDir&gt;"/>
+      <!--
+        The browser's globalization, so the page is baked with the culture data the bundle ships. An English-only
+        app ships no ICU and formats "en" with the invariant culture's data (03/14/2026); the build machine has
+        real en-US data (3/14/2026), and a companion that used it baked a page the booted app contradicted.
+      -->
+      <_RaskPrerenderLine Condition=" '$(InvariantGlobalization)' == 'true' "
+                          Include="    &lt;InvariantGlobalization&gt;true&lt;/InvariantGlobalization&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(PredefinedCulturesOnly)' != '' "
+                          Include="    &lt;PredefinedCulturesOnly&gt;$(PredefinedCulturesOnly)&lt;/PredefinedCulturesOnly&gt;"/>
+      <_RaskPrerenderLine Include="  &lt;/PropertyGroup&gt;"/>
+
+      <!--
+        Program.cs is INCLUDED, unlike the browser companion's. It is where the services are registered,
+        and Run prerenders rather than boots when RASK_PRERENDER_OUT is set.
+      -->
+      <_RaskPrerenderLine Include="  &lt;ItemGroup&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;Compile Include=&quot;$(MSBuildProjectDirectory)\%2A%2A\%2A.cs&quot; /&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;Compile Remove=&quot;$(MSBuildProjectDirectory)\obj\%2A%2A&quot; /&gt;"/>
+      <_RaskPrerenderLine Include="    &lt;Compile Remove=&quot;$(MSBuildProjectDirectory)\bin\%2A%2A&quot; /&gt;"/>
+      <!--
+        The app's translation catalogs (Resources/Strings.{culture}.json), carried with the sources for the reason
+        everything else in this file is: the catalog generator writes the typed members the app's pages call, and
+        Rask.Core.targets globs Resources\ from the companion's own directory, inside obj\, where none lives.
+      -->
+      <_RaskPrerenderLine Include="    &lt;AdditionalFiles Include=&quot;$(MSBuildProjectDirectory)\Resources\%2A%2A\%2A.json&quot; /&gt;"/>
+      <!--
+        THE APP'S SCOPED CSS AND TYPESCRIPT — the fifth item type found missing here, and the one that shows
+        on screen. The generators register a component's scoped assets from these files, and the prerender
+        renders through that registry: it stamps each element's data-r-* scope attribute and writes the
+        bundle's <link>/<script> into <head>. Without them every page was published with neither, so each
+        component with scoped CSS painted UNSTYLED until the runtime took over and put both on. On the site's
+        guides that is the "On this page" rail sitting under the article and every paragraph a line shorter,
+        so the whole page reflowed at hydration: 4423px to 4711px, seen as a flicker on refresh.
+
+        The CSS is carried as the app resolved it. The TypeScript is globbed, because tsgo's emitted tree and
+        the AdditionalFiles transform in Rask.Core.targets both lean on %(RecursiveDir), which only a ** glob
+        populates. Its Exclude mirrors Rask.Core.targets' own, with %3B standing in for the separator.
+      -->
+      <_RaskPrerenderLine Include="@(_RaskAppScopedCss->'    &lt;AdditionalFiles Include=&quot;%(FullPath)&quot; /&gt;')"/>
+      <_RaskPrerenderLine Condition=" '$(RaskScopedTsAutoInclude)' != 'false' AND '$(RaskScopedTsGlob)' != 'false' "
+                          Include="    &lt;_RaskScopedTs Include=&quot;$(MSBuildProjectDirectory)\%2A%2A\%2A.ts&quot; Exclude=&quot;$(MSBuildProjectDirectory)\bin\%2A%2A%3B$(MSBuildProjectDirectory)\obj\%2A%2A%3B$(MSBuildProjectDirectory)\%2A%2A\node_modules\%2A%2A%3B$(MSBuildProjectDirectory)\wwwroot\%2A%2A%3B$(MSBuildProjectDirectory)\Resources\%2A%2A%3B$(MSBuildProjectDirectory)\Browser\%2A%2A%3B$(MSBuildProjectDirectory)\%2A%2A\%2A.d.ts&quot; /&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(RaskScopedTsAutoInclude)' != 'false' AND '$(RaskScopedTsGlob)' != 'false' "
+                          Include="    &lt;_RaskScopedTsTypes Include=&quot;$(MSBuildProjectDirectory)\%2A%2A\%2A.d.ts&quot; Exclude=&quot;$(MSBuildProjectDirectory)\bin\%2A%2A%3B$(MSBuildProjectDirectory)\obj\%2A%2A%3B$(MSBuildProjectDirectory)\%2A%2A\node_modules\%2A%2A%3B$(MSBuildProjectDirectory)\wwwroot\%2A%2A%3B$(MSBuildProjectDirectory)\Browser\%2A%2A&quot; /&gt;"/>
+      <_RaskPrerenderLine Include="  &lt;/ItemGroup&gt;"/>
+
+      <!--
+        THE APP'S OWN REFERENCES, carried over rather than re-listed. The companion compiles the app's
+        sources, so it needs everything they compile against — its shared class library, its component
+        packages, all of it. Naming only the framework's packages here compiles an app that has no
+        dependencies and nothing else, which is not an app anyone writes.
+
+        Analyzer references are re-emitted with their metadata: dropping OutputItemType would reference
+        a generator as a library, and dropping ReferenceOutputAssembly would try to link one.
+      -->
+      <_RaskPrerenderLine Include="  &lt;ItemGroup&gt;"/>
+      <_RaskPrerenderLine Include="@(ProjectReference->WithMetadataValue('OutputItemType', 'Analyzer')->'    &lt;ProjectReference Include=&quot;%(FullPath)&quot; OutputItemType=&quot;Analyzer&quot; ReferenceOutputAssembly=&quot;false&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="@(ProjectReference->WithMetadataValue('ReferenceOutputAssembly', '')->'    &lt;ProjectReference Include=&quot;%(FullPath)&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="@(_RaskAppPackage->'    &lt;PackageReference Include=&quot;%(Identity)&quot; Version=&quot;%(Version)&quot; /&gt;')"
+                          Condition=" '%(_RaskAppPackage.Version)' != '' "/>
+      <_RaskPrerenderLine Include="@(_RaskAppPackage->'    &lt;PackageReference Include=&quot;%(Identity)&quot; /&gt;')"
+                          Condition=" '%(_RaskAppPackage.Version)' == '' "/>
+
+      <!--
+        THE APP'S OWN GLOBAL USINGS, for the same reason as its references directly above and missed for
+        longer: the companion compiles the app's SOURCES, and a source that leans on a global using
+        declared in the csproj does not compile without it. ImplicitUsings is carried near the top of this
+        file, but that only covers the SDK's set; a <Using Include="..."/> the app declares for itself was
+        dropped.
+
+        It fails as CS0103 on a name that is plainly right there — the referenced assembly IS on the
+        companion's list, so the error points at the source rather than at the missing using, and reads
+        like the app is broken. The showcase hit exactly this on Rask.Old: sixty errors on Ui.IconName in
+        files that compile perfectly for the browser.
+
+        Static and Alias are carried too. An app that writes `using static` or an alias in its csproj is
+        rarer than one that does not, but dropping the metadata while keeping the item would turn a
+        working global using into a subtly different one, which is worse than dropping it outright.
+      -->
+      <_RaskPrerenderLine Include="@(Using->WithMetadataValue('Static', '')->WithMetadataValue('Alias', '')->'    &lt;Using Include=&quot;%(Identity)&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="@(Using->WithMetadataValue('Static', 'true')->'    &lt;Using Include=&quot;%(Identity)&quot; Static=&quot;true&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="@(Using->'    &lt;Using Include=&quot;%(Identity)&quot; Alias=&quot;%(Alias)&quot; /&gt;')"
+                          Condition=" '%(Using.Alias)' != '' "/>
+
+      <!--
+        THE APP'S OWN EMBEDDED RESOURCES, and the third item type to be found missing here for the same
+        reason as references (#941) and global usings: the companion compiles the app's sources, so
+        anything those sources READ has to travel with them.
+
+        This one does not fail at compile time. It builds clean, runs, and then throws at RENDER time on
+        the first page that reads a resource, which the pass does not write: on this repo's own site, sixteen of
+        twenty routes failed with "Embedded source 'raksrc/…' was not found in any registered
+        assembly", every one of them a page whose CodeSample reads its own source out of the manifest.
+      -->
+      <_RaskPrerenderLine Include="@(_RaskAppResourceNamed->'    &lt;EmbeddedResource Include=&quot;%(FullPath)&quot; LogicalName=&quot;%(LogicalName)&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="@(_RaskAppResourceLinked->'    &lt;EmbeddedResource Include=&quot;%(FullPath)&quot; Link=&quot;%(Link)&quot; /&gt;')"/>
+
+      <!--
+        THE APP'S OWN ASSEMBLY METADATA — what the host reads off the App's assembly to write the document:
+        where the app's stylesheet is served (Rask.Stylesheet) and that the UI kit is compiled into it
+        (Rask.Ui.Stylesheet). Both are written by targets that look at the APP's Styles/app.css, which the
+        companion, inside obj\, does not have: without this a prerendered page links no sheet of the app's.
+      -->
+      <_RaskPrerenderLine Include="@(_RaskAppMetadata->'    &lt;AssemblyMetadata Include=&quot;%(Identity)&quot; Value=&quot;%(EscapedValue)&quot; /&gt;')"/>
+      <_RaskPrerenderLine Include="  &lt;/ItemGroup&gt;"/>
+      <_RaskPrerenderLine Include="&lt;/Project&gt;"/>
+    </ItemGroup>
+
+    <MakeDir Directories="$(RaskPrerenderCompanionDir)"/>
+    <WriteLinesToFile File="$(RaskPrerenderCompanionProject)" Lines="@(_RaskPrerenderLine)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true"/>
+
+    <Message Importance="high" Text="Rask: generated the prerender companion at $(RaskPrerenderCompanionProject)"/>
+  </Target>
+
+  <Target Name="RaskPrerenderPages"
+          Condition=" '$(RaskPrerender)' == 'true' "
+          DependsOnTargets="RaskGeneratePrerenderCompanion"
+          AfterTargets="Publish">
+
+    <Message Importance="high" Text="Rask: prerendering pages into $(PublishDir)wwwroot"/>
+
+    <!--
+      A separate process, like the browser companion's publish: this project carries a different SDK
+      and target framework, and building it in-process shares the global properties of the build that
+      started it. nodeReuse:false because a reused node holds the previous build's assemblies loaded,
+      and this is a nested build of a project that did not exist when the outer one began.
+    -->
+    <!--
+      What the publish was told about MinVer travels too: it names the version of the projects both halves
+      reference, and the pages would otherwise show another one than the app that takes them over.
+    -->
+    <PropertyGroup>
+      <_RaskPrerenderVersionArguments Condition=" '$(MinVerSkip)' != '' ">$(_RaskPrerenderVersionArguments) -p:MinVerSkip=$(MinVerSkip)</_RaskPrerenderVersionArguments>
+      <_RaskPrerenderVersionArguments Condition=" '$(MinVerVersionOverride)' != '' ">$(_RaskPrerenderVersionArguments) -p:MinVerVersionOverride=$(MinVerVersionOverride)</_RaskPrerenderVersionArguments>
+    </PropertyGroup>
+    <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskPrerenderCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskPrerenderCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false$(_RaskPrerenderVersionArguments)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          Condition=" '$(RaskPrerenderCompanionPrebuilt)' != 'true' "/>
+
+    <!--
+      RaskPrerenderCompanionPrebuilt=true: the companion was built already, into RaskPrerenderCompanionOutput,
+      by whoever asks for these pages by name — Rask's CI builds it in a copy of the checkout BESIDE the browser
+      publish, which it does not depend on, instead of after it (three of a seven-minute publish). Nothing is
+      built here then, and a missing companion is an error, not a silent second build.
+    -->
+    <Error Condition=" '$(RaskPrerenderCompanionPrebuilt)' == 'true' AND !Exists('$(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll') "
+           Text="Rask: RaskPrerenderCompanionPrebuilt=true, but there is no $(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll — build the prerender companion first."/>
+
+    <!--
+      ConsoleToMSBuild so the summary line below can be read back. StandardOutputImportance keeps the
+      per-route log visible in a normal build, as it was before it was captured — a capture that also
+      silenced the skip list would trade one blind spot for another.
+    -->
+    <!--
+      RaskPathBase travels with it. A browser boot reads the prefix off <base href>; there is no
+      document here, so without this the pass renders every PathBase-prefixed URL against an empty
+      prefix and bakes root-relative paths — `/_rask/a/x.css` rather than `/docs/_rask/a/x.css`. A
+      <base href> cannot rescue those: it only applies to RELATIVE URLs, and a leading slash means the
+      origin root. Under a sub-path deploy the page then loads none of its own scoped assets.
+
+      RaskSiteUrl travels for a different reason: a sitemap carries ABSOLUTE urls, and nothing else in a
+      publish knows the origin. The same bundle is correct on a preview host, a staging domain and
+      production, so it is the app that has to name where it is served — and when it does not, the pass
+      writes no sitemap and says so rather than guessing a domain into a published file.
+    -->
+    <!--
+      The clock the pass reads, so one commit writes the same bytes on any day: RaskPrerenderClock, else the last commit's time
+      (the committer date of git log -1, ISO strict). `none` keeps the real clock; no git, no pin. The live runtime always reads the real clock.
+    -->
+    <Exec Condition=" '$(RaskPrerenderClock)' == '' "
+          Command="git log -1 --format=%cI"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true"
+          IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RaskCommitClock"/>
+    </Exec>
+    <PropertyGroup>
+      <_RaskPrerenderClock>$(RaskPrerenderClock)</_RaskPrerenderClock>
+      <!-- git's own words when there is no repository are not a moment -->
+      <_RaskPrerenderClock Condition=" '$(_RaskPrerenderClock)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskCommitClock)', '^\d{4}-\d\d-\d\dT')) ">$(_RaskCommitClock.Trim())</_RaskPrerenderClock>
+    </PropertyGroup>
+
+    <Exec Command="dotnet &quot;$(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          EnvironmentVariables="RASK_PRERENDER_OUT=$(PublishDir)wwwroot;RASK_PRERENDER_PATH_BASE=$(RaskPathBase);RASK_PRERENDER_SITE_URL=$(RaskSiteUrl);RASK_PRERENDER_TRAILING_SLASH=$(RaskSiteTrailingSlash);RASK_PRERENDER_CLOCK=$(_RaskPrerenderClock)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="high">
+      <Output TaskParameter="ConsoleOutput" ItemName="_RaskPrerenderLog"/>
+    </Exec>
+
+    <!--
+      Asked of what the PASS REPORTED, not of the filesystem. The obvious check — glob the output for
+      an index.html — cannot work here, and quietly did not: the root route's own output is
+      wwwroot/index.html, which is the boot shell the SDK published moments earlier. That file is
+      there whether the pass wrote every page, one page, or none, so the glob was non-empty in all
+      three cases and the warning below could never fire. A publish that prerendered nothing looked
+      exactly like one that worked, which is the single thing this guard exists to tell apart.
+
+      So the pass prints a summary line and the build reads it back. `written=0` is an unambiguous
+      statement by the only component that knows.
+    -->
+    <PropertyGroup>
+      <_RaskPrerenderLogText>@(_RaskPrerenderLog, '%0A')</_RaskPrerenderLogText>
+      <_RaskPrerenderWroteNothing>false</_RaskPrerenderWroteNothing>
+      <_RaskPrerenderWroteNothing Condition="$(_RaskPrerenderLogText.Contains('result written=0'))">true</_RaskPrerenderWroteNothing>
+      <_RaskPrerenderReported>false</_RaskPrerenderReported>
+      <_RaskPrerenderReported Condition="$(_RaskPrerenderLogText.Contains('result written='))">true</_RaskPrerenderReported>
+    </PropertyGroup>
+
+    <Warning Condition=" '$(_RaskPrerenderWroteNothing)' == 'true' "
+             Text="Rask: prerendering ran and wrote no pages. Every route was either parameterised, faulted, or did not settle within the budget — see the log above for which. The bundle still serves them at runtime, so this is a lost optimisation rather than a broken site."/>
+
+    <!--
+      The pass not reporting at all is a different failure from it reporting zero — an older
+      Rask.Wasm on the companion's reference graph, or a run that died before its summary. Saying
+      nothing here would restore exactly the silence this target was rewritten to remove.
+    -->
+    <Warning Condition=" '$(_RaskPrerenderReported)' != 'true' "
+             Text="Rask: prerendering ran but reported no summary line, so the build cannot tell how many pages it wrote. Treat the published bundle as un-prerendered until this is explained."/>
+  </Target>
+
+</Project>

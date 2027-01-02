@@ -1,0 +1,6 @@
+#nullable enable
+Rask.DevTools.Routes
+RaskBuilderSettersRask_DevTools
+RaskEntriesRask_DevTools
+static Rask.DevTools.Routes.DevToolsLayout() -> Rask.Core.Routing.RouteUrl
+static Rask.DevTools.Routes.DevToolsOverviewPage() -> Rask.Core.Routing.RouteUrl

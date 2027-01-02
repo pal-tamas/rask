@@ -1,0 +1,645 @@
+<svg role="application" tabindex="0" class="recharts-surface" width="320" height="200" viewBox="0 0 320 200" style="width: 100%; height: 100%; display: block;">
+<title>
+</title>
+<desc>
+</desc>
+<g tabindex="-1" class="recharts-zIndex-layer_-100">
+<g class="recharts-cartesian-grid">
+<g class="recharts-cartesian-grid-horizontal">
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="170" x2="308" y2="170">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="127.5" x2="308" y2="127.5">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="85" x2="308" y2="85">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="42.5" x2="308" y2="42.5">
+</line>
+<line stroke="#ccc" fill="none" x="12" y="0" width="296" height="170" x1="12" y1="0" x2="308" y2="0">
+</line>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_-50">
+</g>
+<defs>
+<clipPath id="recharts1-clip">
+<rect x="12" y="0" height="170" width="296">
+</rect>
+</clipPath>
+</defs>
+<g tabindex="-1" class="recharts-zIndex-layer_100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_300">
+<g class="recharts-layer recharts-bar" id="recharts-bar-_r_1_">
+<g class="recharts-layer recharts-bar-rectangles">
+<g class="recharts-layer">
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="12.3253" y="107.1" width="2" height="62.9" radius="0" class="recharts-rectangle" d="M 12.3253,107.1 h 2 v 62.9 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="15.578" y="142.5167" width="2" height="27.4833" radius="0" class="recharts-rectangle" d="M 15.578,142.5167 h 2 v 27.4833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="18.8308" y="122.6833" width="2" height="47.3167" radius="0" class="recharts-rectangle" d="M 18.8308,122.6833 h 2 v 47.3167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="22.0835" y="101.4333" width="2" height="68.5667" radius="0" class="recharts-rectangle" d="M 22.0835,101.4333 h 2 v 68.5667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="25.3363" y="64.3167" width="2" height="105.6833" radius="0" class="recharts-rectangle" d="M 25.3363,64.3167 h 2 v 105.6833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="28.589" y="84.7167" width="2" height="85.2833" radius="0" class="recharts-rectangle" d="M 28.589,84.7167 h 2 v 85.2833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="31.8418" y="100.5833" width="2" height="69.4167" radius="0" class="recharts-rectangle" d="M 31.8418,100.5833 h 2 v 69.4167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="35.0945" y="54.1167" width="2" height="115.8833" radius="0" class="recharts-rectangle" d="M 35.0945,54.1167 h 2 v 115.8833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="38.3473" y="153.2833" width="2" height="16.7167" radius="0" class="recharts-rectangle" d="M 38.3473,153.2833 h 2 v 16.7167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="41.6" y="96.05" width="2" height="73.95" radius="0" class="recharts-rectangle" d="M 41.6,96.05 h 2 v 73.95 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="44.8527" y="77.35" width="2" height="92.65" radius="0" class="recharts-rectangle" d="M 44.8527,77.35 h 2 v 92.65 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="48.1055" y="87.2667" width="2" height="82.7333" radius="0" class="recharts-rectangle" d="M 48.1055,87.2667 h 2 v 82.7333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="51.3582" y="73.1" width="2" height="96.9" radius="0" class="recharts-rectangle" d="M 51.3582,73.1 h 2 v 96.9 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="54.611" y="131.1833" width="2" height="38.8167" radius="0" class="recharts-rectangle" d="M 54.611,131.1833 h 2 v 38.8167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="57.8637" y="136" width="2" height="34" radius="0" class="recharts-rectangle" d="M 57.8637,136 h 2 v 34 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="61.1165" y="130.9" width="2" height="39.1" radius="0" class="recharts-rectangle" d="M 61.1165,130.9 h 2 v 39.1 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="64.3692" y="43.6333" width="2" height="126.3667" radius="0" class="recharts-rectangle" d="M 64.3692,43.6333 h 2 v 126.3667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="67.622" y="66.8667" width="2" height="103.1333" radius="0" class="recharts-rectangle" d="M 67.622,66.8667 h 2 v 103.1333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="70.8747" y="101.15" width="2" height="68.85" radius="0" class="recharts-rectangle" d="M 70.8747,101.15 h 2 v 68.85 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="74.1275" y="144.7833" width="2" height="25.2167" radius="0" class="recharts-rectangle" d="M 74.1275,144.7833 h 2 v 25.2167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="77.3802" y="131.1833" width="2" height="38.8167" radius="0" class="recharts-rectangle" d="M 77.3802,131.1833 h 2 v 38.8167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="80.633" y="106.5333" width="2" height="63.4667" radius="0" class="recharts-rectangle" d="M 80.633,106.5333 h 2 v 63.4667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="83.8857" y="130.9" width="2" height="39.1" radius="0" class="recharts-rectangle" d="M 83.8857,130.9 h 2 v 39.1 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="87.1385" y="60.35" width="2" height="109.65" radius="0" class="recharts-rectangle" d="M 87.1385,60.35 h 2 v 109.65 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="90.3912" y="109.0833" width="2" height="60.9167" radius="0" class="recharts-rectangle" d="M 90.3912,109.0833 h 2 v 60.9167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="93.644" y="148.75" width="2" height="21.25" radius="0" class="recharts-rectangle" d="M 93.644,148.75 h 2 v 21.25 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="96.8967" y="61.4833" width="2" height="108.5167" radius="0" class="recharts-rectangle" d="M 96.8967,61.4833 h 2 v 108.5167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="100.1495" y="135.4333" width="2" height="34.5667" radius="0" class="recharts-rectangle" d="M 100.1495,135.4333 h 2 v 34.5667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="103.4022" y="80.75" width="2" height="89.25" radius="0" class="recharts-rectangle" d="M 103.4022,80.75 h 2 v 89.25 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="106.6549" y="41.3667" width="2" height="128.6333" radius="0" class="recharts-rectangle" d="M 106.6549,41.3667 h 2 v 128.6333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="109.9077" y="123.25" width="2" height="46.75" radius="0" class="recharts-rectangle" d="M 109.9077,123.25 h 2 v 46.75 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="113.1604" y="86.9833" width="2" height="83.0167" radius="0" class="recharts-rectangle" d="M 113.1604,86.9833 h 2 v 83.0167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="116.4132" y="100.0167" width="2" height="69.9833" radius="0" class="recharts-rectangle" d="M 116.4132,100.0167 h 2 v 69.9833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="119.6659" y="60.9167" width="2" height="109.0833" radius="0" class="recharts-rectangle" d="M 119.6659,60.9167 h 2 v 109.0833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="122.9187" y="33.7167" width="2" height="136.2833" radius="0" class="recharts-rectangle" d="M 122.9187,33.7167 h 2 v 136.2833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="126.1714" y="28.9" width="2" height="141.1" radius="0" class="recharts-rectangle" d="M 126.1714,28.9 h 2 v 141.1 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="129.4242" y="60.0667" width="2" height="109.9333" radius="0" class="recharts-rectangle" d="M 129.4242,60.0667 h 2 v 109.9333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="132.6769" y="127.7833" width="2" height="42.2167" radius="0" class="recharts-rectangle" d="M 132.6769,127.7833 h 2 v 42.2167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="135.9297" y="105.6833" width="2" height="64.3167" radius="0" class="recharts-rectangle" d="M 135.9297,105.6833 h 2 v 64.3167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="139.1824" y="86.9833" width="2" height="83.0167" radius="0" class="recharts-rectangle" d="M 139.1824,86.9833 h 2 v 83.0167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="142.4352" y="75.0833" width="2" height="94.9167" radius="0" class="recharts-rectangle" d="M 142.4352,75.0833 h 2 v 94.9167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="145.6879" y="114.1833" width="2" height="55.8167" radius="0" class="recharts-rectangle" d="M 145.6879,114.1833 h 2 v 55.8167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="148.9407" y="114.1833" width="2" height="55.8167" radius="0" class="recharts-rectangle" d="M 148.9407,114.1833 h 2 v 55.8167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="152.1934" y="43.0667" width="2" height="126.9333" radius="0" class="recharts-rectangle" d="M 152.1934,43.0667 h 2 v 126.9333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="155.4462" y="35.9833" width="2" height="134.0167" radius="0" class="recharts-rectangle" d="M 155.4462,35.9833 h 2 v 134.0167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="158.6989" y="74.2333" width="2" height="95.7667" radius="0" class="recharts-rectangle" d="M 158.6989,74.2333 h 2 v 95.7667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="161.9516" y="28.6167" width="2" height="141.3833" radius="0" class="recharts-rectangle" d="M 161.9516,28.6167 h 2 v 141.3833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="165.2044" y="80.75" width="2" height="89.25" radius="0" class="recharts-rectangle" d="M 165.2044,80.75 h 2 v 89.25 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="168.4571" y="103.4167" width="2" height="66.5833" radius="0" class="recharts-rectangle" d="M 168.4571,103.4167 h 2 v 66.5833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="171.7099" y="119.85" width="2" height="50.15" radius="0" class="recharts-rectangle" d="M 171.7099,119.85 h 2 v 50.15 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="174.9626" y="146.7667" width="2" height="23.2333" radius="0" class="recharts-rectangle" d="M 174.9626,146.7667 h 2 v 23.2333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="178.2154" y="147.05" width="2" height="22.95" radius="0" class="recharts-rectangle" d="M 178.2154,147.05 h 2 v 22.95 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="181.4681" y="98.6" width="2" height="71.4" radius="0" class="recharts-rectangle" d="M 181.4681,98.6 h 2 v 71.4 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="184.7209" y="86.7" width="2" height="83.3" radius="0" class="recharts-rectangle" d="M 184.7209,86.7 h 2 v 83.3 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="187.9736" y="113.05" width="2" height="56.95" radius="0" class="recharts-rectangle" d="M 187.9736,113.05 h 2 v 56.95 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="191.2264" y="109.65" width="2" height="60.35" radius="0" class="recharts-rectangle" d="M 191.2264,109.65 h 2 v 60.35 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="194.4791" y="51" width="2" height="119" radius="0" class="recharts-rectangle" d="M 194.4791,51 h 2 v 119 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="197.7319" y="103.9833" width="2" height="66.0167" radius="0" class="recharts-rectangle" d="M 197.7319,103.9833 h 2 v 66.0167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="200.9846" y="147.9" width="2" height="22.1" radius="0" class="recharts-rectangle" d="M 200.9846,147.9 h 2 v 22.1 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="204.2374" y="73.6667" width="2" height="96.3333" radius="0" class="recharts-rectangle" d="M 204.2374,73.6667 h 2 v 96.3333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="207.4901" y="119.5667" width="2" height="50.4333" radius="0" class="recharts-rectangle" d="M 207.4901,119.5667 h 2 v 50.4333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="210.7429" y="119.5667" width="2" height="50.4333" radius="0" class="recharts-rectangle" d="M 210.7429,119.5667 h 2 v 50.4333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="213.9956" y="36.8333" width="2" height="133.1667" radius="0" class="recharts-rectangle" d="M 213.9956,36.8333 h 2 v 133.1667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="217.2484" y="140.8167" width="2" height="29.1833" radius="0" class="recharts-rectangle" d="M 217.2484,140.8167 h 2 v 29.1833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="220.5011" y="45.6167" width="2" height="124.3833" radius="0" class="recharts-rectangle" d="M 220.5011,45.6167 h 2 v 124.3833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="223.7538" y="145.0667" width="2" height="24.9333" radius="0" class="recharts-rectangle" d="M 223.7538,145.0667 h 2 v 24.9333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="227.0066" y="86.7" width="2" height="83.3" radius="0" class="recharts-rectangle" d="M 227.0066,86.7 h 2 v 83.3 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="230.2593" y="78.4833" width="2" height="91.5167" radius="0" class="recharts-rectangle" d="M 230.2593,78.4833 h 2 v 91.5167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="233.5121" y="60.9167" width="2" height="109.0833" radius="0" class="recharts-rectangle" d="M 233.5121,60.9167 h 2 v 109.0833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="236.7648" y="45.9" width="2" height="124.1" radius="0" class="recharts-rectangle" d="M 236.7648,45.9 h 2 v 124.1 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="240.0176" y="126.0833" width="2" height="43.9167" radius="0" class="recharts-rectangle" d="M 240.0176,126.0833 h 2 v 43.9167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="243.2703" y="143.9333" width="2" height="26.0667" radius="0" class="recharts-rectangle" d="M 243.2703,143.9333 h 2 v 26.0667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="246.5231" y="30.6" width="2" height="139.4" radius="0" class="recharts-rectangle" d="M 246.5231,30.6 h 2 v 139.4 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="249.7758" y="147.05" width="2" height="22.95" radius="0" class="recharts-rectangle" d="M 249.7758,147.05 h 2 v 22.95 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="253.0286" y="49.3" width="2" height="120.7" radius="0" class="recharts-rectangle" d="M 253.0286,49.3 h 2 v 120.7 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="256.2813" y="83.0167" width="2" height="86.9833" radius="0" class="recharts-rectangle" d="M 256.2813,83.0167 h 2 v 86.9833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="259.5341" y="64.8833" width="2" height="105.1167" radius="0" class="recharts-rectangle" d="M 259.5341,64.8833 h 2 v 105.1167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="262.7868" y="35.4167" width="2" height="134.5833" radius="0" class="recharts-rectangle" d="M 262.7868,35.4167 h 2 v 134.5833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="266.0396" y="139.6833" width="2" height="30.3167" radius="0" class="recharts-rectangle" d="M 266.0396,139.6833 h 2 v 30.3167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="269.2923" y="73.3833" width="2" height="96.6167" radius="0" class="recharts-rectangle" d="M 269.2923,73.3833 h 2 v 96.6167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="272.5451" y="54.4" width="2" height="115.6" radius="0" class="recharts-rectangle" d="M 272.5451,54.4 h 2 v 115.6 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="275.7978" y="122.1167" width="2" height="47.8833" radius="0" class="recharts-rectangle" d="M 275.7978,122.1167 h 2 v 47.8833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="279.0505" y="80.1833" width="2" height="89.8167" radius="0" class="recharts-rectangle" d="M 279.0505,80.1833 h 2 v 89.8167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="282.3033" y="34" width="2" height="136" radius="0" class="recharts-rectangle" d="M 282.3033,34 h 2 v 136 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="285.556" y="132.6" width="2" height="37.4" radius="0" class="recharts-rectangle" d="M 285.556,132.6 h 2 v 37.4 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="288.8088" y="130.05" width="2" height="39.95" radius="0" class="recharts-rectangle" d="M 288.8088,130.05 h 2 v 39.95 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="292.0615" y="47.0333" width="2" height="122.9667" radius="0" class="recharts-rectangle" d="M 292.0615,47.0333 h 2 v 122.9667 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="295.3143" y="43.0667" width="2" height="126.9333" radius="0" class="recharts-rectangle" d="M 295.3143,43.0667 h 2 v 126.9333 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="298.567" y="127.7833" width="2" height="42.2167" radius="0" class="recharts-rectangle" d="M 298.567,127.7833 h 2 v 42.2167 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="301.8198" y="140.8167" width="2" height="29.1833" radius="0" class="recharts-rectangle" d="M 301.8198,140.8167 h 2 v 29.1833 h -2 Z">
+</path>
+</g>
+</g>
+<g class="recharts-layer recharts-bar-rectangle">
+<g class="recharts-layer recharts-inactive-bar">
+<path fill="var(--color-desktop)" name="undefined" x="305.0725" y="43.6333" width="2" height="126.3667" radius="0" class="recharts-rectangle" d="M 305.0725,43.6333 h 2 v 126.3667 h -2 Z">
+</path>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_400">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_500">
+<g class="recharts-layer recharts-cartesian-axis recharts-xAxis xAxis">
+<g class="recharts-cartesian-axis-ticks recharts-xAxis-ticks">
+<g class="recharts-cartesian-axis-tick-lines recharts-xAxis-tick-lines">
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick">
+</g>
+</g>
+</g>
+</g>
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_600">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1000">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1100">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_1200">
+</g>
+<g tabindex="-1" class="recharts-zIndex-layer_2000">
+<g class="recharts-cartesian-axis-tick-labels recharts-xAxis-tick-labels">
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="23.384615384615387" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="23.384615384615387" dy="0.71em">Apr 4</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="91.6923076923077" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="91.6923076923077" dy="0.71em">Apr 25</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="163.25274725274727" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="163.25274725274727" dy="0.71em">May 17</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="231.56043956043956" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="231.56043956043956" dy="0.71em">Jun 7</tspan>
+</text>
+</g>
+<g class="recharts-layer recharts-cartesian-axis-tick-label">
+<text height="30" orientation="bottom" width="296" stroke="none" x="300.296875" y="184" class="recharts-text recharts-cartesian-axis-tick-value" text-anchor="middle" fill="#666">
+<tspan x="300.296875" dy="0.71em">Jun 30</tspan>
+</text>
+</g>
+</g>
+</g>
+</svg>

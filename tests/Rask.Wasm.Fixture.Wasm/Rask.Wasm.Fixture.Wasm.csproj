@@ -1,0 +1,96 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The browser-WASM app the browser host's own journeys (tests/Rask.Wasm.E2E.Tests) drive: a page that says who it
+    is drawn for and calls its own server's API, and a sign-in page. Published by scripts/run-wasm-e2e-local.sh; the
+    journeys serve the publish from an ASP.NET host in their own process, which also issues and takes the cookie.
+    The same shape as the `wasm` template, minus its styling.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RaskWasm>true</RaskWasm>
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' == 'true' ">true</RunAOTCompilation>
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' != 'true' and '$(WasmBuildNative)' != 'false' ">false</RunAOTCompilation>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <!--
+      The Rask.Data page (DataPage.cs) proves a TRIMMED publish saves and queries. EF Core builds its model and queries by
+      reflection the trimmer cannot follow, so it is rooted below, as https://rask.sh/docs/sqlite/ tells an app to; Rask.Data and
+      Rask.SQLite.EntityFrameworkCore are IsTrimmable and are NOT rooted or suppressed — a trim warning raised in them
+      fails this publish. IL2026 is EF Core's DbContext options constructor [RequiresUnreferencedCode] at this app's
+      own registrations, IL2104 the warnings inside the rooted assemblies, WASM0001 the SQLite native build's two
+      varargs functions nothing here reaches.
+    -->
+    <NoWarn>$(NoWarn);IL2026;IL2104;WASM0001</NoWarn>
+    <!-- Hungarian is one of the fixture's languages (Program.cs): ICU ships, so hu-HU is a culture of its own. -->
+    <RaskGlobalization>true</RaskGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+    <!-- The list whose filters are its address (AddressListTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\AddressListPage.cs" Link="AddressListPage.cs"/>
+    <!-- Lists a reader leaves and comes back to (BackTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\BackPage.cs" Link="BackPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyImagePage.cs" Link="EarlyImagePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyFormPage.cs" Link="EarlyFormPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyChoicePage.cs" Link="EarlyChoicePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\ToastActionPage.cs" Link="ToastActionPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\DeletedRowPage.cs" Link="DeletedRowPage.cs"/>
+    <!-- The form both hosts' SubmitOnce journeys press twice. -->
+    <Compile Include="..\Rask.Server.E2E.Tests\SubmitOncePage.cs" Link="SubmitOncePage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PressedPage.cs" Link="PressedPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\PeersPage.cs" Link="PeersPage.cs"/>
+    <!-- What the runtime's culture data answers, asked on the server too (CultureProbeTests in Rask.Core.Tests). -->
+    <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore"/>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Relational"/>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
+    <!-- PrivateAssets="all" from the above, so an in-repo app names them itself. -->
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Auth.Client\Rask.Auth.Client.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <!-- The [OffThread] page (OffThreadPage.cs): a workbook read in the worker; Rask.Core holds the contract the generated
+         codec registers. -->
+    <ProjectReference Include="..\..\src\Rask.Xlsx\Rask.Xlsx.csproj"/>
+    <!-- The Rask.Data page: EF Core on the native e_sqlite3 the publish links in (no WasmBuildNative=false). -->
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
+
+  <!-- What Rask.Ui's targets say of an app whose stylesheet imports it: its host draws the kit's question dialogs (KitQuestionsTests). -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
+  </ItemGroup>
+
+</Project>

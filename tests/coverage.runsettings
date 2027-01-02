@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a unit shard's coverage run measures (scripts/lib/dotnet-test.sh at RASK_COVERAGE=1; scripts/lib/coverage.py
+     folds the result into one figure per shipped package). Only Rask's own assemblies; not the tests, fixtures or
+     test support; not code a generator or an MSBuild task wrote (obj/, *.g.cs, [GeneratedCode]) — the generators'
+     own tests prove their output, and ~8.7k MDN element members would otherwise drown every figure. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[Rask*]*</Include>
+          <Exclude>[*.Tests]*,[Rask.TestSupport*]*,[*Fixture*]*,[Rask.DevTools.Showcase]*</Exclude>
+          <ExcludeByAttribute>GeneratedCodeAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+          <ExcludeByFile>**/obj/**,**/*.g.cs</ExcludeByFile>
+          <SkipAutoProps>true</SkipAutoProps>
+          <SingleHit>true</SingleHit>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

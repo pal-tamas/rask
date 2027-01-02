@@ -1,0 +1,172 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Each component is given the chain entries its own code names: the site has over a thousand components. -->
+    <RaskEntries>Used</RaskEntries>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Rask WASM marker: gates the framework's build/Rask.Wasm.targets (wwwroot staging +
+         scoped-asset bake). Replaces the old WasmGenerateAppBundle marker. -->
+    <RaskWasm>true</RaskWasm>
+    <!--
+      This is the published rask.sh APPLICATION, not a library. Neither of the next two lines was
+      needed while it lived in site/; both are needed now that every project lives under src/ (what
+      ships) or tests/ (what verifies), because two repo-wide gates key off "is it under src/".
+
+      NOT PACKABLE. It ships as a WASM bundle to Pages and has never been a NuGet package. Left at
+      the default, PackageDependencyTests correctly reports it as a packable project that references
+      IsPackable=false projects (Rask.Core) without PrivateAssets, whose nuspec would declare
+      dependencies on packages that do not exist — plus it would have to be named in the packed README
+      and packed by release.yml and nightly.yml.
+
+      NOT PUBLIC-API TRACKED. Stated separately from IsPackable so the intent survives someone ever
+      making this packable: every one of its ~3,100 public members is a page, a demo or a component
+      that exists to be rendered, and recording those in PublicAPI.Unshipped.txt would turn "a demo
+      was added" into a reviewable API diff, which is the opposite of what that diff is for.
+      See contributing/api-style.md.
+    -->
+    <IsPackable>false</IsPackable>
+    <RaskPublicApiTracked>false</RaskPublicApiTracked>
+    <!--
+      Prerendered. Every one of the 20 prerenderable routes is written to real HTML at publish; the
+      three that are not are the two parameterised routes and the catch-all, which have no path without
+      data. Without this the first thing a visitor and every crawler receives is the boot shell — a
+      spinner and the word "Loading" — until several megabytes of runtime have downloaded.
+
+      Two things had to be true first, and both are now.
+
+      The MIXTURE is safe: a static host answers an un-prerendered deep link with its SPA fallback, and
+      once the root is prerendered that fallback would be a fully rendered guides index rather than a
+      neutral shell. #974 fixed that — the pass writes the untouched boot shell to 404.html before the
+      page loop, so the fallback stays neutral no matter what the root becomes.
+
+      And the pass had to reach every page. It did not: the companion project it generates carried the
+      app's references and global usings but not its EmbeddedResource items, so every page whose
+      CodeSample reads its own source out of the manifest threw at render time and was skipped. That is
+      16 of 20 routes, on a green publish, with a smaller sitemap as the only symptom.
+
+      Measured on this app: 404.html at 8.7 KB with no page markup in it; index.html fully rendered.
+    -->
+    <RaskPrerender>true</RaskPrerender>
+    <!--
+      Where this bundle is served from. Read by the prerender pass, which writes sitemap.xml and
+      robots.txt from it — a sitemap carries ABSOLUTE URLs, and the same published files are correct on
+      a preview host, a staging domain and production, so nothing in the build can infer the origin.
+      Set it wrong and every URL in the sitemap points at someone else's site.
+    -->
+    <RaskSiteUrl>https://rask.sh</RaskSiteUrl>
+    <!--
+      GitHub Pages serves a directory index at its trailing-slash URL and 301s the bare one: /docs is a
+      redirect to /docs/, verified against the live site. So the sitemap names the slashed form, which
+      is also what PageMeta puts in every canonical — the two are held in step by PageMetaTests.
+
+      Set this false on a host that normalises the other way (Netlify and Cloudflare Pages strip the
+      trailing slash). Either way the cost of getting it wrong is the same: every URL in the sitemap
+      points at a redirect, and every page declares a canonical that redirects back to the page.
+    -->
+    <RaskSiteTrailingSlash>true</RaskSiteTrailingSlash>
+    <!-- Fingerprint framework assets + fill the index.html import map / preload placeholders
+         at publish (Microsoft.NET.Sdk.WebAssembly). Makes static-host redeploys cache-safe. -->
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- Full WASM AOT is opt-in: publish with -p:RaskWasmAot=true (needs the wasm-tools workload)
+         to AOT-compile IL->WASM; the default keeps the Mono interpreter. Both are gated off the fast
+         no-native build (-p:WasmBuildNative=false, used by the CI unit gate): the SDK records the
+         runtime-pack default as empty, so even 'false' counts as a relink trigger that conflicts
+         with WasmBuildNative=false. -->
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' == 'true' ">true</RunAOTCompilation>
+    <RunAOTCompilation Condition=" '$(RaskWasmAot)' != 'true' and '$(WasmBuildNative)' != 'false' ">false</RunAOTCompilation>
+    <!-- Continuously enforce AOT-safety on every build (not just at publish): the trim + AOT Roslyn
+         analysers run under warnings-as-errors, so a new RequiresDynamicCode/trim hazard fails the
+         build long before the slow emscripten relink. -->
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <!-- Trimming is safe: page types reach the runtime via the route registry's generated
+         module initialiser, which emits [DynamicDependency] per registered page; the reflection
+         sites in RouteChainRenderer / PageBinder / RouteValueParser are either DAM-annotated or
+         carry a documented suppression. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <!-- Rask.Ui comes with Rask.Site.Kit, which keeps it from this compiler (Ui is the old kit here), so only the search for a
+         reference's own references finds it. The browser SDK publishes in an inner build that skips the search, and without this
+         the bundle lacks Rask.Ui.wasm and every page of the kit fails: KitPagesTests. -->
+    <_ResolveReferenceDependencies>true</_ResolveReferenceDependencies>
+    <!-- This app hosts the guides, and the localization guide's demo formats the same values across
+         four languages — which needs real culture data. So it ships ICU rather than dropping it. One property covers both halves: it also clears
+         PredefinedCulturesOnly, which otherwise defaults to true under invariant globalization and
+         makes CultureInfo.GetCultureInfo("hu-HU") THROW rather than fall back.
+
+         This also makes the showcase the repo's ICU canary: the opt-in is exercised by the browser
+         E2E gate on every push rather than only by an MSBuild property assertion. -->
+    <RaskGlobalization>true</RaskGlobalization>
+    <!-- It names no languages and writes dates and numbers as each visitor's browser does, so the SDK's own choice is the right one here: the file by the browser's language. -->
+    <_RaskIcuByBrowser>true</_RaskIcuByBrowser>
+    <!-- Suppress IL2104 from Microsoft.JSInterop. The underlying warnings (IL2065 / IL2111)
+         live in DotNetDispatcher.ScanAssemblyForCallableMethods — Blazor's reflection-driven
+         [JSInvokable] scanner. Rask apps that only INVOKE JS (the common case) never trigger
+         that path. WASM apps that DO mark methods [JSInvokable] should add a
+         [DynamicDependency] on those methods (standard Blazor WASM mitigation). -->
+    <NoWarn>$(NoWarn);IL2104</NoWarn>
+    <!-- As the kit's pages: hundreds of components, each given the chain entries its own code names. -->
+    <RaskEntries>Used</RaskEntries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The browser host, with the trim-safe client batteries it brings: the mediator, the query cache,
+         remote dispatch, accounts and validation. -->
+    <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
+    <!-- Arrived with the guides and demos when the Shared library folded into this project. Rask.Core
+         is named explicitly rather than left to the host package: the library used to carry it,
+         and the host reference does not flow it to the compiler — dropping it takes `Component` itself
+         out of scope, which arrives as ~1,900 errors that all look like missing usings. -->
+    <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
+    <!-- The kit's pages and the code pane, drawn with the kit of today; it keeps that kit from this compiler, where Ui is the old one. -->
+    <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
+    <!-- What both apps of the site have around their pages, and in their heads. -->
+    <ProjectReference Include="..\..\src\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
+    <!-- What Rask.Ui's targets say of an app that imports its sheets from their source, which they don't look for. -->
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
+    <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+    <!-- Build-order edge only: puts Rask.Tailwind.Tasks.dll on disk before the UsingTask that loads it
+         runs. Build-only, so the payload is unchanged. -->
+    <ProjectReference Include="..\..\src\Rask.Tailwind\Rask.Tailwind.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      SkipGetTargetFrameworkProperties="true"/>
+    <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!-- Vendored third-party assets (Bootstrap, Bootstrap Icons + fonts, Highlight.js), the
+       placeholder image, and the HTTP-demo JSON fixture live under wwwroot/ and are
+       discovered as static web assets by Microsoft.NET.Sdk.WebAssembly automatically,
+       served at /lib, /img, /data. The framework's build targets additionally stage
+       index.html / main.js / rask.wasm.js into wwwroot (see build/Rask.Wasm.targets). -->
+
+  <!-- The kit's namespace, project-wide. Its icons and components are named in markup all over this
+       project, and a per-file using on ~60 files would be noise. -->
+  <ItemGroup>
+    <PackageReference Include="Markdig"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Site.Tests"/>
+  </ItemGroup>
+
+  <!-- The guides written in the comments of src/: their Markdown, and their entries of the catalog. Also shared with the tests. -->
+  <Import Project="DocPages.targets"/>
+
+  <!-- When each guide last changed, from git — shared with Rask.Site.Tests, which compiles these sources too.
+       See the file for why it is embedded, and why a shallow clone dates nothing. -->
+  <Import Project="GuideHistory.targets"/>
+
+</Project>

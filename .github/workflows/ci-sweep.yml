@@ -1,0 +1,33 @@
+name: ci-sweep
+
+# What a killed or forgotten run leaves behind, removed once a week and listed in the run summary: ci/**
+# branches that landed on main or saw no commit for 14 days, and the Actions caches of branches that are gone.
+# ci.yml already deletes a landed ci/** branch after each push to main; this catches what that missed.
+# The gates run on GitHub-hosted runners, which are discarded after each job — no container, database or
+# file outlives a run there, so there is nothing else to sweep.
+on:
+  schedule:
+    - cron: '17 3 * * 0'   # Sundays, off the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write   # delete ci/** branches
+      actions: write    # delete caches
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # is-ancestor and commit dates of every ci/** head
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/lib/prune_ci_branches.sh --stale 14

@@ -1,0 +1,486 @@
+<Project>
+
+  <!--
+    Rask.Wasm build integration.
+
+    A consuming WASM project (a Microsoft.NET.Sdk.WebAssembly project that sets
+    <RaskWasm>true</RaskWasm> and references Rask.Wasm) gets wired in here:
+      1. The framework boot files (index.html shell, main.js, rask.wasm.js) are
+         staged into the project's wwwroot so the WebAssembly SDK discovers them as
+         static web assets — removing the per-app wwwroot boilerplate.
+      2. Scoped CSS/JS are baked to /_rask/a/{hash}.{ext} in the build- and
+         publish-output wwwroot so a plain static host serves them.
+
+    Fingerprinting + the import map come from the SDK itself (the consumer sets
+    <OverrideHtmlAssetPlaceholders>true), not from this file. Sub-path deploys use
+    the SDK's <StaticWebAssetBasePath>.
+
+    Auto-imported in this repo via Directory.Build.targets at the repo root.
+    Downstream NuGet consumers get the same auto-import via the build/ folder packed
+    into the .nupkg. Both paths import unconditionally; everything is gated by
+    <RaskWasm> so non-WASM consumers pay nothing.
+  -->
+
+  <!-- The core's build integration (scoped CSS/TypeScript) ships in the `Rask` package this one depends on. -->
+
+  <!-- Build-time prerendering. Gates itself on RaskPrerender, so importing it always costs an app
+       that has not opted in nothing. -->
+  <Import Project="$(MSBuildThisFileDirectory)Rask.Wasm.Prerender.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)Rask.Wasm.Prerender.targets') "/>
+
+  <!--
+    Contribute the framework boot JS (main.js, rask.wasm.js) as computed static web assets
+    at the app root, so every consuming WASM project gets them served at /main.js and
+    /rask.wasm.js without copying framework files into its own tree (no drift). main.js
+    imports './_framework/dotnet.js' (resolved through the SDK import map) and dynamically
+    imports './rask.wasm.js' — both resolve from the root. The page shell wwwroot/index.html
+    is NOT contributed here: it must be a real file in the consumer's wwwroot (which is what
+    `rask new` writes) so the wwwroot/** glob sees it at evaluation and the SDK's
+    <OverrideHtmlAssetPlaceholders> pass fills its import map / preload placeholders.
+  -->
+  <Target Name="_RaskAddFrameworkBootAssets"
+          BeforeTargets="GenerateComputedBuildStaticWebAssets"
+          Condition=" '$(RaskWasm)' == 'true' ">
+    <ItemGroup>
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\main.js"/>
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask.wasm.js"/>
+      <!-- The behaviour hooks: rask.wasm.js loads this from beside itself when a page first asks for one. -->
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask-hooks.js"/>
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask-hooks\*.js"/>
+      <!-- Default PWA service worker (offline app-shell cache + Web Push), served at {root}/rask-sw.js. -->
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask-sw.js"/>
+      <!-- [OffThread]: the page's end, imported on first use, and the Web Worker it starts. -->
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask-offthread.js"/>
+      <_RaskBootAsset Include="$(MSBuildThisFileDirectory)..\Browser\rask-worker.js"/>
+    </ItemGroup>
+    <DefineStaticWebAssets CandidateAssets="@(_RaskBootAsset)"
+                           SourceType="Computed"
+                           SourceId="$(PackageId)"
+                           ContentRoot="$(MSBuildThisFileDirectory)..\Browser\"
+                           BasePath="$(StaticWebAssetBasePath)"
+                           RelativePathPattern="**"
+                           FingerprintCandidates="false">
+      <Output TaskParameter="Assets" ItemName="StaticWebAsset"/>
+      <Output TaskParameter="Assets" ItemName="_RaskBootStaticWebAsset"/>
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints Condition=" '@(_RaskBootStaticWebAsset)' != '' "
+                                   CandidateAssets="@(_RaskBootStaticWebAsset)"
+                                   ExistingEndpoints="@(StaticWebAssetEndpoint)"
+                                   ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint"/>
+    </DefineStaticWebAssetEndpoints>
+  </Target>
+
+  <ItemGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <!--
+      Roots EnumerateAll + the kindred bake-only public surface so the trimmer doesn't
+      drop them in release-mode WASM publishes. Without this the bake task at publish
+      time loads a trimmed Rask.Core.dll, fails to find EnumerateAll, logs the API-
+      mismatch warning, and the published wwwroot ships without /_rask/a/ files.
+    -->
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)Rask.Wasm.Trim.xml"/>
+  </ItemGroup>
+
+  <!--
+    Scoped-asset bake task registration. The task forces the generator-emitted
+    __RaskScopedCss/JsRegistration classes to populate the in-MSBuild ScopedAssetRegistry,
+    then writes each registered entry to {BundleDir}/_rask/a/{hash}.{ext}. It's loaded from a
+    sibling DLL produced by Rask.Wasm.Tasks (Rask.Wasm's build copies it here).
+
+    Do NOT gate this UsingTask Condition on Exists(...Rask.Wasm.Tasks.dll). A UsingTask
+    Condition is evaluated at project-evaluation time, which precedes the build-order edge
+    (Rask.Wasm's ReferenceOutputAssembly="false" reference to Rask.Wasm.Tasks) that produces
+    and copies the DLL here. The DLL is a generated artifact (gitignored), so on a clean
+    checkout it is absent at evaluation — an Exists guard here would skip registration, then
+    the bake target's own Exists guard (now true) would fire BakeScopedAssetsTask against an
+    unregistered task → MSB4036. AssemblyFile-based UsingTasks load lazily (only when the task
+    is invoked), and the bake target keeps its Exists guard, so registering unconditionally is safe.
+  -->
+  <UsingTask TaskName="Rask.Wasm.Tasks.BakeScopedAssetsTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll"
+             Condition=" '$(RaskWasm)' == 'true' "/>
+
+  <UsingTask TaskName="Rask.Wasm.Tasks.SchemaTableUseTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll"
+             Condition=" '$(RaskWasm)' == 'true' "/>
+
+  <!--
+    SqliteDataReader.GetSchemaTable brings DataTable, DataSet and the XML library, 608 KB compressed, into every app with a local database: EF Core looks up
+    DbDataReader's methods by name, which keeps them all, and calls none of these. Left out where neither the app nor a library of its has a use for it
+    (SchemaTableUseTask). Asked of the assemblies about to be trimmed: the trimmer refuses a file that names one it was not given.
+  -->
+  <Target Name="_RaskTrimSchemaTable" AfterTargets="PrepareForILLink" DependsOnTargets="ResolveReferences"
+          Condition=" '$(RaskWasm)' == 'true' And Exists('$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll') ">
+    <ItemGroup>
+      <_RaskSchemaTableReader Include="@(ManagedAssemblyToLink)" Condition=" '%(Filename)' == 'Microsoft.Data.Sqlite' "/>
+    </ItemGroup>
+    <SchemaTableUseTask Assemblies="@(ManagedAssemblyToLink)" Condition=" '@(_RaskSchemaTableReader)' != '' ">
+      <Output TaskParameter="UsedBy" PropertyName="_RaskSchemaTableUsedBy"/>
+    </SchemaTableUseTask>
+    <Message Importance="high" Condition=" '@(_RaskSchemaTableReader)' != '' And '$(_RaskSchemaTableUsedBy)' == '' "
+             Text="Rask: SqliteDataReader.GetSchemaTable() is left out of the download (608 KB), for neither the app nor its libraries name it. Code that names it, or DataTable, keeps it."/>
+    <PropertyGroup Condition=" '@(_RaskSchemaTableReader)' != '' And '$(_RaskSchemaTableUsedBy)' == '' ">
+      <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --substitutions &quot;$(MSBuildThisFileDirectory)Rask.Wasm.SchemaTable.xml&quot;</_ExtraTrimmerArgs>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    Scoped-asset bake → static web assets. The generator emits per-component scoped CSS/JS
+    that the runtime references at /_rask/a/{hash}.{ext}. We materialise those bytes into an
+    intermediate staging dir and register them as *computed* static web assets, so the SDK
+    pipeline serves them in dev (`dotnet run` via the manifest) and copies them into the
+    published wwwroot — under the same /_rask/a/{hash}.{ext} URL, fingerprinting disabled
+    (the {hash} is already a content hash; SDK fingerprinting would break the runtime's URL).
+
+    The bake reads the app's own compiled assembly (@(IntermediateAssembly)) plus the
+    referenced, pre-trim copy-local dlls (Rask.Core et al via @(ReferenceCopyLocalPaths)) —
+    NOT the IL-trimmed publish copies, whose [ModuleInitializer]s throw outside the WASM
+    runtime. DependsOnTargets="ResolveReferences;Compile" guarantees both are available, and
+    the target is wired into GenerateComputed{Build,Publish}StaticWebAssets (below) so it
+    runs while the SDK is assembling the asset set, for both build and publish.
+  -->
+  <Target Name="_RaskBakeScopedStaticWebAssets"
+          DependsOnTargets="ResolveReferences;Compile"
+          Condition=" '$(RaskWasm)' == 'true' AND Exists('$(MSBuildThisFileDirectory)Rask.Wasm.Tasks.dll') ">
+    <PropertyGroup>
+      <_RaskScopedStageDir>$(IntermediateOutputPath)rask-scoped\</_RaskScopedStageDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_RaskScopedStageDir)"/>
+    <MakeDir Directories="$(_RaskScopedStageDir)"/>
+    <ItemGroup>
+      <_RaskBakeInputAssemblies Include="@(IntermediateAssembly)"/>
+      <_RaskBakeInputAssemblies Include="@(ReferenceCopyLocalPaths)" Condition=" '%(Extension)' == '.dll' "/>
+    </ItemGroup>
+    <BakeScopedAssetsTask BundleDir="$(_RaskScopedStageDir)" Assemblies="@(_RaskBakeInputAssemblies)"/>
+    <!-- Records that the bake actually ran, which _RaskVerifyPublishedScopedAssets needs to tell "this
+         project has no scoped assets" apart from "the bake was skipped". An empty staging dir means the
+         former only if we got this far. -->
+    <PropertyGroup>
+      <_RaskScopedBakeRan>true</_RaskScopedBakeRan>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskScopedBaked Include="$(_RaskScopedStageDir)**\*"/>
+    </ItemGroup>
+    <DefineStaticWebAssets Condition=" '@(_RaskScopedBaked)' != '' "
+                           CandidateAssets="@(_RaskScopedBaked)"
+                           SourceType="Computed"
+                           SourceId="$(PackageId)"
+                           ContentRoot="$(_RaskScopedStageDir)"
+                           BasePath="$(StaticWebAssetBasePath)"
+                           RelativePathPattern="**"
+                           FingerprintCandidates="false">
+      <Output TaskParameter="Assets" ItemName="StaticWebAsset"/>
+      <Output TaskParameter="Assets" ItemName="_RaskScopedStaticWebAsset"/>
+    </DefineStaticWebAssets>
+    <DefineStaticWebAssetEndpoints Condition=" '@(_RaskScopedStaticWebAsset)' != '' "
+                                   CandidateAssets="@(_RaskScopedStaticWebAsset)"
+                                   ExistingEndpoints="@(StaticWebAssetEndpoint)"
+                                   ContentTypeMappings="@(StaticWebAssetContentTypeMapping)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint"/>
+    </DefineStaticWebAssetEndpoints>
+  </Target>
+
+  <!-- Contribute in the build computed pass only; the assets are AssetKind=All so they flow
+       into the publish manifest too. Adding them in both passes double-registers the same
+       ItemSpec and trips the SDK's duplicate-key guard. -->
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <GenerateComputedBuildStaticWebAssetsDependsOn>$(GenerateComputedBuildStaticWebAssetsDependsOn);_RaskBakeScopedStaticWebAssets</GenerateComputedBuildStaticWebAssetsDependsOn>
+  </PropertyGroup>
+
+  <!--
+    Sub-path deploys (e.g. GitHub Pages under /<repo>/). Set <RaskPathBase> in the csproj or
+    pass /p:RaskPathBase=/<repo> at publish: we rewrite the published index.html's
+    <base href="/"> to <base href="/<repo>/">. Everything else the SDK emits — the import
+    map, the preload <link>, the <script src="main.js"> and the runtime's own /_rask/a/{hash}
+    URLs — is document-relative (no leading slash), so a corrected <base href> is all that's
+    needed to resolve every asset under the sub-path. The runtime's getBasePath() (reads
+    document.baseURI in rask.wasm.js) likewise picks up the prefix on first paint.
+
+    Unlike the SDK's <StaticWebAssetBasePath> (which relocates assets into a wwwroot/<repo>/
+    subtree but leaves <base href="/"> untouched, breaking deep-link reloads), this keeps the
+    root-relative layout and only fixes the base href. It runs on the published output, so
+    dev (`dotnet run` at the origin root) keeps <base href="/">.
+
+    Normalization: "myapp" / "/myapp" / "/myapp/" all become <base href="/myapp/">; "/" / ""
+    stay "/" (no rewrite) — matches RaskPath.Normalize plus the trailing slash <base> needs.
+  -->
+  <Target Name="_RaskRewriteBaseHref"
+          AfterTargets="Publish"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(RaskPathBase)' != '' AND '$(RaskPathBase)' != '/' ">
+    <PropertyGroup>
+      <_RaskNormalizedBase>$(RaskPathBase.TrimEnd('/'))</_RaskNormalizedBase>
+      <_RaskNormalizedBase Condition=" !$(_RaskNormalizedBase.StartsWith('/')) ">/$(_RaskNormalizedBase)</_RaskNormalizedBase>
+    </PropertyGroup>
+
+    <!--
+      EVERY published page, not just the root one. Prerendering writes a directory per route
+      (about/index.html, docs/intro/index.html), and each is a whole document carrying its own
+      <base href="/"> from the shell it was spliced into. Rewriting only the root left every
+      prerendered sub-page resolving main.js against its own directory — /about/main.js — which is
+      the exact failure the <base href> exists to prevent, on the pages a crawler is most likely to
+      land on first. The item is globbed inside the target because prerendering runs earlier in this
+      same AfterTargets="Publish" chain, so these files do not exist at evaluation time.
+
+      The base is ABSOLUTE, so one value is correct at every depth.
+    -->
+    <ItemGroup>
+      <_RaskPublishedPage Include="$(PublishDir)wwwroot\**\index.html"/>
+    </ItemGroup>
+
+    <!--
+      WriteLinesToFile, not File::WriteAllText: MSBuild's property-function whitelist has no writer.
+      The read is escaped by MSBuild on the way into the property, so a document's semicolons do not
+      split it into separate lines and its percent-escapes (a data: URI's %3C, say) survive verbatim.
+    -->
+    <WriteLinesToFile File="%(_RaskPublishedPage.FullPath)"
+                      Lines="$([System.IO.File]::ReadAllText('%(_RaskPublishedPage.FullPath)').Replace('&lt;base href=&quot;/&quot;/&gt;', '&lt;base href=&quot;$(_RaskNormalizedBase)/&quot;/&gt;'))"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"/>
+
+    <Message Importance="High"
+             Condition=" '@(_RaskPublishedPage)' != '' "
+             Text="Rask: rewrote &lt;base href&gt; to &quot;$(_RaskNormalizedBase)/&quot; in @(_RaskPublishedPage->Count()) published page(s)"/>
+  </Target>
+
+  <!--
+    Fail the publish if the scoped assets were baked but did not reach the published wwwroot.
+
+    The bake stages into obj/…/rask-scoped/_rask/a and registers the files as computed static web assets
+    in the BUILD pass, relying on AssetKind=All to carry them into the publish manifest. That link can be
+    broken without anything erroring — most reliably by building the project once in each WasmBuildNative
+    mode, since the two share one obj/ and only one of them leaves the staging the publish reads. The
+    result is a published bundle with no /_rask/a/ at all: the app builds, publishes, boots and renders,
+    and only the scoped CSS/JS is quietly absent.
+
+    That silence is the whole problem. Every scoped-asset URL 404s in the browser, and for an app whose
+    scoped JS owns something load-bearing (an editor or a chart, say) it presents as a hung page rather
+    than a missing file — sending you to debug the app instead of the build. This is exactly what happened
+    in #650/#652, twice, to two different people.
+
+    Comparing staged-vs-published is what makes this precise rather than a guess: a project with no scoped
+    assets stages nothing, publishes nothing and is silently fine, while a project that staged files and
+    published none is unambiguously broken. BakeScopedAssetsTask's own FailOnEmpty cannot cover this — it
+    only fires when the bake RUNS and writes zero, and here the bake ran perfectly well, just not into the
+    staging this publish consumed.
+  -->
+  <Target Name="_RaskVerifyPublishedScopedAssets"
+          AfterTargets="Publish"
+          Condition=" '$(RaskWasm)' == 'true' ">
+    <PropertyGroup>
+      <_RaskVerifyStageDir>$(IntermediateOutputPath)rask-scoped\</_RaskVerifyStageDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskStagedScopedAsset Include="$(_RaskVerifyStageDir)_rask\a\**\*"/>
+      <_RaskPublishedScopedAsset Include="$(PublishDir)wwwroot\_rask\a\**\*"/>
+    </ItemGroup>
+    <!-- Baked, but nothing shipped. -->
+    <Error Condition=" '@(_RaskStagedScopedAsset)' != '' AND '@(_RaskPublishedScopedAsset)' == '' "
+           Text="Rask: the scoped assets were baked but none reached the published output. $(_RaskVerifyStageDir)_rask/a contains @(_RaskStagedScopedAsset->Count()) file(s), while $(PublishDir)wwwroot/_rask/a has none, so every /_rask/a/ URL would 404 in the browser and any component relying on its scoped JS would never initialise. This usually means the project was built in both WasmBuildNative modes through one obj/ — clear $(IntermediateOutputPath) and publish again."/>
+
+    <!--
+      Never baked at all, and nothing shipped. This is the case the staged-vs-published check above cannot
+      see: with the staging dir absent, "no scoped assets" and "the bake was skipped" look identical from
+      the outside — and it is the second one that actually happened in #650, where the publish produced no
+      _rask and no staging either. The bake target unconditionally RemoveDir+MakeDirs its staging, so a
+      missing staging dir is proof it did not run; _RaskScopedBakeRan records that it did.
+
+      Both halves of the condition are needed. An incremental publish can legitimately skip the whole
+      build pass, and therefore the bake, while the previously published assets are still sitting in
+      wwwroot and perfectly correct — requiring the published side to ALSO be empty keeps that case quiet.
+    -->
+    <Error Condition=" '$(_RaskScopedBakeRan)' != 'true' AND '@(_RaskPublishedScopedAsset)' == '' "
+           Text="Rask: the scoped-asset bake did not run during this publish and $(PublishDir)wwwroot/_rask/a is empty, so any scoped CSS/JS this app has would 404 in the browser and any component relying on it would never initialise. The bake target (_RaskBakeScopedStaticWebAssets) is skipped when RaskWasm is not 'true' or when Rask.Wasm.Tasks.dll is missing next to Rask.Wasm.targets — check both, then clear $(IntermediateOutputPath) and publish again."/>
+  </Target>
+
+  <!--
+    The app's languages: Rask:Cultures, read from the app's settings file — wwwroot/appsettings.json for a
+    standalone app, the host's appsettings.json for a hosted client (Rask.Server's companion points
+    RaskAppSettings at it) — the same section a server binds, and the ONE place they are named.
+
+    Read here, at evaluation, because it decides whether ICU ships, and InvariantGlobalization is a property
+    the SDK reads at evaluation too. The same read is baked into the app's assembly
+    ([assembly: AssemblyMetadata("Rask.Cultures", "en,hu")], below) for WasmHostBuilder, so the list the app
+    runs with and the culture data it carries come from one read and cannot disagree. Accepted shapes:
+    "Cultures": [ "en", "hu" ] and "Cultures": { "SupportedCultures": [ ... ] }. The file is JSON with
+    comments; only the list itself is matched, so neither comments nor other sections get in the way.
+  -->
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <RaskAppSettings Condition=" '$(RaskAppSettings)' == '' ">$(MSBuildProjectDirectory)\wwwroot\appsettings.json</RaskAppSettings>
+    <_RaskAppSettingsText Condition=" Exists('$(RaskAppSettings)') ">$([System.IO.File]::ReadAllText('$(RaskAppSettings)'))</_RaskAppSettingsText>
+    <_RaskCulturesPattern>(?i)"Cultures"\s*:\s*(?:\{[^{}]*?"SupportedCultures"\s*:\s*)?\[([^\]]*)\]</_RaskCulturesPattern>
+    <_RaskCulturesList Condition=" '$(_RaskAppSettingsText)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskAppSettingsText), $(_RaskCulturesPattern)).Groups.get_Item(1).Value)</_RaskCulturesList>
+    <_RaskCultures>$([System.Text.RegularExpressions.Regex]::Replace($(_RaskCulturesList), '[\s"]', ''))</_RaskCultures>
+    <!-- English formats as US English without culture data (Rask.Core's InvariantEnglish, #1305); any other language needs ICU. -->
+    <_RaskCulturesNeedIcu Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskCultures), '(^|,)(?!en(-|_|,|$))[^,]+')) ">true</_RaskCulturesNeedIcu>
+  </PropertyGroup>
+
+  <Target Name="_RaskCulturesMetadata" BeforeTargets="GetAssemblyAttributes"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskCultures)' != '' ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.Cultures" Value="$(_RaskCultures)"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The app's zone, out of the same file: Rask:TimeZone, baked as [assembly: AssemblyMetadata("Rask.TimeZone", …)] for
+    WasmHostBuilder, which takes it where Program.cs calls no UseTimeZone — as a server reads Rask:TimeZone. Named
+    nowhere, the app's home region keeps it (RaskCulture.HomeRegion: the first of Rask:Cultures, "hu" is
+    Europe/Budapest), never the browser's.
+
+    A home region of several zones (US, RU, BR, AU, CA, MX…, "en" being US) has no zone to take, so naming none there is
+    a build error rather than a browser app that fails as it boots: Rask.Wasm.HomeZones.g.props (out of Unicode CLDR,
+    scripts/upstream/cldr-money.py) lists those regions, and the languages whose likely region is one. A zone named
+    only in code (UseTimeZone) still wins as the app runs; such an app sets RaskHomeZoneCheck to false.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Rask.Wasm.HomeZones.g.props"
+          Condition=" Exists('$(MSBuildThisFileDirectory)Rask.Wasm.HomeZones.g.props') "/>
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <_RaskTimeZone Condition=" '$(_RaskAppSettingsText)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskAppSettingsText), '(?i)"TimeZone"\s*:\s*"([^"]+)"').Groups.get_Item(1).Value)</_RaskTimeZone>
+    <_RaskHomeLanguage>$([System.Text.RegularExpressions.Regex]::Match($(_RaskCultures), '^[^,]+').Value.Replace('_', '-'))</_RaskHomeLanguage>
+    <_RaskHomeScripted>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}(-[A-Za-z]{4})?').Value)</_RaskHomeScripted>
+    <_RaskHomeBare>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}').Value)</_RaskHomeBare>
+    <!-- The region the tag names (hu-HU, en-GB), else its likely one where that keeps several zones (en → US, zh-Hant). -->
+    <_RaskHomeRegion>$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeLanguage), '^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?-([A-Za-z]{2})(?:-|$)').Groups.get_Item(1).Value.ToUpperInvariant())</_RaskHomeRegion>
+    <_RaskHomeRegion Condition=" '$(_RaskHomeRegion)' == '' AND '$(_RaskHomeScripted)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneLanguages), '(?i);$(_RaskHomeScripted)=([A-Z]{2});').Groups.get_Item(1).Value)</_RaskHomeRegion>
+    <_RaskHomeRegion Condition=" '$(_RaskHomeRegion)' == '' AND '$(_RaskHomeBare)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneLanguages), '(?i);$(_RaskHomeBare)=([A-Z]{2});').Groups.get_Item(1).Value)</_RaskHomeRegion>
+    <_RaskHomeZones Condition=" '$(_RaskHomeRegion)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskManyZoneRegions), ';$(_RaskHomeRegion)=([^;]+);').Groups.get_Item(1).Value)</_RaskHomeZones>
+    <_RaskHomeZoneExample Condition=" '$(_RaskHomeZones)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskHomeZones), '^\S+').Value)</_RaskHomeZoneExample>
+    <_RaskHomeZoneMissing Condition=" '$(_RaskHomeZones)' != '' AND '$(_RaskTimeZone)' == '' AND '$(RaskHomeZoneCheck)' != 'false' ">true</_RaskHomeZoneMissing>
+  </PropertyGroup>
+
+  <Target Name="_RaskTimeZoneMetadata" BeforeTargets="GetAssemblyAttributes"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskTimeZone)' != '' ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.TimeZone" Value="$(_RaskTimeZone)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_RaskHomeZoneCheck" BeforeTargets="PrepareForBuild"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskHomeZoneMissing)' == 'true' ">
+    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/localization/"/>
+  </Target>
+
+  <!--
+    Globalization for a WASM app: RaskGlobalization decides whether ICU ships.
+
+    By default it follows Rask:Cultures above: ON when a language other than English is listed, OFF
+    otherwise — ICU is roughly a megabyte of download, and an English-only app needs none of it: Rask carries
+    US English's number, currency and date patterns itself (InvariantEnglish), so `{price:C}` is $19.99 with
+    no ICU at all (#1305). Set the property to decide yourself, e.g. for a language added only in code with UseCulture:
+
+      <RaskGlobalization>true</RaskGlobalization>
+
+    Owned here rather than written by hand in every app's csproj so that the two properties which have
+    to move together cannot drift apart. PredefinedCulturesOnly is the trap: it DEFAULTS to true
+    whenever InvariantGlobalization is true, and under it CultureInfo.GetCultureInfo("hu-HU") does not
+    quietly fall back — it THROWS. Setting it explicitly on the opt-in path means a stray
+    InvariantGlobalization elsewhere in a build cannot silently re-arm that.
+
+    The WasmBuildNative guard is preserved from the per-app property this replaces. InvariantGlobalization=true
+    forces a native relink, which conflicts with the fast unit gate (-p:WasmBuildNative=false) — and with
+    no runtime produced, invariant globalization is irrelevant anyway. Note the direction: turning
+    globalization ON removes the property entirely and so removes that relink trigger, which makes the
+    fast gate strictly happier, not less so.
+  -->
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' ">
+    <!-- What the app SAID, before the defaults below fill it in: the warning target needs to know. -->
+    <_RaskAppGlobalization>$(RaskGlobalization)</_RaskAppGlobalization>
+    <RaskGlobalization Condition=" '$(RaskGlobalization)' == '' AND '$(_RaskCulturesNeedIcu)' == 'true' ">true</RaskGlobalization>
+    <RaskGlobalization Condition=" '$(RaskGlobalization)' == '' ">false</RaskGlobalization>
+    <!--
+      Snapshot before the overwrite below, so the conflict check further down can still tell an app's
+      own InvariantGlobalization from ours. By the time this file is imported the WebAssembly SDK has
+      already defaulted the property to false, so "unset" and "explicitly false" are indistinguishable
+      here — but an explicit TRUE can only have come from the app, which is the case worth catching.
+    -->
+    <_RaskAppInvariantGlobalization>$(InvariantGlobalization)</_RaskAppInvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' AND '$(RaskGlobalization)' != 'true'
+                             AND '$(WasmBuildNative)' != 'false' ">
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      Off here too, so a culture can still be NAMED without its data: GetCultureInfo("hu") then answers a culture
+      called "hu" that formats as the invariant one, rather than throwing. Translated text is looked up by that
+      name (the generated Strings switch over the tag), so an app ships its languages' text with no ICU at all and
+      only dates and numbers fall back (#1199). Left alone, it defaults to true here and no language resolves.
+    -->
+    <PredefinedCulturesOnly Condition=" '$(PredefinedCulturesOnly)' == '' ">false</PredefinedCulturesOnly>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(RaskWasm)' == 'true' AND '$(RaskGlobalization)' == 'true' ">
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <!--
+      WHICH culture data. The SDK ships three files and its loader takes one by the VISITOR'S browser: an app in English
+      and Hungarian, opened in an English browser, got the one without Hungarian, and hu-HU formatted as English with no
+      word said. So the app's languages decide it, and the one file that holds them all is the only one shipped and the
+      only one loaded, whoever visits. The SDK's own property, and its rule for a file in the runtime pack; one the app
+      sets itself wins.
+
+      EFIGS holds English, French, Italian, German and Spanish, each in its first country. CJK holds Chinese, Japanese,
+      Korean and English. no_CJK holds everything else, those five among it. icudt.dat holds all of it: for languages
+      across the two, and for an app whose languages are named in code only, which no build can read. _RaskIcuByBrowser
+      leaves the choice to the SDK's loader: rask.sh's own, which has no languages of its own and follows the visitor's.
+    -->
+    <_RaskIcuEfigs>^(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?)(,(en(-[A-Za-z0-9-]+)?|fr(-FR)?|it(-IT)?|de(-DE)?|es(-ES)?))*$</_RaskIcuEfigs>
+    <_RaskIcuCjk>^(en|zh|ja|ko)(-[A-Za-z0-9-]+)?(,(en|zh|ja|ko)(-[A-Za-z0-9-]+)?)*$</_RaskIcuCjk>
+    <_RaskIcuHasCjk>(^|,)(zh|ja|ko)(-|,|$)</_RaskIcuHasCjk>
+    <_RaskIcuLanguages>$(_RaskCultures.Replace('_', '-'))</_RaskIcuLanguages>
+    <_RaskIcuFile>icudt.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" '$(_RaskIcuLanguages)' != '' AND !$([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuHasCjk))) ">icudt_no_CJK.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuCjk))) ">icudt_CJK.dat</_RaskIcuFile>
+    <_RaskIcuFile Condition=" $([System.Text.RegularExpressions.Regex]::IsMatch($(_RaskIcuLanguages), $(_RaskIcuEfigs))) ">icudt_EFIGS.dat</_RaskIcuFile>
+    <BlazorIcuDataFileName Condition=" '$(BlazorIcuDataFileName)' == '' AND '$(BlazorWebAssemblyLoadAllGlobalizationData)' != 'true' AND '$(_RaskIcuByBrowser)' != 'true' ">$(_RaskIcuFile)</BlazorIcuDataFileName>
+  </PropertyGroup>
+
+  <!--
+    The one failure mode the properties above cannot express: an app asks for globalization and ALSO
+    sets InvariantGlobalization=true by hand. The SDK would honour the invariant flag, every culture
+    would format identically, and the app would look like it had simply been given wrong translations.
+    Fail the build instead of shipping that.
+  -->
+  <Target Name="_RaskGlobalizationOffForALanguage" BeforeTargets="Build"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskAppGlobalization)' == 'false' AND '$(_RaskCulturesNeedIcu)' == 'true' ">
+    <Warning Text="Rask: Rask:Cultures in $(RaskAppSettings) lists $(_RaskCultures), but RaskGlobalization is false, so the bundle ships no culture data and every language formats as English. Remove the property to ship ICU (roughly a megabyte), or list only English."/>
+  </Target>
+
+  <Target Name="_RaskGlobalizationConflict" BeforeTargets="Build"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(RaskGlobalization)' == 'true' AND '$(_RaskAppInvariantGlobalization)' == 'true' ">
+    <Error Text="Rask: RaskGlobalization is true but InvariantGlobalization is also true, so the runtime would ship without culture data and every culture would format identically — CultureInfo.GetCultureInfo(&quot;hu-HU&quot;) would throw. Remove the InvariantGlobalization property; RaskGlobalization owns it."/>
+  </Target>
+
+  <!--
+    Tailwind. Packed alongside this file by src\RaskTailwindBuildPack.targets, and imported from here
+    because NuGet auto-imports only build/<PackageId>.{props,targets}. Referencing this host package is
+    the whole of how an app gets Tailwind: there is no Rask.Tailwind package to add and no flag to pass.
+
+    It gates itself on the project having a stylesheet to compile, so importing it unconditionally costs
+    a project without one nothing.
+
+    The Exists guard is for the source tree: Rask.Tailwind.targets is packed from Rask.Tailwind's own
+    build/ folder and has no sibling here, so in-repo projects take the Directory.Build.targets route
+    instead and this import is a no-op.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Rask.Tailwind.targets"
+          Condition=" Exists('$(MSBuildThisFileDirectory)Rask.Tailwind.targets') "/>
+
+  <!--
+    Where the WebAssembly debug proxy is, for a host that serves this client in Development (#1073).
+
+    The SDK's own dev server (WasmAppHost) maps /_framework/debug for a standalone app. A host serving the
+    client through MapRaskSpa has no such proxy, and BrowserDebugHost.dll lives beside WasmAppHost in the
+    WebAssembly SDK pack — a path only THIS project's evaluation knows ($(WasmAppHostDir)). So the build writes
+    it next to the static-web-assets manifest the host already reads in Development, and the host finds it
+    there. Never in a publish: a deployed app has no debugger to attach.
+  -->
+  <Target Name="_RaskWriteDebugProxyPath"
+          AfterTargets="Build"
+          Condition=" '$(RaskWasm)' == 'true' AND '$(WasmAppHostDir)' != '' AND '$(_IsPublishing)' != 'true' AND '$(DesignTimeBuild)' != 'true' ">
+    <WriteLinesToFile File="$(OutDir)$(TargetName).rask-debugproxy"
+                      Lines="$([MSBuild]::NormalizePath('$(WasmAppHostDir)', 'BrowserDebugHost.dll'))"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"/>
+  </Target>
+
+</Project>

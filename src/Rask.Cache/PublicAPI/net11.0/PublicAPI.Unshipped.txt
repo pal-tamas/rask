@@ -1,0 +1,235 @@
+#nullable enable
+Rask.Caching.Cache
+Rask.Caching.CacheEntry
+Rask.Caching.CacheEntry.AbsoluteExpiration.get -> Rask.Values.Moment?
+Rask.Caching.CacheEntry.CacheEntry() -> void
+Rask.Caching.CacheEntry.ExpiresAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntry.Key.get -> string!
+Rask.Caching.CacheEntry.SlidingSeconds.get -> double?
+Rask.Caching.CacheEntry.Value.get -> byte[]!
+Rask.Caching.CacheEntryConfiguration
+Rask.Caching.CacheEntryConfiguration.CacheEntryConfiguration() -> void
+Rask.Caching.CacheEntryRead
+Rask.Caching.CacheEntryRead.AbsoluteExpiration.init -> void
+Rask.Caching.CacheEntryRead.CacheEntryRead() -> void
+Rask.Caching.CacheEntryRead.CreatedAt.init -> void
+Rask.Caching.CacheEntryRead.ExpiresAt.init -> void
+Rask.Caching.CacheEntryRead.Id.get -> System.Guid
+Rask.Caching.CacheEntryRead.Id.init -> void
+Rask.Caching.CacheEntryRead.Key.get -> string!
+Rask.Caching.CacheEntryRead.Key.init -> void
+Rask.Caching.CacheEntryRead.SlidingSeconds.get -> double?
+Rask.Caching.CacheEntryRead.SlidingSeconds.init -> void
+Rask.Caching.CacheEntryRead.UpdatedAt.init -> void
+Rask.Caching.CacheEntryRead.Value.get -> byte[]!
+Rask.Caching.CacheEntryRead.Value.init -> void
+Rask.Caching.CacheEntryReadAccess
+Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!)
+Rask.Caching.CacheEntryReadAccess.extension(Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!)
+Rask.Caching.CacheEntryReadAccess.extension(Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Caching.CacheEntry!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Rask.Caching.CacheModelBuilderExtensions
+Rask.Caching.CacheOptions
+Rask.Caching.CacheOptions.CacheOptions() -> void
+Rask.Caching.CacheOptions.DefaultSlidingExpiration.get -> System.TimeSpan?
+Rask.Caching.CacheOptions.DefaultSlidingExpiration.set -> void
+Rask.Caching.ICache
+Rask.Caching.RaskCacheServiceCollectionExtensions
+Rask.Caching.RaskDistributedCache<TContext>
+Rask.Caching.RaskDistributedCache<TContext>.Get(string! key) -> byte[]?
+Rask.Caching.RaskDistributedCache<TContext>.GetAsync(string! key, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]?>!
+Rask.Caching.RaskDistributedCache<TContext>.RaskDistributedCache(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Rask.Caching.CacheOptions! options, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<Rask.Caching.RaskDistributedCache<TContext!>!>! logger) -> void
+Rask.Caching.RaskDistributedCache<TContext>.Refresh(string! key) -> void
+Rask.Caching.RaskDistributedCache<TContext>.RefreshAsync(string! key, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Caching.RaskDistributedCache<TContext>.Remove(string! key) -> void
+Rask.Caching.RaskDistributedCache<TContext>.RemoveAsync(string! key, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Caching.RaskDistributedCache<TContext>.Set(string! key, byte[]! value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions! options) -> void
+Rask.Caching.RaskDistributedCache<TContext>.SetAsync(string! key, byte[]! value, Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions! options, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Caching.CacheEntry.For(string! key, byte[]! value, Rask.Values.Moment! expiresAt, System.DateTime savedAt, Rask.Values.Moment? absoluteExpiration = null, double? slidingSeconds = null) -> Rask.Caching.CacheEntry!
+static Rask.Caching.CacheEntry.Never.get -> Rask.Values.Moment!
+static Rask.Caching.CacheEntryReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.Caching.CacheEntry!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheModelBuilderExtensions.AddRaskCache(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Caching.RaskCacheServiceCollectionExtensions.AddRaskCache<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Caching.CacheOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Caching.CacheExtensions
+Rask.Caching.CacheExtensions.extension(Rask.Caching.ICache!)
+Rask.Caching.CacheExtensions.extension(Rask.Caching.ICache!).Remember<T>(string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+Rask.Caching.CacheExtensions.extension(Rask.Caching.ICache!).Remember<T>(string! key, System.Func<System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+Rask.Caching.CacheExtensions.extension(Rask.Caching.ICache!).Remember<T>(string! key, System.Func<T>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+Rask.Caching.CacheExtensions.extension(Rask.Caching.ICache!).Set<T>(string! key, T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Setting<T>
+Rask.Caching.CacheLifetime
+Rask.Caching.CacheLifetime.CacheLifetime() -> void
+Rask.Caching.CacheLifetime.CacheLifetime(System.TimeSpan? For, System.TimeSpan? Sliding, System.DateTimeOffset? Until) -> void
+Rask.Caching.CacheLifetime.Deconstruct(out System.TimeSpan? For, out System.TimeSpan? Sliding, out System.DateTimeOffset? Until) -> void
+Rask.Caching.CacheLifetime.Equals(Rask.Caching.CacheLifetime other) -> bool
+Rask.Caching.CacheLifetime.For.get -> System.TimeSpan?
+Rask.Caching.CacheLifetime.For.init -> void
+Rask.Caching.CacheLifetime.Sliding.get -> System.TimeSpan?
+Rask.Caching.CacheLifetime.Sliding.init -> void
+Rask.Caching.CacheLifetime.Until.get -> System.DateTimeOffset?
+Rask.Caching.CacheLifetime.Until.init -> void
+Rask.Caching.CacheOptions.Json.get -> System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver?
+Rask.Caching.CacheOptions.Json.set -> void
+Rask.Caching.ICache.Forget(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Caching.ICache.Get<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T?>!
+Rask.Caching.ICache.Remember<T>(string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! load, Rask.Caching.CacheLifetime lifetime, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+Rask.Caching.ICache.Set<T>(string! key, T value, Rask.Caching.CacheLifetime lifetime, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rask.Caching.Remembering<T>
+Rask.Caching.Remembering<T>.AsTask() -> System.Threading.Tasks.Task<T>!
+Rask.Caching.Remembering<T>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<T>
+Rask.Caching.Remembering<T>.For(System.TimeSpan duration) -> Rask.Caching.Remembering<T>
+Rask.Caching.Remembering<T>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<T>
+Rask.Caching.Remembering<T>.Remembering() -> void
+Rask.Caching.Remembering<T>.Sliding(System.TimeSpan window) -> Rask.Caching.Remembering<T>
+Rask.Caching.Remembering<T>.Until(System.DateTimeOffset moment) -> Rask.Caching.Remembering<T>
+Rask.Caching.Setting<T>
+Rask.Caching.Setting<T>.AsTask() -> System.Threading.Tasks.Task!
+Rask.Caching.Setting<T>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
+Rask.Caching.Setting<T>.For(System.TimeSpan duration) -> Rask.Caching.Setting<T>
+Rask.Caching.Setting<T>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
+Rask.Caching.Setting<T>.Setting() -> void
+Rask.Caching.Setting<T>.Sliding(System.TimeSpan window) -> Rask.Caching.Setting<T>
+Rask.Caching.Setting<T>.Until(System.DateTimeOffset moment) -> Rask.Caching.Setting<T>
+override Rask.Caching.CacheLifetime.GetHashCode() -> int
+static Rask.Caching.Cache.Forget(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Caching.Cache.Get<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T?>!
+static Rask.Caching.Cache.Remember<T>(string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.Cache.Remember<T>(string! key, System.Func<System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.Cache.Remember<T>(string! key, System.Func<T>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.Cache.Set<T>(string! key, T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Setting<T>
+static Rask.Caching.CacheExtensions.Remember<T>(this Rask.Caching.ICache! cache, string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.CacheExtensions.Remember<T>(this Rask.Caching.ICache! cache, string! key, System.Func<System.Threading.Tasks.Task<T>!>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.CacheExtensions.Remember<T>(this Rask.Caching.ICache! cache, string! key, System.Func<T>! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Remembering<T>
+static Rask.Caching.CacheExtensions.Set<T>(this Rask.Caching.ICache! cache, string! key, T value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Caching.Setting<T>
+static Rask.Caching.CacheLifetime.operator !=(Rask.Caching.CacheLifetime left, Rask.Caching.CacheLifetime right) -> bool
+static Rask.Caching.CacheLifetime.operator ==(Rask.Caching.CacheLifetime left, Rask.Caching.CacheLifetime right) -> bool
+static Rask.Caching.RaskCacheServiceCollectionExtensions.AddRaskCache(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Caching.CacheOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+~override Rask.Caching.CacheLifetime.Equals(object obj) -> bool
+~override Rask.Caching.CacheLifetime.ToString() -> string
+Rask.Caching.CacheFake
+Rask.Caching.CacheFake.Clear() -> void
+Rask.Caching.CacheFake.Dispose() -> void
+Rask.Caching.CacheFake.Forget(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Caching.CacheFake.Forgotten() -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Forgotten(string! key) -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Get<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T?>!
+Rask.Caching.CacheFake.Loaded() -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Loaded(string! key) -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Read() -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Read(string! key) -> Rask.Batteries.Counting<string!>
+Rask.Caching.CacheFake.Remember<T>(string! key, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! load, Rask.Caching.CacheLifetime lifetime, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+Rask.Caching.CacheFake.Set<T>(string! key, T value, Rask.Caching.CacheLifetime lifetime, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Rask.Caching.CacheFakes
+Rask.Caching.CacheFakes.extension(Rask.Caching.Cache!)
+static Rask.Caching.CacheFakes.Fake() -> Rask.Caching.CacheFake!
+static Rask.Caching.CacheFakes.extension(Rask.Caching.Cache!).Fake() -> Rask.Caching.CacheFake!
+static Rask.Caching.Cache.IsOn.get -> bool
+static Rask.Caching.CacheEntryReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!, TProperty>!
+static Rask.Caching.CacheEntryReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Caching.CacheEntryRead!, TResult>!
+static Rask.Caching.CacheEntryReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).AsQueryable() -> System.Linq.IQueryable<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!, TProperty>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Caching.CacheEntryRead!, TResult>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Take(int count) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+Rask.Caching.CacheEntryConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Caching.CacheEntry!>! builder) -> void
+static Rask.Caching.CacheEntryReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Caching.CacheEntryReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Caching.CacheEntryReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Caching.CacheEntryReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).All.get -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).First(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Caching.CacheEntryRead?>!
+static Rask.Caching.CacheEntryReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+Rask.Caching.CacheLifetime.Forever.get -> bool
+Rask.Caching.CacheLifetime.Forever.init -> void
+Rask.Caching.CacheOptions.DefaultLifetime.get -> System.TimeSpan
+Rask.Caching.CacheOptions.DefaultLifetime.set -> void
+Rask.Caching.Remembering<T>.Forever() -> Rask.Caching.Remembering<T>
+Rask.Caching.Setting<T>.Forever() -> Rask.Caching.Setting<T>
+static Rask.Caching.CacheEntryReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+Rask.Caching.CacheTestDatabase
+Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!)
+Rask.Caching.CacheTestDatabase.extension(Rask.Data.TestDatabase!).Cache.get -> Rask.Caching.CacheFake!
+static Rask.Caching.CacheTestDatabase.get_Cache(Rask.Data.TestDatabase! database) -> Rask.Caching.CacheFake!
+Rask.Caching.CacheEntryRead.AbsoluteExpiration.get -> Rask.Values.Moment?
+Rask.Caching.CacheEntryRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntryRead.ExpiresAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntryRead.UpdatedAt.get -> Rask.Values.Moment!
+static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Caching.CacheEntryRead!>!>!
+static Rask.Caching.CacheEntryReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Caching.CacheEntryReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Caching.CacheEntryReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Caching.CacheEntryReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Caching.CacheEntryRead!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Caching.CacheEntryRead!>!>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Caching.CacheEntryReadAccess.extension(Rask.Caching.CacheEntry!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Caching.CacheEntryRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+Rask.Caching.CacheEntry.CreatedAt.get -> Rask.Values.Moment!
+Rask.Caching.CacheEntry.UpdatedAt.get -> Rask.Values.Moment!

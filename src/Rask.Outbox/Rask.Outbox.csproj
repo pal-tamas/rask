@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+
+    <PackageId>Rask.Outbox</PackageId>
+    <Title>Rask.Outbox — transactional outbox on your database</Title>
+    <Description>A transactional outbox for .NET on your app's own database (no broker, no Redis): give a domain-event handler `IDurableHandler&lt;T&gt;` and its row is written to an `OutboxMessage` table in the **same transaction** as the change that raised the event, so it is never lost and never fires for a rolled-back change. A background `OutboxProcessor` then runs each handler at-least-once with retries, woken by the save itself. Plain `IEventHandler&lt;T&gt;`s keep running in memory; each handler chooses. Server-side; pairs with Rask.Data.</Description>
+    <!-- Override the framework default tags (web/component/wasm) — a standalone server-side outbox. -->
+    <PackageTags>outbox transactional-outbox domain-events messaging entity-framework-core efcore background-service sqlite dotnet net11</PackageTags>
+  </PropertyGroup>
+
+  <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
+       overview that Directory.Build.props packs by default; PackageReadmeFile=NUGET.md is inherited. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md" />
+    <None Remove="NUGET.md" />
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Counting<T> comes from Rask.Jobs, which this references for its b.Prune(…): one public copy, not two. -->
+    <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingContextFactory.cs" Link="Shared\HousekeepingContextFactory.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingServiceCollectionExtensions.cs" Link="Shared\HousekeepingServiceCollectionExtensions.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Outbox.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
+  </ItemGroup>
+
+  <!-- OutboxOptions binds Rask:Outbox. The configuration binding source generator writes that bind at compile
+       time, so no reflection binder runs; the SDK leaves it off unless a project asks. -->
+  <PropertyGroup>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its own retention is a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
+  </ItemGroup>
+
+  <!--
+    The registration source generator is referenced as an analyzer (no runtime assembly reference).
+    In-repo only: analyzers do not flow through a ProjectReference, so this is what makes the outbox
+    registry generate for projects that reference Rask.Outbox from the source tree.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!--
+    READ FACES ONLY. OutboxMessage is an Aggregate<long> so that `OutboxMessage.Where(…)` exists, but this package
+    maps its own table through modelBuilder.AddRaskOutbox(), which an app calls when it wants the outbox.
+    The write-side generators must therefore stay off: the registry's contribution is registered by a
+    [ModuleInitializer] that runs when the assembly LOADS, so it would map the table into every app that
+    merely references the package — outbox switched off included — and a second time for one calling
+    AddRaskOutbox. The form surface would be meaningless besides: nothing posts an outbox row.
+  -->
+  <PropertyGroup>
+    <RaskReadFacesOnly>true</RaskReadFacesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
+  </ItemGroup>
+
+  <!-- Ship the global `using Rask.Outbox;` to downstream consumers. -->
+  <ItemGroup>
+    <None Include="build\**" Pack="true" PackagePath="build\"/>
+    <None Include="build\**" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>
+  </ItemGroup>
+
+  <!--
+    This package deliberately does NOT pack the generator. The outbox registry generator shares an
+    assembly with the events and jobs ones, and the Rask package (Rask.Core) — which this package
+    depends on through Rask.Data — is the one place that ships it, so it arrives here transitively. Packing a second copy would put the same
+    generator on a consumer's analyzer path twice and emit every registry type twice.
+  -->
+
+</Project>

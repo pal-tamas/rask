@@ -1,0 +1,211 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data.Tests;
+
+/// <summary>A one-value value object that is a struct: no rule of its own, which only a base record can hold.</summary>
+public readonly record struct OfferDiscount(int Value);
+
+/// <summary>A one-value struct over text, so the column has a length.</summary>
+public readonly record struct OfferCode(string Value);
+
+/// <summary>An aggregate whose one-value struct value objects are OPTIONAL: declared <c>T?</c>.</summary>
+public sealed partial class Offer : Aggregate<int>
+{
+    public const string CodeTaken = "This code is already in use.";
+
+    private Offer() { }
+
+    public string Title { get; private set; } = "";
+
+    public OfferDiscount? Discount { get; private set; }
+
+    public OfferCode? Code { get; private set; }
+
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    public static Offer Titled(string title, int? discount = null, string? code = null) =>
+        new()
+        {
+            Title = title,
+            Discount = discount is { } value ? new OfferDiscount(value) : null,
+            Code = code is null ? null : new OfferCode(code),
+        };
+
+    public static void Configure(EntityTypeBuilder<Offer> builder)
+    {
+        builder.ToTable("Offers");
+        builder.Property(o => o.Code).HasMaxLength(16);
+        builder.HasIndex(o => o.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
+    }
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>A value object of several values, built through its members, that holds an optional one-value struct.</summary>
+public sealed record OfferTerms
+{
+    private OfferTerms() { }
+
+    public OfferDiscount? Early { get; private set; }
+
+    public int Days { get; private set; }
+
+    public static OfferTerms Of(int? early, int days) =>
+        new() { Early = early is { } percent ? new OfferDiscount(percent) : null, Days = days };
+}
+
+/// <summary>An aggregate that holds the optional struct one level down.</summary>
+public sealed class OfferPlan : Aggregate<int>
+{
+    private OfferPlan() { }
+
+    public OfferTerms Terms { get; private set; } = OfferTerms.Of(null, 0);
+
+    public static OfferPlan With(int? early) => new() { Terms = OfferTerms.Of(early, 30) };
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>
+/// A one-value struct value object held as <c>T?</c> is a value object like any other, and optional: a nullable
+/// column of the value it holds, an optional parameter of the generated writes, and never required — what a
+/// nullable reference-type value object has always been.
+/// </summary>
+public sealed class OptionalStructValueObjectTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    public void Dispose() => _sqlite.Dispose();
+
+    [Fact]
+    public async Task The_optional_struct_is_one_nullable_column_of_the_value_it_holds_with_its_own_facets()
+    {
+        await using var database = await StartDatabaseAsync();
+        var offer = database.Context.Model.FindEntityType(typeof(Offer))!;
+
+        var discount = offer.FindProperty(nameof(Offer.Discount))!;
+        var code = offer.FindProperty(nameof(Offer.Code))!;
+
+        Assert.Equal("discount", discount.GetColumnName());
+        Assert.Equal(typeof(int), discount.GetValueConverter()!.ProviderClrType);
+        Assert.True(discount.IsNullable);
+        Assert.Equal(typeof(string), code.GetValueConverter()!.ProviderClrType);
+        Assert.Equal(16, code.GetMaxLength());
+        Assert.True(code.IsNullable);
+    }
+
+    [Fact]
+    public async Task A_row_is_created_with_nothing_and_with_a_value_and_both_are_read_back()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var bare = await SaveAsync(Offer.Titled("Bare"));
+        var full = await SaveAsync(Offer.Titled("Full", discount: 15, code: "SPRING"));
+
+        var storedBare = (await database.Load<Offer>(bare, TestContext.Current.CancellationToken))!;
+        var storedFull = (await database.Load<Offer>(full, TestContext.Current.CancellationToken))!;
+        Assert.Null(storedBare.Discount);
+        Assert.Null(storedBare.Code);
+        Assert.Equal(new OfferDiscount(15), storedFull.Discount);
+        Assert.Equal(new OfferCode("SPRING"), storedFull.Code);
+    }
+
+    [Fact]
+    public async Task The_generated_update_clears_the_value_and_sets_it_again()
+    {
+        await using var database = await StartDatabaseAsync();
+        var id = await SaveAsync(Offer.Titled("Ada", discount: 15, code: "A-1"));
+
+        await Offer.Update(id, new() { Title = "Ada", Discount = null, Code = null }, TestContext.Current.CancellationToken);
+        var cleared = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
+        await Offer.Update(id, new() { Title = "Ada", Discount = new OfferDiscount(40) }, TestContext.Current.CancellationToken);
+        var again = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
+
+        Assert.Equal((null, null), (cleared.Discount, cleared.Code));
+        Assert.Equal(new OfferDiscount(40), again.Discount);
+        Assert.Null(again.Code);
+    }
+
+    [Fact]
+    public async Task The_read_face_holds_the_value_object_nullable_as_declared()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Offer.Titled("Ada", discount: 15));
+        await SaveAsync(Offer.Titled("Bob"));
+        await SaveAsync(Offer.Titled("Cy", discount: 60));
+
+        var discounted = await Offer.Where(o => o.Discount!.Value.Value > 10).OrderBy(o => o.Title).Select(o => o.Title);
+        var without = await Offer.Where(o => o.Discount == null).Select(o => o.Title);
+
+        Assert.Equal(["Ada", "Cy"], discounted);
+        Assert.Equal(["Bob"], without);
+    }
+
+    [Fact]
+    public async Task A_unique_index_over_the_optional_column_lets_many_rows_hold_nothing_and_refuses_a_second_value()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Offer.Titled("Ada"));
+        await SaveAsync(Offer.Titled("Bob"));
+        await SaveAsync(Offer.Titled("Cy", code: "C-1"));
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Offer.Titled("Di", code: "C-1")));
+        var ada = (await Offer.First(o => o.Title == "Ada", TestContext.Current.CancellationToken)).Id;
+        var fromAForm = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+            () => Offer.Update(ada, new() { Title = "Ada", Code = new OfferCode("C-1") }, TestContext.Current.CancellationToken));
+
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(Offer.CodeTaken, failure.Message);
+        Assert.Equal(["Code"], failure.Fields);
+        Assert.Equal([("Code", Offer.CodeTaken)], fromAForm.Failures.Select(f => (f.Fields.Single(), f.Message)));
+        Assert.Equal(3, await Offer.Count(cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Over_an_adopted_column_that_is_not_null_a_value_is_written_and_nothing_is_refused_by_the_database_itself()
+    {
+        await using var database = await StartDatabaseAsync();
+        await database.Context.Database.ExecuteSqlRawAsync(
+            """
+            DROP TABLE "Offers";
+            CREATE TABLE "Offers" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "Title" TEXT NOT NULL, "Discount" INTEGER NOT NULL, "Code" TEXT NULL, "version" INTEGER NOT NULL);
+            """,
+            TestContext.Current.CancellationToken);
+
+        var written = Offer.Titled("Ada", discount: 5);
+        await written.Save(cancellationToken: TestContext.Current.CancellationToken);
+        var refused = await Record.ExceptionAsync(() => SaveAsync(Offer.Titled("Bob")));
+
+        Assert.Equal(new OfferDiscount(5), written.Discount);
+        // No rule is invented for a schema Rask did not make: the property says optional, the column disagrees,
+        // and the database's own refusal comes through as it is.
+        var failure = Assert.IsType<DbUpdateException>(refused);
+        Assert.Contains("NOT NULL constraint failed: Offers.Discount", failure.InnerException!.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Inside_a_value_object_built_through_its_members_it_is_stored_or_left_empty()
+    {
+        await using var database = await StartDatabaseAsync();
+        var bare = OfferPlan.With(null);
+        await bare.Save(cancellationToken: TestContext.Current.CancellationToken);
+
+        var full = OfferPlan.With(4);
+        await full.Save(cancellationToken: TestContext.Current.CancellationToken);
+
+        var storedBare = (await database.Load<OfferPlan>(bare.Id, TestContext.Current.CancellationToken))!;
+        var storedFull = (await database.Load<OfferPlan>(full.Id, TestContext.Current.CancellationToken))!;
+        Assert.Null(storedBare.Terms.Early);
+        Assert.Equal(new OfferDiscount(4), storedFull.Terms.Early);
+    }
+
+    private static async Task<int> SaveAsync(Offer offer)
+    {
+        await offer.Save(cancellationToken: TestContext.Current.CancellationToken);
+        return offer.Id;
+    }
+
+    private Task<TestDatabase> StartDatabaseAsync() =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

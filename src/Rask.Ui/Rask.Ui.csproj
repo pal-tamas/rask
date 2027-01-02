@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The kit drawn from shadcn/ui. Its parts, their CSS in two looks and the icons are written by scripts/shadcn/generate.cs
+    (Generated/, Styles/generated/); what a part does is written here or stands in Rask.Core.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>$(RaskNetTargets);$(RaskBrowserTfm)</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsAotCompatible Condition="'$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser'">true</IsAotCompatible>
+    <!-- The compiler's root namespace is Rask: `Rask.Ui` is the class every part is reached from. -->
+    <RootNamespace>Rask</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <!-- Resources/RaskStrings.hu.json: the kit's own Hungarian for the words it says by itself, a layer under an app's catalog. -->
+    <RaskStringsLibrary>true</RaskStringsLibrary>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
+
+    <PackageId>Rask.Ui</PackageId>
+    <Title>Rask — shadcn/ui components</Title>
+    <Description>shadcn/ui's components for Rask, as typed C#: buttons, fields, dialogs, sheets, menus, tables, a calendar, a combobox, a sidebar and toasts, drawn from shadcn's own source, in its nova and vega looks. A field takes its label, control, required mark and message from the member it is bound to. One import in the app's Tailwind stylesheet brings the look; no npm and no React.</Description>
+    <PackageTags>dotnet csharp aspnetcore webassembly net11 rask shadcn shadcn-ui ui-kit components tailwind forms design-system</PackageTags>
+  </PropertyGroup>
+
+  <!-- The package's own page, in place of the framework's (Directory.Build.props), and the licences of what it is drawn from. -->
+  <ItemGroup>
+    <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md"/>
+    <None Remove="NUGET.md"/>
+    <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false"/>
+    <None Include="NOTICES.txt" Pack="true" PackagePath="" Visible="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rask.Ui.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+    <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!-- How the sheets reach an app: build/Rask.Ui.targets. Transitively too: an app may name a library of parts that names the kit. -->
+  <ItemGroup>
+    <None Include="build\Rask.Ui.targets" Pack="true" PackagePath="build\;buildTransitive\" Visible="false"/>
+    <None Include="Styles\**\*.css" Pack="true" PackagePath="build\styles\;buildTransitive\styles\" Visible="false"/>
+  </ItemGroup>
+
+</Project>

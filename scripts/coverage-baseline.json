@@ -1,0 +1,533 @@
+{
+ "about": "The coverage floor per shipped package (scripts/lib/coverage.py). Raised by `coverage.py raise`, never lowered by hand.",
+ "packages": {
+  "Rask.Auth": {
+   "line": 84.17,
+   "branch": 73.77,
+   "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Cli.Tests",
+    "Rask.Core.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.HotReload.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Auth.Client": {
+   "line": 70.17,
+   "branch": 68.75,
+   "tests": [
+    "Rask.Auth.Client.Tests",
+    "Rask.Wasm.Tests"
+   ]
+  },
+  "Rask.Batteries.Generators": {
+   "line": 93.29,
+   "branch": 76.39,
+   "tests": [
+    "Rask.Batteries.Generators.Tests",
+    "Rask.Generators.Tests"
+   ]
+  },
+  "Rask.Cache": {
+   "line": 80.54,
+   "branch": 68.18,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Cache.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Cli": {
+   "line": 87.73,
+   "branch": 83.83,
+   "tests": [
+    "Rask.Cli.Tests",
+    "Rask.Generators.Tests"
+   ]
+  },
+  "Rask.Core": {
+   "line": 93.38,
+   "branch": 85.72,
+   "tests": [
+    "Rask.Auth.Client.Tests",
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Generators.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Cache.Tests",
+    "Rask.Cli.Tests",
+    "Rask.Core.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Data.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Events.Tests",
+    "Rask.Generators.Tests",
+    "Rask.Jobs.Tests",
+    "Rask.Mail.Tests",
+    "Rask.Outbox.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Postgres.Tests",
+    "Rask.SQLite.EntityFrameworkCore.Tests",
+    "Rask.Server.HotReload.Tests",
+    "Rask.Server.Tests",
+    "Rask.Site.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Storage.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests",
+    "Rask.Testing.Tests",
+    "Rask.Old.Tests",
+    "Rask.Wasm.Invariant.Tests",
+    "Rask.Wasm.Tasks.Tests",
+    "Rask.Wasm.Tests",
+    "Rask.Web.Tests",
+    "Rask.WebPush.Tests"
+   ]
+  },
+  "Rask.Dashboard": {
+   "line": 82.07,
+   "branch": 73.05,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests"
+   ]
+  },
+  "Rask.Data": {
+   "line": 89.26,
+   "branch": 76.56,
+   "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Generators.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Cache.Tests",
+    "Rask.Cli.Tests",
+    "Rask.Core.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Data.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Jobs.Tests",
+    "Rask.Mail.Tests",
+    "Rask.Outbox.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Postgres.Tests",
+    "Rask.SQLite.EntityFrameworkCore.Tests",
+    "Rask.Server.HotReload.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Storage.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests",
+    "Rask.Old.Tests",
+    "Rask.WebPush.Tests"
+   ]
+  },
+  "Rask.DevTools": {
+   "line": 87.96,
+   "branch": 76.36,
+   "tests": [
+    "Rask.DevTools.Tests"
+   ]
+  },
+  "Rask.Dom.Tasks": {
+   "line": 87.83,
+   "branch": 79.49,
+   "tests": [
+    "Rask.Core.Tests"
+   ]
+  },
+  "Rask.Generators": {
+   "line": 90.86,
+   "branch": 74.86,
+   "tests": [
+    "Rask.Batteries.Generators.Tests",
+    "Rask.Generators.Tests"
+   ]
+  },
+  "Rask.Generators.CodeFixes": {
+   "line": 88.79,
+   "branch": 68.92,
+   "tests": [
+    "Rask.Generators.Tests"
+   ]
+  },
+  "Rask.Jobs": {
+   "line": 92.75,
+   "branch": 85.42,
+   "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Cache.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Jobs.Tests",
+    "Rask.Mail.Tests",
+    "Rask.Outbox.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.WebPush.Tests"
+   ]
+  },
+  "Rask.Logging": {
+   "line": 93.67,
+   "branch": 85.11,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Logging.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Mail": {
+   "line": 84.7,
+   "branch": 67.57,
+   "tests": [
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Mail.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Outbox": {
+   "line": 83.77,
+   "branch": 69.76,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Outbox.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Pdf": {
+   "line": 89.21,
+   "branch": 72.22,
+   "tests": [
+    "Rask.Pdf.Tests"
+   ]
+  },
+  "Rask.Postgres": {
+   "line": 63.82,
+   "branch": 53.2,
+   "tests": [
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Postgres.Tests",
+    "Rask.Server.Tests"
+   ]
+  },
+  "Rask.SQLite": {
+   "line": 90.64,
+   "branch": 82.56,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Logging.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.SQLite.EntityFrameworkCore.Tests",
+    "Rask.SQLite.Litestream.Tests",
+    "Rask.SQLite.Tests",
+    "Rask.Server.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests"
+   ]
+  },
+  "Rask.SQLite.EntityFrameworkCore": {
+   "line": 95.01,
+   "branch": 80.54,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.SQLite.EntityFrameworkCore.Tests",
+    "Rask.Server.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests"
+   ]
+  },
+  "Rask.SQLite.Litestream": {
+   "line": 90.91,
+   "branch": 81.51,
+   "tests": [
+    "Rask.SQLite.Litestream.Tests",
+    "Rask.Server.Tests"
+   ]
+  },
+  "Rask.SQLite.Snapshots": {
+   "line": 80.86,
+   "branch": 70.27,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.SQLite.Snapshots.Tests",
+    "Rask.Server.Tests"
+   ]
+  },
+  "Rask.Server": {
+   "line": 93.0,
+   "branch": 83.12,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Cli.Tests",
+    "Rask.Core.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.HotReload.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests"
+   ]
+  },
+  "Rask.Spa.Hosting": {
+   "line": 73.63,
+   "branch": 56.22,
+   "tests": [
+    "Rask.Server.Tests",
+    "Rask.Spa.Hosting.Tests"
+   ]
+  },
+  "Rask.SqlServer": {
+   "line": 62.22,
+   "branch": 47.76,
+   "tests": [
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests"
+   ]
+  },
+  "Rask.Storage": {
+   "line": 87.85,
+   "branch": 79.05,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Storage.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests"
+   ]
+  },
+  "Rask.Tailwind.Tasks": {
+   "line": 84.92,
+   "branch": 81.69,
+   "tests": [
+    "Rask.Tailwind.Tasks.Tests"
+   ]
+  },
+  "Rask.Testing": {
+   "line": 90.43,
+   "branch": 72.71,
+   "tests": [
+    "Rask.Cache.Tests",
+    "Rask.Core.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Logging.Tests",
+    "Rask.Site.Tests",
+    "Rask.Storage.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Tests",
+    "Rask.Old.Tests",
+    "Rask.Wasm.Tests"
+   ]
+  },
+  "Rask.Testing.Data": {
+   "line": 100.0,
+   "branch": 91.67,
+   "tests": [
+    "Rask.Auth.Tests",
+    "Rask.Data.Tests",
+    "Rask.Testing.Database.Tests"
+   ]
+  },
+  "Rask.Testing.Playwright": {
+   "line": 68.86,
+   "branch": 58.12,
+   "tests": [
+    "Rask.Testing.Playwright.Tests"
+   ]
+  },
+  "Rask.TypeScript.Tasks": {
+   "line": 62.36,
+   "branch": 60.29,
+   "tests": [
+    "Rask.TypeScript.Tasks.Tests"
+   ]
+  },
+  "Rask.Old": {
+   "line": 95.56,
+   "branch": 87.06,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.Site.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Old.Tests",
+    "Rask.Wasm.Tests"
+   ]
+  },
+  "Rask.Wasm": {
+   "line": 83.44,
+   "branch": 77.53,
+   "tests": [
+    "Rask.Wasm.Invariant.Tests",
+    "Rask.Wasm.Tests"
+   ]
+  },
+  "Rask.Wasm.Tasks": {
+   "line": 74.47,
+   "branch": 70.59,
+   "tests": [
+    "Rask.Wasm.Tasks.Tests"
+   ]
+  },
+  "Rask.Web": {
+   "line": 90.52,
+   "branch": 75.0,
+   "tests": [
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.Site.Tests",
+    "Rask.Wasm.Tests",
+    "Rask.Web.Tests"
+   ]
+  },
+  "Rask.WebPush": {
+   "line": 88.36,
+   "branch": 78.89,
+   "tests": [
+    "Rask.Batteries.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Server.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.WebPush.Tests"
+   ]
+  },
+  "Rask.Wire": {
+   "line": 98.88,
+   "branch": 89.1,
+   "tests": [
+    "Rask.Auth.Client.Tests",
+    "Rask.Auth.IntKey.Tests",
+    "Rask.Auth.LongKey.Tests",
+    "Rask.Auth.SignInName.Tests",
+    "Rask.Auth.Tests",
+    "Rask.Auth.TypedId.Tests",
+    "Rask.Batteries.Generators.Tests",
+    "Rask.Batteries.Tests",
+    "Rask.Cache.Tests",
+    "Rask.Cli.Tests",
+    "Rask.Core.Tests",
+    "Rask.Dashboard.Tests",
+    "Rask.Data.Tests",
+    "Rask.DevTools.Tests",
+    "Rask.Events.Tests",
+    "Rask.Jobs.Tests",
+    "Rask.Logging.Tests",
+    "Rask.Mail.Tests",
+    "Rask.Outbox.Tests",
+    "Rask.Pdf.Tests",
+    "Rask.Postgres.Tests",
+    "Rask.SQLite.EntityFrameworkCore.Tests",
+    "Rask.Server.HotReload.Tests",
+    "Rask.Server.Tests",
+    "Rask.Site.Tests",
+    "Rask.SqlServer.Tests",
+    "Rask.Storage.Tests",
+    "Rask.Testing.CodedApp.Tests",
+    "Rask.Testing.Database.Tests",
+    "Rask.Testing.Host.Tests",
+    "Rask.Testing.LocalTime.Tests",
+    "Rask.Testing.Playwright.Tests",
+    "Rask.Testing.Tests",
+    "Rask.Old.Tests",
+    "Rask.Wasm.Invariant.Tests",
+    "Rask.Wasm.Tests",
+    "Rask.Web.Tests",
+    "Rask.WebPush.Tests",
+    "Rask.Wire.Tests",
+    "Rask.Xlsx.Tests"
+   ]
+  },
+  "Rask.Xlsx": {
+   "line": 92.18,
+   "branch": 82.46,
+   "tests": [
+    "Rask.Xlsx.Tests"
+   ]
+  }
+ }
+}

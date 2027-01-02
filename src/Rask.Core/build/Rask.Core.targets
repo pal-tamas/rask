@@ -1,0 +1,695 @@
+<Project>
+
+  <!--
+    Rask.Core build integration.
+
+    1. Scoped-CSS sibling files — every `.css` file in the project tree is registered
+       as <AdditionalFiles> so ComponentScopedCssGenerator can pair it with its
+       component class (`Counter.cs` ↔ `Counter.css`). A `.css` file with no matching
+       Component subclass in the same folder raises RASK015 at build time. Consumers
+       that ship unrelated CSS files (global stylesheets, etc.) can either remove
+       those entries from @(AdditionalFiles) or opt out entirely with
+       <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>.
+
+    Auto-imported in this repo via Directory.Build.targets at the repo root.
+    Downstream NuGet consumers reach it a different way: Rask.Core packs as the `Rask`
+    package, and NuGet auto-imports only build/<PackageId>.{props,targets}, so Rask.Core.csproj
+    packs this file into the package's build/ and buildTransitive/ folders and the package's
+    own build/Rask.targets imports it.
+
+    Only ever imported once per project: nothing copies this file into a host package's build/
+    folder on disk, so the packaged route's Exists guard is false in the repo and the in-repo
+    route is unreachable from a restored package. Note a same-file sentinel could NOT enforce
+    that — MSBuild evaluates properties and items in separate passes, so a property set at the
+    bottom of this file is already true when the ItemGroups below are evaluated, and every
+    group would silently vanish.
+  -->
+
+  <!--
+    RaskBuilderEntryInjection (default true) — exposed to the source generator. Turning it off stops
+    this assembly injecting its OWN entries into its own markup hosts, while still publishing them
+    for consumers. That is what a third-party COMPONENT LIBRARY wants and nothing else does: a library
+    that is itself a large entry set would otherwise inject every one of its components into every
+    other, which is O(n²) members whose names collide with the props those hosts inherit from Element.
+    Rask.Core does not need the switch — the framework's own entries reach every component by
+    inheritance from RaskMarkup, which emits nothing per host.
+
+    There is no switch for the chain itself. There was one — RaskBuilderSurface — while a generated
+    factory was the other way to write markup; with the factory gone, turning the chain off would
+    leave a project unable to build a component at all.
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskScopedTsAutoInclude"/>
+    <!--
+      The stray .js files found beside components, as one ';'-joined string, so the generator can
+      raise RASK055 without those files ever entering @(AdditionalFiles) — csc must not open or hash
+      a file the framework no longer compiles.
+
+      A string rather than an item list on purpose: the generator's incremental pipeline caches on
+      value equality, and an ImmutableArray compares by reference, so a list here would re-run the
+      generator on every keystroke. It is split inside the generator instead.
+    -->
+    <CompilerVisibleProperty Include="RaskStrayScopedJs"/>
+    <CompilerVisibleProperty Include="RaskBuilderEntryInjection"/>
+    <!-- RaskEntries (All | Used): whether a component is given every chain entry (All, the default) or only those its own code names (Used). -->
+    <CompilerVisibleProperty Include="RaskEntries"/>
+    <!--
+      RaskAppServices (default true): whether the generator registers the app's own classes a page or a component asks
+      for in its constructor (AppServiceRegistry), so Program.cs does not have to. Rask's own shipped libraries turn it
+      off (Directory.Build.targets).
+    -->
+    <CompilerVisibleProperty Include="RaskAppServices"/>
+    <!--
+      Whether this build carries the devtools (Debug only unless a project says otherwise — see
+      Rask.DevTools.targets). The generator writes each component's DescribeProps override only when it is true, so a
+      Release build emits no description of an app's own state and the devtools cost nothing there.
+    -->
+    <CompilerVisibleProperty Include="RaskDevTools"/>
+    <!-- The language a catalog's keys are DEFINED in, and whose text is used when a translation is
+         missing. Falls back to $(NeutralLanguage) and then to "en". -->
+    <CompilerVisibleProperty Include="RaskNeutralLanguage"/>
+    <!-- A LIBRARY's Resources/RaskStrings.{culture}.json translates the framework texts it renders (the UI
+         kit's Hungarian) one layer under the app's own catalog, which keeps the last word. -->
+    <CompilerVisibleProperty Include="RaskStringsLibrary"/>
+    <!-- The generated catalog class lands in the app's own namespace. -->
+    <CompilerVisibleProperty Include="RootNamespace"/>
+    <!-- The oldest browsers the app supports, `safari >= 16; firefox >= 115`: RASK098 reports a web API member MDN
+         says one of them lacks. Unset, nothing is checked. -->
+    <CompilerVisibleProperty Include="RaskBrowserTargets"/>
+    <!-- The app's newest migration written before RASK213: it and every older one keep their hand-written
+         migrationBuilder.Sql(…) as history; a migration added after it is reported. Unset, every migration is. -->
+    <CompilerVisibleProperty Include="RaskLegacyMigrationsThrough"/>
+    <!-- How the app's pages reach the browser: server (the default, also when unset) | wasm | auto
+         (https://rask.sh/docs/render-modes/). The browser-readiness rules (RASK332–RASK336) are an Info under server and an Error under
+         the other two. -->
+    <CompilerVisibleProperty Include="RaskRender"/>
+  </ItemGroup>
+
+  <!--
+    A component method with [Authorize] is checked wherever it is called, and a call inside a lambda is reached
+    by an interceptor the generator writes into this namespace (HandlerAuthorizationGenerator). The compiler
+    only honours interceptors in a namespace the project names. A call to an [Uninterruptible] method is held
+    through a shutdown the same way (UninterruptibleCallGenerator), and a call to an [OffThread] method is sent off the
+    page's thread (OffThreadGenerator, Rask.Batteries.Generators), each from its own namespace.
+  -->
+  <PropertyGroup>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Rask.Generated.Authorization;Rask.Generated.Uninterruptible;Rask.Generated.OffThread</InterceptorsNamespaces>
+  </PropertyGroup>
+
+  <!--
+    The excludes below leave out `node_modules` at ANY depth, not just the project root. Rask needs no npm,
+    but a project can still carry one for its own tooling (an editor plugin, a formatter, a test runner),
+    and `node_modules\**` alone is anchored: a scoped-CSS or TypeScript auto-include would walk into
+    `tools/node_modules` and report RASK015 for every stylesheet its packages happen to ship.
+
+    A file inside `node_modules` can never be a scoped asset: one is paired with a Component class in the
+    same folder, and there are no C# classes down there.
+  -->
+  <!--
+    RaskScopedSourceExclude: more directories to leave out of every scoped CSS and TypeScript glob in this
+    file, as patterns relative to the project. Rask.Server's one-project client build sets Client\**: those
+    components compile into the browser half only, so pairing their assets here would report each of them
+    as an orphan. A property rather than an item Remove, because these globs run at evaluation and every
+    property is evaluated before any item — so it reaches them whichever file declares it.
+  -->
+  <ItemGroup Condition=" '$(RaskScopedCssAutoInclude)' != 'false' ">
+    <AdditionalFiles Include="**\*.css"
+                     Exclude="@(AdditionalFiles);bin\**;obj\**;**\node_modules\**;wwwroot\**;$(RaskScopedSourceExclude)"/>
+  </ItemGroup>
+
+  <!--
+    Translation catalogs: Resources/{Family}.{culture}.json, handed to TranslationCatalogGenerator as
+    <AdditionalFiles> so it can emit compile-checked members for their keys.
+
+    Scoped to Resources/ rather than the whole project, because a JSON file anywhere else is an app's
+    own data and has nothing to do with translation. Every catalog carries a culture tag in its name —
+    including the neutral language's — which is what keeps a sibling Resources/seed-data.json out of
+    the generator without needing a diagnostic to explain why it was ignored.
+
+    Opt out with <RaskTranslationsAutoInclude>false</RaskTranslationsAutoInclude> and add the files by
+    hand, exactly as the scoped-CSS/JS globs allow.
+  -->
+  <PropertyGroup>
+    <RaskNeutralLanguage Condition=" '$(RaskNeutralLanguage)' == '' ">$(NeutralLanguage)</RaskNeutralLanguage>
+    <RaskNeutralLanguage Condition=" '$(RaskNeutralLanguage)' == '' ">en</RaskNeutralLanguage>
+  </PropertyGroup>
+
+  <!--
+    A dev-session build says so in the assembly, so the running app can tell an editor-launched dev session
+    (VS Code's F5 builds with RaskDevSession=true, then runs the app under the debugger) from a plain build.
+    Baked ONLY when the property is set — a leftover from an earlier build must never make an ordinary run
+    behave like a dev session, the same rule Rask.SpaDevManifest follows. Rask.Spa.Hosting bakes the same
+    key, because its apps need not import this file.
+  -->
+  <Target Name="_RaskDevSessionMetadata" BeforeTargets="GetAssemblyAttributes" Condition=" '$(RaskDevSession)' == 'true' ">
+    <ItemGroup>
+      <AssemblyMetadata Include="Rask.DevSession" Value="true"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    What a build tells the running app (where its stylesheet is, that Rask.Ui draws it, the languages it ships) stands in
+    the assembly as [AssemblyMetadata]. The SDK writes that into the assembly info it generates, and into none for a
+    project with an AssemblyInfo.cs of its own (GenerateAssemblyInfo=false) or GenerateAssemblyMetadataAttributes=false:
+    its pages came without their stylesheet and its questions without a dialog, and nothing said why. So there Rask's
+    lines are a source file of their own. Every target that adds one runs before GetAssemblyAttributes, asked for here
+    because the SDK does not.
+  -->
+  <Target Name="_RaskWriteMetadata" BeforeTargets="BeforeCompile;CoreCompile" DependsOnTargets="PrepareForBuild;GetAssemblyAttributes"
+          Condition=" '$(UsingMicrosoftNETSdk)' == 'true' AND '$(Language)' == 'C#'
+                      AND ('$(GenerateAssemblyInfo)' != 'true' OR '$(GenerateAssemblyMetadataAttributes)' != 'true') ">
+    <PropertyGroup>
+      <_RaskMetadataFile>$(IntermediateOutputPath)$(MSBuildProjectName).RaskMetadata.g.cs</_RaskMetadataFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskMetadata Include="@(AssemblyMetadata)" Condition=" $([System.String]::Copy('%(Identity)').StartsWith('Rask')) "/>
+      <!-- The ones a target writes as attributes at once (Rask.Testing.Playwright): the SDK has them whenever it writes any. -->
+      <_RaskMetadata Include="%(AssemblyAttribute._Parameter1)" Value="%(AssemblyAttribute._Parameter2)"
+                     Condition=" '$(GenerateAssemblyInfo)' != 'true' AND $([System.String]::Copy('%(AssemblyAttribute._Parameter1)').StartsWith('Rask'))
+                                 AND $([System.String]::Copy('%(AssemblyAttribute.Identity)').StartsWith('System.Reflection.AssemblyMetadata')) "/>
+      <_RaskMetadata>
+        <Text>$([System.String]::Copy('%(_RaskMetadata.Value)').Replace('&quot;', '&quot;&quot;'))</Text>
+      </_RaskMetadata>
+      <_RaskMetadataLine Include="// &lt;auto-generated/&gt;"/>
+      <_RaskMetadataLine Include="@(_RaskMetadata->'[assembly: global::System.Reflection.AssemblyMetadata(@&quot;%(Identity)&quot;, @&quot;%(Text)&quot;)]')"/>
+    </ItemGroup>
+    <WriteLinesToFile File="$(_RaskMetadataFile)" Lines="@(_RaskMetadataLine)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+    <ItemGroup>
+      <Compile Include="$(_RaskMetadataFile)"/>
+      <FileWrites Include="$(_RaskMetadataFile)"/>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup Condition=" '$(RaskTranslationsAutoInclude)' != 'false' ">
+    <AdditionalFiles Include="Resources\**\*.json"
+                     Exclude="@(AdditionalFiles);bin\**;obj\**;**\node_modules\**;wwwroot\**"/>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!--
+      The pinned TypeScript toolchain. tsgo (TypeScript 7, the native build of the compiler, from the
+      stable `typescript` release's @typescript/typescript-<os>-<arch> packages) emits scoped assets;
+      esbuild bundles the framework's own runtime, where a bundle is the point.
+
+      It has to be tsgo here and not esbuild, and the reason is not a preference. esbuild always
+      hoists declarations into a trailing `export { … }` clause — with an esm format, with no
+      bundling and no minification, unconditionally. ScopedAssetRegistry finds a component's methods
+      by matching `export function NAME(` at a line start, so an esbuild-compiled scoped asset
+      registers NO methods on window.Rask[Name]: no build error, no runtime error, just a control
+      that does nothing. tsgo's emit preserves the inline form. Both behaviours are pinned by tests
+      in Rask.TypeScript.Tasks.Tests.
+
+      Pinned rather than floating for reproducibility: scripts/upstream/tools.py moves both to the newest
+      stable release every day, with the digests in TypeScriptToolPins.cs.
+    -->
+    <RaskTsgoVersion Condition="'$(RaskTsgoVersion)' == ''">7.0.2</RaskTsgoVersion>
+    <RaskEsbuildVersion Condition="'$(RaskEsbuildVersion)' == ''">0.28.2</RaskEsbuildVersion>
+
+    <RaskTypeScriptRegistry Condition="'$(RaskTypeScriptRegistry)' == ''">https://registry.npmjs.org</RaskTypeScriptRegistry>
+    <RaskTypeScriptOffline Condition="'$(RaskTypeScriptOffline)' == ''">false</RaskTypeScriptOffline>
+    <RaskTypeScriptBuild Condition="'$(RaskTypeScriptBuild)' == ''">true</RaskTypeScriptBuild>
+
+    <!-- The language level the emitted JavaScript targets. Browsers, not Node. -->
+    <RaskScopedTsTarget Condition="'$(RaskScopedTsTarget)' == ''">es2020</RaskScopedTsTarget>
+
+    <!--
+      Whether comments are stripped from the emitted scoped JavaScript. Release strips, Debug keeps.
+
+      Comments are where the bytes are. Over the site's whole scoped surface tsgo's default emit is
+      3,493 bytes gzipped and the same emit with removeComments is 1,696 — a 51% cut of an asset
+      every visitor downloads. Minifying with esbuild instead would save a further 337 bytes and cost
+      the contract: esbuild hoists declarations into a trailing `export { … }` clause, which
+      ScopedAssetRegistry's `export function NAME(` regexes do not match, so every scoped method
+      silently stops registering (see the toolchain note above). removeComments alters no
+      declaration form, so the contract holds — pinned by
+      The_tsgo_emit_with_removeComments_preserves_the_inline_export_form.
+
+      Debug keeps them because the emitted .js, not the .ts, is what a developer reads in devtools.
+    -->
+    <RaskScopedTsRemoveComments Condition="'$(RaskScopedTsRemoveComments)' == '' AND '$(Configuration)' == 'Release'">true</RaskScopedTsRemoveComments>
+    <RaskScopedTsRemoveComments Condition="'$(RaskScopedTsRemoveComments)' == ''">false</RaskScopedTsRemoveComments>
+    <_RaskScopedTsRemoveCommentsArg Condition="'$(RaskScopedTsRemoveComments)' == 'true'"> --removeComments</_RaskScopedTsRemoveCommentsArg>
+
+    <!--
+      Whether the emitted scoped JavaScript carries a source map, so a debugger stops on the .ts line (#1073).
+      Debug maps, Release does not: a map is for a developer's debugger and would only add bytes for a visitor.
+
+      Inline (`inlineSourceMap` + `inlineSources`), not a .js.map beside the .js: the compiled text is what the
+      generator embeds, so an inline map travels to the registry with no second file for the build, the
+      generator or the WebAssembly bake to carry. ScopedAssetRegistry strips it, keeps each component's map, and
+      serves the bundle's as /_rask/a/{hash}.js.map. `sourceRoot` is the root as a file URL, so the map's sources
+      name the .ts on this machine wherever the map itself is served from.
+    -->
+    <RaskScopedTsSourceMap Condition="'$(RaskScopedTsSourceMap)' == '' AND '$(Configuration)' == 'Debug'">true</RaskScopedTsSourceMap>
+    <RaskScopedTsSourceMap Condition="'$(RaskScopedTsSourceMap)' == ''">false</RaskScopedTsSourceMap>
+
+    <!--
+      Shared by every project for this user, and outside any repository: tsgo unpacks to ~27 MB,
+      which inside obj/ is re-downloaded by every clean and committed by somebody eventually.
+    -->
+    <RaskTypeScriptCacheRoot Condition="'$(RaskTypeScriptCacheRoot)' == '' AND '$(OS)' == 'Windows_NT'">$(LOCALAPPDATA)\rask\typescript</RaskTypeScriptCacheRoot>
+    <RaskTypeScriptCacheRoot Condition="'$(RaskTypeScriptCacheRoot)' == ''">$(HOME)/.rask/typescript</RaskTypeScriptCacheRoot>
+
+    <!--
+      Compiled output lands under obj/, so `dotnet clean` removes it, it never appears in the source
+      tree, and it can never be mistaken for the sibling .js that RASK055 forbids.
+    -->
+    <_RaskScopedTsOutDir>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)rask/ts'))/</_RaskScopedTsOutDir>
+    <_RaskScopedTsOptionsStamp>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)rask/ts-options.stamp'))</_RaskScopedTsOptionsStamp>
+    <_RaskScopedTsTypesDir>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)rask/types'))/</_RaskScopedTsTypesDir>
+
+    <!--
+      Build output is never a source, wherever it lives: a nested project's obj/ and bin/, and the build's
+      own output paths when they are moved (an absolute IntermediateOutputPath, as BenchmarkDotNet's child
+      build sets). Otherwise a compiled .d.ts is globbed back in and tsgo refuses to overwrite its input (TS5055).
+    -->
+    <_RaskBuildOutputExclude>**\bin\**;**\obj\**</_RaskBuildOutputExclude>
+    <_RaskBuildOutputExclude Condition="'$(BaseIntermediateOutputPath)' != ''">$(_RaskBuildOutputExclude);$([MSBuild]::EnsureTrailingSlash('$(BaseIntermediateOutputPath)'))**</_RaskBuildOutputExclude>
+    <_RaskBuildOutputExclude Condition="'$(IntermediateOutputPath)' != ''">$(_RaskBuildOutputExclude);$([MSBuild]::EnsureTrailingSlash('$(IntermediateOutputPath)'))**</_RaskBuildOutputExclude>
+    <_RaskBuildOutputExclude Condition="'$(BaseOutputPath)' != ''">$(_RaskBuildOutputExclude);$([MSBuild]::EnsureTrailingSlash('$(BaseOutputPath)'))**</_RaskBuildOutputExclude>
+    <_RaskBuildOutputExclude Condition="'$(OutputPath)' != ''">$(_RaskBuildOutputExclude);$([MSBuild]::EnsureTrailingSlash('$(OutputPath)'))**</_RaskBuildOutputExclude>
+
+    <!--
+      Where the scoped .ts sources are rooted, which is also where tsgo roots the emitted tree. The default
+      is the project. A project that supplies @(_RaskScopedTs) itself — Rask.Server's generated browser
+      companion, whose sources live in the app's Client/ folder — points this there and turns the project
+      glob off with RaskScopedTsGlob=false. The two must agree, or the emitted files land where the
+      AdditionalFiles transform below does not look.
+    -->
+    <RaskScopedTsRootDir Condition="'$(RaskScopedTsRootDir)' == ''">$(MSBuildProjectDirectory)</RaskScopedTsRootDir>
+
+    <!--
+      Whether any of this happens, and whether it may FETCH. A design-time build (an IDE reload,
+      `dotnet format`) compiles too, because user code calls the members ScopedScriptCallsGenerator
+      makes from tsgo's declarations — without them the design-time compile fails with CS0246 (#1139).
+      What it must never do is download a binary, the rule Rask.Tailwind records, so there it runs
+      only with a tsgo that is already cached, and in-repo only once the task DLL has been built; with
+      neither it skips, exactly as before, and the text is simply absent until the first real build.
+      The compile is incremental, so a reload with nothing changed runs no process at all.
+    -->
+    <_RaskScopedTsDoBuild Condition="'$(RaskScopedTsAutoInclude)' != 'false' AND '$(RaskTypeScriptBuild)' != 'false'">true</_RaskScopedTsDoBuild>
+    <_RaskScopedTsDoBuild Condition="'$(DesignTimeBuild)' == 'true' AND !Exists('$(MSBuildThisFileDirectory)Rask.TypeScript.Tasks.dll')"></_RaskScopedTsDoBuild>
+    <_RaskScopedTsCachedOnly Condition="'$(DesignTimeBuild)' == 'true'">true</_RaskScopedTsCachedOnly>
+  </PropertyGroup>
+
+  <!--
+    Scoped-TypeScript sibling files — every `.ts` file in the project tree is compiled and its
+    OUTPUT registered as <AdditionalFiles>, so ComponentScopedJsGenerator can pair it with its
+    component class (`Counter.cs` and `Counter.ts`). A `.ts` with no matching Component subclass in
+    the same folder raises RASK017, reported at the `.ts` rather than at the generated file nobody
+    wrote. Resources\** and Browser\** are excluded so the framework's own runtime scripts don't get
+    vacuumed up by consumers' builds, and `.d.ts` because it compiles to an empty file the generator
+    would silently skip. Opt out entirely with <RaskScopedTsAutoInclude>false</…>.
+
+    A sibling `.js` is no longer compiled or registered: it raises RASK055. It is globbed all the
+    same, into a list that never becomes <AdditionalFiles>, purely so the generator can name the
+    file in that error.
+
+    Both globs are at EVALUATION time rather than inside a target, and that is load-bearing: the
+    compile target's Inputs reference the .ts list, and a target's Inputs attribute does not expand
+    wildcards — it treats the pattern as a literal filename, decides it does not exist, and rebuilds
+    every time. %(RecursiveDir) is only populated because the ** is in this Include.
+  -->
+  <ItemGroup Condition=" '$(RaskScopedTsAutoInclude)' != 'false' ">
+    <_RaskScopedTs Include="**\*.ts"
+                   Exclude="bin\**;obj\**;$(_RaskBuildOutputExclude);**\node_modules\**;wwwroot\**;Resources\**;Browser\**;**\*.d.ts;$(RaskScopedSourceExclude)"
+                   Condition=" '$(RaskScopedTsGlob)' != 'false' "/>
+
+    <!--
+      Ambient declarations — the way to describe a third-party library with no node_modules to take
+      typings from. They are compiled ALONGSIDE the scoped files rather than instead of them: tsgo
+      loads exactly the files it is given plus what they import, so a `.d.ts` that nothing imports
+      is simply not seen, and every `declare` in it goes unnoticed while the file it describes fails
+      to type-check. They emit nothing, so they never become an AdditionalFile.
+    -->
+    <_RaskScopedTsTypes Include="**\*.d.ts"
+                        Exclude="bin\**;obj\**;$(_RaskBuildOutputExclude);**\node_modules\**;wwwroot\**;Browser\**;$(RaskScopedSourceExclude)"
+                        Condition=" '$(RaskScopedTsGlob)' != 'false' "/>
+
+    <!--
+      Watched HERE rather than beside the other <Watch> at the end of this group, and that placement
+      is load-bearing: it captures the app's own declarations and not the rask-globals.d.ts appended
+      below, which lives in the package and cannot change under an app. Referencing the item rather
+      than repeating the glob is what stops the watched set and the compiled set drifting apart.
+
+      A .d.ts is an Input to the compile target and is handed to tsgo, so editing one changes what
+      the build produces — without this, that edit reaches nothing until some other file is touched.
+    -->
+    <Watch Include="@(_RaskScopedTsTypes)"/>
+
+    <!--
+      Rask's own globals (window.DotNet, window.Rask), shipped with the build integration rather
+      than left for each app to redeclare. Without it every project calling a [JSInvokable] would
+      hand-write the same interface, and they would drift.
+    -->
+    <_RaskScopedTsTypes Include="$(MSBuildThisFileDirectory)rask-globals.d.ts"
+                        Condition="Exists('$(MSBuildThisFileDirectory)rask-globals.d.ts')"/>
+
+    <!-- Never becomes <AdditionalFiles>. It exists only to feed RASK055. -->
+    <_RaskStrayScopedJs Include="**\*.js"
+                        Exclude="bin\**;obj\**;$(_RaskBuildOutputExclude);**\node_modules\**;wwwroot\**;Resources\**;Browser\**;$(RaskScopedSourceExclude)"
+                        Condition=" '$(RaskScopedTsGlob)' != 'false' "/>
+
+    <!--
+      `dotnet watch` collects @(Compile), @(EmbeddedResource), the project file and Razor content —
+      it does NOT collect @(AdditionalFiles) or @(None). A scoped asset is a None item, so until
+      these lines existed `rask dev` did not react to a scoped edit at all, despite saying it did.
+      The .css entry fixes the same long-standing gap for stylesheets.
+    -->
+    <Watch Include="@(_RaskScopedTs)"/>
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(RaskScopedCssAutoInclude)' != 'false' ">
+    <Watch Include="**\*.css" Exclude="bin\**;obj\**;$(_RaskBuildOutputExclude);**\node_modules\**;wwwroot\**;$(RaskScopedSourceExclude)"/>
+  </ItemGroup>
+
+  <!--
+    SQLite's sidecar files, kept out of `dotnet watch`. The batteries open app.db and logs.db in the
+    project directory in WAL mode, so every start creates app.db-wal and app.db-shm beside them, and
+    a shutdown deletes them again. dotnet watch does not only look at @(Watch): it watches the whole
+    project tree and accepts ANY change there that DefaultItemExcludes does not match, and a file
+    ADDED there costs a full project re-evaluation (design-time build and restore) followed by a hot
+    reload pass. So `rask dev` re-evaluated on every start and every restart, and the database's own
+    churn fed straight back into the loop meant to react to source edits.
+
+    DefaultItemExcludes is the one list the watcher itself honours ("Exclusion glob" in its verbose
+    log). The database file stays an ordinary item: only the sidecars are pure runtime state, so a
+    seed database copied to the output keeps working. A property in a .targets file still reaches
+    the default globs, because MSBuild evaluates every property before any item.
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/*.db-wal;**/*.db-shm;**/*.db-journal;**/*.sqlite-wal;**/*.sqlite-shm;**/*.sqlite-journal;**/*.sqlite3-wal;**/*.sqlite3-shm;**/*.sqlite3-journal</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!--
+    Do NOT gate this UsingTask on Exists(...Rask.TypeScript.Tasks.dll) — the same rule
+    Rask.Wasm.targets states for its own task, and for the same reason.
+
+    A UsingTask Condition is evaluated at project-EVALUATION time, which precedes the build-order
+    edge (Rask.Core's ReferenceOutputAssembly="false" reference to Rask.TypeScript.Tasks) that
+    produces and copies the DLL here. The DLL is a generated artifact and gitignored, so on a clean
+    checkout the condition is false, the task is never registered, and the first project with a
+    scoped .ts fails with MSB4036 — "the task was not found" — naming a task nobody wrote. A tree
+    that has already built once has the DLL on disk and passes, which is what makes this invisible
+    locally and fatal in CI.
+
+    AssemblyFile-based UsingTasks load lazily, only when the task is invoked, and _RaskResolveTsgo
+    below runs only for a project that actually has scoped TypeScript. So registering
+    unconditionally is safe: a project with no .ts never loads it, and one that does gets MSB4062
+    naming the missing file rather than a phantom task.
+  -->
+  <UsingTask TaskName="Rask.TypeScript.Tasks.ResolveTypeScriptToolTask"
+             AssemblyFile="$(MSBuildThisFileDirectory)Rask.TypeScript.Tasks.dll"/>
+
+  <!--
+    DependsOnTargets="ResolveProjectReferences" is inert here today and deliberately kept anyway.
+    _RaskCompileScopedTs, the only caller, hangs off CoreCompile, by which point references have long
+    resolved. But the DLL this task lives in is produced BY that reference edge in-repo, so the day
+    someone moves the scoped-TS compile earlier this would fail with MSB4062 and no hint why (#878).
+    Stating the dependency makes the ordering a fact of the target rather than of its caller.
+  -->
+  <Target Name="_RaskResolveTsgo"
+          DependsOnTargets="ResolveProjectReferences"
+          Condition=" '$(_RaskScopedTsDoBuild)' == 'true' AND '@(_RaskScopedTs)' != '' ">
+    <ResolveTypeScriptToolTask Tool="tsgo"
+                               Version="$(RaskTsgoVersion)"
+                               CacheRoot="$(RaskTypeScriptCacheRoot)"
+                               Registry="$(RaskTypeScriptRegistry)"
+                               ExpectedIntegrity="$(RaskTsgoIntegrity)"
+                               Offline="$(RaskTypeScriptOffline)"
+                               CachedOnly="$(_RaskScopedTsCachedOnly)">
+      <Output TaskParameter="ToolPath" PropertyName="_RaskTsgoPath"/>
+    </ResolveTypeScriptToolTask>
+  </Target>
+
+  <!--
+    One process for N files rather than N processes: a launch dominates a few milliseconds of
+    transpile. Inputs/Outputs give partial incremental build, so inside the body @(_RaskScopedTs) is
+    already narrowed to the out-of-date subset and one changed .ts recompiles one file.
+
+    noCheck: this is the emit, not the gate. Type errors are reported by a `tsgo` noEmit pass over the
+    whole project in the test gate, where a failure is loud and attributable; making every ordinary
+    build pay for a full check would be a tax on the inner loop for a verdict it already has.
+
+    rootDir keeps the emitted tree parallel to the source tree, which is what makes the
+    AdditionalFiles transform below resolve. The two must agree; a test pins that they do.
+  -->
+  <!--
+    Stages Rask's ambient declarations where an EDITOR can find them.
+    <![CDATA[
+      obj/rask/types/rask-globals.d.ts
+    ]]>
+    The build itself does not need this — it passes the packaged copy to tsgo by absolute path. An
+    editor does: the real file lives in the NuGet cache under a versioned directory, which no
+    tsconfig.json can name, so without a staged copy a scoped .ts gets red squiggles on `window.Rask`
+    and `window.DotNet` while the build is perfectly green. Type checking a developer only gets from
+    the gate is most of the guarantee thrown away.
+
+    The tsconfig.json `rask new` writes includes this path. It is under obj/ so it is already
+    gitignored and already removed by a clean.
+  -->
+  <Target Name="_RaskStageScopedTsTypes"
+          AfterTargets="_RaskCompileScopedTs"
+          Condition=" '$(_RaskScopedTsDoBuild)' == 'true' AND '@(_RaskScopedTs)' != '' "
+          Inputs="$(MSBuildThisFileDirectory)rask-globals.d.ts"
+          Outputs="$(_RaskScopedTsTypesDir)rask-globals.d.ts">
+    <MakeDir Directories="$(_RaskScopedTsTypesDir)"/>
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)rask-globals.d.ts"
+          DestinationFolder="$(_RaskScopedTsTypesDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(MSBuildThisFileDirectory)rask-globals.d.ts')"/>
+  </Target>
+
+  <!--
+    ignoreConfig is not optional. A project with a tsconfig.json — which is every project `rask new`
+    scaffolds — makes tsgo REFUSE the compile outright (TS5112) when files are also named on the
+    command line, rather than quietly preferring one over the other.
+
+    And the refusal is the right default to opt out of rather than around. The build names its own
+    files and its own flags because the emitted form is a contract: ScopedAssetRegistry parses
+    `export function NAME(` out of the output, and a tsconfig setting noEmit, a different module
+    format or an outDir of its own would break that silently, in the browser. The tsconfig is for the
+    editor; this is for the build.
+  -->
+  <!--
+    The emit depends on options as well as sources, and Inputs only sees files. Without this stamp,
+    `-c Release -p:RaskScopedTsRemoveComments=false` over an already-built tree is judged up to date
+    and ships the previous emit. WriteOnlyWhenDifferent keeps the stamp's timestamp still while the
+    options are unchanged, so an ordinary rebuild stays incremental.
+  -->
+  <Target Name="_RaskStampScopedTsOptions"
+          Condition=" '$(_RaskScopedTsDoBuild)' == 'true' AND '@(_RaskScopedTs)' != '' ">
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_RaskScopedTsOptionsStamp)'))"/>
+    <WriteLinesToFile File="$(_RaskScopedTsOptionsStamp)"
+                      Lines="target=$(RaskScopedTsTarget);removeComments=$(RaskScopedTsRemoveComments);sourceMap=$(RaskScopedTsSourceMap);tsgo=$(RaskTsgoVersion)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"/>
+    <ItemGroup>
+      <FileWrites Include="$(_RaskScopedTsOptionsStamp)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_RaskCompileScopedTs"
+          DependsOnTargets="_RaskResolveTsgo;_RaskStampScopedTsOptions"
+          Condition=" '$(_RaskScopedTsDoBuild)' == 'true' AND '@(_RaskScopedTs)' != '' "
+          Inputs="@(_RaskScopedTs);@(_RaskScopedTsTypes);$(_RaskScopedTsOptionsStamp)"
+          Outputs="@(_RaskScopedTs->'$(_RaskScopedTsOutDir)%(RecursiveDir)%(Filename).js');@(_RaskScopedTs->'$(_RaskScopedTsOutDir)%(RecursiveDir)%(Filename).d.ts')">
+    <!--
+      _RaskTsgoPath is deliberately NOT in the Condition above, however natural that reads. A
+      target's Condition is evaluated BEFORE its DependsOnTargets run, so it would test a property
+      _RaskResolveTsgo has not set yet, be false every time, and skip the compile silently — leaving
+      csc pointed at output files that were never written. That cost a build to find; the same rule
+      is recorded in Rask.Spa.Hosting.targets.
+    -->
+    <Error Condition=" '$(_RaskTsgoPath)' == '' AND '$(_RaskScopedTsCachedOnly)' != 'true' "
+           Text="Rask.TypeScript: the TypeScript compiler was not resolved, so the scoped .ts files in this project cannot be compiled. Set RaskTypeScriptBuild=false to build without them."/>
+    <MakeDir Directories="$(_RaskScopedTsOutDir)" Condition=" '$(_RaskTsgoPath)' != '' "/>
+    <!-- Computed here rather than with the other properties: a companion project sets RaskScopedTsRootDir itself. -->
+    <PropertyGroup>
+      <_RaskScopedTsSourceMapArg Condition="'$(RaskScopedTsSourceMap)' == 'true'"> --inlineSourceMap --inlineSources --sourceRoot &quot;$([System.Uri]::new('$([MSBuild]::NormalizeDirectory($(RaskScopedTsRootDir)))').AbsoluteUri)&quot;</_RaskScopedTsSourceMapArg>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_RaskTsgoPath)&quot; @(_RaskScopedTs->'&quot;%(FullPath)&quot;', ' ') @(_RaskScopedTsTypes->'&quot;%(FullPath)&quot;', ' ') --rootDir &quot;$(RaskScopedTsRootDir)&quot; --outDir &quot;$(_RaskScopedTsOutDir)&quot; --target $(RaskScopedTsTarget) --module esnext --noCheck --declaration$(_RaskScopedTsRemoveCommentsArg)$(_RaskScopedTsSourceMapArg) --ignoreConfig"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          Condition=" '$(_RaskTsgoPath)' != '' "/>
+  </Target>
+
+  <!--
+    BeforeTargets is GenerateMSBuildEditorConfigFileShouldRun, not CoreCompile, and the difference
+    matters. GenerateMSBuildEditorConfigFile is itself BeforeTargets="BeforeCompile;CoreCompile", so
+    two peers both hooked on CoreCompile order by import discovery — a coin flip, and losing it means
+    the RaskTsSource metadata never reaches the generator. It fails by producing NO metadata rather
+    than an error, so the symptom would be every component silently losing its scoped asset. The
+    Razor SDK hooks the same target for the same reason. CoreCompile stays as a floor for when the
+    editorconfig target does not run at all.
+
+    The AdditionalFiles entry is a TRANSFORM of the .ts list, not a glob over obj/. A wildcard would
+    resolve to nothing on a clean build, silently; a transform is a literal include that MSBuild does
+    not stat. It also self-prunes — a deleted .ts drops out of the list, so a stale compiled file is
+    never handed to csc.
+
+    Two steps, because a transform recomputes well-known metadata but PRESERVES custom metadata:
+    tagging the .ts item first is what carries RaskTsSource onto the .js item.
+  -->
+  <Target Name="_RaskAddCompiledScopedTs"
+          BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun;CoreCompile"
+          DependsOnTargets="_RaskCompileScopedTs"
+          Condition=" '$(RaskScopedTsAutoInclude)' != 'false' ">
+    <ItemGroup>
+      <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="RaskTsSource"/>
+
+      <_RaskScopedTsTagged Include="@(_RaskScopedTs)">
+        <RaskTsSource>%(FullPath)</RaskTsSource>
+      </_RaskScopedTsTagged>
+
+      <_RaskCompiledScopedJs Include="@(_RaskScopedTsTagged->'$(_RaskScopedTsOutDir)%(RecursiveDir)%(Filename).js')"/>
+
+      <!--
+        Filtered to files that are actually on disk. csc does not tolerate an AdditionalFile that is
+        missing — it is CS2001, "source file could not be found", which fails the build naming a
+        path under obj/ that the author never wrote. That happens whenever the compile did not run:
+        a design-time build with no cached tsgo (it never downloads one) or RaskTypeScriptBuild=false.
+        In both cases the right outcome is no registration, not a broken build, and the generator already treats absent content as "nothing to register".
+      -->
+      <AdditionalFiles Include="@(_RaskCompiledScopedJs)"
+                       Condition="Exists('%(_RaskCompiledScopedJs.FullPath)')"/>
+
+      <!--
+        The declarations tsgo writes beside each .js (declaration emit is part of the same compile).
+        The generator reads them to give the owning component a typed private method per export,
+        so `Width(_box)` replaces `InvokeAsync<double>("Rask.X.width", _box)`. Same transform, same
+        on-disk filter, same RaskTsSource tag as the .js.
+      -->
+      <_RaskCompiledScopedDts Include="@(_RaskScopedTsTagged->'$(_RaskScopedTsOutDir)%(RecursiveDir)%(Filename).d.ts')"/>
+      <AdditionalFiles Include="@(_RaskCompiledScopedDts)"
+                       Condition="Exists('%(_RaskCompiledScopedDts.FullPath)')"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+      <RaskStrayScopedJs>@(_RaskStrayScopedJs->'%(FullPath)')</RaskStrayScopedJs>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    Rask requires C# 15. The generated source uses its features (the per-page Url()/Go() helpers are static
+    extension members), and generated code compiles with the CONSUMER's language version — below it the
+    failure is a parse-error cascade (CS1001/CS1513/CS1519) inside generated files, which says nothing useful.
+    So a project that pins an older version stops here, naming the setting.
+
+    Only an explicit number (`14`, `13.0`, `7.3`) or an ISO version is too old: unset, `default`, `latest`,
+    `latestMajor` and `preview` all resolve to C# 15 or later on the .NET 11 SDK that a net11.0 project needs.
+    Only a .NETCoreApp project is checked: Rask ships for net11.0 alone, and the SDK pins LangVersion 7.3 on a
+    netstandard2.0 build-task or analyzer project, which never compiles generated Rask source.
+  -->
+  <Target Name="_RaskRequireCSharp15" BeforeTargets="CoreCompile"
+          Condition=" '$(Language)' == 'C#' And '$(TargetFrameworkIdentifier)' == '.NETCoreApp' ">
+    <PropertyGroup>
+      <_RaskLangVersion>$(LangVersion.Trim().ToLowerInvariant())</_RaskLangVersion>
+      <_RaskLangMajor Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskLangVersion)', '^\d+(\.\d+)?$'))">$([System.Text.RegularExpressions.Regex]::Match('$(_RaskLangVersion)', '^\d+').Value)</_RaskLangMajor>
+      <_RaskLangTooOld Condition="$(_RaskLangVersion.StartsWith('iso-'))">true</_RaskLangTooOld>
+      <_RaskLangTooOld Condition=" '$(_RaskLangMajor)' != '' And $(_RaskLangMajor) &lt; 15 ">true</_RaskLangTooOld>
+    </PropertyGroup>
+    <Error Condition=" '$(_RaskLangTooOld)' == 'true' "
+           Code="RASKLANG001"
+           Text="Rask requires C# 15, and $(MSBuildProjectName) sets &lt;LangVersion&gt;$(LangVersion)&lt;/LangVersion&gt;. Remove it (.NET 11 defaults to C# 15) or set it to 15, latest or preview."/>
+  </Target>
+
+  <!--
+    ONE copy of the Rask analyzer payload, however many host packages are referenced.
+
+    Rask.Server and Rask.Wasm each pack analyzers/dotnet/cs/Rask.Generators.dll (see
+    src\RaskAnalyzerPack.targets) so that referencing any single host package is enough to get the
+    generator. Reference TWO of them and NuGet hands csc both copies, at different package paths —
+    which Roslyn reads as two distinct generators. Both run, both emit RaskBuilderSetters.g.cs and
+    RaskEntries.g.cs, and the build fails with CS0101 "already contains a definition for
+    RaskBuilderSetters&lt;Assembly&gt;" pointing at generated code the author never wrote.
+
+    That composition is legal — any project referencing Rask.Server and Rask.Wasm together — and it
+    fails with nothing pointing at the second reference.
+
+    Deduplicating by file name rather than by path is the point — the paths are what differ. The
+    copies are byte-identical (one build, packed into several packages), so keeping the first is
+    safe whichever package supplied it. Runs BeforeTargets="CoreCompile" so it sees the fully
+    resolved @(Analyzer), after NuGet has contributed every package's payload.
+  -->
+  <Target Name="_RaskDeduplicateAnalyzers" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <!-- SourcePath is captured now because the conditions below batch on %(Filename), and a
+           property assignment cannot reach %(FullPath) and %(Filename) of the same item otherwise. -->
+      <_RaskAnalyzerCopy Include="@(Analyzer)"
+                         Condition=" '%(Filename)' == 'Rask.Generators' Or '%(Filename)' == 'Rask.Generators.CodeFixes' Or '%(Filename)' == 'Rask.Batteries.Generators' ">
+        <SourcePath>%(FullPath)</SourcePath>
+      </_RaskAnalyzerCopy>
+    </ItemGroup>
+
+    <!--
+      First path wins, per file. MSBuild batches each property over the item's metadata and assigns
+      it once per match, so the "is still empty" condition keeps the first and ignores the rest.
+
+      Not KeepDuplicates="false" on a filename-keyed item, which is the obvious thing to reach for and
+      does not work: MSBuild treats two items as duplicates only when their identity AND all metadata
+      match, and the whole point here is that SourcePath differs. It silently keeps both.
+    -->
+    <PropertyGroup>
+      <_RaskGeneratorPath Condition=" '$(_RaskGeneratorPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Generators' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskGeneratorPath>
+      <_RaskCodeFixesPath Condition=" '$(_RaskCodeFixesPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Generators.CodeFixes' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskCodeFixesPath>
+      <_RaskBatteriesPath Condition=" '$(_RaskBatteriesPath)' == '' And '%(_RaskAnalyzerCopy.Filename)' == 'Rask.Batteries.Generators' ">%(_RaskAnalyzerCopy.SourcePath)</_RaskBatteriesPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Analyzer Remove="@(_RaskAnalyzerCopy)"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Analyzer Include="$(_RaskGeneratorPath)" Condition=" '$(_RaskGeneratorPath)' != '' "/>
+      <Analyzer Include="$(_RaskCodeFixesPath)" Condition=" '$(_RaskCodeFixesPath)' != '' "/>
+      <Analyzer Include="$(_RaskBatteriesPath)" Condition=" '$(_RaskBatteriesPath)' != '' "/>
+    </ItemGroup>
+
+  </Target>
+
+
+  <!--
+    Unicode CLDR's names and signs of currencies and countries (Rask.Values' Currency, Country and Money), for the
+    app's own languages only: build/cldr/<language>.json beside this file, embedded into the app's assembly as
+    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrData). Beside it goes <language>.text.json (lists, relative
+    times, compact numbers, date intervals, units, language names, quotation marks), as Rask.Cldr.<language>.text.json.
+    A server and its browser half read the same
+    Rask:Cultures, so both carry the same data and write the same text; a browser app downloads only its languages.
+
+    The languages are RaskCldrLanguages when a project names them (`en;hu`), else the languages of Rask:Cultures in
+    RaskAppSettings — the file a browser app's build reads — or the project's appsettings.json. A language CLDR has
+    no file for is passed over, and an app that supports it fails at start, naming it. scripts/upstream/cldr-money.py writes
+    the files and follows CLDR daily; scripts/upstream/cldr-text.py writes the text files.
+  -->
+  <PropertyGroup>
+    <_RaskCldrSettings Condition=" '$(RaskAppSettings)' != '' ">$(RaskAppSettings)</_RaskCldrSettings>
+    <_RaskCldrSettings Condition=" '$(_RaskCldrSettings)' == '' ">$(MSBuildProjectDirectory)\appsettings.json</_RaskCldrSettings>
+    <_RaskCldrSettingsText Condition=" '$(RaskCldrLanguages)' == '' AND Exists('$(_RaskCldrSettings)') ">$([System.IO.File]::ReadAllText('$(_RaskCldrSettings)'))</_RaskCldrSettingsText>
+    <_RaskCldrCultures Condition=" '$(_RaskCldrSettingsText)' != '' ">$([System.Text.RegularExpressions.Regex]::Match($(_RaskCldrSettingsText), '(?i)"Cultures"\s*:\s*(?:\{[^{}]*?"SupportedCultures"\s*:\s*)?\[([^\]]*)\]').Groups.get_Item(1).Value)</_RaskCldrCultures>
+    <RaskCldrLanguages Condition=" '$(RaskCldrLanguages)' == '' ">$([System.Text.RegularExpressions.Regex]::Replace($(_RaskCldrCultures), '[\s"]', '').Replace(',', ';'))</RaskCldrLanguages>
+  </PropertyGroup>
+
+  <!--
+    And every language the code names (Culture.Hu, Culture.EnGB): Rask.Generators' CldrEmbedGenerator reads the same
+    files as AdditionalFiles — only those of the languages named — and embeds them into the assembly that names them,
+    registered with CldrData as it loads; an app that names none anywhere carries English. It passes over what
+    RaskCldrLanguages (as worked out above) already embeds, so no language is carried twice.
+  -->
+  <ItemGroup Condition=" '$(RaskCldrFromCode)' != 'false' ">
+    <CompilerVisibleProperty Include="RaskCldrLanguages"/>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)cldr\*.json" Visible="false"/>
+  </ItemGroup>
+
+  <Target Name="_RaskEmbedCldr" BeforeTargets="PrepareForBuild" Condition=" '$(RaskCldrLanguages)' != '' ">
+    <ItemGroup>
+      <_RaskCldrCulture Include="$(RaskCldrLanguages)"/>
+      <_RaskCldrLanguage Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_RaskCldrCulture.Identity)', '[-_].*$', '').ToLowerInvariant())"/>
+      <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json"
+                     Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json') "/>
+      <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json"
+                     Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json') "/>
+      <EmbeddedResource Include="@(_RaskCldrFile->Distinct())" LogicalName="Rask.Cldr.%(Filename).json" Visible="false"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

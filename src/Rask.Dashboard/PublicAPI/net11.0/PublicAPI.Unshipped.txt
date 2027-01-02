@@ -1,0 +1,485 @@
+#nullable enable
+Rask.Dashboard.Pages.StoragePage
+Rask.Dashboard.Pages.StoragePage.Search.get -> string?
+Rask.Dashboard.Pages.StoragePage.Search.set -> void
+Rask.Dashboard.Panels.IQueuePanel.Icon.get -> Rask.LucideIcon!
+Rask.Dashboard.Panels.IStoragePanelReader
+Rask.Dashboard.Panels.IStoragePanelReader.IsAvailable.get -> bool
+Rask.Dashboard.Panels.IStoragePanelReader.Page(string? search, int skip, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.StoredFileRow!>! Rows, int Total)>!
+Rask.Dashboard.Panels.IStoragePanelReader.Stats(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.StorageStats>!
+Rask.Dashboard.Panels.ProviderUsage
+Rask.Dashboard.Panels.ProviderUsage.<Clone>$() -> Rask.Dashboard.Panels.ProviderUsage!
+Rask.Dashboard.Panels.ProviderUsage.Bytes.get -> long
+Rask.Dashboard.Panels.ProviderUsage.Bytes.init -> void
+Rask.Dashboard.Panels.ProviderUsage.Deconstruct(out Rask.Storage.StorageProvider Provider, out int Files, out long Bytes) -> void
+Rask.Dashboard.Panels.ProviderUsage.Equals(Rask.Dashboard.Panels.ProviderUsage? other) -> bool
+Rask.Dashboard.Panels.ProviderUsage.Files.get -> int
+Rask.Dashboard.Panels.ProviderUsage.Files.init -> void
+Rask.Dashboard.Panels.ProviderUsage.Provider.get -> Rask.Storage.StorageProvider
+Rask.Dashboard.Panels.ProviderUsage.Provider.init -> void
+Rask.Dashboard.Panels.ProviderUsage.ProviderUsage(Rask.Storage.StorageProvider Provider, int Files, long Bytes) -> void
+Rask.Dashboard.Panels.RecurringJobRow.Deconstruct(out string! Name, out string! Schedule, out Rask.Values.Moment? LastEnqueuedAt) -> void
+Rask.Dashboard.Panels.RecurringJobRow.LastEnqueuedAt.get -> Rask.Values.Moment?
+Rask.Dashboard.Panels.RecurringJobRow.RecurringJobRow(string! Name, string! Schedule, Rask.Values.Moment? LastEnqueuedAt) -> void
+Rask.Dashboard.Panels.StorageStats
+Rask.Dashboard.Panels.StorageStats.ActiveProvider.get -> Rask.Storage.StorageProvider
+Rask.Dashboard.Panels.StorageStats.ActiveProvider.init -> void
+Rask.Dashboard.Panels.StorageStats.ByProvider.get -> System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.ProviderUsage!>!
+Rask.Dashboard.Panels.StorageStats.ByProvider.init -> void
+Rask.Dashboard.Panels.StorageStats.Bytes.get -> long
+Rask.Dashboard.Panels.StorageStats.Bytes.init -> void
+Rask.Dashboard.Panels.StorageStats.Deconstruct(out int Files, out long Bytes, out int Public, out System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.ProviderUsage!>! ByProvider, out Rask.Storage.StorageProvider ActiveProvider, out System.TimeSpan SweepInterval, out System.TimeSpan OrphanGracePeriod) -> void
+Rask.Dashboard.Panels.StorageStats.Equals(Rask.Dashboard.Panels.StorageStats other) -> bool
+Rask.Dashboard.Panels.StorageStats.Files.get -> int
+Rask.Dashboard.Panels.StorageStats.Files.init -> void
+Rask.Dashboard.Panels.StorageStats.OrphanGracePeriod.get -> System.TimeSpan
+Rask.Dashboard.Panels.StorageStats.OrphanGracePeriod.init -> void
+Rask.Dashboard.Panels.StorageStats.Public.get -> int
+Rask.Dashboard.Panels.StorageStats.Public.init -> void
+Rask.Dashboard.Panels.StorageStats.StorageStats() -> void
+Rask.Dashboard.Panels.StorageStats.StorageStats(int Files, long Bytes, int Public, System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.ProviderUsage!>! ByProvider, Rask.Storage.StorageProvider ActiveProvider, System.TimeSpan SweepInterval, System.TimeSpan OrphanGracePeriod) -> void
+Rask.Dashboard.Panels.StorageStats.SweepInterval.get -> System.TimeSpan
+Rask.Dashboard.Panels.StorageStats.SweepInterval.init -> void
+Rask.Dashboard.Panels.StoredFileRow
+Rask.Dashboard.Panels.StoredFileRow.<Clone>$() -> Rask.Dashboard.Panels.StoredFileRow!
+Rask.Dashboard.Panels.StoredFileRow.ContentType.get -> string!
+Rask.Dashboard.Panels.StoredFileRow.ContentType.init -> void
+Rask.Dashboard.Panels.StoredFileRow.CreatedAt.get -> System.DateTime
+Rask.Dashboard.Panels.StoredFileRow.CreatedAt.init -> void
+Rask.Dashboard.Panels.StoredFileRow.Deconstruct(out System.Guid Id, out string! Name, out string! ContentType, out long Size, out Rask.Storage.StorageProvider Provider, out bool Public, out System.DateTime CreatedAt) -> void
+Rask.Dashboard.Panels.StoredFileRow.Equals(Rask.Dashboard.Panels.StoredFileRow? other) -> bool
+Rask.Dashboard.Panels.StoredFileRow.Id.get -> System.Guid
+Rask.Dashboard.Panels.StoredFileRow.Id.init -> void
+Rask.Dashboard.Panels.StoredFileRow.Name.get -> string!
+Rask.Dashboard.Panels.StoredFileRow.Name.init -> void
+Rask.Dashboard.Panels.StoredFileRow.Provider.get -> Rask.Storage.StorageProvider
+Rask.Dashboard.Panels.StoredFileRow.Provider.init -> void
+Rask.Dashboard.Panels.StoredFileRow.Public.get -> bool
+Rask.Dashboard.Panels.StoredFileRow.Public.init -> void
+Rask.Dashboard.Panels.StoredFileRow.Size.get -> long
+Rask.Dashboard.Panels.StoredFileRow.Size.init -> void
+Rask.Dashboard.Panels.StoredFileRow.StoredFileRow(System.Guid Id, string! Name, string! ContentType, long Size, Rask.Storage.StorageProvider Provider, bool Public, System.DateTime CreatedAt) -> void
+override Rask.Dashboard.Panels.ProviderUsage.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.ProviderUsage.GetHashCode() -> int
+override Rask.Dashboard.Panels.ProviderUsage.ToString() -> string!
+override Rask.Dashboard.Panels.StorageStats.GetHashCode() -> int
+override Rask.Dashboard.Panels.StoredFileRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.StoredFileRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.StoredFileRow.ToString() -> string!
+static Rask.Dashboard.Routes.StoragePage(string? Search = null) -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Panels.ProviderUsage.operator !=(Rask.Dashboard.Panels.ProviderUsage? left, Rask.Dashboard.Panels.ProviderUsage? right) -> bool
+static Rask.Dashboard.Panels.ProviderUsage.operator ==(Rask.Dashboard.Panels.ProviderUsage? left, Rask.Dashboard.Panels.ProviderUsage? right) -> bool
+static Rask.Dashboard.Panels.StorageStats.Empty.get -> Rask.Dashboard.Panels.StorageStats
+static Rask.Dashboard.Panels.StorageStats.operator !=(Rask.Dashboard.Panels.StorageStats left, Rask.Dashboard.Panels.StorageStats right) -> bool
+static Rask.Dashboard.Panels.StorageStats.operator ==(Rask.Dashboard.Panels.StorageStats left, Rask.Dashboard.Panels.StorageStats right) -> bool
+static Rask.Dashboard.Panels.StoredFileRow.operator !=(Rask.Dashboard.Panels.StoredFileRow? left, Rask.Dashboard.Panels.StoredFileRow? right) -> bool
+static Rask.Dashboard.Panels.StoredFileRow.operator ==(Rask.Dashboard.Panels.StoredFileRow? left, Rask.Dashboard.Panels.StoredFileRow? right) -> bool
+static RaskBuilderSettersRask_Dashboard.Search(this Rask.Dashboard.Pages.StoragePage! __b, string? value) -> Rask.Dashboard.Pages.StoragePage!
+static RaskBuilderSettersRask_Dashboard.__RaskResetEager_Rask_Dashboard_Pages_StoragePage(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetPending_Rask_Dashboard_Pages_StoragePage(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskEntriesRask_Dashboard.StoragePage.get -> Rask.Dashboard.Pages.StoragePage!
+~override Rask.Dashboard.Panels.StorageStats.Equals(object obj) -> bool
+~override Rask.Dashboard.Panels.StorageStats.ToString() -> string
+Rask.Dashboard.DashboardSecurityState
+Rask.Dashboard.DashboardSecurityState.DashboardSecurityState() -> void
+Rask.Dashboard.DashboardSecurityState.FallbackIsOpen.get -> bool
+Rask.Dashboard.DashboardSecurityState.IsUnsecured.get -> bool
+Rask.Dashboard.DashboardSecurityState.UsingFallbackPolicy.get -> bool
+Rask.Dashboard.Logging.DashboardLogBuffer
+Rask.Dashboard.Logging.DashboardLogBuffer.Categories() -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Dashboard.Logging.DashboardLogBuffer.Clear() -> void
+Rask.Dashboard.Logging.DashboardLogBuffer.DashboardLogBuffer(Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Logging.DashboardLogBuffer.IsEnabled(Microsoft.Extensions.Logging.LogLevel level) -> bool
+Rask.Dashboard.Logging.DashboardLogBuffer.Snapshot(Microsoft.Extensions.Logging.LogLevel? minimumLevel = null, string? category = null) -> System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Logging.DashboardLogEntry!>!
+Rask.Dashboard.Logging.DashboardLogEntry
+Rask.Dashboard.Logging.DashboardLogEntry.<Clone>$() -> Rask.Dashboard.Logging.DashboardLogEntry!
+Rask.Dashboard.Logging.DashboardLogEntry.Category.get -> string!
+Rask.Dashboard.Logging.DashboardLogEntry.Category.init -> void
+Rask.Dashboard.Logging.DashboardLogEntry.DashboardLogEntry(long Sequence, System.DateTimeOffset Timestamp, Microsoft.Extensions.Logging.LogLevel Level, string! Category, string! Message, string? Exception) -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Deconstruct(out long Sequence, out System.DateTimeOffset Timestamp, out Microsoft.Extensions.Logging.LogLevel Level, out string! Category, out string! Message, out string? Exception) -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Equals(Rask.Dashboard.Logging.DashboardLogEntry? other) -> bool
+Rask.Dashboard.Logging.DashboardLogEntry.Exception.get -> string?
+Rask.Dashboard.Logging.DashboardLogEntry.Exception.init -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Level.get -> Microsoft.Extensions.Logging.LogLevel
+Rask.Dashboard.Logging.DashboardLogEntry.Level.init -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Message.get -> string!
+Rask.Dashboard.Logging.DashboardLogEntry.Message.init -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Sequence.get -> long
+Rask.Dashboard.Logging.DashboardLogEntry.Sequence.init -> void
+Rask.Dashboard.Logging.DashboardLogEntry.Timestamp.get -> System.DateTimeOffset
+Rask.Dashboard.Logging.DashboardLogEntry.Timestamp.init -> void
+Rask.Dashboard.Pages.CachePage
+Rask.Dashboard.Pages.CachePage.Search.get -> string?
+Rask.Dashboard.Pages.CachePage.Search.set -> void
+Rask.Dashboard.Pages.DashboardLayout
+Rask.Dashboard.Pages.LogsPage
+Rask.Dashboard.Pages.LogsPage.Category.get -> string?
+Rask.Dashboard.Pages.LogsPage.Category.set -> void
+Rask.Dashboard.Pages.LogsPage.Dispose() -> void
+Rask.Dashboard.Pages.LogsPage.Level.get -> string?
+Rask.Dashboard.Pages.LogsPage.Level.set -> void
+Rask.Dashboard.Pages.LogsPage.Page.get -> int?
+Rask.Dashboard.Pages.LogsPage.Page.set -> void
+Rask.Dashboard.Pages.LogsPage.Query.get -> string?
+Rask.Dashboard.Pages.LogsPage.Query.set -> void
+Rask.Dashboard.Pages.LogsPage.View.get -> string?
+Rask.Dashboard.Pages.LogsPage.View.set -> void
+Rask.Dashboard.Pages.NotFoundPage
+Rask.Dashboard.Pages.NotFoundPage.NotFoundPage() -> void
+Rask.Dashboard.Pages.OverviewPage
+Rask.Dashboard.Pages.OverviewPage.OverviewPage(System.Collections.Generic.IEnumerable<Rask.Dashboard.Panels.IQueuePanel!>! queues, Rask.Dashboard.OpsOptions! options) -> void
+Rask.Dashboard.Pages.PollingPanel
+Rask.Dashboard.Pages.PollingPanel.IsLoading.get -> bool
+Rask.Dashboard.Pages.PollingPanel.IsParked.get -> bool
+Rask.Dashboard.Pages.PollingPanel.LoadError.get -> string?
+Rask.Dashboard.Pages.PollingPanel.PollingPanel() -> void
+Rask.Dashboard.Pages.PollingPanel.Resume() -> System.Threading.Tasks.Task!
+Rask.Dashboard.Pages.QueuePage
+Rask.Dashboard.Pages.QueuePage.Queue.get -> string!
+Rask.Dashboard.Pages.QueuePage.Queue.set -> void
+Rask.Dashboard.Pages.QueuePage.QueuePage(System.Collections.Generic.IEnumerable<Rask.Dashboard.Panels.IQueuePanel!>! queues, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Pages.QueuePage.Show.get -> string?
+Rask.Dashboard.Pages.QueuePage.Show.set -> void
+Rask.Dashboard.Routes
+Rask.Dashboard.Pages.SystemPage
+Rask.Dashboard.Pages.SystemPage.SystemPage(Rask.Dashboard.Panels.ISystemPanelReader! system, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Panels.BackupReplicationInfo
+Rask.Dashboard.Panels.BackupReplicationInfo.<Clone>$() -> Rask.Dashboard.Panels.BackupReplicationInfo!
+Rask.Dashboard.Panels.BackupReplicationInfo.BackupReplicationInfo(bool IsReplicating, System.DateTimeOffset? LastStartedAt, int RestartCount, string? LastError) -> void
+Rask.Dashboard.Panels.BackupReplicationInfo.Deconstruct(out bool IsReplicating, out System.DateTimeOffset? LastStartedAt, out int RestartCount, out string? LastError) -> void
+Rask.Dashboard.Panels.BackupReplicationInfo.Equals(Rask.Dashboard.Panels.BackupReplicationInfo? other) -> bool
+Rask.Dashboard.Panels.BackupReplicationInfo.IsReplicating.get -> bool
+Rask.Dashboard.Panels.BackupReplicationInfo.IsReplicating.init -> void
+Rask.Dashboard.Panels.BackupReplicationInfo.LastError.get -> string?
+Rask.Dashboard.Panels.BackupReplicationInfo.LastError.init -> void
+Rask.Dashboard.Panels.BackupReplicationInfo.LastStartedAt.get -> System.DateTimeOffset?
+Rask.Dashboard.Panels.BackupReplicationInfo.LastStartedAt.init -> void
+Rask.Dashboard.Panels.BackupReplicationInfo.RestartCount.get -> int
+Rask.Dashboard.Panels.BackupReplicationInfo.RestartCount.init -> void
+Rask.Dashboard.Panels.BackupSnapshotInfo
+Rask.Dashboard.Panels.BackupSnapshotInfo.<Clone>$() -> Rask.Dashboard.Panels.BackupSnapshotInfo!
+Rask.Dashboard.Panels.BackupSnapshotInfo.BackupSnapshotInfo(string! Name, long SizeBytes, System.DateTime CreatedAt) -> void
+Rask.Dashboard.Panels.BackupSnapshotInfo.CreatedAt.get -> System.DateTime
+Rask.Dashboard.Panels.BackupSnapshotInfo.CreatedAt.init -> void
+Rask.Dashboard.Panels.BackupSnapshotInfo.Deconstruct(out string! Name, out long SizeBytes, out System.DateTime CreatedAt) -> void
+Rask.Dashboard.Panels.BackupSnapshotInfo.Equals(Rask.Dashboard.Panels.BackupSnapshotInfo? other) -> bool
+Rask.Dashboard.Panels.BackupSnapshotInfo.Name.get -> string!
+Rask.Dashboard.Panels.BackupSnapshotInfo.Name.init -> void
+Rask.Dashboard.Panels.BackupSnapshotInfo.SizeBytes.get -> long
+Rask.Dashboard.Panels.BackupSnapshotInfo.SizeBytes.init -> void
+Rask.Dashboard.Panels.BackupVerificationInfo
+Rask.Dashboard.Panels.BackupVerificationInfo.<Clone>$() -> Rask.Dashboard.Panels.BackupVerificationInfo!
+Rask.Dashboard.Panels.BackupVerificationInfo.BackupVerificationInfo(string! Outcome, Rask.Dashboard.Panels.BackupVerificationLevel Level, System.DateTimeOffset? LastVerifiedAt, string? LastError) -> void
+Rask.Dashboard.Panels.BackupVerificationInfo.Deconstruct(out string! Outcome, out Rask.Dashboard.Panels.BackupVerificationLevel Level, out System.DateTimeOffset? LastVerifiedAt, out string? LastError) -> void
+Rask.Dashboard.Panels.BackupVerificationInfo.Equals(Rask.Dashboard.Panels.BackupVerificationInfo? other) -> bool
+Rask.Dashboard.Panels.BackupVerificationInfo.LastError.get -> string?
+Rask.Dashboard.Panels.BackupVerificationInfo.LastError.init -> void
+Rask.Dashboard.Panels.BackupVerificationInfo.LastVerifiedAt.get -> System.DateTimeOffset?
+Rask.Dashboard.Panels.BackupVerificationInfo.LastVerifiedAt.init -> void
+Rask.Dashboard.Panels.BackupVerificationInfo.Level.get -> Rask.Dashboard.Panels.BackupVerificationLevel
+Rask.Dashboard.Panels.BackupVerificationInfo.Level.init -> void
+Rask.Dashboard.Panels.BackupVerificationInfo.Outcome.get -> string!
+Rask.Dashboard.Panels.BackupVerificationInfo.Outcome.init -> void
+Rask.Dashboard.Panels.BackupVerificationLevel
+Rask.Dashboard.Panels.BackupVerificationLevel.Broken = 2 -> Rask.Dashboard.Panels.BackupVerificationLevel
+Rask.Dashboard.Panels.BackupVerificationLevel.Unknown = 1 -> Rask.Dashboard.Panels.BackupVerificationLevel
+Rask.Dashboard.Panels.BackupVerificationLevel.Verified = 0 -> Rask.Dashboard.Panels.BackupVerificationLevel
+Rask.Dashboard.Panels.CacheKeyRow
+Rask.Dashboard.Panels.CacheKeyRow.<Clone>$() -> Rask.Dashboard.Panels.CacheKeyRow!
+Rask.Dashboard.Panels.CacheKeyRow.Bytes.get -> int
+Rask.Dashboard.Panels.CacheKeyRow.Bytes.init -> void
+Rask.Dashboard.Panels.CacheKeyRow.CacheKeyRow(string! Key, int Bytes, System.DateTime CreatedAt, System.DateTime ExpiresAt, double? SlidingSeconds) -> void
+Rask.Dashboard.Panels.CacheKeyRow.CreatedAt.get -> System.DateTime
+Rask.Dashboard.Panels.CacheKeyRow.CreatedAt.init -> void
+Rask.Dashboard.Panels.CacheKeyRow.Deconstruct(out string! Key, out int Bytes, out System.DateTime CreatedAt, out System.DateTime ExpiresAt, out double? SlidingSeconds) -> void
+Rask.Dashboard.Panels.CacheKeyRow.Equals(Rask.Dashboard.Panels.CacheKeyRow? other) -> bool
+Rask.Dashboard.Panels.CacheKeyRow.ExpiresAt.get -> System.DateTime
+Rask.Dashboard.Panels.CacheKeyRow.ExpiresAt.init -> void
+Rask.Dashboard.Panels.CacheKeyRow.Key.get -> string!
+Rask.Dashboard.Panels.CacheKeyRow.Key.init -> void
+Rask.Dashboard.Panels.CacheKeyRow.SlidingSeconds.get -> double?
+Rask.Dashboard.Panels.CacheKeyRow.SlidingSeconds.init -> void
+Rask.Dashboard.Panels.CacheStats
+Rask.Dashboard.Panels.CacheStats.Bytes.get -> long
+Rask.Dashboard.Panels.CacheStats.Bytes.init -> void
+Rask.Dashboard.Panels.CacheStats.CacheStats() -> void
+Rask.Dashboard.Panels.CacheStats.CacheStats(int Entries, long Bytes, int Expired) -> void
+Rask.Dashboard.Panels.CacheStats.Deconstruct(out int Entries, out long Bytes, out int Expired) -> void
+Rask.Dashboard.Panels.CacheStats.Entries.get -> int
+Rask.Dashboard.Panels.CacheStats.Entries.init -> void
+Rask.Dashboard.Panels.CacheStats.Equals(Rask.Dashboard.Panels.CacheStats other) -> bool
+Rask.Dashboard.Panels.CacheStats.Expired.get -> int
+Rask.Dashboard.Panels.CacheStats.Expired.init -> void
+Rask.Dashboard.Panels.DatabaseInfo
+Rask.Dashboard.Panels.DatabaseInfo.<Clone>$() -> Rask.Dashboard.Panels.DatabaseInfo!
+Rask.Dashboard.Panels.DatabaseInfo.DatabaseInfo(string! Provider, string? JournalMode, bool? ForeignKeys, long? SizeBytes) -> void
+Rask.Dashboard.Panels.DatabaseInfo.Deconstruct(out string! Provider, out string? JournalMode, out bool? ForeignKeys, out long? SizeBytes) -> void
+Rask.Dashboard.Panels.DatabaseInfo.Equals(Rask.Dashboard.Panels.DatabaseInfo? other) -> bool
+Rask.Dashboard.Panels.DatabaseInfo.ForeignKeys.get -> bool?
+Rask.Dashboard.Panels.DatabaseInfo.ForeignKeys.init -> void
+Rask.Dashboard.Panels.DatabaseInfo.JournalMode.get -> string?
+Rask.Dashboard.Panels.DatabaseInfo.JournalMode.init -> void
+Rask.Dashboard.Panels.DatabaseInfo.Provider.get -> string!
+Rask.Dashboard.Panels.DatabaseInfo.Provider.init -> void
+Rask.Dashboard.Panels.DatabaseInfo.SizeBytes.get -> long?
+Rask.Dashboard.Panels.DatabaseInfo.SizeBytes.init -> void
+Rask.Dashboard.Panels.ICachePanelReader
+Rask.Dashboard.Panels.ICachePanelReader.Evict(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.ICachePanelReader.Flush(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.ICachePanelReader.IsAvailable.get -> bool
+Rask.Dashboard.Panels.ICachePanelReader.Page(string? search, int skip, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.CacheKeyRow!>! Rows, int Total)>!
+Rask.Dashboard.Panels.ICachePanelReader.Stats(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.CacheStats>!
+Rask.Dashboard.Panels.IDashboardBackupProbe
+Rask.Dashboard.Panels.IDashboardBackupProbe.Replication(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.BackupReplicationInfo?>!
+Rask.Dashboard.Panels.IDashboardBackupProbe.Snapshots(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.BackupSnapshotInfo!>!>!
+Rask.Dashboard.Panels.IDashboardBackupProbe.Verification(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.BackupVerificationInfo?>!
+Rask.Dashboard.Panels.IQueueActions
+Rask.Dashboard.Panels.IQueueActions.Delete(System.Guid id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.IQueueActions.PurgeProcessed(System.TimeSpan olderThan, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.IQueueActions.RetryAll(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.IQueueActions.Retry(System.Guid id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Rask.Dashboard.Panels.IQueuePanel
+Rask.Dashboard.Panels.IQueuePanel.Counts(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.QueueCounts>!
+Rask.Dashboard.Panels.IQueuePanel.IsAvailable.get -> bool
+Rask.Dashboard.Panels.IQueuePanel.MaxAttempts.get -> int
+Rask.Dashboard.Panels.IQueuePanel.Page(Rask.Dashboard.Panels.QueueFilter filter, int skip, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.QueueRow!>! Rows, int Total)>!
+Rask.Dashboard.Panels.IQueuePanel.Slug.get -> string!
+Rask.Dashboard.Panels.IQueuePanel.Title.get -> string!
+Rask.Dashboard.Panels.ISystemPanelReader
+Rask.Dashboard.Panels.ISystemPanelReader.Database(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.DatabaseInfo!>!
+Rask.Dashboard.Panels.ISystemPanelReader.HasBackupProbe.get -> bool
+Rask.Dashboard.Panels.ISystemPanelReader.RecurringJobs(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.RecurringJobRow!>!>!
+Rask.Dashboard.Panels.ISystemPanelReader.Replication(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.BackupReplicationInfo?>!
+Rask.Dashboard.Panels.ISystemPanelReader.Snapshots(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.BackupSnapshotInfo!>!>!
+Rask.Dashboard.Panels.ISystemPanelReader.Verification(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.BackupVerificationInfo?>!
+Rask.Dashboard.Panels.QueueCounts
+Rask.Dashboard.Panels.QueueCounts.Delayed.get -> int
+Rask.Dashboard.Panels.QueueCounts.Delayed.init -> void
+Rask.Dashboard.Panels.QueueCounts.Due.get -> int
+Rask.Dashboard.Panels.QueueCounts.Due.init -> void
+Rask.Dashboard.Panels.QueueCounts.Equals(Rask.Dashboard.Panels.QueueCounts other) -> bool
+Rask.Dashboard.Panels.QueueCounts.Failed.get -> int
+Rask.Dashboard.Panels.QueueCounts.Failed.init -> void
+Rask.Dashboard.Panels.QueueCounts.Outstanding.get -> int
+Rask.Dashboard.Panels.QueueCounts.Processed.get -> int
+Rask.Dashboard.Panels.QueueCounts.Processed.init -> void
+Rask.Dashboard.Panels.QueueCounts.QueueCounts() -> void
+Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueFilter.Delayed = 2 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueFilter.Due = 1 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueFilter.Failed = 3 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueFilter.Outstanding = 0 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueFilter.Processed = 4 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueRow
+Rask.Dashboard.Panels.QueueRow.<Clone>$() -> Rask.Dashboard.Panels.QueueRow!
+Rask.Dashboard.Panels.QueueRow.Attempts.get -> int
+Rask.Dashboard.Panels.QueueRow.Attempts.init -> void
+Rask.Dashboard.Panels.QueueRow.CreatedAt.get -> System.DateTime
+Rask.Dashboard.Panels.QueueRow.CreatedAt.init -> void
+Rask.Dashboard.Panels.QueueRow.Deconstruct(out System.Guid Id, out string! Type, out string! Summary, out System.DateTime CreatedAt, out System.DateTime RunAt, out System.DateTime? ProcessedAt, out int Attempts, out string? Error, out string! Payload) -> void
+Rask.Dashboard.Panels.QueueRow.Equals(Rask.Dashboard.Panels.QueueRow? other) -> bool
+Rask.Dashboard.Panels.QueueRow.Error.get -> string?
+Rask.Dashboard.Panels.QueueRow.Error.init -> void
+Rask.Dashboard.Panels.QueueRow.Id.get -> System.Guid
+Rask.Dashboard.Panels.QueueRow.Id.init -> void
+Rask.Dashboard.Panels.QueueRow.Payload.get -> string!
+Rask.Dashboard.Panels.QueueRow.Payload.init -> void
+Rask.Dashboard.Panels.QueueRow.ProcessedAt.get -> System.DateTime?
+Rask.Dashboard.Panels.QueueRow.ProcessedAt.init -> void
+Rask.Dashboard.Panels.QueueRow.QueueRow(System.Guid Id, string! Type, string! Summary, System.DateTime CreatedAt, System.DateTime RunAt, System.DateTime? ProcessedAt, int Attempts, string? Error, string! Payload) -> void
+Rask.Dashboard.Panels.QueueRow.RunAt.get -> System.DateTime
+Rask.Dashboard.Panels.QueueRow.RunAt.init -> void
+Rask.Dashboard.Panels.QueueRow.Summary.get -> string!
+Rask.Dashboard.Panels.QueueRow.Summary.init -> void
+Rask.Dashboard.Panels.QueueRow.Type.get -> string!
+Rask.Dashboard.Panels.QueueRow.Type.init -> void
+Rask.Dashboard.Panels.RecurringJobRow
+Rask.Dashboard.Panels.RecurringJobRow.<Clone>$() -> Rask.Dashboard.Panels.RecurringJobRow!
+Rask.Dashboard.Panels.RecurringJobRow.Equals(Rask.Dashboard.Panels.RecurringJobRow? other) -> bool
+Rask.Dashboard.Panels.RecurringJobRow.LastEnqueuedAt.init -> void
+Rask.Dashboard.Panels.RecurringJobRow.Name.get -> string!
+Rask.Dashboard.Panels.RecurringJobRow.Name.init -> void
+Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.RaskDashboardActions.All = Rask.Dashboard.RaskDashboardActions.Safe | Rask.Dashboard.RaskDashboardActions.Destructive -> Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.RaskDashboardActions.Destructive = 2 -> Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.RaskDashboardActions.None = 0 -> Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.RaskDashboardActions.Safe = 1 -> Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.OpsOptions
+Rask.Dashboard.OpsOptions.Actions.get -> Rask.Dashboard.RaskDashboardActions
+Rask.Dashboard.OpsOptions.Actions.set -> void
+Rask.Dashboard.OpsOptions.AllowAnonymousAccess.get -> bool
+Rask.Dashboard.OpsOptions.AllowAnonymousAccess.set -> void
+Rask.Dashboard.OpsOptions.CaptureLogs.get -> bool
+Rask.Dashboard.OpsOptions.CaptureLogs.set -> void
+Rask.Dashboard.OpsOptions.LogBufferSize.get -> int
+Rask.Dashboard.OpsOptions.LogBufferSize.set -> void
+Rask.Dashboard.OpsOptions.LogMinimumLevel.get -> Microsoft.Extensions.Logging.LogLevel
+Rask.Dashboard.OpsOptions.LogMinimumLevel.set -> void
+Rask.Dashboard.OpsOptions.MaxPollDuration.get -> System.TimeSpan
+Rask.Dashboard.OpsOptions.MaxPollDuration.set -> void
+Rask.Dashboard.OpsOptions.PageSize.get -> int
+Rask.Dashboard.OpsOptions.PageSize.set -> void
+Rask.Dashboard.OpsOptions.OpsOptions() -> void
+Rask.Dashboard.OpsOptions.RefreshInterval.get -> System.TimeSpan
+Rask.Dashboard.OpsOptions.RefreshInterval.set -> void
+Rask.Dashboard.RaskDashboardPolicies
+Rask.Dashboard.RaskDashboardServiceCollectionExtensions
+Rask.Dashboard.RaskDashboardShell
+Rask.Dashboard.RaskDashboardShell.RaskDashboardShell() -> void
+RaskBuilderSettersRask_Dashboard
+RaskEntriesRask_Dashboard
+abstract Rask.Dashboard.Pages.PollingPanel.Load(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<object?>!
+abstract Rask.Dashboard.Pages.PollingPanel.Options.get -> Rask.Dashboard.OpsOptions!
+const Rask.Dashboard.RaskDashboardPolicies.Access = "RaskDashboard" -> string!
+override Rask.Dashboard.Logging.DashboardLogEntry.Equals(object? obj) -> bool
+override Rask.Dashboard.Logging.DashboardLogEntry.GetHashCode() -> int
+override Rask.Dashboard.Logging.DashboardLogEntry.ToString() -> string!
+override Rask.Dashboard.Panels.BackupReplicationInfo.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.BackupReplicationInfo.GetHashCode() -> int
+override Rask.Dashboard.Panels.BackupReplicationInfo.ToString() -> string!
+override Rask.Dashboard.Panels.BackupSnapshotInfo.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.BackupSnapshotInfo.GetHashCode() -> int
+override Rask.Dashboard.Panels.BackupSnapshotInfo.ToString() -> string!
+override Rask.Dashboard.Panels.BackupVerificationInfo.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.BackupVerificationInfo.GetHashCode() -> int
+override Rask.Dashboard.Panels.BackupVerificationInfo.ToString() -> string!
+override Rask.Dashboard.Panels.CacheKeyRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.CacheKeyRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.CacheKeyRow.ToString() -> string!
+override Rask.Dashboard.Panels.CacheStats.GetHashCode() -> int
+override Rask.Dashboard.Panels.DatabaseInfo.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.DatabaseInfo.GetHashCode() -> int
+override Rask.Dashboard.Panels.DatabaseInfo.ToString() -> string!
+override Rask.Dashboard.Panels.QueueCounts.GetHashCode() -> int
+override Rask.Dashboard.Panels.QueueRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.QueueRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.QueueRow.ToString() -> string!
+override Rask.Dashboard.Panels.RecurringJobRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.RecurringJobRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.RecurringJobRow.ToString() -> string!
+static Rask.Dashboard.Logging.DashboardLogEntry.operator !=(Rask.Dashboard.Logging.DashboardLogEntry? left, Rask.Dashboard.Logging.DashboardLogEntry? right) -> bool
+static Rask.Dashboard.Logging.DashboardLogEntry.operator ==(Rask.Dashboard.Logging.DashboardLogEntry? left, Rask.Dashboard.Logging.DashboardLogEntry? right) -> bool
+static Rask.Dashboard.Routes.CachePage(string? Search = null) -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Routes.DashboardLayout() -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Routes.LogsPage(string? View = null, string? Level = null, string? Category = null, string? Query = null, int? Page = null) -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Routes.OverviewPage() -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Routes.QueuePage(string! Queue, string? Show = null) -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Routes.SystemPage() -> Rask.Core.Routing.RouteUrl
+static Rask.Dashboard.Panels.BackupReplicationInfo.operator !=(Rask.Dashboard.Panels.BackupReplicationInfo? left, Rask.Dashboard.Panels.BackupReplicationInfo? right) -> bool
+static Rask.Dashboard.Panels.BackupReplicationInfo.operator ==(Rask.Dashboard.Panels.BackupReplicationInfo? left, Rask.Dashboard.Panels.BackupReplicationInfo? right) -> bool
+static Rask.Dashboard.Panels.BackupSnapshotInfo.operator !=(Rask.Dashboard.Panels.BackupSnapshotInfo? left, Rask.Dashboard.Panels.BackupSnapshotInfo? right) -> bool
+static Rask.Dashboard.Panels.BackupSnapshotInfo.operator ==(Rask.Dashboard.Panels.BackupSnapshotInfo? left, Rask.Dashboard.Panels.BackupSnapshotInfo? right) -> bool
+static Rask.Dashboard.Panels.BackupVerificationInfo.operator !=(Rask.Dashboard.Panels.BackupVerificationInfo? left, Rask.Dashboard.Panels.BackupVerificationInfo? right) -> bool
+static Rask.Dashboard.Panels.BackupVerificationInfo.operator ==(Rask.Dashboard.Panels.BackupVerificationInfo? left, Rask.Dashboard.Panels.BackupVerificationInfo? right) -> bool
+static Rask.Dashboard.Panels.CacheKeyRow.operator !=(Rask.Dashboard.Panels.CacheKeyRow? left, Rask.Dashboard.Panels.CacheKeyRow? right) -> bool
+static Rask.Dashboard.Panels.CacheKeyRow.operator ==(Rask.Dashboard.Panels.CacheKeyRow? left, Rask.Dashboard.Panels.CacheKeyRow? right) -> bool
+static Rask.Dashboard.Panels.CacheStats.operator !=(Rask.Dashboard.Panels.CacheStats left, Rask.Dashboard.Panels.CacheStats right) -> bool
+static Rask.Dashboard.Panels.CacheStats.operator ==(Rask.Dashboard.Panels.CacheStats left, Rask.Dashboard.Panels.CacheStats right) -> bool
+static Rask.Dashboard.Panels.DatabaseInfo.operator !=(Rask.Dashboard.Panels.DatabaseInfo? left, Rask.Dashboard.Panels.DatabaseInfo? right) -> bool
+static Rask.Dashboard.Panels.DatabaseInfo.operator ==(Rask.Dashboard.Panels.DatabaseInfo? left, Rask.Dashboard.Panels.DatabaseInfo? right) -> bool
+static Rask.Dashboard.Panels.QueueCounts.operator !=(Rask.Dashboard.Panels.QueueCounts left, Rask.Dashboard.Panels.QueueCounts right) -> bool
+static Rask.Dashboard.Panels.QueueCounts.operator ==(Rask.Dashboard.Panels.QueueCounts left, Rask.Dashboard.Panels.QueueCounts right) -> bool
+static Rask.Dashboard.Panels.QueueRow.operator !=(Rask.Dashboard.Panels.QueueRow? left, Rask.Dashboard.Panels.QueueRow? right) -> bool
+static Rask.Dashboard.Panels.QueueRow.operator ==(Rask.Dashboard.Panels.QueueRow? left, Rask.Dashboard.Panels.QueueRow? right) -> bool
+static Rask.Dashboard.Panels.RecurringJobRow.operator !=(Rask.Dashboard.Panels.RecurringJobRow? left, Rask.Dashboard.Panels.RecurringJobRow? right) -> bool
+static Rask.Dashboard.Panels.RecurringJobRow.operator ==(Rask.Dashboard.Panels.RecurringJobRow? left, Rask.Dashboard.Panels.RecurringJobRow? right) -> bool
+static Rask.Dashboard.RaskDashboardServiceCollectionExtensions.AddRaskDashboard<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Dashboard.OpsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static RaskBuilderSettersRask_Dashboard.Category(this Rask.Dashboard.Pages.LogsPage! __b, string? value) -> Rask.Dashboard.Pages.LogsPage!
+static RaskBuilderSettersRask_Dashboard.Level(this Rask.Dashboard.Pages.LogsPage! __b, string? value) -> Rask.Dashboard.Pages.LogsPage!
+static RaskBuilderSettersRask_Dashboard.Page(this Rask.Dashboard.Pages.LogsPage! __b, int? value) -> Rask.Dashboard.Pages.LogsPage!
+static RaskBuilderSettersRask_Dashboard.Query(this Rask.Dashboard.Pages.LogsPage! __b, string? value) -> Rask.Dashboard.Pages.LogsPage!
+static RaskBuilderSettersRask_Dashboard.Queue(this Rask.Dashboard.Pages.QueuePage! __b, string! value) -> Rask.Dashboard.Pages.QueuePage!
+static RaskBuilderSettersRask_Dashboard.Search(this Rask.Dashboard.Pages.CachePage! __b, string? value) -> Rask.Dashboard.Pages.CachePage!
+static RaskBuilderSettersRask_Dashboard.Show(this Rask.Dashboard.Pages.QueuePage! __b, string? value) -> Rask.Dashboard.Pages.QueuePage!
+static RaskBuilderSettersRask_Dashboard.View(this Rask.Dashboard.Pages.LogsPage! __b, string? value) -> Rask.Dashboard.Pages.LogsPage!
+static RaskBuilderSettersRask_Dashboard.__RaskResetEager_Rask_Dashboard_Pages_CachePage(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetEager_Rask_Dashboard_Pages_LogsPage(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetEager_Rask_Dashboard_Pages_QueuePage(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetPending_Rask_Dashboard_Pages_CachePage(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetPending_Rask_Dashboard_Pages_LogsPage(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskResetPending_Rask_Dashboard_Pages_QueuePage(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskEntriesRask_Dashboard.CachePage.get -> Rask.Dashboard.Pages.CachePage!
+static RaskEntriesRask_Dashboard.DashboardLayout.get -> Rask.Dashboard.Pages.DashboardLayout!
+static RaskEntriesRask_Dashboard.LogsPage.get -> Rask.Dashboard.Pages.LogsPage!
+static RaskEntriesRask_Dashboard.NotFoundPage.get -> Rask.Dashboard.Pages.NotFoundPage!
+static RaskEntriesRask_Dashboard.OverviewPage.get -> Rask.Dashboard.Pages.OverviewPage!
+static RaskEntriesRask_Dashboard.QueuePage.get -> Rask.Dashboard.Pages.QueuePage!
+static RaskEntriesRask_Dashboard.RaskDashboardShell.get -> Rask.Dashboard.RaskDashboardShell!
+static RaskEntriesRask_Dashboard.SystemPage.get -> Rask.Dashboard.Pages.SystemPage!
+~override Rask.Dashboard.Panels.CacheStats.Equals(object obj) -> bool
+~override Rask.Dashboard.Panels.CacheStats.ToString() -> string
+~override Rask.Dashboard.Panels.QueueCounts.Equals(object obj) -> bool
+~override Rask.Dashboard.Panels.QueueCounts.ToString() -> string
+static RaskBuilderSettersRask_Dashboard.__RaskCopyWritten_Rask_Dashboard_Pages_CachePage(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskCopyWritten_Rask_Dashboard_Pages_LogsPage(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskCopyWritten_Rask_Dashboard_Pages_QueuePage(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Dashboard.__RaskCopyWritten_Rask_Dashboard_Pages_StoragePage(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+override Rask.Dashboard.Pages.PollingPanel.OnMount() -> System.Threading.Tasks.Task!
+Rask.Dashboard.Panels.RecurringJobRow.Schedule.get -> string!
+Rask.Dashboard.Panels.RecurringJobRow.Schedule.init -> void
+Rask.Dashboard.Logging.DashboardLogBuffer.Changed -> System.EventHandler?
+Rask.Dashboard.Pages.CachePage.CachePage(Rask.Dashboard.Panels.ICachePanelReader! cache, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Pages.DashboardLayout.DashboardLayout(System.Collections.Generic.IEnumerable<Rask.Dashboard.Panels.IQueuePanel!>! queues, Rask.Core.Routing.RouteState! route, Rask.Dashboard.DashboardSecurityState! security) -> void
+Rask.Dashboard.Pages.LogsPage.LogsPage(Rask.Dashboard.Logging.DashboardLogBuffer! buffer, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Pages.StoragePage.StoragePage(Rask.Dashboard.Panels.IStoragePanelReader! storage, Rask.Dashboard.OpsOptions! options, System.TimeProvider! timeProvider) -> void
+Rask.Dashboard.Panels.QueueCounts.Deconstruct(out int Due, out int Delayed, out int Failed, out int Processed, out int Running) -> void
+Rask.Dashboard.Panels.QueueCounts.QueueCounts(int Due, int Delayed, int Failed, int Processed, int Running = 0) -> void
+Rask.Dashboard.Panels.QueueCounts.Running.get -> int
+Rask.Dashboard.Panels.QueueCounts.Running.init -> void
+Rask.Dashboard.Panels.QueueFilter.Running = 5 -> Rask.Dashboard.Panels.QueueFilter
+Rask.Dashboard.Panels.QueueRow.ClaimedUntil.get -> System.DateTime?
+Rask.Dashboard.Panels.QueueRow.ClaimedUntil.init -> void
+Rask.Dashboard.Panels.QueueRow.IsRunning(System.DateTime now) -> bool
+Rask.Dashboard.Panels.QueueRow.Lane.get -> string?
+Rask.Dashboard.Panels.QueueRow.Lane.init -> void
+Rask.Dashboard.Panels.QueueRow.StartedAt.get -> System.DateTime?
+Rask.Dashboard.Panels.QueueRow.StartedAt.init -> void
+Rask.Dashboard.Panels.QueueRow.Stopped.get -> Rask.Jobs.JobStop?
+Rask.Dashboard.Panels.QueueRow.Stopped.init -> void
+Rask.Dashboard.Panels.BatteryStatus
+Rask.Dashboard.Panels.BatteryStatus.<Clone>$() -> Rask.Dashboard.Panels.BatteryStatus!
+Rask.Dashboard.Panels.BatteryStatus.Battery.get -> string!
+Rask.Dashboard.Panels.BatteryStatus.Battery.init -> void
+Rask.Dashboard.Panels.BatteryStatus.BatteryStatus(string! Battery, string? Missing) -> void
+Rask.Dashboard.Panels.BatteryStatus.Configured.get -> bool
+Rask.Dashboard.Panels.BatteryStatus.Deconstruct(out string! Battery, out string? Missing) -> void
+Rask.Dashboard.Panels.BatteryStatus.Equals(Rask.Dashboard.Panels.BatteryStatus? other) -> bool
+Rask.Dashboard.Panels.BatteryStatus.Missing.get -> string?
+Rask.Dashboard.Panels.BatteryStatus.Missing.init -> void
+override Rask.Dashboard.Panels.BatteryStatus.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.BatteryStatus.GetHashCode() -> int
+override Rask.Dashboard.Panels.BatteryStatus.ToString() -> string!
+static Rask.Dashboard.Panels.BatteryStatus.operator !=(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
+static Rask.Dashboard.Panels.BatteryStatus.operator ==(Rask.Dashboard.Panels.BatteryStatus? left, Rask.Dashboard.Panels.BatteryStatus? right) -> bool
+Rask.Dashboard.Pages.EventsPage
+Rask.Dashboard.Pages.EventsPage.EventsPage(Rask.Dashboard.Panels.IEventsPanelReader! events, Rask.Dashboard.OpsOptions! options) -> void
+Rask.Dashboard.Panels.EventHandlerRow
+Rask.Dashboard.Panels.EventHandlerRow.<Clone>$() -> Rask.Dashboard.Panels.EventHandlerRow!
+Rask.Dashboard.Panels.EventHandlerRow.DeadLetters.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.DeadLetters.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Deconstruct(out string! Event, out string! RaisedBy, out string! Handler, out string! Kind, out int Pending, out int Retrying, out int DeadLetters, out System.TimeSpan? Lag) -> void
+Rask.Dashboard.Panels.EventHandlerRow.Equals(Rask.Dashboard.Panels.EventHandlerRow? other) -> bool
+Rask.Dashboard.Panels.EventHandlerRow.Event.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Event.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.EventHandlerRow(string! Event, string! RaisedBy, string! Handler, string! Kind, int Pending, int Retrying, int DeadLetters, System.TimeSpan? Lag) -> void
+Rask.Dashboard.Panels.EventHandlerRow.Handler.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Handler.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Kind.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.Kind.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Lag.get -> System.TimeSpan?
+Rask.Dashboard.Panels.EventHandlerRow.Lag.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Pending.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.Pending.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.RaisedBy.get -> string!
+Rask.Dashboard.Panels.EventHandlerRow.RaisedBy.init -> void
+Rask.Dashboard.Panels.EventHandlerRow.Retrying.get -> int
+Rask.Dashboard.Panels.EventHandlerRow.Retrying.init -> void
+Rask.Dashboard.Panels.IEventsPanelReader
+Rask.Dashboard.Panels.IEventsPanelReader.Rows(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.EventHandlerRow!>!>!
+override Rask.Dashboard.Panels.EventHandlerRow.Equals(object? obj) -> bool
+override Rask.Dashboard.Panels.EventHandlerRow.GetHashCode() -> int
+override Rask.Dashboard.Panels.EventHandlerRow.ToString() -> string!
+static Rask.Dashboard.Panels.EventHandlerRow.operator !=(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
+static Rask.Dashboard.Panels.EventHandlerRow.operator ==(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
+static Rask.Dashboard.Routes.EventsPage() -> Rask.Core.Routing.RouteUrl
+static RaskEntriesRask_Dashboard.EventsPage.get -> Rask.Dashboard.Pages.EventsPage!

@@ -1,0 +1,2253 @@
+/*
+  THE KIT, as Tailwind source: Flux's theme tokens, its `dark` variant, and the few rules a utility cannot
+  say. It names no Tailwind entry point and declares no layer order — whoever imports it does both, and two
+  do:
+
+    ui.precompiled.css   the kit's own sheet, compiled at THIS project's build from this project's
+                         sources and embedded (UiStylesheet.Css). For a surface with no Tailwind build
+                         of its own — Rask.DevTools, an app that links the sheet and writes no utilities.
+    rask-ui.css          what an app's stylesheet imports, so the app's ONE Tailwind build compiles the
+                         kit in. The build hands it over as Styles/vendor/rask-ui.css with this file
+                         beside it as rask-ui.kit.css (build/Rask.Old.targets).
+
+  So everything here is written to be true in both places. Nothing below scans a source or resets a
+  document an application owns.
+*/
+/* Not a source: the flag drawings Ui.Flag serves as files — path data, not markup, and 254 files to read for nothing. */
+@source not "../Flags";
+
+/* Nor the typeface the @font-face rules below serve: font data, not markup. */
+@source not "../Fonts";
+
+/*
+  FLUX UI's theme model, under Flux's names (fluxui.dev/docs/theming).
+
+  It is two colours. The BASE is Tailwind's own `zinc` scale, written directly — `bg-zinc-800/5`,
+  `border-zinc-200` — so an app re-skins every component by re-pointing `--color-zinc-*` at another
+  gray in its own @theme. The ACCENT is three variables: the fill of a primary action, the same hue
+  as readable text, and the text that sits on the fill. An app sets its own in its stylesheet, as Flux's
+  docs write it — `@theme { --color-old-accent: var(--color-amber-400); … }` and the dark three under `.dark`
+  in `@layer theme` — and, coming after this file, it wins.
+
+  Dark mode is a `dark` class on <html> (AppearanceScript), not a second palette. It also says
+  `color-scheme: dark`, so the browser's own parts — scrollbars, a native control, `light-dark()` — turn
+  with the page.
+*/
+@theme {
+  --color-old-accent: var(--color-zinc-800);
+  --color-old-accent-content: var(--color-zinc-800);
+  --color-old-accent-foreground: var(--color-white);
+}
+
+@layer theme {
+  .dark {
+    --color-old-accent: var(--color-white);
+    --color-old-accent-content: var(--color-white);
+    --color-old-accent-foreground: var(--color-zinc-800);
+    color-scheme: dark;
+  }
+}
+
+/*
+  THE KIT'S TYPEFACE: Inter, which is what Flux draws in and what UiChartInter measures a chart's labels
+  with. Left to the system face, a label laid out for Inter's advance widths was painted in another font —
+  wider on one platform, narrower on the next — and the gaps the layout solved for were not the gaps drawn.
+
+  SELF-HOSTED. The build copies the two files into every app's wwwroot/fonts (RaskUiWriteFonts,
+  build/Rask.Old.targets), so no page waits on a font CDN and no third origin learns who is reading. The url
+  is ABSOLUTE because this file is compiled into sheets served from places it cannot know — the kit's own
+  sheet, an app's one Tailwind build, a host that embeds it — and a relative one would be rebased by each.
+
+  Two faces of one family, split by unicode-range at the subsets Google Fonts cuts: a page fetches latin
+  and, only when its text has a character from the other range, latin-ext — which is where Hungarian's ő and
+  ű are, so it is not optional. Variable: one file per subset covers every weight from 100 to 900. `swap`
+  draws the fallback until the face arrives rather than drawing nothing.
+*/
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/*
+  The default sans, which is what Tailwind's --default-font-family points at: the preflight of an app's own
+  build and the kit's document reset below both read it, and so does the `font-sans` utility. Inter first,
+  then the system stack Tailwind ships, so a page that has not fetched the face yet — or an app that opted
+  out of the files — draws exactly what it drew before. An app re-points it in its own theme, which comes
+  after this one.
+*/
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/*
+  `dark:` is Flux's — a `dark` class on an ancestor, which AppearanceScript sets.
+*/
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
+
+/*
+  FLUX'S LAYOUT STATES (UiSidebar and its parts), as variants.
+
+  Flux's script stamps the sidebar with `data-flux-sidebar-on-desktop`, `-collapsed-desktop` and
+  `-collapsed-mobile`. Here nothing runs: the breakpoint is a media query keyed by the value the sidebar
+  carries, and each state is a checkbox inside it, read with :has(). They weigh MORE than a plain utility,
+  on purpose: an app's own Tailwind sheet is linked after this one, and its `.fixed` or `.hidden` would
+  otherwise outrank `sidebar-desktop:sticky` by nothing but link order. An app overrides one with `!`.
+
+    sidebar-desktop:  from the sidebar's breakpoint up, on it and inside it
+    sidebar-rail:     the same, while it is narrowed to its rail
+    sidebar-open:     while it is slid over the page
+*/
+@custom-variant sidebar-desktop {
+  @media (min-width: 40rem) {
+    &:is([data-ui-sidebar][data-breakpoint="sm"], [data-ui-sidebar][data-breakpoint="sm"] *) {
+      @slot;
+    }
+  }
+  @media (min-width: 48rem) {
+    &:is([data-ui-sidebar][data-breakpoint="md"], [data-ui-sidebar][data-breakpoint="md"] *) {
+      @slot;
+    }
+  }
+  @media (min-width: 64rem) {
+    &:is([data-ui-sidebar][data-breakpoint="lg"], [data-ui-sidebar][data-breakpoint="lg"] *) {
+      @slot;
+    }
+  }
+  @media (min-width: 80rem) {
+    &:is([data-ui-sidebar][data-breakpoint="xl"], [data-ui-sidebar][data-breakpoint="xl"] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant sidebar-rail {
+  @media (min-width: 40rem) {
+    &:is([data-ui-sidebar][data-breakpoint="sm"]:has(> [data-ui-sidebar-rail]:checked), [data-ui-sidebar][data-breakpoint="sm"]:has(> [data-ui-sidebar-rail]:checked) *) {
+      @slot;
+    }
+  }
+  @media (min-width: 48rem) {
+    &:is([data-ui-sidebar][data-breakpoint="md"]:has(> [data-ui-sidebar-rail]:checked), [data-ui-sidebar][data-breakpoint="md"]:has(> [data-ui-sidebar-rail]:checked) *) {
+      @slot;
+    }
+  }
+  @media (min-width: 64rem) {
+    &:is([data-ui-sidebar][data-breakpoint="lg"]:has(> [data-ui-sidebar-rail]:checked), [data-ui-sidebar][data-breakpoint="lg"]:has(> [data-ui-sidebar-rail]:checked) *) {
+      @slot;
+    }
+  }
+  @media (min-width: 80rem) {
+    &:is([data-ui-sidebar][data-breakpoint="xl"]:has(> [data-ui-sidebar-rail]:checked), [data-ui-sidebar][data-breakpoint="xl"]:has(> [data-ui-sidebar-rail]:checked) *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant sidebar-open {
+  &:is([data-ui-sidebar]:has(> [data-ui-sidebar-open]:checked), [data-ui-sidebar]:has(> [data-ui-sidebar-open]:checked) *) {
+    @slot;
+  }
+}
+
+/*
+  A KIT-ONLY DOCUMENT'S RESET — and only a kit-only document's.
+
+  The header of this file says the kit ships no preflight, and for an application that is right: it owns its
+  document and runs its own reset. The exception is a document drawn with nothing but this kit — Rask.Dashboard
+  at /_rask, the DevTools panel — which has no other sheet to take a reset from. It says so by writing
+  UiStylesheet.DocumentAttribute on its <html>.
+
+  Everything below is Tailwind 4's preflight keyed to `[data-rask-ui-document]`. A document that does not
+  write the attribute is untouched, and an application that links this sheet keeps its own reset exactly as
+  it was:
+
+  - `:where()` around every selector, so each rule has ZERO specificity: the kit's rules and every utility
+    still win, just as they do over a real preflight.
+  - In `base`, which the order statement of the importing sheet ranks below everything else.
+
+  UiStylesheetTests asserts that no html/body rule and no universal reset exists without `[data-rask-ui-document]` in it.
+*/
+@layer base {
+  :where([data-rask-ui-document], [data-rask-ui-document] *),
+  :where([data-rask-ui-document], [data-rask-ui-document] *)::after,
+  :where([data-rask-ui-document], [data-rask-ui-document] *)::before,
+  :where([data-rask-ui-document], [data-rask-ui-document] *)::backdrop,
+  :where([data-rask-ui-document], [data-rask-ui-document] *)::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  :where([data-rask-ui-document]) {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: --theme(
+      --default-font-family,
+      ui-sans-serif,
+      system-ui,
+      sans-serif,
+      "Apple Color Emoji",
+      "Segoe UI Emoji",
+      "Segoe UI Symbol",
+      "Noto Color Emoji"
+    );
+    font-feature-settings: --theme(--default-font-feature-settings, normal);
+    font-variation-settings: --theme(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where([data-rask-ui-document]) body {
+    margin: 0;
+  }
+
+  :where([data-rask-ui-document] hr) {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+
+  :where([data-rask-ui-document] abbr[title]) {
+    text-decoration: underline dotted;
+  }
+
+  :where([data-rask-ui-document] h1, [data-rask-ui-document] h2, [data-rask-ui-document] h3, [data-rask-ui-document] h4, [data-rask-ui-document] h5, [data-rask-ui-document] h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where([data-rask-ui-document] a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  :where([data-rask-ui-document] b, [data-rask-ui-document] strong) {
+    font-weight: bolder;
+  }
+
+  :where([data-rask-ui-document] code, [data-rask-ui-document] kbd, [data-rask-ui-document] samp, [data-rask-ui-document] pre) {
+    font-family: --theme(
+      --default-mono-font-family,
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      "Liberation Mono",
+      "Courier New",
+      monospace
+    );
+    font-size: 1em;
+  }
+
+  :where([data-rask-ui-document] small) {
+    font-size: 80%;
+  }
+
+  :where([data-rask-ui-document] table) {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  :where([data-rask-ui-document] progress) {
+    vertical-align: baseline;
+  }
+
+  :where([data-rask-ui-document] summary) {
+    display: list-item;
+  }
+
+  :where([data-rask-ui-document] ol, [data-rask-ui-document] ul, [data-rask-ui-document] menu) {
+    list-style: none;
+  }
+
+  :where([data-rask-ui-document] img, [data-rask-ui-document] svg, [data-rask-ui-document] video, [data-rask-ui-document] canvas, [data-rask-ui-document] audio, [data-rask-ui-document] iframe, [data-rask-ui-document] embed, [data-rask-ui-document] object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where([data-rask-ui-document] img, [data-rask-ui-document] video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :where([data-rask-ui-document] button, [data-rask-ui-document] input, [data-rask-ui-document] select, [data-rask-ui-document] optgroup, [data-rask-ui-document] textarea),
+  :where([data-rask-ui-document] *)::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  :where([data-rask-ui-document] *)::placeholder {
+    opacity: 1;
+  }
+
+  :where([data-rask-ui-document] textarea) {
+    resize: vertical;
+  }
+
+  :where([data-rask-ui-document] button, [data-rask-ui-document] input[type="button"], [data-rask-ui-document] input[type="reset"], [data-rask-ui-document] input[type="submit"]) {
+    appearance: button;
+  }
+
+  :where([data-rask-ui-document] [hidden]:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+
+/*
+  WHAT CAN BE PRESSED SHOWS THE HAND — an owner-approved departure from Flux (2026-11-02), whose controls keep the
+  arrow. Every document whose sheet carries the kit: the kit's own parts AND the application's own controls, by
+  what they ARE (a button, a role a reader is told is pressable, a label that toggles a box), never by a handler —
+  a plain <div> with a click handler gets nothing, and an app writes `cursor-pointer` there itself.
+
+  Zero specificity (`:where()` around everything) in `rask`, below `utilities`: an app's own `cursor-*` on an
+  element still wins, and so does the kit's where it keeps another cursor on purpose — the collapsed sidebar's
+  `e-resize`, a modal backdrop's arrow, a text field's caret.
+
+  What cannot be pressed now shows the arrow, said outright so a part inside a pressable one does not inherit the
+  hand: disabled (the attribute, `aria-disabled`, Flux's `data-disabled`), read-only, inside an `inert` subtree,
+  and busy — a button waiting on its own press (`data-loading`), a form's submit held while it is sent (`aria-busy`).
+
+  The label rule takes only a label around a box, a radio or a switch: a label wrapped round a TEXT field would hand
+  its whole box the hand. One round a DISABLED box is simply not matched, and keeps the browser's `auto` — Flux's.
+*/
+@layer rask {
+  :where(
+    button,
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    summary,
+    select,
+    label[for],
+    label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)),
+    input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"])
+  ) {
+    cursor: pointer;
+  }
+
+  :where(
+    button,
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    summary,
+    select,
+    label[for],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"])
+  ):where(:disabled, [aria-disabled="true"], [data-disabled], [readonly], [aria-readonly="true"], [data-loading], [aria-busy="true"], [inert], [inert] *) {
+    cursor: default;
+  }
+
+  /* A kit label (Ui.Label) names a field: the arrow, as Flux draws it, though it is a label[for]... */
+  :where([data-ui-label]) {
+    cursor: default;
+  }
+
+  /* ...and the hand when the field's control is a box, a radio or a switch a press on the name ticks. */
+  :where([data-ui-field]:has(> [data-ui-control] input:is([type="checkbox"], [type="radio"]):not(:disabled)) > [data-ui-label]) {
+    cursor: pointer;
+  }
+}
+
+/*
+  EVERY HEADING AND EVERY CELL OF A TABLE LOOKS THE SAME, SO THE LOOK IS WRITTEN ONCE, HERE (owner, 2026-11-02).
+
+  Flux writes its whole look on each cell — some 200 characters of classes, thirteen times a row — and a list of
+  9,730 rows came to 31.6 MB of HTML, most of it the same class string. Here the look Flux's cells and headings
+  share is keyed on their markers, computed exactly as Flux's classes compute (the same utilities, applied), and a
+  cell writes only what differs: its alignment, a strong tone, a sticky edge, and whatever the app adds.
+
+  Everything here weighs nothing (`:where`) and sits in `rask`, below `utilities`: a class an app writes on a cell
+  or a heading (`ps-10`, `text-xs`, `py-0`, `border-t-0`) wins as it is, and so does the cell's own variant.
+  Flux's order holds within: the box, then the first and last cell's edge, as `first:ps-0` follows `px-3`.
+*/
+@layer rask {
+  :where([data-ui-column]) {
+    @apply py-3 px-3 text-start text-sm font-medium text-zinc-800 border-b border-zinc-800/10;
+
+    @variant dark {
+      @apply text-white border-white/20;
+    }
+  }
+
+  :where([data-ui-cell]) {
+    @apply py-3 px-3 text-sm text-zinc-500 border-zinc-800/10;
+
+    @variant dark {
+      @apply text-zinc-300 border-white/20;
+    }
+  }
+
+  /* Flux's `not-in-[tr:first-child]:border-t`: the line above every row but the first. */
+  :where([data-ui-cell]:not(tr:first-child *)) {
+    @apply border-t;
+  }
+
+  :where([data-ui-column], [data-ui-cell]):where(:first-child) {
+    @apply ps-0;
+  }
+
+  :where([data-ui-column], [data-ui-cell]):where(:last-child) {
+    @apply pe-0;
+  }
+}
+
+/*
+  WHAT A TABLE SAYS TO A SCREEN READER ALONE TAKES NO ROOM IN ITS SCROLL AREA.
+
+  How Flux keeps it out, measured on fluxui.dev/components/table: its scroll area and its cells are static, so a box
+  placed absolutely in a cell belongs to a block OUTSIDE the scroll area and adds nothing to what it scrolls — an
+  `sr-only` heading written into the last heading of every example there leaves each area's scroll width as it was,
+  at 1280, 1013 and 390 wide. The kit's cells are static as Flux's. Its scroll area is not: it is `relative` (the
+  approved departure of 2026-10-14, so a checkbox's native input or an `sr-only` heading never scrolls a phone's
+  page sideways), and that makes such a box count. Tailwind's `sr-only` is a pixel square at its own place, pulled
+  back a pixel by its margin; under a heading that keeps to its end, the row actions', the last, flex puts that
+  square one pixel past the table's edge, and every list scrolled sideways under rows that fitted.
+
+  So, inside a table, the box keeps the scroll area's start edge across and its own row down: the start inset is
+  the area's first column, nothing past an edge, and focus on a checkbox's native input still scrolls to its row. No
+  cell is positioned and no node of Flux's changes (none of its tables holds such a box); a sticky cell is the
+  block of what it holds, and it lands at that cell's start.
+*/
+@layer rask {
+  :where([data-ui-table]) :where(.sr-only) {
+    inset-inline-start: 0;
+  }
+}
+
+/*
+  EVERY ROW OF A LIST OF OPTIONS LOOKS THE SAME, SO THE LOOK IS WRITTEN ONCE, HERE (#1316).
+
+  Flux's `ui-option` as measured on fluxui.dev/components/select and /pillbox (UiListboxLook.Option and
+  UiPillboxLook.Option name what each part is): written on every row it came to some 400 bytes of classes a row,
+  sent again with every row a scroll of a windowed list brings. Keyed on the rows' markers, computed exactly as
+  those classes compute (the same utilities, applied): `data-ui-option` is a select's row (and the phone picker's),
+  `data-ui-listbox-option` a pillbox's. A row still writes `group/option` (what a checkbox indicator reads) and what
+  differs: a taller row's padding, the call site's classes. Its `outline-hidden` is below, after THE KEYBOARD RING,
+  and its `data-hidden` in `rask-ui-corrections`: a search hides a row whatever an app writes on it.
+
+  At no weight in `rask`, below `utilities`: a class an app writes on an option wins as it is, as on a table's
+  cells. The kit's own order holds within: the rest, the dark ink, the cursor's fill, the disabled ink.
+  A row of a WINDOWED list says its place (`aria-posinset`): one fixed height, its padding inside it, what it holds
+  centred (UiListboxLook.OptionFixed, 2026-11-16).
+*/
+@layer rask {
+  :where([data-ui-option], [data-ui-listbox-option]) {
+    @apply overflow-hidden flex px-2 py-1.5 w-full rounded-md text-start text-sm font-medium select-none scroll-my-[.3125rem] text-zinc-800;
+
+    @variant dark {
+      @apply text-white;
+    }
+  }
+
+  :where([data-ui-option]) {
+    @apply items-start;
+  }
+
+  :where([data-ui-listbox-option]) {
+    @apply items-center;
+  }
+
+  :where([data-ui-options]:popover-open [data-ui-option][data-active], [popover]:popover-open [data-ui-listbox-option][data-active]) {
+    @apply bg-zinc-100;
+
+    @variant dark {
+      @apply bg-zinc-600;
+    }
+  }
+
+  :where([data-ui-option], [data-ui-listbox-option]):where([aria-disabled="true"]) {
+    @apply text-zinc-400;
+  }
+
+  :where([data-ui-option], [data-ui-listbox-option]):where([aria-posinset]) {
+    @apply box-border;
+  }
+
+  :where([data-ui-option], [data-ui-listbox-option]):where([aria-posinset]) > :where(*) {
+    @apply self-center;
+  }
+}
+
+/*
+  THE ROWS OF A WINDOWED LIST THAT ARE NOT DRAWN ARE SKELETON ROWS (owner, 2026-11-20: "the scrollbar's real size,
+  super smooth, native-feeling").
+
+  Not Flux's: Flux draws every option. The spacers either side of a windowed list's rows (UiSelectControl.Window,
+  `data-ui-list-unseen`) are as tall as the rows they stand for — the rows a scroll faster than the round trip lands
+  on before the page has drawn them, and the rows a paging source says it has and has not sent yet — and show them as
+  the kit's skeleton line (`Ui.SkeletonLine`: 14px, bg-zinc-400/20), one a row, where a row's words would start: a
+  scroll never shows a gap, and the rows that arrive take the place their skeleton held, so nothing moves. One tile a
+  row, of the row's own height (32px, a row with a line under its words 60px), from the spacer's top, which is always
+  at a row's edge.
+*/
+@layer rask {
+  :where([data-ui-list-unseen]) {
+    --ui-list-row: 32px;
+    background-image: linear-gradient(
+      transparent calc(50% - 0.4375rem),
+      color-mix(in oklab, var(--color-zinc-400) 20%, transparent) calc(50% - 0.4375rem) calc(50% + 0.4375rem),
+      transparent calc(50% + 0.4375rem));
+    background-position: 0.5rem 0;
+    background-size: calc(60% - 0.5rem) var(--ui-list-row);
+    background-repeat: repeat-y;
+  }
+
+  :where([data-ui-list-unseen="tall"]) {
+    --ui-list-row: 60px;
+  }
+}
+
+/*
+  WHAT A SELECT'S ROW HOLDS, BY ITS PLACE (#1316) — in the row, and in the button's copy of the picked one (drawn by
+  the page, or copied there by rask-hooks/lib/list-held.ts). UiListboxRow writes the same five boxes every time, none marked
+  (Flux marks none): the body; in it the lead (the tick's place, then an icon or an avatar) and the text (the words,
+  then the description). Their look is Flux's, measured (UiListboxLook.OptionBodyTall names each); a row with a
+  description writes `items-start` on its body, and a windowed row `truncate` on its lines, as utilities that win.
+  Only the row's own boxes are reached (`>` all the way): content a page puts in the words is its own.
+*/
+@layer rask {
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) {
+    @apply flex items-center min-w-0;
+  }
+
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) > :where(div:first-child) {
+    @apply flex items-center;
+  }
+
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) > :where(div:first-child) > :where(div:first-child) {
+    @apply w-6 shrink-0 flex items-center min-h-5;
+  }
+
+  /* The tick: Ui.Icon's mini check with no class (UiIcon.Unclassed), sized here and shown in the picked row only. */
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) > :where(div:first-child) > :where(div:first-child) > :where(svg),
+  :where([data-ui-listbox-option]) > :where(div:first-child) > :where(svg) {
+    @apply hidden size-5 shrink-0;
+  }
+
+  :where([data-ui-option][data-selected]) > :where(div) > :where(div:first-child) > :where(div:first-child) > :where(svg),
+  :where([data-ui-listbox-option][data-selected]) > :where(div:first-child) > :where(svg) {
+    @apply block;
+  }
+
+  /* A pillbox's tick's place: the row's first child. */
+  :where([data-ui-listbox-option]) > :where(div:first-child) {
+    @apply w-6 shrink-0;
+  }
+
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) > :where(div:last-child) {
+    @apply flex flex-col gap-1 min-w-0;
+  }
+
+  :where([data-ui-option], [data-ui-select-button] [data-value]) > :where(div) > :where(div:last-child) > :where(p) {
+    @apply text-xs font-normal text-zinc-500;
+
+    @variant dark {
+      @apply text-white/70;
+    }
+  }
+
+  /* The button repeats the picked option's words, cut short, and neither its tick's place nor its description. */
+  :where([data-ui-select-button] [data-value]) > :where(div) > :where(div:last-child) > :where(:first-child) {
+    @apply truncate;
+  }
+
+  :where([data-ui-select-button] [data-value]) > :where(div) > :where(div:first-child) > :where(div:first-child),
+  :where([data-ui-select-button] [data-value]) > :where(div) > :where(div:last-child) > :where(p) {
+    @apply hidden;
+  }
+}
+
+/*
+  A TABLE DIMS ITS ROWS WHILE THE PAGE THEY ARE GIVING WAY TO IS STILL BEING READ.
+
+  Flux documents no loading treatment for a table. This is Livewire's: `data-loading` on what was pressed,
+  and `has-data-loading:opacity-50` on what it will replace (livewire.laravel.com/docs/4.x/loading-states).
+  The runtime writes the mark once a press has gone 200 ms unanswered — on the pager's root, for a press
+  anywhere inside it, and on a sortable heading — and takes it off when the rows have arrived, so a page that
+  is back in time never fades.
+
+  The rows are dimmed and nothing else: they stay readable and clickable, and the pager and the headings stay
+  at full strength because they are what says something is happening. The fade is the button's own
+  `transition-opacity`, and it is stated only while the rows are dimmed: they fade out, and the new ones are
+  simply there. At rest a row group is exactly Flux's, with no transition of its own.
+
+  Three places the mark can be, and no marker on the table's box, which Flux's has none of either:
+    - a sortable heading, inside the table;
+    - the pager right after something that holds the table: the scroll area (`Ui.Table.Paginate(…)`) or the
+      table's box (a `Ui.Pagination` placed after the table);
+    - the table itself, for a page that knows better than the kit when its rows are stale: `.Data("loading", "")`.
+
+  A table drawn from a query (`Ui.Table.Of(query)`, `data-rask-skeleton` on its box) does not dim: it shows skeleton
+  rows instead, below.
+*/
+@layer rask {
+  :is([data-ui-table]:is([data-loading], :has([data-ui-column][data-loading])) [data-ui-rows],
+  :is(:has(> [data-ui-table]), :has(> * > [data-ui-table])):has(+ [data-ui-pagination][data-loading]) [data-ui-rows]):not([data-rask-skeleton] *) {
+    opacity: 0.5;
+    transition: opacity var(--default-transition-duration, 150ms)
+      var(--default-transition-timing-function, cubic-bezier(0.4, 0, 0.2, 1));
+  }
+}
+
+/*
+  A TABLE DRAWN FROM A QUERY SHOWS SKELETON ROWS WHILE THE NEXT ONES LOAD (Ui.Table.Of(query); owner, 2026-10-21).
+
+  Not Flux's: Flux documents no loading treatment for a table. The owner's rule is that the headings stay and a
+  skeleton of exactly the size of what was there appears at once, so nothing under the table moves.
+
+  The rows stay where they are and draw a bar in place of what each cell holds: the same row count and the same
+  heights, because they ARE the rows. The bar is the kit's skeleton line (`Ui.SkeletonLine`: 14px, bg-zinc-400/20)
+  across the cell's content box, so a cell's own padding is kept. Two marks ask for it:
+    - `data-skeleton`, written by the runtime (rask-hooks/skeleton.ts) at the press that asks for other rows, until the
+      render answering it is on the page;
+    - `data-rask-skeleton="loading"`, written by the render while the query has no rows of its own on screen (its
+      previous page, kept with KeepPreviousData).
+  A cell that is a skeleton already — the first load's rows — is left as it is.
+*/
+@layer rask {
+  [data-rask-skeleton]:is([data-skeleton], [data-rask-skeleton="loading"]) [data-ui-rows] > tr > td:not(:has([data-ui-skeleton-line])) {
+    color: transparent;
+    background-image: linear-gradient(color-mix(in oklab, var(--color-zinc-400) 20%, transparent) 0 0);
+    background-origin: content-box;
+    background-clip: content-box;
+    background-position: center;
+    background-size: 100% 0.875rem;
+    background-repeat: no-repeat;
+
+    & > * {
+      visibility: hidden;
+    }
+  }
+}
+
+/*
+  A SCROLLABLE TAB ROW FADES ITS TRAILING EDGE WHILE THERE IS MORE PAST IT (Ui.Tabs.ScrollableFade).
+
+  The last 6rem fade out, and the fade retreats as the row is scrolled until, at the end, nothing is faded:
+  the mask's opaque stop is whichever is further along, 6rem short of the edge or how far the row has been
+  scrolled. Flux measures that distance in script. Here the browser does: a registered percentage, driven
+  from 0% to 100% by the row's own scroll position. Where scroll-driven animations are missing the
+  percentage stays at 0%, and the edge is simply always faded.
+*/
+@property --ui-tabs-scrolled {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@layer rask {
+  .ui-tabs-fade {
+    mask-image: linear-gradient(to right, #000 max(calc(100% - 6rem), var(--ui-tabs-scrolled)), transparent);
+    animation: ui-tabs-scrolled linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  @keyframes ui-tabs-scrolled {
+    to {
+      --ui-tabs-scrolled: 100%;
+    }
+  }
+}
+
+/*
+  A FADING CAROUSEL FADES ONLY THE EDGE THAT HAS MORE BEHIND IT.
+
+  Flux's script writes how far the track has scrolled into a custom property, and the track's mask reads
+  it. Here two registered percentages run from one end of the track's own scroll to the other, so the left
+  fade is absent at the start, the right one at the end, and both are 64px wide in between — Flux's
+  numbers. A track that does not overflow has no timeline, the properties keep their initial 100%, and
+  nothing fades.
+
+  Behind @supports, as the table's shadow is: without scroll timelines the animation would land on its last
+  frame and fade the left edge of a carousel that has not moved.
+*/
+@property --ui-carousel-fade-start {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@property --ui-carousel-fade-end {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+@layer rask {
+  @keyframes ui-carousel-fade {
+    from {
+      --ui-carousel-fade-start: 100%;
+      --ui-carousel-fade-end: 0%;
+    }
+
+    to {
+      --ui-carousel-fade-start: 0%;
+      --ui-carousel-fade-end: 100%;
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    [data-ui-carousel-track][data-fade] {
+      mask-image:
+        linear-gradient(to left, #000 max(100% - 64px, var(--ui-carousel-fade-start)), transparent 100%),
+        linear-gradient(to right, #000 max(100% - 64px, var(--ui-carousel-fade-end)), transparent 100%);
+      mask-composite: intersect;
+      animation: ui-carousel-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
+/*
+  Ui.Menu (Flux's flux:menu), for what a utility cannot say: a :has() chain, anchor positioning, the top layer.
+
+  THE PAGE BEHIND AN OPEN MENU does not scroll and does not take the pointer, as Flux leaves it: a click outside
+  closes the menu and does nothing else, so it cannot also press whatever happened to be under it. That is the
+  runtime's lock (`data-rask-lock` on the menu), not a rule here: a rule cannot know whether a scrollbar is
+  showing, and reserving a gutter where none was moved the page.
+
+  A ROW WITH NO ICON, in a menu where another row has one, keeps the icon's room, so every row's words start at
+  the same place. Only rows of the same menu count: a submenu's checkboxes do not indent its parent.
+
+  A GROUP draws a line above and below itself, and drops the one that would double up or lead nowhere — above
+  the first thing in the menu or another group, below the last.
+
+  A SUBMENU's flyout sits beside its row, overlapping the menu's padding, and is shown by `data-open` on the
+  element that holds them both — which the RUNTIME writes, in the browser (`data-rask-menu-cursor`): when the
+  pointer rests on the row, for the keyboard and for a tap, and it takes it away when another row is entered.
+  Not `:hover`: a flyout stays open after the pointer has left the menu, and closes under a pointer that is
+  still resting on its row once the arrows have moved on, and a rule cannot say either. It is
+  `position: fixed` so the menu's own scrolling cannot clip it, placed by anchor positioning against its row.
+  The diagonal toward the flyout, across the rows below, is Flux's safe area and the runtime's too
+  (`data-rask-safe-area` on the row): a triangle that follows the pointer.
+*/
+@position-try --ui-menu-submenu-inside {
+  inset-inline-start: 5px;
+  inset-block-start: anchor(start);
+}
+
+@layer rask {
+  [data-indent] {
+    display: none;
+  }
+
+  /* A row's icon indents its siblings, and a menu group's row the rows around it; a radio or checkbox group's
+     ticks do not (measured on fluxui.dev/components/item: a plain row under a role's radios keeps no room). */
+  [data-ui-menu]:has(> [data-ui-menu-item-has-icon], > [data-ui-menu-group] > [data-ui-menu-item-has-icon]) {
+    & > * > [data-indent],
+    & > [role="group"] > * > [data-indent],
+    & > [data-ui-menu-submenu] > [role="menuitem"] > [data-indent] {
+      display: block;
+    }
+  }
+
+  [data-ui-menu-group]:first-child > [data-ui-menu-separator-top],
+  [data-ui-menu-group] + [data-ui-menu-group] > [data-ui-menu-separator-top],
+  [data-ui-menu-group]:last-child > [data-ui-menu-separator-bottom] {
+    display: none;
+  }
+
+  [data-ui-menu-submenu] {
+    anchor-scope: --ui-menu-submenu;
+  }
+
+  [data-ui-menu-submenu] > [role="menuitem"] {
+    anchor-name: --ui-menu-submenu;
+  }
+
+  [data-ui-menu-submenu] > [data-ui-menu] {
+    display: none;
+    position: fixed;
+    position-anchor: --ui-menu-submenu;
+    inset: auto;
+    inset-block-start: anchor(start);
+    inset-inline-start: calc(anchor(end) - 0.3125rem);
+    /* With room on neither side — a phone — it slides back to 5px inside the screen, over the menu, at its row:
+       where Flux's lands (measured at 390). */
+    position-try-fallbacks: flip-inline, --ui-menu-submenu-inside;
+  }
+
+  [data-ui-menu-submenu][data-open] > [data-ui-menu] {
+    display: block;
+  }
+}
+
+/*
+  Ui.Tooltip — what shows it. The look is utilities on the content; this is the part no utility can say,
+  because it is a relation between the caller's trigger and its sibling.
+
+  The trigger is the anchor, under one name scoped to each tooltip, so no two need a name of their own. The
+  content is a [popover], and WHEN it shows is not this sheet's: Rask's runtime shows and hides it
+  (data-rask-tooltip on the wrapper — pointer, keyboard focus, Escape, a press), in the top layer whatever
+  the trigger is, and a Toggleable one is its button's `popovertarget`. This sheet says where it goes once
+  it is open.
+
+  Measured on Flux (2026-11-02): a pointer that walks from the trigger onto the tooltip may rest there, as on a
+  hover panel — the runtime looks at a move once in 100 ms (rask-hover.ts) — so the tooltip takes the pointer.
+
+  Two things still show it in place, with no top layer and no Escape. A Toggleable tooltip around something
+  that is not a button, which has no `popovertarget`: the wrapper takes the focus a tap gives. And a page
+  whose scripts never run, where :hover and keyboard focus are all there is.
+*/
+@layer rask {
+  /*
+    The wrapper's display is here and not in its class list, as on Flux: a tooltip written without a class
+    computes inline-flex there, and the one an editor's toolbar writes with `contents` computes contents. In
+    this layer any utility of the call site's wins, whatever order Tailwind sorts the two in.
+  */
+  [data-ui-tooltip] {
+    display: inline-flex;
+    anchor-scope: --ui-tooltip;
+  }
+  [data-ui-tooltip] > :first-child {
+    anchor-name: --ui-tooltip;
+  }
+
+  /* Closed, it computes as Flux's does. Open, it leaves the flow for the trigger's side. */
+  [data-ui-tooltip-content] {
+    position: relative;
+    overflow: visible;
+  }
+  [data-ui-tooltip-content]:popover-open,
+  [data-ui-tooltip][data-toggleable][tabindex]:not([data-disabled]):focus-within > [data-ui-tooltip-content] {
+    display: block;
+    position: fixed;
+    overflow: auto;
+  }
+  @media (scripting: none) {
+    [data-ui-tooltip][data-rask-tooltip]:hover > [data-ui-tooltip-content],
+    [data-ui-tooltip][data-rask-tooltip]:has(> :first-child:focus-visible, > :first-child :focus-visible)
+      > [data-ui-tooltip-content] {
+      display: block;
+      position: fixed;
+      overflow: auto;
+    }
+  }
+}
+
+/*
+  Ui.Modal's focus placeholder, and a date or datetime picker's (UiPickerFocusPlaceholder). A dialog hands focus
+  to its first field when it opens, which rings a field nobody chose; Flux gives it an empty element to focus
+  instead and then takes that element away. Here the element is in the markup with `autofocus`, and this is the
+  taking away: it is there for the instant the browser places focus, then gone, so focus rests on nothing and the
+  first Tab lands on the first control. An animation, because nothing else changes `display` after a delay.
+*/
+@layer rask {
+  :is(dialog[data-modal][open], :popover-open) > [data-ui-focus-placeholder] {
+    animation: ui-modal-placeholder 0s 150ms forwards;
+  }
+
+  @keyframes ui-modal-placeholder {
+    to {
+      display: none;
+    }
+  }
+}
+
+/*
+  Ui.FileUpload. Flux focuses the dropzone itself (a scripted tabindex) and the browser rings it. Here the
+  real input holds the focus, out of sight, so the same ring is drawn on what the reader sees: the dropzone,
+  or whatever markup stands in its place. A rule rather than a utility because that markup is the call
+  site's and carries no class of the kit's.
+
+  How far an upload has got is the runtime's to say (`data-rask-loading`, rask-upload.ts): the two variables Flux's dropzone
+  reads are handed on under the kit's names, and say `0%` at rest as Flux's own do.
+*/
+@layer rask {
+  [data-ui-file-upload] {
+    --ui-file-upload-progress: var(--rask-progress, 0%);
+    --ui-file-upload-progress-as-string: var(--rask-progress-as-string, '0%');
+  }
+
+  [data-ui-file-upload] > input:focus-visible ~ * {
+    outline: 2px solid var(--color-old-accent);
+    outline-offset: -2px;
+  }
+}
+
+/*
+  The light that crosses a shimmering skeleton ([data-ui-skeleton], [data-ui-skeleton-line]).
+
+  Their ::before is as wide as the skeleton and parked one width to its left (UiSkeletonScope); this carries
+  it two widths right, so it enters at one edge and has left by the other. Two seconds, forever, on the
+  default `ease` — and not stopped under `prefers-reduced-motion`, because Flux UI's is not.
+
+  A keyframe is the one part no utility can say. In `rask` because it styles nothing by itself.
+*/
+@layer rask {
+  @keyframes ui-shimmer {
+    from {
+      transform: translate(0);
+    }
+
+    to {
+      transform: translate(200%);
+    }
+  }
+}
+
+/*
+  TOAST (Ui.Toast, Ui.ToastGroup) — Flux's flux:toast and flux:toast.group: the motion, and the stack.
+
+  The look is utilities in the component. Here is what no utility says.
+
+  MOTION. A toast fades in over 200ms and settles 8px over 350ms, from below at the bottom of the viewport
+  and from above at the top. A TIMED one fades out over the 350ms after its duration: the component writes the
+  duration as --ui-toast-duration and asks the runtime to press its close button once the fade is done
+  (data-rask-dismiss-after), so the fade is this sheet's and the removal is the page's. Both wait while the
+  pointer is over the toast, as Flux's does. Keyframes rather than a transition from @starting-style, because the entrance and the rest
+  state are timed differently: at rest Flux transitions opacity, transform and height over 200ms.
+
+  THE STACK. Flux's script measures every toast and writes each one its place; the runtime's data-rask-stack hook
+  (rask-toast.ts) measures the same and hands each toast, oldest first in the tree as Flux appends them,
+  --rask-stack-index (0 for the front one, the last), --rask-stack-height (its natural height), --rask-stack-offset
+  (the heights in front of it) and --rask-stack-front (the front one's). At rest every card is cut to the front
+  one's height, and each toast behind steps back 10px and 5% narrower; past the third they are there but not shown.
+  Under the pointer, or always for an expanded group, each card takes its own height back and each toast rises by
+  the heights in front of it. Opacity, transform and height all glide over 350ms, as Flux's do (measured on
+  fluxui.dev: a stack of four, 170ms into the opening, was half way there). Before the hook has measured, the
+  render's --rask-stack-index lays the deck out and nothing is cut.
+
+  A card is 12px (the gap) shorter than its toast: the gap is the toast's padding, so the pointer crossing it never
+  leaves the stack.
+*/
+@layer rask {
+  @keyframes ui-toast-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-toast-rise {
+    from {
+      transform: translateY(var(--ui-toast-rise));
+    }
+  }
+
+  @keyframes ui-toast-leave {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-toast-lift {
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  [data-ui-toast] {
+    --ui-toast-rise: 8px;
+  }
+
+  [data-ui-toast][data-position^="top"] {
+    --ui-toast-rise: -8px;
+  }
+
+  [data-ui-toast-group] {
+    --ui-toast-rise: 24px;
+  }
+
+  [data-ui-toast-group][data-position^="top"] {
+    --ui-toast-rise: -24px;
+  }
+
+  /* A toast never blocks a click on the page. The region (the popover host, in the top layer over the page) takes
+     no pointer event; only a toast does. */
+  [data-ui-toast],
+  [data-ui-toast-group] {
+    pointer-events: none;
+  }
+
+  [data-ui-toast-dialog] {
+    pointer-events: auto;
+  }
+
+  /* A toast whose words are too many for a corner (UiToast marks it data-ui-toast-long) is capped and scrolls inside
+     itself, so a long sentence stays in its corner gutter rather than spread down the page body. Only those: Flux's
+     toast is overflow: visible, and every toast Flux shows is a short one (#1260). */
+  [data-ui-toast-dialog][data-ui-toast-long] {
+    max-height: min(24rem, 50dvh);
+    overflow-y: auto;
+  }
+
+  [data-ui-toast] > [data-ui-toast-dialog] {
+    transform: translateY(0);
+    transition:
+      opacity 0.2s ease allow-discrete,
+      transform 0.2s ease allow-discrete,
+      height 0.2s ease allow-discrete;
+    animation:
+      ui-toast-fade 0.2s ease,
+      ui-toast-rise 0.35s ease;
+  }
+
+  [data-ui-toast] > [data-ui-toast-dialog][data-rask-dismiss-after] {
+    animation:
+      ui-toast-fade 0.2s ease,
+      ui-toast-rise 0.35s ease,
+      ui-toast-leave 0.35s ease var(--ui-toast-duration) forwards;
+  }
+
+  [data-ui-toast-group] > [data-ui-toast-dialog] {
+    z-index: calc(5000 - var(--rask-stack-index, 0));
+    opacity: clamp(0, 3 - var(--rask-stack-index, 0), 1);
+    transform: scaleX(calc(1 - 0.05 * min(var(--rask-stack-index, 0), 2))) translateY(calc(var(--rask-stack-index, 0) * -10px));
+    transition:
+      opacity 0.35s ease allow-discrete,
+      transform 0.35s ease allow-discrete,
+      height 0.35s ease allow-discrete;
+  }
+
+  /* The gap between two toasts is inside each of them, so the pointer crossing it never leaves the stack. */
+  [data-ui-toast-group][data-position^="bottom"] > [data-ui-toast-dialog] {
+    bottom: 0;
+    padding-top: 0.75rem !important;
+  }
+
+  [data-ui-toast-group][data-position^="top"] > [data-ui-toast-dialog] {
+    top: 0;
+    padding-bottom: 0.75rem;
+  }
+
+  [data-ui-toast-group] > [data-ui-toast-dialog] > :first-child {
+    overflow: hidden;
+    transform: translateY(0);
+    transition:
+      opacity 0.35s ease allow-discrete,
+      transform 0.35s ease allow-discrete,
+      height 0.35s ease allow-discrete;
+    animation:
+      ui-toast-fade 0.35s ease,
+      ui-toast-rise 0.35s ease;
+  }
+
+  [data-ui-toast-group] > [data-ui-toast-dialog][data-rask-dismiss-after] > :first-child {
+    animation:
+      ui-toast-fade 0.35s ease,
+      ui-toast-rise 0.35s ease,
+      ui-toast-lift 0.35s ease var(--ui-toast-duration) forwards;
+  }
+
+  /* The deck: every card cut to the front one's height. Not while the hook measures (it reads natural heights). */
+  [data-ui-toast-group][data-rask-stack]:not(:hover, [data-expanded], [data-rask-measuring]) > [data-ui-toast-dialog] > :first-child {
+    height: calc(var(--rask-stack-front, auto) - 0.75rem);
+  }
+
+  /* Open: each card its own height, each toast risen by the heights in front of it. */
+  [data-ui-toast-group]:is(:hover, [data-expanded]) > [data-ui-toast-dialog] {
+    opacity: 1;
+    transform: translateY(calc(-1 * var(--rask-stack-offset, 0px)));
+  }
+
+  /* An expanded group paints every toast alike (measured on Flux: z-index 5001 each); a hovered one keeps the deck's. */
+  [data-ui-toast-group][data-expanded] > [data-ui-toast-dialog] {
+    z-index: 5001;
+  }
+
+  [data-ui-toast-group][data-rask-stack]:is(:hover, [data-expanded]):not([data-rask-measuring]) > [data-ui-toast-dialog] > :first-child {
+    overflow: auto;
+    height: calc(var(--rask-stack-height, auto) - 0.75rem);
+  }
+
+  /* While the hook measures, and for the one style change after, nothing glides: a card let out to its natural height
+     and cut again in the same task is no movement. */
+  [data-rask-settling] > [data-ui-toast-dialog],
+  [data-rask-settling] > [data-ui-toast-dialog] > :first-child {
+    transition: none !important;
+  }
+
+  /* The fade waits with the countdown: under the pointer, and for every toast of a stack while the pointer is
+     over any of it (data-rask-dismiss-scope holds them all). Important, because the `animation` shorthands
+     above reset the play state and outweigh this selector. */
+  [data-ui-toast-dialog]:hover,
+  [data-ui-toast-dialog]:hover > :first-child,
+  [data-ui-toast-group]:hover > [data-ui-toast-dialog],
+  [data-ui-toast-group]:hover > [data-ui-toast-dialog] > :first-child {
+    animation-play-state: paused !important;
+  }
+}
+
+/*
+  FLUX'S LAYOUT GRID (UiHeader, UiSidebar, UiMain).
+
+  Whatever holds a UiMain is the grid, as Flux's <body> is: a header row, a sidebar column, the main in
+  what is left. A header written BEFORE the sidebar runs above it; written after, it sits beside it.
+  An inset main fills the viewport from lg up and scrolls inside its panel.
+
+  The backdrop is the sidebar's previous sibling, so only :has() can show it; and the toggle is anywhere
+  on the page — in a bar above the grid, on the docs — so it is the document that tells it the sidebar has docked.
+*/
+@layer rask {
+  :where(:has(> [data-ui-main])) {
+    display: grid;
+    grid-area: body;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: min-content minmax(0, 1fr) min-content;
+    grid-template-areas:
+      "header header header"
+      "sidebar main aside"
+      "sidebar footer aside";
+  }
+
+  :where(:has(> [data-ui-sidebar] ~ [data-ui-header])):has(> [data-ui-main]) {
+    grid-template-areas:
+      "sidebar header header"
+      "sidebar main aside"
+      "sidebar footer aside";
+  }
+
+  @media (min-width: 64rem) {
+    :where(:has(> [data-ui-main][data-inset])) {
+      height: 100dvh;
+    }
+  }
+
+  [data-ui-sidebar-backdrop] {
+    display: none;
+  }
+
+  /*
+    A group is a <details> laid out as Flux lays out its disclosure: the heading and the panel are both
+    items of its grid. The browser puts the panel in a box of its own, which this takes away — and with
+    it the box that hid a closed panel, so the panel hides itself (UiSidebarGroup).
+  */
+  [data-ui-sidebar-group]::details-content {
+    display: contents;
+  }
+
+  [data-ui-sidebar-backdrop]:has(+ [data-ui-sidebar] > [data-ui-sidebar-open]:checked) {
+    display: block;
+  }
+}
+
+/*
+  `rask-ui-corrections` is named in no order statement, so it is appended LAST and outranks `utilities` —
+  the one place a kit rule can undo a utility (here, a toggle's `flex` once the sidebar is docked). The cost
+  of being last: whatever is here also outranks an app's own utility on that element, so keep it small.
+*/
+@layer rask-ui-corrections {
+  @media (min-width: 40rem) {
+    [data-ui-sidebar-backdrop]:has(+ [data-ui-sidebar][data-breakpoint="sm"]),
+    :root:has([data-ui-sidebar][data-breakpoint="sm"]) [data-ui-sidebar-toggle] {
+      display: none;
+    }
+  }
+  @media (min-width: 48rem) {
+    [data-ui-sidebar-backdrop]:has(+ [data-ui-sidebar][data-breakpoint="md"]),
+    :root:has([data-ui-sidebar][data-breakpoint="md"]) [data-ui-sidebar-toggle] {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    [data-ui-sidebar-backdrop]:has(+ [data-ui-sidebar][data-breakpoint="lg"]),
+    :root:has([data-ui-sidebar][data-breakpoint="lg"]) [data-ui-sidebar-toggle] {
+      display: none;
+    }
+  }
+  @media (min-width: 80rem) {
+    [data-ui-sidebar-backdrop]:has(+ [data-ui-sidebar][data-breakpoint="xl"]),
+    :root:has([data-ui-sidebar][data-breakpoint="xl"]) [data-ui-sidebar-toggle] {
+      display: none;
+    }
+  }
+}
+
+/*
+  A FOCUSED FIELD IS RINGED IN THE ACCENT — a departure from Flux (owner, 2026-11-03; flux-component's list).
+
+  Flux leaves a focused field to the browser: Chrome's thin blue ring, Safari's thick blue glow, which an
+  `overflow` around the field (a table's scroll frame, a flyout) cuts in half. Here the field draws its own: its
+  border turns the accent and an INSET 1px ring in the accent lies inside it — two calm pixels in the app's own
+  colour (zinc by default, amber in an app that says so), drawn inside the field's own box, where no frame
+  around it can clip them. Red stays red on an invalid field.
+
+  - Fields: the text input (any type that takes text or a number, the OTP cells too), the textarea, the native
+    select, and the triggers that stand where a field stands — the listbox's, the date, time and datetime
+    pickers', the colour picker's and the pillbox's. A box that holds a typed field (the date and time pickers'
+    typed parts, the colour picker's and the pillbox's input) is ringed while what it holds has the focus; a typed
+    part inside it is lit by the accent's outline of its own, inside the box.
+  - `:focus-visible`, as the browser judges it: a text field is ringed however it was focused, a trigger only
+    from the keyboard — a press on one draws nothing, as Flux's draws nothing.
+  - The browser's own date and time fields on `:focus-within`: Tab walks their parts and then their calendar or
+    clock button, and on that button Chromium counts the field neither `:focus` nor `:focus-visible` — the ring
+    went out while the field still held the keyboard.
+  - Everything else that takes the keyboard is ringed by THE KEYBOARD RING, below.
+
+  In `rask-ui-corrections`, the one layer above `utilities`: it replaces the border colour the field's own classes
+  give it. An app recolours it by its accent (`--color-old-accent`), which is the point.
+*/
+@layer rask-ui-corrections {
+  :where(
+    input[data-ui-control]:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]),
+    textarea[data-ui-control], select[data-ui-control],
+    [data-ui-select-button], [data-ui-date-picker-button], [data-ui-time-picker-button], [data-ui-datetime-picker-button],
+    [data-ui-color-picker-button], [data-ui-color-picker-popover-input], [data-ui-pillbox-trigger]
+  ):focus-visible,
+  :where(input[data-ui-control]:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])):focus-within,
+  :where(
+    [data-ui-date-picker] [data-ui-group-target]:not(button), [data-ui-time-picker] [data-ui-group-target]:not(button),
+    [data-ui-color-picker-trigger], [data-ui-pillbox-trigger]
+  ):has(:is(input, [role="spinbutton"], [contenteditable]):focus-visible) {
+    outline: none;
+    border-color: var(--color-old-accent);
+    box-shadow: inset 0 0 0 1px var(--color-old-accent);
+  }
+
+  :where(
+    input[data-ui-control], textarea[data-ui-control], select[data-ui-control], [data-ui-select-button],
+    [data-ui-date-picker-button], [data-ui-time-picker-button], [data-ui-datetime-picker-button],
+    [data-ui-color-picker-button], [data-ui-pillbox-trigger], [data-ui-color-picker-trigger],
+    [data-ui-date-picker] [data-ui-group-target], [data-ui-time-picker] [data-ui-group-target]
+  ):is([data-invalid], :has([data-invalid])):is(:focus-visible, :has(:focus-visible)) {
+    border-color: var(--color-red-500);
+    box-shadow: inset 0 0 0 1px var(--color-red-500);
+  }
+
+  /*
+    What a ringed box holds draws no ring of its own; a typed date's or time's part is lit inside the box — on the
+    pixel each side of its digits (UiDatePickerLook.Segment), inside the part itself: the row of parts clips what
+    overflows it, and a ring hung outside the first or last part was cut there.
+  */
+  :where([data-ui-date-picker], [data-ui-time-picker], [data-ui-color-picker-trigger], [data-ui-pillbox-trigger])
+    :where(input, [role="spinbutton"], [contenteditable]):not([data-ui-control]):focus-visible {
+    outline: none;
+  }
+
+  :is([data-ui-month-input], [data-ui-day-input], [data-ui-year-input], [data-ui-hour-input], [data-ui-minute-input],
+    [data-ui-second-input], [data-ui-meridiem-input]):focus-visible {
+    outline: 1px solid var(--color-old-accent);
+    outline-offset: -1px;
+  }
+}
+
+/*
+  THE KEYBOARD RING — a departure from Flux (owner, 2026-11-10; flux-component's list).
+
+  Flux leaves keyboard focus on a button, tab, link, nav item, checkbox, radio or switch to the browser: Chrome's
+  blue `auto` ring, Safari's thicker blue glow, both drawn OUTSIDE the control — so a control at the edge of an
+  `overflow` box is cut: Ui.RowActions' ⋯ in a table's sticky last cell, a first-column link, a tab at a scrolled
+  row's end. Here every element the keyboard focuses draws the same ring: 2px of the app's ACCENT (zinc-800 by
+  default, white in dark, amber in an app that says so), laid INSIDE its own box (`outline-offset: -2px`), where no
+  frame around it can clip it.
+
+  - `:focus-visible` only, as the browser judges it: a press draws nothing, as on Flux.
+  - In `@layer rask` at no weight, keyed on nothing of the kit's, so an app's own button or link is ringed in its
+    accent too, and any utility wins: a menu row or option, highlighted rather than ringed as Flux's are, keeps
+    its `outline-hidden`. A box, radio or switch is a label round a hidden input: its own classes draw the same
+    ring on what the reader sees (UiFocusLook.Ring), inside it as well — a box in a table's first column sits on
+    the scroll frame's edge.
+  - A field draws its own ring (A FOCUSED FIELD, above), which replaces this one.
+  - Where the fill IS the accent (a primary button, a ticked box, a switch that is on, a chosen pill or pill tab,
+    a chosen day or preset) an accent ring would
+    vanish into it: those add a 2px band of `--color-old-accent-foreground` inside the ring (their own classes).
+*/
+@layer rask {
+  :where(:focus-visible) {
+    outline: 2px solid var(--color-old-accent);
+    outline-offset: -2px;
+  }
+}
+
+/*
+  …and a row of a list of options is highlighted, never ringed, as Flux's (#1316: its look is the kit sheet's, above).
+  At the ring's own weight, so AFTER it: the later rule wins, as Flux's `outline-hidden` utility did by being one.
+*/
+@layer rask {
+  :where([data-ui-option], [data-ui-listbox-option]) {
+    @apply outline-hidden;
+  }
+}
+
+/*
+  …and a row a search leaves out is hidden whatever an app writes on it (`flex`, `block`): in `rask-ui-corrections`,
+  the one layer above `utilities`, as the `data-hidden:hidden` the row wrote was above every class beside it (#1316).
+*/
+@layer rask-ui-corrections {
+  :where([data-ui-option], [data-ui-listbox-option])[data-hidden] {
+    display: none;
+  }
+}
+
+/*
+  …and a table's sort button. Flux hangs it 8px into the gutter before its words (`-ms-2`), so its press area reaches
+  past them; at the end it hangs nowhere (`me-0` on the heading's last part, measured). In the first heading (no start
+  padding, as Flux's) that gutter is outside the scroll frame, and the ring there was cut. There the button hangs
+  nowhere and keeps 4px for the ring: the words stand 4px in from the cells under them. It gives those 4px back at
+  its end, inside its own heading's padding, so it takes as much room as Flux's and no column moves (#1260). In
+  `rask-ui-corrections`, above the button's own margins. A heading that is the only one keeps its end: past it is
+  the frame's edge.
+
+  The last heading needs nothing: its button ends inside the frame, and the ring is drawn inside the button's own box
+  (`outline-offset: -2px`, THE KEYBOARD RING). Aligned to the end, its words end where its numbers end:
+  the button's own `pe-0` (UiTableColumn).
+*/
+@layer rask-ui-corrections {
+  [data-ui-column]:first-child [data-ui-table-sortable] {
+    margin-inline-start: 0;
+    padding-inline-start: 0.25rem;
+  }
+
+  [data-ui-column]:first-child:not(:last-child) [data-ui-table-sortable] {
+    margin-inline-end: -0.25rem;
+  }
+}
+
+/*
+  AN ACCORDION ITEM IS A <details>, AND ITS HEIGHT IS THE BROWSER'S OWN CONTENT SLOT.
+
+  ::details-content is the box a <details> puts everything but its <summary> in. Closed, it is kept out of
+  rendering but still in the document, which is what lets find-in-page reach it and open the item. Held at
+  no height, so Ui.AccordionContent (h-full) measures nothing while closed and its own height while open.
+
+  Ui.Accordion.Transition() animates that height: a quarter of a second on Tailwind's default curve, which
+  is what Flux's accordion does. `interpolate-size` is what lets a height run to `auto`; content-visibility
+  rides along so a closing item stays drawn until it has finished closing; and the clip is lifted only once
+  an item is fully open, so a focus ring inside it is not cut off. A browser without these opens and closes
+  at once. No utility can name a pseudo-element's per-property delay, hence a rule.
+*/
+@layer rask {
+  [data-ui-accordion-item]::details-content {
+    height: 0;
+  }
+
+  [data-ui-accordion-item][open]::details-content {
+    height: auto;
+  }
+
+  [data-ui-accordion][data-transition] > [data-ui-accordion-item] {
+    interpolate-size: allow-keywords;
+  }
+
+  [data-ui-accordion][data-transition] > [data-ui-accordion-item]::details-content {
+    overflow: hidden;
+    transition:
+      height 250ms cubic-bezier(0.4, 0, 0.2, 1),
+      content-visibility 250ms allow-discrete,
+      overflow 0s allow-discrete;
+  }
+
+  [data-ui-accordion][data-transition] > [data-ui-accordion-item][open]::details-content {
+    overflow: visible;
+    transition:
+      height 250ms cubic-bezier(0.4, 0, 0.2, 1),
+      content-visibility 250ms allow-discrete,
+      overflow 0s 250ms allow-discrete;
+  }
+}
+
+/*
+  The chevron of the browser's own select ([data-ui-select-native], UiSelect's default variant).
+
+  `appearance: none` takes the platform's arrow away, and a <select> has no child to hold an icon: the chevron
+  is a background image, as it is on Flux — zinc-300 at rest and zinc-800 under the pointer, zinc-400 and white
+  in dark. A data URI cannot read a custom property, so each colour is its own image. Under the pointer is a plain
+  `:hover`, as Flux's is: a phone keeps it on what was tapped, and Flux's chevron darkens there too (measured).
+*/
+@layer rask {
+  [data-ui-select-native] {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23d4d4d4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23d4d4d4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.3125rem 1.3125rem;
+
+    &:hover:not(:disabled) {
+      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%2327272a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%2327272a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+    }
+
+    @variant dark {
+      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23A1A1AA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23A1A1AA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+
+      &:hover:not(:disabled) {
+        background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      }
+    }
+  }
+}
+
+/*
+  A KIT-ONLY DOCUMENT (UiStylesheet.DocumentAttribute) cannot write a class — its sheet is this one, which
+  holds only what the kit wrote. So it is given what every Flux layout example writes by hand: the body's
+  ground, the sidebar's and the header's, their borders, and room between the main's sections.
+*/
+@layer rask {
+  :where([data-rask-ui-document]) body {
+    min-height: 100dvh;
+    background-color: var(--color-white);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where([data-rask-ui-document]) [data-ui-sidebar],
+  :where([data-rask-ui-document]) [data-ui-header] {
+    background-color: var(--color-zinc-50);
+    border-color: var(--color-zinc-200);
+  }
+
+  :where([data-rask-ui-document]) [data-ui-sidebar] {
+    border-inline-end-width: 1px;
+  }
+
+  :where([data-rask-ui-document]) [data-ui-header] {
+    border-bottom-width: 1px;
+  }
+
+  :where([data-rask-ui-document]) [data-ui-main] > * + * {
+    margin-top: calc(var(--spacing) * 6);
+  }
+
+  /*
+    Dark, keyed on the document element itself. `@variant dark` cannot say it: at the top of a rule it puts the
+    `.dark` ancestor ABOVE `[data-rask-ui-document]`, and both sit on the one <html>, so the ground stayed white
+    under white text.
+  */
+  :where([data-rask-ui-document].dark) body {
+    background-color: var(--color-zinc-800);
+  }
+
+  :where([data-rask-ui-document].dark) [data-ui-sidebar],
+  :where([data-rask-ui-document].dark) [data-ui-header] {
+    background-color: var(--color-zinc-900);
+    border-color: var(--color-zinc-700);
+  }
+
+}
+
+/*
+  The chevron on a calendar's month and year selects (Ui.Calendar.SelectableHeader()), in a date or datetime picker's too.
+
+  A background image, because a native <select> has no child to put an icon in: Heroicons' micro chevron-down
+  as a data URL, in the four inks Flux draws it — a quarter-black at rest and gray-800 under the pointer, and
+  white at three quarters, then whole, in dark. Under the pointer only where there is one (`@variant hover`).
+*/
+@layer rask {
+  [data-ui-calendar] select,
+  [data-ui-date-picker] select:not([data-ui-select-native]),
+  [data-ui-datetime-picker] select {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%20fill=%22%2300000040%22%20class=%22size-4%22%3E%3Cpath%20fill-rule=%22evenodd%22%20d=%22M4.22%206.22a.75.75%200%200%201%201.06%200L8%208.94l2.72-2.72a.75.75%200%201%201%201.06%201.06l-3.25%203.25a.75.75%200%200%201-1.06%200L4.22%207.28a.75.75%200%200%201%200-1.06Z%22%20clip-rule=%22evenodd%22/%3E%3C/svg%3E");
+    background-position: right 0.25rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem 1rem;
+
+    @variant hover {
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%20fill=%22%231f2937%22%20class=%22size-4%22%3E%3Cpath%20fill-rule=%22evenodd%22%20d=%22M4.22%206.22a.75.75%200%200%201%201.06%200L8%208.94l2.72-2.72a.75.75%200%201%201%201.06%201.06l-3.25%203.25a.75.75%200%200%201-1.06%200L4.22%207.28a.75.75%200%200%201%200-1.06Z%22%20clip-rule=%22evenodd%22/%3E%3C/svg%3E");
+    }
+
+    @variant dark {
+      background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%20fill=%22%23ffffff75%22%20class=%22size-4%22%3E%3Cpath%20fill-rule=%22evenodd%22%20d=%22M4.22%206.22a.75.75%200%200%201%201.06%200L8%208.94l2.72-2.72a.75.75%200%201%201%201.06%201.06l-3.25%203.25a.75.75%200%200%201-1.06%200L4.22%207.28a.75.75%200%200%201%200-1.06Z%22%20clip-rule=%22evenodd%22/%3E%3C/svg%3E");
+
+      @variant hover {
+        background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2016%2016%22%20fill=%22%23ffffff%22%20class=%22size-4%22%3E%3Cpath%20fill-rule=%22evenodd%22%20d=%22M4.22%206.22a.75.75%200%200%201%201.06%200L8%208.94l2.72-2.72a.75.75%200%201%201%201.06%201.06l-3.25%203.25a.75.75%200%200%201-1.06%200L4.22%207.28a.75.75%200%200%201%200-1.06Z%22%20clip-rule=%22evenodd%22/%3E%3C/svg%3E");
+      }
+    }
+  }
+}
+
+/*
+  Ui.Editor — the document inside the editable area.
+
+  What is in there is the user's HTML, written by ProseMirror: no class of the kit's reaches a node of it,
+  so its typography is the one thing of the editor a utility cannot say. Measured node by node on
+  fluxui.dev/components/editor (flux parity-editor keeps it there): headings, margins and
+  indents in proportion to the area's text, so the whole document grows with it on a phone (16px there,
+  14px from sm up), and Flux's own inline code, code block, quote bar and list markers. The first and last
+  node sit flush with the area's padding.
+
+  The proportions are Flux's numbers at 14px over 14 (an h3 is 18/14 of the text): --ui-editor-text is that
+  text as a length, registered so a heading's own margin reads the area's size and not its own. A ratio
+  written as an em would be cut to six digits by the sheet's minifier, and 18px come out 17.9999px.
+
+  The placeholder is ProseMirror's convention: the engine marks the empty paragraph and names the text in
+  `data-placeholder`, and the sheet draws it. The kit renders that same paragraph before the engine has
+  loaded, so the first paint already shows it.
+*/
+@property --ui-editor-text {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 14px;
+}
+
+@layer rask {
+  [data-ui-editor] [data-slot="content"] {
+    --ui-editor-text: 1em;
+    outline: none;
+    overflow-wrap: break-word;
+  }
+
+  [data-ui-editor] [data-slot="content"] :focus-visible {
+    outline: none;
+    outline-offset: 0;
+  }
+
+  /* Tailwind's preflight says this of every page it is on; a page without it gets it here. */
+  [data-ui-editor] [data-slot="content"] sub,
+  [data-ui-editor] [data-slot="content"] sup {
+    position: relative;
+    font-size: 75%;
+    line-height: 0;
+    vertical-align: baseline;
+  }
+
+  [data-ui-editor] [data-slot="content"] sub {
+    bottom: -0.25em;
+  }
+
+  [data-ui-editor] [data-slot="content"] sup {
+    top: -0.5em;
+  }
+
+  [data-ui-editor] [data-slot="content"] > :first-child {
+    margin-top: 0;
+  }
+
+  [data-ui-editor] [data-slot="content"] > :last-child {
+    margin-bottom: 0;
+  }
+
+  [data-ui-editor] [data-slot="content"] h1 {
+    margin-top: 0;
+    margin-bottom: calc(var(--ui-editor-text) * 24 / 14);
+    font-size: calc(var(--ui-editor-text) * 30 / 14);
+    font-weight: 800;
+    line-height: calc(var(--ui-editor-text) * 36 / 14);
+  }
+
+  [data-ui-editor] [data-slot="content"] h2 {
+    margin-top: calc(var(--ui-editor-text) * 32 / 14);
+    margin-bottom: calc(var(--ui-editor-text) * 16 / 14);
+    font-size: calc(var(--ui-editor-text) * 20 / 14);
+    font-weight: 700;
+    line-height: calc(var(--ui-editor-text) * 28 / 14);
+  }
+
+  [data-ui-editor] [data-slot="content"] h3 {
+    margin-top: calc(var(--ui-editor-text) * 28 / 14);
+    margin-bottom: calc(var(--ui-editor-text) * 8 / 14);
+    font-size: calc(var(--ui-editor-text) * 18 / 14);
+    font-weight: 600;
+    line-height: calc(var(--ui-editor-text) * 28 / 14);
+  }
+
+  [data-ui-editor] [data-slot="content"] p {
+    margin-top: calc(var(--ui-editor-text) * 16 / 14);
+    margin-bottom: calc(var(--ui-editor-text) * 16 / 14);
+  }
+
+  [data-ui-editor] [data-slot="content"] strong {
+    font-weight: 600;
+  }
+
+  [data-ui-editor] [data-slot="content"] a {
+    color: var(--color-old-accent-content);
+    font-weight: 500;
+    cursor: text;
+  }
+
+  [data-ui-editor] [data-slot="content"] code {
+    display: inline-block;
+    padding-inline: 6px;
+    border-radius: 8px;
+    background-color: rgb(82 82 91 / 0.1);
+    font-family: monospace;
+    font-size: 13.24px;
+    white-space: nowrap;
+  }
+
+  [data-ui-editor] [data-slot="content"] pre {
+    padding: 16px;
+    border-radius: 8px;
+    background-color: rgb(82 82 91 / 0.1);
+    font-family: var(--font-mono);
+    white-space: pre;
+  }
+
+  [data-ui-editor] [data-slot="content"] pre code {
+    display: inline;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    font-size: inherit;
+    font-weight: 500;
+    white-space: inherit;
+  }
+
+  [data-ui-editor] [data-slot="content"] ul,
+  [data-ui-editor] [data-slot="content"] ol {
+    margin-top: calc(var(--ui-editor-text) * 16 / 14);
+    margin-bottom: calc(var(--ui-editor-text) * 16 / 14);
+    padding-left: calc(var(--ui-editor-text) * 22 / 14);
+    list-style: none;
+  }
+
+  [data-ui-editor] [data-slot="content"] li {
+    margin-top: calc(var(--ui-editor-text) * 4 / 14);
+    margin-bottom: calc(var(--ui-editor-text) * 4 / 14);
+    padding-left: calc(var(--ui-editor-text) * 6 / 14);
+  }
+
+  [data-ui-editor] [data-slot="content"] ul > li {
+    list-style-type: disc;
+  }
+
+  [data-ui-editor] [data-slot="content"] ol > li {
+    list-style-type: decimal;
+  }
+
+  [data-ui-editor] [data-slot="content"] li > p,
+  [data-ui-editor] [data-slot="content"] blockquote > p {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  [data-ui-editor] [data-slot="content"] li > ul,
+  [data-ui-editor] [data-slot="content"] li > ol {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+  }
+
+  [data-ui-editor] [data-slot="content"] blockquote {
+    position: relative;
+    margin-top: calc(var(--ui-editor-text) * 4 / 3);
+    margin-bottom: calc(var(--ui-editor-text) * 4 / 3);
+    padding-left: calc(var(--ui-editor-text) * 10 / 9);
+    font-style: italic;
+  }
+
+  [data-ui-editor] [data-slot="content"] blockquote::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 4px;
+    border-radius: 4px;
+    background-color: rgb(0 0 0 / 0.2);
+  }
+
+  [data-ui-editor] [data-slot="content"] p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: rgb(161 161 170);
+    pointer-events: none;
+  }
+}
+
+/*
+  FLUX'S TIMELINE (UiTimeline and its parts) — the track, which no utility can say.
+
+  One grid for the whole list and a subgrid per item, so every indicator shares a column however wide the
+  widest is, and a block item can span them all and still hand the columns on to a UiTimelineSubgrid. An item
+  is five tracks along the timeline — line, slack, indicator, slack, line — and `align` decides which slack
+  takes the spare room. The alignment travels as variables rather than selectors: a timeline states them, an
+  item that names its own restates them, and inheritance does the rest.
+
+  The lines are siblings' business: an item hides the one leading into the first and out of the last, and a
+  complete item darkens its own trailing line AND the next item's leading one. Size `lg` thickens the lines
+  and closes the 4px gap beside the indicator; it also paints them zinc-100 in both schemes, as Flux does.
+
+  What an indicator looks like — size, fill, status, colour — is classes on the indicator (UiTimelineIndicator).
+
+  --ui-timeline-item-gap and --ui-timeline-content-gap are the call site's to set, as Flux's
+  --flux-timeline-item-gap and --flux-timeline-content-gap are.
+*/
+@layer rask {
+  [data-ui-timeline] {
+    --ui-timeline-item-gap: 1rem;
+    --ui-timeline-content-gap: 0.75rem;
+    --ui-timeline-indicator-size: 2rem;
+    --ui-timeline-line: 1px;
+    --ui-timeline-line-gap: 4px;
+    display: grid;
+    grid-template-columns: 0px auto var(--ui-timeline-content-gap) 1fr;
+  }
+
+  /* A block runs edge to edge; the indicators step in from it. */
+  [data-ui-timeline]:has(> [data-ui-timeline-item] > [data-ui-timeline-block]) {
+    grid-template-columns: 0.75rem auto var(--ui-timeline-content-gap) 1fr;
+  }
+
+  [data-ui-timeline][data-ui-timeline-size="lg"] {
+    --ui-timeline-item-gap: 2rem;
+    --ui-timeline-content-gap: 1rem;
+    --ui-timeline-indicator-size: 3rem;
+    --ui-timeline-line: 2px;
+    --ui-timeline-line-gap: 0px;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] {
+    --ui-timeline-item-gap: 1rem;
+    --ui-timeline-content-gap: 0.5rem;
+    grid-template-columns: none;
+    grid-template-rows: auto var(--ui-timeline-content-gap) 1fr;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal][data-ui-timeline-size="lg"] {
+    --ui-timeline-content-gap: 0.75rem;
+  }
+
+  [data-ui-timeline-item][data-ui-timeline-size="lg"] {
+    --ui-timeline-indicator-size: 3rem;
+  }
+
+  /* On the timeline for every item, on an item for itself. */
+  [data-ui-timeline-align="center"] {
+    --ui-timeline-tracks: auto 1fr auto 1fr auto;
+    --ui-timeline-content-align: center;
+    --ui-timeline-content-from: 2;
+    --ui-timeline-indicator-align: auto;
+  }
+
+  [data-ui-timeline-align="start"] {
+    --ui-timeline-tracks: auto auto auto 1fr auto;
+    --ui-timeline-content-align: start;
+    --ui-timeline-content-from: 2;
+    --ui-timeline-indicator-align: auto;
+  }
+
+  /* The indicator's hidden first line (data-ui-timeline-baseline) is what the content's first line meets. */
+  [data-ui-timeline-align="baseline"] {
+    --ui-timeline-tracks: auto auto auto 1fr auto;
+    --ui-timeline-content-align: baseline;
+    --ui-timeline-content-from: 3;
+    --ui-timeline-indicator-align: baseline;
+  }
+
+  [data-ui-timeline-align="end"] {
+    --ui-timeline-tracks: auto 1fr auto auto auto;
+    --ui-timeline-content-align: end;
+    --ui-timeline-content-from: 2;
+    --ui-timeline-indicator-align: auto;
+  }
+
+  /* Across the page there is no first line to meet, so baseline reads as start. */
+  [data-ui-timeline][data-ui-timeline-horizontal][data-ui-timeline-align="baseline"],
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item][data-ui-timeline-align="baseline"] {
+    --ui-timeline-content-align: start;
+  }
+
+  /* ---- down the page ---- */
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: var(--ui-timeline-tracks);
+    grid-column: 2 / -1;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-line-leading] {
+    grid-column-start: 1;
+    grid-row: 1 / 3;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:not(:first-child) > [data-ui-timeline-line-leading] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: start;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-line-trailing] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+    grid-column-start: 1;
+    grid-row: 4 / -1;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:not(:first-child) > [data-ui-timeline-line-leading] > div,
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-line-trailing] > div {
+    width: var(--ui-timeline-line);
+    height: calc(100% - var(--ui-timeline-line-gap));
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-gap-leading] {
+    grid-column-start: 3;
+    grid-row-start: 1;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-gap-trailing] {
+    grid-column-start: 3;
+    grid-row-start: 5;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-indicator] {
+    grid-column-start: 1;
+    grid-row-start: 3;
+    justify-self: center;
+    align-self: var(--ui-timeline-indicator-align);
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item] > [data-ui-timeline-content] {
+    min-width: 0;
+    grid-column-start: 3;
+    grid-row: var(--ui-timeline-content-from) / 5;
+    align-self: var(--ui-timeline-content-align);
+  }
+
+  /* A block item: no indicator column of its own, a full gap above and below, and lines that reach the block. */
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:has(> [data-ui-timeline-block]) {
+    grid-column: 1 / -1;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:has(> [data-ui-timeline-block]) > [data-ui-timeline-line-leading] {
+    grid-column-start: 2;
+    grid-row: 1 / 2;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:has(> [data-ui-timeline-block]) > [data-ui-timeline-line-trailing] {
+    grid-column-start: 2;
+    grid-row: 5 / -1;
+  }
+
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:has(> [data-ui-timeline-block]):not(:first-child) > [data-ui-timeline-line-leading] > div,
+  [data-ui-timeline]:not([data-ui-timeline-horizontal]) > [data-ui-timeline-item]:has(> [data-ui-timeline-block]) > [data-ui-timeline-line-trailing] > div {
+    height: 100%;
+  }
+
+  [data-ui-timeline-item]:has(> [data-ui-timeline-block]) > [data-ui-timeline-gap-leading],
+  [data-ui-timeline-item]:has(> [data-ui-timeline-block]) > [data-ui-timeline-gap-trailing] {
+    height: var(--ui-timeline-item-gap);
+  }
+
+  /* ---- across it ---- */
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] {
+    display: grid;
+    grid-template-columns: var(--ui-timeline-tracks);
+    grid-template-rows: subgrid;
+    grid-row: 1 / -1;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-line-leading] {
+    grid-column: 1 / 3;
+    grid-row-start: 1;
+    justify-self: stretch;
+    align-items: start;
+    justify-content: center;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item]:not(:first-child) > [data-ui-timeline-line-leading] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-line-trailing] {
+    display: flex;
+    flex-direction: column;
+    grid-column: 4 / -1;
+    grid-row-start: 1;
+    justify-self: stretch;
+    align-items: end;
+    justify-content: center;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-line-leading] > div,
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-line-trailing] > div {
+    width: calc(100% - var(--ui-timeline-line-gap));
+    height: var(--ui-timeline-line);
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-gap-leading] {
+    grid-column-start: 1;
+    grid-row-start: 3;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-gap-trailing] {
+    grid-column-start: 5;
+    grid-row-start: 3;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item]:not(:first-child) > [data-ui-timeline-gap-leading],
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item]:not(:last-child) > [data-ui-timeline-gap-trailing] {
+    min-width: calc(var(--ui-timeline-item-gap) / 2);
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-indicator] {
+    grid-column-start: 3;
+    grid-row-start: 1;
+    align-self: center;
+  }
+
+  [data-ui-timeline][data-ui-timeline-horizontal] > [data-ui-timeline-item] > [data-ui-timeline-content] {
+    min-width: 0;
+    grid-column: 2 / 5;
+    grid-row-start: 3;
+    justify-self: var(--ui-timeline-content-align);
+  }
+
+  /* ---- either way ---- */
+  [data-ui-timeline-item]:first-child > [data-ui-timeline-line-leading],
+  [data-ui-timeline-item]:last-child > [data-ui-timeline-line-trailing] {
+    opacity: 0;
+  }
+
+  [data-ui-timeline-item]:not(:first-child) > [data-ui-timeline-gap-leading],
+  [data-ui-timeline-item]:not(:last-child) > [data-ui-timeline-gap-trailing] {
+    min-height: calc(var(--ui-timeline-item-gap) / 2);
+  }
+
+  [data-ui-timeline-line-leading] > div,
+  [data-ui-timeline-line-trailing] > div {
+    background-color: var(--color-zinc-200);
+
+    @variant dark {
+      background-color: var(--color-zinc-700);
+    }
+  }
+
+  [data-ui-timeline-item][data-ui-timeline-status="complete"] > [data-ui-timeline-line-trailing] > div,
+  [data-ui-timeline-item][data-ui-timeline-status="complete"] + [data-ui-timeline-item] > [data-ui-timeline-line-leading] > div {
+    background-color: var(--color-zinc-800);
+
+    @variant dark {
+      background-color: var(--color-white);
+    }
+  }
+
+  [data-ui-timeline-item][data-ui-timeline-status="incomplete"] > [data-ui-timeline-content] {
+    opacity: 0.75;
+  }
+
+  /* The indicator's content and its hidden first line share one cell. */
+  [data-ui-timeline-indicator] > * {
+    grid-column-start: 1;
+    grid-row-start: 1;
+  }
+
+  [data-ui-timeline-baseline] {
+    opacity: 0;
+  }
+
+  [data-ui-timeline-block] {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    grid-row: 2 / 5;
+  }
+
+  [data-ui-timeline-block] > * {
+    grid-column: 1 / -1;
+  }
+
+  /* Back onto the timeline's columns: the first child under the indicators, the second under the content. */
+  [data-ui-timeline-subgrid] {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  [data-ui-timeline-subgrid] > :first-child {
+    grid-column-start: 2;
+    justify-self: center;
+  }
+
+  [data-ui-timeline-subgrid] > :nth-child(2) {
+    grid-column-start: 4;
+  }
+}
+
+/*
+  Flux's large timeline draws its lines zinc-100 whatever the scheme and whatever an item's status. Last, and
+  as specific as the complete rule above, so source order is what lets it win.
+*/
+@layer rask {
+  [data-ui-timeline][data-ui-timeline-size="lg"] > [data-ui-timeline-item] > [data-ui-timeline-line-leading] > div,
+  [data-ui-timeline][data-ui-timeline-size="lg"] > [data-ui-timeline-item] > [data-ui-timeline-line-trailing] > div {
+    background-color: var(--color-zinc-100);
+  }
+}
+
+/*
+  Where the color picker's popover opens ([data-ui-color-picker], UiColorPicker).
+
+  It is a modal <dialog>, which the browser centres. From `sm` up Flux hangs it under the trigger, five pixels
+  away and flush with its start: CSS anchor positioning against the trigger, whose name each picker hands down
+  in --ui-color-picker-anchor (a name must be one picker's own, and a rule cannot make one up) — the same
+  anchor rules the date picker's popup states inline. The runtime's placement (data-rask-place) is not asked:
+  it places popovers, and this is a modal dialog that below `sm` is not placed at all. There the browser's
+  centring stands: the popover
+  is Flux's sheet over the page, and the page behind it does not scroll, which only a stylesheet can make
+  depend on the width.
+*/
+@layer rask {
+  [data-ui-color-picker-trigger],
+  [data-ui-color-picker-button] {
+    anchor-name: var(--ui-color-picker-anchor);
+  }
+
+  @media (width >= 40rem) {
+    [data-ui-color-picker] > dialog {
+      position-anchor: var(--ui-color-picker-anchor);
+      inset: auto;
+      top: calc(anchor(bottom) + 5px);
+      left: anchor(left);
+      position-try-fallbacks: flip-block, flip-inline;
+    }
+  }
+
+  @media (width < 40rem) {
+    :root:has([data-ui-color-picker] > dialog[open]) {
+      overflow: hidden;
+    }
+  }
+}
+
+/*
+  NATIVE FEEL — a departure from Flux (owner, 2026-11-02; flux-component's list): the kit's controls behave like
+  an app's on a phone, and its content stays a web page's.
+
+  - CHROME IS NOT TEXT. A press that lingers, a double tap or a drag across a row of buttons selects nothing:
+    `user-select: none` on the controls alone — buttons, tabs, nav items, menu rows, triggers, the sidebar's own
+    controls, sortable headings, the calendar's days, a toast's buttons, the brand and the profile. Never on what
+    a reader reads or types: a table's cells, an input, a textarea, an editor, code, a text, a heading, a badge, a
+    callout, a toast's message, a modal's body. The pointer a clickable shows is not this block's business.
+  - A TAP IS A TAP. `touch-action: manipulation` on the same controls and between a calendar's days: no
+    wait for a second tap that a double-tap zoom would need, and pinch zoom stays.
+  - A LONG PRESS ON A CONTROL OPENS NOTHING. `-webkit-touch-callout: none` on the button-like controls and on the
+    pictures that are chrome (an avatar, an icon, the brand's logo); a link keeps its preview and its "open in a new
+    tab", so no `<a href>` is in that list. Those pictures do not drag either (`-webkit-user-drag: none`, and the
+    components write `draggable="false"` for Firefox); a link still does.
+  - A PANEL SCROLLS ITSELF, NOT THE PAGE. `overscroll-behavior: contain` on the scrollers inside an overlay — a
+    modal, a flyout, the command palette's list, a menu, a popover — so reaching their end does not carry on into
+    the page behind (the sidebar and a listbox already say so in their classes).
+  - THE NOTCH. With `viewport-fit=cover` in the page's viewport (the templates write it), the parts that meet the
+    screen's edge keep clear of the notch and the home indicator: `max(the kit's padding, env(safe-area-inset-*))`.
+    Without it every inset is 0, so each value below is the kit's own padding — nothing moves.
+
+  Every selector is inside `:where()`, and the layer is `rask`, under `utilities`: an app's `select-text`,
+  `touch-auto` or `p-*` on any of these parts wins, as an app's class always does here.
+*/
+@layer rask {
+  :where(
+    [data-ui-button], [data-ui-tab], [data-ui-navlist-item], [data-ui-navbar-items], [data-ui-navmenu-item],
+    [data-ui-sidebar-item], [data-ui-sidebar-toggle], [data-ui-sidebar-collapse], [data-ui-sidebar-profile],
+    [data-ui-sidebar-brand], [data-ui-breadcrumbs-item], [data-ui-pagination] button, [data-ui-accordion-heading],
+    [role^="menuitem"], [data-ui-select-button], [data-ui-pillbox-trigger], [data-ui-color-picker-trigger],
+    [data-ui-color-picker-button], [data-ui-date-picker-button], [data-ui-time-picker-button],
+    [data-ui-datetime-picker-button], [data-ui-checkbox], [data-ui-radio], [data-ui-switch], [data-ui-toggle],
+    [data-ui-checkbox-buttons], [data-ui-checkbox-pills], [data-ui-checkbox-cards], [data-ui-radio-buttons],
+    [data-ui-radio-pills], [data-ui-radio-cards], [data-ui-radio-segmented], [data-ui-field]:has(> [data-ui-checkbox], > [data-ui-radio], > [data-ui-switch]) > [data-ui-label],
+    [data-ui-table-sortable], [data-ui-calendar] button, [data-rask-calendar] button, [data-ui-toast-dialog] button, [data-ui-profile], [data-ui-brand]
+  ) {
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  :where(
+    :is(
+      [data-ui-button], [data-ui-tab], [data-ui-sidebar-toggle], [data-ui-accordion-heading], [data-ui-pagination] button,
+      [role^="menuitem"], [data-ui-select-button], [data-ui-pillbox-trigger], [data-ui-color-picker-trigger],
+      [data-ui-color-picker-button], [data-ui-date-picker-button], [data-ui-time-picker-button],
+      [data-ui-datetime-picker-button], [data-ui-checkbox], [data-ui-radio], [data-ui-switch], [data-ui-toggle],
+      [data-ui-table-sortable], [data-ui-calendar] button, [data-rask-calendar] button, [data-ui-toast-dialog] button, [data-ui-profile], [data-ui-avatar]
+    ):not(a[href]),
+    [data-ui-icon], [data-ui-brand] img, [data-ui-sidebar-brand] img
+  ) {
+    -webkit-touch-callout: none;
+  }
+
+  :where([data-ui-avatar] img, [data-ui-brand] img, [data-ui-sidebar-brand] img, [data-ui-flag] img) {
+    -webkit-user-drag: none;
+  }
+
+  /* The slashes between a typed date's parts are not text to copy, as Flux draws them; they are pressed by no one. */
+  :where([data-ui-date-inputs] > span) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* A calendar's days, pressed again and again: no double-tap zoom between two presses. */
+  :where([data-ui-calendar] [role="gridcell"], [data-rask-calendar] [role="gridcell"]) {
+    touch-action: manipulation;
+  }
+
+  :where([data-ui-modal] > dialog, [data-ui-command-items], [data-ui-menu], [data-ui-popover]) {
+    overscroll-behavior: contain;
+  }
+
+  /*
+    The bar along the top of the page: the header of the page's own layout grid — not of a layout drawn inside
+    another one's main, as a docs page shows its examples, which is nowhere near the notch.
+  */
+  :where(:has(> [data-ui-main]):not([data-ui-main] *) > [data-ui-header]) {
+    padding-top: max(0px, env(safe-area-inset-top));
+  }
+
+  /* A header's sides, which a `Container()` header leaves to the box inside it (UiHeader). */
+  :where([data-ui-header]) {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+
+  @media (width >= 64rem) {
+    :where([data-ui-header]) {
+      padding-left: max(2rem, env(safe-area-inset-left));
+      padding-right: max(2rem, env(safe-area-inset-right));
+    }
+  }
+
+  /* The sidebar runs the screen's height against its start edge, docked or flown out. */
+  :where([data-ui-sidebar]) {
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  }
+
+  :where([data-ui-sidebar]:dir(ltr)) {
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+
+  :where([data-ui-sidebar]:dir(rtl)) {
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  /* A flyout modal is against an edge of the screen, and a toast a corner of it. */
+  :where([data-ui-modal] > dialog[data-ui-flyout]) {
+    padding: max(2rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom))
+      max(2rem, env(safe-area-inset-left));
+  }
+
+  :where([data-ui-toast], [data-ui-toast-group]) {
+    inset: max(0px, env(safe-area-inset-top)) max(0px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom))
+      max(0px, env(safe-area-inset-left));
+  }
+}
+
+/*
+  ON PAPER — a departure from Flux, which prints its screen (owner, 2026-10-21; flux-component's list).
+
+  A printed page is read, not used: the controls and the app's chrome print as nothing, the main area loses its
+  screen padding, a table runs on across pages whole, and an accordion prints open. Rask.Pdf prints with these, and
+  so does a reader's own Ctrl+P. An app hides its own parts with Tailwind's `print:hidden`.
+
+  EVERY RULE IS INSIDE `@media print`, so none of it reaches a screen (UiPrintTests reads the compiled sheet for it).
+  In `rask-ui-corrections` because what they undo is mostly utilities — a button's `inline-flex`, a cell's
+  `whitespace-nowrap`, the inset panel's `lg:overflow-y-auto` — and only the last layer outranks `utilities`. An
+  app that wants a kit control on paper says so with an important utility: `print:inline-flex!`.
+*/
+@layer rask-ui-corrections {
+  @media print {
+    [data-ui-button],
+    [data-ui-badge-close],
+    [data-ui-pagination],
+    [data-ui-sidebar],
+    [data-ui-sidebar-toggle],
+    [data-ui-sidebar-backdrop],
+    [data-ui-header],
+    [data-ui-toast],
+    [data-ui-toast-group],
+    [data-ui-tooltip-content],
+    [data-ui-menu],
+    [data-ui-popover],
+    [data-ui-accordion-heading] > [data-ui-icon] {
+      display: none;
+    }
+
+    [data-ui-modal]::backdrop {
+      background: none;
+    }
+
+    /* The layout grid stops at the page: no viewport height to hold the inset panel to, no panel to scroll. */
+    :has(> [data-ui-main]) {
+      display: block;
+      height: auto;
+    }
+
+    [data-ui-main] {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    /* A table runs on: its frame scrolls nothing, its text wraps, its heading opens every page, no row is cut. */
+    :has(> [data-ui-table]) {
+      overflow: visible;
+    }
+
+    [data-ui-table],
+    [data-ui-table] :is(th, td, .truncate) {
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Columns sized by what they hold, so a short amount is not wrapped to fit an equal share of the page. */
+    [data-ui-table] {
+      table-layout: auto;
+    }
+
+    [data-ui-table] .truncate {
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    /* A cell said Whole keeps its line on paper too (UiTableCell.Whole): a day is not split, its column grows instead. */
+    [data-ui-table] td[data-ui-whole] {
+      white-space: nowrap;
+    }
+
+    [data-ui-table] > thead {
+      display: table-header-group;
+    }
+
+    [data-ui-table] tr {
+      break-inside: avoid;
+    }
+
+    /* An accordion prints open: a closed item's content is in the document, held out of rendering by its box. */
+    [data-ui-accordion-item]::details-content {
+      height: auto;
+      overflow: visible;
+      content-visibility: visible;
+    }
+
+    [data-ui-accordion-content] {
+      overflow: visible;
+    }
+  }
+}

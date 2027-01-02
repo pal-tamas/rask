@@ -1,0 +1,137 @@
+version: 2
+updates:
+  # NuGet dependencies (central package management — Directory.Packages.props)
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    # Conventional Commits so the commitlint check passes (e.g. "build(deps): bump X").
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # The Roslyn compiler API consumed by the source generators (Rask.Generators,
+      # Rask.Batteries.Generators) must not exceed the compiler shipped with the build SDK — an
+      # analyzer that references a newer Roslyn than the running csc fails with CS9057, and it
+      # would raise the compiler floor for every downstream Rask consumer. Keep these pinned to
+      # the SDK's Roslyn version; bump them by hand alongside an SDK-band update.
+      #
+      # The SDK band is stated in global.json and .github/actions/setup/action.yml (11.0.x), and in
+      # rask.sh (RASK_INSTALL_DOTNET_CHANNEL); that is what "the build SDK" means here.
+      #
+      # .Features used to be listed here too, for a reason worth keeping in mind if it ever comes
+      # back: nothing referenced it directly except the live playground, but it depends on .CSharp
+      # of the same version, and central package management allows one version per package — so a
+      # Features bump dragged .CSharp with it. Leaving it off the list is how PR #396 got opened
+      # despite .CSharp being ignored. Dependabot must ignore must-move-together packages as a set.
+      # The playground is gone and nothing references .Features any more, so it has been dropped
+      # from Directory.Packages.props as well.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+    groups:
+      # The .NET platform stack ships as one versioned family (11.0.x) and lands in a single
+      # Directory.Packages.props — group it so a patch wave is one PR. Ungrouped members each open
+      # their own PR against that one file, and those PRs then conflict pairwise.
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+          - "Microsoft.AspNetCore.*"
+          - "Microsoft.JSInterop"
+          - "Microsoft.EntityFrameworkCore*"
+          - "Microsoft.Data.Sqlite"
+      test-tooling:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Microsoft.Playwright"
+          - "coverlet.*"
+      # Two more must-move-together families, grouped for the same reason as the Roslyn pair above:
+      # ungrouped, dependabot bumps one and opens a PR that leaves its partner behind.
+      #
+      # Spectre.Console.Testing ships doubles built against the exact matching Spectre.Console, and
+      # Directory.Packages.props says to keep the two identical. SQLitePCLRaw's bundle and core are
+      # one release, and are held at 3.x deliberately — ahead of what Microsoft.Data.Sqlite asks for
+      # — to escape CVE-2025-6965. Splitting either pair is the failure; grouping makes it one PR.
+      #
+      # PackagePinFamilyTests asserts both pairs, so a split that gets through anyway fails the gate
+      # rather than shipping.
+      spectre-console:
+        patterns:
+          - "Spectre.Console*"
+      sqlitepclraw:
+        patterns:
+          - "SQLitePCLRaw.*"
+
+  # No npm entry: nothing in Rask runs on Node (scripts/tests/no-node.test.sh holds it there). The lockfiles beside
+  # Rask.Old's engines (src/Rask.Old/Resources/editor, phone) are integrity pins, not installs, and
+  # held (scripts/upstream/followers.json, manual): a version PR here would move the lock and not the committed bundle.
+
+  # The rename tool (scripts/tools/RaskRename): cut off from central package management on purpose, so
+  # its references are its own csproj's.
+  - package-ecosystem: nuget
+    directory: "/scripts/tools/RaskRename"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # The same Roslyn hold as the root entry: the workspace must not be newer than the SDK's compiler.
+      - dependency-name: "Microsoft.CodeAnalysis.*"
+    groups:
+      rask-rename:
+        patterns:
+          - "*"
+
+  # The kit bundler (scripts/tools/KitBundle): outside central package management like RaskRename, so its
+  # one pin (Semver) is its own csproj's.
+  - package-ecosystem: nuget
+    directory: "/scripts/tools/KitBundle"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      kit-bundle:
+        patterns:
+          - "*"
+
+  # The base images: every template's Dockerfile, and the throwaway Linux box `rask dev` is tested in
+  # (scripts/devhost — its image is an ARG, which Dependabot reads no further than the default).
+  - package-ecosystem: docker
+    directories:
+      - "/src/Rask.Templates/*"
+      - "/scripts/devhost"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # Rask targets net11.0 only; a new major is a deliberate move (global.json, RaskPrimaryNetTarget). Patches still flow.
+      - dependency-name: "mcr.microsoft.com/dotnet/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # The same release as RaskLitestreamVersion, which scripts/upstream/litestream.py moves with its digests.
+      - dependency-name: "litestream/litestream"
+    groups:
+      template-images:
+        patterns:
+          - "*"
+
+  # GitHub Actions used by the workflows, and by the composite action they share (.github/actions/setup).
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    # Conventional Commits so the commitlint check passes (e.g. "ci(deps): bump X").
+    commit-message:
+      prefix: ci
+      include: scope

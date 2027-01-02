@@ -1,0 +1,11 @@
+/*
+  The console's one sheet: shadcn's look for the parts it draws with (Rask.Ui, nova) and the classes its own pages write, compiled by this project,
+  embedded and inlined by DashboardLayout. The console owns its whole document (RaskMountedApp), so it is in an app's position.
+  Only the pages' sources are read: prose elsewhere in the project names no class of theirs.
+*/
+@import "tailwindcss" source(none);
+@import "../../Rask.Ui/Styles/generated/theme.css";
+@import "../../Rask.Ui/Styles/kit.css";
+@import "../../Rask.Ui/Styles/parts.css";
+@import "../../Rask.Ui/Styles/generated/nova.css";
+@source "../Pages";

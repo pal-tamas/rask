@@ -1,0 +1,353 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+tab_width = 4
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.{json,yml,yaml,xml,csproj,props,targets,config}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{sln,sln.iml}]
+indent_style = tab
+end_of_line = crlf
+
+[*.cs]
+# Rask's input/form binding goes through expression trees + reflection (see
+# Input / Select / TextArea's Bind and EditContext), so Rider can't see the setter being
+# called and would otherwise flag bound `{ get; set; }` properties as unused
+# and silently strip the setter on Code Cleanup. Disable the inspection
+# repo-wide — the framework cannot work without these setters.
+resharper_unused_auto_property_accessor_local_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+# Same root cause, different inspection: Rider's "auto-property can be made
+# get-only" suggestion downgrades `{ get; set; }` to `{ get; }` when it can't
+# see a setter call — and Code Cleanup applies it silently. Bind targets break
+# at runtime with `ArgumentException: Property set method not found.`
+resharper_auto_property_can_be_made_get_only_local_highlighting = none
+resharper_auto_property_can_be_made_get_only_global_highlighting = none
+
+# The JSImport source generator (Rask.Wasm/JSInterop.cs) implements partial
+# methods in a generated file Rider doesn't always see, so its "redundant
+# partial modifier" cleanup would strip `partial` and break the WASM build
+# with CS0751. Suppress repo-wide.
+resharper_partial_type_with_single_part_highlighting = none
+resharper_partial_method_with_single_part_highlighting = none
+
+# Sort using directives
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# this. and Me. preferences
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+
+# Language keywords vs BCL types
+dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+
+# Modifier preferences
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+dotnet_style_readonly_field = true:suggestion
+csharp_preferred_modifier_order = public, private, protected, internal, file, static, extern, new, virtual, abstract, sealed, override, readonly, unsafe, required, volatile, async:suggestion
+
+# Parentheses preferences
+dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_other_operators = never_if_unnecessary:suggestion
+
+# Expression-level preferences
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_explicit_tuple_names = true:suggestion
+dotnet_style_prefer_inferred_tuple_names = true:suggestion
+dotnet_style_prefer_inferred_anonymous_type_member_names = true:suggestion
+dotnet_style_prefer_auto_properties = true:suggestion
+dotnet_style_prefer_conditional_expression_over_assignment = true:suggestion
+dotnet_style_prefer_conditional_expression_over_return = true:suggestion
+dotnet_style_prefer_compound_assignment = true:suggestion
+dotnet_style_prefer_simplified_interpolation = true:suggestion
+dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
+
+# Null-checking preferences
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+
+# var preferences
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+
+# Expression-bodied members
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_style_expression_bodied_constructors = when_on_single_line:suggestion
+csharp_style_expression_bodied_operators = when_on_single_line:suggestion
+csharp_style_expression_bodied_properties = when_on_single_line:suggestion
+csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
+csharp_style_expression_bodied_accessors = when_on_single_line:suggestion
+csharp_style_expression_bodied_lambdas = when_on_single_line:suggestion
+csharp_style_expression_bodied_local_functions = when_on_single_line:suggestion
+
+# Pattern matching
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+csharp_style_prefer_switch_expression = true:suggestion
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_prefer_not_pattern = true:suggestion
+
+# Null-checking preferences
+csharp_style_throw_expression = true:suggestion
+csharp_style_conditional_delegate_call = true:suggestion
+
+# Modern C# preferences
+csharp_style_prefer_index_operator = true:suggestion
+csharp_style_prefer_range_operator = true:suggestion
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+csharp_style_prefer_null_check_over_type_check = true:suggestion
+csharp_style_prefer_local_over_anonymous_function = true:suggestion
+csharp_style_prefer_tuple_swap = true:suggestion
+csharp_style_prefer_utf8_string_literals = true:suggestion
+csharp_style_prefer_readonly_struct = true:suggestion
+csharp_style_prefer_readonly_struct_member = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+
+# using directive placement
+csharp_using_directive_placement = outside_namespace:suggestion
+
+# File-scoped namespace
+csharp_style_namespace_declarations = file_scoped:suggestion
+
+# Brace preferences
+csharp_prefer_braces = true:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+csharp_style_prefer_method_group_conversion = true:suggestion
+csharp_style_prefer_top_level_statements = true:suggestion
+
+# New line preferences
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+# Indentation preferences
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_indent_case_contents_when_block = false
+
+# Space preferences
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+csharp_space_between_parentheses = false
+csharp_space_before_colon_in_inheritance_clause = true
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
+csharp_space_between_method_call_name_and_opening_parenthesis = false
+csharp_space_between_method_call_empty_parameter_list_parentheses = false
+
+# Wrapping preferences
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+
+# Naming conventions
+dotnet_naming_rule.interface_should_be_begins_with_i.severity = suggestion
+dotnet_naming_rule.interface_should_be_begins_with_i.symbols = interface
+dotnet_naming_rule.interface_should_be_begins_with_i.style = begins_with_i
+
+dotnet_naming_rule.types_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.types_should_be_pascal_case.symbols = types
+dotnet_naming_rule.types_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.non_field_members_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.non_field_members_should_be_pascal_case.symbols = non_field_members
+dotnet_naming_rule.non_field_members_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.constants_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.constants_should_be_pascal_case.symbols = constants
+dotnet_naming_rule.constants_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.private_fields_should_be_camel_case_underscore.severity = suggestion
+dotnet_naming_rule.private_fields_should_be_camel_case_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_should_be_camel_case_underscore.style = camel_case_underscore
+
+dotnet_naming_rule.parameters_should_be_camel_case.severity = suggestion
+dotnet_naming_rule.parameters_should_be_camel_case.symbols = parameters
+dotnet_naming_rule.parameters_should_be_camel_case.style = camel_case
+
+# Symbol specifications
+dotnet_naming_symbols.interface.applicable_kinds = interface
+dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+dotnet_naming_symbols.interface.required_modifiers =
+
+dotnet_naming_symbols.types.applicable_kinds = class, struct, interface, enum
+dotnet_naming_symbols.types.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+dotnet_naming_symbols.types.required_modifiers =
+
+dotnet_naming_symbols.non_field_members.applicable_kinds = property, event, method
+dotnet_naming_symbols.non_field_members.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+dotnet_naming_symbols.non_field_members.required_modifiers =
+
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_fields.required_modifiers =
+
+dotnet_naming_symbols.parameters.applicable_kinds = parameter
+dotnet_naming_symbols.parameters.applicable_accessibilities = *
+dotnet_naming_symbols.parameters.required_modifiers =
+
+# Naming styles
+dotnet_naming_style.pascal_case.required_prefix =
+dotnet_naming_style.pascal_case.required_suffix =
+dotnet_naming_style.pascal_case.word_separator =
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.camel_case.required_prefix =
+dotnet_naming_style.camel_case.required_suffix =
+dotnet_naming_style.camel_case.word_separator =
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+dotnet_naming_style.camel_case_underscore.required_prefix = _
+dotnet_naming_style.camel_case_underscore.required_suffix =
+dotnet_naming_style.camel_case_underscore.word_separator =
+dotnet_naming_style.camel_case_underscore.capitalization = camel_case
+
+dotnet_naming_style.begins_with_i.required_prefix = I
+dotnet_naming_style.begins_with_i.required_suffix =
+dotnet_naming_style.begins_with_i.word_separator =
+dotnet_naming_style.begins_with_i.capitalization = pascal_case
+
+# CA1305 (IFormatProvider) is an error for Rask.Core — it was promoted here on its own before the rest of src/
+# moved to AnalysisLevel latest-recommended (Directory.Build.props), and stays pinned so it cannot regress.
+#
+# It matters here because Rask.Core stringifies and parses values that cross the wire — reconciliation
+# keys, DOM event payloads, field-path indices. Those are wire formats and must stay invariant even
+# when a render runs under a user's culture; an unqualified ToString/TryParse is how that regresses.
+# Display formatting is the opposite case and passes a culture explicitly.
+[src/Rask.Core/**.cs]
+dotnet_diagnostic.CA1305.severity = error
+
+# The public-API gate (contributing/api-style.md) is for TRACKING the surface, not for freezing it.
+#
+# RS0016/RS0017 are the rules we want: a public member missing from PublicAPI.Unshipped.txt, or an
+# entry with no member behind it. Both stay errors under warnings-as-errors, which is what makes a
+# surface change show up as a reviewable diff.
+#
+# RS0026 ("do not add multiple overloads with optional parameters") and RS0027 ("an overload with
+# optional parameters should have the most parameters") are a different job: they protect callers of
+# a FROZEN API from a source-breaking recompile. Two things make them wrong here.
+#
+# Rask is pre-1.0 and breaks deliberately rather than deprecating, so there is no frozen surface to
+# protect. And every awaitable in the framework ends in a defaulted `CancellationToken` by rule
+# (contributing/api-style.md #4), so any interface with more than one overload -- IBus, ICache, Navigator,
+# Route -- trips RS0026 by construction. The overloads it names differ in their FIRST parameter and
+# are never ambiguous at a call site; the rule is about how such a set evolves, not how it reads.
+#
+# Revisit at 1.0, when a frozen surface makes them mean what they say.
+[*.cs]
+dotnet_diagnostic.RS0026.severity = none
+dotnet_diagnostic.RS0027.severity = none
+
+# CS0108 (member hides an inherited member) is off IN THIS REPOSITORY ONLY, and deliberately not off
+# for anyone consuming Rask.
+#
+# Every component inherits ~170 builder entries named after the HTML/SVG tags, so an ordinary member
+# named `Title`, `Label`, `Form` or `Section` hides one. RASKSUP001 (HiddenBuilderEntrySuppressor)
+# answers exactly that case for consumers: their `dotnet build` is silent for a hidden ENTRY and still
+# reports a genuine hide of a real base member.
+#
+# It cannot answer it here, because this repository's gate runs `dotnet format`, and dotnet format does
+# not honour DiagnosticSuppressors — it surfaces the diagnostic itself and fails on any warning-severity
+# report. Measured on this tree: the Release build reported ZERO CS0108 while the same tree's format
+# verify pass reported 200, every one of them a member the compiler had agreed to ignore. Escalating
+# them back with `new` is what the 111 removed modifiers were; turning the diagnostic off for our own
+# source is the smaller price, and it is paid only by us.
+[*.cs]
+dotnet_diagnostic.CS0108.severity = none
+
+# ---- Third-party analyzers (contributing/code-analysis.md) ------------------------------------------------------------------
+#
+# src/ runs BannedApiAnalyzers (BannedSymbols.txt), Meziantou (MA), Roslynator (RCS), SonarAnalyzer (S) and the .NET
+# analyzers at latest-recommended, every finding an error. A finding is FIXED. A rule is silenced only where the code
+# genuinely cannot satisfy it, and then at that one site with a `#pragma` that says why — never for a whole path — so
+# the rule keeps guarding every new line.
+#
+# The one path-scoped exception: MA0004 (ConfigureAwait). Component, runtime and UI code runs on Rask's
+# LifecycleSyncContext, and an await there MUST resume on it; the batteries and hosts
+# below it have no context to keep and do call ConfigureAwait(false).
+[{src/Rask.Core/**.cs,src/Rask.Old/**.cs,src/Rask.Ui/**.cs,src/Rask.Site/**.cs,src/Rask.Dashboard/Pages/**.cs}]
+dotnet_diagnostic.MA0004.severity = none
+
+# A part of the kit is one class in two files: its summary, shadcn's own sentence, stands in the half
+# scripts/shadcn/generate.cs writes, and the half by hand says the rest under headings. RCS1139 reads one file at a time;
+# a public type with no summary in either half is still CS1591.
+[src/Rask.Ui/{Fields,Parts}/Ui*.cs]
+dotnet_diagnostic.RCS1139.severity = none
+
+# The same of a page's guide and of an example with a page of its own: the generated half has the summary.
+[src/Rask.Site.Kit/{Examples,Guides}/*.cs]
+dotnet_diagnostic.RCS1139.severity = none
+
+# An example and a recipe are an app's code, shown on a page to be copied: judged as an app's build judges it, without the rules Rask holds its own
+# source to (a comparer and ConfigureAwait on every call, one type to a file, no nested choice).
+[src/Rask.Site.Kit/{Examples,Recipes}/**.cs]
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.MA0006.severity = none
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.S3358.severity = none
+dotnet_diagnostic.S3878.severity = none
+
+# CA1716 is about Visual Basic's keywords (Get, Set, Select, Option, Stop, Error, Module, Shared, …). Rask is a C#
+# framework — nothing consumes it from VB — so a name that is the HTML tag or the repo's verb stays that name.
+[src/**.cs]
+dotnet_diagnostic.CA1716.severity = none
+
+# Every test is named as a sentence: what it proves, in words joined by underscores (RASK116, https://rask.sh/docs/diagnostics/).
+# It ships off; Directory.Build.targets gives each *.Tests project the analyzer, and this makes it an error.
+[tests/**.cs]
+dotnet_diagnostic.RASK116.severity = error
+
+# RASK147 (a bare DateTime in the domain) holds for everything under src/, Rask's own tables included, with no name or
+# namespace exempt. A test's fixture models are the exception: many hold a bare DateTime on purpose — the refusal of one
+# on PostgreSQL, a range over DateTime, the wall-clock column a migration rewrites — and RASK147's own tests compile
+# their sources in memory, where this does not reach.
+[tests/**.cs]
+dotnet_diagnostic.RASK147.severity = none
+
+# A test's fixture models build their rows with a public factory (`Basket.Open(…)`, then `db.Add` or `Save()`), which is
+# what the test is about; an aggregate in an app keeps its factory private so `X.Create(…)` reaches the generated entry
+# (RASK173). A fixture that tests an entry declares its factory private. Likewise a fixture's public Update need not say
+# IUpdatable (RASK137) unless the test is about the generated X.Update.
+[tests/**.cs]
+dotnet_diagnostic.RASK173.severity = none
+dotnet_diagnostic.RASK137.severity = none
+
+# The IBAN Registry as SWIFT serves it: its bytes are the pin (scripts/upstream/iban-registry.py), so no editor rewrites them.
+[scripts/upstream/iban/IBAN_Registry.txt]
+charset = unset
+end_of_line = unset
+trim_trailing_whitespace = false
+insert_final_newline = false
