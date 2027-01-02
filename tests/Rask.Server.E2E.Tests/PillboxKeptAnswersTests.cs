@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A pillbox whose options the page answers a search with keeps its pills when the answer no longer holds
 ///     their options — in a real browser over the real socket, as measured on Flux's "With backend search".

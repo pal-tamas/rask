@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An editor in a modal, in a real browser: saving closes the modal and the list behind it reloads with
 ///     the new row.

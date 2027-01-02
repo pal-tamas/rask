@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An app's supply editor (nightly .3033): two pickers over the same seven rows the editor reads in its
 ///     <c>OnMount</c>, keyed after <c>.Choices(rows)</c> as an app's <c>Picker</c> keys them — one <c>.Live()</c> with an

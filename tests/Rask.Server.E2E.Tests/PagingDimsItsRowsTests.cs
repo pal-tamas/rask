@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A table whose next page is slow, in a real browser: the rows the reader has stay, dimmed, until the new
 ///     ones arrive — and a page that is back in time changes nothing but its rows.

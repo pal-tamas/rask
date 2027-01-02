@@ -13,6 +13,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Many readers on one host at once, each doing what an app's page does: its first rows load as it mounts, a save
 ///     says so in a toast and the value is read again after it, a job finished elsewhere says so through the page's

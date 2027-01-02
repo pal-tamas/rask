@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list's bin whose delete the store refuses, in a real browser on a live server page that wrote nothing
 ///     for it: the reader is told why in a toast, the row is still there, and the page goes on working.

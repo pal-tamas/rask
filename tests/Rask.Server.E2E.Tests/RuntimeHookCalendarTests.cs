@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A calendar and a date picker drawn in the browser (<c>data-rask-calendar</c>), in a real browser, on a page a
 ///     session drives.

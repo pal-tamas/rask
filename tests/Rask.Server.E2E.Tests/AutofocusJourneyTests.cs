@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A field that carries <c>autofocus</c> has focus when its page is reached in place, as it has when the
 ///     same address is loaded — and when it arrives on the page the reader is already on.

@@ -23,7 +23,7 @@ namespace Rask.Server.E2E.Tests;
 /// </remarks>
 public sealed class ToastLeavesTypingAloneTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string ToastDialog = "[data-ui-toast] [data-ui-toast-dialog]";
+    private const string ToastDialog = "[data-slot=toast]";
 
     [Fact]
     public async Task A_toast_leaving_by_itself_sends_nothing_the_reader_typed_and_Save_then_carries_it_once()
@@ -116,13 +116,13 @@ public sealed partial class SaveThenNewPage : Component
             P.Id("model")[$"name={_draft.Name}"],
             _editing
                 ? Form.Model(_draft).OnSubmit(Save).NoValidate(true)[
-                    Ui.Input.Bind(() => _draft.Name).Id("name").Validate(Free).ShowValidation(false),
+                    Ui.Input.Bind(() => _draft.Name).Id("name").Validate(Free),
                     Validation.Message.Template(messages => P.Id("name-error")[messages[0]]).For(() => _draft.Name),
                     Ui.Button.Submit.Id("save")["Save"]
                 ]
                 : Ui.Button.Id("new").OnClick(New)["New"]
         ],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private IEnumerable<string> Free(string name) => _saved.Contains(name) ? ["That name is taken."] : [];

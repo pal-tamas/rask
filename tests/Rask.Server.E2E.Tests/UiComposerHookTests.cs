@@ -6,6 +6,8 @@ using Rask.Site.E2E.Tests.Infrastructure;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Composer</c> on a Server page: the keys that submit its form (<c>data-rask-submit-keys</c>) and the box
 ///     that grows with its text (<c>data-rask-grow</c>), in a real browser.

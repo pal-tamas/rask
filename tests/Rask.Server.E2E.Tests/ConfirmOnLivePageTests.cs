@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A <c>.Confirm("…")</c> delete on a page that renders again every 200 ms the whole time the reader is asked —
 ///     a board told of every change, its rows read anew, so the delete's handler is a new closure in every render

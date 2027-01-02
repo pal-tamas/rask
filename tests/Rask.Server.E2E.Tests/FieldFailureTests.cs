@@ -100,14 +100,14 @@ public sealed partial class RefusedSavePage : Component
         P.Id("saved")[$"saved={_saved}"],
         P.Id("renamed")[$"renamed={_renamed}"],
         Form.Model(_invoice).OnSubmit(Save)[
-            Ui.Input.Bind(() => _invoice.Year).Label("Year").Id("year"),
-            Ui.Input.Bind(() => _invoice.Number).Label("Number").Id("number"),
+            Ui.Field[Ui.FieldLabel["Year"], Ui.Input.Bind(() => _invoice.Year).Id("year")],
+            Ui.Field[Ui.FieldLabel["Number"], Ui.Input.Bind(() => _invoice.Number).Id("number")],
             Ui.Button.Submit.Id("save")["Save"]
         ],
         Button.Id("rename").OnClick(() => _open = true)["rename"],
         Ui.Dialog.Open(_open).OnClose(() => _open = false)[
             Form.Model(_renaming).OnSubmit(Rename)[
-                Ui.Input.Bind(() => _renaming.Name).Label("Name").Id("name"),
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _renaming.Name).Id("name")],
                 Ui.Button.Submit.Id("rename-save")["Rename"]
             ]
         ]

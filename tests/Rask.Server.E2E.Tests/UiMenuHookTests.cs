@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Dropdown</c>, <c>Ui.Menu</c> and <c>Ui.Context</c> on a live SERVER page, under a pointer and a
 ///     keyboard: the attributes the kit writes and the hooks that act on them — in the browser, with nothing

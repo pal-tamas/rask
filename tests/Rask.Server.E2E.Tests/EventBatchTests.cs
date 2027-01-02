@@ -8,6 +8,8 @@ using Rask.Site.E2E.Tests.Infrastructure;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Sixty charts, each telling the page its measured box in the same browser task, on a live SERVER page.
 /// </summary>

@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     What a layout opens over the page — a dropdown's popover, a controlled flyout — closes by itself when a link
 ///     inside it navigates, though the layout itself is not drawn again; and stays open for a filter inside it that only

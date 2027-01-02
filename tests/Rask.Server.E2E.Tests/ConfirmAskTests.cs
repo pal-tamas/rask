@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>await Ui.Confirm.Ask("…")</c> on the Server host, at a desktop's width and a phone's: a handler asks after the
 ///     press, the layout's dialog opens with the question, and the handler goes on with the answer — true for Yes,

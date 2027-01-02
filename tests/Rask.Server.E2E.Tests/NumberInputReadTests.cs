@@ -19,7 +19,7 @@ namespace Rask.Server.E2E.Tests;
 ///     field holding a lone minus as empty. Two journeys: a Hungarian reader's fraction and its correction; and,
 ///     in English, text each kind of input holds back from the page, Enter, a live and a blur-bound field, and a
 ///     required field beside one. Which sentence the server says for which text, and that the field is marked
-///     invalid, is <c>UnreadValueTests</c>' (Rask.Core.Tests) and <c>UiUnreadValueTests</c>' (Rask.Old.Tests).
+///     invalid, is <c>UnreadValueTests</c>' (Rask.Core.Tests).
 ///     The session fails any journey whose page raised an error nothing caught.
 /// </remarks>
 public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -152,15 +152,15 @@ public sealed partial class NumberReadPage : Component
         P.Id("saved")[$"saved={_saved}"],
         P.Id("model")[Describe()],
         Form.Model(_yard).OnSubmit(Save)[
-            Ui.Input.Bind(() => _yard.Weight).Validate(static weight => Rules.Given(weight)).Label("Weight").Id("weight"),
-            Ui.Input.Bind(() => _yard.Count).Label("Count").Id("count"),
-            Ui.Input.Bind(() => _yard.Price).Label("Price").Id("price"),
-            Ui.Input.Bind(() => _yard.Ratio).Label("Ratio").Id("ratio"),
-            Ui.Input.Bind(() => _yard.Day).Label("Day").Id("day"),
-            Ui.Input.Bind(() => _yard.At).Label("At").Id("at"),
-            Ui.Input.Bind(() => _yard.When).Label("When").Id("when"),
-            Ui.Input.Bind(() => _yard.Live).Live().Label("Live").Id("live"),
-            Ui.Input.Bind(() => _yard.Blur).Blur().Label("Blur").Id("blur"),
+            Ui.Field[Ui.FieldLabel["Weight"], Ui.Input.Bind(() => _yard.Weight).Validate(static weight => Rules.Given(weight)).Id("weight")],
+            Ui.Field[Ui.FieldLabel["Count"], Ui.Input.Bind(() => _yard.Count).Id("count")],
+            Ui.Field[Ui.FieldLabel["Price"], Ui.Input.Bind(() => _yard.Price).Id("price")],
+            Ui.Field[Ui.FieldLabel["Ratio"], Ui.Input.Bind(() => _yard.Ratio).Id("ratio")],
+            Ui.Field[Ui.FieldLabel["Day"], Ui.Input.Bind(() => _yard.Day).Id("day")],
+            Ui.Field[Ui.FieldLabel["At"], Ui.Input.Bind(() => _yard.At).Id("at")],
+            Ui.Field[Ui.FieldLabel["When"], Ui.Input.Bind(() => _yard.When).Id("when")],
+            Ui.Field[Ui.FieldLabel["Live"], Ui.Input.Bind(() => _yard.Live).Live().Id("live")],
+            Ui.Field[Ui.FieldLabel["Blur"], Ui.Input.Bind(() => _yard.Blur).Blur().Id("blur")],
             Ui.Button.Submit.Id("save")["Save"]
         ]
     ];

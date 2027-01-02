@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A component whose whole render is bare text, in a breadcrumb of the layout, patched in a real browser.
 /// </summary>

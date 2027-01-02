@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A state-driven <c>Ui.Dialog</c> holding a form whose submit awaits a slow job, then closes the modal and raises a
 ///     toast in the same render — a dialog that now and then stayed open after the

@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The first change of a control that shows and hides other fields, after a save was refused, in a real
 ///     browser over a store that answers each commit: diffs answer it, and the page never follows them.

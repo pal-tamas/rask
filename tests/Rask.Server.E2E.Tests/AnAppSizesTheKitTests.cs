@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's sizes under an app's classes (#1283): a time picker is as wide as the class an app gives it, and
 ///     a heading said to a screen reader only scrolls nothing — no second scrollbar, sideways or down, under a list that

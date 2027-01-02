@@ -88,7 +88,7 @@ public sealed partial class RemovedRowPage : Component
                 : Details.Open(true)[
                     Summary["Permits"],
                     _driver.Permits.Select(permit => Div.Key(permit.Id)[
-                        Ui.Input.Bind(() => permit.PermitName).Validate(Rules.Given).Label("Name").InputClass("permit"),
+                        Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => permit.PermitName).Validate(Rules.Given).Class("permit")],
                         Button.Type(ButtonType.Button).Data(("remove", "")).OnClick(() => _driver.Permits.Remove(permit))["Delete"]
                     ])
                 ],

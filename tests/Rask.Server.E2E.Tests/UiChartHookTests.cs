@@ -6,6 +6,8 @@ using Rask.Site.E2E.Tests.Infrastructure;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Chart</c> on a live SERVER page: the drawing follows its container's size over the socket, and
 ///     what follows the pointer never touches the socket at all.

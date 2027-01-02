@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A select of hundreds or thousands of options, scrolled and nothing else, in a real browser over the real socket:
 ///     the wheel, the scrollbar and the keys reach the last option, it is in view with no blank room under it, every row

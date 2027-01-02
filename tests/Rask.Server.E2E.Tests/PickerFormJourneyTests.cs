@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A form with pickers the kit draws, as an app's first picker page writes one — a name with a rule the
 ///     store answers, a searchable listbox under it, <c>ConfirmLeave</c> around both — in a real browser.

@@ -17,6 +17,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An administrator of an app with its own sign-in chooses tenant A, then B, then A again from a live handler
 ///     (<c>Auth.ActInTenant</c>, redeemed through <c>MapRaskTenantChoice</c>), moving between the pages by the app's own

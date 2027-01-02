@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A bound control with no timing step, in a real browser over the real socket: nothing is sent while the
 ///     reader types, chooses or leaves, and everything they entered goes ahead of the next action.

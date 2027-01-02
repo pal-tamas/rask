@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Confirm</c> in a real browser: with it on the page, <c>.Confirm("…")</c> asks in that dialog and not in
 ///     the browser's <c>confirm</c> or <c>prompt</c>, every way of closing it but Yes calls the action off, and Yes

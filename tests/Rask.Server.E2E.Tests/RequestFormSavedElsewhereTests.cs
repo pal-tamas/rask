@@ -14,6 +14,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A form of the page's own over an entry's request (<c>Ui.Form.Model(query).OnSubmit(r =&gt; Tug.Rename(id, r))</c>) in
 ///     two browser sessions over one real database: what somebody else saves is never written into what this reader is

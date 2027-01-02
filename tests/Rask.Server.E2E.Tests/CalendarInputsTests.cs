@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Flux's <c>with-inputs</c> and the native <c>flux:date-picker.input</c>: a date typed over the months is chosen
 ///     in them, a day picked in them is written over them, and the browser's own date field reads and fills as the

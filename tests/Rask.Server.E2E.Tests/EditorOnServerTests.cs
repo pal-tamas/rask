@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Editor</c> on a server-rendered page: its engine is a static file the app's build wrote, its scoped
 ///     script arrives in Rask's bundle, and its value crosses the socket in both directions.

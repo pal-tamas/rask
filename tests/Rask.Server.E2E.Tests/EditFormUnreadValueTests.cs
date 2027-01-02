@@ -58,8 +58,8 @@ public sealed partial class StoredYardPage : Component
     [
         P.Id("saved")[$"saved={_saved}"],
         Form.Model(_yard).OnSubmit(Save)[
-            Ui.Input.Bind(() => _yard.Weight).Label("Weight").Id("weight"),
-            Ui.Input.Bind(() => _yard.Share).Label("Share").Id("share"),
+            Ui.Field[Ui.FieldLabel["Weight"], Ui.Input.Bind(() => _yard.Weight).Id("weight")],
+            Ui.Field[Ui.FieldLabel["Share"], Ui.Input.Bind(() => _yard.Share).Id("share")],
             Ui.Button.Submit.Id("save")["Save"]
         ]
     ];

@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Dialog</c>, a controlled
 ///     <c>Ui.Dropdown</c>, the toasts — ends up showing what the server last said, even when the browser did not carry

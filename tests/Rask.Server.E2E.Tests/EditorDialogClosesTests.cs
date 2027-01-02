@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A list's editor dialog at the list's own address (<c>?edit=</c>), drawn as the apps that reported it draw it:
 ///     open while the address names a row, its close taking the key out (<c>list.Go().Replacing()</c>), its cancel a

@@ -51,7 +51,7 @@ public sealed partial class ThrowingHandlerInProductionTests(PlaywrightFixture p
         {
             await page.ClickAsync("#bin-ABC-123");
 
-            await Expect(page.Locator("[data-ui-toast-dialog]")).ToContainTextAsync(HungarianWithReference());
+            await Expect(page.Locator("[data-slot=toast]")).ToContainTextAsync(HungarianWithReference());
             await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
             await Expect(page.Locator("#row-ABC-123")).ToBeVisibleAsync();
             await Expect(page.Locator("#filter")).ToHaveValueAsync("ABC");
@@ -126,7 +126,7 @@ public sealed partial class LeakingHandlerPage : Component
             Button.Id($"bin-{plate}").OnClick(Delete)["Törlés"]
         ])],
         Broken()
-    ], Ui.Toast
+    ], Ui.Toaster
     ];
 
     // Throws the one time it is asked to, so the render Try again asks for draws the app again.

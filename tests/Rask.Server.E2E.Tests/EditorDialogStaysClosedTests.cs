@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's list as a list page writes it — <c>Ui.Table</c> sorted in the address, each row's ⋯ menu with an edit
 ///     link and a <c>MenuItem.Confirm</c>, a <c>Ui.Dialog</c> editor over it at <c>?edit=</c>, <c>Ui.Confirm</c> beside it — on a

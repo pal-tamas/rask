@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The runtime runs a document once, however a reader moves through the app, and a list of rows with
 ///     tooltip buttons raises no error on the way.

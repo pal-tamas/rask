@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Phone</c> on a server-rendered page, typed into key by key: what the field shows and what its bound
 ///     value holds after every key are the ones fluxui.dev's phone field showed and held, recorded on its live page.
