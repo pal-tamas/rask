@@ -10,12 +10,10 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A list's editor dialog at the list's own address (<c>?edit=</c>), drawn as the apps that reported it draw it:
 ///     open while the address names a row, its close taking the key out (<c>list.Go().Replacing()</c>), its cancel a
-///     link back to the list, its form guarded by <c>Ui.ConfirmLeave</c>. Every way the reader closes it closes it,
+///     link back to the list, its form asked about before it is left. Every way the reader closes it closes it,
 ///     every time.
 /// </summary>
 /// <remarks>
@@ -32,9 +30,9 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
 {
     private const string Editor = "dialog[data-rask-modal-open]";
 
-    private const string Cross = Editor + " button[aria-label='Close modal']";
+    private const string Cross = Editor + " [data-slot=sheet-close]";
 
-    private const string Cancel = "[data-ui-form-buttons] a";
+    private const string Cancel = "#cancel";
 
     private const string Leave = "#ui-confirm-leave";
 
@@ -45,7 +43,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
     {
         EditorDialogScene.Ticking = "";
         await using var session = await HookSession.OpenAsync<EditorDialogApp>(
-            playwright, path: "/drivers", journey: nameof(EditorDialogClosesTests));
+            playwright, path: "/drivers", services: KitQuestions.Drawn, journey: nameof(EditorDialogClosesTests));
         var page = session.Page;
         await ListedAsync(session);
 
@@ -234,8 +232,8 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         if (random.Next(3) == 0)
         {
             done.Add("pick");
-            await page.ClickAsync("#kind [data-ui-select-button]");
-            await page.Locator("#kind [data-ui-option]").Nth(random.Next(2)).ClickAsync();
+            await page.ClickAsync("#kind [data-slot=select-trigger]");
+            await page.Locator("#kind [role=option]").Nth(random.Next(2)).ClickAsync();
             picked = true;
         }
 
@@ -243,7 +241,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         {
             done.Add("refused save");
             await page.FillAsync("#name", "");
-            await page.ClickAsync("[data-ui-form-buttons] button[type=submit]");
+            await page.ClickAsync("form button[type=submit]");
             await Expect(page.Locator("#name")).ToHaveAttributeAsync("aria-invalid", "true");
             typed = true;
         }
@@ -268,7 +266,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         if (random.Next(3) == 0)
         {
             done.Add("stay, then x");
-            await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
+            await page.ClickAsync(Leave + " button:not([data-rask-leave])");
             await Expect(page.Locator(Leave)).ToBeHiddenAsync();
             await page.ClickAsync(Cross);
             await Expect(page.Locator(Leave)).ToBeVisibleAsync();
@@ -298,13 +296,14 @@ public static class EditorDialogScene
     }
 }
 
-/// <summary>The app as the reporting apps lay it out: a router, and the leave guard's dialog beside it.</summary>
+/// <summary>The app as the reporting apps lay it out: a router, in a host that draws the kit's questions.</summary>
 public sealed partial class EditorDialogApp : Component
 {
     private PrinterTicker? _ticker;
     private int _ticks;
 
-    protected override Component? HeadAssets => Markup.Title["editor dialog"];
+    // The page has no stylesheet of the kit: the editor stands at the side, as a sheet does with one, and not where the question comes up.
+    protected override Component? HeadAssets => [Markup.Title["editor dialog"], Markup.Style["#editor{margin:0 auto 0 0}"]];
 
     protected override string? HtmlLang => "en";
 
@@ -331,8 +330,7 @@ public sealed partial class EditorDialogApp : Component
     protected override Component? Render() =>
     [
         P.Id("ticks")[_ticks.ToString(CultureInfo.InvariantCulture)],
-        Router,
-        Ui.ConfirmLeave.Stay("Stay").Leave("Leave")
+        Router
     ];
 }
 
@@ -353,7 +351,7 @@ public sealed partial class EditorDialogListPage : Component
 
     // The apps' own EditorDialog.For, as they wrote it.
     private static Component For(string? editing, Component? content, RouteUrl list) =>
-        Ui.Dialog.Key("editor").Flyout(true).Open(editing is not null)
+        Ui.Sheet.Id("editor").Open(editing is not null)
             .OnClose(() => { if (editing is not null) list.Go().Replacing(); })[
             editing is null ? null : content
         ];
@@ -387,14 +385,12 @@ public sealed partial class EditorDialogForm : Component
 
     protected override Component? Render() =>
         Form.Model(Row).OnSubmit(Save).ConfirmLeave("Discard?").Class("space-y-6")[
-            Ui.Input.Bind(() => Row.Name).Id("name").Label("Name").Validate(static name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []),
-            Div.Id("kind")[
-                Ui.Select.Bind(() => Row.Kind).Label("Kind").Listbox.Placeholder("Any")[
-                    Ui.SelectOption.Value("a")["Alpha"],
-                    Ui.SelectOption.Value("b")["Beta"]
-                ]
-            ],
-            Ui.FormButtons.Back(Back)
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => Row.Name).Id("name").Validate(static name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : [])],
+            Div.Id("kind")[Ui.Field[Ui.FieldLabel["Kind"], Ui.Select.Bind(() => Row.Kind)[
+                Ui.SelectTrigger[Ui.SelectValue.Placeholder("Any")],
+                Ui.SelectContent[Ui.SelectItem.Value("a")["Alpha"], Ui.SelectItem.Value("b")["Beta"]]]]],
+            Ui.Button.Submit["Save"],
+            Ui.Button.Outline.Id("cancel").Href(Back)["Cancel"]
         ];
 
     private void Save(EditorDialogRow row) => Back.Go();

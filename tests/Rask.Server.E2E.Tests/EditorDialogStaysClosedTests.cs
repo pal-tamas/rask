@@ -10,8 +10,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     The kit's list as a list page writes it — <c>Ui.Table</c> sorted in the address, each row's ⋯ menu with an edit
 ///     link and a <c>MenuItem.Confirm</c>, a <c>Ui.Dialog</c> editor over it at <c>?edit=</c>, <c>Ui.Confirm</c> beside it — on a
@@ -53,7 +51,7 @@ public sealed class EditorDialogStaysClosedTests(PlaywrightFixture playwright) :
     {
         await using var session = await HookSession.OpenAsync<SupplierListApp>(
             playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } }, path: "/suppliers",
-            journey: nameof(EditorDialogStaysClosedTests));
+            services: KitQuestions.Drawn, journey: nameof(EditorDialogStaysClosedTests));
         var page = session.Page;
 
         foreach (var width in new[] { 1280, 390 })
@@ -167,8 +165,7 @@ public sealed partial class SupplierListApp : Component
 
     protected override Component? Render() =>
     [
-        Router,
-        Ui.Confirm
+        Router
     ];
 }
 
@@ -197,31 +194,34 @@ public sealed partial class SupplierListPage(RouteState route) : Component
     protected override Component? Render() =>
         Main.Class("space-y-4 p-4")[
             P.Id("archived")["archived=" + _archived.ToString(CultureInfo.InvariantCulture)],
-            Ui.Table.Id("suppliers").SortIn(Sort, Dir)[
-                Ui.TableColumns[
-                    Ui.TableColumn.Sortable(SupplierListSort.Name)["Supplier"],
-                    Ui.TableColumn.Width(Ui.ColumnWidth.Reference).Sortable(SupplierListSort.City)["City"],
-                    Ui.TableColumn.RowMenu
-                ],
-                Ui.TableRows[
+            Ui.Table.Id("suppliers")[
+                Ui.TableHeader[Ui.TableRow[Heading(SupplierListSort.Name, "Supplier"), Heading(SupplierListSort.City, "City"), Ui.TableHead["Menu"]]],
+                Ui.TableBody[
                     Sorted().Select(supplier => Ui.TableRow.Key(supplier.Id)[
-                        Ui.TableCell.Cut(supplier.Name),
-                        Ui.TableCell.Cut(supplier.City),
-                        Ui.RowActions.Key(supplier.Id).Edit(route.With("edit", supplier.Id.ToString(CultureInfo.InvariantCulture)))[
-                            Ui.MenuItem.OnClick(() => _archived++).Confirm($"Archive {supplier.Name}?")["Archive"]
-                        ]
+                        Ui.TableCell[supplier.Name],
+                        Ui.TableCell[supplier.City],
+                        Ui.TableCell[Ui.DropdownMenu[
+                            Ui.DropdownMenuTrigger[Ui.Button.Aria("label", "Actions")["…"]],
+                            Ui.DropdownMenuContent[
+                                Ui.DropdownMenuItem.Href(route.With("edit", supplier.Id.ToString(CultureInfo.InvariantCulture)))["Edit"],
+                                Ui.DropdownMenuItem.OnClick(() => _archived++).Confirm($"Archive {supplier.Name}?")["Archive"]]]]
                     ])
                 ]
             ],
-            Ui.Dialog.Key("editor").Heading("Edit supplier").Open(Edit is not null).OnClose(() => Go.Without("edit").Replacing())[
+            Ui.Dialog.Id("editor").Open(Edit is not null).OnClose(() => Go.Without("edit").Replacing())[
+                Ui.DialogTitle["Edit supplier"],
                 Edit is null
                     ? null
-                    : Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit").Replacing()).Class("space-y-6")[
-                        Ui.Input.Bind(() => _draft.Name).Id("name").Label("Name"),
-                        Ui.FormButtons.Back(route.With("edit", null))
+                    : Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit").Replacing())[
+                        Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _draft.Name).Id("name")],
+                        Ui.Button.Submit["Save"],
+                        Ui.Button.Outline.Href(route.With("edit", null))["Cancel"]
                     ]
             ]
         ];
+
+    private Component Heading(SupplierListSort by, string words) =>
+        Ui.TableHead[Ui.Button.Ghost.OnClick(() => Go.With("sort", by.ToString().ToLowerInvariant()))[words]];
 
     private IEnumerable<SupplierListRow> Sorted()
     {

@@ -54,7 +54,7 @@ public sealed class ShownVersionJourneyTests(PlaywrightFixture playwright) : ICl
 
         await journey.StepAsync("the toast's Reload loads the note again and the next save goes through", async () =>
         {
-            await toast.GetByRole(AriaRole.Button, new() { Name = "Reload" }).ClickAsync();
+            await toast.Locator("button", new() { HasText = "Reload" }).ClickAsync();
             await Expect(title).ToHaveTextAsync("elsewhere", Soon);
 
             await page.ClickAsync("#save");
