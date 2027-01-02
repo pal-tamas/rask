@@ -51,7 +51,8 @@ internal sealed record FormAnswer(IReadOnlyList<PageSentence> Said, PageForm? Fo
         }
 
         // The first box has the focus: who moves by keyboard starts there.
-        page.Append("<div role=\"").Append(isError ? "alert" : "status").Append("\" tabindex=\"-1\"").Append(page.Length == 0 ? " autofocus" : "")
+        var focus = page.Length == 0 ? " autofocus" : "";
+        page.Append("<div role=\"").Append(isError ? "alert" : "status").Append("\" tabindex=\"-1\"").Append(focus)
             .Append(" data-rask-managed style=\"").Append(Style).Append(isError ? Red : "").Append("\">");
         foreach (var sentence in said)
         {
