@@ -374,7 +374,7 @@ public static partial class RaskEndpointExtensions
 
         // A form is known on the next post by how a fresh page draws it, without the messages and whatever else this one says.
         var fresh = before.Forms ?? [];
-PageForm[] forms = [.. drawn.Forms.Join(fresh, static form => (form.Submit, form.Look), static known => (known.Submit, known.Look), static (form, known) => form with { Place = known.Place })];
+        PageForm[] forms = [.. drawn.Forms.Join(fresh, static form => (form.Submit, form.Look), static known => (known.Submit, known.Look), static (form, known) => form with { Place = known.Place })];
         var form = Array.Find(forms, one => string.Equals(one.Submit, arrived.Form.Submit, StringComparison.Ordinal));
         var was = arrived.Form.Controls;
 

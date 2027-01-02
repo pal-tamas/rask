@@ -16,6 +16,10 @@ namespace Rask.Core.Live;
 ///         prerendered page its first frame wrote the page's own values over it. Then the last submit kept is sent, once, when its form is still on the page and holds what it held. A plain form with no handler is the browser's, as ever.
 ///     </para>
 ///     <para>
+///         The sealed field a form carries for a browser without script (<see cref="FormData.StampField" />) goes as the runtime takes over: from then on no form is the
+///         browser's to send, and the page has none but its own fields.
+///     </para>
+///     <para>
 ///         A form that is not sent says so: the browser's own message on the button that was pressed, which has the focus then, until the reader's next press, key or
 ///         letter. So does one whose runtime never comes, and every press after that. That it never comes is known and not guessed: a page of a server is loaded once the
 ///         runtime's script has run or failed; in a published page the module did not load, or the app said that it could not start. Where the button went with its form, nothing is said.
@@ -58,7 +62,7 @@ internal static class EarlySubmit
 
     internal const string Js =
         "(function(){var w=window,d=document,W=d.currentScript.dataset.said,N=0,T=new Map,h=null,S='[data-rask-on-submit]';if(w.__raskLive)return;" +
-        "function held(f){return JSON.stringify(Array.from(new FormData(f),function(e){var v=e[1];" +
+        "function held(f){return JSON.stringify(Array.from(new FormData(f)).filter(function(e){return e[0]!=='__rask';}).map(function(e){var v=e[1];" +
         "return [e[0],typeof v==='string'?v:[v.name,v.size,v.lastModified]];}));}" +
         "function is(t){return t.options?Array.from(t.options,function(o){return o.selected;}):[t.value,t.checked];}" +
         "function place(n){var p=n,r=n.closest('tr,li,[role=row],[role=listitem]');" +
@@ -81,6 +85,7 @@ internal static class EarlySubmit
         "function on(a){a('input',typed,true);a('change',typed,true);a('submit',submit,true);}" +
         "on(w.addEventListener.bind(w));" +
         "w.__raskEarly=function(){w.__raskLive=true;delete w.__raskEarly;on(w.removeEventListener.bind(w));" +
+        "d.querySelectorAll('input[name=__rask]').forEach(function(s){s.remove();});" +
         "var ok=h&&h.f.isConnected&&place(h.f)===h.p;" +
         "T.forEach(function(k,t){if(!t.isConnected||place(t.form||t)!==k.p)return;var v=k.v;" +
         "if(String(is(t))!==String(v)){if(t.options)v.forEach(function(s,i){if(t.options[i])t.options[i].selected=s;});" +

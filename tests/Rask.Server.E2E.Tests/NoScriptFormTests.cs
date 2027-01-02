@@ -17,6 +17,8 @@ public sealed class NoScriptFormTests(PlaywrightFixture playwright) : IClassFixt
     public async Task The_same_form_saves_the_same_with_script_and_without(bool script)
     {
         await using var session = await OpenAsync(script);
+        // Where the runtime runs, a form has its own fields and no other.
+        await Expect(session.Page.Locator("input[name=__rask]")).ToHaveCountAsync(script ? 0 : 1);
 
         await FillAsync(session.Page, "Lamp");
         await session.Page.ClickAsync("#save");
