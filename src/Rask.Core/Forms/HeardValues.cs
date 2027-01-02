@@ -23,6 +23,11 @@ namespace Rask.Core.Forms;
 ///         At most <see cref="Most" /> fields are kept.
 ///     </para>
 ///     <para>
+///         The word is for the input on the screen, and not for the object it writes: "if you still hold what I heard, take the new value". With rows keyed by their
+///         place, the input of a row that was removed goes on for the next one. It still holds the first row's text, and lets go of it only when the word says that
+///         text. Kept by the row's object, or forgotten, the word would leave one row's text standing over another row's value.
+///     </para>
+///     <para>
 ///         A secret field gets the count alone (<c>data-rask-heard="3"</c>), and the browser then only ever CLEARS it,
 ///         when the page renders it empty. Its text is never kept here, so no slip can write it into a page, a frame or an answer. An id can be another
 ///         field's by the time the answer is drawn (a message that appears takes one): the word of a secret is then nobody's, and no secret takes another field's.
