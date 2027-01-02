@@ -28,7 +28,7 @@ public sealed class SameSessionUserTests
     }
 
     [Fact]
-    public void Two_keyless_signed_in_users_do_not_match_and_it_is_said_once()
+    public void Two_signed_in_users_without_a_key_match_by_all_that_is_said_of_them_and_it_is_said_once()
     {
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
         RaskEndpointExtensions.ResetKeylessPrincipalReportForTests();
@@ -37,9 +37,12 @@ public sealed class SameSessionUserTests
         var otherKeyless = SignedIn(new Claim(ClaimTypes.Email, "b@example.test"));
 
         Assert.False(RaskEndpointExtensions.SameSessionUser(otherKeyless, keyless));
-        Assert.False(RaskEndpointExtensions.SameSessionUser(keyless, keyless));
+        Assert.True(RaskEndpointExtensions.SameSessionUser(SignedIn(new Claim(ClaimTypes.Email, "a@example.test"), new Claim("exp", "2")), keyless));
         // A keyed request cannot claim a keyless session either.
         Assert.False(RaskEndpointExtensions.SameSessionUser(SignedIn(new Claim(ClaimTypes.Name, "alice")), keyless));
+
+        Assert.False(RaskEndpointExtensions.SameSessionUser(keyless, SignedIn(new Claim(ClaimTypes.Name, "alice"))));
+        Assert.False(RaskEndpointExtensions.SameSessionUser(SignedIn(new Claim(ClaimTypes.NameIdentifier, "")), SignedIn(new Claim(ClaimTypes.NameIdentifier, ""), new Claim(ClaimTypes.Email, "a@example.test"))));
 
         var warning = Assert.Single(captured, e => e.Message.Contains("NameIdentifier", StringComparison.Ordinal));
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
