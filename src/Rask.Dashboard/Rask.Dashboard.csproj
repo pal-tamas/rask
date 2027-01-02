@@ -32,10 +32,11 @@
          exists on no feed and make Rask.Dashboard unrestorable. Guarded by PackageDependencyTests. -->
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
 
-    <!-- The component kit the console is drawn with — every page. A real package dependency, not
-         PrivateAssets: the types are Rask.Ui's and an app restoring Rask.Dashboard has to be able to
-         resolve them. Its styles are compiled into the console's own sheet, below. -->
-    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj"/>
+    <!-- The component kit the console is drawn with, every page. An app restoring Rask.Dashboard gets its assembly, which
+         the console's types need to run, and nothing to compile against: Rask.Server brings the console, and an app that
+         draws names Rask.Ui itself. Handed on, `Ui` would be this kit's in an app that never asked for it. Its styles are
+         compiled into the console's own sheet, below. -->
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile;contentfiles;analyzers;build;buildTransitive"/>
 
     <!-- Build-order edge only: it puts Rask.Tailwind.Tasks.dll in Rask.Tailwind's build/ folder before
          the import loads it with <UsingTask>. Nothing is referenced and nothing flows. UndefineProperties
