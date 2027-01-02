@@ -1,0 +1,23 @@
+name: proof the site as pages publishes it (never lands)
+on:
+  push:
+    branches: ['proof/trim*']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerSkip=true | tail -3
+      - run: |
+          if ls src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot/_framework/Markdig.*.wasm; then echo "::error::Markdig"; exit 1; fi
+      - run: scripts/run-e2e-local.sh
+        env:
+          RASK_E2E_SUITE: site
+          RASK_E2E_SITE: prebuilt
+      - run: ls src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot/_framework/Markdig.*.wasm 2>/dev/null && echo "::error::published again on the way" && exit 1 || true
