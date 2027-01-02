@@ -58,7 +58,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj"/>
     <!-- PrerenderDataTests: a prerendered page over the app's own database. -->
@@ -97,10 +96,6 @@
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Site\wwwroot\index.html" />
     <RaskTestReads Include="..\..\src\Rask.Wasm\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

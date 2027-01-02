@@ -16,8 +16,8 @@ public sealed partial class PriceForm : Component
         Query(() => Product.RepriceRequest.Of(Id));
 
     protected override Component? Render() =>
-        Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
-            Ui.Field.Bind(() => r.Price).Label("Price"),
-            Ui.Button.Primary.Submit["Save"],
+        Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
+            Ui.Field.Bind(() => r.Price),
+            Ui.Button.Submit["Save"],
         ]];
 }

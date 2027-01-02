@@ -98,7 +98,7 @@ internal static partial class BigTableReport
     internal static Component Table() => Kit ? KitTable() : PlainTable();
 
     private static Component KitTable() =>
-        Ui.Table[Ui.TableRows[Enumerable.Range(0, Rows).Select(i => (Component)Ui.TableRow.Key(i)[Row(() => Ui.TableCell.Class("truncate").Title("x")["x"])])]];
+        Ui.Table[Ui.TableBody[Enumerable.Range(0, Rows).Select(i => (Component)Ui.TableRow.Key(i)[Row(() => Ui.TableCell.Class("truncate").Title("x")["x"])])]];
 
     // Fourteen fixed columns, as a page writes them: positional siblings, not a keyed list.
     private static Component[] Row(Func<Component> cell)

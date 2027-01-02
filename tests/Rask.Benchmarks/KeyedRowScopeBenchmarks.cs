@@ -51,7 +51,7 @@ public sealed partial class KeyedRowScopePage : Component
             Head,
             Body[
                 Ui.Table[
-                    Ui.TableRows[Enumerable.Range(SkipFirst ? 1 : 0, SkipFirst ? RowCount - 1 : RowCount).Select(i =>
+                    Ui.TableBody[Enumerable.Range(SkipFirst ? 1 : 0, SkipFirst ? RowCount - 1 : RowCount).Select(i =>
                         (Component)Ui.TableRow.Key(i)[
                             Ui.TableCell[$"#{i}"],
                             Ui.TableCell[$"Item {i}"],

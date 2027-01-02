@@ -9,7 +9,7 @@ using static Rask.Markup;
 //
 //   Plain       Ui.TableCell[text]                               — the kit's own class list alone
 //   WithClass   Ui.TableCell.Class("truncate").Title(text)[text] — a call site's class joined to it (an app's cells)
-//   Strong      Ui.TableCell.Variant(Strong).Align(End)[text]   — another variant, to keep every path cached
+//   WithMarks   Ui.TableCell.Data(…).Aria(…)[text]              — marks beside the kit's own, joined to them
 [MemoryDiagnoser]
 public partial class UiTableCellRenderBenchmarks
 {
@@ -25,10 +25,10 @@ public partial class UiTableCellRenderBenchmarks
     public string WithClass() => Body(text => Ui.TableCell.Class("truncate").Title(text)[text]);
 
     [Benchmark]
-    public string Strong() => Body(text => Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Align(Ui.Align.End)[text]);
+    public string WithMarks() => Body(text => Ui.TableCell.Data(("kind", text)).Aria(("label", text))[text]);
 
     private static string Body(Func<string, Component> cell) =>
         Ui.Table[
-            Ui.TableRows[Enumerable.Range(0, Rows).Select(row => (Component)Ui.TableRow.Key(row)[Values.Select(cell)])]
+            Ui.TableBody[Enumerable.Range(0, Rows).Select(row => (Component)Ui.TableRow.Key(row)[Values.Select(cell)])]
         ].ToHtml();
 }

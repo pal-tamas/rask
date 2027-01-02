@@ -63,14 +63,14 @@ public sealed partial class FormPanel : Component
     protected override Component? Render() =>
         ChildrenFunction
             ? Form.Model(_model).OnSubmit(SaveAsync)[(_, f) => [
-                Ui.Input.Bind(() => _model.Name).Label("Name").Disabled(f.Submitting),
-                Ui.Input.Bind(() => _model.Email).Label("Email").Disabled(f.Submitting),
-                Ui.Button.Primary.Submit.Disabled(f.Submitting)[f.Submitting ? "Saving…" : "Sign up"]
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _model.Name).Disabled(f.Submitting)],
+                Ui.Field[Ui.FieldLabel["Email"], Ui.Input.Bind(() => _model.Email).Disabled(f.Submitting)],
+                Ui.Button.Submit.Disabled(f.Submitting)[f.Submitting ? "Saving…" : "Sign up"]
             ]]
             : Form.Model(_model).OnSubmit(SaveAsync)[
-                Ui.Input.Bind(() => _model.Name).Label("Name"),
-                Ui.Input.Bind(() => _model.Email).Label("Email"),
-                Ui.Button.Primary.Submit["Sign up"]
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _model.Name)],
+                Ui.Field[Ui.FieldLabel["Email"], Ui.Input.Bind(() => _model.Email)],
+                Ui.Button.Submit["Sign up"]
             ];
 
     private static Task SaveAsync(SignupModel m) => Task.CompletedTask;

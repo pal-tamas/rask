@@ -109,15 +109,15 @@ public sealed partial class FieldLeftPage : Component
         Html[
             Head,
             Body[
-                Ui.Form.Model(_ship)[r => [
-                    Ui.Input.Bind(() => r.Name).Label("Name"),
-                    Ui.Input.Bind(() => r.Port).Label("Port"),
-                    Ui.Input.Bind(() => r.Flag).Label("Flag"),
-                    Ui.Input.Bind(() => r.Owner).Label("Owner"),
-                    Ui.Input.Bind(() => r.Captain).Label("Captain"),
-                    Ui.Input.Bind(() => r.Cargo).Label("Cargo"),
-                    Ui.Input.Bind(() => r.Route).Label("Route"),
-                    Ui.Input.Bind(() => r.Note).Label("Note"),
+                Form.Model(_ship)[r => [
+                    Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => r.Name)],
+                    Ui.Field[Ui.FieldLabel["Port"], Ui.Input.Bind(() => r.Port)],
+                    Ui.Field[Ui.FieldLabel["Flag"], Ui.Input.Bind(() => r.Flag)],
+                    Ui.Field[Ui.FieldLabel["Owner"], Ui.Input.Bind(() => r.Owner)],
+                    Ui.Field[Ui.FieldLabel["Captain"], Ui.Input.Bind(() => r.Captain)],
+                    Ui.Field[Ui.FieldLabel["Cargo"], Ui.Input.Bind(() => r.Cargo)],
+                    Ui.Field[Ui.FieldLabel["Route"], Ui.Input.Bind(() => r.Route)],
+                    Ui.Field[Ui.FieldLabel["Note"], Ui.Input.Bind(() => r.Note)],
                     Ui.Button.Submit["Save"]
                 ]]
             ]

@@ -11,7 +11,7 @@ namespace Rask.Benchmarks;
 using static Rask.Markup;
 
 // A list read again whose rows changed only in what their row menus' deletes close over — the row's version — so nothing
-// drawn differs and every Ui.RowActions keeps the render it has: what a render of that list allocates while each menu
+// drawn differs and every row's menu keeps the render it has: what a render of that list allocates while each menu
 // still has to run the delete of the row as it was read last.
 [MemoryDiagnoser]
 public partial class RowCallbacksBenchmarks : ComponentTest
@@ -95,12 +95,14 @@ public sealed partial class RowCallbacksPage : Component
             Head,
             Body[
                 Ui.Table[
-                    Ui.TableRows[Enumerable.Range(0, RowCount).Select(id =>
+                    Ui.TableBody[Enumerable.Range(0, RowCount).Select(id =>
                     {
                         var version = Version;
                         return (Component)Ui.TableRow.Key(id)[
                             Ui.TableCell["Supplier"],
-                            Ui.RowActions.Remove(() => Deleted = version)
+                            Ui.TableCell[Ui.DropdownMenu[
+                                Ui.DropdownMenuTrigger[Ui.Button.Ghost["…"]],
+                                Ui.DropdownMenuContent[Ui.DropdownMenuItem.Key("remove").Confirm("Delete it?").OnClick(() => Deleted = version)["Delete"]]]]
                         ];
                     })]
                 ]
