@@ -16,13 +16,19 @@ internal sealed partial class PagePiece : Component
     public Component? Written { get; set; }
 
     private string? _html;
-
-    // Asked for once: a page that stands as the publish wrote it has its text, and keeps an empty piece here from its first frame to its last, though the text is
-    // known a moment later. An opaque element is never drawn into.
-    /// <inheritdoc />
-    protected override async Task OnMount() => _html = Written is null ? PageTexts.FindPieces(Address)?.Pieces.GetValueOrDefault(Name) : null;
+    private string? _drawn;
 
     /// <inheritdoc />
-    protected override Component? Render() =>
-        Div.Key(Name).Id(PageTexts.PieceId(Address, Name)).Data("rask-opaque", "")[Written ?? (_html is null ? null : Raw.Value(_html))];
+    protected override Component? Render()
+    {
+        // Asked for as it is first drawn, once. Not before: the page writes its pieces, and mounts them, while their text is still on its way. And not again: a page
+        // that stands as the publish wrote it has its text, and keeps an empty piece here to its last frame, for an opaque element is never drawn into.
+        var id = PageTexts.PieceId(Address, Name);
+        if (!string.Equals(_drawn, id, StringComparison.Ordinal))
+        {
+            (_drawn, _html) = (id, Written is null ? PageTexts.FindPieces(Address)?.Pieces.GetValueOrDefault(Name) : null);
+        }
+
+        return Div.Key(Name).Id(id).Data("rask-opaque", "")[Written ?? (_html is null ? null : Raw.Value(_html))];
+    }
 }
