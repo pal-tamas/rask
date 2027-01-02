@@ -2,6 +2,8 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// The batteries that report whether they are configured: each one's name, and <c>configured</c> or
 /// <c>not configured</c> with the setting it waits on.

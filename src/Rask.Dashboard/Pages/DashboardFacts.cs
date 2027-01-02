@@ -6,5 +6,5 @@ internal sealed partial class DashboardFacts : Component
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Dl.Class("grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-6 gap-y-3")[Children ?? []];
+        Dl.Class("grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm")[Children ?? []];
 }

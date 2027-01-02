@@ -21,7 +21,7 @@ internal sealed class MailQueuePanel<TContext>(
 
     public override string Title => "Mail";
 
-    public override Ui.IconName Icon => Ui.IconName.Envelope;
+    public override LucideIcon Icon => Lucide.Mail;
 
     public override int MaxAttempts => _options?.MaxAttempts ?? 0;
 
