@@ -1,5 +1,14 @@
 <Project>
 
+  <!--
+    A single-file script (`dotnet run scripts/changelog.cs`) is no project of Rask's: Directory.Build.targets brings it
+    Rask's build, which compiled the TypeScript below the script's folder with a task that only Rask.Core's references
+    build. In a clean clone that task was not there yet, and the site's build, which runs the script, failed with it.
+  -->
+  <PropertyGroup Condition=" '$(FileBasedProgram)' == 'true' ">
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
   <PropertyGroup>
     <Authors>Tamás Pál</Authors>
     <Company>Tamás Pál</Company>
