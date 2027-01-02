@@ -53,10 +53,12 @@ export function raskTargetState(el: EventTarget | null, kind: number): EventPayl
     return raskRead(el, kind === 1 ? domTargetScroll : domTargetMedia);
 }
 
-// Whether a press on `el` closes something (data-rask-dismiss). Pressed once more on what has closed by then — a toast the
-// next answer took away — it missed nothing, and the host says nothing (Component.Missed).
+// Whether a press on `el` closes something (data-rask-dismiss, or data-rask-closes for a button that does its own and then
+// closes). Pressed once more on what has closed by then — a toast the next answer took away — it missed nothing, and the
+// host says nothing (Component.Missed).
 function closes(el: EventTarget | null): boolean {
-    return el instanceof Element && !!el.closest("[data-rask-on-click]")?.hasAttribute("data-rask-dismiss");
+    var on = el instanceof Element ? el.closest("[data-rask-on-click]") : null;
+    return !!on && (on.hasAttribute("data-rask-dismiss") || on.hasAttribute("data-rask-closes"));
 }
 
 /** The payload for event `type`, from its MDN interface's fields and, where the table says so, its target. */
