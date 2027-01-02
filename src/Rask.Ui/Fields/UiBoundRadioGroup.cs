@@ -23,7 +23,7 @@ public sealed partial class UiBoundRadioGroup<T> : UiBound<T>
     }
 
     private IEnumerable<Component?> Own(string name) =>
-        ((Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))?.Options : null) ?? EnumOptions.Of(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T)))
+        OwnValues.Of(Bind, typeof(T), [Current()])
             .Select((option, i) => Ui.Field.Horizontal.Key(option.Label)[
                 Ui.RadioGroupItem.Value(option.Value).Id(name + "-" + i.ToString(CultureInfo.InvariantCulture)),
                 Ui.FieldLabel.For(name + "-" + i.ToString(CultureInfo.InvariantCulture)).Class("ui-choice-label")[option.Label]
