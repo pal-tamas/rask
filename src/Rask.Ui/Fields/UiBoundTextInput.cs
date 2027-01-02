@@ -35,7 +35,7 @@ public abstract partial class UiBoundTextInput<T> : UiBoundTyped<T>
         }
 
         input = input.Id(ControlId).Data(Pairs.Of(Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind))
-            .Pattern(Pattern).Min(Min).Max(Max).Step(Step).List(List).Disabled(Disabled == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+            .Pattern(Pattern).Min(Min).Max(Max).Step(Step).List(List).Disabled(IsOff).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
         return Shown(Said(Typed.On(input, this)));
     }
 }

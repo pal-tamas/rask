@@ -24817,3 +24817,6 @@ static Rask.Core.QuerySites.MemberOf(object? holder, string! member) -> object?
 static Rask.Core.QuerySites.RowsOf(object? query) -> object?
 Rask.Core.Forms.QueryForm<T>.ConfirmLeave(bool asks) -> Rask.Core.Forms.QueryForm<T!>!
 static Rask.Core.BuilderRuntime.ConfirmLeave<TModel>(this Rask.Core.HTMLFormElement<TModel>! form, bool asks) -> Rask.Core.HTMLFormElement<TModel>!
+Rask.Core.Globalization.RaskString.FieldClear = 443 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FieldStored = 444 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FieldCleared = 445 -> Rask.Core.Globalization.RaskString

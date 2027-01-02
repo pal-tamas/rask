@@ -1439,4 +1439,13 @@ public enum RaskString
 
     /// <summary>The link under it. English: <c>Open the page again</c></summary>
     SentTooEarlyAgain = 442,
+
+    /// <summary>The checkbox of a field whose stored value may be taken away, <c>{0}</c> the field's name. English: <c>Clear {0}</c></summary>
+    FieldClear = 443,
+
+    /// <summary>What stands under it while a value is stored, which the field does not show. English: <c>Stored. Left empty, it stays.</c></summary>
+    FieldStored = 444,
+
+    /// <summary>What stands there once it is ticked. English: <c>Taken away when you save.</c></summary>
+    FieldCleared = 445,
 }

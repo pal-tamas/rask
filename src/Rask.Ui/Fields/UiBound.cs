@@ -43,7 +43,7 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
 
     LambdaExpression? IFieldControl.Bound => Bind;
 
-    bool IFieldControl.Locked => Disabled == true;
+    bool IFieldControl.Locked => IsOff;
 
     bool IFieldControl.Beside => Beside;
 
@@ -52,7 +52,10 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     Component IFieldControl.Over<TOther>(Expression<Func<TOther>> bind) => this;
 
     /// <summary>Whether nobody may change it here: disabled at the call site, not this reader's to change, or a member that is only shown, <c>[Editable(false)]</c>.</summary>
-    private protected bool IsLocked => Disabled == true || (Bind is not null && IsKept(ExpressionAccessor.Parse(Bind)));
+    private protected bool IsLocked => IsOff || (Bind is not null && IsKept(ExpressionAccessor.Parse(Bind)));
+
+    /// <summary>Whether it is drawn disabled whatever it is: at the call site, or while the stored value of its field is ticked to go.</summary>
+    private protected bool IsOff => Disabled == true || (Bind is not null && StoredValue.IsCleared(ExpressionAccessor.Parse(Bind)));
 
     private static bool IsKept(ExpressionAccessor.Accessor bound) => RaskValidation.IsReadOnly(bound) || RaskValidation.ShapeOf(bound) is { ReadOnly: true };
 

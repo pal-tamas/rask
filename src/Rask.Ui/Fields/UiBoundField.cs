@@ -8,6 +8,8 @@ namespace Rask;
 ///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
 ///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
 ///     A control of your own, an <c>IFormControl&lt;T&gt;</c>, stands there as it is: <c>Ui.Field.Bind(() =&gt; order.Price)[MoneyField]</c>.
+///     A value the operation may leave alone — a <c>Change&lt;T?&gt;</c>, a <c>Secret?</c>, an <c>Attachment?</c> — is not shown: under the control the field says
+///     that one is stored, with a checkbox that takes it away on save.
 ///     Money and a range of days have no input of the browser's: <c>[Ui.Calendar]</c> takes the range, and money such a control of your own.
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
@@ -43,20 +45,45 @@ public sealed partial class UiBoundField<T> : UiBlock
             IFieldControl { Bound: null } kits => kits.Over(Bind),
             _ => own,
         };
+        if (control is not null && RaskValidation.ClearedByOf(bound) is not null)
+        {
+            BuilderRuntime.MarkChanged(control); // shut and open again with the tick beside it, which is no property of its own
+        }
+
         Component label = written.OfType<UiFieldLabel>().FirstOrDefault() ?? Ui.FieldLabel[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)];
         Component? description = written.OfType<UiFieldDescription>().FirstOrDefault()
             ?? (DisplayNames.DescriptionOf(Bind) is { } text ? Ui.FieldDescription[text] : null);
         Component? error = written.OfType<UiFieldError>().FirstOrDefault();
         var rest = written.Where(c => c is not (UiFieldLabel or UiFieldDescription or UiFieldError) && !ReferenceEquals(c, own));
 
-        if (control is not IFieldControl { Beside: true })
+        Component field = (control is IFieldControl { Beside: true }, description) switch
         {
-            return Said(Ui.Field)[(Component?[])[label, control, .. rest, description, error]];
+            (false, _) => Said(Ui.Field)[(Component?[])[label, control, .. rest, description, error]],
+            (_, null) => Said(Ui.Field.Horizontal)[(Component?[])[control, label, .. rest, error]],
+            _ => Said(Ui.Field.Horizontal)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]],
+        };
+
+        // Beside the field and not in it: a field whose control is disabled dims all it holds, and this tick is what opens it again.
+        return Stored(bound) is { } stored ? Div.Class("ui-field-stored")[field, stored] : field;
+    }
+
+    // A stored value the control does not show: that it is there, and the tick that takes it away. Ticked, the control takes nothing.
+    private Component? Stored(ExpressionAccessor.Accessor bound)
+    {
+        if (StoredValue.Clearing(bound) is not { } clears)
+        {
+            return null;
         }
 
-        return description is null
-            ? Said(Ui.Field.Horizontal)[(Component?[])[control, label, .. rest, error]]
-            : Said(Ui.Field.Horizontal)[(Component?[])[control, Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest]];
+        var says = StoredValue.IsCleared(bound) ? RaskStrings.Get(RaskString.FieldCleared, "Taken away when you save.") : RaskStrings.Get(RaskString.FieldStored, "Stored. Left empty, it stays.");
+        return Ui.Field.Key("stored").Horizontal[
+            // At once, not with the next action: it shuts the control over it.
+            UiCheckbox.Drawn(Input.Bind(clears).Type(InputType.Checkbox).Live().AfterBind(StateHasChanged), null),
+            Ui.FieldContent[
+                Ui.FieldLabel[RaskStrings.Get(RaskString.FieldClear, "Clear {0}", DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName))],
+                Ui.FieldDescription[says]
+            ]
+        ];
     }
 
     private UiField Said(UiField field) => field.Required(Required).Id(Id).Class(Class).Style(Style).Data(Data).Aria(Aria).Attributes(Attributes);

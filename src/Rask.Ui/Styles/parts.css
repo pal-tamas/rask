@@ -116,6 +116,12 @@
     [data-rask-searching] [data-slot="command-separator"] {
       display: none;
     }
+    /* A field over a stored value, and under it the tick that takes the value away: one cell of whatever lays the fields out. */
+    .ui-field-stored {
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--spacing) * 3);
+    }
     /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
     .ui-otp-cell {
       padding: 0;

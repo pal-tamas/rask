@@ -8,8 +8,8 @@ namespace Rask.Values;
 ///     <para>
 ///         The entry's request, and a form over it, shows its field empty, and an empty field keeps the stored value. A
 ///         value typed in is <see cref="Set" />, checked through its value object's rules. A parameter over a value that
-///         may be absent — <c>Change&lt;Nickname?&gt;</c> — also gets a clear control, and clicked it is
-///         <see cref="Clear" />. A <c>Password</c>, a <c>Secret</c> or an <c>Attachment</c> needs none of this: an
+///         may be absent — <c>Change&lt;Nickname?&gt;</c> — also gets a checkbox under its field while one is stored, and
+///         ticked it is <see cref="Clear" />. A <c>Password</c>, a <c>Secret</c> or an <c>Attachment</c> needs none of this: an
 ///         operation takes it as it is, and its form keeps the stored one the same way.
 ///     </para>
 ///     <para>

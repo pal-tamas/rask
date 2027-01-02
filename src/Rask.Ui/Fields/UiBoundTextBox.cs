@@ -16,7 +16,7 @@ public abstract partial class UiBoundTextBox<T> : UiBoundTyped<T>
     protected override Component? Render()
     {
         var area = Bind is { } bind ? Textarea.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur).Debounce(Debounce).Defer(Defer) : Textarea.Value(Value).OnChange(OnChange);
-        area = area.Id(ControlId).Placeholder(Placeholder).Rows(Rows).Wrap(Wrap).Disabled(Disabled == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        area = area.Id(ControlId).Placeholder(Placeholder).Rows(Rows).Wrap(Wrap).Disabled(IsOff).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
         return Shown(Said(Typed.On(area, this)));
     }
 }
