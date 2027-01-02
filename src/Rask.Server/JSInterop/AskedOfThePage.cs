@@ -33,6 +33,15 @@ internal sealed class AskedOfThePage
         }
     }
 
+    /// <summary>The page can be asked again: a form that ran with no browser behind it is over, and its page may still get one.</summary>
+    public void Again()
+    {
+        lock (_gate)
+        {
+            _ended = false;
+        }
+    }
+
     /// <summary>
     ///     Ends every call still waited for, and refuses any after. Left open, an <c>OnUnmount</c> that awaited one held the
     ///     session, its scope and the host's shutdown for good.

@@ -50,6 +50,7 @@ using Rask.Server.DevTools;
 using Rask.Server.Diagnostics;
 using Rask.Server.Files;
 using Rask.Server.Hibernation;
+using Rask.Server.Forms;
 using Rask.Server.Http;
 using Rask.Server.JSInterop;
 using Rask.Server.Transport;
@@ -549,6 +550,7 @@ public static partial class RaskEndpointExtensions
 
         // Metrics singleton (Meter "Rask.Server"). TryAdd so a host can pre-register its own.
         services.TryAddSingleton<RaskMetrics>();
+        services.TryAddSingleton(CreateFormPosts);
         // Per-host shutdown state. Pure state with no dependencies, so the store can read it without a
         // construction cycle; RaskDrainService drives it.
         services.AddSingleton<RaskDrainCoordinator>();
@@ -927,6 +929,7 @@ public static partial class RaskEndpointExtensions
             appFactory,
             endpoints.ServiceProvider.GetServices<RaskMountedApp>().ToArray(),
             endpoints.ServiceProvider.GetService<IRaskServerDevTools>());
+        var postHandler = (RequestDelegate)(httpContext => TakePostAsync(httpContext, selector, pathBaseNormalized));
 
         EnsureRuntimeMapped(endpoints, pathBaseNormalized, selector);
         endpoints.ServiceProvider.GetService<Printing.ServerPrintablePages>()?.Mount(selector, pathBaseNormalized);
@@ -944,7 +947,7 @@ public static partial class RaskEndpointExtensions
         // (which are registered as "/users/{id}").
         if (hostPattern is not null)
         {
-            MapPage(endpoints, UnderPathBase(pathBaseNormalized, hostPattern), pageHandler);
+            MapPage(endpoints, UnderPathBase(pathBaseNormalized, hostPattern), pageHandler, postHandler);
         }
 
         // A mounted application needs its own endpoint when the host's pattern does not reach it. The
@@ -953,15 +956,16 @@ public static partial class RaskEndpointExtensions
         // browser app's host (RaskApp.Serve), where the SPA fallback would otherwise swallow /_rask.
         foreach (var mountPattern in selector.Mounts.Select(mount => UnderPathBase(pathBaseNormalized, mount.Pattern)))
         {
-            MapPage(endpoints, mountPattern, pageHandler);
+            MapPage(endpoints, mountPattern, pageHandler, postHandler);
         }
     }
 
-    // A page is asked for. What is sent to one came from a form whose page had no runtime yet, and is answered after every endpoint of the app's own.
-    private static void MapPage(IEndpointRouteBuilder endpoints, string pattern, RequestDelegate page)
+    // A page is asked for. What is sent to one came from a form whose page had no runtime, and is answered after every endpoint of the app's own. Its antiforgery is
+    // the post's own (TakePostAsync): where it comes from, and the sealed field of the form.
+    private static void MapPage(IEndpointRouteBuilder endpoints, string pattern, RequestDelegate page, RequestDelegate post)
     {
         endpoints.MapGet(pattern, page);
-        endpoints.MapPost(pattern, (RequestDelegate)EarlyPost.Answer).WithOrder(int.MaxValue).DisableAntiforgery();
+        endpoints.MapPost(pattern, post).WithOrder(int.MaxValue).DisableAntiforgery();
     }
 
     private static string ApplyLiveOptions(IEndpointRouteBuilder endpoints, string pathBase)
@@ -1004,6 +1008,19 @@ public static partial class RaskEndpointExtensions
     internal static async Task ServePageAsync(
         HttpContext httpContext, RaskRootSelector selector, string pathBaseNormalized, Action<LiveSession>? opened = null)
     {
+        if (await OpenPageAsync(httpContext, selector, pathBaseNormalized, IsOpenedInABrowser(httpContext.Request), opened).ConfigureAwait(false) is var (session, render))
+        {
+            await AnswerAsync(
+                httpContext, httpContext.RequestServices.GetRequiredService<LiveSessionStore>(), session, render,
+                httpContext.RequestServices.GetRequiredService<RaskServerLimits>()).ConfigureAwait(false);
+        }
+    }
+
+    // The page at the request's address, opened for its reader and drawn; null when the request was answered with something else: the way to sign in, another
+    // language's address, a host that is full.
+    private static async Task<(LiveSession Session, Prerender.PageRenderResult Render)?> OpenPageAsync(
+        HttpContext httpContext, RaskRootSelector selector, string pathBaseNormalized, bool isFollowed, Action<LiveSession>? opened = null)
+    {
         var store = httpContext.RequestServices.GetRequiredService<LiveSessionStore>();
         var limits = httpContext.RequestServices.GetRequiredService<RaskServerLimits>();
         var path = StripPathBase(httpContext.Request.Path.Value ?? "/", pathBaseNormalized);
@@ -1013,7 +1030,7 @@ public static partial class RaskEndpointExtensions
 
         if (await SentToSignInAsync(httpContext, path, user, pathBaseNormalized, selector).ConfigureAwait(false))
         {
-            return;
+            return null;
         }
 
         var appFactoryForPath = selector.FactoryFor(path);
@@ -1025,13 +1042,13 @@ public static partial class RaskEndpointExtensions
             : (true, null);
         if (!proceeds)
         {
-            return;
+            return null;
         }
 
         if (RefusedPanel(httpContext, path)
             || SentToLanguageRoot(httpContext, path, languages.Languages, pathBaseNormalized, out var culture))
         {
-            return;
+            return null;
         }
 
         // Session-cap backstop (RaskLiveOptions.MaxSessions). TryCreate reserves a slot atomically and returns null when
@@ -1041,7 +1058,7 @@ public static partial class RaskEndpointExtensions
         if (session is null)
         {
             await RefuseAtCapacityAsync(httpContext, store).ConfigureAwait(false);
-            return;
+            return null;
         }
 
         opened?.Invoke(session); // the warm-up's (RaskWarmUp), which removes it once the page is written
@@ -1057,12 +1074,12 @@ public static partial class RaskEndpointExtensions
             .RenderAsync(
                 session,
                 new Prerender.PageRenderInput(path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden,
-                    IsFollowed: IsOpenedInABrowser(httpContext.Request)),
+                    IsFollowed: isFollowed),
                 limits,
                 CancellationToken.None)
             .ConfigureAwait(false);
 
-        await AnswerAsync(httpContext, store, session, render, limits).ConfigureAwait(false);
+        return (session, render);
     }
 
     // The redirect the page asked for, or the page itself.
@@ -1223,7 +1240,7 @@ public static partial class RaskEndpointExtensions
     {
         // A page that arrives asking for a behaviour hook gets the hooks' script in the same response, so they
         // run straight after the runtime rather than a round trip later (HookBundleTag).
-        var html = HookBundleTag.AddTo(render.Html, LiveOptions.PathBase, HookUrls.Value);
+        var html = HookBundleTag.AddTo(WithFormFields(httpContext, session, render), LiveOptions.PathBase, HookUrls.Value);
 
         // The reconnect overlay's words in the page's language, once, with the first response (ConnectionTexts).
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
@@ -3843,6 +3860,11 @@ public static partial class RaskEndpointExtensions
             var authInstruction = TakeNavigation(
                 session, navigator, authSignIn, ticketStore, signIn, out var historyUrl, out var historyReplace);
 
+            if (IsLeftByThePost(session, navigator, isLast: !deferRender, historyUrl, authInstruction))
+            {
+                return;
+            }
+
             // More of a batch follows, and this handler asked the browser to go nowhere: its render is left to the
             // one the batch makes later. A navigation or a sign-in is sent now, as it always was.
             if (deferRender && authInstruction is null && historyUrl is null)
@@ -3851,14 +3873,8 @@ public static partial class RaskEndpointExtensions
                 return;
             }
 
-            await EnforceAuthAndRenderAsync(
-                    session, historyUrl, historyReplace, authInstruction)
-                .ConfigureAwait(false);
-
-            if (authInstruction is not null)
-            {
-                session.SuppressEventsUntilReconnect = true;
-            }
+            await EnforceAuthAndRenderAsync(session, historyUrl, historyReplace, authInstruction).ConfigureAwait(false);
+            session.SuppressEventsUntilReconnect |= authInstruction is not null;
         }
     }
 

@@ -15,6 +15,7 @@ using Rask.Server.Authentication;
 using Rask.Server.Diagnostics;
 using Rask.Server.Files;
 using Rask.Server.JSInterop;
+using Rask.Server.Forms;
 using Rask.Server.Transport;
 
 namespace Rask.Server;
@@ -1028,9 +1029,11 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
         if (budget <= TimeSpan.Zero && !forPrint)
         {
-            var whole = RenderInitialRoot();
+            var whole = RenderRootWave(publishOnly: false);
+            var (drawn, rows) = FormsOf(whole);
+            CommitInitialRoot(whole);
             EndEvent();
-            return new InitialRender(whole, Unsettled: null, BrowserCallQueued: false);
+            return new InitialRender(whole, Unsettled: null, BrowserCallQueued: false) { Forms = drawn, Rows = rows };
         }
 
         // The waves themselves are host-agnostic and live in Core, so a build-time prerender of an app
@@ -1064,19 +1067,37 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var html = result.Html;
+        var (forms, shown) = forPrint ? ([], null) : FormsOf(html);
 
         CommitInitialRoot(html);
 
         // The first response is an event of its own: what it opened of the app's ends with it.
         EndEvent();
-        return new InitialRender(html, result.Stalled, result.Stalled is not null && JsInvokes.HasPending);
+        return new InitialRender(html, result.Stalled, result.Stalled is not null && JsInvokes.HasPending) { Forms = forms, Rows = shown };
     }
+
+    // What a post of one of its forms without the runtime is judged by: read while the frames of the served wave are the current ones.
+    private (IReadOnlyList<PageForm> Forms, ShownRows? Rows) FormsOf(string html)
+    {
+        var forms = _renderCache is null || DiffMode == LiveDiffMode.DisabledFull ? [] : PageForms.Read(html, _renderCache.CurrentFrames, View);
+        return (forms, forms.Any(static form => form.Place is not null) ? ShownRows.Of(View) : null);
+    }
+
+    /// <summary>What comes of the form that runs in this session with no browser behind it; null for a live page.</summary>
+    internal SubmitTaken? Taking { get; set; }
 
     /// <summary>A first render, and what it gave up waiting for.</summary>
     /// <param name="Html">The markup served.</param>
     /// <param name="Unsettled">What was still out when the waves stopped; null when the page settled.</param>
     /// <param name="BrowserCallQueued">A JavaScript call was waiting for a browser when they stopped.</param>
-    internal readonly record struct InitialRender(string Html, StalledWork? Unsettled, bool BrowserCallQueued);
+    internal readonly record struct InitialRender(string Html, StalledWork? Unsettled, bool BrowserCallQueued)
+    {
+        /// <summary>Its forms with a handler.</summary>
+        internal IReadOnlyList<PageForm> Forms { get; init; } = [];
+
+        /// <summary>The rows it shows; null where no form of it can be posted without the runtime.</summary>
+        internal ShownRows? Rows { get; init; }
+    }
 
     // A single render into the frame sink, WITHOUT promoting anything. Intermediate waves must not
     // touch either baseline: only the HTML actually served is what the browser will hold, so

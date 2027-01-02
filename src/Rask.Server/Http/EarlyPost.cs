@@ -6,8 +6,8 @@ using Rask.Core.Live;
 namespace Rask.Server.Http;
 
 /// <summary>
-///     What a page answers to a form the browser sent by itself: one with a handler, sent where the page's runtime never came
-///     (<see cref="EarlySubmit" />). Nothing of the app runs, what was sent is not read, and the reader is told so in a sentence.
+///     What a post to a page is answered with that is refused before the page is opened: it is no form, it comes from another site, or it is too long. Nothing of
+///     the app runs, what was sent is not read, and the reader is told so in a sentence.
 /// </summary>
 /// <remarks>
 ///     It asks for no antiforgery token because there is nothing to forge: whoever sends it, from wherever, changes nothing. An endpoint of the app's own at
@@ -15,11 +15,18 @@ namespace Rask.Server.Http;
 /// </remarks>
 internal static class EarlyPost
 {
-    public static async Task Answer(HttpContext context)
+    /// <summary>Refuses the post: in a sentence for a reader, with the status alone for a program.</summary>
+    /// <param name="context">The post.</param>
+    /// <param name="status">What it is refused with; a post that is no form's is a method the page does not take.</param>
+    public static async Task Answer(HttpContext context, int status = StatusCodes.Status405MethodNotAllowed)
     {
         var response = context.Response;
-        response.StatusCode = StatusCodes.Status405MethodNotAllowed;
-        response.Headers.Allow = "GET";
+        response.StatusCode = status;
+        if (status == StatusCodes.Status405MethodNotAllowed)
+        {
+            response.Headers.Allow = "GET";
+        }
+
         response.Headers.CacheControl = "no-store";
         if (!context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase))
         {

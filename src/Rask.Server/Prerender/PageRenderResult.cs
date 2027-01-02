@@ -1,4 +1,5 @@
 using Rask.Core.Live;
+using Rask.Server.Forms;
 
 namespace Rask.Server.Prerender;
 
@@ -24,4 +25,13 @@ internal readonly record struct PageRenderResult(
 
     /// <summary>With <see cref="Unsettled" />: a JavaScript call was waiting for a browser, which a print never has.</summary>
     public bool BrowserCallQueued { get; init; }
+
+    /// <summary>The page's forms with a handler, for the field each carries (<see cref="FormStamp" />); null for a page that is not served.</summary>
+    public IReadOnlyList<PageForm>? Forms { get; init; }
+
+    /// <summary>The rows the page shows; null where no form of it can be posted without the runtime.</summary>
+    public ShownRows? Rows { get; init; }
+
+    /// <summary>What the page says to the post it answers; null for a page that was asked for.</summary>
+    public FormAnswer? Answer { get; init; }
 }

@@ -10,6 +10,9 @@ namespace Rask.Core.Live;
 public sealed class FormData : IReadOnlyDictionary<string, string>
 #pragma warning restore CA1710
 {
+    /// <summary>The hidden field a form of a first page carries for a post without the page's runtime.</summary>
+    internal const string StampField = "__rask";
+
     private static readonly IReadOnlyList<IRaskFile> EmptyFiles = Array.Empty<IRaskFile>();
 
     private readonly IReadOnlyDictionary<string, string> _values;
@@ -70,7 +73,8 @@ public sealed class FormData : IReadOnlyDictionary<string, string>
             && form.ValueKind == JsonValueKind.Object)
         {
             var backend = FileListReader.ResolveBackend();
-            foreach (var entry in form.EnumerateObject())
+            // The stamp is the page's own: no field of the app's.
+            foreach (var entry in form.EnumerateObject().Where(static entry => !entry.NameEquals(StampField)))
             {
                 if (string.Equals(entry.Name, "__files", StringComparison.Ordinal))
                 {

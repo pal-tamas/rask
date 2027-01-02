@@ -89,6 +89,8 @@ internal static class PageRender
         {
             Unsettled = render.Unsettled,
             BrowserCallQueued = render.BrowserCallQueued,
+            Forms = render.Forms,
+            Rows = render.Rows,
         };
     }
 

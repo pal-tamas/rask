@@ -8,7 +8,7 @@ namespace Rask.Server.Tests.Forms;
 /// <summary>The sealed field of a form that is posted without the runtime. Every input is somebody else's, so nearly all of it is refusals.</summary>
 public sealed class FormStampsTests : IDisposable
 {
-    private static readonly FormStamp Stamp = new(Guid.NewGuid(), "/invoices/42/edit?tab=rows", new UInt128(7, 9), "north", 0xFEED_FACE_CAFE_BEEF);
+    private static readonly FormStamp Stamp = new(Guid.NewGuid(), "/invoices/42/edit?tab=rows", new UInt128(7, 9), new UInt128(3, 4), "north", 0xFEED_FACE_CAFE_BEEF);
 
     private readonly string _keys = Path.Combine(Path.GetTempPath(), "rask-stamps-" + Guid.NewGuid().ToString("N"));
 
@@ -45,7 +45,7 @@ public sealed class FormStampsTests : IDisposable
     {
         var stamp = Stamp with { Tenant = tenant };
 
-        var field = Host().Seal(stamp, Somebody("ada"))!;
+        var field = Host().Seal(stamp, Somebody("ada"));
 
         Assert.True(Host().TryOpen(field, Somebody("ada"), out var opened, out var refusal));
         Assert.Equal(stamp, opened);
@@ -65,7 +65,7 @@ public sealed class FormStampsTests : IDisposable
     [MemberData(nameof(TwoReaders))]
     public void What_was_issued_to_one_reader_does_not_open_for_another(string drawnFor, string postedBy)
     {
-        var field = Host().Seal(Stamp, Reader(drawnFor))!;
+        var field = Host().Seal(Stamp, Reader(drawnFor));
 
         Assert.False(Host().TryOpen(field, Reader(postedBy), out var opened, out var refusal));
         Assert.Null(opened);
@@ -73,12 +73,20 @@ public sealed class FormStampsTests : IDisposable
     }
 
     [Fact]
-    public void For_a_signed_in_reader_of_whom_nothing_says_who_it_is_nothing_is_sealed() => Assert.Null(Host().Seal(Stamp, Nameless));
+    public void The_rows_of_an_answering_page_come_through_as_many_as_one_may_hold()
+    {
+        var rows = Enumerable.Range(0, FormStamp.MostRows).ToDictionary(static i => ulong.MaxValue - (ulong)i, static i => i);
+
+        var field = Host().Seal(Stamp with { Rows = rows }, Nobody);
+
+        Assert.True(Host().TryOpen(field, Nobody, out var opened, out _));
+        Assert.Equal(rows, opened.Rows);
+    }
 
     [Fact]
     public void One_that_is_too_old_does_not_open()
     {
-        var field = Host(TimeSpan.FromMilliseconds(-1)).Seal(Stamp, Nobody)!;
+        var field = Host(TimeSpan.FromMilliseconds(-1)).Seal(Stamp, Nobody);
 
         Assert.False(Host().TryOpen(field, Nobody, out _, out var refusal));
         Assert.Equal(StampRefusal.Unreadable, refusal);
@@ -109,7 +117,7 @@ public sealed class FormStampsTests : IDisposable
     [Fact]
     public void One_changed_by_a_single_character_or_far_too_long_is_refused()
     {
-        var field = Host().Seal(Stamp, Nobody)!;
+        var field = Host().Seal(Stamp, Nobody);
         var changed = field[..40] + (field[40] == 'A' ? 'B' : 'A') + field[41..];
 
         Assert.False(Host().TryOpen(changed, Nobody, out _, out _));

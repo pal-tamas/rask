@@ -56,7 +56,13 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
-        var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key, _handler.Then);
+        var page = ShownVersions.Of(_component);
+        var shown = page.Shown(_component, _handler.Root, aggregate, face, key, _handler.Then);
+        if (page.ShownBefore?.VersionOf(aggregate, face, key) is { } before && (shown is null || before < shown))
+        {
+            return before;
+        }
+
         if (shown is null)
         {
             ReportUnchecked(aggregate, key);
@@ -73,7 +79,13 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
-        var shown = ShownVersions.Of(_component).ToDelete(_component, _handler.Root, aggregate, face, key, held, _handler.Then);
+        var page = ShownVersions.Of(_component);
+        var shown = page.ToDelete(_component, _handler.Root, aggregate, face, key, held, _handler.Then);
+        if (page.ShownBefore?.VersionOf(aggregate, face, key) is { } before && (shown is null || before < shown.Version))
+        {
+            return new ShownToDelete(page, _component, aggregate, key, before, [ShownPlace.Of(before, read: null)]);
+        }
+
         if (shown is null)
         {
             ReportUnchecked(aggregate, key, deletes: true);

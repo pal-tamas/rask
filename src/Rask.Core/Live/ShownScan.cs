@@ -47,6 +47,34 @@ internal static class ShownScan
     internal static ShownRow? FindRow(object? data, Type aggregate, Type? face, object key, bool projected) =>
         data is null ? null : Walk(data, new Sought(aggregate, face, key, projected));
 
+    /// <summary>Tells <paramref name="each" /> of every row with an <c>Id</c> and a <see cref="RowVersion" /> that <paramref name="data" /> holds.</summary>
+    internal static void EachRow(object? data, Action<Type, object, RowVersion> each)
+    {
+        if (data is null)
+        {
+            return;
+        }
+
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var asked = new Queue<(object Value, int Steps)>([(data, 0)]);
+        while (asked.Count > 0 && seen.Count < Most)
+        {
+            var (value, steps) = asked.Dequeue();
+            var type = value.GetType();
+            if (type.IsPrimitive || type.IsEnum || value is string or IQueryable || !seen.Add(value))
+            {
+                continue;
+            }
+
+            if (Versioned.GetOrAdd(type, IdAndVersion) is { } members && Read(members.Version, value) is RowVersion version && Read(members.Id, value) is { } id)
+            {
+                each(type, id, version);
+            }
+
+            StepInto(value, type, steps, asked);
+        }
+    }
+
     // The nearest first: a page's own rows before what they refer to. A list, a page of rows and a pair of a dictionary are what holds the rows and no
     // step away from them, however many stand in one another.
     private static ShownRow? Walk(object data, Sought sought)
@@ -78,29 +106,34 @@ internal static class ShownScan
                 continue;
             }
 
-            if (value is IEnumerable items)
-            {
-                foreach (var item in items.OfType<object>())
-                {
-                    asked.Enqueue((item, steps));
-                }
-
-                continue;
-            }
-
-            var isPair = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
-            if (steps >= Steps)
-            {
-                continue;
-            }
-
-            foreach (var held in Members.GetOrAdd(type, MembersOf).Select(member => Read(member, value)).OfType<object>())
-            {
-                asked.Enqueue((held, isPair ? steps : steps + 1));
-            }
+            StepInto(value, type, steps, asked);
         }
 
         return null;
+    }
+
+    private static void StepInto(object value, Type type, int steps, Queue<(object Value, int Steps)> asked)
+    {
+        if (value is IEnumerable items)
+        {
+            foreach (var item in items.OfType<object>())
+            {
+                asked.Enqueue((item, steps));
+            }
+
+            return;
+        }
+
+        if (steps >= Steps)
+        {
+            return;
+        }
+
+        var isPair = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
+        foreach (var held in Members.GetOrAdd(type, MembersOf).Select(member => Read(member, value)).OfType<object>())
+        {
+            asked.Enqueue((held, isPair ? steps : steps + 1));
+        }
     }
 
     private static ShownRow? RowOf(object row, Type type, object key, bool whole) =>

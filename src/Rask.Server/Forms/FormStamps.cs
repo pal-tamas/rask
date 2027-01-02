@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.DataProtection;
+using Rask.Server.Authentication;
 
 namespace Rask.Server.Forms;
 
@@ -14,10 +15,7 @@ namespace Rask.Server.Forms;
 /// </remarks>
 internal sealed class FormStamps(IDataProtectionProvider provider, TimeSpan lifetime)
 {
-    /// <summary>The name of the hidden field. No field of an app's own may be called so.</summary>
-    internal const string Field = "__rask";
-
-    /// <summary>Refused before anything is spent on it: an address and five short values are far below.</summary>
+    /// <summary>Refused before anything is spent on it: an address and five short values are far below, and the most rows it may hold fit.</summary>
     internal const int MaxChars = 16 * 1024;
 
     // Versioned: another shape of what is sealed is another purpose.
@@ -25,25 +23,28 @@ internal sealed class FormStamps(IDataProtectionProvider provider, TimeSpan life
 
     private readonly ITimeLimitedDataProtector _protector = provider.CreateProtector(Purpose).ToTimeLimitedDataProtector();
 
-    /// <summary>The field for <paramref name="stamp" />, bound to <paramref name="reader" />; null when the reader is signed in and nothing says as whom.</summary>
-    internal string? Seal(FormStamp stamp, ClaimsPrincipal reader)
+    /// <summary>The field for <paramref name="stamp" />, bound to <paramref name="reader" />.</summary>
+    internal string Seal(FormStamp stamp, ClaimsPrincipal reader)
     {
-        if (ReaderOf(reader) is not { } bound)
-        {
-            return null;
-        }
-
+        var bound = ReaderBinding.Of(reader);
         using var buffer = new MemoryStream();
         using (var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true))
         {
+            writer.Write((byte)bound.Length); // nobody has none
             writer.Write(bound);
             writer.Write(stamp.Once.ToByteArray());
             writer.Write(stamp.Address);
-            writer.Write((ulong)(stamp.Place >> 64));
-            writer.Write((ulong)stamp.Place);
+            Write(writer, stamp.Place);
+            Write(writer, stamp.Look);
             writer.Write(stamp.Tenant is not null);
             writer.Write(stamp.Tenant ?? "");
             writer.Write(stamp.Shown);
+            writer.Write(stamp.Rows?.Count ?? -1);
+            foreach (var (row, version) in stamp.Rows ?? new Dictionary<ulong, int>())
+            {
+                writer.Write(row);
+                writer.Write(version);
+            }
         }
 
         return Base64Url.EncodeToString(_protector.Protect(buffer.ToArray(), lifetime));
@@ -68,8 +69,7 @@ internal sealed class FormStamps(IDataProtectionProvider provider, TimeSpan life
         try
         {
             using var read = new BinaryReader(new MemoryStream(_protector.Unprotect(Base64Url.DecodeFromChars(field)), writable: false), Encoding.UTF8);
-            var bound = read.ReadBytes(SHA256.HashSizeInBytes);
-            if (ReaderOf(reader) is not { } asks || !CryptographicOperations.FixedTimeEquals(bound, asks))
+            if (!CryptographicOperations.FixedTimeEquals(read.ReadBytes(read.ReadByte()), ReaderBinding.Of(reader)))
             {
                 refusal = StampRefusal.AnotherReader;
                 return false;
@@ -77,10 +77,12 @@ internal sealed class FormStamps(IDataProtectionProvider provider, TimeSpan life
 
             var once = new Guid(read.ReadBytes(16));
             var address = read.ReadString();
-            var place = new UInt128(read.ReadUInt64(), read.ReadUInt64());
+            var place = ReadWide(read);
+            var look = ReadWide(read);
             var hasTenant = read.ReadBoolean();
             var tenant = read.ReadString();
-            stamp = new FormStamp(once, address, place, hasTenant ? tenant : null, read.ReadUInt64());
+            var shown = read.ReadUInt64();
+            stamp = new FormStamp(once, address, place, look, hasTenant ? tenant : null, shown, Rows(read));
             refusal = StampRefusal.None;
             return true;
         }
@@ -90,16 +92,28 @@ internal sealed class FormStamps(IDataProtectionProvider provider, TimeSpan life
         }
     }
 
-    // Three kinds of reader, never equal to one another: nobody signed in, somebody, and somebody of whom nothing says who it is, for whom nothing is sealed.
-    private static byte[]? ReaderOf(ClaimsPrincipal reader)
+    private static Dictionary<ulong, int>? Rows(BinaryReader read)
     {
-        if (reader.Identity?.IsAuthenticated != true)
+        var count = read.ReadInt32();
+        if (count < 0)
         {
-            return SHA256.HashData("Rask.NativePost.Anonymous"u8);
+            return null;
         }
 
-        return RaskEndpointExtensions.UserKey(reader) is { Length: > 0 } key
-            ? SHA256.HashData(Encoding.UTF8.GetBytes("Rask.NativePost.Reader\0" + key))
-            : null;
+        var rows = new Dictionary<ulong, int>();
+        for (var i = 0; i < count; i++)
+        {
+            rows[read.ReadUInt64()] = read.ReadInt32();
+        }
+
+        return rows;
     }
+
+    private static void Write(BinaryWriter writer, UInt128 number)
+    {
+        writer.Write((ulong)(number >> 64));
+        writer.Write((ulong)number);
+    }
+
+    private static UInt128 ReadWide(BinaryReader read) => new(read.ReadUInt64(), read.ReadUInt64());
 }

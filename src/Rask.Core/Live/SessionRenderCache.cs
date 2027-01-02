@@ -72,6 +72,9 @@ public sealed class SessionRenderCache : IDisposable
         return _current;
     }
 
+    /// <summary>The frames of the render in flight; none before the first.</summary>
+    internal ReadOnlySpan<RenderFrame> CurrentFrames => _current is null ? default : _current.WrittenSpan;
+
     /// <summary>
     ///     After the render has populated <see cref="PrepareCurrentBuffer" />,
     ///     compute the diff against the previous render and rotate buffers.

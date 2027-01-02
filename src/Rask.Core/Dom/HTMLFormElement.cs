@@ -165,7 +165,7 @@ namespace Rask.Core;
 /// <page address="forms" title="Forms" group="Forms" order="1" search="Forms in C#: binding, validation and submit"
 ///       description="Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit." />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
-    : HTMLFormElement, IGuardedForm
+    : HTMLFormElement, IGuardedForm, IPostedForm
 {
     // Its submitting state is its own and re-renders it (StateHasChanged), unlike a plain tag.
     private protected override bool OwnsRenderHandle => true;
@@ -615,7 +615,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         {
             ctx = ResolveContext();
             submit = BuildSubmitBridge(ctx);
-            ctx.SubmitHandler = submit;
+            (ctx.SubmitHandler, ctx.SubmitForm) = (submit, this);
         }
         else
         {
@@ -666,6 +666,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             }
         }
     }
+
+    Type IPostedForm.Over => typeof(TModel);
+
+    System.Reflection.MethodInfo? IPostedForm.Takes => AppHandler.MethodOf(OnSubmit.HasValue ? OnSubmit.Handler : OnAnySubmit.Handler);
+
+    int IPostedForm.Taken => _acceptedSubmits;
 
     // In flight from here. Answers how many of the reader's picks the submit found as it began: those are
     // saved with it (Accept), and one made while its handler was still awaiting is not.

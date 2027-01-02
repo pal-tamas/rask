@@ -365,15 +365,18 @@ public abstract partial class Component
             // Called off by the handler itself (Ui.Confirm.Require answered no), or by its component leaving: nothing is said,
             // and the event ends as any other. The page is drawn with what the handler changed before, and the browser is
             // answered, which is what lets the pressed control go.
+            WasTurnedAway();
             return true;
         }
         catch (Exception ex) when (IsCancellationOfALeftComponent(owner, ex))
         {
             ReportCancelledAfterLeaving(owner, ex);
+            WasTurnedAway();
             return true;
         }
         catch (Exception ex) when (Refused(owner, ex))
         {
+            WasTurnedAway();
             return true;
         }
         catch (Exception ex) when (CancelledCallback.IsDisguised(ex, dispatchToken))
@@ -383,6 +386,7 @@ public abstract partial class Component
         catch (Exception ex) when (ex is not OperationCanceledException && ResolveHandlerBoundary(owner) is { } boundary)
         {
             AnswerHandlerFault(boundary, owner, ex);
+            WasTurnedAway();
             return true;
         }
     }
@@ -472,6 +476,15 @@ public abstract partial class Component
 
     internal Delegate? HandlerOf(string id) =>
         _live?.Handlers is { } handlers && handlers.TryGetValue(id, out var entry) ? entry.Item2 : null;
+
+    /// <summary>The form over a model whose submit the handler <paramref name="id" /> is; null for a form without a model, and for any other handler.</summary>
+    internal IPostedForm? PostedFormOf(string id) =>
+        HandlerOf(id) is { } handler ? PersistedForms?.Values.FirstOrDefault(form => ReferenceEquals(form.SubmitHandler, handler))?.SubmitForm : null;
+
+    /// <summary>How many events of this page ended in a refusal or a fault that was answered on the page: counted on the render root.</summary>
+    internal int TurnedAway => _live?.HandlerState?.TurnedAway ?? 0;
+
+    private void WasTurnedAway() => (Live.HandlerState ??= new HandlerState()).TurnedAway++;
 
     // An event the browser's runtime raised by itself — a toast's time running out, a measured box — says so
     // (`unasked`, rask-owned.ts). It is nobody's next action: what waits goes on waiting.
@@ -916,6 +929,9 @@ public abstract partial class Component
 
         /// <summary>The <see cref="Version" /> the browser's document was, which it counts from as zero.</summary>
         public int Floor;
+
+        /// <summary>How many events ended in a refusal or a fault that the page answered.</summary>
+        public int TurnedAway;
 
         /// <summary>A walk since the last page was sent put a different handler in a slot.</summary>
         public bool Moved;
