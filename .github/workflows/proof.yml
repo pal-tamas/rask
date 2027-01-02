@@ -1,0 +1,17 @@
+name: proof form without script (never lands)
+on:
+  push:
+    branches: ['proof/form*']
+permissions:
+  contents: read
+jobs:
+  gates:
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      set: push
+      scope: full
+      only: 'unit|E2E|benchmarks|analyzers|format|providers'
+      parallel: 6
