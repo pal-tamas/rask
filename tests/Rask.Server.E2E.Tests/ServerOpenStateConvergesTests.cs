@@ -105,6 +105,31 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
         }
     }
 
+    // It is asked for until it is on the screen, and its second runs from then: it was up before anybody had seen it.
+    [Fact]
+    public async Task A_toast_the_browser_refuses_for_longer_than_its_time_is_seen_all_the_same()
+    {
+        await using var session = await HookSession.OpenAsync<ServerOpenStatePage>(playwright, journey: nameof(ServerOpenStateConvergesTests) + "-refused");
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+        await BrowserRefuses.InstallAsync(page);
+
+        await session.StepAsync("refused for three times its time it waits, then it shows and goes by itself", async () =>
+        {
+            await BrowserRefuses.NextAsync(page, "showPopover", times: int.MaxValue);
+            await page.ClickAsync("#toast-short");
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(1);
+            await page.WaitForTimeoutAsync(3 * ServerOpenStatePage.ShortMilliseconds);
+            var unseen = (await page.Locator(Toast).CountAsync(), await page.Locator(Toast).IsVisibleAsync());
+            await BrowserRefuses.NextAsync(page, "showPopover", times: 0);
+
+            await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+            Assert.Equal((1, false), unseen);
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
     // What one step asked the browser to refuse and it never got to is not the next step's: each sets its own.
     private static async Task NoneRefusedAsync(IPage page)
     {
@@ -183,6 +208,8 @@ public sealed partial class ServerOpenStatePage : Component
     /// <summary>What the server waits for before it closes the menu: the test says when, no clock.</summary>
     internal static TaskCompletionSource MenuSeen { get; set; } = new();
 
+    internal const int ShortMilliseconds = 1_000;
+
     private bool _modal;
     private bool _menu;
     private int _closes;
@@ -207,7 +234,8 @@ public sealed partial class ServerOpenStatePage : Component
                     Ui.PopoverContent[Button["Edit"], Button["Copy"]]
                 ]
             ],
-            Ui.Button.Id("toast").OnClick(() => Toast.Success("Saved."))["Toast"]
+            Ui.Button.Id("toast").OnClick(() => Toast.Success("Saved."))["Toast"],
+            Ui.Button.Id("toast-short").OnClick(() => Toast.Error("Not saved.").For(TimeSpan.FromMilliseconds(ShortMilliseconds)))["Short toast"]
         ],
         Ui.Toaster
     ];
