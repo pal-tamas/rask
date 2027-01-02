@@ -127,7 +127,7 @@ public sealed partial class CachePage(
                 Ui.TableHead.Class("w-32 hidden md:table-cell")["Written"],
                 Ui.TableHead.Class("w-32")["Expires"],
                 Ui.TableHead.Class("w-24 hidden md:table-cell")["Sliding"],
-                evicts ? Ui.TableHead.Class("w-24")[Span.Class("sr-only")["Actions"]] : null
+                evicts ? Ui.TableHead.Class("w-12")[Span.Class("sr-only")["Actions"]] : null
             ]],
             Ui.TableBody[
                 _rows.Select(r => Ui.TableRow.Key(r.Key)[
@@ -141,7 +141,14 @@ public sealed partial class CachePage(
                             : Span.Title(Format.Moment(r.ExpiresAt))[DashboardParts.Ago(r.ExpiresAt, now)]
                     ],
                     Ui.TableCell.Class("hidden md:table-cell")[r.SlidingSeconds is { } s ? DashboardParts.Duration(TimeSpan.FromSeconds(s)) : "—"],
-                    evicts ? Ui.TableCell.Class("text-right")[Ui.Button.Outline.Sm.OnClick(() => EvictAsync(r.Key))["Evict"]] : null
+                    evicts
+                        ? Ui.TableCell.Class("text-right")[Ui.DropdownMenu[
+                            Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Aria("label", $"Actions: {r.Key}")[Lucide.Ellipsis]],
+                            Ui.DropdownMenuContent.Align(Ui.Align.End)[
+                                Ui.DropdownMenuItem.OnClick(() => EvictAsync(r.Key))[Lucide.Trash2, "Evict"]
+                            ]
+                        ]]
+                        : null
                 ])
             ]
         ]];
