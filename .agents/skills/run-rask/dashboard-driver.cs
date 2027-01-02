@@ -12,7 +12,7 @@
 // which is what the console's policy wants.
 //
 // Shoots every page four times — 1440px and 390px, light and dark — because the two widths are different
-// layouts (the sidebar becomes a drawer, a table scrolls inside its own box) and dark is Flux's `.dark`,
+// layouts (the sidebar becomes a drawer, a table drops columns) and dark is a `.dark` class,
 // taken from the browser's colour scheme. One of them proves nothing about the others.
 //
 // Usage (run from THIS directory so screenshots land in ./screenshots/, or set RASK_SHOTS to put them elsewhere):
@@ -32,13 +32,12 @@ string shotDir = Environment.GetEnvironmentVariable("RASK_SHOTS") is { Length: >
     : Path.Combine(Directory.GetCurrentDirectory(), "screenshots");
 Directory.CreateDirectory(shotDir);
 
-// The console's OWN markup, not the host app's auth chrome. The document attribute is the console's hook and
-// the outermost thing every console page renders; the nav is the layout's tab bar. Waiting on the host's
+// The console's OWN markup, not the host app's auth chrome. The sidebar is the
+// layout's and stands on every console page. Waiting on the host's
 // sign-out control instead is what left this driver shooting nothing at all: the scaffold's home page
 // renders no such control, so the wait burned its timeout BEFORE the first screenshot and the whole run
 // produced no images — a broken tool reporting a fault in the thing it was inspecting.
-const string ConsoleShell = "html[data-rask-ui-document]";
-const string ConsoleNav = ConsoleShell + " nav a:has-text('Overview')";
+const string ConsoleNav = "[data-slot='sidebar'] a:has-text('Overview')";
 
 // The relay that actually mints the session. A component handler runs on the WebSocket and a WebSocket
 // cannot write a Set-Cookie, so Rask parks the sign-in, hands the browser a single-use ticket, and the
@@ -65,7 +64,7 @@ const int MinShotBytes = 1024;
 
 (int w, int h, string tag)[] sizes = [(1440, 900, "desktop"), (390, 844, "mobile")];
 
-// Flux's dark mode follows the reader's colour scheme until they choose one, so the browser's is the switch.
+// Dark follows the reader's colour scheme until they choose one, so the browser's is the switch.
 (ColorScheme scheme, string tag)[] schemes = [(ColorScheme.Light, "light"), (ColorScheme.Dark, "dark")];
 
 var shots = new List<string>();
@@ -124,7 +123,7 @@ foreach (var ((w, h, size), (scheme, look)) in sizes.SelectMany(size => schemes.
         var overflow = await page.EvaluateAsync<bool>(
             "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1");
 
-        // And the tables separately. A Flux table is held at a minimum width and scrolls inside its own box
+        // And the tables separately. A table wider than the page scrolls inside its own box
         // on a phone, which is by design — so this reports it rather than failing on it.
         var scrolling = await page.EvaluateAsync<int>(
             "() => [...document.querySelectorAll('table')]"
@@ -133,12 +132,13 @@ foreach (var ((w, h, size), (scheme, look)) in sizes.SelectMany(size => schemes.
         var flag = overflow ? "PAGE-OVERFLOW" : scrolling > 0 ? $"TABLE-SCROLLS({scrolling})" : "ok";
         Console.WriteLine($"  {flag,-15} {path,-28} {res!.Status} -> {name}-{tag}.png");
 
-        // A row's detail sheet is a page of its own to look at: open the first one there is.
-        var details = page.Locator("main button:has-text('Details')");
-        if (name == "ops-queue" && await details.CountAsync() > 0)
+        // A row's details are a page of their own to look at: open the first there are, behind the row's one button.
+        var actions = page.Locator("main tbody [aria-haspopup='menu']");
+        if (name == "ops-queue" && await actions.CountAsync() > 0)
         {
-            await details.First.ClickAsync();
-            await page.Locator("dialog[open]").WaitForAsync(new() { Timeout = 10000 });
+            await actions.First.ClickAsync();
+            await page.GetByRole(AriaRole.Menuitem, new() { Name = "Details" }).ClickAsync();
+            await page.Locator("[data-slot='dialog-content']").WaitForAsync(new() { Timeout = 10000 });
             await page.WaitForTimeoutAsync(400);
             var sheet = Path.Combine(shotDir, $"ops-queue-detail-{tag}.png");
             await page.ScreenshotAsync(new() { Path = sheet });

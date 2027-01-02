@@ -42,7 +42,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Shared.TestFiles\FluxKitScan.cs" Link="FluxKitScan.cs"/>
     <Compile Include="..\Shared.Sqlite\InMemorySqlite.cs" Link="InMemorySqlite.cs"/>
     <Compile Include="..\Shared.DbCollection\SqliteFileGuard.cs" Link="SqliteFileGuard.cs"/>
   </ItemGroup>
@@ -52,7 +51,6 @@
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Dashboard\**" />
-    <RaskTestReads Include="..\Rask.Old.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -60,8 +58,5 @@
     <Using Include="Rask.Tests.Shared"/>
   </ItemGroup>
 
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
-  </ItemGroup>
 
 </Project>

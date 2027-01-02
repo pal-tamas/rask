@@ -91,13 +91,18 @@ public sealed class SystemPageBackupTests
     // in memory: its journal mode is MEMORY, not WAL, and that fact is rightly amber — but it is not the backup's.
     private static List<string> BackupTones(Rendered page)
     {
-        var card = page.FindAll("h2").Single(h => h.TextContent.Trim() == "Backup");
+        var card = page.FindAll("[data-slot=\"card-title\"]").Single(h => h.TextContent.Trim() == "Backup");
         while (card.Parent is { } parent && !card.TextContent.Contains("Continuous replication", StringComparison.Ordinal))
         {
             card = parent;
         }
 
-        return [.. card.DescendantsAndSelf().Select(n => n.Attribute("data-color")).OfType<string>()];
+        var classes = card.DescendantsAndSelf().Select(n => n.Attribute("class") ?? "").ToList();
+        return
+        [
+            .. classes.Any(c => c.Contains("text-destructive", StringComparison.Ordinal)) ? ["red"] : Array.Empty<string>(),
+            .. classes.Any(c => c.Contains("text-amber", StringComparison.Ordinal)) ? ["amber"] : Array.Empty<string>(),
+        ];
     }
 
     private sealed class FakeBackupProbe(BackupVerificationInfo? verification, bool replicating = true)

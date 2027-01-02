@@ -54,6 +54,9 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). A `!` header needs a footer line `BREAKING CHANGE: what to write instead`: the changelog prints it. `CHANGELOG.md` is not edited by hand: `scripts/changelog.cs` writes it from the commits at a release, and the site shows what is unreleased. Own work lands through a pull
   request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
   merge button, no second CI run). Fork PRs are reviewed and merged as before.
+- **Before a big push, `dotnet run scripts/all-tests.cs`**: every test project of the commit, from a clean clone, without
+  stopping at the first red, with a table at the end. For a change that moves or deletes files, or touches the build. CI
+  tells one red a push; the script's head says what it leaves to CI.
 - **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
   `docker builder prune` needs `-a` (`https://rask.sh/docs/deployment/`).
 - **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean

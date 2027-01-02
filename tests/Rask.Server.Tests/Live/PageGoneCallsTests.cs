@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Microsoft.JSInterop.Infrastructure;
@@ -104,6 +105,29 @@ public sealed class PageGoneCallsTests
         Assert.IsType<JSDisconnectedException>(page.Ended);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_handler_waiting_for_the_browser_as_the_reader_closes_the_page_is_no_fault(bool question)
+    {
+        var waiting = new Waiting { Question = question };
+        using var host = RaskTestHost.Create<AskingApp>(services => services.AddSingleton(waiting));
+        var html = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
+        var session = host.Store.Peek(MarkupAssert.SessionId(html))!;
+        var connection = await LiveTestConnection.OpenAsync(host, LiveTransportKind.WebSocket, session.Id);
+        var faults = new ConcurrentQueue<RaskDiagnosticEvent>();
+        using var capture = RaskDiagnostics.Capture(faults.Enqueue);
+        await connection.SendJsonAsync(new { id = Regex.Match(html, "data-rask-on-click=\"(h\\d+)\"").Groups[1].Value });
+        await waiting.Asked.Task.WaitAsync(WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+
+        await connection.DisposeAsync();
+        await host.Store.RemoveAsync(session.Id).WaitAsync(WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+        await waiting.Over.Task.WaitAsync(WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+        await session.LastHandlerTask.WaitAsync(WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(faults, static fault => fault.Level is RaskLogLevel.Error or RaskLogLevel.Warning);
+    }
+
     private static (AsksAsItLeaves Page, LiveSession Session) Opened(RaskTestHost host, Func<IJSRuntime, AsksAsItLeaves, Task> leave)
     {
         AsksAsItLeaves? page = null;
@@ -137,5 +161,33 @@ public sealed class PageGoneCallsTests
         }
 
         protected override Component? Render() => Markup.H1["asks"];
+    }
+
+    private sealed class Waiting
+    {
+        public bool Question { get; init; }
+
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Over { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class AskingApp(IJSRuntime js, Waiting waiting) : Component
+    {
+        protected override Component? Render() => Markup.Button.OnClick(Ask)["Ask"];
+
+        private async Task Ask()
+        {
+            try
+            {
+                var answer = waiting.Question ? Confirm.Ask("Delete it?") : js.InvokeAsync<bool>("longWork").AsTask();
+                waiting.Asked.SetResult();
+                await answer;
+            }
+            finally
+            {
+                waiting.Over.SetResult();
+            }
+        }
     }
 }

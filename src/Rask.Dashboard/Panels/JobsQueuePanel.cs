@@ -21,7 +21,7 @@ internal sealed class JobsQueuePanel<TContext>(
 
     public override string Title => "Jobs";
 
-    public override Ui.IconName Icon => Ui.IconName.Cog6Tooth;
+    public override LucideIcon Icon => Lucide.Settings;
 
     public override int MaxAttempts => _options?.MaxAttempts ?? 0;
 
