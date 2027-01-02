@@ -72,6 +72,10 @@
       margin-inline-start: 0.25rem;
       vertical-align: middle;
     }
+    /* The arrow of the one that is sorted tells how the list stands; the others only ask to be pressed. */
+    [data-slot="table-head"][aria-sort="none"] [data-slot="button"] > svg {
+      display: none;
+    }
     /* A sum stands once, under the last row, not at the foot of every page. */
     [data-slot="table"] > tfoot {
       display: table-row-group;
