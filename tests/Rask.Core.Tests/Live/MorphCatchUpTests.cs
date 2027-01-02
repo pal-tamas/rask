@@ -18,4 +18,16 @@ public sealed class MorphCatchUpTests
         Assert.False(root.GetProperty("catchUpRepeatsTick").GetBoolean());
         Assert.True(root.GetProperty("pageRepeatsTick").GetBoolean());
     }
+
+    // A select the same, on both hosts: what the reader chose stays where the page says nothing new, and on the app's first frame over a published page only
+    // where the app does not listen to it.
+    [Theory]
+    [InlineData("selectCatchUpRepeats", "b")]
+    [InlineData("selectCatchUpChanges", "c")]
+    [InlineData("selectPageRepeats", "a")]
+    [InlineData("selectTakeOverRepeats", "b")]
+    [InlineData("selectTakeOverChanges", "c")]
+    [InlineData("selectTakeOverHeard", "a")]
+    public void What_was_chosen_in_a_select_stays_until_a_page_says_something_new_of_it(string what, string holds) =>
+        Assert.Equal(holds, ScriptFixture.Run("MorphCatchUpFixture").GetProperty(what).GetString());
 }
