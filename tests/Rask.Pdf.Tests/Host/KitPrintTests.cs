@@ -21,7 +21,7 @@ public sealed class KitPrintTests
         Assert.DoesNotContain("Mentés gomb", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Oldalsáv menüpont", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Fejléc felirat", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("Showing", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lapozó", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -50,6 +50,8 @@ public sealed class KitPrintTests
         Assert.All(pages, page => Assert.Contains("Számlaszám Megjegyzés Összeg", page.Text, StringComparison.Ordinal));
         Assert.Contains("SZ-00090", pages[^1].Text, StringComparison.Ordinal);
         Assert.Contains("kifér a hasábba.", pages[^1].Text, StringComparison.Ordinal);
+        // The sum once, under the last row.
+        Assert.Single(pages, page => page.Text.Contains("Mindösszesen", StringComparison.Ordinal));
     }
 
     private static async Task Keep(byte[] pdf)

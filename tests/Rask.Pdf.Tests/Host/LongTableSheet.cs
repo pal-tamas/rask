@@ -22,7 +22,7 @@ public sealed partial class LongTableSheet : Component
 
     protected override Component? Render() =>
         Div[
-            Look is LongTableLook.KitSheet or LongTableLook.KitSheetSmall ? Style[Raw.Value(UiStylesheet.Css)] : null,
+            Look is LongTableLook.KitSheet or LongTableLook.KitSheetSmall ? Style[Raw.Value(KitSheet.Css)] : null,
             Look is LongTableLook.KitSheetSmall ? Style[Raw.Value(SmallPrint)] : null,
             H1["Szállítási költség"],
             Look is null or LongTableLook.Plain ? PlainTable() : KitTable()
@@ -36,8 +36,8 @@ public sealed partial class LongTableSheet : Component
 
     private Component KitTable() =>
         Ui.Table[
-            Ui.TableColumns[Headings.Select((heading, column) => Ui.TableColumn.Key(column)[heading])],
-            Ui.TableRows[Enumerable.Range(1, Rows ?? 1000).Select(row =>
+            Ui.TableHeader[Ui.TableRow[Headings.Select((heading, column) => Ui.TableHead.Key(column)[heading])]],
+            Ui.TableBody[Enumerable.Range(1, Rows ?? 1000).Select(row =>
                 Ui.TableRow.Key(row)[Cells(row).Select((cell, column) => Ui.TableCell.Key(column)[cell])])]
         ];
 

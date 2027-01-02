@@ -45,7 +45,9 @@
 
   <!-- A real report, drawn with the kit and printed here (Host/ShippingReport.cs): a document with its fonts, tables that break across pages. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj" />
+    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <!-- The stylesheet of an app that imports the kit: built with this project, and none of its types seen here. -->
+    <ProjectReference Include="..\Rask.Ui.Sample\Rask.Ui.Sample.csproj" ReferenceOutputAssembly="false" Private="false"/>
   </ItemGroup>
 
   <!-- The pages printed in the host tests are real Rask pages, on a real Rask.Server host. -->
@@ -62,10 +64,6 @@
     <!-- The one shared polling wait, by source: its hang ceiling is the suite's, not this project's own number. -->
     <Compile Include="..\Rask.TestSupport\WaitFor.cs" Link="WaitFor.cs"/>
     <Using Include="Rask.TestSupport"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

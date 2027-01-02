@@ -1,0 +1,101 @@
+/*
+  On paper. shadcn prints its screen; here a printed page is read, not used: what is pressed and what stands around a page print as nothing, a table
+  runs on over the pages whole, what scrolls is laid out, and an accordion prints open. Rask.Pdf prints with these, and so does a reader's own Ctrl+P.
+
+  In a layer after the utilities, since what they undo is mostly a part's own classes and an app's. An app that wants a control on paper says so with an
+  important utility, `print:inline-flex!`, and hides a part of its own with `print:hidden`.
+*/
+@layer ui-paper {
+  @media print {
+    /* What is pressed, but for a column's own heading, and what opens over a page or stands around it. */
+    [data-slot="button"]:not([data-slot="table-head"] *),
+    [data-slot="code-block-copy-button"],
+    [data-slot="pagination"],
+    [data-slot="sidebar"],
+    [data-slot="sidebar-gap"],
+    [data-slot="sidebar-rail"],
+    [data-slot="sidebar-trigger"],
+    [data-slot="sidebar-inset"] > header,
+    [data-slot="menubar"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="popover-content"],
+    [data-slot="hover-card-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="toast-viewport"],
+    [data-slot="resizable-handle"],
+    [data-slot="accordion-trigger"] > svg,
+    :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"], [data-slot="drawer-overlay"]) {
+      display: none;
+    }
+
+    /* The page beside the sidebar is the page. */
+    [data-slot="sidebar-wrapper"],
+    [data-slot="sidebar-inset"] {
+      display: block;
+      height: auto;
+      min-height: 0;
+      margin: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* What scrolls is laid out. */
+    [data-slot="table-container"],
+    :has(> [data-slot="table-container"]),
+    [data-slot="scroll-area"],
+    [data-slot="scroll-area-viewport"] {
+      height: auto;
+      max-height: none;
+      overflow: visible;
+    }
+
+    /* A table runs on: its text wraps, its heading opens every page, no row is cut. */
+    [data-slot="table"] :is(th, td, .truncate) {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    [data-slot="table"] th {
+      height: auto;
+    }
+    [data-slot="table"] > thead {
+      display: table-header-group;
+    }
+    /* A heading that sorts is a button, and the browser draws a button on the first page alone: its words stand in the heading by themselves. */
+    [data-slot="table-head"] [data-slot="button"] {
+      display: contents;
+    }
+    /* A sum stands once, under the last row, not at the foot of every page. */
+    [data-slot="table"] > tfoot {
+      display: table-row-group;
+    }
+    [data-slot="table"] tr:not(:has([data-slot="table"])),
+    [data-slot="card"]:not(:has([data-slot="table"])) {
+      break-inside: avoid;
+    }
+    /* A row that folds out a table of its own stays with it, and that table may run over the page's end. */
+    [data-slot="table"] tr:has(+ tr [data-slot="table"]) {
+      break-after: avoid;
+    }
+
+    /* A closed item's content is in the document, held out of it by its box. */
+    [data-slot="accordion-item"]::details-content {
+      block-size: auto;
+      overflow: visible;
+      content-visibility: visible;
+    }
+
+    /* A colour that says something, how far, chosen or not, is printed though the browser leaves backgrounds off. */
+    [data-slot="badge"],
+    [data-slot="checkbox"],
+    [data-slot="radio-group-item"],
+    [data-slot^="switch"],
+    [data-slot^="progress"],
+    [data-slot^="slider"],
+    [data-slot="chart"] * {
+      print-color-adjust: exact;
+    }
+  }
+}

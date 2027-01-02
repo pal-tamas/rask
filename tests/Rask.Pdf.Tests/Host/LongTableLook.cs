@@ -9,7 +9,7 @@ public enum LongTableLook
     /// <summary>The kit's Ui.Table, without its stylesheet.</summary>
     Kit,
 
-    /// <summary>The kit's Ui.Table on the kit's precompiled sheet.</summary>
+    /// <summary>The kit's Ui.Table on the sheet of an app that imports the kit.</summary>
     KitSheet,
 
     /// <summary>The kit's Ui.Table on its sheet, with an app's 7pt print stylesheet.</summary>
