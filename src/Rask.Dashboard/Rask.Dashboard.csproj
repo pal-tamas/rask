@@ -119,8 +119,4 @@
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 
-  <ItemGroup>
-    <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
-  </ItemGroup>
-
 </Project>
