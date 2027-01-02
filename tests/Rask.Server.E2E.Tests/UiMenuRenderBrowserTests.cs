@@ -61,7 +61,7 @@ public sealed partial class MenuRowsPage : Component
     private int _dropped;
     private string _picked = "nothing";
 
-    protected override Component? HeadAssets => [Markup.Title["menus in rows"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["menus in rows"];
 
     protected override string? HtmlLang => "en";
 

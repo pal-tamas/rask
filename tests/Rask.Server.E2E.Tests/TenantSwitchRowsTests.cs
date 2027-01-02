@@ -235,7 +235,7 @@ public static class TenantSwitchTenants
 
 public sealed partial class TenantSwitchApp : Component
 {
-    protected override Component? HeadAssets => [Markup.Title["tenant switch"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["tenant switch"];
 
     protected override string? HtmlLang => "en";
 
