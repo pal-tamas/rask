@@ -9,11 +9,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A guarded form inside a <c>Ui.Dialog</c> in a real browser: closing the modal is leaving the form, so every
-///     way the reader closes it asks first in <c>Ui.ConfirmLeave</c>, staying keeps the modal and what was typed,
+///     way the reader closes it asks first in the kit's dialog, staying keeps the modal and what was typed,
 ///     and letting it go closes it once — the page hears the close — and asks nothing more. One journey: every way
 ///     of staying in the one modal; then every way of letting it go and an Escape unasked, each from a fresh load; and
 ///     a save.
@@ -38,8 +36,8 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
 
                 await CloseAsync(page, way);
                 await Expect(page.Locator(Leave)).ToBeVisibleAsync();
-                await Expect(page.Locator(Leave + " h2")).ToHaveTextAsync("Discard the minutes?");
-                await page.ClickAsync(Leave + " .flex button:not([data-rask-leave])");
+                await Expect(page.Locator(Leave + " [data-rask-leave=message]")).ToHaveTextAsync("Discard the minutes?");
+                await page.ClickAsync(Leave + " button:not([data-rask-leave])");
                 await Expect(page.Locator(Leave)).ToBeHiddenAsync();
 
                 Assert.True(await page.Locator(Edit).EvaluateAsync<bool>("d => d.matches(':modal')"));
@@ -107,7 +105,7 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
         switch (way)
         {
             case "x":
-                await page.ClickAsync(Edit + " button[aria-label='Close modal']");
+                await page.ClickAsync(Edit + " [data-slot=dialog-close][aria-label], " + Edit + " [data-slot=dialog-close]:not(#cancel)");
                 break;
             case "escape":
                 await page.FocusAsync("#title");
@@ -125,7 +123,7 @@ public sealed class ConfirmLeaveModalTests(PlaywrightFixture playwright) : IClas
 
     private async Task<ModalSession> OpenAsync()
     {
-        var session = await HookSession.OpenAsync<LeaveModalPage>(playwright, journey: nameof(ConfirmLeaveModalTests));
+        var session = await HookSession.OpenAsync<LeaveModalPage>(playwright, services: KitQuestions.Drawn, journey: nameof(ConfirmLeaveModalTests));
         List<string> browserDialogs = [];
         session.Page.Dialog += (_, dialog) =>
         {
@@ -180,7 +178,7 @@ public sealed partial class LeaveModalPage(RouteState route) : Component
         P.Id("closed")[$"closed={_closed}"],
         Button.Id("open").OnClick(Open)["open"],
         NavLink.Href("/other").Id("to-other")["other"],
-        Ui.Dialog.Name("edit").Open(_open).OnClose(Closed)[
+        Ui.Dialog.Id("edit").Open(_open).OnClose(Closed)[
             _open
                 ? Form.Model(_minutes).OnSubmit(Save).NoValidate(true).ConfirmLeave("Discard the minutes?")[
                     Input.Bind(() => _minutes.Title).Id("title"),
@@ -188,8 +186,7 @@ public sealed partial class LeaveModalPage(RouteState route) : Component
                     Ui.DialogClose[Button.Type(ButtonType.Button).Id("cancel")["cancel"]]
                 ]
                 : null
-        ],
-        Ui.ConfirmLeave.Stay("Nem").Leave("Igen")
+        ]
     ];
 
     private void Open()

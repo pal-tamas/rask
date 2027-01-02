@@ -8,14 +8,12 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A <c>.Confirm("…")</c> delete on a page that renders again every 200 ms the whole time the reader is asked —
 ///     a board told of every change, its rows read anew, so the delete's handler is a new closure in every render
 ///     and its id moves as a control before it comes and goes. Yes still runs the delete the reader pressed, exactly
 ///     once, however many pages were drawn while the question was open; no, a delete gone, or another action drawn
-///     where it was runs nothing. Asked in <c>Ui.Confirm</c> and in the browser's own dialog.
+///     where it was runs nothing. Asked in the kit's dialog and in the browser's own dialog.
 ///     <para>
 ///         Two journeys, one per page: the kit dialog (each scene, then a yes that reaches the server pages later) and
 ///         the browser's own dialog (each scene, then a yes whose pages land long after it), each step on a fresh load.
@@ -44,7 +42,7 @@ public sealed class ConfirmOnLivePageTests(PlaywrightFixture playwright) : IClas
     {
         // The slow line is put in the page before it loads and does nothing until a step says so.
         await using var session = await HookSession.OpenAsync<ConfirmLiveDialogPage>(
-            playwright, beforeLoad: SlowUplink.Install, journey: nameof(ConfirmOnLivePageTests) + ".KitDialog");
+            playwright, beforeLoad: SlowUplink.Install, services: KitQuestions.Drawn, journey: nameof(ConfirmOnLivePageTests) + ".KitDialog");
         var page = session.Page;
 
         // The board renders every 200 ms, and every handler of its render shares one closure with the row it read, `well`
@@ -268,7 +266,7 @@ public sealed partial class ConfirmLiveSheet : Component
             P.Id("archived")[$"archived={_archived}"],
             P.Id("ticks")[$"ticks={_ticks}"],
             Button.Id("open").OnClick(() => _open = true)["open"],
-            Ui.Dialog.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
+            Ui.Sheet.Id("well").Open(_open).OnClose(() => _open = false)[
                 _open
                     ? Div[
                         // A control that comes and goes before the delete: the delete's handler id moves with it.
@@ -277,7 +275,7 @@ public sealed partial class ConfirmLiveSheet : Component
                         {
                             LiveScene.Gone => null,
                             LiveScene.Archive => Ui.Button.Key("remove").OnClick(() => Archive(well))["Archiválás"],
-                            _ => Ui.Button.Key("remove").Danger.OnClick(() => Remove(well))
+                            _ => Ui.Button.Key("remove").Destructive.OnClick(() => Remove(well))
                                 .Confirm("Biztosan törli a kutat?")["Törlés"],
                         }
                     ]
@@ -310,8 +308,7 @@ public sealed partial class ConfirmLiveDialogPage : Component
 
     protected override Component? Render() =>
     [
-        ConfirmLiveSheet,
-        Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")
+        ConfirmLiveSheet
     ];
 }
 

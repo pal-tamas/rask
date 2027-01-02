@@ -60,6 +60,7 @@
     <InternalsVisibleTo Include="Rask.Ui.Tests"/>
     <InternalsVisibleTo Include="Rask.Server"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
+    <InternalsVisibleTo Include="Rask.Server.E2E.Tests"/>
     <!-- Same surface as Rask.Server.Tests; a separate assembly so MetadataUpdaterSupport can be on. -->
     <InternalsVisibleTo Include="Rask.Server.HotReload.Tests"/>
     <InternalsVisibleTo Include="Rask.Wasm"/>

@@ -9,11 +9,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A <c>Ui.Form</c> that says nothing about leaving asks anyway, in a real browser: changed and navigated away from it
-///     asks in <c>Ui.ConfirmLeave</c>, Stay keeps the page and what was typed, Leave goes on; a value typed back to what the
+///     asks in the kit's dialog, Stay keeps the page and what was typed, Leave goes on; a value typed back to what the
 ///     form opened with, a save, and a form that says <c>.ConfirmLeave(false)</c> never ask.
 /// </summary>
 public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -23,7 +21,7 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task A_changed_ui_form_asks_before_a_navigation_and_only_Leave_goes_on()
     {
-        await using var session = await HookSession.OpenAsync<DefaultGuardPage>(playwright, journey: nameof(ConfirmLeaveDefaultTests));
+        await using var session = await HookSession.OpenAsync<DefaultGuardPage>(playwright, services: KitQuestions.Drawn, journey: nameof(ConfirmLeaveDefaultTests));
         var page = session.Page;
         List<string> browserDialogs = [];
         page.Dialog += (_, dialog) =>
@@ -39,7 +37,7 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
             await page.ClickAsync("#to-list");
 
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-            await page.ClickAsync(Dialog + " .flex button:not([data-rask-leave])");
+            await page.ClickAsync(Dialog + " button:not([data-rask-leave])");
             await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
 
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
@@ -93,7 +91,7 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
             {
                 await page.ClickAsync("#to-rooms");
                 await Expect(page.Locator("#path")).ToHaveTextAsync("path=/rooms");
-                await page.ClickAsync("#rooms [data-ui-select-button]");
+                await page.ClickAsync("#rooms [data-slot=select-trigger]");
                 await page.Locator("#rooms [role=option]:visible").Filter(new() { HasText = room }).ClickAsync();
                 await page.ClickAsync("#save");
                 await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=" + room);
@@ -160,19 +158,18 @@ public sealed partial class DefaultGuardPage(RouteState route) : Component
         NavLink.Href("/plain").Id("to-plain")["plain"],
         route.Path switch
         {
-            "/" => Ui.Form.Model(_minutes).OnSubmit(Save)[
-                m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
-            "/off" => Ui.Form.Model(_minutes).OnSubmit(Save).ConfirmLeave(false)[
-                m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
+            "/" => Form.Model(_minutes).OnSubmit(Save)[
+                m => [Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]]],
+            "/off" => Form.Model(_minutes).OnSubmit(Save).ConfirmLeave(false)[
+                m => [Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]]],
             "/plain" => Form.Model(_minutes).OnSubmit(Save).ConfirmLeave()[
                 Input.Bind(() => _minutes.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]],
-            "/rooms" => Ui.Form.Model(_minutes).OnSubmit(Save)[
-                m => Div[
-                    Div.Id("rooms")[Ui.Select.Bind(() => m.Title).Choices(Rooms.Select(r => new Ui.Choice<string>(r, r)).ToArray()).Key("room").Listbox],
-                    Button.Type(ButtonType.Submit).Id("save")["save"]]],
+            "/rooms" => Form.Model(_minutes).OnSubmit(Save)[
+                m => [Div[
+                    Div.Id("rooms")[Ui.Field[Ui.Select.Bind(() => m.Title).Key("room").Items(Rooms)]],
+                    Button.Type(ButtonType.Submit).Id("save")["save"]]]],
             _ => null,
-        },
-        Ui.ConfirmLeave
+        }
     ];
 
     private Task Save(Minutes minutes)

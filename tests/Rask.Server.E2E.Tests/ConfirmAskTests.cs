@@ -8,10 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     <c>await Ui.Confirm.Ask("…")</c> on the Server host, at a desktop's width and a phone's: a handler asks after the
+///     <c>await Confirm.Ask("…")</c> on the Server host, at a desktop's width and a phone's: a handler asks after the
 ///     press, the layout's dialog opens with the question, and the handler goes on with the answer — true for Yes,
 ///     false for No, the close button and Escape — with focus moved in and handed back.
 /// </summary>
@@ -32,7 +30,7 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
     public async Task A_question_asked_from_code_answers_with_what_the_reader_pressed_at_a_desks_width_and_a_phones()
     {
         await using var session = await HookSession.OpenAsync<ConfirmAskPage>(
-            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 800 } }, journey: nameof(ConfirmAskTests));
+            playwright, new BrowserNewContextOptions { ViewportSize = new() { Width = 1280, Height = 800 } }, services: KitQuestions.Drawn, journey: nameof(ConfirmAskTests));
         var page = session.Page;
         await session.HooksLoadedAsync();
 
@@ -72,9 +70,9 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(page.Locator("#answer")).ToHaveTextAsync("yes");
             Assert.Equal(("Nem", "Igen"), own);
             Assert.Equal(("No", "Yes"), layouts);
-            Assert.Contains("bg-old-accent", ownLook, StringComparison.Ordinal);
-            Assert.DoesNotContain("bg-red-500", ownLook, StringComparison.Ordinal);
-            Assert.Contains("bg-red-500", layoutsLook, StringComparison.Ordinal);
+            Assert.Contains("variant-default", ownLook, StringComparison.Ordinal);
+            Assert.DoesNotContain("variant-destructive", ownLook, StringComparison.Ordinal);
+            Assert.Contains("variant-destructive", layoutsLook, StringComparison.Ordinal);
         });
 
         await session.StepAsync("a No to a required question stops the handler there and the button works again at once", async () =>
@@ -128,8 +126,7 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
         // The closed dialog still holds the question a step before asked: open is what says this one was asked.
         await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
         await Expect(page.Locator(Message)).ToHaveTextAsync("Save it anyway?");
-        // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
-        // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
+        // What stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
         await page.Keyboard.PressAsync("Tab");
         var focusInside = await page.Locator(Dialog).EvaluateAsync<bool>(
             "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')");
@@ -156,7 +153,7 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
 
     private static async Task<(string No, string Yes)> WordsAsync(IPage page) =>
         ((await page.TextContentAsync(Dialog + " [data-rask-confirm-dialog=no]"))!,
-            (await page.TextContentAsync(Dialog + " [data-rask-confirm-dialog=go] > span"))!);
+            (await page.TextContentAsync(Dialog + " [data-rask-confirm-dialog=go]"))!);
 
     private static async Task CloseAsync(IPage page, string way)
     {
@@ -165,9 +162,6 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
             case "no":
                 await page.ClickAsync(Dialog + " [data-rask-confirm-dialog=no]");
                 break;
-            case "x":
-                await page.ClickAsync(Dialog + " button[aria-label='Close modal']");
-                break;
             default:
                 await page.Keyboard.PressAsync("Escape");
                 break;
@@ -175,7 +169,7 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
     }
 }
 
-/// <summary>Buttons whose handlers ask from code, beside the kit's dialog placed as a layout would.</summary>
+/// <summary>Buttons whose handlers ask from code, in a host that draws the kit's dialogs.</summary>
 public sealed partial class ConfirmAskPage : Component
 {
     private readonly Crewed _crew = new();
@@ -200,32 +194,31 @@ public sealed partial class ConfirmAskPage : Component
         Form.Model(_crew).ConfirmLeave("Leave?").OnSubmit(Save)[(_, f) => [
             Input.Bind(() => _crew.Name).Id("name"),
             Button.Id("save").Type(ButtonType.Submit).Disabled(f.Submitting)["save"]
-        ]],
-        Ui.Confirm
+        ]]
     ];
 
-    private async Task Ask() => _answer = Said(await Ui.Confirm.Ask("Save it anyway?"));
+    private async Task Ask() => _answer = Said(await Confirm.Ask("Save it anyway?"));
 
     private async Task AskOwn() =>
-        _answer = Said(await Ui.Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Ask("Rögzíti a km-t?"));
+        _answer = Said(await Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Ask("Rögzíti a km-t?"));
 
     private async Task AskTwice()
     {
-        var first = Ui.Confirm.Ask("First?");
-        var second = Ui.Confirm.Ask("Second?");
+        var first = Confirm.Ask("First?");
+        var second = Confirm.Ask("Second?");
         _answer = Said(await first) + "," + Said(await second);
     }
 
     private async Task Delete()
     {
         _asked++;
-        await Ui.Confirm.Require("Delete it?");
+        await Confirm.Require("Delete it?");
         _deleted++;
     }
 
     private async Task Save()
     {
-        await Ui.Confirm.Require("Save it anyway?");
+        await Confirm.Require("Save it anyway?");
         _saved++;
     }
 

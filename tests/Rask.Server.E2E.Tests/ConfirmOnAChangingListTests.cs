@@ -7,8 +7,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A list whose rows change while <c>.Confirm("…")</c> asks about one of them, every row asking the same words. The
 ///     yes acts on the row the question was asked about, as it was then, or the reader is told once and nothing runs —
@@ -22,14 +20,14 @@ public sealed class ConfirmOnAChangingListTests(PlaywrightFixture playwright) : 
 {
     private const string Dialog = "#ui-confirm";
     private const string Yes = Dialog + " [data-rask-confirm-dialog=go]";
-    private const string Toast = "[data-ui-toast] [data-ui-toast-dialog]";
+    private const string Toast = "[data-slot=toast]";
     private const string Changed = "This changed meanwhile.";
 
     [Fact]
     public async Task A_yes_acts_on_the_row_the_question_was_asked_about_or_says_that_it_changed()
     {
         await using var session = await HookSession.OpenAsync<ConfirmChangingListPage>(
-            playwright, journey: nameof(ConfirmOnAChangingListTests));
+            playwright, services: KitQuestions.Drawn, journey: nameof(ConfirmOnAChangingListTests));
         var page = session.Page;
 
         await session.StepAsync("the row saved again while asked: the yes is about the row as it was asked about", async () =>
@@ -126,8 +124,7 @@ public sealed partial class ConfirmChangingListPage : Component
 #pragma warning restore RASK022
         Ul.Id("keyed")[_people.Select(person => Li.Key(person.Id)[person.Name, Delete(person)])],
         Ul.Id("lone")[_people.Take(1).Select(person => Li.Key(person.Id)[person.Name, Delete(person)])],
-        Ui.Confirm,
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private Component Delete(ConfirmPerson person) =>

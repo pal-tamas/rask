@@ -8,11 +8,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A <c>.Confirm("…")</c> delete inside a <c>Ui.Dialog</c> flyout holding a guarded form, the shape of an edit
-///     sheet: yes runs the handler exactly once and no runs nothing, asked in <c>Ui.Confirm</c> or in the browser's
+///     sheet: yes runs the handler exactly once and no runs nothing, asked in the kit's dialog or in the browser's
 ///     own dialog — and whatever the page renders while the reader is being asked. A delete drawn anew in the
 ///     meantime is still the one said yes to; another action drawn where it was is never run in its place.
 ///     <para>
@@ -31,7 +29,7 @@ public sealed class ConfirmInFlyoutTests(PlaywrightFixture playwright) : IClassF
     public async Task The_kit_dialog_runs_the_delete_once_on_yes_and_nothing_on_no_whatever_the_sheet_renders_meanwhile()
     {
         await using var session = await HookSession.OpenAsync<ConfirmFlyoutDialogPage>(
-            playwright, journey: nameof(ConfirmInFlyoutTests) + ".KitDialog");
+            playwright, services: KitQuestions.Drawn, journey: nameof(ConfirmInFlyoutTests) + ".KitDialog");
         var page = session.Page;
 
         foreach (var typedFirst in new[] { false, true })
@@ -213,12 +211,12 @@ public sealed partial class ConfirmFlyoutSheet : Component
         P.Id("archived")[$"archived={_archived}"],
         P.Id("beats")[$"beats={_beats}"],
         Button.Id("open").OnClick(() => _open = true)["open"],
-        Ui.Dialog.Name("well").Flyout().Open(_open).OnClose(() => _open = false)[
+        Ui.Sheet.Id("well").Open(_open).OnClose(() => _open = false)[
             _open
                 ? Form.Model(_well).OnSubmit(_ => _open = false).ConfirmLeave("Mentetlen változások")[
                     _beats > 0 ? P["Someone else is editing this well."] : null,
                     Input.Bind(() => _well.Item).Id("item"),
-                    Ui.Button.Id("save").Type(Ui.ButtonType.Submit)["Mentés"],
+                    Ui.Button.Id("save").Submit["Mentés"],
                     (Component)(_change switch
                     {
                         SheetChange.Swapped => (Component)Ui.Button.Key("archive").OnClick(Archive)["Archiválás"],
@@ -231,7 +229,7 @@ public sealed partial class ConfirmFlyoutSheet : Component
         ]
     ];
 
-    private Component Delete() => Ui.Button.Key("remove").Danger.OnClick(Remove).Confirm("Biztosan törli a kutat?")["Törlés"];
+    private Component Delete() => Ui.Button.Key("remove").Destructive.OnClick(Remove).Confirm("Biztosan törli a kutat?")["Törlés"];
 
     private void Remove()
     {
@@ -258,9 +256,7 @@ public sealed partial class ConfirmFlyoutDialogPage : Component
 
     protected override Component? Render() =>
     [
-        ConfirmFlyoutSheet,
-        Ui.ConfirmLeave.Heading("Mentetlen változások").Stay("Nem").Leave("Igen"),
-        Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")
+        ConfirmFlyoutSheet
     ];
 }
 

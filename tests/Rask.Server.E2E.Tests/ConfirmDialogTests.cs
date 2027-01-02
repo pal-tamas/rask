@@ -9,10 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     <c>Ui.Confirm</c> in a real browser: with it on the page, <c>.Confirm("…")</c> asks in that dialog and not in
+///     The kit's dialog for a question, in a real browser: in a host that draws it, <c>.Confirm("…")</c> asks in that dialog and not in
 ///     the browser's <c>confirm</c> or <c>prompt</c>, every way of closing it but Yes calls the action off, and Yes
 ///     lets the very press or submit go — with nothing sent while the reader is being asked.
 /// </summary>
@@ -46,11 +44,10 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
             await page.WaitForTimeoutAsync(300);
 
-            await Expect(page.Locator(Dialog + " [data-ui-heading]")).ToHaveTextAsync("Megerősítés");
+            await Expect(page.Locator(Dialog + " [data-rask-confirm-dialog=heading]")).ToHaveTextAsync("Confirm");
             await Expect(page.Locator(Dialog + " [data-rask-confirm-dialog=message]")).ToHaveTextAsync("Delete it?");
             await Expect(page.Locator(Dialog + " [data-rask-confirm-dialog=field]")).ToBeHiddenAsync();
-            // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
-            // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
+            // What stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
             await page.Keyboard.PressAsync("Tab");
             Assert.True(await page.Locator(Dialog).EvaluateAsync<bool>(
                 "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')"));
@@ -61,7 +58,7 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
         // The first way closes the question the step before left open; every other asks it again. "Ada" still waits in
         // the field for the next action that goes, and none of these is one.
         var leftOpen = true;
-        foreach (var way in new[] { "no", "x", "escape", "outside" })
+        foreach (var way in new[] { "no", "escape" })
         {
             await session.StepAsync($"closing the dialog by {way} calls the action off and sends nothing", async () =>
             {
@@ -83,14 +80,26 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
             });
         }
 
+        await session.StepAsync("a press beside the question leaves it open: it asks for an answer", async () =>
+        {
+            await page.ClickAsync("#delete");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            // The backdrop: a corner of the viewport, well outside the centred panel.
+            await page.Mouse.ClickAsync(5, 690);
+            await page.WaitForTimeoutAsync(300);
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+        });
+
         await session.StepAsync("focus returns to the control that was pressed", async () =>
         {
             await page.FocusAsync("#delete");
 
             await page.Keyboard.PressAsync("Enter");
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-            // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
-            // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
+            // What stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
             await page.Keyboard.PressAsync("Tab");
             var focusInside = await page.Locator(Dialog).EvaluateAsync<bool>(
                 "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')");
@@ -127,7 +136,7 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
 
             Assert.Equal("Cég törlése", own);
-            await Expect(heading).ToHaveTextAsync("Megerősítés");
+            await Expect(heading).ToHaveTextAsync("Confirm");
             await Expect(page.Locator(Dialog + " [data-rask-confirm-dialog=message]")).ToHaveTextAsync("Delete it?");
             Assert.Empty(session.Sent);
             await page.Keyboard.PressAsync("Escape");
@@ -234,15 +243,8 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
             case "no":
                 await page.ClickAsync(Dialog + " [data-rask-confirm-dialog=no]");
                 break;
-            case "x":
-                await page.ClickAsync(Dialog + " button[aria-label='Close modal']");
-                break;
-            case "escape":
-                await page.Keyboard.PressAsync("Escape");
-                break;
             default:
-                // The backdrop: a corner of the viewport, well outside the centred panel.
-                await page.Mouse.ClickAsync(5, 690);
+                await page.Keyboard.PressAsync("Escape");
                 break;
         }
     }
@@ -256,7 +258,7 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
             page.WebSocket += (_, socket) => socket.FrameSent += (_, frame) => sent.Enqueue(frame.Text ?? "");
             hello = SocketHello.Watch(page);
             return Task.CompletedTask;
-        }, journey: nameof(ConfirmDialogTests));
+        }, services: KitQuestions.Drawn, journey: nameof(ConfirmDialogTests));
         List<string> browserDialogs = [];
         session.Page.Dialog += (_, dialog) =>
         {
@@ -280,21 +282,20 @@ public sealed class ConfirmDialogTests(PlaywrightFixture playwright) : IClassFix
     }
 }
 
-/// <summary><see cref="ConfirmActions" />, with the kit's dialog placed beside them as a layout would.</summary>
+/// <summary><see cref="ConfirmActions" />, in a host that draws the kit's dialogs.</summary>
 public sealed partial class ConfirmDialogPage : Component
 {
     protected override Component? HeadAssets => Markup.Title["confirm dialog"];
 
-    protected override string? HtmlLang => "hu";
+    protected override string? HtmlLang => "en";
 
     protected override Component? Render() =>
     [
-        ConfirmActions,
-        Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")
+        ConfirmActions
     ];
 }
 
-/// <summary><see cref="ConfirmActions" /> beside a kit modal that loads the hooks, and no <c>Ui.Confirm</c>.</summary>
+/// <summary><see cref="ConfirmActions" /> beside a kit modal that loads the hooks, and no dialog of the kit's for a question.</summary>
 public sealed partial class ConfirmFallbackPage : Component
 {
     protected override Component? HeadAssets => Markup.Title["confirm fallback"];
@@ -304,6 +305,6 @@ public sealed partial class ConfirmFallbackPage : Component
     protected override Component? Render() =>
     [
         ConfirmActions,
-        Ui.ConfirmLeave
+        Ui.Dialog.Id("other").Open(false)[Ui.DialogTitle["Another dialog"]]
     ];
 }

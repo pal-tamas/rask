@@ -9,10 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     <c>Ui.ConfirmLeave</c> in a real browser: with it on the page, a guarded form asks in that dialog and not
+///     The kit's dialog for leaving in a real browser: with it on the page, a guarded form asks in that dialog and not
 ///     in the browser's <c>confirm</c>, every way of closing it but one keeps the reader where they were, and
 ///     that one carries on with the navigation that was asked for.
 /// </summary>
@@ -41,9 +39,8 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
             await page.ClickAsync("#to-list");
 
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-            await Expect(page.Locator(Dialog + " h2")).ToHaveTextAsync("Leave without saving?");
-            // The modal's focus placeholder holds focus for an instant and then leaves it on nothing (ui.css), so what
-            // stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
+            await Expect(page.Locator(Dialog + " [data-rask-leave=message]")).ToHaveTextAsync("Leave without saving?");
+            // What stays true however slow the machine is: the dialog is modal and the first Tab lands on one of its controls.
             await page.Keyboard.PressAsync("Tab");
             Assert.True(await page.Locator(Dialog).EvaluateAsync<bool>(
                 "d => d.matches(':modal') && d.contains(document.activeElement) && document.activeElement.matches('button, input')"));
@@ -54,7 +51,7 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
         // The first way closes the question the step before left open; every other asks it again. Each press on
         // "count" after it reaches the server, so the count goes up by one a step.
         var counted = 0;
-        foreach (var way in new[] { "stay", "x", "escape", "outside" })
+        foreach (var way in new[] { "stay", "escape" })
         {
             await session.StepAsync($"closing the dialog by {way} keeps the page and what was typed", async () =>
             {
@@ -78,18 +75,18 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
             });
         }
 
-        await session.StepAsync("the dialog carries the labels the layout gave it and focus returns to the page when it closes", async () =>
+        await session.StepAsync("the dialog offers to stay or to leave and focus returns to the page when it closes", async () =>
         {
             await page.FillAsync("#title", "Minutes");
             await page.FocusAsync("#to-list");
 
             await page.Keyboard.PressAsync("Enter");
             await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
-            var labels = await page.Locator(Dialog + " .flex button").AllInnerTextsAsync();
+            var labels = await page.Locator(Dialog + " [data-slot=alert-dialog-footer] button").AllInnerTextsAsync();
             await page.Keyboard.PressAsync("Escape");
             await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
 
-            Assert.Equal(["Nem", "Igen"], labels.Select(label => label.Trim()));
+            Assert.Equal(["Stay", "Leave"], labels.Select(label => label.Trim()));
             Assert.Equal("to-list", await page.EvaluateAsync<string>("() => document.activeElement.id"));
         });
 
@@ -207,24 +204,17 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
         switch (way)
         {
             case "stay":
-                await page.ClickAsync(Dialog + " .flex button:not([data-rask-leave])");
-                break;
-            case "x":
-                await page.ClickAsync(Dialog + " button[aria-label='Close modal']");
-                break;
-            case "escape":
-                await page.Keyboard.PressAsync("Escape");
+                await page.ClickAsync(Dialog + " button:not([data-rask-leave])");
                 break;
             default:
-                // The backdrop: a corner of the viewport, well outside the centred panel.
-                await page.Mouse.ClickAsync(5, 690);
+                await page.Keyboard.PressAsync("Escape");
                 break;
         }
     }
 
     private async Task<DialogSession> OpenAsync()
     {
-        var session = await HookSession.OpenAsync<LeaveDialogPage>(playwright, journey: nameof(ConfirmLeaveDialogTests));
+        var session = await HookSession.OpenAsync<LeaveDialogPage>(playwright, services: KitQuestions.Drawn, journey: nameof(ConfirmLeaveDialogTests));
         List<string> browserDialogs = [];
         session.Page.Dialog += (_, dialog) =>
         {
@@ -245,7 +235,7 @@ public sealed class ConfirmLeaveDialogTests(PlaywrightFixture playwright) : ICla
     }
 }
 
-/// <summary><see cref="LeaveGuardPage" />'s form and links, with the kit's dialog placed beside them as a layout would.</summary>
+/// <summary><see cref="LeaveGuardPage" />'s form and links, in a host that draws the kit's dialogs.</summary>
 public sealed partial class LeaveDialogPage(RouteState route) : Component
 {
     private readonly Minutes _minutes = new();
@@ -270,8 +260,7 @@ public sealed partial class LeaveDialogPage(RouteState route) : Component
                 Input.Bind(() => _minutes.Title).Id("title"),
                 Button.Type(ButtonType.Submit).Id("save")["save"]
             ]
-            : null,
-        Ui.ConfirmLeave.Stay("Nem").Leave("Igen")
+            : null
     ];
 
     private void Save(Minutes minutes)
