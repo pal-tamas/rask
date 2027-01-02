@@ -36,23 +36,71 @@ internal sealed partial class KitDocument : Component
             _ids.Enqueue(heading.Id);
         }
 
-        return Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[Pieces(Markdown).OfType<Component>().ToArray()];
+        // Each stretch between two examples is one piece and stands in a box that is no box of its own, so that the page lays out as one column.
+        var (pieces, at) = (new List<Component?>(), 0);
+        foreach (var gap in Gaps(Split(Markdown)))
+        {
+            pieces.Add(Div.Key("piece-" + at++).Class("contents")[gap.Blocks.Select(Draw).OfType<Component>().ToArray()]);
+            if (gap.Next is { } live)
+            {
+                pieces.Add(KitExample.Key($"{live.Name}-{live.At}").Name(live.Name).Code(live.Code).Room(live.Room).View(live.IsBlock ? View.Invoke(live.Name).ToString() : null));
+            }
+        }
+
+        return Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[pieces.OfType<Component>().ToArray()];
     }
 
-    private IEnumerable<Component?> Pieces(string page)
+    private Component? Draw(KitSegment segment) => segment switch
     {
-        var from = 0;
+        KitProse prose => Prose(prose.Markdown, prose.At),
+        KitCode code => CodePane.Key("code-" + code.At).Source(code.Code).Language(code.Language).Title(code.File).IsLow(true),
+        _ => null,
+    };
+
+    /// <summary>The page in order: what is written, the code that stands by itself, and the examples. Read from the Markdown alone.</summary>
+    internal static IReadOnlyList<KitSegment> Split(string page)
+    {
+        var (segments, from) = (new List<KitSegment>(), 0);
         foreach (Match piece in Piece().Matches(page))
         {
-            yield return Prose(page[from..piece.Index], from);
+            if (!string.IsNullOrWhiteSpace(page[from..piece.Index]))
+            {
+                segments.Add(new KitProse(page[from..piece.Index], from));
+            }
+
             var (example, code, language) = (piece.Groups["example"].Value, piece.Groups["code"].Value, piece.Groups["language"].Value);
             var file = piece.Groups["file"].Success ? piece.Groups["file"].Value : null;
-            var view = string.Equals(piece.Groups["kind"].Value, "block", StringComparison.Ordinal) ? View.Invoke(example).ToString() : null;
-            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language).Title(file).IsLow(true) : KitExample.Key($"{example}-{from}").Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
+            var block = string.Equals(piece.Groups["kind"].Value, "block", StringComparison.Ordinal);
+            segments.Add(example.Length == 0 ? new KitCode(code, language, file, from) : new KitLive(example, code, piece.Groups["room"].Value, block, from));
             from = piece.Index + piece.Length;
         }
 
-        yield return Prose(page[from..], from);
+        if (!string.IsNullOrWhiteSpace(page[from..]))
+        {
+            segments.Add(new KitProse(page[from..], from));
+        }
+
+        return segments;
+    }
+
+    // The examples cut the page into stretches: one more of them than there are examples, and the last has none after it. A stretch may be empty.
+    private static IEnumerable<(IReadOnlyList<KitSegment> Blocks, KitLive? Next)> Gaps(IReadOnlyList<KitSegment> segments)
+    {
+        var run = new List<KitSegment>();
+        foreach (var segment in segments)
+        {
+            if (segment is KitLive live)
+            {
+                yield return (run, live);
+                run = [];
+            }
+            else
+            {
+                run.Add(segment);
+            }
+        }
+
+        yield return (run, null);
     }
 
     private Component? Prose(string markdown, int at) =>

@@ -29,6 +29,15 @@ public sealed partial class KitDocsTests
 
     [Theory]
     [MemberData(nameof(Pages))]
+    public void The_layout_the_app_has_of_a_page_is_the_one_its_markdown_has(string name)
+    {
+        var markers = KitDocument.Split(KitPages.Body(name)).OfType<KitLive>().Select(static live => new KitExampleEntry(live.Name, live.Room, live.IsBlock));
+
+        Assert.Equal(KitPages.Find(name)!.Examples, markers);
+    }
+
+    [Theory]
+    [MemberData(nameof(Pages))]
     public void A_search_result_says_what_the_page_is_in_the_room_there_is(string name)
     {
         var page = KitPages.Find(name)!;

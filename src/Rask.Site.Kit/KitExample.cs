@@ -5,7 +5,10 @@ public sealed partial class KitExample : Component
 {
     public required string Name { get; set; }
 
-    public required string Code { get; set; }
+    public string? Code { get; set; }
+
+    /// <summary>The folded code as the page has it, where the app does not have the code itself: it stands in the page already, or comes with the rest of the page's text. Set in place of <see cref="Code" />.</summary>
+    public Component? Under { get; set; }
 
     /// <summary>How high its box is and how wide what stands in it, where shadcn's page says so: <c>min-h-96</c>, <c>*:max-w-xs</c>.</summary>
     public string? Room { get; set; }
@@ -22,5 +25,5 @@ public sealed partial class KitExample : Component
                 : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data(("example", Name), ("rask-unguarded", ""))[KitExampleOf.Name(Name)],
             Details.Class("group border-t")[
                 Summary.Class("flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden")[Lucide.Code.Class("size-4"), "View Code"],
-                CodePane.Source(Code).IsUnder()]];
+                Under ?? (Code is null ? null : CodePane.Source(Code).IsUnder())]];
 }
