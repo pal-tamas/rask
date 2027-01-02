@@ -15,6 +15,8 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
             ViewportSize = new ViewportSize { Width = width, Height = height },
             JavaScriptEnabled = script,
             ReducedMotion = motion,
+            // The worker, once it answers for the page, would fetch past the route that holds the runtime back.
+            ServiceWorkers = ServiceWorkerPolicy.Block,
         });
         return await context.NewPageAsync();
     }
