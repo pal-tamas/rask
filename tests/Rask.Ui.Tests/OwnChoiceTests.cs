@@ -4,7 +4,7 @@ using Rask.Testing;
 namespace UiTests;
 
 /// <summary>A choice nobody asks about is the browser's: it has a default, a form reads it by its name, and the page is sent nothing. One that is asked about is sent.</summary>
-public sealed partial class OwnChoiceTests : ComponentTest
+public sealed partial class OwnChoiceTests : MarkupTest
 {
     private const string Sent = "data-rask-on-";
 
