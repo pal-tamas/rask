@@ -13,9 +13,11 @@ internal sealed partial class DashboardParked : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Parked
-            ? Ui.Callout.Secondary.Inline().Icon(Ui.IconName.PauseCircle).Role("status")
-                .Heading("Live updates paused to keep the database free.")
-                .Actions(Ui.Button.Sm.OnClick(ResumeAsync)["Resume"])
+            ? Ui.Alert.Role("status")[
+                Lucide.CirclePause,
+                Ui.AlertTitle["Live updates paused to keep the database free."],
+                Ui.AlertAction[Ui.Button.Outline.Xs.OnClick(ResumeAsync)["Resume"]]
+            ]
             : null;
 
     private Task ResumeAsync() => Resume.Invoke().AsTask();
