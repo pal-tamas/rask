@@ -464,9 +464,13 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
     internal void SubtractPendingHandlerBytes(long bytes) => Interlocked.Add(ref _pendingHandlerBytes, -bytes);
 
+    /// <summary>What the page was asked and has not answered yet.</summary>
+    internal AskedOfThePage Asked { get; } = new();
+
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Asked.End(Services.GetService<RaskJSRuntime>);
         // First, so a language switch during teardown cannot queue a render of a tree being disposed. Both
         // disposal paths do it; neither delegates to the other (#1093).
         DetachCulture();
@@ -504,6 +508,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     protected override void Dispose(bool disposing)
     {
         _disposed = true;
+        Asked.End(Services.GetService<RaskJSRuntime>);
         DetachCulture();
         // See DisposeAsync: take the render lock so the synchronous tree walk can't race an
         // in-flight render mutating the same child dictionaries.
@@ -1841,6 +1846,11 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         {
             if (Services.GetService<RaskJSRuntime>() is { } runtime)
             {
+                foreach (var invoke in invokes)
+                {
+                    Asked.Answered(invoke.TaskId);
+                }
+
                 LiveJsInvokeQueue.Fail(runtime, invokes,
                     string.IsNullOrEmpty(cause.Message)
                         ? "Rask: WebSocket send failed before JS invoke could be dispatched"
