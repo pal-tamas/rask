@@ -35,15 +35,29 @@ internal sealed partial class ToastDrawing(ToastMessage said, int index, Action<
     private Component ToastAction(UiToastAction action) => said.Action switch
     {
         { Href: { } href, Label: var words } => action.Href(href)[words],
-        { Run: var run, Label: var words } => action.OnClick(async () =>
-        {
-            await run.Invoke();
-            dismiss(said.Id);
-        })[words],
+        { Run: var run, Label: var words } => action.Data("rask-closes", "").OnClick(Pressing(run))[words],
         _ => action,
     };
 
-    private UiToastClose ToastClose(UiToastClose close) => close.Data("rask-dismiss", "").OnClick(() => dismiss(said.Id));
+    private UiToastClose ToastClose(UiToastClose close) => close.Data("rask-dismiss", "").OnClick(Closing());
+
+    // The handlers close over the toast's id and what lives as long as the page: the toaster's close. Over this drawing they
+    // would be other handlers after the next draw, and a press made before the page answered would be refused as stale.
+    private Action Closing()
+    {
+        var (id, close) = (said.Id, dismiss);
+        return () => close(id);
+    }
+
+    private Func<Task> Pressing(Callback run)
+    {
+        var (id, close) = (said.Id, dismiss);
+        return async () =>
+        {
+            await run.Invoke();
+            close(id);
+        };
+    }
 
     private Component? ToastIcon() => new ToastIconDrawing(said.Level switch
     {
