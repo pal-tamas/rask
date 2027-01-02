@@ -93,7 +93,6 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\SectionJourneys.cs" Link="Infrastructure\SectionJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\ToastActionJourneys.cs" Link="Infrastructure\ToastActionJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\DeletedRowJourneys.cs" Link="Infrastructure\DeletedRowJourneys.cs"/>
-    <Compile Include="..\Rask.Old.Tests\Live\ReportColumnsDraft.cs" Link="ReportColumnsDraft.cs"/>
   </ItemGroup>
 
   <!-- What a test reads from disk outside this project (the scoped gates run these tests when it changes):
