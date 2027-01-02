@@ -10,7 +10,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The month a <c>Ui.Calendar</c> shows is the reader's: it moves when the reader turns it or a day is set, and stays where it is when the day is
-///     cleared by a press on it. shadcn's calendar keeps the month the reader is in when its day is pressed again.
+///     cleared, by a press on it or by the page. shadcn's calendar keeps the month the reader is in when its day is pressed again.
 /// </summary>
 public sealed class CalendarMonthTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -41,6 +41,21 @@ public sealed class CalendarMonthTests(PlaywrightFixture playwright) : IClassFix
         await Expect(page.Locator("#value")).ToHaveTextAsync(string.Empty);
         Assert.Equal("February 2026", await HeadingAsync(page));
     }
+
+    [Fact]
+    public async Task The_month_shown_stays_where_the_reader_is_when_the_page_clears_the_day()
+    {
+        await using var session = await OpenAsync();
+        var page = session.Page;
+
+        await page.ClickAsync("#free [aria-label='Next month']");
+        await page.ClickAsync("#free [aria-label='Next month']");
+        Assert.Equal("March 2026", await HeadingAsync(page));
+        await page.ClickAsync("#clear");
+
+        await Expect(page.Locator("#value")).ToHaveTextAsync(string.Empty);
+        Assert.Equal("March 2026", await HeadingAsync(page));
+    }
 }
 
 /// <summary>A calendar with no month of its own, holding a day the page can take away.</summary>
@@ -55,6 +70,7 @@ public sealed partial class CalendarMonthPage : Component
     protected override Component? Render() =>
         Div.Style("padding:16px")[
             Div.Id("free")[Ui.Calendar.Value(_day).OnChange(day => _day = day)],
-            Span.Id("value")[_day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty]
+            Span.Id("value")[_day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty],
+            Button.Id("clear").OnClick(() => _day = null)["clear"]
         ];
 }

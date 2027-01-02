@@ -1240,7 +1240,10 @@ bind(ROOT, function (root) {
     const state = stateOf(root);
     if (!state) return;
     const value = readValue(rendered, state.config);
-    if (writeValue(state.config, value) !== writeValue(state.config, state.value)) state.view = state.config.forceOpenTo && value.days.length ? addMonths(value.days[0], 0) : null;
+    if (writeValue(state.config, value) !== writeValue(state.config, state.value)) {
+        // Another value shows its month; a day taken away (by a press or by the page) leaves the months where the reader is.
+        state.view = value.days.length ? (state.config.forceOpenTo ? addMonths(value.days[0], 0) : null) : monthsShown(root, state)[0];
+    }
     state.value = value;
     state.pending = null;
     state.anchor = state.hover = null;
