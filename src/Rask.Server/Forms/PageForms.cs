@@ -17,6 +17,8 @@ namespace Rask.Server.Forms;
 ///     <para>
 ///         Every page with a form is read, for readers with the runtime too. So a form that can't go is left at the first sight of why, forms that look alike are found in
 ///         one pass, and the words are gathered last, for the few that are left.
+///         It still costs a page with one form about three per cent of its memory. That comes back once the server host needs no script of its own for an early submit
+///         (<c>EarlySubmit</c>), which every such page carries until then.
 ///     </para>
 /// </remarks>
 internal static class PageForms
