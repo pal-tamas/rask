@@ -1227,7 +1227,10 @@ public static partial class RaskEndpointExtensions
 
         // The reconnect overlay's words in the page's language, once, with the first response (ConnectionTexts).
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
-        html = EarlyMarks.AddWhereAnAppWrites(EarlySubmit.AddTo(html));
+        using (RaskCultureScope.PushFrom(httpContext.RequestServices))
+        {
+            html = EarlyMarks.AddWhereAnAppWrites(EarlySubmit.AddTo(html));
+        }
 
         // A page with a URL per language names its others in its head, for a crawler (RaskCultureOptions.UrlPrefix).
         if (render.StatusCode == StatusCodes.Status200OK)

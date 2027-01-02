@@ -71,6 +71,29 @@ public sealed class EarlyFormJourneyTests(PlaywrightFixture playwright) : IClass
         });
     }
 
+    // The app's script is there and the runtime is not to be had: main.ts says that it could not start.
+    [Fact]
+    public async Task Where_the_app_cannot_start_the_form_that_waits_says_that_nothing_was_sent()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "wasm", nameof(EarlyFormJourneyTests) + ".CannotStart");
+        var fails = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var page = await BakedAsync(journey, host, static route => route.ContinueAsync());
+        await page.RouteAsync("**/_framework/dotnet.native.*.wasm", async route =>
+        {
+            await fails.Task;
+            await route.AbortAsync();
+        });
+
+        await page.GotoAsync(host.BaseUrl + "/early-form");
+        await EarlyFormJourneys.SignInTwiceAsync(page);
+        await Expect(page.Locator("#send")).ToHaveAttributeAsync("data-loading", "");
+        fails.SetResult();
+
+        await Expect(page.Locator("[data-rask-boot-error]")).ToBeVisibleAsync();
+        await EarlyFormJourneys.EveryPressIsAnsweredAsync(page);
+    }
+
     [Fact]
     public async Task Where_the_app_never_comes_up_the_form_stays_on_the_page()
     {
@@ -85,6 +108,7 @@ public sealed class EarlyFormJourneyTests(PlaywrightFixture playwright) : IClass
 
             Assert.Equal("Ada", await page.InputValueAsync("#name"));
             EarlyFormJourneys.NothingTypedIsInAnAddress(page, _asked);
+            await EarlyFormJourneys.EveryPressIsAnsweredAsync(page);
         });
         await journey.StepAsync("what the browser opens by itself it opens, in a panel with a handler too", async () =>
         {
