@@ -20,6 +20,11 @@ out="${1:?usage: build_prerender_companion.sh <out-dir>}"
 # shellcheck source=dotnet-env.sh
 . "$root/scripts/lib/dotnet-env.sh"
 
+# The TypeScript task project is built first, alone: it copies its DLL into src/Rask.Core/build/, which the tsgo step of any project that compiles scoped
+# TypeScript loads, and a clean tree that reaches that step before the graph has built it meets MSB4062. Rask.Old's reference used to have it built first, by accident.
+echo "==> The prerender companion: the TypeScript task project first"
+dotnet build src/Rask.TypeScript.Tasks -c Release -p:MinVerSkip=true --nologo -v:minimal -nodeReuse:false
+
 echo "==> The prerender companion: generated as the publish generates it"
 dotnet msbuild src/Rask.Site/Rask.Site.csproj -restore -t:RaskGeneratePrerenderCompanion -p:Configuration=Release \
   -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false -nologo -v:minimal -nodeReuse:false
