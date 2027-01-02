@@ -40,6 +40,8 @@
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
     <!-- The list whose filters are its address (AddressListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\AddressListPage.cs" Link="AddressListPage.cs"/>
+    <!-- Lists a reader leaves and comes back to (BackTests in both suites). -->
+    <Compile Include="..\Rask.Server.E2E.Tests\BackPage.cs" Link="BackPage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\EarlyImagePage.cs" Link="EarlyImagePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\EarlyFormPage.cs" Link="EarlyFormPage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\ToastActionPage.cs" Link="ToastActionPage.cs"/>
