@@ -13,8 +13,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Many readers on one host at once, each doing what an app's page does: its first rows load as it mounts, a save
 ///     says so in a toast and the value is read again after it, a job finished elsewhere says so through the page's
@@ -149,12 +147,12 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
         {
             await PressAsync(page, "#save");
             await Seen(page.Locator("#value"), $"value={save}", $"{at}: value read again after save {save}", lost);
-            await Seen(page.Locator("[data-ui-toast]").GetByText($"Saved {save}."), null, $"{at}: toast of save {save}", lost);
+            await Seen(page.Locator("[data-slot=toast]").GetByText($"Saved {save}."), null, $"{at}: toast of save {save}", lost);
         }
 
         await PressAsync(page, "#run");
         await Seen(page.Locator("#job"), "job=1", $"{at}: job heard", lost);
-        await Seen(page.Locator("[data-ui-toast]").GetByText("Job 1 done."), null, $"{at}: toast of the job", lost);
+        await Seen(page.Locator("[data-slot=toast]").GetByText("Job 1 done."), null, $"{at}: toast of the job", lost);
 
         await PressAsync(page, "#to-list");
         await Seen(page.Locator("#list"), "listed 3", $"{at}: a list reached by a link", lost);
@@ -395,7 +393,7 @@ public sealed partial class BusyDeskPage(IEvents dispatcher, DeskLedger ledger, 
     }
 
     protected override Component? Render() => route.Path == "/list"
-        ? Div[DeskList.Key("list"), NavLink.Href("/").Id("to-desk")["desk"], DeskNotices, Ui.Toast]
+        ? Div[DeskList.Key("list"), NavLink.Href("/").Id("to-desk")["desk"], DeskNotices, Ui.Toaster]
         : Div[
             NavLink.Href("/list").Id("to-list")["list"],
             P.Id("rows")[_rows is null ? "loading" : string.Join(", ", _rows)],
@@ -404,7 +402,7 @@ public sealed partial class BusyDeskPage(IEvents dispatcher, DeskLedger ledger, 
             Button.Id("save").OnClick(Save)["Save"],
             Button.Id("run").OnClick(Run)["Run"],
             DeskNotices,
-            Ui.Toast
+            Ui.Toaster
         ];
 
     private async Task Save()

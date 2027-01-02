@@ -9,8 +9,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Keyed rows moved past their neighbour by a button in the row, in a real browser: the
 ///     page shows the new order, and the next click acts on the row it was clicked in.
@@ -96,10 +94,10 @@ public sealed partial class KeyedRowMovePage : Component
             P.Id("bare-said")[string.Join(',', _bare)],
             Div.Id("kit")[
                 Ui.Table[
-                    Ui.TableColumns[Ui.TableColumn["Id"], Ui.TableColumn["Pick"], Ui.TableColumn["Order"]],
-                    Ui.TableRows[_kit.Select((id, i) => Ui.TableRow.Key("col-" + id)[
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Id"], Ui.TableHead["Pick"], Ui.TableHead["Order"]]],
+                    Ui.TableBody[_kit.Select((id, i) => Ui.TableRow.Key("col-" + id)[
                         Ui.TableCell[Text(id)],
-                        Ui.TableCell[Ui.Checkbox.Value(_picked.Contains(id)).OnChange(on => Pick(id, on))],
+                        Ui.TableCell[Ui.Checkbox.Checked(_picked.Contains(id)).OnCheckedChange(on => Pick(id, on))],
                         Ui.TableCell[
                             Ui.Button.Key("up").Ghost.Sm.OnClick(() => Swap(_kit, i, i - 1))["Up"],
                             Ui.Button.Key("down").Ghost.Sm.OnClick(() => Swap(_kit, i, i + 1))["Down"],

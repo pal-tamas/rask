@@ -8,8 +8,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A form with a multiple select among its fields, filled in by somebody who does not wait: a pick, and at
 ///     once a number in the next field.
@@ -27,10 +25,10 @@ using Ui = Rask.Old.Ui;
 /// </remarks>
 public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Trigger = "[data-ui-select-button]";
+    private const string Trigger = "[data-slot=select-trigger]";
 
     private static ILocator Option(IPage page, string name) =>
-        page.Locator("[data-ui-option]").Filter(new() { HasText = name });
+        page.Locator("[role=option]").Filter(new() { HasText = name });
 
     // Waits for the page to have HEARD that the list is open before anything is pressed in it. Escape pressed
     // before the reply to the opening lands is another matter, and not this suite's: that reply says "open", the
@@ -94,7 +92,7 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
 
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator("[data-ui-toast]")).ToContainTextAsync("That name is taken.");
+            await Expect(page.Locator("[data-slot=toast]")).ToContainTextAsync("That name is taken.");
             await Expect(page.Locator("#saved")).ToHaveTextAsync("Range one|Glock|600");
             Assert.True(frames.FullPages.Count == 0, "The refusal was answered with the whole document:" + Environment.NewLine + frames.Trace());
         });
@@ -130,7 +128,7 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
     // does not have.
     private static async Task SecondRefusalShowsForItsOwnTimeAsync(IPage page)
     {
-        var toasts = page.Locator("[data-ui-toast-dialog]");
+        var toasts = page.Locator("[data-slot=toast]");
         await page.GetByLabel("Name").FillAsync("taken");
         await OpenListAsync(page);
         await Option(page, "Glock").ClickAsync();
@@ -151,9 +149,9 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
         var shownThen = await toasts.CountAsync();
         await page.Clock.RunForAsync(2_500);
 
-        // 6.5 s after the first toast, 3 s after the second: the first one's time is up, the second's is not —
-        // nothing pressed its close button, which is a frame the page would have sent. At 5.5 s it has gone.
-        Assert.Equal(0, sentAsTheFirstOnesTimeRanOut);
+        // 6.5 s after the first toast, 3 s after the second: the first has gone by its own press, one frame, and the second still stands. At 5.5 s it has
+        // gone too.
+        Assert.Equal(1, sentAsTheFirstOnesTimeRanOut);
         Assert.Equal(1, shownThen);
         await Expect(toasts).ToHaveCountAsync(0);
     }
@@ -195,31 +193,32 @@ public partial class ShelfFormPage : Component
         Main[
             Form.Model(_form).OnSubmit(Save).ConfirmLeave("Leave without saving?")[
                 Ui.Field[
-                    Ui.Label["Name"],
-                    Ui.Input.Bind(() => _form.Name).ShowValidation(false).Validate(name => name.Length > 0 ? [] : ["Required"]),
-                    Ui.Error
+                    Ui.FieldLabel["Name"],
+                    Ui.Input.Bind(() => _form.Name).Validate(name => name.Length > 0 ? [] : ["Required"]),
+                    Ui.FieldError
                 ],
                 Ui.Field[
-                    Ui.Label["Shelves"],
-                    Ui.Select.Bind(() => _form.Picked).Listbox.Multiple().Placeholder("Choose…").ShowValidation(false)
+                    Ui.FieldLabel["Shelves"],
+                    Ui.Select.Bind(() => _form.Picked)
                         .Validate(picked => picked.Count > 0 ? [] : ["Required"])[
-                        Shelves.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
+                        Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                        Ui.SelectContent[Shelves.Select(shelf => Ui.SelectItem.Key(shelf).Value(shelf)[shelf])]
                     ],
-                    Ui.Error
+                    Ui.FieldError
                 ],
                 Ui.Field[
-                    Ui.Label["Size"],
-                    Ui.Input.Bind(() => _form.Size).Type(InputType.Number).ShowValidation(false).Validate(size => size is >= 1 ? [] : ["Required"]),
-                    Ui.Error
+                    Ui.FieldLabel["Size"],
+                    Ui.Input.Bind(() => _form.Size).Type(InputType.Number).Validate(size => size is >= 1 ? [] : ["Required"]),
+                    Ui.FieldError
                 ],
-                Ui.Button.Primary.Submit.Id("save")["Save"]
+                Ui.Button.Submit.Id("save")["Save"]
             ],
             P.Id("saved")[_saved],
             P.Id("refused")[$"refused={_refusals}"]
         ],
-        ToastLast ? null : Ui.Toast,
+        ToastLast ? null : Ui.Toaster,
         Footer[P.Id("ready")["ready"]],
-        ToastLast ? Ui.Toast : null
+        ToastLast ? Ui.Toaster : null
     ];
 
     private void Save()

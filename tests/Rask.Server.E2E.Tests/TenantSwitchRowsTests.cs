@@ -17,8 +17,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     An administrator of an app with its own sign-in chooses tenant A, then B, then A again from a live handler
 ///     (<c>Auth.ActInTenant</c>, redeemed through <c>MapRaskTenantChoice</c>), moving between the pages by the app's own
@@ -284,9 +282,9 @@ public sealed partial class TenantSwitchRowsPage : Component
     protected override Component? Render() => Main[
         TenantSwitchChooser.Tenant(TenantSwitchTenants.Of(_users.Current) ?? "none").Back("/tenant-rows"),
         A.Id("to-home").Href(Routes.TenantSwitchHomePage())["Home"],
-        Ui.Table.Id("rows").Of(Rows)[
-            Ui.TableColumns[Ui.TableColumn["Row"], Ui.TableColumn["Tenant"]],
-            Ui.TableRows[(Rows.Data ?? []).Select(row => Ui.TableRow.Key(row)[
+        Ui.Table.Id("rows")[
+            Ui.TableHeader[Ui.TableRow[Ui.TableHead["Row"], Ui.TableHead["Tenant"]]],
+            Ui.TableBody[(Rows.Data ?? []).Select(row => Ui.TableRow.Key(row)[
                 Ui.TableCell[row], Ui.TableCell[row[..1].ToUpper(CultureInfo.InvariantCulture)]
             ])]
         ]

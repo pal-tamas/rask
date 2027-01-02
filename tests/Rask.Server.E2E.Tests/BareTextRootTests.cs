@@ -7,8 +7,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A component whose whole render is bare text, in a breadcrumb of the layout, patched in a real browser.
 /// </summary>
@@ -22,7 +20,7 @@ using Ui = Rask.Old.Ui;
 /// </remarks>
 public sealed class BareTextRootTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Step = "[data-ui-breadcrumbs-item] > div";
+    private const string Step = "[data-slot=breadcrumb-item]";
 
     [Fact]
     public async Task A_crumb_that_is_bare_text_shows_and_follows_what_the_page_names_it()
@@ -157,8 +155,8 @@ public sealed partial class HeadingLayout : Component
 
     protected override Component? Render() =>
     [
-        Nav.Id("bracket")[Ui.Breadcrumbs[Ui.BreadcrumbsItem.Key("bracket")[BracketHeadingText.Heading(_heading)]]],
-        Nav.Id("value")[Ui.Breadcrumbs[Ui.BreadcrumbsItem.Key("value")[ValueHeadingText.Heading(_heading)]]],
+        Nav.Id("bracket")[Ui.Breadcrumb[Ui.BreadcrumbList[Ui.BreadcrumbItem.Key("bracket")[BracketHeadingText.Heading(_heading)]]]],
+        Nav.Id("value")[Ui.Breadcrumb[Ui.BreadcrumbList[Ui.BreadcrumbItem.Key("value")[ValueHeadingText.Heading(_heading)]]]],
         H1.Id("layout-heading")[_heading.Text],
         HeadingOutlet.Heading(_heading)
     ];
