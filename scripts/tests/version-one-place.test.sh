@@ -21,6 +21,12 @@ has .github/workflows/pages.yml "names its version" "pages reads the published s
 has scripts/lib/nightly_pack.sh "nightly_version.py" "the nightly packs under nightly_version.py"
 has scripts/lib/published_version.py "from nightly_version import" "published_version.py asks nightly_version.py"
 
+echo "==> the read-back names the version where the page does"
+has src/Rask.Site/Features/Home/HomePage.cs 'home.js?v=' "the start page names its version in its script's address"
+has .github/workflows/pages.yml 'home.js?v=$VERSION\\"' "pages looks for that address, closing quote and all"
+page='<script src="/home.js?v=0.24.1-alpha.0.1275" defer></script>'
+if grep -qF 'home.js?v=0.24.1-alpha.0.1275"' <<<"$page" && ! grep -qF 'home.js?v=0.24.1-alpha.0.127"' <<<"$page" && ! grep -qF 'home.js?v=0.24.1-alpha.0.9999"' <<<"$page"; then ok "the whole version is found, a shorter one and a wrong one are not"; else fail "the read-back's match"; fi
+
 echo "==> what the feed has decides what is shown"
 shown="$(python3 -I - "$root/scripts/lib" <<'PY'
 import sys
