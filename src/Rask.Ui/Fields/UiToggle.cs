@@ -34,14 +34,18 @@ public sealed partial class UiToggle : UiPlain
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var pressed = (IsKept ? null : _own) ?? Pressed == true;
+        var pressed = IsPressed;
         UiDrawing.Space(Children);
-        var button = TogglePrimitive.Root(Id, pressed, Disabled == true ? null : () => Turn(!pressed));
+        var button = TogglePrimitive.Root(Id, pressed, Disabled == true ? null : Turn);
         return Drawn(button.Attributes(Attributes).Aria(Pairs.With(Aria, ("pressed", pressed ? "true" : "false"))).Data(Pairs.With(Data, ("rask-pressed", pressed ? "true" : "false"))), Class, Variant, Size)[Children ?? []];
     }
 
-    private Task Turn(bool on)
+    private bool IsPressed => (IsKept ? null : _own) ?? Pressed == true;
+
+    // Turns what it is as it runs: a press made before the page answered the last one means the other way.
+    private Task Turn()
     {
+        var on = !IsPressed;
         _own = on;
         return OnPressedChange.HasValue ? OnPressedChange.Invoke(on).AsTask() : Task.CompletedTask;
     }
