@@ -973,7 +973,10 @@ string KitCatalog()
         // The examples in the order the page has them: what the app knows of the page's layout without its Markdown, which it does not carry.
         var examples = Regex.Matches(text, @"^<!-- (?<kind>example|block):(?<name>[\w-]+)(?: (?<room>[^>]*?))? -->$", RegexOptions.Multiline | RegexOptions.ExplicitCapture)
             .Select(m => $"new({Literal(m.Groups["name"].Value)}, {Literal(m.Groups["room"].Value)}, {(m.Groups["kind"].Value == "block" ? "true" : "false")})").ToList();
-        return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}{(examples.Count > 0 ? $"Examples = [{string.Join(", ", examples)}], " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
+        // The stretches of text between the examples (the first is before the first, the last after the last) that have nothing in them, which the page does not draw.
+        var body = text.Split("\n\n", 3) is [_, _, var rest] ? rest : "";
+        var gaps = Regex.Split(body, @"^<!-- (?:example|block):[\w-]+(?: [^>]*?)? -->\n\n```\w*\n.*?\n```$", RegexOptions.Multiline | RegexOptions.Singleline).Select(static (g, i) => (g, i)).Where(static x => string.IsNullOrWhiteSpace(x.g)).Select(static x => x.i).ToList();
+        return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}{(examples.Count > 0 ? $"Examples = [{string.Join(", ", examples)}], " : "")}{(gaps.Count > 0 ? $"EmptyGaps = [{string.Join(", ", gaps)}], " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
     }
 }
 

@@ -32,7 +32,11 @@ public sealed partial class KitComponentPage : Component
         var parts = new List<Component>();
         for (var at = 0; at <= page.Examples.Count; at++)
         {
-            parts.Add(PagePiece.Key(address + "~" + at.ToString(CultureInfo.InvariantCulture)).Address(address).Name(at.ToString(CultureInfo.InvariantCulture)).Written(written is null ? null : Gap(written.Gaps[at])));
+            if (!page.EmptyGaps.Contains(at))
+            {
+                parts.Add(PagePiece.Key(address + "~" + at.ToString(CultureInfo.InvariantCulture)).Address(address).Name(at.ToString(CultureInfo.InvariantCulture)).Written(written is null ? null : Gap(written.Gaps[at])));
+            }
+
             if (at < page.Examples.Count)
             {
                 var code = PagePiece.Key(address + "~c" + at.ToString(CultureInfo.InvariantCulture)).Address(address).Name($"c{at.ToString(CultureInfo.InvariantCulture)}").Written(written is null ? null : KitLayout.Code(written.Examples[at]));
@@ -45,9 +49,8 @@ public sealed partial class KitComponentPage : Component
         return PublishedArticle.Key(address).Title(page.Title).Lead(page.Description).Address(address).Plain(true)
             .Before(before is null ? null : new SiteLink(before.Title, SiteAddress.Component(before.Address))).After(after is null ? null : new SiteLink(after.Title, SiteAddress.Component(after.Address)))
             .Headings(PageTexts.AreFetched ? null : [.. page.Headings.Select(static h => new SiteHeading(h.Level, h.Id, h.Text))])
-            .Layout(Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem] [&>[data-rask-opaque]:empty]:hidden")[parts.ToArray()]);
+            .Layout(Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[parts.ToArray()]);
     }
 
-    // A stretch with nothing in it leaves nothing, for the page hides what is empty.
-    private static Component Gap(Component[] blocks) => blocks.Length == 0 ? Raw.Value("") : Div.Class("flex flex-col gap-6")[blocks];
+    private static Component Gap(Component[] blocks) => Div.Class("flex flex-col gap-6")[blocks];
 }

@@ -34,6 +34,7 @@ public sealed partial class KitDocsTests
         var markers = KitDocument.Split(KitPages.Body(name)).OfType<KitLive>().Select(static live => new KitExampleEntry(live.Name, live.Room, live.IsBlock));
 
         Assert.Equal(KitPages.Find(name)!.Examples, markers);
+        Assert.Equal(KitPages.Find(name)!.EmptyGaps, KitDocument.Gaps(KitDocument.Split(KitPages.Body(name))).Select(static (gap, i) => (gap, i)).Where(static x => x.gap.Blocks.Count == 0).Select(static x => x.i));
     }
 
     [Theory]
@@ -46,7 +47,7 @@ public sealed partial class KitDocsTests
         var ids = Regex.Matches(html, "data-rask-opaque=\"\"[^>]*?id=\"([^\"]*~[^\"]*)\"|id=\"([^\"]*~[^\"]*)\"[^>]*?data-rask-opaque").Select(static m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
 
         var address = $"/docs/components/{name}";
-        Assert.Equal(Enumerable.Range(0, examples + 1).Select(i => $"{address}~{i}").Concat(Enumerable.Range(0, examples).Select(i => $"{address}~c{i}")).Order(StringComparer.Ordinal), ids.Order(StringComparer.Ordinal));
+        Assert.Equal(Enumerable.Range(0, examples + 1).Except(KitPages.Find(name)!.EmptyGaps).Select(i => $"{address}~{i}").Concat(Enumerable.Range(0, examples).Select(i => $"{address}~c{i}")).Order(StringComparer.Ordinal), ids.Order(StringComparer.Ordinal));
     }
 
     [Theory]

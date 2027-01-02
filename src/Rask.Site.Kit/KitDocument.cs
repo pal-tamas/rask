@@ -102,7 +102,7 @@ internal sealed partial class KitDocument : Component
     }
 
     // The examples cut the page into stretches: one more of them than there are examples, and the last has none after it. A stretch may be empty.
-    private static IEnumerable<(IReadOnlyList<KitSegment> Blocks, KitLive? Next)> Gaps(IReadOnlyList<KitSegment> segments)
+    internal static IEnumerable<(IReadOnlyList<KitSegment> Blocks, KitLive? Next)> Gaps(IReadOnlyList<KitSegment> segments)
     {
         var run = new List<KitSegment>();
         foreach (var segment in segments)
