@@ -10,2247 +10,1725 @@ namespace Rask.Values;
 public sealed partial record Culture
 {
     /// <summary>af.</summary>
-    public static Culture Af { get; } = new("af");
+    public static Culture Af => Of("af");
 
     /// <summary>af-NA.</summary>
-    public static Culture AfNA { get; } = new("af-NA");
+    public static Culture AfNA => Of("af-NA");
 
     /// <summary>af-ZA.</summary>
-    public static Culture AfZA { get; } = new("af-ZA");
+    public static Culture AfZA => Of("af-ZA");
 
     /// <summary>ak.</summary>
-    public static Culture Ak { get; } = new("ak");
+    public static Culture Ak => Of("ak");
 
     /// <summary>ak-GH.</summary>
-    public static Culture AkGH { get; } = new("ak-GH");
+    public static Culture AkGH => Of("ak-GH");
 
     /// <summary>am.</summary>
-    public static Culture Am { get; } = new("am");
+    public static Culture Am => Of("am");
 
     /// <summary>am-ET.</summary>
-    public static Culture AmET { get; } = new("am-ET");
+    public static Culture AmET => Of("am-ET");
 
     /// <summary>ar.</summary>
-    public static Culture Ar { get; } = new("ar");
+    public static Culture Ar => Of("ar");
 
     /// <summary>ar-001.</summary>
-    public static Culture Ar001 { get; } = new("ar-001");
+    public static Culture Ar001 => Of("ar-001");
 
     /// <summary>ar-AE.</summary>
-    public static Culture ArAE { get; } = new("ar-AE");
+    public static Culture ArAE => Of("ar-AE");
 
     /// <summary>ar-BH.</summary>
-    public static Culture ArBH { get; } = new("ar-BH");
+    public static Culture ArBH => Of("ar-BH");
 
     /// <summary>ar-DJ.</summary>
-    public static Culture ArDJ { get; } = new("ar-DJ");
+    public static Culture ArDJ => Of("ar-DJ");
 
     /// <summary>ar-DZ.</summary>
-    public static Culture ArDZ { get; } = new("ar-DZ");
+    public static Culture ArDZ => Of("ar-DZ");
 
     /// <summary>ar-EG.</summary>
-    public static Culture ArEG { get; } = new("ar-EG");
+    public static Culture ArEG => Of("ar-EG");
 
     /// <summary>ar-EH.</summary>
-    public static Culture ArEH { get; } = new("ar-EH");
+    public static Culture ArEH => Of("ar-EH");
 
     /// <summary>ar-ER.</summary>
-    public static Culture ArER { get; } = new("ar-ER");
+    public static Culture ArER => Of("ar-ER");
 
     /// <summary>ar-IL.</summary>
-    public static Culture ArIL { get; } = new("ar-IL");
+    public static Culture ArIL => Of("ar-IL");
 
     /// <summary>ar-IQ.</summary>
-    public static Culture ArIQ { get; } = new("ar-IQ");
+    public static Culture ArIQ => Of("ar-IQ");
 
     /// <summary>ar-JO.</summary>
-    public static Culture ArJO { get; } = new("ar-JO");
+    public static Culture ArJO => Of("ar-JO");
 
     /// <summary>ar-KM.</summary>
-    public static Culture ArKM { get; } = new("ar-KM");
+    public static Culture ArKM => Of("ar-KM");
 
     /// <summary>ar-KW.</summary>
-    public static Culture ArKW { get; } = new("ar-KW");
+    public static Culture ArKW => Of("ar-KW");
 
     /// <summary>ar-LB.</summary>
-    public static Culture ArLB { get; } = new("ar-LB");
+    public static Culture ArLB => Of("ar-LB");
 
     /// <summary>ar-LY.</summary>
-    public static Culture ArLY { get; } = new("ar-LY");
+    public static Culture ArLY => Of("ar-LY");
 
     /// <summary>ar-MA.</summary>
-    public static Culture ArMA { get; } = new("ar-MA");
+    public static Culture ArMA => Of("ar-MA");
 
     /// <summary>ar-MR.</summary>
-    public static Culture ArMR { get; } = new("ar-MR");
+    public static Culture ArMR => Of("ar-MR");
 
     /// <summary>ar-OM.</summary>
-    public static Culture ArOM { get; } = new("ar-OM");
+    public static Culture ArOM => Of("ar-OM");
 
     /// <summary>ar-PS.</summary>
-    public static Culture ArPS { get; } = new("ar-PS");
+    public static Culture ArPS => Of("ar-PS");
 
     /// <summary>ar-QA.</summary>
-    public static Culture ArQA { get; } = new("ar-QA");
+    public static Culture ArQA => Of("ar-QA");
 
     /// <summary>ar-SA.</summary>
-    public static Culture ArSA { get; } = new("ar-SA");
+    public static Culture ArSA => Of("ar-SA");
 
     /// <summary>ar-SD.</summary>
-    public static Culture ArSD { get; } = new("ar-SD");
+    public static Culture ArSD => Of("ar-SD");
 
     /// <summary>ar-SO.</summary>
-    public static Culture ArSO { get; } = new("ar-SO");
+    public static Culture ArSO => Of("ar-SO");
 
     /// <summary>ar-SS.</summary>
-    public static Culture ArSS { get; } = new("ar-SS");
+    public static Culture ArSS => Of("ar-SS");
 
     /// <summary>ar-SY.</summary>
-    public static Culture ArSY { get; } = new("ar-SY");
+    public static Culture ArSY => Of("ar-SY");
 
     /// <summary>ar-TD.</summary>
-    public static Culture ArTD { get; } = new("ar-TD");
+    public static Culture ArTD => Of("ar-TD");
 
     /// <summary>ar-TN.</summary>
-    public static Culture ArTN { get; } = new("ar-TN");
+    public static Culture ArTN => Of("ar-TN");
 
     /// <summary>ar-YE.</summary>
-    public static Culture ArYE { get; } = new("ar-YE");
+    public static Culture ArYE => Of("ar-YE");
 
     /// <summary>as.</summary>
-    public static Culture As { get; } = new("as");
+    public static Culture As => Of("as");
 
     /// <summary>as-IN.</summary>
-    public static Culture AsIN { get; } = new("as-IN");
+    public static Culture AsIN => Of("as-IN");
 
     /// <summary>az.</summary>
-    public static Culture Az { get; } = new("az");
+    public static Culture Az => Of("az");
 
     /// <summary>az-Cyrl.</summary>
-    public static Culture AzCyrl { get; } = new("az-Cyrl");
+    public static Culture AzCyrl => Of("az-Cyrl");
 
     /// <summary>az-Cyrl-AZ.</summary>
-    public static Culture AzCyrlAZ { get; } = new("az-Cyrl-AZ");
+    public static Culture AzCyrlAZ => Of("az-Cyrl-AZ");
 
     /// <summary>az-Latn.</summary>
-    public static Culture AzLatn { get; } = new("az-Latn");
+    public static Culture AzLatn => Of("az-Latn");
 
     /// <summary>az-Latn-AZ.</summary>
-    public static Culture AzLatnAZ { get; } = new("az-Latn-AZ");
+    public static Culture AzLatnAZ => Of("az-Latn-AZ");
 
     /// <summary>be.</summary>
-    public static Culture Be { get; } = new("be");
+    public static Culture Be => Of("be");
 
     /// <summary>be-BY.</summary>
-    public static Culture BeBY { get; } = new("be-BY");
+    public static Culture BeBY => Of("be-BY");
 
     /// <summary>be-tarask.</summary>
-    public static Culture BeTarask { get; } = new("be-tarask");
+    public static Culture BeTarask => Of("be-tarask");
 
     /// <summary>bg.</summary>
-    public static Culture Bg { get; } = new("bg");
+    public static Culture Bg => Of("bg");
 
     /// <summary>bg-BG.</summary>
-    public static Culture BgBG { get; } = new("bg-BG");
+    public static Culture BgBG => Of("bg-BG");
 
     /// <summary>blo.</summary>
-    public static Culture Blo { get; } = new("blo");
+    public static Culture Blo => Of("blo");
 
     /// <summary>blo-BJ.</summary>
-    public static Culture BloBJ { get; } = new("blo-BJ");
+    public static Culture BloBJ => Of("blo-BJ");
 
     /// <summary>bn.</summary>
-    public static Culture Bn { get; } = new("bn");
+    public static Culture Bn => Of("bn");
 
     /// <summary>bn-BD.</summary>
-    public static Culture BnBD { get; } = new("bn-BD");
+    public static Culture BnBD => Of("bn-BD");
 
     /// <summary>bn-IN.</summary>
-    public static Culture BnIN { get; } = new("bn-IN");
+    public static Culture BnIN => Of("bn-IN");
 
     /// <summary>br.</summary>
-    public static Culture Br { get; } = new("br");
+    public static Culture Br => Of("br");
 
     /// <summary>br-FR.</summary>
-    public static Culture BrFR { get; } = new("br-FR");
+    public static Culture BrFR => Of("br-FR");
 
     /// <summary>bs.</summary>
-    public static Culture Bs { get; } = new("bs");
+    public static Culture Bs => Of("bs");
 
     /// <summary>bs-Cyrl.</summary>
-    public static Culture BsCyrl { get; } = new("bs-Cyrl");
+    public static Culture BsCyrl => Of("bs-Cyrl");
 
     /// <summary>bs-Cyrl-BA.</summary>
-    public static Culture BsCyrlBA { get; } = new("bs-Cyrl-BA");
+    public static Culture BsCyrlBA => Of("bs-Cyrl-BA");
 
     /// <summary>bs-Latn.</summary>
-    public static Culture BsLatn { get; } = new("bs-Latn");
+    public static Culture BsLatn => Of("bs-Latn");
 
     /// <summary>bs-Latn-BA.</summary>
-    public static Culture BsLatnBA { get; } = new("bs-Latn-BA");
+    public static Culture BsLatnBA => Of("bs-Latn-BA");
 
     /// <summary>ca.</summary>
-    public static Culture Ca { get; } = new("ca");
+    public static Culture Ca => Of("ca");
 
     /// <summary>ca-AD.</summary>
-    public static Culture CaAD { get; } = new("ca-AD");
+    public static Culture CaAD => Of("ca-AD");
 
     /// <summary>ca-ES.</summary>
-    public static Culture CaES { get; } = new("ca-ES");
+    public static Culture CaES => Of("ca-ES");
 
     /// <summary>ca-ES-valencia.</summary>
-    public static Culture CaESValencia { get; } = new("ca-ES-valencia");
+    public static Culture CaESValencia => Of("ca-ES-valencia");
 
     /// <summary>ca-FR.</summary>
-    public static Culture CaFR { get; } = new("ca-FR");
+    public static Culture CaFR => Of("ca-FR");
 
     /// <summary>ca-IT.</summary>
-    public static Culture CaIT { get; } = new("ca-IT");
+    public static Culture CaIT => Of("ca-IT");
 
     /// <summary>ceb.</summary>
-    public static Culture Ceb { get; } = new("ceb");
+    public static Culture Ceb => Of("ceb");
 
     /// <summary>ceb-PH.</summary>
-    public static Culture CebPH { get; } = new("ceb-PH");
+    public static Culture CebPH => Of("ceb-PH");
 
     /// <summary>chr.</summary>
-    public static Culture Chr { get; } = new("chr");
+    public static Culture Chr => Of("chr");
 
     /// <summary>chr-US.</summary>
-    public static Culture ChrUS { get; } = new("chr-US");
+    public static Culture ChrUS => Of("chr-US");
 
     /// <summary>cop.</summary>
-    public static Culture Cop { get; } = new("cop");
+    public static Culture Cop => Of("cop");
 
     /// <summary>cop-EG.</summary>
-    public static Culture CopEG { get; } = new("cop-EG");
+    public static Culture CopEG => Of("cop-EG");
 
     /// <summary>cs.</summary>
-    public static Culture Cs { get; } = new("cs");
+    public static Culture Cs => Of("cs");
 
     /// <summary>cs-CZ.</summary>
-    public static Culture CsCZ { get; } = new("cs-CZ");
+    public static Culture CsCZ => Of("cs-CZ");
 
     /// <summary>cv.</summary>
-    public static Culture Cv { get; } = new("cv");
+    public static Culture Cv => Of("cv");
 
     /// <summary>cv-RU.</summary>
-    public static Culture CvRU { get; } = new("cv-RU");
+    public static Culture CvRU => Of("cv-RU");
 
     /// <summary>cy.</summary>
-    public static Culture Cy { get; } = new("cy");
+    public static Culture Cy => Of("cy");
 
     /// <summary>cy-GB.</summary>
-    public static Culture CyGB { get; } = new("cy-GB");
+    public static Culture CyGB => Of("cy-GB");
 
     /// <summary>da.</summary>
-    public static Culture Da { get; } = new("da");
+    public static Culture Da => Of("da");
 
     /// <summary>da-DK.</summary>
-    public static Culture DaDK { get; } = new("da-DK");
+    public static Culture DaDK => Of("da-DK");
 
     /// <summary>da-GL.</summary>
-    public static Culture DaGL { get; } = new("da-GL");
+    public static Culture DaGL => Of("da-GL");
 
     /// <summary>de.</summary>
-    public static Culture De { get; } = new("de");
+    public static Culture De => Of("de");
 
     /// <summary>de-AT.</summary>
-    public static Culture DeAT { get; } = new("de-AT");
+    public static Culture DeAT => Of("de-AT");
 
     /// <summary>de-BE.</summary>
-    public static Culture DeBE { get; } = new("de-BE");
+    public static Culture DeBE => Of("de-BE");
 
     /// <summary>de-CH.</summary>
-    public static Culture DeCH { get; } = new("de-CH");
+    public static Culture DeCH => Of("de-CH");
 
     /// <summary>de-DE.</summary>
-    public static Culture DeDE { get; } = new("de-DE");
+    public static Culture DeDE => Of("de-DE");
 
     /// <summary>de-IT.</summary>
-    public static Culture DeIT { get; } = new("de-IT");
+    public static Culture DeIT => Of("de-IT");
 
     /// <summary>de-LI.</summary>
-    public static Culture DeLI { get; } = new("de-LI");
+    public static Culture DeLI => Of("de-LI");
 
     /// <summary>de-LU.</summary>
-    public static Culture DeLU { get; } = new("de-LU");
+    public static Culture DeLU => Of("de-LU");
 
     /// <summary>dsb.</summary>
-    public static Culture Dsb { get; } = new("dsb");
+    public static Culture Dsb => Of("dsb");
 
     /// <summary>dsb-DE.</summary>
-    public static Culture DsbDE { get; } = new("dsb-DE");
+    public static Culture DsbDE => Of("dsb-DE");
 
     /// <summary>el.</summary>
-    public static Culture El { get; } = new("el");
+    public static Culture El => Of("el");
 
     /// <summary>el-CY.</summary>
-    public static Culture ElCY { get; } = new("el-CY");
+    public static Culture ElCY => Of("el-CY");
 
     /// <summary>el-GR.</summary>
-    public static Culture ElGR { get; } = new("el-GR");
+    public static Culture ElGR => Of("el-GR");
 
     /// <summary>el-polyton.</summary>
-    public static Culture ElPolyton { get; } = new("el-polyton");
+    public static Culture ElPolyton => Of("el-polyton");
 
     /// <summary>en.</summary>
-    public static Culture En { get; } = new("en");
+    public static Culture En => Of("en");
 
     /// <summary>en-001.</summary>
-    public static Culture En001 { get; } = new("en-001");
+    public static Culture En001 => Of("en-001");
 
     /// <summary>en-150.</summary>
-    public static Culture En150 { get; } = new("en-150");
+    public static Culture En150 => Of("en-150");
 
     /// <summary>en-AE.</summary>
-    public static Culture EnAE { get; } = new("en-AE");
+    public static Culture EnAE => Of("en-AE");
 
     /// <summary>en-AG.</summary>
-    public static Culture EnAG { get; } = new("en-AG");
+    public static Culture EnAG => Of("en-AG");
 
     /// <summary>en-AI.</summary>
-    public static Culture EnAI { get; } = new("en-AI");
+    public static Culture EnAI => Of("en-AI");
 
     /// <summary>en-AS.</summary>
-    public static Culture EnAS { get; } = new("en-AS");
+    public static Culture EnAS => Of("en-AS");
 
     /// <summary>en-AT.</summary>
-    public static Culture EnAT { get; } = new("en-AT");
+    public static Culture EnAT => Of("en-AT");
 
     /// <summary>en-AU.</summary>
-    public static Culture EnAU { get; } = new("en-AU");
+    public static Culture EnAU => Of("en-AU");
 
     /// <summary>en-BB.</summary>
-    public static Culture EnBB { get; } = new("en-BB");
+    public static Culture EnBB => Of("en-BB");
 
     /// <summary>en-BE.</summary>
-    public static Culture EnBE { get; } = new("en-BE");
+    public static Culture EnBE => Of("en-BE");
 
     /// <summary>en-BI.</summary>
-    public static Culture EnBI { get; } = new("en-BI");
+    public static Culture EnBI => Of("en-BI");
 
     /// <summary>en-BM.</summary>
-    public static Culture EnBM { get; } = new("en-BM");
+    public static Culture EnBM => Of("en-BM");
 
     /// <summary>en-BS.</summary>
-    public static Culture EnBS { get; } = new("en-BS");
+    public static Culture EnBS => Of("en-BS");
 
     /// <summary>en-BW.</summary>
-    public static Culture EnBW { get; } = new("en-BW");
+    public static Culture EnBW => Of("en-BW");
 
     /// <summary>en-BZ.</summary>
-    public static Culture EnBZ { get; } = new("en-BZ");
+    public static Culture EnBZ => Of("en-BZ");
 
     /// <summary>en-CA.</summary>
-    public static Culture EnCA { get; } = new("en-CA");
+    public static Culture EnCA => Of("en-CA");
 
     /// <summary>en-CC.</summary>
-    public static Culture EnCC { get; } = new("en-CC");
+    public static Culture EnCC => Of("en-CC");
 
     /// <summary>en-CH.</summary>
-    public static Culture EnCH { get; } = new("en-CH");
+    public static Culture EnCH => Of("en-CH");
 
     /// <summary>en-CK.</summary>
-    public static Culture EnCK { get; } = new("en-CK");
+    public static Culture EnCK => Of("en-CK");
 
     /// <summary>en-CM.</summary>
-    public static Culture EnCM { get; } = new("en-CM");
+    public static Culture EnCM => Of("en-CM");
 
     /// <summary>en-CX.</summary>
-    public static Culture EnCX { get; } = new("en-CX");
+    public static Culture EnCX => Of("en-CX");
 
     /// <summary>en-CY.</summary>
-    public static Culture EnCY { get; } = new("en-CY");
+    public static Culture EnCY => Of("en-CY");
 
     /// <summary>en-CZ.</summary>
-    public static Culture EnCZ { get; } = new("en-CZ");
+    public static Culture EnCZ => Of("en-CZ");
 
     /// <summary>en-DE.</summary>
-    public static Culture EnDE { get; } = new("en-DE");
+    public static Culture EnDE => Of("en-DE");
 
     /// <summary>en-DG.</summary>
-    public static Culture EnDG { get; } = new("en-DG");
+    public static Culture EnDG => Of("en-DG");
 
     /// <summary>en-DK.</summary>
-    public static Culture EnDK { get; } = new("en-DK");
+    public static Culture EnDK => Of("en-DK");
 
     /// <summary>en-DM.</summary>
-    public static Culture EnDM { get; } = new("en-DM");
+    public static Culture EnDM => Of("en-DM");
 
     /// <summary>en-EE.</summary>
-    public static Culture EnEE { get; } = new("en-EE");
+    public static Culture EnEE => Of("en-EE");
 
     /// <summary>en-ER.</summary>
-    public static Culture EnER { get; } = new("en-ER");
+    public static Culture EnER => Of("en-ER");
 
     /// <summary>en-ES.</summary>
-    public static Culture EnES { get; } = new("en-ES");
+    public static Culture EnES => Of("en-ES");
 
     /// <summary>en-FI.</summary>
-    public static Culture EnFI { get; } = new("en-FI");
+    public static Culture EnFI => Of("en-FI");
 
     /// <summary>en-FJ.</summary>
-    public static Culture EnFJ { get; } = new("en-FJ");
+    public static Culture EnFJ => Of("en-FJ");
 
     /// <summary>en-FK.</summary>
-    public static Culture EnFK { get; } = new("en-FK");
+    public static Culture EnFK => Of("en-FK");
 
     /// <summary>en-FM.</summary>
-    public static Culture EnFM { get; } = new("en-FM");
+    public static Culture EnFM => Of("en-FM");
 
     /// <summary>en-FR.</summary>
-    public static Culture EnFR { get; } = new("en-FR");
+    public static Culture EnFR => Of("en-FR");
 
     /// <summary>en-GB.</summary>
-    public static Culture EnGB { get; } = new("en-GB");
+    public static Culture EnGB => Of("en-GB");
 
     /// <summary>en-GD.</summary>
-    public static Culture EnGD { get; } = new("en-GD");
+    public static Culture EnGD => Of("en-GD");
 
     /// <summary>en-GE.</summary>
-    public static Culture EnGE { get; } = new("en-GE");
+    public static Culture EnGE => Of("en-GE");
 
     /// <summary>en-GG.</summary>
-    public static Culture EnGG { get; } = new("en-GG");
+    public static Culture EnGG => Of("en-GG");
 
     /// <summary>en-GH.</summary>
-    public static Culture EnGH { get; } = new("en-GH");
+    public static Culture EnGH => Of("en-GH");
 
     /// <summary>en-GI.</summary>
-    public static Culture EnGI { get; } = new("en-GI");
+    public static Culture EnGI => Of("en-GI");
 
     /// <summary>en-GM.</summary>
-    public static Culture EnGM { get; } = new("en-GM");
+    public static Culture EnGM => Of("en-GM");
 
     /// <summary>en-GS.</summary>
-    public static Culture EnGS { get; } = new("en-GS");
+    public static Culture EnGS => Of("en-GS");
 
     /// <summary>en-GU.</summary>
-    public static Culture EnGU { get; } = new("en-GU");
+    public static Culture EnGU => Of("en-GU");
 
     /// <summary>en-GY.</summary>
-    public static Culture EnGY { get; } = new("en-GY");
+    public static Culture EnGY => Of("en-GY");
 
     /// <summary>en-HK.</summary>
-    public static Culture EnHK { get; } = new("en-HK");
+    public static Culture EnHK => Of("en-HK");
 
     /// <summary>en-HU.</summary>
-    public static Culture EnHU { get; } = new("en-HU");
+    public static Culture EnHU => Of("en-HU");
 
     /// <summary>en-ID.</summary>
-    public static Culture EnID { get; } = new("en-ID");
+    public static Culture EnID => Of("en-ID");
 
     /// <summary>en-IE.</summary>
-    public static Culture EnIE { get; } = new("en-IE");
+    public static Culture EnIE => Of("en-IE");
 
     /// <summary>en-IL.</summary>
-    public static Culture EnIL { get; } = new("en-IL");
+    public static Culture EnIL => Of("en-IL");
 
     /// <summary>en-IM.</summary>
-    public static Culture EnIM { get; } = new("en-IM");
+    public static Culture EnIM => Of("en-IM");
 
     /// <summary>en-IN.</summary>
-    public static Culture EnIN { get; } = new("en-IN");
+    public static Culture EnIN => Of("en-IN");
 
     /// <summary>en-IO.</summary>
-    public static Culture EnIO { get; } = new("en-IO");
+    public static Culture EnIO => Of("en-IO");
 
     /// <summary>en-IT.</summary>
-    public static Culture EnIT { get; } = new("en-IT");
+    public static Culture EnIT => Of("en-IT");
 
     /// <summary>en-JE.</summary>
-    public static Culture EnJE { get; } = new("en-JE");
+    public static Culture EnJE => Of("en-JE");
 
     /// <summary>en-JM.</summary>
-    public static Culture EnJM { get; } = new("en-JM");
+    public static Culture EnJM => Of("en-JM");
 
     /// <summary>en-JP.</summary>
-    public static Culture EnJP { get; } = new("en-JP");
+    public static Culture EnJP => Of("en-JP");
 
     /// <summary>en-KE.</summary>
-    public static Culture EnKE { get; } = new("en-KE");
+    public static Culture EnKE => Of("en-KE");
 
     /// <summary>en-KI.</summary>
-    public static Culture EnKI { get; } = new("en-KI");
+    public static Culture EnKI => Of("en-KI");
 
     /// <summary>en-KN.</summary>
-    public static Culture EnKN { get; } = new("en-KN");
+    public static Culture EnKN => Of("en-KN");
 
     /// <summary>en-KY.</summary>
-    public static Culture EnKY { get; } = new("en-KY");
+    public static Culture EnKY => Of("en-KY");
 
     /// <summary>en-LC.</summary>
-    public static Culture EnLC { get; } = new("en-LC");
+    public static Culture EnLC => Of("en-LC");
 
     /// <summary>en-LR.</summary>
-    public static Culture EnLR { get; } = new("en-LR");
+    public static Culture EnLR => Of("en-LR");
 
     /// <summary>en-LS.</summary>
-    public static Culture EnLS { get; } = new("en-LS");
+    public static Culture EnLS => Of("en-LS");
 
     /// <summary>en-LT.</summary>
-    public static Culture EnLT { get; } = new("en-LT");
+    public static Culture EnLT => Of("en-LT");
 
     /// <summary>en-LV.</summary>
-    public static Culture EnLV { get; } = new("en-LV");
+    public static Culture EnLV => Of("en-LV");
 
     /// <summary>en-MG.</summary>
-    public static Culture EnMG { get; } = new("en-MG");
+    public static Culture EnMG => Of("en-MG");
 
     /// <summary>en-MH.</summary>
-    public static Culture EnMH { get; } = new("en-MH");
+    public static Culture EnMH => Of("en-MH");
 
     /// <summary>en-MO.</summary>
-    public static Culture EnMO { get; } = new("en-MO");
+    public static Culture EnMO => Of("en-MO");
 
     /// <summary>en-MP.</summary>
-    public static Culture EnMP { get; } = new("en-MP");
+    public static Culture EnMP => Of("en-MP");
 
     /// <summary>en-MS.</summary>
-    public static Culture EnMS { get; } = new("en-MS");
+    public static Culture EnMS => Of("en-MS");
 
     /// <summary>en-MT.</summary>
-    public static Culture EnMT { get; } = new("en-MT");
+    public static Culture EnMT => Of("en-MT");
 
     /// <summary>en-MU.</summary>
-    public static Culture EnMU { get; } = new("en-MU");
+    public static Culture EnMU => Of("en-MU");
 
     /// <summary>en-MV.</summary>
-    public static Culture EnMV { get; } = new("en-MV");
+    public static Culture EnMV => Of("en-MV");
 
     /// <summary>en-MW.</summary>
-    public static Culture EnMW { get; } = new("en-MW");
+    public static Culture EnMW => Of("en-MW");
 
     /// <summary>en-MY.</summary>
-    public static Culture EnMY { get; } = new("en-MY");
+    public static Culture EnMY => Of("en-MY");
 
     /// <summary>en-NA.</summary>
-    public static Culture EnNA { get; } = new("en-NA");
+    public static Culture EnNA => Of("en-NA");
 
     /// <summary>en-NF.</summary>
-    public static Culture EnNF { get; } = new("en-NF");
+    public static Culture EnNF => Of("en-NF");
 
     /// <summary>en-NG.</summary>
-    public static Culture EnNG { get; } = new("en-NG");
+    public static Culture EnNG => Of("en-NG");
 
     /// <summary>en-NL.</summary>
-    public static Culture EnNL { get; } = new("en-NL");
+    public static Culture EnNL => Of("en-NL");
 
     /// <summary>en-NO.</summary>
-    public static Culture EnNO { get; } = new("en-NO");
+    public static Culture EnNO => Of("en-NO");
 
     /// <summary>en-NR.</summary>
-    public static Culture EnNR { get; } = new("en-NR");
+    public static Culture EnNR => Of("en-NR");
 
     /// <summary>en-NU.</summary>
-    public static Culture EnNU { get; } = new("en-NU");
+    public static Culture EnNU => Of("en-NU");
 
     /// <summary>en-NZ.</summary>
-    public static Culture EnNZ { get; } = new("en-NZ");
+    public static Culture EnNZ => Of("en-NZ");
 
     /// <summary>en-PG.</summary>
-    public static Culture EnPG { get; } = new("en-PG");
+    public static Culture EnPG => Of("en-PG");
 
     /// <summary>en-PH.</summary>
-    public static Culture EnPH { get; } = new("en-PH");
+    public static Culture EnPH => Of("en-PH");
 
     /// <summary>en-PK.</summary>
-    public static Culture EnPK { get; } = new("en-PK");
+    public static Culture EnPK => Of("en-PK");
 
     /// <summary>en-PL.</summary>
-    public static Culture EnPL { get; } = new("en-PL");
+    public static Culture EnPL => Of("en-PL");
 
     /// <summary>en-PN.</summary>
-    public static Culture EnPN { get; } = new("en-PN");
+    public static Culture EnPN => Of("en-PN");
 
     /// <summary>en-PR.</summary>
-    public static Culture EnPR { get; } = new("en-PR");
+    public static Culture EnPR => Of("en-PR");
 
     /// <summary>en-PT.</summary>
-    public static Culture EnPT { get; } = new("en-PT");
+    public static Culture EnPT => Of("en-PT");
 
     /// <summary>en-PW.</summary>
-    public static Culture EnPW { get; } = new("en-PW");
+    public static Culture EnPW => Of("en-PW");
 
     /// <summary>en-RO.</summary>
-    public static Culture EnRO { get; } = new("en-RO");
+    public static Culture EnRO => Of("en-RO");
 
     /// <summary>en-RW.</summary>
-    public static Culture EnRW { get; } = new("en-RW");
+    public static Culture EnRW => Of("en-RW");
 
     /// <summary>en-SB.</summary>
-    public static Culture EnSB { get; } = new("en-SB");
+    public static Culture EnSB => Of("en-SB");
 
     /// <summary>en-SC.</summary>
-    public static Culture EnSC { get; } = new("en-SC");
+    public static Culture EnSC => Of("en-SC");
 
     /// <summary>en-SD.</summary>
-    public static Culture EnSD { get; } = new("en-SD");
+    public static Culture EnSD => Of("en-SD");
 
     /// <summary>en-SE.</summary>
-    public static Culture EnSE { get; } = new("en-SE");
+    public static Culture EnSE => Of("en-SE");
 
     /// <summary>en-SG.</summary>
-    public static Culture EnSG { get; } = new("en-SG");
+    public static Culture EnSG => Of("en-SG");
 
     /// <summary>en-SH.</summary>
-    public static Culture EnSH { get; } = new("en-SH");
+    public static Culture EnSH => Of("en-SH");
 
     /// <summary>en-SI.</summary>
-    public static Culture EnSI { get; } = new("en-SI");
+    public static Culture EnSI => Of("en-SI");
 
     /// <summary>en-SK.</summary>
-    public static Culture EnSK { get; } = new("en-SK");
+    public static Culture EnSK => Of("en-SK");
 
     /// <summary>en-SL.</summary>
-    public static Culture EnSL { get; } = new("en-SL");
+    public static Culture EnSL => Of("en-SL");
 
     /// <summary>en-SS.</summary>
-    public static Culture EnSS { get; } = new("en-SS");
+    public static Culture EnSS => Of("en-SS");
 
     /// <summary>en-SX.</summary>
-    public static Culture EnSX { get; } = new("en-SX");
+    public static Culture EnSX => Of("en-SX");
 
     /// <summary>en-SZ.</summary>
-    public static Culture EnSZ { get; } = new("en-SZ");
+    public static Culture EnSZ => Of("en-SZ");
 
     /// <summary>en-TC.</summary>
-    public static Culture EnTC { get; } = new("en-TC");
+    public static Culture EnTC => Of("en-TC");
 
     /// <summary>en-TK.</summary>
-    public static Culture EnTK { get; } = new("en-TK");
+    public static Culture EnTK => Of("en-TK");
 
     /// <summary>en-TO.</summary>
-    public static Culture EnTO { get; } = new("en-TO");
+    public static Culture EnTO => Of("en-TO");
 
     /// <summary>en-TT.</summary>
-    public static Culture EnTT { get; } = new("en-TT");
+    public static Culture EnTT => Of("en-TT");
 
     /// <summary>en-TV.</summary>
-    public static Culture EnTV { get; } = new("en-TV");
+    public static Culture EnTV => Of("en-TV");
 
     /// <summary>en-TZ.</summary>
-    public static Culture EnTZ { get; } = new("en-TZ");
+    public static Culture EnTZ => Of("en-TZ");
 
     /// <summary>en-UA.</summary>
-    public static Culture EnUA { get; } = new("en-UA");
+    public static Culture EnUA => Of("en-UA");
 
     /// <summary>en-UG.</summary>
-    public static Culture EnUG { get; } = new("en-UG");
+    public static Culture EnUG => Of("en-UG");
 
     /// <summary>en-UM.</summary>
-    public static Culture EnUM { get; } = new("en-UM");
+    public static Culture EnUM => Of("en-UM");
 
     /// <summary>en-US.</summary>
-    public static Culture EnUS { get; } = new("en-US");
+    public static Culture EnUS => Of("en-US");
 
     /// <summary>en-VC.</summary>
-    public static Culture EnVC { get; } = new("en-VC");
+    public static Culture EnVC => Of("en-VC");
 
     /// <summary>en-VG.</summary>
-    public static Culture EnVG { get; } = new("en-VG");
+    public static Culture EnVG => Of("en-VG");
 
     /// <summary>en-VI.</summary>
-    public static Culture EnVI { get; } = new("en-VI");
+    public static Culture EnVI => Of("en-VI");
 
     /// <summary>en-VU.</summary>
-    public static Culture EnVU { get; } = new("en-VU");
+    public static Culture EnVU => Of("en-VU");
 
     /// <summary>en-WS.</summary>
-    public static Culture EnWS { get; } = new("en-WS");
+    public static Culture EnWS => Of("en-WS");
 
     /// <summary>en-ZA.</summary>
-    public static Culture EnZA { get; } = new("en-ZA");
+    public static Culture EnZA => Of("en-ZA");
 
     /// <summary>en-ZM.</summary>
-    public static Culture EnZM { get; } = new("en-ZM");
+    public static Culture EnZM => Of("en-ZM");
 
     /// <summary>en-ZW.</summary>
-    public static Culture EnZW { get; } = new("en-ZW");
+    public static Culture EnZW => Of("en-ZW");
 
     /// <summary>eo.</summary>
-    public static Culture Eo { get; } = new("eo");
+    public static Culture Eo => Of("eo");
 
     /// <summary>eo-001.</summary>
-    public static Culture Eo001 { get; } = new("eo-001");
+    public static Culture Eo001 => Of("eo-001");
 
     /// <summary>es.</summary>
-    public static Culture Es { get; } = new("es");
+    public static Culture Es => Of("es");
 
     /// <summary>es-419.</summary>
-    public static Culture Es419 { get; } = new("es-419");
+    public static Culture Es419 => Of("es-419");
 
     /// <summary>es-AR.</summary>
-    public static Culture EsAR { get; } = new("es-AR");
+    public static Culture EsAR => Of("es-AR");
 
     /// <summary>es-BO.</summary>
-    public static Culture EsBO { get; } = new("es-BO");
+    public static Culture EsBO => Of("es-BO");
 
     /// <summary>es-BR.</summary>
-    public static Culture EsBR { get; } = new("es-BR");
+    public static Culture EsBR => Of("es-BR");
 
     /// <summary>es-BZ.</summary>
-    public static Culture EsBZ { get; } = new("es-BZ");
+    public static Culture EsBZ => Of("es-BZ");
 
     /// <summary>es-CL.</summary>
-    public static Culture EsCL { get; } = new("es-CL");
+    public static Culture EsCL => Of("es-CL");
 
     /// <summary>es-CO.</summary>
-    public static Culture EsCO { get; } = new("es-CO");
+    public static Culture EsCO => Of("es-CO");
 
     /// <summary>es-CR.</summary>
-    public static Culture EsCR { get; } = new("es-CR");
+    public static Culture EsCR => Of("es-CR");
 
     /// <summary>es-CU.</summary>
-    public static Culture EsCU { get; } = new("es-CU");
+    public static Culture EsCU => Of("es-CU");
 
     /// <summary>es-DO.</summary>
-    public static Culture EsDO { get; } = new("es-DO");
+    public static Culture EsDO => Of("es-DO");
 
     /// <summary>es-EA.</summary>
-    public static Culture EsEA { get; } = new("es-EA");
+    public static Culture EsEA => Of("es-EA");
 
     /// <summary>es-EC.</summary>
-    public static Culture EsEC { get; } = new("es-EC");
+    public static Culture EsEC => Of("es-EC");
 
     /// <summary>es-ES.</summary>
-    public static Culture EsES { get; } = new("es-ES");
+    public static Culture EsES => Of("es-ES");
 
     /// <summary>es-GQ.</summary>
-    public static Culture EsGQ { get; } = new("es-GQ");
+    public static Culture EsGQ => Of("es-GQ");
 
     /// <summary>es-GT.</summary>
-    public static Culture EsGT { get; } = new("es-GT");
+    public static Culture EsGT => Of("es-GT");
 
     /// <summary>es-HN.</summary>
-    public static Culture EsHN { get; } = new("es-HN");
+    public static Culture EsHN => Of("es-HN");
 
     /// <summary>es-IC.</summary>
-    public static Culture EsIC { get; } = new("es-IC");
+    public static Culture EsIC => Of("es-IC");
 
     /// <summary>es-MX.</summary>
-    public static Culture EsMX { get; } = new("es-MX");
+    public static Culture EsMX => Of("es-MX");
 
     /// <summary>es-NI.</summary>
-    public static Culture EsNI { get; } = new("es-NI");
+    public static Culture EsNI => Of("es-NI");
 
     /// <summary>es-PA.</summary>
-    public static Culture EsPA { get; } = new("es-PA");
+    public static Culture EsPA => Of("es-PA");
 
     /// <summary>es-PE.</summary>
-    public static Culture EsPE { get; } = new("es-PE");
+    public static Culture EsPE => Of("es-PE");
 
     /// <summary>es-PH.</summary>
-    public static Culture EsPH { get; } = new("es-PH");
+    public static Culture EsPH => Of("es-PH");
 
     /// <summary>es-PR.</summary>
-    public static Culture EsPR { get; } = new("es-PR");
+    public static Culture EsPR => Of("es-PR");
 
     /// <summary>es-PY.</summary>
-    public static Culture EsPY { get; } = new("es-PY");
+    public static Culture EsPY => Of("es-PY");
 
     /// <summary>es-SV.</summary>
-    public static Culture EsSV { get; } = new("es-SV");
+    public static Culture EsSV => Of("es-SV");
 
     /// <summary>es-US.</summary>
-    public static Culture EsUS { get; } = new("es-US");
+    public static Culture EsUS => Of("es-US");
 
     /// <summary>es-UY.</summary>
-    public static Culture EsUY { get; } = new("es-UY");
+    public static Culture EsUY => Of("es-UY");
 
     /// <summary>es-VE.</summary>
-    public static Culture EsVE { get; } = new("es-VE");
+    public static Culture EsVE => Of("es-VE");
 
     /// <summary>et.</summary>
-    public static Culture Et { get; } = new("et");
+    public static Culture Et => Of("et");
 
     /// <summary>et-EE.</summary>
-    public static Culture EtEE { get; } = new("et-EE");
+    public static Culture EtEE => Of("et-EE");
 
     /// <summary>eu.</summary>
-    public static Culture Eu { get; } = new("eu");
+    public static Culture Eu => Of("eu");
 
     /// <summary>eu-ES.</summary>
-    public static Culture EuES { get; } = new("eu-ES");
+    public static Culture EuES => Of("eu-ES");
 
     /// <summary>fa.</summary>
-    public static Culture Fa { get; } = new("fa");
+    public static Culture Fa => Of("fa");
 
     /// <summary>fa-AF.</summary>
-    public static Culture FaAF { get; } = new("fa-AF");
+    public static Culture FaAF => Of("fa-AF");
 
     /// <summary>fa-IR.</summary>
-    public static Culture FaIR { get; } = new("fa-IR");
+    public static Culture FaIR => Of("fa-IR");
 
     /// <summary>fi.</summary>
-    public static Culture Fi { get; } = new("fi");
+    public static Culture Fi => Of("fi");
 
     /// <summary>fi-FI.</summary>
-    public static Culture FiFI { get; } = new("fi-FI");
+    public static Culture FiFI => Of("fi-FI");
 
     /// <summary>fil.</summary>
-    public static Culture Fil { get; } = new("fil");
+    public static Culture Fil => Of("fil");
 
     /// <summary>fil-PH.</summary>
-    public static Culture FilPH { get; } = new("fil-PH");
+    public static Culture FilPH => Of("fil-PH");
 
     /// <summary>fr.</summary>
-    public static Culture Fr { get; } = new("fr");
+    public static Culture Fr => Of("fr");
 
     /// <summary>fr-BE.</summary>
-    public static Culture FrBE { get; } = new("fr-BE");
+    public static Culture FrBE => Of("fr-BE");
 
     /// <summary>fr-BF.</summary>
-    public static Culture FrBF { get; } = new("fr-BF");
+    public static Culture FrBF => Of("fr-BF");
 
     /// <summary>fr-BI.</summary>
-    public static Culture FrBI { get; } = new("fr-BI");
+    public static Culture FrBI => Of("fr-BI");
 
     /// <summary>fr-BJ.</summary>
-    public static Culture FrBJ { get; } = new("fr-BJ");
+    public static Culture FrBJ => Of("fr-BJ");
 
     /// <summary>fr-BL.</summary>
-    public static Culture FrBL { get; } = new("fr-BL");
+    public static Culture FrBL => Of("fr-BL");
 
     /// <summary>fr-CA.</summary>
-    public static Culture FrCA { get; } = new("fr-CA");
+    public static Culture FrCA => Of("fr-CA");
 
     /// <summary>fr-CD.</summary>
-    public static Culture FrCD { get; } = new("fr-CD");
+    public static Culture FrCD => Of("fr-CD");
 
     /// <summary>fr-CF.</summary>
-    public static Culture FrCF { get; } = new("fr-CF");
+    public static Culture FrCF => Of("fr-CF");
 
     /// <summary>fr-CG.</summary>
-    public static Culture FrCG { get; } = new("fr-CG");
+    public static Culture FrCG => Of("fr-CG");
 
     /// <summary>fr-CH.</summary>
-    public static Culture FrCH { get; } = new("fr-CH");
+    public static Culture FrCH => Of("fr-CH");
 
     /// <summary>fr-CI.</summary>
-    public static Culture FrCI { get; } = new("fr-CI");
+    public static Culture FrCI => Of("fr-CI");
 
     /// <summary>fr-CM.</summary>
-    public static Culture FrCM { get; } = new("fr-CM");
+    public static Culture FrCM => Of("fr-CM");
 
     /// <summary>fr-DJ.</summary>
-    public static Culture FrDJ { get; } = new("fr-DJ");
+    public static Culture FrDJ => Of("fr-DJ");
 
     /// <summary>fr-DZ.</summary>
-    public static Culture FrDZ { get; } = new("fr-DZ");
+    public static Culture FrDZ => Of("fr-DZ");
 
     /// <summary>fr-FR.</summary>
-    public static Culture FrFR { get; } = new("fr-FR");
+    public static Culture FrFR => Of("fr-FR");
 
     /// <summary>fr-GA.</summary>
-    public static Culture FrGA { get; } = new("fr-GA");
+    public static Culture FrGA => Of("fr-GA");
 
     /// <summary>fr-GF.</summary>
-    public static Culture FrGF { get; } = new("fr-GF");
+    public static Culture FrGF => Of("fr-GF");
 
     /// <summary>fr-GN.</summary>
-    public static Culture FrGN { get; } = new("fr-GN");
+    public static Culture FrGN => Of("fr-GN");
 
     /// <summary>fr-GP.</summary>
-    public static Culture FrGP { get; } = new("fr-GP");
+    public static Culture FrGP => Of("fr-GP");
 
     /// <summary>fr-GQ.</summary>
-    public static Culture FrGQ { get; } = new("fr-GQ");
+    public static Culture FrGQ => Of("fr-GQ");
 
     /// <summary>fr-HT.</summary>
-    public static Culture FrHT { get; } = new("fr-HT");
+    public static Culture FrHT => Of("fr-HT");
 
     /// <summary>fr-KM.</summary>
-    public static Culture FrKM { get; } = new("fr-KM");
+    public static Culture FrKM => Of("fr-KM");
 
     /// <summary>fr-LU.</summary>
-    public static Culture FrLU { get; } = new("fr-LU");
+    public static Culture FrLU => Of("fr-LU");
 
     /// <summary>fr-MA.</summary>
-    public static Culture FrMA { get; } = new("fr-MA");
+    public static Culture FrMA => Of("fr-MA");
 
     /// <summary>fr-MC.</summary>
-    public static Culture FrMC { get; } = new("fr-MC");
+    public static Culture FrMC => Of("fr-MC");
 
     /// <summary>fr-MF.</summary>
-    public static Culture FrMF { get; } = new("fr-MF");
+    public static Culture FrMF => Of("fr-MF");
 
     /// <summary>fr-MG.</summary>
-    public static Culture FrMG { get; } = new("fr-MG");
+    public static Culture FrMG => Of("fr-MG");
 
     /// <summary>fr-ML.</summary>
-    public static Culture FrML { get; } = new("fr-ML");
+    public static Culture FrML => Of("fr-ML");
 
     /// <summary>fr-MQ.</summary>
-    public static Culture FrMQ { get; } = new("fr-MQ");
+    public static Culture FrMQ => Of("fr-MQ");
 
     /// <summary>fr-MR.</summary>
-    public static Culture FrMR { get; } = new("fr-MR");
+    public static Culture FrMR => Of("fr-MR");
 
     /// <summary>fr-MU.</summary>
-    public static Culture FrMU { get; } = new("fr-MU");
+    public static Culture FrMU => Of("fr-MU");
 
     /// <summary>fr-NC.</summary>
-    public static Culture FrNC { get; } = new("fr-NC");
+    public static Culture FrNC => Of("fr-NC");
 
     /// <summary>fr-NE.</summary>
-    public static Culture FrNE { get; } = new("fr-NE");
+    public static Culture FrNE => Of("fr-NE");
 
     /// <summary>fr-PF.</summary>
-    public static Culture FrPF { get; } = new("fr-PF");
+    public static Culture FrPF => Of("fr-PF");
 
     /// <summary>fr-PM.</summary>
-    public static Culture FrPM { get; } = new("fr-PM");
+    public static Culture FrPM => Of("fr-PM");
 
     /// <summary>fr-RE.</summary>
-    public static Culture FrRE { get; } = new("fr-RE");
+    public static Culture FrRE => Of("fr-RE");
 
     /// <summary>fr-RW.</summary>
-    public static Culture FrRW { get; } = new("fr-RW");
+    public static Culture FrRW => Of("fr-RW");
 
     /// <summary>fr-SC.</summary>
-    public static Culture FrSC { get; } = new("fr-SC");
+    public static Culture FrSC => Of("fr-SC");
 
     /// <summary>fr-SN.</summary>
-    public static Culture FrSN { get; } = new("fr-SN");
+    public static Culture FrSN => Of("fr-SN");
 
     /// <summary>fr-SY.</summary>
-    public static Culture FrSY { get; } = new("fr-SY");
+    public static Culture FrSY => Of("fr-SY");
 
     /// <summary>fr-TD.</summary>
-    public static Culture FrTD { get; } = new("fr-TD");
+    public static Culture FrTD => Of("fr-TD");
 
     /// <summary>fr-TG.</summary>
-    public static Culture FrTG { get; } = new("fr-TG");
+    public static Culture FrTG => Of("fr-TG");
 
     /// <summary>fr-TN.</summary>
-    public static Culture FrTN { get; } = new("fr-TN");
+    public static Culture FrTN => Of("fr-TN");
 
     /// <summary>fr-VU.</summary>
-    public static Culture FrVU { get; } = new("fr-VU");
+    public static Culture FrVU => Of("fr-VU");
 
     /// <summary>fr-WF.</summary>
-    public static Culture FrWF { get; } = new("fr-WF");
+    public static Culture FrWF => Of("fr-WF");
 
     /// <summary>fr-YT.</summary>
-    public static Culture FrYT { get; } = new("fr-YT");
+    public static Culture FrYT => Of("fr-YT");
 
     /// <summary>ga.</summary>
-    public static Culture Ga { get; } = new("ga");
+    public static Culture Ga => Of("ga");
 
     /// <summary>ga-GB.</summary>
-    public static Culture GaGB { get; } = new("ga-GB");
+    public static Culture GaGB => Of("ga-GB");
 
     /// <summary>ga-IE.</summary>
-    public static Culture GaIE { get; } = new("ga-IE");
+    public static Culture GaIE => Of("ga-IE");
 
     /// <summary>gd.</summary>
-    public static Culture Gd { get; } = new("gd");
+    public static Culture Gd => Of("gd");
 
     /// <summary>gd-GB.</summary>
-    public static Culture GdGB { get; } = new("gd-GB");
+    public static Culture GdGB => Of("gd-GB");
 
     /// <summary>gl.</summary>
-    public static Culture Gl { get; } = new("gl");
+    public static Culture Gl => Of("gl");
 
     /// <summary>gl-ES.</summary>
-    public static Culture GlES { get; } = new("gl-ES");
+    public static Culture GlES => Of("gl-ES");
 
     /// <summary>gu.</summary>
-    public static Culture Gu { get; } = new("gu");
+    public static Culture Gu => Of("gu");
 
     /// <summary>gu-IN.</summary>
-    public static Culture GuIN { get; } = new("gu-IN");
+    public static Culture GuIN => Of("gu-IN");
 
     /// <summary>ha.</summary>
-    public static Culture Ha { get; } = new("ha");
+    public static Culture Ha => Of("ha");
 
     /// <summary>ha-GH.</summary>
-    public static Culture HaGH { get; } = new("ha-GH");
+    public static Culture HaGH => Of("ha-GH");
 
     /// <summary>ha-NE.</summary>
-    public static Culture HaNE { get; } = new("ha-NE");
+    public static Culture HaNE => Of("ha-NE");
 
     /// <summary>ha-NG.</summary>
-    public static Culture HaNG { get; } = new("ha-NG");
+    public static Culture HaNG => Of("ha-NG");
 
     /// <summary>he.</summary>
-    public static Culture He { get; } = new("he");
+    public static Culture He => Of("he");
 
     /// <summary>he-IL.</summary>
-    public static Culture HeIL { get; } = new("he-IL");
+    public static Culture HeIL => Of("he-IL");
 
     /// <summary>hi.</summary>
-    public static Culture Hi { get; } = new("hi");
+    public static Culture Hi => Of("hi");
 
     /// <summary>hi-IN.</summary>
-    public static Culture HiIN { get; } = new("hi-IN");
+    public static Culture HiIN => Of("hi-IN");
 
     /// <summary>hi-Latn.</summary>
-    public static Culture HiLatn { get; } = new("hi-Latn");
+    public static Culture HiLatn => Of("hi-Latn");
 
     /// <summary>hi-Latn-IN.</summary>
-    public static Culture HiLatnIN { get; } = new("hi-Latn-IN");
+    public static Culture HiLatnIN => Of("hi-Latn-IN");
 
     /// <summary>hr.</summary>
-    public static Culture Hr { get; } = new("hr");
+    public static Culture Hr => Of("hr");
 
     /// <summary>hr-BA.</summary>
-    public static Culture HrBA { get; } = new("hr-BA");
+    public static Culture HrBA => Of("hr-BA");
 
     /// <summary>hr-HR.</summary>
-    public static Culture HrHR { get; } = new("hr-HR");
+    public static Culture HrHR => Of("hr-HR");
 
     /// <summary>hsb.</summary>
-    public static Culture Hsb { get; } = new("hsb");
+    public static Culture Hsb => Of("hsb");
 
     /// <summary>hsb-DE.</summary>
-    public static Culture HsbDE { get; } = new("hsb-DE");
+    public static Culture HsbDE => Of("hsb-DE");
 
     /// <summary>hu.</summary>
-    public static Culture Hu { get; } = new("hu");
+    public static Culture Hu => Of("hu");
 
     /// <summary>hu-HU.</summary>
-    public static Culture HuHU { get; } = new("hu-HU");
+    public static Culture HuHU => Of("hu-HU");
 
     /// <summary>hy.</summary>
-    public static Culture Hy { get; } = new("hy");
+    public static Culture Hy => Of("hy");
 
     /// <summary>hy-AM.</summary>
-    public static Culture HyAM { get; } = new("hy-AM");
+    public static Culture HyAM => Of("hy-AM");
 
     /// <summary>id.</summary>
-    public static Culture Id { get; } = new("id");
+    public static Culture Id => Of("id");
 
     /// <summary>id-ID.</summary>
-    public static Culture IdID { get; } = new("id-ID");
+    public static Culture IdID => Of("id-ID");
 
     /// <summary>ig.</summary>
-    public static Culture Ig { get; } = new("ig");
+    public static Culture Ig => Of("ig");
 
     /// <summary>ig-NG.</summary>
-    public static Culture IgNG { get; } = new("ig-NG");
+    public static Culture IgNG => Of("ig-NG");
 
     /// <summary>is.</summary>
-    public static Culture Is { get; } = new("is");
+    public static Culture Is => Of("is");
 
     /// <summary>is-IS.</summary>
-    public static Culture IsIS { get; } = new("is-IS");
+    public static Culture IsIS => Of("is-IS");
 
     /// <summary>it.</summary>
-    public static Culture It { get; } = new("it");
+    public static Culture It => Of("it");
 
     /// <summary>it-CH.</summary>
-    public static Culture ItCH { get; } = new("it-CH");
+    public static Culture ItCH => Of("it-CH");
 
     /// <summary>it-IT.</summary>
-    public static Culture ItIT { get; } = new("it-IT");
+    public static Culture ItIT => Of("it-IT");
 
     /// <summary>it-SM.</summary>
-    public static Culture ItSM { get; } = new("it-SM");
+    public static Culture ItSM => Of("it-SM");
 
     /// <summary>it-VA.</summary>
-    public static Culture ItVA { get; } = new("it-VA");
+    public static Culture ItVA => Of("it-VA");
 
     /// <summary>ja.</summary>
-    public static Culture Ja { get; } = new("ja");
+    public static Culture Ja => Of("ja");
 
     /// <summary>ja-JP.</summary>
-    public static Culture JaJP { get; } = new("ja-JP");
+    public static Culture JaJP => Of("ja-JP");
 
     /// <summary>jv.</summary>
-    public static Culture Jv { get; } = new("jv");
+    public static Culture Jv => Of("jv");
 
     /// <summary>jv-ID.</summary>
-    public static Culture JvID { get; } = new("jv-ID");
+    public static Culture JvID => Of("jv-ID");
 
     /// <summary>ka.</summary>
-    public static Culture Ka { get; } = new("ka");
+    public static Culture Ka => Of("ka");
 
     /// <summary>ka-GE.</summary>
-    public static Culture KaGE { get; } = new("ka-GE");
+    public static Culture KaGE => Of("ka-GE");
 
     /// <summary>kk.</summary>
-    public static Culture Kk { get; } = new("kk");
+    public static Culture Kk => Of("kk");
 
     /// <summary>kk-Arab.</summary>
-    public static Culture KkArab { get; } = new("kk-Arab");
+    public static Culture KkArab => Of("kk-Arab");
 
     /// <summary>kk-Arab-CN.</summary>
-    public static Culture KkArabCN { get; } = new("kk-Arab-CN");
+    public static Culture KkArabCN => Of("kk-Arab-CN");
 
     /// <summary>kk-Cyrl.</summary>
-    public static Culture KkCyrl { get; } = new("kk-Cyrl");
+    public static Culture KkCyrl => Of("kk-Cyrl");
 
     /// <summary>kk-Cyrl-KZ.</summary>
-    public static Culture KkCyrlKZ { get; } = new("kk-Cyrl-KZ");
+    public static Culture KkCyrlKZ => Of("kk-Cyrl-KZ");
 
     /// <summary>kk-KZ.</summary>
-    public static Culture KkKZ { get; } = new("kk-KZ");
+    public static Culture KkKZ => Of("kk-KZ");
 
     /// <summary>km.</summary>
-    public static Culture Km { get; } = new("km");
+    public static Culture Km => Of("km");
 
     /// <summary>km-KH.</summary>
-    public static Culture KmKH { get; } = new("km-KH");
+    public static Culture KmKH => Of("km-KH");
 
     /// <summary>kn.</summary>
-    public static Culture Kn { get; } = new("kn");
+    public static Culture Kn => Of("kn");
 
     /// <summary>kn-IN.</summary>
-    public static Culture KnIN { get; } = new("kn-IN");
+    public static Culture KnIN => Of("kn-IN");
 
     /// <summary>ko.</summary>
-    public static Culture Ko { get; } = new("ko");
+    public static Culture Ko => Of("ko");
 
     /// <summary>ko-CN.</summary>
-    public static Culture KoCN { get; } = new("ko-CN");
+    public static Culture KoCN => Of("ko-CN");
 
     /// <summary>ko-KP.</summary>
-    public static Culture KoKP { get; } = new("ko-KP");
+    public static Culture KoKP => Of("ko-KP");
 
     /// <summary>ko-KR.</summary>
-    public static Culture KoKR { get; } = new("ko-KR");
+    public static Culture KoKR => Of("ko-KR");
 
     /// <summary>kok.</summary>
-    public static Culture Kok { get; } = new("kok");
+    public static Culture Kok => Of("kok");
 
     /// <summary>kok-Deva.</summary>
-    public static Culture KokDeva { get; } = new("kok-Deva");
+    public static Culture KokDeva => Of("kok-Deva");
 
     /// <summary>kok-Deva-IN.</summary>
-    public static Culture KokDevaIN { get; } = new("kok-Deva-IN");
+    public static Culture KokDevaIN => Of("kok-Deva-IN");
 
     /// <summary>kok-Latn.</summary>
-    public static Culture KokLatn { get; } = new("kok-Latn");
+    public static Culture KokLatn => Of("kok-Latn");
 
     /// <summary>kok-Latn-IN.</summary>
-    public static Culture KokLatnIN { get; } = new("kok-Latn-IN");
+    public static Culture KokLatnIN => Of("kok-Latn-IN");
 
     /// <summary>ky.</summary>
-    public static Culture Ky { get; } = new("ky");
+    public static Culture Ky => Of("ky");
 
     /// <summary>ky-KG.</summary>
-    public static Culture KyKG { get; } = new("ky-KG");
+    public static Culture KyKG => Of("ky-KG");
 
     /// <summary>lo.</summary>
-    public static Culture Lo { get; } = new("lo");
+    public static Culture Lo => Of("lo");
 
     /// <summary>lo-LA.</summary>
-    public static Culture LoLA { get; } = new("lo-LA");
+    public static Culture LoLA => Of("lo-LA");
 
     /// <summary>lt.</summary>
-    public static Culture Lt { get; } = new("lt");
+    public static Culture Lt => Of("lt");
 
     /// <summary>lt-LT.</summary>
-    public static Culture LtLT { get; } = new("lt-LT");
+    public static Culture LtLT => Of("lt-LT");
 
     /// <summary>lv.</summary>
-    public static Culture Lv { get; } = new("lv");
+    public static Culture Lv => Of("lv");
 
     /// <summary>lv-LV.</summary>
-    public static Culture LvLV { get; } = new("lv-LV");
+    public static Culture LvLV => Of("lv-LV");
 
     /// <summary>mi.</summary>
-    public static Culture Mi { get; } = new("mi");
+    public static Culture Mi => Of("mi");
 
     /// <summary>mi-NZ.</summary>
-    public static Culture MiNZ { get; } = new("mi-NZ");
+    public static Culture MiNZ => Of("mi-NZ");
 
     /// <summary>mk.</summary>
-    public static Culture Mk { get; } = new("mk");
+    public static Culture Mk => Of("mk");
 
     /// <summary>mk-MK.</summary>
-    public static Culture MkMK { get; } = new("mk-MK");
+    public static Culture MkMK => Of("mk-MK");
 
     /// <summary>ml.</summary>
-    public static Culture Ml { get; } = new("ml");
+    public static Culture Ml => Of("ml");
 
     /// <summary>ml-IN.</summary>
-    public static Culture MlIN { get; } = new("ml-IN");
+    public static Culture MlIN => Of("ml-IN");
 
     /// <summary>mn.</summary>
-    public static Culture Mn { get; } = new("mn");
+    public static Culture Mn => Of("mn");
 
     /// <summary>mn-MN.</summary>
-    public static Culture MnMN { get; } = new("mn-MN");
+    public static Culture MnMN => Of("mn-MN");
 
     /// <summary>mr.</summary>
-    public static Culture Mr { get; } = new("mr");
+    public static Culture Mr => Of("mr");
 
     /// <summary>mr-IN.</summary>
-    public static Culture MrIN { get; } = new("mr-IN");
+    public static Culture MrIN => Of("mr-IN");
 
     /// <summary>ms.</summary>
-    public static Culture Ms { get; } = new("ms");
+    public static Culture Ms => Of("ms");
 
     /// <summary>ms-BN.</summary>
-    public static Culture MsBN { get; } = new("ms-BN");
+    public static Culture MsBN => Of("ms-BN");
 
     /// <summary>ms-ID.</summary>
-    public static Culture MsID { get; } = new("ms-ID");
+    public static Culture MsID => Of("ms-ID");
 
     /// <summary>ms-MY.</summary>
-    public static Culture MsMY { get; } = new("ms-MY");
+    public static Culture MsMY => Of("ms-MY");
 
     /// <summary>ms-SG.</summary>
-    public static Culture MsSG { get; } = new("ms-SG");
+    public static Culture MsSG => Of("ms-SG");
 
     /// <summary>my.</summary>
-    public static Culture My { get; } = new("my");
+    public static Culture My => Of("my");
 
     /// <summary>my-MM.</summary>
-    public static Culture MyMM { get; } = new("my-MM");
+    public static Culture MyMM => Of("my-MM");
 
     /// <summary>ne.</summary>
-    public static Culture Ne { get; } = new("ne");
+    public static Culture Ne => Of("ne");
 
     /// <summary>ne-IN.</summary>
-    public static Culture NeIN { get; } = new("ne-IN");
+    public static Culture NeIN => Of("ne-IN");
 
     /// <summary>ne-NP.</summary>
-    public static Culture NeNP { get; } = new("ne-NP");
+    public static Culture NeNP => Of("ne-NP");
 
     /// <summary>nl.</summary>
-    public static Culture Nl { get; } = new("nl");
+    public static Culture Nl => Of("nl");
 
     /// <summary>nl-AW.</summary>
-    public static Culture NlAW { get; } = new("nl-AW");
+    public static Culture NlAW => Of("nl-AW");
 
     /// <summary>nl-BE.</summary>
-    public static Culture NlBE { get; } = new("nl-BE");
+    public static Culture NlBE => Of("nl-BE");
 
     /// <summary>nl-BQ.</summary>
-    public static Culture NlBQ { get; } = new("nl-BQ");
+    public static Culture NlBQ => Of("nl-BQ");
 
     /// <summary>nl-CW.</summary>
-    public static Culture NlCW { get; } = new("nl-CW");
+    public static Culture NlCW => Of("nl-CW");
 
     /// <summary>nl-NL.</summary>
-    public static Culture NlNL { get; } = new("nl-NL");
+    public static Culture NlNL => Of("nl-NL");
 
     /// <summary>nl-SR.</summary>
-    public static Culture NlSR { get; } = new("nl-SR");
+    public static Culture NlSR => Of("nl-SR");
 
     /// <summary>nl-SX.</summary>
-    public static Culture NlSX { get; } = new("nl-SX");
+    public static Culture NlSX => Of("nl-SX");
 
     /// <summary>nn.</summary>
-    public static Culture Nn { get; } = new("nn");
+    public static Culture Nn => Of("nn");
 
     /// <summary>nn-NO.</summary>
-    public static Culture NnNO { get; } = new("nn-NO");
+    public static Culture NnNO => Of("nn-NO");
 
     /// <summary>no.</summary>
-    public static Culture No { get; } = new("no");
+    public static Culture No => Of("no");
 
     /// <summary>or.</summary>
-    public static Culture Or { get; } = new("or");
+    public static Culture Or => Of("or");
 
     /// <summary>or-IN.</summary>
-    public static Culture OrIN { get; } = new("or-IN");
+    public static Culture OrIN => Of("or-IN");
 
     /// <summary>pa.</summary>
-    public static Culture Pa { get; } = new("pa");
+    public static Culture Pa => Of("pa");
 
     /// <summary>pa-Arab.</summary>
-    public static Culture PaArab { get; } = new("pa-Arab");
+    public static Culture PaArab => Of("pa-Arab");
 
     /// <summary>pa-Arab-PK.</summary>
-    public static Culture PaArabPK { get; } = new("pa-Arab-PK");
+    public static Culture PaArabPK => Of("pa-Arab-PK");
 
     /// <summary>pa-Guru.</summary>
-    public static Culture PaGuru { get; } = new("pa-Guru");
+    public static Culture PaGuru => Of("pa-Guru");
 
     /// <summary>pa-Guru-IN.</summary>
-    public static Culture PaGuruIN { get; } = new("pa-Guru-IN");
+    public static Culture PaGuruIN => Of("pa-Guru-IN");
 
     /// <summary>pcm.</summary>
-    public static Culture Pcm { get; } = new("pcm");
+    public static Culture Pcm => Of("pcm");
 
     /// <summary>pcm-NG.</summary>
-    public static Culture PcmNG { get; } = new("pcm-NG");
+    public static Culture PcmNG => Of("pcm-NG");
 
     /// <summary>pl.</summary>
-    public static Culture Pl { get; } = new("pl");
+    public static Culture Pl => Of("pl");
 
     /// <summary>pl-PL.</summary>
-    public static Culture PlPL { get; } = new("pl-PL");
+    public static Culture PlPL => Of("pl-PL");
 
     /// <summary>ps.</summary>
-    public static Culture Ps { get; } = new("ps");
+    public static Culture Ps => Of("ps");
 
     /// <summary>ps-AF.</summary>
-    public static Culture PsAF { get; } = new("ps-AF");
+    public static Culture PsAF => Of("ps-AF");
 
     /// <summary>ps-PK.</summary>
-    public static Culture PsPK { get; } = new("ps-PK");
+    public static Culture PsPK => Of("ps-PK");
 
     /// <summary>pt.</summary>
-    public static Culture Pt { get; } = new("pt");
+    public static Culture Pt => Of("pt");
 
     /// <summary>pt-AO.</summary>
-    public static Culture PtAO { get; } = new("pt-AO");
+    public static Culture PtAO => Of("pt-AO");
 
     /// <summary>pt-BR.</summary>
-    public static Culture PtBR { get; } = new("pt-BR");
+    public static Culture PtBR => Of("pt-BR");
 
     /// <summary>pt-CH.</summary>
-    public static Culture PtCH { get; } = new("pt-CH");
+    public static Culture PtCH => Of("pt-CH");
 
     /// <summary>pt-CV.</summary>
-    public static Culture PtCV { get; } = new("pt-CV");
+    public static Culture PtCV => Of("pt-CV");
 
     /// <summary>pt-GQ.</summary>
-    public static Culture PtGQ { get; } = new("pt-GQ");
+    public static Culture PtGQ => Of("pt-GQ");
 
     /// <summary>pt-GW.</summary>
-    public static Culture PtGW { get; } = new("pt-GW");
+    public static Culture PtGW => Of("pt-GW");
 
     /// <summary>pt-LU.</summary>
-    public static Culture PtLU { get; } = new("pt-LU");
+    public static Culture PtLU => Of("pt-LU");
 
     /// <summary>pt-MO.</summary>
-    public static Culture PtMO { get; } = new("pt-MO");
+    public static Culture PtMO => Of("pt-MO");
 
     /// <summary>pt-MZ.</summary>
-    public static Culture PtMZ { get; } = new("pt-MZ");
+    public static Culture PtMZ => Of("pt-MZ");
 
     /// <summary>pt-PT.</summary>
-    public static Culture PtPT { get; } = new("pt-PT");
+    public static Culture PtPT => Of("pt-PT");
 
     /// <summary>pt-ST.</summary>
-    public static Culture PtST { get; } = new("pt-ST");
+    public static Culture PtST => Of("pt-ST");
 
     /// <summary>pt-TL.</summary>
-    public static Culture PtTL { get; } = new("pt-TL");
+    public static Culture PtTL => Of("pt-TL");
 
     /// <summary>qu.</summary>
-    public static Culture Qu { get; } = new("qu");
+    public static Culture Qu => Of("qu");
 
     /// <summary>qu-BO.</summary>
-    public static Culture QuBO { get; } = new("qu-BO");
+    public static Culture QuBO => Of("qu-BO");
 
     /// <summary>qu-EC.</summary>
-    public static Culture QuEC { get; } = new("qu-EC");
+    public static Culture QuEC => Of("qu-EC");
 
     /// <summary>qu-PE.</summary>
-    public static Culture QuPE { get; } = new("qu-PE");
+    public static Culture QuPE => Of("qu-PE");
 
     /// <summary>rm.</summary>
-    public static Culture Rm { get; } = new("rm");
+    public static Culture Rm => Of("rm");
 
     /// <summary>rm-CH.</summary>
-    public static Culture RmCH { get; } = new("rm-CH");
+    public static Culture RmCH => Of("rm-CH");
 
     /// <summary>ro.</summary>
-    public static Culture Ro { get; } = new("ro");
+    public static Culture Ro => Of("ro");
 
     /// <summary>ro-MD.</summary>
-    public static Culture RoMD { get; } = new("ro-MD");
+    public static Culture RoMD => Of("ro-MD");
 
     /// <summary>ro-RO.</summary>
-    public static Culture RoRO { get; } = new("ro-RO");
+    public static Culture RoRO => Of("ro-RO");
 
     /// <summary>ru.</summary>
-    public static Culture Ru { get; } = new("ru");
+    public static Culture Ru => Of("ru");
 
     /// <summary>ru-BY.</summary>
-    public static Culture RuBY { get; } = new("ru-BY");
+    public static Culture RuBY => Of("ru-BY");
 
     /// <summary>ru-KG.</summary>
-    public static Culture RuKG { get; } = new("ru-KG");
+    public static Culture RuKG => Of("ru-KG");
 
     /// <summary>ru-KZ.</summary>
-    public static Culture RuKZ { get; } = new("ru-KZ");
+    public static Culture RuKZ => Of("ru-KZ");
 
     /// <summary>ru-MD.</summary>
-    public static Culture RuMD { get; } = new("ru-MD");
+    public static Culture RuMD => Of("ru-MD");
 
     /// <summary>ru-RU.</summary>
-    public static Culture RuRU { get; } = new("ru-RU");
+    public static Culture RuRU => Of("ru-RU");
 
     /// <summary>ru-UA.</summary>
-    public static Culture RuUA { get; } = new("ru-UA");
+    public static Culture RuUA => Of("ru-UA");
 
     /// <summary>sd.</summary>
-    public static Culture Sd { get; } = new("sd");
+    public static Culture Sd => Of("sd");
 
     /// <summary>sd-Arab.</summary>
-    public static Culture SdArab { get; } = new("sd-Arab");
+    public static Culture SdArab => Of("sd-Arab");
 
     /// <summary>sd-Arab-PK.</summary>
-    public static Culture SdArabPK { get; } = new("sd-Arab-PK");
+    public static Culture SdArabPK => Of("sd-Arab-PK");
 
     /// <summary>sd-Deva.</summary>
-    public static Culture SdDeva { get; } = new("sd-Deva");
+    public static Culture SdDeva => Of("sd-Deva");
 
     /// <summary>sd-Deva-IN.</summary>
-    public static Culture SdDevaIN { get; } = new("sd-Deva-IN");
+    public static Culture SdDevaIN => Of("sd-Deva-IN");
 
     /// <summary>shn.</summary>
-    public static Culture Shn { get; } = new("shn");
+    public static Culture Shn => Of("shn");
 
     /// <summary>shn-MM.</summary>
-    public static Culture ShnMM { get; } = new("shn-MM");
+    public static Culture ShnMM => Of("shn-MM");
 
     /// <summary>shn-TH.</summary>
-    public static Culture ShnTH { get; } = new("shn-TH");
+    public static Culture ShnTH => Of("shn-TH");
 
     /// <summary>si.</summary>
-    public static Culture Si { get; } = new("si");
+    public static Culture Si => Of("si");
 
     /// <summary>si-LK.</summary>
-    public static Culture SiLK { get; } = new("si-LK");
+    public static Culture SiLK => Of("si-LK");
 
     /// <summary>sk.</summary>
-    public static Culture Sk { get; } = new("sk");
+    public static Culture Sk => Of("sk");
 
     /// <summary>sk-SK.</summary>
-    public static Culture SkSK { get; } = new("sk-SK");
+    public static Culture SkSK => Of("sk-SK");
 
     /// <summary>sl.</summary>
-    public static Culture Sl { get; } = new("sl");
+    public static Culture Sl => Of("sl");
 
     /// <summary>sl-SI.</summary>
-    public static Culture SlSI { get; } = new("sl-SI");
+    public static Culture SlSI => Of("sl-SI");
 
     /// <summary>so.</summary>
-    public static Culture So { get; } = new("so");
+    public static Culture So => Of("so");
 
     /// <summary>so-DJ.</summary>
-    public static Culture SoDJ { get; } = new("so-DJ");
+    public static Culture SoDJ => Of("so-DJ");
 
     /// <summary>so-ET.</summary>
-    public static Culture SoET { get; } = new("so-ET");
+    public static Culture SoET => Of("so-ET");
 
     /// <summary>so-KE.</summary>
-    public static Culture SoKE { get; } = new("so-KE");
+    public static Culture SoKE => Of("so-KE");
 
     /// <summary>so-SO.</summary>
-    public static Culture SoSO { get; } = new("so-SO");
+    public static Culture SoSO => Of("so-SO");
 
     /// <summary>sq.</summary>
-    public static Culture Sq { get; } = new("sq");
+    public static Culture Sq => Of("sq");
 
     /// <summary>sq-AL.</summary>
-    public static Culture SqAL { get; } = new("sq-AL");
+    public static Culture SqAL => Of("sq-AL");
 
     /// <summary>sq-MK.</summary>
-    public static Culture SqMK { get; } = new("sq-MK");
+    public static Culture SqMK => Of("sq-MK");
 
     /// <summary>sq-XK.</summary>
-    public static Culture SqXK { get; } = new("sq-XK");
+    public static Culture SqXK => Of("sq-XK");
 
     /// <summary>sr.</summary>
-    public static Culture Sr { get; } = new("sr");
+    public static Culture Sr => Of("sr");
 
     /// <summary>sr-Cyrl.</summary>
-    public static Culture SrCyrl { get; } = new("sr-Cyrl");
+    public static Culture SrCyrl => Of("sr-Cyrl");
 
     /// <summary>sr-Cyrl-BA.</summary>
-    public static Culture SrCyrlBA { get; } = new("sr-Cyrl-BA");
+    public static Culture SrCyrlBA => Of("sr-Cyrl-BA");
 
     /// <summary>sr-Cyrl-ME.</summary>
-    public static Culture SrCyrlME { get; } = new("sr-Cyrl-ME");
+    public static Culture SrCyrlME => Of("sr-Cyrl-ME");
 
     /// <summary>sr-Cyrl-RS.</summary>
-    public static Culture SrCyrlRS { get; } = new("sr-Cyrl-RS");
+    public static Culture SrCyrlRS => Of("sr-Cyrl-RS");
 
     /// <summary>sr-Cyrl-XK.</summary>
-    public static Culture SrCyrlXK { get; } = new("sr-Cyrl-XK");
+    public static Culture SrCyrlXK => Of("sr-Cyrl-XK");
 
     /// <summary>sr-Latn.</summary>
-    public static Culture SrLatn { get; } = new("sr-Latn");
+    public static Culture SrLatn => Of("sr-Latn");
 
     /// <summary>sr-Latn-BA.</summary>
-    public static Culture SrLatnBA { get; } = new("sr-Latn-BA");
+    public static Culture SrLatnBA => Of("sr-Latn-BA");
 
     /// <summary>sr-Latn-ME.</summary>
-    public static Culture SrLatnME { get; } = new("sr-Latn-ME");
+    public static Culture SrLatnME => Of("sr-Latn-ME");
 
     /// <summary>sr-Latn-RS.</summary>
-    public static Culture SrLatnRS { get; } = new("sr-Latn-RS");
+    public static Culture SrLatnRS => Of("sr-Latn-RS");
 
     /// <summary>sr-Latn-XK.</summary>
-    public static Culture SrLatnXK { get; } = new("sr-Latn-XK");
+    public static Culture SrLatnXK => Of("sr-Latn-XK");
 
     /// <summary>sv.</summary>
-    public static Culture Sv { get; } = new("sv");
+    public static Culture Sv => Of("sv");
 
     /// <summary>sv-AX.</summary>
-    public static Culture SvAX { get; } = new("sv-AX");
+    public static Culture SvAX => Of("sv-AX");
 
     /// <summary>sv-FI.</summary>
-    public static Culture SvFI { get; } = new("sv-FI");
+    public static Culture SvFI => Of("sv-FI");
 
     /// <summary>sv-SE.</summary>
-    public static Culture SvSE { get; } = new("sv-SE");
+    public static Culture SvSE => Of("sv-SE");
 
     /// <summary>sw.</summary>
-    public static Culture Sw { get; } = new("sw");
+    public static Culture Sw => Of("sw");
 
     /// <summary>sw-CD.</summary>
-    public static Culture SwCD { get; } = new("sw-CD");
+    public static Culture SwCD => Of("sw-CD");
 
     /// <summary>sw-KE.</summary>
-    public static Culture SwKE { get; } = new("sw-KE");
+    public static Culture SwKE => Of("sw-KE");
 
     /// <summary>sw-TZ.</summary>
-    public static Culture SwTZ { get; } = new("sw-TZ");
+    public static Culture SwTZ => Of("sw-TZ");
 
     /// <summary>sw-UG.</summary>
-    public static Culture SwUG { get; } = new("sw-UG");
+    public static Culture SwUG => Of("sw-UG");
 
     /// <summary>ta.</summary>
-    public static Culture Ta { get; } = new("ta");
+    public static Culture Ta => Of("ta");
 
     /// <summary>ta-IN.</summary>
-    public static Culture TaIN { get; } = new("ta-IN");
+    public static Culture TaIN => Of("ta-IN");
 
     /// <summary>ta-LK.</summary>
-    public static Culture TaLK { get; } = new("ta-LK");
+    public static Culture TaLK => Of("ta-LK");
 
     /// <summary>ta-MY.</summary>
-    public static Culture TaMY { get; } = new("ta-MY");
+    public static Culture TaMY => Of("ta-MY");
 
     /// <summary>ta-SG.</summary>
-    public static Culture TaSG { get; } = new("ta-SG");
+    public static Culture TaSG => Of("ta-SG");
 
     /// <summary>te.</summary>
-    public static Culture Te { get; } = new("te");
+    public static Culture Te => Of("te");
 
     /// <summary>te-IN.</summary>
-    public static Culture TeIN { get; } = new("te-IN");
+    public static Culture TeIN => Of("te-IN");
 
     /// <summary>th.</summary>
-    public static Culture Th { get; } = new("th");
+    public static Culture Th => Of("th");
 
     /// <summary>th-TH.</summary>
-    public static Culture ThTH { get; } = new("th-TH");
+    public static Culture ThTH => Of("th-TH");
 
     /// <summary>ti.</summary>
-    public static Culture Ti { get; } = new("ti");
+    public static Culture Ti => Of("ti");
 
     /// <summary>ti-ER.</summary>
-    public static Culture TiER { get; } = new("ti-ER");
+    public static Culture TiER => Of("ti-ER");
 
     /// <summary>ti-ET.</summary>
-    public static Culture TiET { get; } = new("ti-ET");
+    public static Culture TiET => Of("ti-ET");
 
     /// <summary>tk.</summary>
-    public static Culture Tk { get; } = new("tk");
+    public static Culture Tk => Of("tk");
 
     /// <summary>tk-TM.</summary>
-    public static Culture TkTM { get; } = new("tk-TM");
+    public static Culture TkTM => Of("tk-TM");
 
     /// <summary>tr.</summary>
-    public static Culture Tr { get; } = new("tr");
+    public static Culture Tr => Of("tr");
 
     /// <summary>tr-CY.</summary>
-    public static Culture TrCY { get; } = new("tr-CY");
+    public static Culture TrCY => Of("tr-CY");
 
     /// <summary>tr-TR.</summary>
-    public static Culture TrTR { get; } = new("tr-TR");
+    public static Culture TrTR => Of("tr-TR");
 
     /// <summary>tt.</summary>
-    public static Culture Tt { get; } = new("tt");
+    public static Culture Tt => Of("tt");
 
     /// <summary>tt-RU.</summary>
-    public static Culture TtRU { get; } = new("tt-RU");
+    public static Culture TtRU => Of("tt-RU");
 
     /// <summary>uk.</summary>
-    public static Culture Uk { get; } = new("uk");
+    public static Culture Uk => Of("uk");
 
     /// <summary>uk-UA.</summary>
-    public static Culture UkUA { get; } = new("uk-UA");
+    public static Culture UkUA => Of("uk-UA");
 
     /// <summary>und.</summary>
-    public static Culture Und { get; } = new("und");
+    public static Culture Und => Of("und");
 
     /// <summary>ur.</summary>
-    public static Culture Ur { get; } = new("ur");
+    public static Culture Ur => Of("ur");
 
     /// <summary>ur-IN.</summary>
-    public static Culture UrIN { get; } = new("ur-IN");
+    public static Culture UrIN => Of("ur-IN");
 
     /// <summary>ur-PK.</summary>
-    public static Culture UrPK { get; } = new("ur-PK");
+    public static Culture UrPK => Of("ur-PK");
 
     /// <summary>uz.</summary>
-    public static Culture Uz { get; } = new("uz");
+    public static Culture Uz => Of("uz");
 
     /// <summary>uz-Arab.</summary>
-    public static Culture UzArab { get; } = new("uz-Arab");
+    public static Culture UzArab => Of("uz-Arab");
 
     /// <summary>uz-Arab-AF.</summary>
-    public static Culture UzArabAF { get; } = new("uz-Arab-AF");
+    public static Culture UzArabAF => Of("uz-Arab-AF");
 
     /// <summary>uz-Cyrl.</summary>
-    public static Culture UzCyrl { get; } = new("uz-Cyrl");
+    public static Culture UzCyrl => Of("uz-Cyrl");
 
     /// <summary>uz-Cyrl-UZ.</summary>
-    public static Culture UzCyrlUZ { get; } = new("uz-Cyrl-UZ");
+    public static Culture UzCyrlUZ => Of("uz-Cyrl-UZ");
 
     /// <summary>uz-Latn.</summary>
-    public static Culture UzLatn { get; } = new("uz-Latn");
+    public static Culture UzLatn => Of("uz-Latn");
 
     /// <summary>uz-Latn-UZ.</summary>
-    public static Culture UzLatnUZ { get; } = new("uz-Latn-UZ");
+    public static Culture UzLatnUZ => Of("uz-Latn-UZ");
 
     /// <summary>vi.</summary>
-    public static Culture Vi { get; } = new("vi");
+    public static Culture Vi => Of("vi");
 
     /// <summary>vi-VN.</summary>
-    public static Culture ViVN { get; } = new("vi-VN");
+    public static Culture ViVN => Of("vi-VN");
 
     /// <summary>wo.</summary>
-    public static Culture Wo { get; } = new("wo");
+    public static Culture Wo => Of("wo");
 
     /// <summary>wo-SN.</summary>
-    public static Culture WoSN { get; } = new("wo-SN");
+    public static Culture WoSN => Of("wo-SN");
 
     /// <summary>xh.</summary>
-    public static Culture Xh { get; } = new("xh");
+    public static Culture Xh => Of("xh");
 
     /// <summary>xh-ZA.</summary>
-    public static Culture XhZA { get; } = new("xh-ZA");
+    public static Culture XhZA => Of("xh-ZA");
 
     /// <summary>yo.</summary>
-    public static Culture Yo { get; } = new("yo");
+    public static Culture Yo => Of("yo");
 
     /// <summary>yo-BJ.</summary>
-    public static Culture YoBJ { get; } = new("yo-BJ");
+    public static Culture YoBJ => Of("yo-BJ");
 
     /// <summary>yo-NG.</summary>
-    public static Culture YoNG { get; } = new("yo-NG");
+    public static Culture YoNG => Of("yo-NG");
 
     /// <summary>yue.</summary>
-    public static Culture Yue { get; } = new("yue");
+    public static Culture Yue => Of("yue");
 
     /// <summary>yue-Hans.</summary>
-    public static Culture YueHans { get; } = new("yue-Hans");
+    public static Culture YueHans => Of("yue-Hans");
 
     /// <summary>yue-Hans-CN.</summary>
-    public static Culture YueHansCN { get; } = new("yue-Hans-CN");
+    public static Culture YueHansCN => Of("yue-Hans-CN");
 
     /// <summary>yue-Hant.</summary>
-    public static Culture YueHant { get; } = new("yue-Hant");
+    public static Culture YueHant => Of("yue-Hant");
 
     /// <summary>yue-Hant-CN.</summary>
-    public static Culture YueHantCN { get; } = new("yue-Hant-CN");
+    public static Culture YueHantCN => Of("yue-Hant-CN");
 
     /// <summary>yue-Hant-HK.</summary>
-    public static Culture YueHantHK { get; } = new("yue-Hant-HK");
+    public static Culture YueHantHK => Of("yue-Hant-HK");
 
     /// <summary>yue-Hant-MO.</summary>
-    public static Culture YueHantMO { get; } = new("yue-Hant-MO");
+    public static Culture YueHantMO => Of("yue-Hant-MO");
 
     /// <summary>zh.</summary>
-    public static Culture Zh { get; } = new("zh");
+    public static Culture Zh => Of("zh");
 
     /// <summary>zh-Hans.</summary>
-    public static Culture ZhHans { get; } = new("zh-Hans");
+    public static Culture ZhHans => Of("zh-Hans");
 
     /// <summary>zh-Hans-CN.</summary>
-    public static Culture ZhHansCN { get; } = new("zh-Hans-CN");
+    public static Culture ZhHansCN => Of("zh-Hans-CN");
 
     /// <summary>zh-Hans-HK.</summary>
-    public static Culture ZhHansHK { get; } = new("zh-Hans-HK");
+    public static Culture ZhHansHK => Of("zh-Hans-HK");
 
     /// <summary>zh-Hans-MO.</summary>
-    public static Culture ZhHansMO { get; } = new("zh-Hans-MO");
+    public static Culture ZhHansMO => Of("zh-Hans-MO");
 
     /// <summary>zh-Hans-MY.</summary>
-    public static Culture ZhHansMY { get; } = new("zh-Hans-MY");
+    public static Culture ZhHansMY => Of("zh-Hans-MY");
 
     /// <summary>zh-Hans-SG.</summary>
-    public static Culture ZhHansSG { get; } = new("zh-Hans-SG");
+    public static Culture ZhHansSG => Of("zh-Hans-SG");
 
     /// <summary>zh-Hant.</summary>
-    public static Culture ZhHant { get; } = new("zh-Hant");
+    public static Culture ZhHant => Of("zh-Hant");
 
     /// <summary>zh-Hant-HK.</summary>
-    public static Culture ZhHantHK { get; } = new("zh-Hant-HK");
+    public static Culture ZhHantHK => Of("zh-Hant-HK");
 
     /// <summary>zh-Hant-MO.</summary>
-    public static Culture ZhHantMO { get; } = new("zh-Hant-MO");
+    public static Culture ZhHantMO => Of("zh-Hant-MO");
 
     /// <summary>zh-Hant-MY.</summary>
-    public static Culture ZhHantMY { get; } = new("zh-Hant-MY");
+    public static Culture ZhHantMY => Of("zh-Hant-MY");
 
     /// <summary>zh-Hant-TW.</summary>
-    public static Culture ZhHantTW { get; } = new("zh-Hant-TW");
+    public static Culture ZhHantTW => Of("zh-Hant-TW");
 
     /// <summary>zu.</summary>
-    public static Culture Zu { get; } = new("zu");
+    public static Culture Zu => Of("zu");
 
     /// <summary>zu-ZA.</summary>
-    public static Culture ZuZA { get; } = new("zu-ZA");
+    public static Culture ZuZA => Of("zu-ZA");
+
+    private const string Written =
+        "af af-NA af-ZA ak ak-GH am am-ET ar ar-001 ar-AE ar-BH ar-DJ ar-DZ ar-EG ar-EH ar-ER "
+        + "ar-IL ar-IQ ar-JO ar-KM ar-KW ar-LB ar-LY ar-MA ar-MR ar-OM ar-PS ar-QA ar-SA ar-SD ar-SO ar-SS "
+        + "ar-SY ar-TD ar-TN ar-YE as as-IN az az-Cyrl az-Cyrl-AZ az-Latn az-Latn-AZ be be-BY be-tarask bg bg-BG "
+        + "blo blo-BJ bn bn-BD bn-IN br br-FR bs bs-Cyrl bs-Cyrl-BA bs-Latn bs-Latn-BA ca ca-AD ca-ES ca-ES-valencia "
+        + "ca-FR ca-IT ceb ceb-PH chr chr-US cop cop-EG cs cs-CZ cv cv-RU cy cy-GB da da-DK "
+        + "da-GL de de-AT de-BE de-CH de-DE de-IT de-LI de-LU dsb dsb-DE el el-CY el-GR el-polyton en "
+        + "en-001 en-150 en-AE en-AG en-AI en-AS en-AT en-AU en-BB en-BE en-BI en-BM en-BS en-BW en-BZ en-CA "
+        + "en-CC en-CH en-CK en-CM en-CX en-CY en-CZ en-DE en-DG en-DK en-DM en-EE en-ER en-ES en-FI en-FJ "
+        + "en-FK en-FM en-FR en-GB en-GD en-GE en-GG en-GH en-GI en-GM en-GS en-GU en-GY en-HK en-HU en-ID "
+        + "en-IE en-IL en-IM en-IN en-IO en-IT en-JE en-JM en-JP en-KE en-KI en-KN en-KY en-LC en-LR en-LS "
+        + "en-LT en-LV en-MG en-MH en-MO en-MP en-MS en-MT en-MU en-MV en-MW en-MY en-NA en-NF en-NG en-NL "
+        + "en-NO en-NR en-NU en-NZ en-PG en-PH en-PK en-PL en-PN en-PR en-PT en-PW en-RO en-RW en-SB en-SC "
+        + "en-SD en-SE en-SG en-SH en-SI en-SK en-SL en-SS en-SX en-SZ en-TC en-TK en-TO en-TT en-TV en-TZ "
+        + "en-UA en-UG en-UM en-US en-VC en-VG en-VI en-VU en-WS en-ZA en-ZM en-ZW eo eo-001 es es-419 "
+        + "es-AR es-BO es-BR es-BZ es-CL es-CO es-CR es-CU es-DO es-EA es-EC es-ES es-GQ es-GT es-HN es-IC "
+        + "es-MX es-NI es-PA es-PE es-PH es-PR es-PY es-SV es-US es-UY es-VE et et-EE eu eu-ES fa "
+        + "fa-AF fa-IR fi fi-FI fil fil-PH fr fr-BE fr-BF fr-BI fr-BJ fr-BL fr-CA fr-CD fr-CF fr-CG "
+        + "fr-CH fr-CI fr-CM fr-DJ fr-DZ fr-FR fr-GA fr-GF fr-GN fr-GP fr-GQ fr-HT fr-KM fr-LU fr-MA fr-MC "
+        + "fr-MF fr-MG fr-ML fr-MQ fr-MR fr-MU fr-NC fr-NE fr-PF fr-PM fr-RE fr-RW fr-SC fr-SN fr-SY fr-TD "
+        + "fr-TG fr-TN fr-VU fr-WF fr-YT ga ga-GB ga-IE gd gd-GB gl gl-ES gu gu-IN ha ha-GH "
+        + "ha-NE ha-NG he he-IL hi hi-IN hi-Latn hi-Latn-IN hr hr-BA hr-HR hsb hsb-DE hu hu-HU hy "
+        + "hy-AM id id-ID ig ig-NG is is-IS it it-CH it-IT it-SM it-VA ja ja-JP jv jv-ID "
+        + "ka ka-GE kk kk-Arab kk-Arab-CN kk-Cyrl kk-Cyrl-KZ kk-KZ km km-KH kn kn-IN ko ko-CN ko-KP ko-KR "
+        + "kok kok-Deva kok-Deva-IN kok-Latn kok-Latn-IN ky ky-KG lo lo-LA lt lt-LT lv lv-LV mi mi-NZ mk "
+        + "mk-MK ml ml-IN mn mn-MN mr mr-IN ms ms-BN ms-ID ms-MY ms-SG my my-MM ne ne-IN "
+        + "ne-NP nl nl-AW nl-BE nl-BQ nl-CW nl-NL nl-SR nl-SX nn nn-NO no or or-IN pa pa-Arab "
+        + "pa-Arab-PK pa-Guru pa-Guru-IN pcm pcm-NG pl pl-PL ps ps-AF ps-PK pt pt-AO pt-BR pt-CH pt-CV pt-GQ "
+        + "pt-GW pt-LU pt-MO pt-MZ pt-PT pt-ST pt-TL qu qu-BO qu-EC qu-PE rm rm-CH ro ro-MD ro-RO "
+        + "ru ru-BY ru-KG ru-KZ ru-MD ru-RU ru-UA sd sd-Arab sd-Arab-PK sd-Deva sd-Deva-IN shn shn-MM shn-TH si "
+        + "si-LK sk sk-SK sl sl-SI so so-DJ so-ET so-KE so-SO sq sq-AL sq-MK sq-XK sr sr-Cyrl "
+        + "sr-Cyrl-BA sr-Cyrl-ME sr-Cyrl-RS sr-Cyrl-XK sr-Latn sr-Latn-BA sr-Latn-ME sr-Latn-RS sr-Latn-XK sv sv-AX sv-FI sv-SE sw sw-CD sw-KE "
+        + "sw-TZ sw-UG ta ta-IN ta-LK ta-MY ta-SG te te-IN th th-TH ti ti-ER ti-ET tk tk-TM "
+        + "tr tr-CY tr-TR tt tt-RU uk uk-UA und ur ur-IN ur-PK uz uz-Arab uz-Arab-AF uz-Cyrl uz-Cyrl-UZ "
+        + "uz-Latn uz-Latn-UZ vi vi-VN wo wo-SN xh xh-ZA yo yo-BJ yo-NG yue yue-Hans yue-Hans-CN yue-Hant yue-Hant-CN "
+        + "yue-Hant-HK yue-Hant-MO zh zh-Hans zh-Hans-CN zh-Hans-HK zh-Hans-MO zh-Hans-MY zh-Hans-SG zh-Hant zh-Hant-HK zh-Hant-MO zh-Hant-MY zh-Hant-TW zu zu-ZA";
 
     private static readonly global::System.Collections.Frozen.FrozenDictionary<string, Culture> ByTag =
-        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new global::System.Collections.Generic.Dictionary<string, Culture>(global::System.StringComparer.OrdinalIgnoreCase)
-    {
-        ["af"] = Af,
-        ["af-NA"] = AfNA,
-        ["af-ZA"] = AfZA,
-        ["ak"] = Ak,
-        ["ak-GH"] = AkGH,
-        ["am"] = Am,
-        ["am-ET"] = AmET,
-        ["ar"] = Ar,
-        ["ar-001"] = Ar001,
-        ["ar-AE"] = ArAE,
-        ["ar-BH"] = ArBH,
-        ["ar-DJ"] = ArDJ,
-        ["ar-DZ"] = ArDZ,
-        ["ar-EG"] = ArEG,
-        ["ar-EH"] = ArEH,
-        ["ar-ER"] = ArER,
-        ["ar-IL"] = ArIL,
-        ["ar-IQ"] = ArIQ,
-        ["ar-JO"] = ArJO,
-        ["ar-KM"] = ArKM,
-        ["ar-KW"] = ArKW,
-        ["ar-LB"] = ArLB,
-        ["ar-LY"] = ArLY,
-        ["ar-MA"] = ArMA,
-        ["ar-MR"] = ArMR,
-        ["ar-OM"] = ArOM,
-        ["ar-PS"] = ArPS,
-        ["ar-QA"] = ArQA,
-        ["ar-SA"] = ArSA,
-        ["ar-SD"] = ArSD,
-        ["ar-SO"] = ArSO,
-        ["ar-SS"] = ArSS,
-        ["ar-SY"] = ArSY,
-        ["ar-TD"] = ArTD,
-        ["ar-TN"] = ArTN,
-        ["ar-YE"] = ArYE,
-        ["as"] = As,
-        ["as-IN"] = AsIN,
-        ["az"] = Az,
-        ["az-Cyrl"] = AzCyrl,
-        ["az-Cyrl-AZ"] = AzCyrlAZ,
-        ["az-Latn"] = AzLatn,
-        ["az-Latn-AZ"] = AzLatnAZ,
-        ["be"] = Be,
-        ["be-BY"] = BeBY,
-        ["be-tarask"] = BeTarask,
-        ["bg"] = Bg,
-        ["bg-BG"] = BgBG,
-        ["blo"] = Blo,
-        ["blo-BJ"] = BloBJ,
-        ["bn"] = Bn,
-        ["bn-BD"] = BnBD,
-        ["bn-IN"] = BnIN,
-        ["br"] = Br,
-        ["br-FR"] = BrFR,
-        ["bs"] = Bs,
-        ["bs-Cyrl"] = BsCyrl,
-        ["bs-Cyrl-BA"] = BsCyrlBA,
-        ["bs-Latn"] = BsLatn,
-        ["bs-Latn-BA"] = BsLatnBA,
-        ["ca"] = Ca,
-        ["ca-AD"] = CaAD,
-        ["ca-ES"] = CaES,
-        ["ca-ES-valencia"] = CaESValencia,
-        ["ca-FR"] = CaFR,
-        ["ca-IT"] = CaIT,
-        ["ceb"] = Ceb,
-        ["ceb-PH"] = CebPH,
-        ["chr"] = Chr,
-        ["chr-US"] = ChrUS,
-        ["cop"] = Cop,
-        ["cop-EG"] = CopEG,
-        ["cs"] = Cs,
-        ["cs-CZ"] = CsCZ,
-        ["cv"] = Cv,
-        ["cv-RU"] = CvRU,
-        ["cy"] = Cy,
-        ["cy-GB"] = CyGB,
-        ["da"] = Da,
-        ["da-DK"] = DaDK,
-        ["da-GL"] = DaGL,
-        ["de"] = De,
-        ["de-AT"] = DeAT,
-        ["de-BE"] = DeBE,
-        ["de-CH"] = DeCH,
-        ["de-DE"] = DeDE,
-        ["de-IT"] = DeIT,
-        ["de-LI"] = DeLI,
-        ["de-LU"] = DeLU,
-        ["dsb"] = Dsb,
-        ["dsb-DE"] = DsbDE,
-        ["el"] = El,
-        ["el-CY"] = ElCY,
-        ["el-GR"] = ElGR,
-        ["el-polyton"] = ElPolyton,
-        ["en"] = En,
-        ["en-001"] = En001,
-        ["en-150"] = En150,
-        ["en-AE"] = EnAE,
-        ["en-AG"] = EnAG,
-        ["en-AI"] = EnAI,
-        ["en-AS"] = EnAS,
-        ["en-AT"] = EnAT,
-        ["en-AU"] = EnAU,
-        ["en-BB"] = EnBB,
-        ["en-BE"] = EnBE,
-        ["en-BI"] = EnBI,
-        ["en-BM"] = EnBM,
-        ["en-BS"] = EnBS,
-        ["en-BW"] = EnBW,
-        ["en-BZ"] = EnBZ,
-        ["en-CA"] = EnCA,
-        ["en-CC"] = EnCC,
-        ["en-CH"] = EnCH,
-        ["en-CK"] = EnCK,
-        ["en-CM"] = EnCM,
-        ["en-CX"] = EnCX,
-        ["en-CY"] = EnCY,
-        ["en-CZ"] = EnCZ,
-        ["en-DE"] = EnDE,
-        ["en-DG"] = EnDG,
-        ["en-DK"] = EnDK,
-        ["en-DM"] = EnDM,
-        ["en-EE"] = EnEE,
-        ["en-ER"] = EnER,
-        ["en-ES"] = EnES,
-        ["en-FI"] = EnFI,
-        ["en-FJ"] = EnFJ,
-        ["en-FK"] = EnFK,
-        ["en-FM"] = EnFM,
-        ["en-FR"] = EnFR,
-        ["en-GB"] = EnGB,
-        ["en-GD"] = EnGD,
-        ["en-GE"] = EnGE,
-        ["en-GG"] = EnGG,
-        ["en-GH"] = EnGH,
-        ["en-GI"] = EnGI,
-        ["en-GM"] = EnGM,
-        ["en-GS"] = EnGS,
-        ["en-GU"] = EnGU,
-        ["en-GY"] = EnGY,
-        ["en-HK"] = EnHK,
-        ["en-HU"] = EnHU,
-        ["en-ID"] = EnID,
-        ["en-IE"] = EnIE,
-        ["en-IL"] = EnIL,
-        ["en-IM"] = EnIM,
-        ["en-IN"] = EnIN,
-        ["en-IO"] = EnIO,
-        ["en-IT"] = EnIT,
-        ["en-JE"] = EnJE,
-        ["en-JM"] = EnJM,
-        ["en-JP"] = EnJP,
-        ["en-KE"] = EnKE,
-        ["en-KI"] = EnKI,
-        ["en-KN"] = EnKN,
-        ["en-KY"] = EnKY,
-        ["en-LC"] = EnLC,
-        ["en-LR"] = EnLR,
-        ["en-LS"] = EnLS,
-        ["en-LT"] = EnLT,
-        ["en-LV"] = EnLV,
-        ["en-MG"] = EnMG,
-        ["en-MH"] = EnMH,
-        ["en-MO"] = EnMO,
-        ["en-MP"] = EnMP,
-        ["en-MS"] = EnMS,
-        ["en-MT"] = EnMT,
-        ["en-MU"] = EnMU,
-        ["en-MV"] = EnMV,
-        ["en-MW"] = EnMW,
-        ["en-MY"] = EnMY,
-        ["en-NA"] = EnNA,
-        ["en-NF"] = EnNF,
-        ["en-NG"] = EnNG,
-        ["en-NL"] = EnNL,
-        ["en-NO"] = EnNO,
-        ["en-NR"] = EnNR,
-        ["en-NU"] = EnNU,
-        ["en-NZ"] = EnNZ,
-        ["en-PG"] = EnPG,
-        ["en-PH"] = EnPH,
-        ["en-PK"] = EnPK,
-        ["en-PL"] = EnPL,
-        ["en-PN"] = EnPN,
-        ["en-PR"] = EnPR,
-        ["en-PT"] = EnPT,
-        ["en-PW"] = EnPW,
-        ["en-RO"] = EnRO,
-        ["en-RW"] = EnRW,
-        ["en-SB"] = EnSB,
-        ["en-SC"] = EnSC,
-        ["en-SD"] = EnSD,
-        ["en-SE"] = EnSE,
-        ["en-SG"] = EnSG,
-        ["en-SH"] = EnSH,
-        ["en-SI"] = EnSI,
-        ["en-SK"] = EnSK,
-        ["en-SL"] = EnSL,
-        ["en-SS"] = EnSS,
-        ["en-SX"] = EnSX,
-        ["en-SZ"] = EnSZ,
-        ["en-TC"] = EnTC,
-        ["en-TK"] = EnTK,
-        ["en-TO"] = EnTO,
-        ["en-TT"] = EnTT,
-        ["en-TV"] = EnTV,
-        ["en-TZ"] = EnTZ,
-        ["en-UA"] = EnUA,
-        ["en-UG"] = EnUG,
-        ["en-UM"] = EnUM,
-        ["en-US"] = EnUS,
-        ["en-VC"] = EnVC,
-        ["en-VG"] = EnVG,
-        ["en-VI"] = EnVI,
-        ["en-VU"] = EnVU,
-        ["en-WS"] = EnWS,
-        ["en-ZA"] = EnZA,
-        ["en-ZM"] = EnZM,
-        ["en-ZW"] = EnZW,
-        ["eo"] = Eo,
-        ["eo-001"] = Eo001,
-        ["es"] = Es,
-        ["es-419"] = Es419,
-        ["es-AR"] = EsAR,
-        ["es-BO"] = EsBO,
-        ["es-BR"] = EsBR,
-        ["es-BZ"] = EsBZ,
-        ["es-CL"] = EsCL,
-        ["es-CO"] = EsCO,
-        ["es-CR"] = EsCR,
-        ["es-CU"] = EsCU,
-        ["es-DO"] = EsDO,
-        ["es-EA"] = EsEA,
-        ["es-EC"] = EsEC,
-        ["es-ES"] = EsES,
-        ["es-GQ"] = EsGQ,
-        ["es-GT"] = EsGT,
-        ["es-HN"] = EsHN,
-        ["es-IC"] = EsIC,
-        ["es-MX"] = EsMX,
-        ["es-NI"] = EsNI,
-        ["es-PA"] = EsPA,
-        ["es-PE"] = EsPE,
-        ["es-PH"] = EsPH,
-        ["es-PR"] = EsPR,
-        ["es-PY"] = EsPY,
-        ["es-SV"] = EsSV,
-        ["es-US"] = EsUS,
-        ["es-UY"] = EsUY,
-        ["es-VE"] = EsVE,
-        ["et"] = Et,
-        ["et-EE"] = EtEE,
-        ["eu"] = Eu,
-        ["eu-ES"] = EuES,
-        ["fa"] = Fa,
-        ["fa-AF"] = FaAF,
-        ["fa-IR"] = FaIR,
-        ["fi"] = Fi,
-        ["fi-FI"] = FiFI,
-        ["fil"] = Fil,
-        ["fil-PH"] = FilPH,
-        ["fr"] = Fr,
-        ["fr-BE"] = FrBE,
-        ["fr-BF"] = FrBF,
-        ["fr-BI"] = FrBI,
-        ["fr-BJ"] = FrBJ,
-        ["fr-BL"] = FrBL,
-        ["fr-CA"] = FrCA,
-        ["fr-CD"] = FrCD,
-        ["fr-CF"] = FrCF,
-        ["fr-CG"] = FrCG,
-        ["fr-CH"] = FrCH,
-        ["fr-CI"] = FrCI,
-        ["fr-CM"] = FrCM,
-        ["fr-DJ"] = FrDJ,
-        ["fr-DZ"] = FrDZ,
-        ["fr-FR"] = FrFR,
-        ["fr-GA"] = FrGA,
-        ["fr-GF"] = FrGF,
-        ["fr-GN"] = FrGN,
-        ["fr-GP"] = FrGP,
-        ["fr-GQ"] = FrGQ,
-        ["fr-HT"] = FrHT,
-        ["fr-KM"] = FrKM,
-        ["fr-LU"] = FrLU,
-        ["fr-MA"] = FrMA,
-        ["fr-MC"] = FrMC,
-        ["fr-MF"] = FrMF,
-        ["fr-MG"] = FrMG,
-        ["fr-ML"] = FrML,
-        ["fr-MQ"] = FrMQ,
-        ["fr-MR"] = FrMR,
-        ["fr-MU"] = FrMU,
-        ["fr-NC"] = FrNC,
-        ["fr-NE"] = FrNE,
-        ["fr-PF"] = FrPF,
-        ["fr-PM"] = FrPM,
-        ["fr-RE"] = FrRE,
-        ["fr-RW"] = FrRW,
-        ["fr-SC"] = FrSC,
-        ["fr-SN"] = FrSN,
-        ["fr-SY"] = FrSY,
-        ["fr-TD"] = FrTD,
-        ["fr-TG"] = FrTG,
-        ["fr-TN"] = FrTN,
-        ["fr-VU"] = FrVU,
-        ["fr-WF"] = FrWF,
-        ["fr-YT"] = FrYT,
-        ["ga"] = Ga,
-        ["ga-GB"] = GaGB,
-        ["ga-IE"] = GaIE,
-        ["gd"] = Gd,
-        ["gd-GB"] = GdGB,
-        ["gl"] = Gl,
-        ["gl-ES"] = GlES,
-        ["gu"] = Gu,
-        ["gu-IN"] = GuIN,
-        ["ha"] = Ha,
-        ["ha-GH"] = HaGH,
-        ["ha-NE"] = HaNE,
-        ["ha-NG"] = HaNG,
-        ["he"] = He,
-        ["he-IL"] = HeIL,
-        ["hi"] = Hi,
-        ["hi-IN"] = HiIN,
-        ["hi-Latn"] = HiLatn,
-        ["hi-Latn-IN"] = HiLatnIN,
-        ["hr"] = Hr,
-        ["hr-BA"] = HrBA,
-        ["hr-HR"] = HrHR,
-        ["hsb"] = Hsb,
-        ["hsb-DE"] = HsbDE,
-        ["hu"] = Hu,
-        ["hu-HU"] = HuHU,
-        ["hy"] = Hy,
-        ["hy-AM"] = HyAM,
-        ["id"] = Id,
-        ["id-ID"] = IdID,
-        ["ig"] = Ig,
-        ["ig-NG"] = IgNG,
-        ["is"] = Is,
-        ["is-IS"] = IsIS,
-        ["it"] = It,
-        ["it-CH"] = ItCH,
-        ["it-IT"] = ItIT,
-        ["it-SM"] = ItSM,
-        ["it-VA"] = ItVA,
-        ["ja"] = Ja,
-        ["ja-JP"] = JaJP,
-        ["jv"] = Jv,
-        ["jv-ID"] = JvID,
-        ["ka"] = Ka,
-        ["ka-GE"] = KaGE,
-        ["kk"] = Kk,
-        ["kk-Arab"] = KkArab,
-        ["kk-Arab-CN"] = KkArabCN,
-        ["kk-Cyrl"] = KkCyrl,
-        ["kk-Cyrl-KZ"] = KkCyrlKZ,
-        ["kk-KZ"] = KkKZ,
-        ["km"] = Km,
-        ["km-KH"] = KmKH,
-        ["kn"] = Kn,
-        ["kn-IN"] = KnIN,
-        ["ko"] = Ko,
-        ["ko-CN"] = KoCN,
-        ["ko-KP"] = KoKP,
-        ["ko-KR"] = KoKR,
-        ["kok"] = Kok,
-        ["kok-Deva"] = KokDeva,
-        ["kok-Deva-IN"] = KokDevaIN,
-        ["kok-Latn"] = KokLatn,
-        ["kok-Latn-IN"] = KokLatnIN,
-        ["ky"] = Ky,
-        ["ky-KG"] = KyKG,
-        ["lo"] = Lo,
-        ["lo-LA"] = LoLA,
-        ["lt"] = Lt,
-        ["lt-LT"] = LtLT,
-        ["lv"] = Lv,
-        ["lv-LV"] = LvLV,
-        ["mi"] = Mi,
-        ["mi-NZ"] = MiNZ,
-        ["mk"] = Mk,
-        ["mk-MK"] = MkMK,
-        ["ml"] = Ml,
-        ["ml-IN"] = MlIN,
-        ["mn"] = Mn,
-        ["mn-MN"] = MnMN,
-        ["mr"] = Mr,
-        ["mr-IN"] = MrIN,
-        ["ms"] = Ms,
-        ["ms-BN"] = MsBN,
-        ["ms-ID"] = MsID,
-        ["ms-MY"] = MsMY,
-        ["ms-SG"] = MsSG,
-        ["my"] = My,
-        ["my-MM"] = MyMM,
-        ["ne"] = Ne,
-        ["ne-IN"] = NeIN,
-        ["ne-NP"] = NeNP,
-        ["nl"] = Nl,
-        ["nl-AW"] = NlAW,
-        ["nl-BE"] = NlBE,
-        ["nl-BQ"] = NlBQ,
-        ["nl-CW"] = NlCW,
-        ["nl-NL"] = NlNL,
-        ["nl-SR"] = NlSR,
-        ["nl-SX"] = NlSX,
-        ["nn"] = Nn,
-        ["nn-NO"] = NnNO,
-        ["no"] = No,
-        ["or"] = Or,
-        ["or-IN"] = OrIN,
-        ["pa"] = Pa,
-        ["pa-Arab"] = PaArab,
-        ["pa-Arab-PK"] = PaArabPK,
-        ["pa-Guru"] = PaGuru,
-        ["pa-Guru-IN"] = PaGuruIN,
-        ["pcm"] = Pcm,
-        ["pcm-NG"] = PcmNG,
-        ["pl"] = Pl,
-        ["pl-PL"] = PlPL,
-        ["ps"] = Ps,
-        ["ps-AF"] = PsAF,
-        ["ps-PK"] = PsPK,
-        ["pt"] = Pt,
-        ["pt-AO"] = PtAO,
-        ["pt-BR"] = PtBR,
-        ["pt-CH"] = PtCH,
-        ["pt-CV"] = PtCV,
-        ["pt-GQ"] = PtGQ,
-        ["pt-GW"] = PtGW,
-        ["pt-LU"] = PtLU,
-        ["pt-MO"] = PtMO,
-        ["pt-MZ"] = PtMZ,
-        ["pt-PT"] = PtPT,
-        ["pt-ST"] = PtST,
-        ["pt-TL"] = PtTL,
-        ["qu"] = Qu,
-        ["qu-BO"] = QuBO,
-        ["qu-EC"] = QuEC,
-        ["qu-PE"] = QuPE,
-        ["rm"] = Rm,
-        ["rm-CH"] = RmCH,
-        ["ro"] = Ro,
-        ["ro-MD"] = RoMD,
-        ["ro-RO"] = RoRO,
-        ["ru"] = Ru,
-        ["ru-BY"] = RuBY,
-        ["ru-KG"] = RuKG,
-        ["ru-KZ"] = RuKZ,
-        ["ru-MD"] = RuMD,
-        ["ru-RU"] = RuRU,
-        ["ru-UA"] = RuUA,
-        ["sd"] = Sd,
-        ["sd-Arab"] = SdArab,
-        ["sd-Arab-PK"] = SdArabPK,
-        ["sd-Deva"] = SdDeva,
-        ["sd-Deva-IN"] = SdDevaIN,
-        ["shn"] = Shn,
-        ["shn-MM"] = ShnMM,
-        ["shn-TH"] = ShnTH,
-        ["si"] = Si,
-        ["si-LK"] = SiLK,
-        ["sk"] = Sk,
-        ["sk-SK"] = SkSK,
-        ["sl"] = Sl,
-        ["sl-SI"] = SlSI,
-        ["so"] = So,
-        ["so-DJ"] = SoDJ,
-        ["so-ET"] = SoET,
-        ["so-KE"] = SoKE,
-        ["so-SO"] = SoSO,
-        ["sq"] = Sq,
-        ["sq-AL"] = SqAL,
-        ["sq-MK"] = SqMK,
-        ["sq-XK"] = SqXK,
-        ["sr"] = Sr,
-        ["sr-Cyrl"] = SrCyrl,
-        ["sr-Cyrl-BA"] = SrCyrlBA,
-        ["sr-Cyrl-ME"] = SrCyrlME,
-        ["sr-Cyrl-RS"] = SrCyrlRS,
-        ["sr-Cyrl-XK"] = SrCyrlXK,
-        ["sr-Latn"] = SrLatn,
-        ["sr-Latn-BA"] = SrLatnBA,
-        ["sr-Latn-ME"] = SrLatnME,
-        ["sr-Latn-RS"] = SrLatnRS,
-        ["sr-Latn-XK"] = SrLatnXK,
-        ["sv"] = Sv,
-        ["sv-AX"] = SvAX,
-        ["sv-FI"] = SvFI,
-        ["sv-SE"] = SvSE,
-        ["sw"] = Sw,
-        ["sw-CD"] = SwCD,
-        ["sw-KE"] = SwKE,
-        ["sw-TZ"] = SwTZ,
-        ["sw-UG"] = SwUG,
-        ["ta"] = Ta,
-        ["ta-IN"] = TaIN,
-        ["ta-LK"] = TaLK,
-        ["ta-MY"] = TaMY,
-        ["ta-SG"] = TaSG,
-        ["te"] = Te,
-        ["te-IN"] = TeIN,
-        ["th"] = Th,
-        ["th-TH"] = ThTH,
-        ["ti"] = Ti,
-        ["ti-ER"] = TiER,
-        ["ti-ET"] = TiET,
-        ["tk"] = Tk,
-        ["tk-TM"] = TkTM,
-        ["tr"] = Tr,
-        ["tr-CY"] = TrCY,
-        ["tr-TR"] = TrTR,
-        ["tt"] = Tt,
-        ["tt-RU"] = TtRU,
-        ["uk"] = Uk,
-        ["uk-UA"] = UkUA,
-        ["und"] = Und,
-        ["ur"] = Ur,
-        ["ur-IN"] = UrIN,
-        ["ur-PK"] = UrPK,
-        ["uz"] = Uz,
-        ["uz-Arab"] = UzArab,
-        ["uz-Arab-AF"] = UzArabAF,
-        ["uz-Cyrl"] = UzCyrl,
-        ["uz-Cyrl-UZ"] = UzCyrlUZ,
-        ["uz-Latn"] = UzLatn,
-        ["uz-Latn-UZ"] = UzLatnUZ,
-        ["vi"] = Vi,
-        ["vi-VN"] = ViVN,
-        ["wo"] = Wo,
-        ["wo-SN"] = WoSN,
-        ["xh"] = Xh,
-        ["xh-ZA"] = XhZA,
-        ["yo"] = Yo,
-        ["yo-BJ"] = YoBJ,
-        ["yo-NG"] = YoNG,
-        ["yue"] = Yue,
-        ["yue-Hans"] = YueHans,
-        ["yue-Hans-CN"] = YueHansCN,
-        ["yue-Hant"] = YueHant,
-        ["yue-Hant-CN"] = YueHantCN,
-        ["yue-Hant-HK"] = YueHantHK,
-        ["yue-Hant-MO"] = YueHantMO,
-        ["zh"] = Zh,
-        ["zh-Hans"] = ZhHans,
-        ["zh-Hans-CN"] = ZhHansCN,
-        ["zh-Hans-HK"] = ZhHansHK,
-        ["zh-Hans-MO"] = ZhHansMO,
-        ["zh-Hans-MY"] = ZhHansMY,
-        ["zh-Hans-SG"] = ZhHansSG,
-        ["zh-Hant"] = ZhHant,
-        ["zh-Hant-HK"] = ZhHantHK,
-        ["zh-Hant-MO"] = ZhHantMO,
-        ["zh-Hant-MY"] = ZhHantMY,
-        ["zh-Hant-TW"] = ZhHantTW,
-        ["zu"] = Zu,
-        ["zu-ZA"] = ZuZA,
-    }, global::System.StringComparer.OrdinalIgnoreCase);
+        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(
+            global::System.Linq.Enumerable.Select(Written.Split(' '), static written => new Culture(written)),
+            static known => known.Tag,
+            global::System.StringComparer.OrdinalIgnoreCase);
 }
