@@ -1,0 +1,26 @@
+name: proof early link (never lands)
+on:
+  push:
+    branches: ['proof/link*']
+permissions:
+  contents: read
+jobs:
+  site:
+    name: site, ${{ matrix.script }} script
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [new, old]
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - if: matrix.script == 'old'
+        run: git checkout 3e98bb19f -- src/Rask.Wasm/Resources/rask.wasm.ts
+      - run: scripts/run-e2e-local.sh
+        env:
+          RASK_E2E_SUITE: site
+          RASK_E2E_FILTER: FullyQualifiedName~RuntimeArrivalTests|FullyQualifiedName~PageTextsTests|FullyQualifiedName~EarlyPress
