@@ -26,7 +26,6 @@ public sealed class HandWiredDbTransactionTests : IAsyncLifetime
         services.AddDbContextFactory<LegacyQuayContext>(database);
         services.AddRaskData<QuayDomainContext>(database);
         _app = services.BuildServiceProvider(validateScopes: true);
-        Db.Configure(_app);
 
         await using var legacy = await _app.GetRequiredService<IDbContextFactory<LegacyQuayContext>>()
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
@@ -37,7 +36,6 @@ public sealed class HandWiredDbTransactionTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        Db.Reset();
         await _app.DisposeAsync();
         await _database.DisposeAsync();
     }
@@ -45,6 +43,7 @@ public sealed class HandWiredDbTransactionTests : IAsyncLifetime
     [Fact]
     public async Task A_page_s_context_made_before_the_block_reads_and_saves_inside_it()
     {
+        using var bound = Db.Use(_app); // the suite starts other apps beside this one
         await using var db = await Contexts().CreateDbContextAsync(TestContext.Current.CancellationToken);
         var counted = -1;
 
@@ -63,6 +62,7 @@ public sealed class HandWiredDbTransactionTests : IAsyncLifetime
     [Fact]
     public async Task A_throw_after_the_save_takes_the_update_back()
     {
+        using var bound = Db.Use(_app); // the suite starts other apps beside this one
         await using var db = await Contexts().CreateDbContextAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
