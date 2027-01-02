@@ -3,6 +3,7 @@ using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using Rask.Wire;
 using static Microsoft.Playwright.Assertions;
+using Journey = Rask.Tests.Playwright.Journey;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
 
@@ -66,48 +67,44 @@ public sealed class TallToastClicksTests(PlaywrightFixture playwright) : IClassF
     [Fact]
     public async Task A_tall_toast_scrolls_inside_itself_and_a_page_button_under_its_region_is_clicked_at_once()
     {
-        await using var session = await HookSession.OpenAsync<TallToastPage>(
-            playwright,
-            options: new() { ViewportSize = new() { Width = 1000, Height = 700 } },
-            environment: "Production",
-            journey: nameof(TallToastClicksTests));
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(TallToastClicksTests), new() { ViewportSize = new() { Width = 1000, Height = 700 } });
         var page = session.Page;
 
-        await session.StepAsync("a refusal sentence taller than the viewport shows in a capped toast", async () =>
+        await session.StepAsync("a sentence taller than the viewport shows in a capped toast", async () =>
         {
+            await page.GotoAsync(app.BaseUrl + "/tall-toast");
             await page.ClickAsync("#raise");
-            await Expect(page.GetByText("Hosszú indoklás", new() { Exact = false })).ToBeVisibleAsync();
+            var toast = page.Locator("[data-slot=toast]");
+            await Expect(toast).ToBeVisibleAsync();
 
-            var toast = page.Locator("[data-ui-toast-dialog]");
+            var words = toast.Locator("[data-slot=toast-description]").Locator("..");
+            await Expect(toast).ToBeInViewportAsync(new() { Ratio = 0.99f });
+            await words.HoverAsync();
+            await page.Mouse.WheelAsync(0, 200);
+
             var box = await toast.BoundingBoxAsync();
-            Assert.True(box is { Height: <= 351f }, $"The toast is {box?.Height}px tall in a 700px viewport.");
-            var scrolls = await toast.EvaluateAsync<bool>("e => e.scrollHeight > e.clientHeight");
-            Assert.True(scrolls, "The toast does not scroll inside itself.");
-            var region = await page.Locator("[data-ui-toast]").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents");
-            Assert.Equal("none", region);
+            Assert.True(box is { Height: < 400f }, $"The toast is {box?.Height}px tall in a 700px viewport.");
+            await page.WaitForFunctionAsync("() => document.querySelector('[data-slot=toast-description]').parentElement.scrollTop > 0");
+            Assert.Equal("none", await page.Locator("[data-slot=toast-viewport]").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents"));
         });
-        await session.StepAsync("a page button in the toast's corner column is clicked at once", async () =>
+        await session.StepAsync("a page button in the toasts' column is pressed at once, and a drag over words that scroll is no swipe", async () =>
         {
             await page.ClickAsync("#corner", new() { Timeout = 3000 });
             await Expect(page.Locator("#clicks")).ToHaveTextAsync("1");
+
+            await page.Locator("[data-slot=toast-description]").Locator("..").HoverAsync();
+            await page.Mouse.DownAsync();
+            await page.Mouse.MoveAsync(990, 690, new() { Steps = 5 });
+            await page.Mouse.UpAsync();
+            await Expect(page.Locator("[data-slot=toast]")).ToBeInViewportAsync(new() { Ratio = 0.99f });
+        });
+        await session.StepAsync("its cross is in reach", async () =>
+        {
+            await page.Locator("[data-slot=toast-close]").ClickAsync();
+            await Expect(page.Locator("[data-slot=toast]")).ToHaveCountAsync(0);
         });
     }
-}
-
-public sealed partial class TallToastPage : Component
-{
-    private int _clicks;
-
-    protected override Component? HeadAssets => [Markup.Title["a tall toast"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
-
-    protected override Component? Render() => Div[Main[
-        Button.Id("raise").OnClick(() => throw new TestRefusal(new FieldFailure(
-            "Hosszú indoklás: " + string.Concat(Enumerable.Repeat("a törlés nem engedélyezett, mert más adat hivatkozik rá. ", 60)),
-            [], Source: "FK_Long")))["Törlés"],
-        Button.Id("corner").Style("position:fixed;top:1rem;right:1rem").OnClick(() => _clicks++)["Sarok"],
-        Span.Id("clicks")[_clicks.ToString()]
-    ], Rask.Old.Ui.Toast
-    ];
 }
 
 /// <summary>

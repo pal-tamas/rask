@@ -10,12 +10,10 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A submit the page refused takes the reader to what is wrong, on a live server page: focus moves to the first
 ///     invalid field and it is scrolled into view — for the form's rules, for a save that refused with a field
-///     failure, inside a modal, on the tab <c>Ui.FormTabs</c> opens, and for the kit's own controls. A reader who
+///     failure, inside a modal, on a tab that is not the one shown, and for the kit's own controls. A reader who
 ///     moved on while the submit was in flight is left where they went.
 /// </summary>
 /// <remarks>
@@ -114,7 +112,7 @@ public sealed class FirstInvalidFieldTests(PlaywrightFixture playwright) : IClas
             Assert.Equal("elsewhere", await session.FocusAsync());
             await Expect(page.Locator("#elsewhere")).ToHaveValueAsync("note");
         });
-        foreach (var control in new[] { "select", "date", "pillbox" })
+        foreach (var control in new[] { "select", "date", "chips" })
         {
             await session.StepAsync($"a kit {control} that is the first invalid field takes focus where the keyboard works it", async () =>
             {
@@ -229,7 +227,7 @@ public sealed partial class FirstInvalidPage : Component
     private string _said = "";
     private bool _open;
 
-    protected override Component? HeadAssets => [Markup.Title["first invalid"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["first invalid"];
 
     protected override string? HtmlLang => "en";
 
@@ -238,62 +236,55 @@ public sealed partial class FirstInvalidPage : Component
         P.Id("rules-said")[_said],
         Input.Value(string.Empty).Id("elsewhere"),
         Form.Model(_contact).OnSubmit(c => _said = $"saved {c.Name}, {c.City}").Id("rules")[
-            Ui.Input.Bind(() => _contact.Name).Label("Name").Id("rules-name"),
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _contact.Name).Id("rules-name")],
             // Far enough down that the field the refusal names has to be scrolled to.
             Div.Style("height:1400px"),
-            Ui.Input.Bind(() => _contact.Email).Label("Email").Id("rules-email"),
-            Ui.Input.Bind(() => _contact.City).Label("City").Id("rules-city"),
+            Ui.Field[Ui.FieldLabel["Email"], Ui.Input.Bind(() => _contact.Email).Id("rules-email")],
+            Ui.Field[Ui.FieldLabel["City"], Ui.Input.Bind(() => _contact.City).Id("rules-city")],
             Div.Style("height:1400px"),
             Ui.Button.Submit.Id("rules-save")["Save"]
         ],
         Form.Model(_invoice).OnSubmit(Store).Id("store")[
-            Ui.Input.Bind(() => _invoice.Year).Label("Year").Id("store-year"),
-            Ui.Input.Bind(() => _invoice.Number).Label("Number").Id("store-number"),
+            Ui.Field[Ui.FieldLabel["Year"], Ui.Input.Bind(() => _invoice.Year).Id("store-year")],
+            Ui.Field[Ui.FieldLabel["Number"], Ui.Input.Bind(() => _invoice.Number).Id("store-number")],
             Ui.Button.Submit.Id("store-save")["Save"]
         ],
         Form.Model(_slow).OnSubmit(StoreSlowly).Id("slow")[
-            Ui.Input.Bind(() => _slow.Year).Label("Year").Id("slow-year"),
-            Ui.Input.Bind(() => _slow.Number).Label("Code").Id("slow-code"),
+            Ui.Field[Ui.FieldLabel["Year"], Ui.Input.Bind(() => _slow.Year).Id("slow-year")],
+            Ui.Field[Ui.FieldLabel["Code"], Ui.Input.Bind(() => _slow.Number).Id("slow-code")],
             Ui.Button.Submit.Id("slow-save")["Save"]
         ],
         Button.Id("rename").OnClick(() => _open = true)["rename"],
         Ui.Dialog.Open(_open).OnClose(() => _open = false)[
             Form.Model(_renaming).OnSubmit(Rename).Id("modal")[
-                Ui.Input.Bind(() => _renaming.Name).Label("Name").Id("modal-name"),
-                Ui.Input.Bind(() => _renaming.Note).Label("Note").Id("modal-note"),
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _renaming.Name).Id("modal-name")],
+                Ui.Field[Ui.FieldLabel["Note"], Ui.Input.Bind(() => _renaming.Note).Id("modal-note")],
                 Ui.Button.Submit.Id("modal-save")["Rename"]
             ]
         ],
         Form.Model(_supplier).OnSubmit(_ => { }).Id("tabs")[
-            Ui.FormTabs[
-                Ui.FormTab.Name("details").Label("Details").Holds(() => _supplier.Name, () => _supplier.Email)[
-                    Ui.Input.Bind(() => _supplier.Name).Label("Name").Id("tabs-name"),
-                    Ui.Input.Bind(() => _supplier.Email).Label("Email").Id("tabs-email")
-                ],
-                Ui.FormTab.Name("address").Label("Address").Holds(() => _supplier.Street)[
-                    Ui.Input.Bind(() => _supplier.Street).Label("Street").Id("tabs-street")
-                ],
-                Ui.FormTab.Name("notes").Label("Notes")[
-                    Ui.Textarea.Bind(() => _supplier.Notes).Label("Notes").Id("tabs-notes")
-                ]
-            ],
+            Ui.Tabs.Value("details")[
+                Ui.TabsList[Ui.TabsTrigger.Value("details")["Details"], Ui.TabsTrigger.Value("address")["Address"], Ui.TabsTrigger.Value("notes")["Notes"]],
+                Ui.TabsContent.Value("details")[
+                    Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _supplier.Name).Id("tabs-name")],
+                    Ui.Field[Ui.FieldLabel["Email"], Ui.Input.Bind(() => _supplier.Email).Id("tabs-email")]],
+                Ui.TabsContent.Value("address")[Ui.Field[Ui.FieldLabel["Street"], Ui.Input.Bind(() => _supplier.Street).Id("tabs-street")]],
+                Ui.TabsContent.Value("notes")[Ui.Field[Ui.FieldLabel["Notes"], Ui.Textarea.Bind(() => _supplier.Notes).Id("tabs-notes")]]],
             Ui.Button.Submit.Id("tabs-save")["Save"]
         ],
         Form.Model(_room).OnSubmit(_ => { }).Id("select")[
-            Ui.Select.Bind(() => _room.Room).Label("Room").Listbox.Placeholder("Choose…")[
-                Ui.SelectOption.Value("attic")["Attic"], Ui.SelectOption.Value("cellar")["Cellar"]
-            ],
+            Ui.Field[Ui.FieldLabel["Room"], Ui.Select.Bind(() => _room.Room)[
+                Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                Ui.SelectContent[Ui.SelectItem.Value("attic")["Attic"], Ui.SelectItem.Value("cellar")["Cellar"]]]],
             Ui.Button.Submit.Id("select-save")["Save"]
         ],
         Form.Model(_day).OnSubmit(_ => { }).Id("date")[
-            Ui.DatePicker.Bind(() => _day.Day).Type(Ui.DatePickerType.Button).Label("Day"),
+            Ui.Field.Bind(() => _day.Day),
             Ui.Button.Submit.Id("date-save")["Save"]
         ],
-        Form.Model(_tags).OnSubmit(_ => { }).Id("pillbox")[
-            Ui.Pillbox.Bind(() => _tags.Tags).Label("Tags").Placeholder("Choose…")[
-                Ui.PillboxOption["Alpha"], Ui.PillboxOption["Beta"]
-            ],
-            Ui.Button.Submit.Id("pillbox-save")["Save"]
+        Form.Model(_tags).OnSubmit(_ => { }).Id("chips")[
+            Ui.Field[Ui.FieldLabel["Tags"], Ui.Combobox.Bind(() => _tags.Tags).Items(["Alpha", "Beta"])],
+            Ui.Button.Submit.Id("chips-save")["Save"]
         ]
     ];
 

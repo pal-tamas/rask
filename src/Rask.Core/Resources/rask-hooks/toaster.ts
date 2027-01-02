@@ -18,6 +18,8 @@ import {along, damped, settled, transformOf, turned, type Direction, type Point}
 const TOASTER = "[data-rask-toaster]";
 const DISMISS = "[data-rask-dismiss]";
 const COPY = "data-rask-managed";
+const EXPANDED = "data-expanded";
+const RELEASE = "rask-release";
 
 /** How long a toast that was pressed away is hidden before the page's silence means that it stays. */
 const ANSWER_MS = 2500;
@@ -113,19 +115,19 @@ function arrange(corner: HTMLElement): void {
         set(toast, "--toast-height", heights[index] + "px");
         hold(toast, "data-limited", isPast ? "" : null);
         hold(toast, "inert", isPast ? "" : null);
-        hold(toast, "data-expanded", open ? "" : null);
+        hold(toast, EXPANDED, open ? "" : null);
         if (content) {
             hold(content, "data-behind", index > 0 ? "" : null);
-            hold(content, "data-expanded", open ? "" : null);
+            hold(content, EXPANDED, open ? "" : null);
         }
         // The words beside the toasts said it at once; it is said again only to a reader who is on it.
         if (toast.getAttribute("role") === "alertdialog") hold(toast, "aria-hidden", state.focused ? null : "true");
         above += heights[index];
     });
     if (heights.length) set(corner, "--toast-frontmost-height", heights[0] + "px");
-    hold(corner, "data-expanded", open ? "" : null);
+    hold(corner, EXPANDED, open ? "" : null);
     // A toast's time is the time it is seen.
-    say(corner, open || away || isUnseen(corner) ? "rask-hold" : "rask-release");
+    say(corner, open || away || isUnseen(corner) ? "rask-hold" : RELEASE);
 }
 
 /** The modal dialogs that are open, the one opened last at the end. */
@@ -257,7 +259,7 @@ function hovers(corner: HTMLElement, over: boolean): void {
     }
     state.hovered = state.leaving = false;
     arrange(corner);
-    if (!state.focused && !away) say(corner, "rask-release");
+    if (!state.focused && !away) say(corner, RELEASE);
 }
 
 /** The copy of `toast` that is seen to go. `hidden`: the toast is still in the page, and is not to be seen. */
@@ -413,6 +415,14 @@ listen("mouseout", e => {
     if (corner && !e.relatedTarget) hovers(corner, false);
 }, {capture: true, passive: true});
 
+/** Words that scroll in their toast are scrolled, not swiped. */
+function scrolls(target: Element, toast: Element): boolean {
+    for (let at: Element | null = target; at && at !== toast; at = at.parentElement) {
+        if (at.scrollHeight > at.clientHeight && getComputedStyle(at).overflowY === "auto") return true;
+    }
+    return false;
+}
+
 listen("pointerdown", e => {
     const corner = cornerOf(e.target);
     if (e.pointerType === "touch") {
@@ -427,7 +437,7 @@ listen("pointerdown", e => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !corner.contains(active)) of(corner).from = active === document.body ? null : active;
     const toast = toastOf(e.target, corner);
-    if (!toast || e.button !== 0 || (e.target as Element).closest("button,a,input,textarea,[role=button],[data-swipe-ignore]")) return;
+    if (!toast || e.button !== 0 || (e.target as Element).closest("button,a,input,textarea,[role=button],[data-swipe-ignore]") || scrolls(e.target as Element, toast)) return;
     hovers(corner, true);
     const at = {x: e.clientX, y: e.clientY};
     swipe = {toast, corner, pointer: e.pointerId, start: null, turn: at, from: transformOf(toast), axis: null, way: null, furthest: 0, changedMind: false, by: {x: 0, y: 0}};
@@ -466,7 +476,7 @@ listen("focusout", e => {
     if (!corner || !of(corner).focused || (e.relatedTarget instanceof Node && corner.contains(e.relatedTarget))) return;
     of(corner).focused = false;
     arrange(corner);
-    if (!of(corner).hovered && !away) say(corner, "rask-release");
+    if (!of(corner).hovered && !away) say(corner, RELEASE);
 }, true);
 
 listen("keydown", e => {

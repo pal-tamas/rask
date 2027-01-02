@@ -4607,7 +4607,8 @@ public static partial class RaskEndpointExtensions
     // (#1102). Comparing two such keys used to compare null with null, which is equal, so ANY keyless user passed as
     // the owner of ANY other keyless user's session. Refused instead, and said once, because the app's sign-in is
     // what has to change: a session whose owner carries no key cannot be reattached even by its owner, so its tab
-    // reloads on every reconnect until the principal gets one.
+    // reloads on every reconnect until the principal gets one. Not by what else the sign-in says, as its resume record
+    // is (ReaderBinding says why).
     internal static bool SameSessionUser(ClaimsPrincipal request, ClaimsPrincipal owner)
     {
         if (owner.Identity?.IsAuthenticated != true)
@@ -4687,7 +4688,10 @@ public static partial class RaskEndpointExtensions
 
     /// <summary>Who a principal is to a live session: its NameIdentifier, or its Name when it has none.</summary>
     internal static string? UserKey(ClaimsPrincipal user) =>
-        user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.Identity?.Name;
+        NullIfEmpty(user.FindFirst(ClaimTypes.NameIdentifier)?.Value) ?? NullIfEmpty(user.Identity?.Name);
+
+    // An empty id names nobody, and two of them not the same one.
+    private static string? NullIfEmpty(string? said) => string.IsNullOrEmpty(said) ? null : said;
 
     private static async Task<string> ResolveAuthSchemeAsync(IServiceProvider services, string? explicitScheme)
     {

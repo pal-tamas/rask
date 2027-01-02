@@ -8,11 +8,12 @@
 // submit whose answer changed it was refused, and one that did not was not, whatever is still marked.
 //
 // WHICH FIELD. The first one marked that can take focus now: on screen, enabled, not in an inert part. A control
-// of the kit's whose mark is on a wrapper hands focus to the first focusable thing inside it. A field on a tab
-// that is not shown is passed over — `Ui.FormTabs` opens the tab holding the first one, and that tab is shown by
+// of the kit's whose mark is on a wrapper hands focus to the first focusable thing inside it. A field on a tab that is
+// not shown is passed over while another can take it. The page may open a tab itself in its answer, shown by
 // rask-tabs.ts's observer after the render, so the field is looked for in the next task, not in this one.
 //
-// NONE CAN TAKE IT. One inside a closed `<details>` is shown by opening it. With none on the page at all, what the
+// NONE CAN TAKE IT. One inside a closed `<details>`, or on a tab that is not shown, is shown by opening it: the panel
+// hears `beforematch`, as from find-in-page, and rask-tabs.ts chooses its tab. With none on the page at all, what the
 // form says itself (`data-rask-form-refused`, UnsaidRefusal.cs) is brought into view: a refusal is always seen.
 //
 // THE READER'S FOCUS. Moved elsewhere while the submit was in flight — into another field, a menu — it stays.
@@ -22,7 +23,7 @@ import {unasked} from "./rask-owned.js";
 
 const REFUSED = "data-rask-refused";
 const SAID = "[data-rask-form-refused]";
-const CLOSED = "details:not([open])";
+const CLOSED = "details:not([open]),[role=tabpanel][hidden]";
 const INVALID = "[aria-invalid=\"true\"]";
 const FOCUSABLE = "input:not([type=hidden]),select,textarea,button,a[href],[tabindex],[contenteditable]";
 
@@ -59,14 +60,17 @@ export function firstInvalid(form: Element): HTMLElement | null {
     return null;
 }
 
-/** Opens every closed `<details>` around `el`. What is in one may still have a box, and takes no focus. */
+/** Opens every closed `<details>` and every tab around `el`. What is in a `<details>` may still have a box, and takes no focus. */
 function reveal(el: Element): void {
-    for (let at = el.closest(CLOSED); at; at = at.closest(CLOSED)) at.setAttribute("open", "");
+    for (let at = el.closest(CLOSED); at; at = at.parentElement && at.parentElement.closest(CLOSED)) {
+        if (at.localName === "details") at.setAttribute("open", "");
+        else at.dispatchEvent(new Event("beforematch", {bubbles: true}));
+    }
 }
 
-/** The first field marked invalid once the closed sections around it are open, when it can take focus then. */
+/** The first field marked invalid once the closed sections and tabs around it are open, when it can take focus then. */
 function opened(form: Element): HTMLElement | null {
-    const inside = form.querySelector(CLOSED + " " + INVALID);
+    const inside = form.querySelector(":is(" + CLOSED + ") " + INVALID);
     if (inside) reveal(inside);
     return inside && firstInvalid(form);
 }

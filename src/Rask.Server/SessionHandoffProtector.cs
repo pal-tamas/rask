@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.DataProtection;
+using Rask.Server.Authentication;
 
 namespace Rask.Server;
 
@@ -111,7 +112,7 @@ internal sealed class SessionHandoffProtector
         {
             writer.Write(FormatVersion);
             writer.Write(url);
-            var binding = UserBinding(user);
+            var binding = ReaderBinding.Of(user);
             writer.Write(binding.Length);
             writer.Write(binding);
             writer.Write(entries.Count);
@@ -176,7 +177,7 @@ internal sealed class SessionHandoffProtector
 
             // FixedTimeEquals handles the length-mismatch case (anonymous record vs authenticated
             // reconnect, and the reverse) as a plain false rather than an early return that leaks which.
-            if (!CryptographicOperations.FixedTimeEquals(boundUser, UserBinding(user)))
+            if (!CryptographicOperations.FixedTimeEquals(boundUser, ReaderBinding.Of(user)))
             {
                 rejection = ResumeRejection.Principal;
                 return false;
@@ -278,30 +279,5 @@ internal sealed class SessionHandoffProtector
         }
 
         return entries;
-    }
-
-    /// <summary>
-    ///     A stable, non-reversible stand-in for "who this record was issued to". Anonymous sessions bind
-    ///     to an empty binding, so an anonymous record can be redeemed only while still anonymous — signing
-    ///     in mid-session invalidates it, which is the safe direction.
-    /// </summary>
-    /// <remarks>
-    ///     A plain hash rather than anything keyed, for one hard reason: the binding must come out the same
-    ///     on a <em>different process</em> from the one that issued it, which is the entire point of the
-    ///     record. Data Protection is deliberately non-deterministic — protecting the same id twice gives
-    ///     different bytes — so it cannot be used to derive this, and a per-process key would refuse every
-    ///     record that crossed a restart. The hash is safe here because it never leaves the encrypted
-    ///     envelope: reading it already requires the key ring, and anyone holding that can forge records
-    ///     outright. Domain-separated so it can't be confused with a hash the app computes elsewhere.
-    /// </remarks>
-    private static byte[] UserBinding(ClaimsPrincipal? user)
-    {
-        var id = user?.Identity?.IsAuthenticated == true
-            ? user.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user.Identity.Name
-            : null;
-
-        return string.IsNullOrEmpty(id)
-            ? []
-            : SHA256.HashData(Encoding.UTF8.GetBytes("Rask.Resume.User\0" + id));
     }
 }

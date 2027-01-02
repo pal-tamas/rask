@@ -34,6 +34,7 @@ namespace Rask.Hosting.Shared;
 ///         <item><description><c>Rask:Live:MaxSessions</c> is set, and the proxy limits how fast one address may ask.</description></item>
 ///         <item><description><c>Rask:Auth:Registration</c> says who may make an account.</description></item>
 ///         <item><description><c>Rask:Auth:RequireConfirmedEmail</c> is on, once mail works: without it the register page tells whether an address has an account.</description></item>
+///         <item><description>A sign-in of your own writes <c>ClaimTypes.NameIdentifier</c>: an open page is given back to its reader by it. Without one, two people whose sign-ins say the same are one to the app.</description></item>
 ///         <item><description>What is secret is in the environment: see <see href="https://rask.sh/docs/secrets/">secrets</see>.</description></item>
 ///     </list>
 ///     <para><b>The common mistake</b></para>

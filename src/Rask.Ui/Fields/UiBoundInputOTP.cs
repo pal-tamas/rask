@@ -27,6 +27,16 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
     /// <summary>Runs with the code once its last character is typed.</summary>
     public Callback<string> OnComplete { get; set; }
 
+    private string? _posts;
+
+    /// <summary>What an unbound code is posted under.</summary>
+    internal UiBoundInputOTP<T> PostedUnder(string? name)
+    {
+        _posts = name;
+        BuilderRuntime.MarkChanged(this);
+        return this;
+    }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -36,7 +46,7 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
         var field = FieldScope.For(ControlId);
         var scope = new OtpScope(ControlId, total, Math.Min(code.Length, total), IsLocked, field?.Invalid == true, Required == true, Pattern);
         Func<T, Task>? heard = OnChange.HasValue || OnComplete.HasValue ? Changed : null;
-        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(Live == true || OnComplete.HasValue) : Input.Value(Value).OnChange(heard!);
+        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(Live == true || OnComplete.HasValue) : Input.Value(Value).Name(_posts).OnChange(heard!);
 
         return UiInputOTP.Drawn(Said(Div.Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
             .Data("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" })), Class)[
