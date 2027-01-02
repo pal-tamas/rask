@@ -11,7 +11,7 @@ public sealed partial class FrontView : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Div.Class("flex min-h-dvh flex-col bg-background text-foreground")[
-            SiteBar.Address(Address),
+            SiteBar.Address(Address).Menu(false),
             Main.Class("flex flex-1 flex-col")[
                 Section.Class("mx-auto flex max-w-[1400px] flex-col items-center gap-2 px-6 py-8 text-center md:py-16 lg:py-20 lg:pb-12 xl:gap-4")[
                     Ui.Badge.Secondary.Class("bg-muted").Href(Address.Invoke(SiteAddress.Components))["shadcn/ui's components, in C#", Lucide.ArrowRight],
