@@ -5,7 +5,7 @@ namespace Rask.Core.Forms;
 
 // An amount as a field shows it while it is typed into: digits in groups of three, one decimal mark and at most
 // so many decimals — Alpine's $money, which the runtime's data-rask-mask-money shapes as the reader types
-// (rask-hooks/mask.ts, maskMoney). This is the same shape for the value the server writes into the field, and the
+// (rask-hooks/money.ts, maskMoney). This is the same shape for the value the server writes into the field, and the
 // way back: the text read with these marks, whatever the reader's culture says a comma is.
 // Equal to the same marks made by another render: a field's handler closes over them, and an event that arrives from the page
 // before is matched by what its handler reads (HandlerSameness).
@@ -40,27 +40,47 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
     public string Show(object? value) => value switch
     {
         null => string.Empty,
-        string text => Shape(NumberText.Pointed(text, _format.NumberDecimalSeparator, _format.NumberGroupSeparator)),
-        decimal amount => Shape(Written(amount).Replace('.', Decimals)),
+        // A text that was refused is shown as it came: shaping it would leave another number in the field than the one the message is about.
+        string text => NumberText.Invariant(text, _format) is { } read && DecimalsOf(read) <= Precision ? Shape(read.Replace('.', Decimals)) : text,
+        decimal amount => Shape(Written(amount).Replace('.', Decimals), most: int.MaxValue),
         _ => Shape(Plain(Binding.FormatValue(value)).Replace('.', Decimals)),
     };
 
-    // rask-hooks/mask.ts writes the same when the field is left (settleMoney).
+    // rask-hooks/money.ts writes the same when the field is left (settleMoney).
     private string Written(decimal amount) => Zeros switch
     {
-        MoneyZeros.Full => amount.ToString("F" + Math.Max(Precision, amount.Scale).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
+        MoneyZeros.Full => Trimmed(amount.ToString("F" + Math.Max(Precision, amount.Scale).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)),
         MoneyZeros.None => amount.ToString("0.############################", CultureInfo.InvariantCulture),
-        _ => amount.ToString(CultureInfo.InvariantCulture),
+        _ => Trimmed(amount.ToString(CultureInfo.InvariantCulture)),
     };
 
-    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount.</summary>
-    public string? Read(string raw) => NumberText.Invariant(raw, _format);
+    private static int DecimalsOf(string text) => text.IndexOf('.') is var at and >= 0 ? text.Length - at - 1 : 0;
+
+    // No zero past the precision, which is how a column pads a number; a digit that counts stays, for what is shown is what is held.
+    private string Trimmed(string text)
+    {
+        while (DecimalsOf(text) > Precision && text[^1] is '0')
+        {
+            text = text[..^1];
+        }
+
+        return text.TrimEnd('.');
+    }
+
+    /// <summary>The text in the parsers' spelling — <c>"1 234,56"</c> is <c>"1234.56"</c> — or null when it is no amount, or could be two.</summary>
+    /// <remarks>
+    ///     A text comes as the reader typed it, in these marks, or as it was copied elsewhere (money.ts leaves such a one as it is): with another
+    ///     language's marks where they can be nothing else, or with an exponent, as a spreadsheet writes one. A unit behind it is not read past: which one this field
+    ///     counts in, nobody has said, and ten hectolitres are no ten litres.
+    /// </remarks>
+    public string? Read(string raw) => NumberText.Invariant(raw, _format) ?? NumberText.Copied(raw, _format.NumberDecimalSeparator);
 
     // A double the invariant culture writes with an exponent, written out.
     private static string Plain(string text) => NumberText.WrittenOut(text) ?? text;
 
-    // maskMoney's rule, without the caret: digits, one decimal mark, Precision decimals, a leading minus.
-    private string Shape(string text)
+    // maskMoney's rule, without the caret: digits, one decimal mark, Precision decimals, a leading minus. A decimal the member holds is never cut: it has
+    // `most` of them, and is shown as it is.
+    private string Shape(string text, int? most = null)
     {
         var whole = new StringBuilder(text.Length);
         var fraction = new StringBuilder(Precision);
@@ -73,7 +93,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
                 {
                     whole.Append(c);
                 }
-                else if (fraction.Length < Precision)
+                else if (fraction.Length < (most ?? Precision))
                 {
                     fraction.Append(c);
                 }
@@ -100,7 +120,7 @@ internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
             shaped.Append(whole[i]);
         }
 
-        return dotted && Precision > 0 ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
+        return dotted && (Precision > 0 || fraction.Length > 0) ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
     }
 
     public bool Equals(MoneyMarks? other) =>
