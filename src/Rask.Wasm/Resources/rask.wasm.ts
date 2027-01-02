@@ -715,6 +715,11 @@ document.addEventListener("click", (e) => {
 
 // One in-app navigation, whoever asked: a click on a nav link, or front-end code through the bridge.
 function navigate(url: URL, replace: boolean): void {
+    // This script is there long before .NET is: until the app's first frame a link is the browser's, and every address a page that was published.
+    if (isPublished) {
+        if (replace) location.replace(url); else location.assign(url);
+        return;
+    }
     // A form with unsaved edits (ConfirmLeave): the reader stays, or is being asked and this runs again.
     if (!mayLeave(() => navigate(url, replace))) return;
     // Stash the "#fragment" so applyNavScroll can scroll to the anchor once the new page commits
@@ -729,6 +734,8 @@ addressShown();
 window.addEventListener("popstate", () => {
     // A move between #fragments of this page is the browser's alone (rask-fragment.ts).
     if (onlyFragmentMoved()) return;
+    // An entry the app wrote before a reload: the address is the other page's now, and the page is not.
+    if (isPublished) return location.reload();
     // Its page is announced when it arrives, and the reader is where he was on it; focus stays where it is.
     backOrForward();
     send({type: "navigate", path: stripBase(location.pathname), query: location.search, replace: true});
