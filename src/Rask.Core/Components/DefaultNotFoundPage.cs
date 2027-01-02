@@ -7,7 +7,7 @@ namespace Rask.Core.Components;
 
 /// <summary>
 ///     The built-in 404 page, rendered when no route matches — inside the app's root layout (the route at <c>/</c> its
-///     pages nest under), so the menu stays in reach. With the UI kit on it is <c>Ui.NotFound</c>. Replace it by
+///     pages nest under), so the menu stays in reach. Replace it by
 ///     declaring your own <c>[NotFound]</c> page rather than editing this.
 /// </summary>
 public sealed class DefaultNotFoundPage : Component
@@ -53,12 +53,6 @@ public sealed class DefaultNotFoundPage : Component
     // It names no colour: the page's own text on the page's own ground, light or dark, with a kit or none.
     protected override Component? Render()
     {
-        // The kit's callout where the host has the kit on: one sentence and the way home, inside the app's frame.
-        if (RaskDocumentDefaults.Current?.NotFound is { } kit)
-        {
-            return kit();
-        }
-
         var route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
         return Div
             .Style("max-width:640px;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif;")[

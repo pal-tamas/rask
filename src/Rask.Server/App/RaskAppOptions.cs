@@ -188,12 +188,6 @@ public sealed class RaskAppOptions
     public Settings<LogsOptions> Logs { get; } = new();
 
     /// <summary>
-    /// Where <c>Toast.Success(…)</c> appears and how long it stays: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
-    /// Read from <c>Rask:Toasts</c> first; what is set here wins.
-    /// </summary>
-    public ToastOptions Toasts { get; } = new();
-
-    /// <summary>
     /// An installable PWA: the web app manifest, and the service worker that receives Web Push.
     /// </summary>
     /// <remarks>
