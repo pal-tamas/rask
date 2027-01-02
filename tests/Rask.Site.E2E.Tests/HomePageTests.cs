@@ -55,6 +55,49 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
         }
     }
 
+    // The docs' colours, on the sheet and on the light of the line that is followed.
+    [Theory]
+    [InlineData(ColorScheme.Light)]
+    [InlineData(ColorScheme.Dark)]
+    public async Task The_code_is_coloured_and_every_word_clears_AA_on_the_line_that_is_followed_too(ColorScheme scheme)
+    {
+        var page = await OpenAsync();
+        try
+        {
+            await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = scheme, ReducedMotion = ReducedMotion.Reduce });
+            await page.GotoAsync("/");
+            await Step(page, "Add a todo", "create").ClickAsync();
+            await Expect(page.Locator("#code-create")).ToHaveAttributeAsync("data-lit", "");
+
+            var words = await page.EvaluateAsync<string[]>("""
+                () => {
+                    const ctx = Object.assign(document.createElement("canvas"), {width: 1, height: 1}).getContext("2d", {willReadFrequently: true});
+                    // The colours laid over each other, as the browser composites them.
+                    const lum = (...layers) => {
+                        layers.forEach(c => { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); });
+                        const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+                        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                    };
+                    return [...document.querySelectorAll(".home .code-row, .home .code-row span")].map(word => {
+                        const sheet = getComputedStyle(word.closest(".pane")).backgroundColor, lit = word.closest("[data-lit]");
+                        const wash = lit ? [getComputedStyle(word.closest(".code").querySelector(".beam")).backgroundColor] : [];
+                        const colour = getComputedStyle(word).color, [a, b] = [lum(sheet, ...wash), lum(sheet, ...wash, colour)].sort((x, y) => y - x);
+                        return `${word.className} ${lit ? "lit" : "plain"} ${colour} ${((a + 0.05) / (b + 0.05)).toFixed(2)}`;
+                    });
+                }
+                """);
+
+            var seen = words.Distinct(StringComparer.Ordinal).ToList();
+            Assert.True(seen.Count(static word => word.Contains(" lit ", StringComparison.Ordinal)) >= 3, string.Join(" | ", seen));
+            Assert.True(seen.Select(static word => word.Split(' ')[0]).Distinct(StringComparer.Ordinal).Count() >= 4, string.Join(" | ", seen));
+            Assert.DoesNotContain(seen, static word => double.Parse(word.Split(' ')[^1], System.Globalization.CultureInfo.InvariantCulture) < 4.5);
+        }
+        finally
+        {
+            await page.Context.CloseAsync();
+        }
+    }
+
     [Fact]
     public async Task The_keyboard_follows_the_steps_and_what_was_followed_stays_when_the_app_takes_the_page_over()
     {

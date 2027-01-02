@@ -1,12 +1,12 @@
-/* The home page's own look (HomeCode.cs). shadcn's colours; of ours there is one, for the line that is followed. */
+/* The home page's own look (HomeCode.cs). shadcn's colours; of ours there is one, for the line that is followed: as strong as the code's colours bear. */
 .home{
-  --lit:oklch(.53 .21 285);--wash:oklch(.53 .21 285 / 10%);
-  --key:oklch(.5 0 0);--pun:oklch(.55 0 0);--sheet:color-mix(in oklab,var(--muted) 55%,var(--card));
+  --lit:oklch(.53 .21 285);--wash:oklch(.53 .21 285 / 7%);
+  --sheet:color-mix(in oklab,var(--muted) 55%,var(--card));
   --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --go:200ms cubic-bezier(.22,.8,.24,1);
 }
 /* Not `.dark .home`: the site nests this sheet inside [data-kit], and .dark stands on <html>, outside it. */
-.home:is(.dark *){--lit:oklch(.75 .15 290);--wash:oklch(.72 .16 290 / 16%);--key:oklch(.71 0 0);--pun:oklch(.62 0 0);--sheet:oklch(.17 0 0)}
+.home:is(.dark *){--lit:oklch(.75 .15 290);--wash:oklch(.72 .16 290 / 16%);--sheet:oklch(.17 0 0)}
 
 /* the frame */
 .home .object{display:flex;flex-direction:column;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 2px rgb(0 0 0 / 4%),0 16px 40px -20px rgb(0 0 0 / 14%)}
@@ -43,16 +43,13 @@
 }
 .pane{height:clamp(11rem,34svh,23rem);border-radius:inherit;overflow:auto;padding:10px 0 28px;background:var(--sheet);scrollbar-width:none;overscroll-behavior:contain;border-top:1px solid var(--border);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
 
-/* the code */
+/* the code, in the colours of the docs' code (code.css) */
 .code{position:relative;font:400 13px/22px var(--font-mono);font-variant-ligatures:none;white-space:pre;color:var(--foreground)}
 .home .ln{position:relative;display:block;padding:0 14px;color:inherit;text-decoration:none;outline:none;scroll-margin:7rem}
 .code-row{display:block;min-height:22px}
-.ln span{transition:color var(--go)}
-.key,.str{color:var(--key)}.code-row>span:not([class]){color:var(--pun)}
 @media(hover:hover){.home a.ln:hover{background:color-mix(in oklab,var(--foreground) 4%,transparent)}}
 .home:not([data-script]) .ln:target{background:var(--wash);box-shadow:inset 3px 0 0 var(--lit)}
 .home:not([data-script]) .ln:target .tell{display:block}
-.home:is(:not([data-script]) :target,[data-script]) .ln:is(:target,[data-lit]) .code-row>span{color:var(--foreground)}
 
 /* the light: it glides from line to line */
 .beam{position:absolute;inset:0 0 auto;height:0;opacity:0;pointer-events:none;background:var(--wash);box-shadow:inset 3px 0 0 var(--lit);transition:opacity var(--go),transform var(--go),height var(--go)}
