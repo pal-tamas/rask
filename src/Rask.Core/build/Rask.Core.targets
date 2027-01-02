@@ -147,6 +147,39 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    What a build tells the running app (where its stylesheet is, that Rask.Ui draws it, the languages it ships) stands in
+    the assembly as [AssemblyMetadata]. The SDK writes that into the assembly info it generates, and into none for a
+    project with an AssemblyInfo.cs of its own (GenerateAssemblyInfo=false) or GenerateAssemblyMetadataAttributes=false:
+    its pages came without their stylesheet and its questions without a dialog, and nothing said why. So there Rask's
+    lines are a source file of their own. Every target that adds one runs before GetAssemblyAttributes, asked for here
+    because the SDK does not.
+  -->
+  <Target Name="_RaskWriteMetadata" BeforeTargets="BeforeCompile;CoreCompile" DependsOnTargets="PrepareForBuild;GetAssemblyAttributes"
+          Condition=" '$(UsingMicrosoftNETSdk)' == 'true' AND '$(Language)' == 'C#'
+                      AND ('$(GenerateAssemblyInfo)' != 'true' OR '$(GenerateAssemblyMetadataAttributes)' != 'true') ">
+    <PropertyGroup>
+      <_RaskMetadataFile>$(IntermediateOutputPath)$(MSBuildProjectName).RaskMetadata.g.cs</_RaskMetadataFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskMetadata Include="@(AssemblyMetadata)" Condition=" $([System.String]::Copy('%(Identity)').StartsWith('Rask')) "/>
+      <!-- The ones a target writes as attributes at once (Rask.Testing.Playwright): the SDK has them whenever it writes any. -->
+      <_RaskMetadata Include="%(AssemblyAttribute._Parameter1)" Value="%(AssemblyAttribute._Parameter2)"
+                     Condition=" '$(GenerateAssemblyInfo)' != 'true' AND $([System.String]::Copy('%(AssemblyAttribute._Parameter1)').StartsWith('Rask'))
+                                 AND $([System.String]::Copy('%(AssemblyAttribute.Identity)').StartsWith('System.Reflection.AssemblyMetadata')) "/>
+      <_RaskMetadata>
+        <Text>$([System.String]::Copy('%(_RaskMetadata.Value)').Replace('&quot;', '&quot;&quot;'))</Text>
+      </_RaskMetadata>
+      <_RaskMetadataLine Include="// &lt;auto-generated/&gt;"/>
+      <_RaskMetadataLine Include="@(_RaskMetadata->'[assembly: global::System.Reflection.AssemblyMetadata(@&quot;%(Identity)&quot;, @&quot;%(Text)&quot;)]')"/>
+    </ItemGroup>
+    <WriteLinesToFile File="$(_RaskMetadataFile)" Lines="@(_RaskMetadataLine)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+    <ItemGroup>
+      <Compile Include="$(_RaskMetadataFile)"/>
+      <FileWrites Include="$(_RaskMetadataFile)"/>
+    </ItemGroup>
+  </Target>
+
   <ItemGroup Condition=" '$(RaskTranslationsAutoInclude)' != 'false' ">
     <AdditionalFiles Include="Resources\**\*.json"
                      Exclude="@(AdditionalFiles);bin\**;obj\**;**\node_modules\**;wwwroot\**"/>
