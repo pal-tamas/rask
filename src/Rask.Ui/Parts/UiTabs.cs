@@ -8,6 +8,10 @@ namespace Rask;
 ///         Choosing is the browser's: no round trip, and the arrows, Home and End walk the list. <see cref="Bind" /> or <see cref="OnChange" />
 ///         hears which tab it is; with neither, the page isn't told. With no <see cref="Value" /> the first tab is shown.
 ///     </para>
+///     <para>
+///         Around the fields of a form nothing is written for this: a refused save whose first mistake is on a tab that is not shown shows that tab, and the
+///         field has the reader's focus.
+///     </para>
 /// </remarks>
 public sealed partial class UiTabs : UiBlock
 {
