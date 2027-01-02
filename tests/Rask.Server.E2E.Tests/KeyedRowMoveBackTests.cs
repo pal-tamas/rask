@@ -1,5 +1,4 @@
 using Microsoft.Playwright;
-using Rask.OldTests.Live;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -13,7 +12,7 @@ namespace Rask.Server.E2E.Tests;
 public sealed class KeyedRowMoveBackTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_kit_row_moved_down_and_then_up_again_lands_where_the_last_move_put_it()
+    public async Task A_table_row_moved_down_and_then_up_again_lands_where_the_last_move_put_it()
     {
         await using var session = await HookSession.OpenAsync<ReportColumnsDraft>(playwright, journey: nameof(KeyedRowMoveBackTests));
         var page = session.Page;
