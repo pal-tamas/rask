@@ -30,4 +30,13 @@ public sealed partial class PostedOnceTests : ComponentTest
     }
 
     private sealed class Answers;
+
+    [Fact]
+    public void A_code_in_cells_is_posted_under_its_name_by_one_field()
+    {
+        var page = Render(() => Ui.InputOTP.Name("code").MaxLength(4));
+
+        Assert.Equal("hidden", Assert.Single(page.FindAll("[name]")).Attribute("type"));
+        Assert.Equal("code", page.Find("input[type=\"hidden\"]").Attribute("name"));
+    }
 }
