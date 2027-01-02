@@ -276,6 +276,41 @@ public sealed partial class PackagingContractTests
             + "FeedPackages:\n  " + string.Join("\n  ", missing));
     }
 
+    [Theory]
+    [InlineData("Rask.Server")]
+    [InlineData("Rask.Wasm")]
+    public void A_host_hands_no_component_kit_to_the_app_it_hosts(string host)
+    {
+        // A server app has the console through its host, and the console is drawn with Rask.Ui. Were the kit handed on to
+        // compile against, `Ui` would be that kit's in every app, also in one that names another or none.
+        var projects = SourceProjects();
+        var seen = new HashSet<string>(StringComparer.Ordinal) { host };
+        var left = new Queue<string>(seen);
+        while (left.TryDequeue(out var project))
+        {
+            foreach (var reference in XDocument.Load(projects[project]).Descendants("ProjectReference"))
+            {
+                var name = Path.GetFileNameWithoutExtension((reference.Attribute("Include")?.Value ?? "").Replace('\\', '/'));
+                var kept = (reference.Attribute("PrivateAssets") ?? (XObject?)reference.Element("PrivateAssets")) switch
+                {
+                    XAttribute attribute => attribute.Value,
+                    XElement element => element.Value,
+                    _ => "",
+                };
+                var handedOn = !kept.Split(';').Any(static asset => asset.Trim().ToLowerInvariant() is "all" or "compile");
+                if (handedOn && !string.Equals(reference.Attribute("ReferenceOutputAssembly")?.Value, "false", StringComparison.OrdinalIgnoreCase)
+                    && projects.ContainsKey(name) && seen.Add(name))
+                {
+                    left.Enqueue(name);
+                }
+            }
+        }
+
+        Assert.Contains("Rask.Core", seen); // the walk went somewhere
+        Assert.DoesNotContain("Rask.Ui", seen);
+        Assert.DoesNotContain("Rask.Old", seen);
+    }
+
     [Fact]
     public void Every_hook_the_meta_package_brings_is_packed_transitively_too()
     {
