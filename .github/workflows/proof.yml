@@ -1,0 +1,58 @@
+name: proof early choices (never lands)
+on:
+  push:
+    branches: ['proof/early*']
+permissions:
+  contents: read
+jobs:
+  wasm:
+    name: wasm, ${{ matrix.script }} script
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [new, old]
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - if: matrix.script == 'old'
+        run: git checkout 018482e28 -- src/Rask.Core/Resources/rask-hooks/own-pick.ts
+      - run: scripts/run-wasm-e2e-local.sh
+        env:
+          RASK_E2E_FILTER: FullyQualifiedName~EarlyFormJourneyTests
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+        env:
+          RASK_E2E_SUITE: site
+          RASK_E2E_FILTER: FullyQualifiedName~FrontCardsTests|FullyQualifiedName~HomePageTests
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+        env:
+          RASK_E2E_SUITE: server
+          RASK_E2E_FILTER: FullyQualifiedName~OwnChoices|FullyQualifiedName~EarlyForm|FullyQualifiedName~Picks|FullyQualifiedName~Select|FullyQualifiedName~BackTests
+  sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-benchmarks-local.sh
