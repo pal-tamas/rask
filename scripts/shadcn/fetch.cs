@@ -118,6 +118,28 @@ async Task<int> Fetch()
     // Which of them stand on one page, and in which order.
     await Take("shadcn/charts/pages/charts.tsx", raw + "apps/v4/app/(app)/charts/charts.tsx");
 
+    // The cards of its front page, and the page that lays them out (cards/index.tsx).
+    foreach (var card in (await In("apps/v4/app/(app)/(root)/cards")).Where(static name => name.EndsWith(".tsx", StringComparison.Ordinal)))
+    {
+        await Take($"shadcn/cards/{card}", raw + $"apps/v4/app/(app)/(root)/cards/{card}");
+    }
+
+    // Its blocks: a page and the components beside it, and what each is called. Its previews are pages of its own site.
+    var blocks = JsonNode.Parse(await Take("shadcn/blocks/blocks.json", raw + "apps/v4/registry/__blocks__.json"))!.AsArray().Select(static block => (string)block!["name"]!).Where(static name => !name.StartsWith("preview", StringComparison.Ordinal)).ToList();
+    foreach (var block in blocks)
+    {
+        const string Base = "apps/v4/registry/bases/base/blocks/";
+        foreach (var file in await In(Base + block))
+        {
+            await Take($"shadcn/blocks/{block}/{file}", raw + $"{Base}{block}/{file}");
+        }
+
+        foreach (var file in await In($"{Base}{block}/components"))
+        {
+            await Take($"shadcn/blocks/{block}/components/{file}", raw + $"{Base}{block}/components/{file}");
+        }
+    }
+
     await Take("shadcn/react/use-render/index.ts", raw + "packages/react/src/use-render/index.ts");
 
     // The data table's own parts, which its page shows from the Tasks example.

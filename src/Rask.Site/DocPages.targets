@@ -19,7 +19,7 @@
     </PropertyGroup>
     <Exec Command="&quot;$(_Dotnet)&quot; run scripts/changelog.cs -- --out artifacts/docs/changelog.md" WorkingDirectory="$(MSBuildThisFileDirectory)../.." IgnoreExitCode="true" StandardOutputImportance="low"/>
     <ItemGroup>
-      <EmbeddedResource Include="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md'))" LogicalName="raskdoc/changelog.md" Condition=" Exists('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md') "/>
+      <_RaskSiteText Include="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md'))" LogicalName="raskdoc/changelog.md" Condition=" Exists('$(MSBuildThisFileDirectory)../../artifacts/docs/changelog.md') "/>
     </ItemGroup>
   </Target>
 
@@ -30,12 +30,43 @@
     <ItemGroup>
       <_RaskDocPage Include="$(_RaskDocPages)/pages/*.md"/>
       <_RaskDocPage LogicalName="raskdoc/%(Filename)%(Extension)"/>
-      <EmbeddedResource Remove="@(_RaskDocPage)" MatchOnMetadata="LogicalName"/>
-      <EmbeddedResource Include="@(_RaskDocPage)"/>
+      <_RaskSiteText Include="@(_RaskDocPage)"/>
       <!-- In the project's folder, where the prerender companion finds the site's sources; there already in every build but the first. -->
       <_RaskDocCatalog Include="@(Compile)" Condition=" '%(Filename)%(Extension)' == 'CodePages.g.cs' "/>
       <Compile Remove="@(_RaskDocCatalog)"/>
       <Compile Include="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The published app fetches each page's text from beside the page (PageTexts), so its Markdown is not in the bundle: only what draws the pages, the prerender
+    companion, has it. Run from source and in the tests, the app has it too. The constant says which build it is, or a publish after a build would keep the
+    assembly of the other.
+  -->
+  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == '' and '$(_IsPublishing)' == 'true' ">
+    <RaskSiteTextsAreFetched>true</RaskSiteTextsAreFetched>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <DefineConstants>$(DefineConstants);RASK_SITE_TEXTS_ARE_FETCHED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <RuntimeHostConfigurationOption Include="Rask.Site.TextsAreFetched" Value="true" Trim="true"/>
+  </ItemGroup>
+
+  <Target Name="RaskSiteTexts" DependsOnTargets="RaskSiteDocPageItems;RaskSiteChangelog;RaskSiteGuideHistory" BeforeTargets="PrepareForBuild"
+          Condition=" '$(RaskSiteTextsAreFetched)' != 'true' ">
+    <ItemGroup>
+      <EmbeddedResource Include="@(_RaskSiteText)"/>
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <RaskGeneratePrerenderCompanionDependsOn>$(RaskGeneratePrerenderCompanionDependsOn);RaskSiteTextsOfTheCompanion</RaskGeneratePrerenderCompanionDependsOn>
+  </PropertyGroup>
+  <Target Name="RaskSiteTextsOfTheCompanion" DependsOnTargets="RaskSiteDocPageItems;RaskSiteChangelog;RaskSiteGuideHistory"
+          Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">
+    <ItemGroup>
+      <EmbeddedResource Include="@(_RaskSiteText)"/>
     </ItemGroup>
   </Target>
 

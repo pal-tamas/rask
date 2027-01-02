@@ -413,6 +413,10 @@
       background: transparent;
       color: inherit;
     }
+    /* The browser puts a popover at every edge, and of two the left one wins. */
+    [data-slot="sidebar-container"][data-side="right"] {
+      left: auto;
+    }
     /* On a phone it is shadcn's sheet. Its frame draws nothing there, and a popover can't be shown inside one that is hidden. */
     @media (width < 48rem) {
       .ui-sidebar-frame {
@@ -492,6 +496,11 @@
     }
     .ui-button[data-loading]:is(.ui-button-size-xs, .ui-button-size-sm):has(> [data-rask-waits]) {
       padding-inline-start: calc(var(--spacing) * 1.5);
+    }
+
+    /* A select whose pick is the browser's: the tick stands in every row, and is seen in the chosen one. Its `display` is a row's own class's to say. */
+    [data-rask-list-own] [role="option"]:not([aria-selected="true"]) > .ui-select-item-indicator {
+      visibility: hidden;
     }
 
     /* The browser's own bars, thin and in shadcn's colour. */

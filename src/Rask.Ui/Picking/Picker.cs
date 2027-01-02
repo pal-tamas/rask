@@ -71,7 +71,7 @@ internal sealed partial class Picker : Component
         HasButton = written.Any(static c => c is UiComboboxTrigger);
         var view = _view = Read(written);
 
-        return Div.Data("rask-list", Kind()).Class("ui-no-box")[
+        return Div.Data(Pairs.Of(("rask-list", Kind()), Pairs.When(Ask.Own, "rask-list-own", view.Picked.Count > 0 ? Posted(view.Picked[0]) : ""))).Class("ui-no-box")[
             Context.Provide(new PickerScope(this, view))[written.Length > 0 ? written : Drawn()],
             SeekField(view),
             OpensField(),
@@ -113,14 +113,20 @@ internal sealed partial class Picker : Component
             words.Add("keeps");
         }
 
-        words.Add("sent");
+        if (!Ask.Own)
+        {
+            words.Add("sent");
+        }
+
         return string.Join(' ', words);
     }
 
     // A field for each answer, as the browser's own select posts them: one of one answer posts nothing chosen as "".
     private IEnumerable<Component> Posted(string name, PickerView view) =>
         (Ask.Many || view.Picked.Count > 0 ? view.Picked : [null]).Select((value, at) =>
-            Input.Key(at).Value(value is null ? string.Empty : Binding.FormatValue(value)).Type(InputType.Hidden).Name(name));
+            Input.Key(at).Value(Posted(value)).Type(InputType.Hidden).Name(name));
+
+    private static string Posted(object? value) => value is null ? string.Empty : Binding.FormatValue(value);
 
     // What the browser draws a pick with until the page has answered it: the tick of a row, and a chip with no words yet.
     private HTMLTemplateElement Drafts() =>

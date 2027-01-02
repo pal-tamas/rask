@@ -6,6 +6,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Rask.Core.Live;
+using Rask.Site.Frame;
 using Rask.Site.Kit;
 
 namespace Rask.Site;
@@ -147,6 +148,14 @@ public sealed partial class Markdown : Component
 
     protected override Component? Render() =>
         Div.Class("markdown-body")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
+
+    /// <summary>A page's Markdown as it is drawn, its code in panes, and its sections down to <paramref name="level" />.</summary>
+    internal static (Component Text, IReadOnlyList<SiteHeading> Headings) Article(string source, string? sourcePath, int level)
+    {
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        return (DocBody.Markdown(source).Prose(text => RenderProse(text, sourcePath, ids)),
+            [.. Headings(source).Where(heading => heading.Level <= level).Select(static heading => new SiteHeading(heading.Level, heading.Id, heading.Text))]);
+    }
 
     /// <summary>A run of a guide's Markdown as HTML, its links and pictures resolved against the file it is written in.</summary>
     internal static string RenderProse(string text, string? sourcePath) =>

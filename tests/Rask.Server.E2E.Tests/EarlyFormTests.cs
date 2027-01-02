@@ -34,6 +34,23 @@ public sealed class EarlyFormTests(PlaywrightFixture playwright) : IClassFixture
     }
 
     [Fact]
+    public async Task A_radio_nobody_listens_to_is_sent_as_it_was_chosen_once_the_script_is_there()
+    {
+        var mayLoad = new TaskCompletionSource();
+        await using var session = await HookSession.OpenAsync<EarlyChoicePage>(playwright, journey: nameof(EarlyFormTests) + ".Choices", path: "/early-choice", waitUntil: WaitUntilState.Commit, beforeLoad: page =>
+            page.RouteAsync("**/rask/rask.js*", async route =>
+            {
+                await mayLoad.Task;
+                await route.ContinueAsync();
+            }));
+
+        await EarlyFormJourneys.ChoosesAndSendsAsync(session.Page, opensTheSelect: false);
+        mayLoad.SetResult();
+
+        await EarlyFormJourneys.TheChoicesAreTakenAsync(session.Page, 30_000, openedTheSelect: false);
+    }
+
+    [Fact]
     public async Task A_form_changed_after_it_was_pressed_is_not_sent_and_the_page_holds_what_was_typed()
     {
         var mayLoad = new TaskCompletionSource();

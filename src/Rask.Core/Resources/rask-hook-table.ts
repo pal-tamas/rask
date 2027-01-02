@@ -41,6 +41,7 @@ export const HOOKS: {[script: string]: string} = {
     "time-list": "time-list",
     phone: "phone",
     list: "list",
+    "own-pick": "list-own",
     color: "color drag",
     calendar: "calendar",
     skeleton: "skeleton",

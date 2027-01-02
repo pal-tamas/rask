@@ -38,6 +38,7 @@ import "../../Rask.Core/Resources/rask-hooks/command.js";
 import "../../Rask.Core/Resources/rask-hooks/time-list.js";
 import "../../Rask.Core/Resources/rask-hooks/phone.js";
 import "../../Rask.Core/Resources/rask-hooks/list.js";
+import "../../Rask.Core/Resources/rask-hooks/own-pick.js";
 import "../../Rask.Core/Resources/rask-hooks/color.js";
 import "../../Rask.Core/Resources/rask-hooks/calendar.js";
 import "../../Rask.Core/Resources/rask-hooks/skeleton.js";

@@ -373,11 +373,16 @@ function raskApplySelectSelection(select: HTMLSelectElement, desired: boolean[])
     if (select.selectedIndex !== idx) select.selectedIndex = idx;
 }
 
+// The values the markup marks as chosen; the options themselves may have changed.
+function raskMarks(select: HTMLSelectElement): string {
+    return Array.from(select.options || []).filter(option => option.hasAttribute("selected")).map(option => option.value).join("\n");
+}
+
 // Called once per <select> at the end of morph(), after its options have been reconciled — so the
 // `selected` attributes read here are the incoming render's, and the option list is final.
-function raskSyncSelectSelection(select: HTMLSelectElement): void {
+function raskSyncSelectSelection(select: HTMLSelectElement, marksBefore: string | null): void {
     const options = select.options;
-    if (!options) return;
+    if (!options || marksBefore === raskMarks(select)) return;
     const desired: boolean[] = [];
     for (let i = 0; i < options.length; i++) desired.push(options[i].hasAttribute("selected"));
     if (raskShouldSuppressSelectGroup(select, desired)) return;
@@ -620,13 +625,24 @@ _raskEnsureHeadObserver();
 // typed or ticked there, focused or not (the value sync in morphNode).
 let catchingUp = false;
 
-export function morph(fromNode: Node, toNode: Node, catchUp = false): void {
+// Whether the page being morphed in is the app's first over one the publish wrote. The app has heard nothing of what the reader did on it, and what nobody in
+// the app listens to, a radio, a box, a field that is read when its form is sent, it will never hear: that stays as he left it. A field the app does listen to
+// shows what the app holds, or the two would disagree from there on.
+let takingOver = false;
+
+// Whether a render that says nothing new of this field leaves it to the reader. Listened to is as an event finds its handler: on the field or around it.
+function isHis(field: Element): boolean {
+    return catchingUp || takingOver && !field.closest("[data-rask-on-change],[data-rask-on-input]");
+}
+
+export function morph(fromNode: Node, toNode: Node, catchUp = false, takeOver = false): void {
     beginPatch();
     catchingUp = catchUp;
+    takingOver = takeOver;
     try {
         morphNode(fromNode, toNode);
     } finally {
-        catchingUp = false;
+        catchingUp = takingOver = false;
         endPatch();
     }
 }
@@ -656,6 +672,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
     const valueBefore = from.tagName === "INPUT" ? from.getAttribute("value")
         : from.tagName === "TEXTAREA" ? from.getAttribute("value") ?? from.textContent : null;
     const checkedBefore = from.tagName === "INPUT" && from.hasAttribute("checked");
+    const marksBefore = from.tagName === "SELECT" && isHis(to) ? raskMarks(from as HTMLSelectElement) : null;
 
     // A submitting form's controls stay disabled and readonly until it is done; what this render says of them
     // is what they get then (rask-submitting.ts).
@@ -721,7 +738,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
             // change (newVal !== valueBefore) still wins, as before.
             //
             // A catch-up knows nothing newer than the reader about ANY field it renders as before, focused or not.
-            const untold = (catchingUp || document.activeElement === from) && newVal === valueBefore;
+            const untold = (isHis(to) || document.activeElement === from) && newVal === valueBefore;
             // A secret has no echo to tell a lagging frame by: a value the server did not just change is not a clear.
             const stale = newVal !== null
                 && (from.hasAttribute("data-rask-secret") ? newVal === valueBefore || raskIsUnsent(from) : raskShouldSuppressValue(from, newVal));
@@ -739,7 +756,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
                 // A checkbox whose state is the reader's, kept in storage (data-rask-persist), is not the
                 // render's to reset: the server never knew which way it was left.
                 if (!raskShouldSuppressChecked(from, checked) && fromInput.checked !== checked
-                    && !ownsChecked(from) && !(catchingUp && checked === checkedBefore)) {
+                    && !ownsChecked(from) && !(isHis(to) && checked === checkedBefore)) {
                     fromInput.checked = checked;
                 }
             }
@@ -890,7 +907,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
             if (leftover.parentNode === from) _raskRemoveChild(from, leftover);
         }
         if (isDocHead) _raskDiscardFrameworkHeadMutations();
-        if (tag === "SELECT") raskSyncSelectSelection(from as HTMLSelectElement);
+        if (tag === "SELECT") raskSyncSelectSelection(from as HTMLSelectElement, marksBefore);
         raskAdoptHeard(from);
         return;
     }
@@ -906,7 +923,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
     if (isDocHead) _raskDiscardFrameworkHeadMutations();
     // After the options are reconciled, never before: the selection is read off the incoming
     // `selected` attributes, and until the child walk above has run they are still the old render's.
-    if (tag === "SELECT") raskSyncSelectSelection(from as HTMLSelectElement);
+    if (tag === "SELECT") raskSyncSelectSelection(from as HTMLSelectElement, marksBefore);
     // After the children, never before: a textarea's rendered value is its text.
     raskAdoptHeard(from);
 }

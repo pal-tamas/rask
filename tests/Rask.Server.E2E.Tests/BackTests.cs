@@ -68,6 +68,34 @@ public sealed class BackTests(PlaywrightFixture playwright) : IClassFixture<Play
         await page.CloseAsync();
     }
 
+    public static TheoryData<string> Acts => SectionJourneys.Acts;
+
+    [Fact]
+    public Task A_link_to_a_section_that_comes_later_leads_to_it_and_holds_it_there() => WalkAsync(SectionJourneys.IsLedToItAsync);
+
+    [Theory]
+    [MemberData(nameof(Acts))]
+    public Task A_reader_who_does_something_himself_is_not_taken_to_it(string act) => WalkAsync((page, at) => SectionJourneys.DoesSomethingHimselfAsync(page, at, act));
+
+    [Fact]
+    public Task A_reader_in_a_field_keeps_it() => WalkAsync(SectionJourneys.IsInAFieldAsync);
+
+    [Fact]
+    public Task Back_before_it_has_come_wins() => WalkAsync(SectionJourneys.GoesBackMeanwhileAsync);
+
+    [Fact]
+    public Task A_section_that_never_comes_moves_nothing() => WalkAsync(SectionJourneys.NeverComesAsync);
+
+    private async Task WalkAsync(Func<Microsoft.Playwright.IPage, string, Task> walk)
+    {
+        await using var host = await LiveServerHost.StartAsync<BackApp>(blockWebSockets: false);
+        var page = await playwright.Browser.NewPageAsync(new() { ViewportSize = new() { Width = 1000, Height = 700 } });
+
+        await walk(page, host.BaseUrl);
+
+        await page.CloseAsync();
+    }
+
     private sealed partial class BackApp : Component
     {
         protected override Component? Render() => Router;

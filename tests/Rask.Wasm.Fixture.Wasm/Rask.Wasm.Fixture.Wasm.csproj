@@ -44,6 +44,7 @@
     <Compile Include="..\Rask.Server.E2E.Tests\BackPage.cs" Link="BackPage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\EarlyImagePage.cs" Link="EarlyImagePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\EarlyFormPage.cs" Link="EarlyFormPage.cs"/>
+    <Compile Include="..\Rask.Server.E2E.Tests\EarlyChoicePage.cs" Link="EarlyChoicePage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\ToastActionPage.cs" Link="ToastActionPage.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\DeletedRowPage.cs" Link="DeletedRowPage.cs"/>
     <!-- The form both hosts' SubmitOnce journeys press twice. -->

@@ -6,7 +6,7 @@ internal sealed partial class CodeLines : Component
     public required SourceFile File { get; set; }
 
     protected override Component? Render() =>
-        Div.Class("code")[
+        Div.Class("code").Data("slot", "code")[
             Div.Class("beam").Aria("hidden", "true"),
             Pieces().Select(piece =>
                 piece[0].Lesson is { } lesson
@@ -35,5 +35,7 @@ internal sealed partial class CodeLines : Component
 
     private static Component Line(SourceLine line) =>
         Span.Key(line.Number).Class("code-row")[
-            line.Words.Select((w, at) => string.Equals(w.Kind, "pun", StringComparison.Ordinal) ? Span.Key(at)[w.Text] : Span.Key(at).Class(w.Kind)[w.Text]), "\n"];
+            line.Words.Select(static word => Word(word.Kind, word.Text)), "\n"];
+
+    private static Component Word(char kind, string text) => kind == '_' ? text : Span.Class(kind.ToString())[text];
 }

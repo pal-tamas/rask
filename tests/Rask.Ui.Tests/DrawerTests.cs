@@ -80,4 +80,14 @@ public sealed partial class DrawerTests : MarkupTest
 
         Assert.Equal(["open", "shut"], _heard);
     }
+
+    [Fact]
+    public void A_trigger_written_inside_another_part_still_keeps_its_dialog_shut()
+    {
+        var beside = Render(() => Ui.Dialog[Ui.DialogTrigger["Open"], Ui.DialogContent["Words"]]);
+        var inside = Render(() => Ui.Dialog[Ui.Attachment[Ui.DialogTrigger["Open"]], Ui.DialogContent["Words"]]);
+
+        Assert.Null(beside.Find("dialog").Attribute("data-rask-modal-open"));
+        Assert.Null(inside.Find("dialog").Attribute("data-rask-modal-open"));
+    }
 }

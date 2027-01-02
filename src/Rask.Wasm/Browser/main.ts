@@ -257,6 +257,16 @@ const BOOT_DEFER_CEILING_MS = 15_000;
 // the arrow keys: reading is what the page is there for already.
 const WORK_EVENTS = ["click", "input", "focusin"] as const;
 
+// Internal, and rask.sh's own: nobody else is told of it. A page in a frame that says `data-rask-rests`, one preview among many on a page, is looked at first. What
+// needs no .NET, the overlays, the sidebar, the keys, is there as soon as it is painted; its app starts when the reader goes to work in it, and not before.
+function rests(): boolean {
+    try {
+        return window.frameElement?.hasAttribute("data-rask-rests") === true;
+    } catch {
+        return false; // another site's frame
+    }
+}
+
 /** Resolves once the page is painted and the browser idle, or at once as the reader goes to work: whether he waits for the app. */
 function whenIdle(): Promise<boolean> {
     return new Promise<boolean>(resolve => {
@@ -264,17 +274,20 @@ function whenIdle(): Promise<boolean> {
         const go = (isWaitedFor: boolean) => {
             if (settled) return;
             settled = true;
-            for (const event of WORK_EVENTS) window.removeEventListener(event, work, true);
+            for (const event of signs) window.removeEventListener(event, work, true);
             resolve(isWaitedFor);
         };
         const work = () => go(true);
-        for (const event of WORK_EVENTS) window.addEventListener(event, work, {capture: true});
+        // In a preview the focus moves by itself too, into a dialog that is published open: a key is the reader's.
+        const resting = rests(), signs = resting ? ["click", "input", "keydown"] : WORK_EVENTS;
+        for (const event of signs) window.addEventListener(event, work, {capture: true});
 
-        setTimeout(() => go(false), BOOT_DEFER_CEILING_MS);
+        if (!resting) setTimeout(() => go(false), BOOT_DEFER_CEILING_MS);
 
         const idle = () => {
             // What needs no .NET, the overlays, the folds, the keys, is there first. It is asked for again below, and told of there if it can't be had.
             void import('./rask.wasm.js').catch(() => {});
+            if (resting) return;
             if (window.requestIdleCallback) window.requestIdleCallback(() => go(false), {timeout: 5_000});
             else setTimeout(() => go(false), 200);
         };

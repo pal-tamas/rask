@@ -49,7 +49,7 @@ public sealed partial class UiBoundSelect<T> : UiBoundPick<T>
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var picker = Picker.Ask(Asking(Children is null || Offered is not null ? Rows() : null) with { Select = true, Placeholder = Prompt });
+        var picker = Picker.Ask(Asking(Children is null || Offered is not null ? Rows() : null) with { Select = true, Own = !IsHeard && !Several, Placeholder = Prompt });
         return Children is { } written ? picker[written] : picker;
     }
 }

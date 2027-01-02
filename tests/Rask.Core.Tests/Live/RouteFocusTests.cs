@@ -112,6 +112,39 @@ public sealed class RouteFocusTests
     }
 
     [Fact]
+    public void A_fragment_a_later_frame_brings_is_scrolled_to_and_focused_then()
+    {
+        var late = Run().GetProperty("late");
+
+        Assert.Equal("main", late.GetProperty("before").GetProperty("focus").GetString());
+        Assert.Equal("late", late.GetProperty("focus").GetString());
+        Assert.True(late.GetProperty("scrolledTo").GetBoolean());
+        Assert.Equal(1, late.GetProperty("scrolledTop").GetInt32());
+    }
+
+    [Fact]
+    public void It_takes_no_focus_out_of_a_field()
+    {
+        var late = Run().GetProperty("lateInField");
+
+        Assert.Equal("field", late.GetProperty("focus").GetString());
+        Assert.True(late.GetProperty("scrolledTo").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("lateAfterAct")]
+    [InlineData("lateAfterBack")]
+    [InlineData("neverThere")]
+    public void Nothing_moves_once_the_reader_has_acted_or_gone_back_or_while_it_is_not_there(string what)
+    {
+        var late = Run().GetProperty(what);
+
+        Assert.Equal("main", late.GetProperty("focus").GetString());
+        Assert.False(late.GetProperty("scrolledTo").GetBoolean());
+        Assert.Equal(1, late.GetProperty("scrolledTop").GetInt32());
+    }
+
+    [Fact]
     public void A_fragment_that_is_no_selector_is_still_found_by_its_id()
     {
         var root = Run();

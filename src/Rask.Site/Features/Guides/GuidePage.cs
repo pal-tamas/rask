@@ -43,14 +43,23 @@ public sealed partial class GuidePage : Component
 
     protected override Component? Render()
     {
-        var source = GuideCatalog.ReadMarkdown(Slug);
-        if (source is null || GuideCatalog.Find(Slug) is not { } guide)
+        if (GuideCatalog.Find(Slug) is not { } guide)
         {
             return SiteNotFound.Path(SiteAddress.Guide(Slug)).Address(SiteRoutes.Of);
         }
 
+        var address = SiteAddress.Guide(Slug);
+        var menu = SiteMenus.Groups().SelectMany(static group => group.Links).ToList();
+        var at = menu.FindIndex(link => string.Equals(link.Address, address, StringComparison.Ordinal));
+        return PublishedArticle.Key(address).Title(guide.Title).Lead(guide.Blurb).Address(address)
+            .Before(at > 0 ? menu[at - 1] : null).After(at >= 0 && at < menu.Count - 1 ? menu[at + 1] : null)
+            .Written(PageTexts.AreFetched ? null : Written(guide));
+    }
+
+    private static (Component Text, IReadOnlyList<SiteHeading> Headings) Written(GuideEntry guide)
+    {
         // The title stands over the page, so the guide's own "# Title" line is not said twice; the sections are counted without it.
-        source = System.Text.RegularExpressions.Regex.Replace(source, "\\A\\s*# [^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        var source = System.Text.RegularExpressions.Regex.Replace(GuideCatalog.ReadMarkdown(guide.Slug)!, "\\A\\s*# [^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
         // The lead stands under the title, so a body that begins with it does not say it again.
         var bare = source.TrimStart();
         if (bare.StartsWith(guide.Blurb, StringComparison.Ordinal))
@@ -58,12 +67,6 @@ public sealed partial class GuidePage : Component
             source = bare[guide.Blurb.Length..].TrimStart(' ').TrimStart('\n');
         }
 
-        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        var menu = SiteMenus.Groups().SelectMany(static group => group.Links).ToList();
-        var at = menu.FindIndex(link => string.Equals(link.Address, SiteAddress.Guide(Slug), StringComparison.Ordinal));
-        return DocArticle.Title(guide.Title).Lead(guide.Blurb).Address(SiteAddress.Guide(Slug)).Link(SiteRoutes.Of)
-            .Headings([.. global::Rask.Site.Markdown.Headings(source).Where(static heading => heading.Level <= 3).Select(static heading => new SiteHeading(heading.Level, heading.Id, heading.Text))])
-            .Before(at > 0 ? menu[at - 1] : null).After(at >= 0 && at < menu.Count - 1 ? menu[at + 1] : null)[
-            DocBody.Markdown(source).Prose(text => global::Rask.Site.Markdown.RenderProse(text, GuideCatalog.SourcePath(Slug), ids))];
+        return global::Rask.Site.Markdown.Article(source, GuideCatalog.SourcePath(guide.Slug), level: 3);
     }
 }

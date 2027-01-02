@@ -20,7 +20,10 @@ public sealed partial class DocArticle : Component
     public required string Lead { get; set; }
 
     /// <summary>Its sections, for "On This Page".</summary>
-    public required IReadOnlyList<SiteHeading> Headings { get; set; }
+    public IReadOnlyList<SiteHeading>? Headings { get; set; }
+
+    /// <summary>What stands beside the page in place of <see cref="Headings" />: their list, written already.</summary>
+    public Component? Sections { get; set; }
 
     /// <summary>The page's own address, as <see cref="Link" /> takes it: a link to one of its sections and to its Markdown go under it.</summary>
     public required string Address { get; set; }
@@ -50,9 +53,11 @@ public sealed partial class DocArticle : Component
     /// <inheritdoc />
     protected override Component? HeadAssets => Script[Raw.Value(Copies)];
 
+    // Keyed, so that another page is another element: in one that stayed, a lead of a line less above the reader would move him by that line as he comes back,
+    // for the browser holds on to what it knows (scroll anchoring).
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Class("flex min-w-0 flex-1 gap-10 lg:pl-8")[
+        Div.Key(Address).Class("flex min-w-0 flex-1 gap-10 lg:pl-8")[
             Article.Class("mx-auto min-w-0 max-w-[40rem] flex-1 pt-6 pb-24 xl:pt-10")[
                 Header.Class("flex flex-col gap-2")[
                     Div.Class("flex items-start justify-between gap-4")[
@@ -67,10 +72,7 @@ public sealed partial class DocArticle : Component
                     Before is null ? Span : Ui.Button.Secondary.Sm.Href(Link(Before.Address))[Lucide.ArrowLeft, Before.Name],
                     After is null ? null : Ui.Button.Secondary.Sm.Href(Link(After.Address))[After.Name, Lucide.ArrowRight]]],
             Aside.Class("sticky top-14 h-[calc(100svh-3.5rem)] w-52 shrink-0 self-start overflow-y-auto pt-10 text-sm max-xl:hidden")[
-                Headings.Count == 0 ? null : Nav.Aria("label", "On This Page")[
-                    P.Class("mb-2 text-xs text-muted-foreground")["On This Page"],
-                    Ul.Class("flex flex-col")[Headings.Select(heading => Li.Key(heading.Id).Class(heading.Level == 3 ? "pl-4" : null)[
-                        NavLink.Href($"{Link(Address)}#{heading.Id}").Class("block py-1 text-[0.8125rem] text-muted-foreground no-underline transition-colors hover:text-foreground")[heading.Text]])]]]];
+                Sections ?? (Headings is null ? null : DocSections.Headings(Headings).Address(Address).Link(Link))]];
 
     private Component? Step(SiteLink? to, LucideIcon icon, string word) =>
         to is null ? null : Ui.Button.Secondary.IconSm.Href(Link(to.Address)).Aria("label", $"{word}: {to.Name}")[icon];

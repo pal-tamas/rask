@@ -78,6 +78,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 
 ### Changed
 - A browser app no longer downloads every country, currency and culture, `System.Runtime.Numerics`, and the JSON metadata of every browser type: each comes with the page that uses it. An app of one page is about 180 KB smaller, compressed.
+- A `Ui.Select` of one answer and a `Ui.RadioGroup` of `Rask.Ui` with nothing bound and no `OnChange` send nothing: the browser keeps the choice, as it keeps an unbound checkbox's and a switch's, and a form reads it by its name. A page with only such controls never starts the app. A component test of such a pick has nothing to press; the browser does it.
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
 - A browser app downloads the JSON metadata of the web types it uses, not of every one there is: an app with one call through `Navigator` or `Window` downloads 21 KB (compressed) for it, where it was 885.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
@@ -146,10 +147,13 @@ The lines below are written by hand, for the commits up to the one named above. 
 - Phone metadata follows libphonenumber v9.0.46: 4 bytes more (brotli), 35276 in all.
 
 ### Fixed
+- After a lost connection, a choice made in a select and not yet sent went back to the one before, where a text and a tick stayed.
+- On a prerendered page, a box ticked, a radio chosen or a text typed before the app was there went back to what the page was published with, though nothing in the app listens to that field. It stays as the reader left it.
 - An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
 - A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
 - On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.
 - A prerendered page that shows the app's version said `1.0.0` until the app took over. The pages are now built with the version of the app they belong to.
+- `Ui.Sidebar.Side(Ui.SidebarSide.Right)` lay on the left on a wide screen.
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
 - A prerendered page that queries the app's own `Rask.Data` database is written with its rows: the publish found no database.
