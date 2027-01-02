@@ -13,6 +13,7 @@ namespace Rask.Core.Live;
 ///         The runtime calls <c>__raskEarly()</c> as it takes over: what was typed meanwhile is said to it again, for it heard none of it, and on a
 ///         prerendered page its first frame wrote the page's own values over it. Then the last submit kept is sent, once, when its form is still on the page and holds what it held. A plain form with no handler is the browser's, as ever.
 ///     </para>
+///     <para>Until then the form and the button pressed wait as they do while a live submit runs: <c>aria-busy</c>, and <c>data-loading</c> on the button, which a kit shows a spinner for.</para>
 ///     <para>
 ///         Neither is done when the words around the form have changed: the first frame of a list without keys may leave the same form standing for another
 ///         row, and its Delete is not the one that was pressed. Two rows whose words are exactly the same
@@ -46,9 +47,12 @@ internal static class EarlySubmit
         "while(p&&p!==document.body&&p.textContent===n.textContent)p=p.parentElement;" +
         "return [p&&p!==document.body?p.textContent:'',r?r.textContent:''].join('\\n');}" +
         "function typed(e){var t=e.target;if('value' in t&&t.type!=='file')T.set(t,{v:is(t),p:place(t.form||t)});}" +
+        "function mark(h,on){var b=h.b;function say(e,n,v){if(on)e.setAttribute(n,v);else e.removeAttribute(n);}say(h.f,'aria-busy','true');" +
+        "if(on)h.m=b&&!b.hasAttribute('data-loading')&&!b.closest('[data-rask-loading=off]');" +
+        "if(h.m){say(b,'data-loading','');say(b,'aria-busy','true');}}" +
         "function submit(e){var f=e.target;if(!f.matches||!f.matches(S))return;" +
-        "e.preventDefault();e.stopImmediatePropagation();" +
-        "h={f:f,b:e.submitter,v:held(f),p:place(f)};f.setAttribute('aria-busy','true');}" +
+        "e.preventDefault();e.stopImmediatePropagation();if(h)mark(h,false);" +
+        "h={f:f,b:e.submitter,v:held(f),p:place(f)};mark(h,true);}" +
         "function on(a){a('input',typed,true);a('change',typed,true);a('submit',submit,true);}" +
         "on(w.addEventListener.bind(w));" +
         "w.__raskEarly=function(){w.__raskLive=true;delete w.__raskEarly;on(w.removeEventListener.bind(w));" +
@@ -57,6 +61,6 @@ internal static class EarlySubmit
         "if(String(is(t))!==String(v)){if(t.options)v.forEach(function(s,i){if(t.options[i])t.options[i].selected=s;});" +
         "else{t.value=v[0];t.checked=v[1];}}" +
         "['input','change'].forEach(function(n){t.dispatchEvent(new Event(n,{bubbles:true}));});});" +
-        "if(!h)return;var f=h.f,b=h.b;f.removeAttribute('aria-busy');" +
+        "if(!h)return;var f=h.f,b=h.b;mark(h,false);" +
         "if(ok&&f.isConnected&&f.matches(S)&&held(f)===h.v)f.requestSubmit(b&&b.isConnected&&b.form===f?b:undefined);h=null;};})();";
 }
