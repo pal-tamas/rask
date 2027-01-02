@@ -31,6 +31,10 @@
       <_RaskDocPage Include="$(_RaskDocPages)/pages/*.md"/>
       <_RaskDocPage LogicalName="raskdoc/%(Filename)%(Extension)"/>
       <_RaskSiteText Include="@(_RaskDocPage)"/>
+      <!-- The kit's pages: their Markdown is read by KitPages where the app draws them (KitPagesSource). -->
+      <_RaskKitPage Include="$(_RaskDocPages)/components/*.md"/>
+      <_RaskKitPage LogicalName="kit/%(Filename)%(Extension)"/>
+      <_RaskSiteText Include="@(_RaskKitPage)"/>
       <!-- In the project's folder, where the prerender companion finds the site's sources; there already in every build but the first. -->
       <_RaskDocCatalog Include="@(Compile)" Condition=" '%(Filename)%(Extension)' == 'CodePages.g.cs' "/>
       <Compile Remove="@(_RaskDocCatalog)"/>

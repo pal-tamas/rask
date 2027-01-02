@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using static Rask.Wasm.PrerenderedPageMetadata;
@@ -199,7 +200,7 @@ public static class WasmPrerender
                     continue;
                 }
 
-                var merged = EarlyMarks.AddTo(EarlySubmit.AddTo(pass.Shell is null ? rendered : PrerenderShell.WithNoRuntimeAhead(PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage))));
+                var merged = EarlyMarks.AddTo(EarlySubmit.AddTo(pass.Shell is null ? rendered : PrerenderShell.WithNoRuntimeAhead(PrerenderShell.Merge(pass.Shell, rendered, languages.KnowsLanguage)), RaskStrings.Get(RaskString.SentTooEarly, EarlySubmit.English)));
                 var html = languages.Annotate(merged, path, language, origin, trailingSlash);
                 await WritePageAsync(pass.OutputDirectory, address, html, pass.WrittenFiles).ConfigureAwait(false);
                 written++;

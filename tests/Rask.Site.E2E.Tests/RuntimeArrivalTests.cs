@@ -102,6 +102,72 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
         }
     }
 
+    // The page's script is there and .NET is not, for as long as a slow phone takes to fetch it: every address is a published page, and the browser goes there by itself.
+    [Theory]
+    [InlineData(1280, "nav[aria-label='Pages before and after'] a[href]", "in the page")]
+    [InlineData(1280, "#site-menu a[href='/docs/routing/']", "in the menu")]
+    [InlineData(390, "#site-menu a[href='/docs/routing/']", "in the phone's menu")]
+    public async Task A_link_pressed_before_the_runtime_leads_to_its_page(int width, string link, string where)
+    {
+        var (context, page, release) = await OpenHeldAsync(new ViewportSize { Width = width, Height = 844 }, "/docs/forms/");
+        try
+        {
+            await page.WaitForFunctionAsync("() => window.__raskHost !== undefined");
+            if (width < 700)
+            {
+                await page.Locator("[data-menu-toggle]").ClickAsync();
+            }
+
+            var to = page.Locator(link).Last;
+            var address = (await to.GetAttributeAsync("href"))!;
+            await to.ClickAsync();
+
+            await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(address) + "$"));
+            await Expect(page.Locator("h1")).Not.ToHaveTextAsync("Forms");
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
+            Assert.True(await page.Locator("main h1").IsVisibleAsync(), $"the page behind the link {where} shows nothing");
+        }
+        finally
+        {
+            release();
+            await context.CloseAsync();
+        }
+    }
+
+    // The entry he goes back to was written by the app before the page was loaded again, so the browser only tells of the move and loads nothing.
+    [Fact]
+    public async Task Back_pressed_before_the_runtime_shows_the_page_of_its_address()
+    {
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ServiceWorkers = ServiceWorkerPolicy.Block });
+        var page = await context.NewPageAsync();
+        var gate = new TaskCompletionSource();
+        try
+        {
+            await page.GotoAsync("/docs/forms/");
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
+            await page.Locator("#site-menu a[href='/docs/routing/']").ClickAsync();
+            await Expect(page.Locator("h1")).ToHaveTextAsync("Routing");
+            await page.RouteAsync("**/_framework/**", async route =>
+            {
+                await gate.Task;
+                await route.ContinueAsync();
+            });
+            await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.Commit });
+            await page.WaitForFunctionAsync("() => window.__raskHost !== undefined");
+
+            await page.EvaluateAsync("() => history.back()");
+
+            await Expect(page).ToHaveURLAsync(new Regex("/docs/forms/$"));
+            await Expect(page.Locator("h1")).ToHaveTextAsync("Forms");
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(1);
+        }
+        finally
+        {
+            gate.TrySetResult();
+            await context.CloseAsync();
+        }
+    }
+
     // As a theme does, in the head and before the first paint. Written into the page on its way here, before the first script it has of its own.
     [Fact]
     public async Task What_a_script_in_the_head_writes_on_the_page_is_there_after_the_runtime_arrives()

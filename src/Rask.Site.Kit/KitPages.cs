@@ -3,6 +3,9 @@ namespace Rask.Site.Kit;
 /// <summary>The kit's pages: one for each component of shadcn's, in the order its menu has them.</summary>
 public static partial class KitPages
 {
+    /// <summary>Where an app that carries the pages' Markdown itself has it, by resource name (<c>kit/button.md</c>); the kit's own is read where it has none.</summary>
+    internal static Func<string, Stream?>? Source { get; set; }
+
     /// <summary>The page at <paramref name="address" />, or null.</summary>
     public static KitPageEntry? Find(string address) => All.FirstOrDefault(page => string.Equals(page.Address, address, StringComparison.Ordinal));
 
@@ -12,7 +15,7 @@ public static partial class KitPages
     /// <summary>The whole page as Markdown, title and all: what the site serves beside it for whoever reads no HTML.</summary>
     public static string Markdown(string address)
     {
-        using var file = typeof(KitPages).Assembly.GetManifestResourceStream($"kit/{address}.md") ?? throw new ArgumentException($"The kit has no page {address}.", nameof(address));
+        using var file = (Source?.Invoke($"kit/{address}.md") ?? typeof(KitPages).Assembly.GetManifestResourceStream($"kit/{address}.md")) ?? throw new ArgumentException($"The kit has no page {address}.", nameof(address));
         using var text = new StreamReader(file);
         return text.ReadToEnd().ReplaceLineEndings("\n");
     }

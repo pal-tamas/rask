@@ -53,4 +53,27 @@ internal static class EarlyFormJourneys
         await Expect(page.Locator("[role=combobox]")).ToHaveTextAsync(openedTheSelect ? "Euro" : "Dollar");
         await Expect(page.GetByRole(AriaRole.Radio, new() { Name = "Large" })).ToBeCheckedAsync();
     }
+
+    /// <summary>The reader is told on the button he pressed, which has the focus and waits no longer.</summary>
+    public static async Task ItSaysThatNothingWasSentAsync(IPage page)
+    {
+        var send = page.Locator("#send");
+        await Expect(send).Not.ToHaveAttributeAsync("data-loading", "");
+        await Expect(send).ToBeFocusedAsync();
+        Assert.Equal("The page wasn't ready to take what you sent, so nothing was changed.", await send.EvaluateAsync<string>("b => b.validationMessage"));
+        Assert.Null(await page.Locator("#sign-in").GetAttributeAsync("aria-busy"));
+    }
+
+    /// <summary>The runtime never comes: he is told, a letter typed takes the message off, and the next press says it again. What he typed stands.</summary>
+    public static async Task EveryPressIsAnsweredAsync(IPage page)
+    {
+        await ItSaysThatNothingWasSentAsync(page);
+        await page.FillAsync("#name", "Ada Lovelace");
+        Assert.Equal("", await page.Locator("#send").EvaluateAsync<string>("b => b.validationMessage"));
+
+        await page.ClickAsync("#send");
+
+        await ItSaysThatNothingWasSentAsync(page);
+        Assert.Equal("Ada Lovelace", await page.InputValueAsync("#name"));
+    }
 }

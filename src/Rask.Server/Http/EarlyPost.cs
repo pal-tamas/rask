@@ -52,7 +52,7 @@ internal static class EarlyPost
             context.RequestServices, ServerCultureNegotiation.TryNegotiate(context.Request, context.RequestServices, out var negotiated) ? negotiated : null);
         using var culture = RaskCultureScope.PushFrom(context.RequestServices);
         return (RaskCulture.CurrentUI.Name,
-            RaskStrings.Get(RaskString.SentTooEarly, "The page wasn't ready to take what you sent, so nothing was changed."),
+            RaskStrings.Get(RaskString.SentTooEarly, EarlySubmit.English),
             RaskStrings.Get(RaskString.SentTooEarlyAgain, "Open the page again"));
     }
 }
