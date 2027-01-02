@@ -13,13 +13,11 @@ public sealed partial class BoardApp : Component
     [
         Title["DevTools E2E board"],
         Meta.Charset("utf-8"),
-        // Raw, because CSS is not HTML: encoding it would break every selector containing > or &.
-        Style[Raw.Value(UiStylesheet.Css)],
     ];
 
     protected override Component? Render() =>
         Div[
-            Ui.Main[
+            Main[
                 Board.Heading("Ship 1.4"),
                 DeployCard.Environment("staging").ApiToken("sk_live_do_not_show")
             ]

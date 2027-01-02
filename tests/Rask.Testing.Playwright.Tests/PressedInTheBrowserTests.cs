@@ -20,6 +20,7 @@ public sealed class PressedInTheBrowserTests(RaskSite<Program> site) : IClassFix
         var never = Pressed.Never(typeof(App).Assembly);
 
         Assert.DoesNotContain(never, static line => line.Contains(" SavePage.", StringComparison.Ordinal));
-        Assert.Contains(never, static line => line.EndsWith(" RosterPage.Reload", StringComparison.Ordinal));
+        // One no journey of this project presses: another's, side by side in this process, is pressed for this one too.
+        Assert.Contains(never, static line => line.EndsWith(" RosterPage.CloseStaff", StringComparison.Ordinal));
     }
 }

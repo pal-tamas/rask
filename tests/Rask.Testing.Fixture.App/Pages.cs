@@ -89,7 +89,7 @@ public sealed partial class RosterPage : Component
                     (_rows ?? []).Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell["Guest"]])
                 ]
             ],
-            Ui.Dialog.Name("staff").Open(_open).OnClose(() => _open = false)[
+            Ui.Dialog.Name("staff").Open(_open).OnClose(CloseStaff)[
                 Ui.Table.Id("staff")[
                     Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Role"]],
                     Ui.TableRows[
@@ -101,6 +101,8 @@ public sealed partial class RosterPage : Component
         ];
 
     protected override async Task OnFirstRender() => await Load();
+
+    private void CloseStaff() => _open = false;
 
     private async Task Reload()
     {

@@ -419,16 +419,16 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     [Fact]
     public async Task The_browser_app_of_an_app_that_compiles_the_kit_in_is_told_so()
     {
-        // Rask.Old's targets mark the APP's assembly when the kit is compiled into Styles/app.css, and the host reads
-        // that mark to link the one sheet. The companion, inside obj/, has no Styles/app.css, so its assembly said
-        // nothing and the booted client linked /css/rask-ui.css, which such an app does not ship (#1203).
+        // Rask.Ui's targets mark the APP's assembly when the kit is compiled into Styles/app.css, and the host reads
+        // that mark to draw the kit's question dialogs. The companion, inside obj/, has no Styles/app.css, so its
+        // assembly said nothing.
         WriteProject(clientSwitch: null, kitCompiledIn: true);
 
         var project = await Generate();
 
         Assert.Single(
             AssemblyMetadataLine().Matches(project),
-            m => m.Value == "<AssemblyMetadata Include=\"Rask.Old.Stylesheet\" Value=\"compiled-in\" />");
+            m => m.Value == "<AssemblyMetadata Include=\"Rask.Ui.Stylesheet\" Value=\"compiled-in\" />");
     }
 
     [Fact]
@@ -467,10 +467,10 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     // only: nothing here compiles, so the reference is never resolved.
     private void WriteProject(bool? clientSwitch, string sdk = "Microsoft.NET.Sdk", bool? editorEngine = null, bool? flags = null, bool? phoneEngine = null, bool? fonts = null, bool kitCompiledIn = false)
     {
-        // An app whose own Tailwind sheet imports the kit: what makes Rask.Old mark the assembly "compiled-in".
+        // An app whose own Tailwind sheet imports the kit: what makes Rask.Ui mark the assembly "compiled-in".
         if (kitCompiledIn)
         {
-            Write("Styles/app.css", "@import \"tailwindcss\";\n@import \"./rask-ui.css\";");
+            Write("Styles/app.css", "@import \"./vendor/rask-ui/nova.css\";");
         }
 
         Write("App.csproj", $"""
@@ -497,6 +497,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
               </ItemGroup>
               <Import Project="{Path.Combine(SrcDir, "Rask.Server", "build", "Rask.Server.Client.targets")}"/>
               <Import Project="{Path.Combine(SrcDir, "Rask.Old", "build", "Rask.Old.targets")}"/>
+              <Import Project="{Path.Combine(SrcDir, "Rask.Ui", "build", "Rask.Ui.targets")}"/>
             </Project>
             """);
     }

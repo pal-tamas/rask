@@ -19,21 +19,6 @@ namespace Rask;
 public sealed class RaskWasmOptions
 {
     /// <summary>
-    /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
-    /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.
-    /// </summary>
-    /// <remarks>
-    /// The charset, the viewport and the app's own compiled <c>css/app.css</c> are written either way. Off
-    /// leaves the kit out; an <c>App</c> that overrides <c>Shell</c> writes its own <c>&lt;html&gt;</c> regardless.
-    /// </remarks>
-    public Battery Ui { get; } = new();
-
-    /// <summary>
-    /// Where <c>Toast.Success(…)</c> appears and how long it stays: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
-    /// </summary>
-    public ToastOptions Toasts { get; } = new();
-
-    /// <summary>
     /// The Web Worker that runs <c>[OffThread]</c> methods beside the page:
     /// <c>c.OffThread.Warm = true</c> starts it at boot rather than at the first one.
     /// </summary>

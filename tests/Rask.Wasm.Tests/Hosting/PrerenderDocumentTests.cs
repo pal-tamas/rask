@@ -6,7 +6,7 @@ using Rask.Core.Routing;
 namespace Rask.Wasm.Tests.Hosting;
 
 /// <summary>
-///     The WASM host writes the document around the App — the charset, the dark-mode script and the kit's
+///     The WASM host writes the document around the App — the charset, the dark-mode script and the app's
 ///     stylesheet — into the page it bakes, so an App is a title and a router here as on the server.
 /// </summary>
 /// <remarks>
@@ -20,28 +20,13 @@ public class PrerenderDocumentTests
     private const string RouteGroup = "PrerenderDocument";
 
     [Fact]
-    public async Task A_baked_page_draws_with_the_kit_with_nothing_in_its_App()
+    public async Task A_baked_page_has_its_document_with_nothing_in_its_App()
     {
-        var host = WasmHostBuilder.CreateDefault();
+        var html = await BakeAsync(WasmHostBuilder.CreateDefault());
 
-        var html = await BakeAsync(host);
-
-        Assert.Contains("data-rask-appearance=\"", html, StringComparison.Ordinal);
-        Assert.Contains(UiStylesheet.Href(), html, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-rask-ui=", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Turning_the_kit_off_bakes_a_page_without_it()
-    {
-        var host = WasmHostBuilder.CreateDefault().Configure(c => c.Ui.Off());
-
-        var html = await BakeAsync(host);
-
-        // Dark mode is the host's, whatever the page is drawn with.
-        Assert.Contains("data-rask-appearance=\"", html, StringComparison.Ordinal);
-        Assert.DoesNotContain(UiStylesheet.Href(), html, StringComparison.Ordinal);
         Assert.Contains("charset=\"utf-8\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-rask-appearance=\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("rel=\"stylesheet\"", html, StringComparison.Ordinal);
     }
 
     private static async Task<string> BakeAsync(WasmHostBuilder host)
