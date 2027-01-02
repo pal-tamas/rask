@@ -18,7 +18,6 @@ public sealed class MetadataDeliveryTests : IDisposable
         Write(property);
 
         Build();
-        Build(); // the kit's sheets, written by the first, are files the second sees: it compiles once more, whoever writes the info
         var before = File.GetLastWriteTimeUtc(Assembly());
         Build();
 
