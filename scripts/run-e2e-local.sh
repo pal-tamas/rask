@@ -64,17 +64,9 @@ rask_e2e_refuse_before_build
 # shellcheck source=lib/playwright.sh
 . "$root/scripts/lib/playwright.sh"
 
-# There is no wasm-tools check here any more, and its absence is deliberate. It existed because one
-# sample published with a native relink so it could run SQLite in the browser; that app is gone, every
-# build and publish below passes -p:WasmBuildNative=false, and nothing in the E2E path relinks. Left in,
-# it would refuse to run the gate on a machine that can run it perfectly well.
-#
-# WasmBuildNative=false: build against the prebuilt .NET-WASM runtime — the same mode the fixture serves
-# and the unit gate uses. Unset, InvariantGlobalization forces the relink, and the two steps below would
-# disagree about the mode while writing the same obj/: the fingerprinted _framework assets drift out of
-# sync with the SRI hashes the boot import map pins, the browser blocks the mismatched asset, and the
-# runtime hangs at "Loading… 96%". One consistent mode = no drift, and it skips the slow, flaky relink.
-# Both steps pass it for that reason, which is why it is repeated rather than set once.
+# The site's publish links the native runtime anew, as the one that goes out does (scripts/lib/publish_site.sh), and needs the
+# wasm-tools workload for it. The builds after it pass -p:WasmBuildNative=false: they compile the journeys, not the app, and
+# must not write its fingerprinted files again, or the browser blocks an asset whose hash the boot import map doesn't pin.
 #
 # Serial (-m:1) rides on the PUBLISH now, not on a solution build. The reason is unchanged — the nested
 # WASM publish double-builds Rask.Core.dll — but the step it has to guard moved: the publish is what
@@ -180,7 +172,13 @@ elif [ "$suite" != "server" ]; then
     later=(-p:RaskPrerender=false)
     echo "    (RASK_PRERENDER_LATER=1: no prerender in this publish — the pages are rendered afterwards)"
   fi
-  dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo \
+  # The site is published as pages.yml publishes it, by the same script, with the native runtime linked anew: what the journeys run on is what goes out.
+  if ! dotnet workload list 2>/dev/null | grep -q '^wasm-tools'; then
+    echo "run-e2e-local: the wasm-tools workload is not installed, and the site is published with its runtime linked anew, as readers get it." >&2
+    echo "               Install it: dotnet workload install wasm-tools" >&2
+    exit 1
+  fi
+  scripts/lib/publish_site.sh -m:"${RASK_BUILD_SLOTS:-1}" -p:MinVerSkip=true --nologo \
     ${later[@]+"${later[@]}"} 2>&1 | tee "$build_log" || build_status=$?
 fi
 

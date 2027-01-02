@@ -108,7 +108,7 @@ jobs:
           SHA: ${{ needs.pick.outputs.sha }}
 
       - name: Publish the site (src/Rask.Site → /)
-        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
+        run: scripts/lib/publish_site.sh -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
 
       # Expected, harmless: with DevTools open each WASM app logs a 404 for _framework/dotnet.runtime.js.map.
       # The Release publish strips all .map files, but the fingerprinted dotnet.runtime.*.js keeps its

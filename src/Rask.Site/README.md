@@ -21,7 +21,7 @@ boots the runtime. To drive it headlessly and take screenshots, use the `run-ras
 ## Publish
 
 ```bash
-dotnet publish src/Rask.Site -c Release
+scripts/lib/publish_site.sh
 ```
 
 The output is static files under `bin/Release/net11.0-browser/publish/wwwroot`, prerendered
