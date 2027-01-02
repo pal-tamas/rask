@@ -274,13 +274,14 @@ function whenIdle(): Promise<boolean> {
         const go = (isWaitedFor: boolean) => {
             if (settled) return;
             settled = true;
-            for (const event of WORK_EVENTS) window.removeEventListener(event, work, true);
+            for (const event of signs) window.removeEventListener(event, work, true);
             resolve(isWaitedFor);
         };
         const work = () => go(true);
-        for (const event of WORK_EVENTS) window.addEventListener(event, work, {capture: true});
+        // In a preview the focus moves by itself too, into a dialog that is published open: a key is the reader's.
+        const resting = rests(), signs = resting ? ["click", "input", "keydown"] : WORK_EVENTS;
+        for (const event of signs) window.addEventListener(event, work, {capture: true});
 
-        const resting = rests();
         if (!resting) setTimeout(() => go(false), BOOT_DEFER_CEILING_MS);
 
         const idle = () => {

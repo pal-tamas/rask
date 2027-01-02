@@ -104,11 +104,11 @@ public sealed class BlocksTests(WasmExampleAppFixture app, PlaywrightFixture pw)
             Assert.NotEqual(0, started);
         });
 
-        await StepAsync("the focus moving in starts another", async () =>
+        await StepAsync("a key pressed in it starts another", async () =>
         {
             var other = Page.Locator("#sidebar-03");
             await other.ScrollIntoViewIfNeededAsync();
-            await other.FrameLocator("iframe").Locator("[data-slot=sidebar-trigger]").First.FocusAsync();
+            await other.FrameLocator("iframe").Locator("[data-slot=sidebar-trigger]").First.PressAsync("Tab");
             await Expect(other.FrameLocator("iframe").Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0, new() { Timeout = 60_000 });
         });
     });
@@ -140,7 +140,7 @@ public sealed class BlocksTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     public Task A_form_pressed_before_the_app_is_up_is_not_sent_by_the_browser() => RunAsync(async () =>
     {
         // The runtime never comes: what the page does in the meantime is all there is.
-        await Page.RouteAsync("**/_framework/dotnet.*", static route => route.AbortAsync());
+        await Page.RouteAsync("**/_framework/dotnet.*", static _ => Task.CompletedTask);
         var loads = new List<string>();
         await Page.GotoAsync("/blocks/view/login-01/");
         Page.Request += (_, request) =>
