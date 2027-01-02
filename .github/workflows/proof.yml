@@ -1,0 +1,24 @@
+name: proof how long the site's publish takes (never lands)
+on:
+  push:
+    branches: ['proof/way*']
+permissions:
+  contents: read
+jobs:
+  time:
+    name: ${{ matrix.way }} ${{ matrix.n }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        way: [relinked, as-it-comes]
+        n: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, filter: "blob:none" }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - name: publish
+        run: scripts/lib/publish_site.sh -m:4 -p:MinVerSkip=true --nologo -p:RaskPrerender=false ${{ matrix.way == 'as-it-comes' && '-p:WasmBuildNative=false' || '' }} | tail -3
