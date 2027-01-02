@@ -6,20 +6,20 @@ using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.Endpoints;
 
-/// <summary>A form a browser sent by itself, where the page's runtime never came: nothing of the app runs for it, and the reader is told.</summary>
+/// <summary>A post that is refused before the page is opened, as one from another site is: nothing of the app runs for it, and the reader is told. What is taken: <c>PostedFormTests</c>.</summary>
 public sealed class EarlyPostTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_page_takes_no_post_says_so_and_offers_itself_again()
+    public async Task A_page_refuses_a_post_from_elsewhere_says_so_and_offers_itself_again()
     {
         using var host = RaskTestHost.Create<TestApp>();
 
         using var answer = await Post(host, "/orders/7?tab=<b>", "text/html,application/xhtml+xml");
         var said = await answer.Content.ReadAsStringAsync(Token);
 
-        Assert.Equal((HttpStatusCode.MethodNotAllowed, "GET"), (answer.StatusCode, Assert.Single(answer.Content.Headers.Allow)));
+        Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode);
         Assert.Contains("The page wasn&#39;t ready to take what you sent, so nothing was changed.", said, StringComparison.Ordinal);
         Assert.Contains("href=\"/orders/7?tab=%3Cb%3E\"", said, StringComparison.Ordinal);
         Assert.DoesNotContain("correct-horse", said, StringComparison.Ordinal);
@@ -47,8 +47,19 @@ public sealed class EarlyPostTests
 
         using var answer = await Post(host, "/orders", "application/json");
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, answer.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode);
         Assert.Equal("", await answer.Content.ReadAsStringAsync(Token));
+    }
+
+    [Fact]
+    public async Task What_is_no_form_is_a_method_the_page_does_not_take()
+    {
+        using var host = RaskTestHost.Create<TestApp>();
+
+        using var answer = await host.Http.PostAsync("/orders", new StringContent("{}", System.Text.Encoding.UTF8, "application/json"), Token);
+
+        Assert.Equal((HttpStatusCode.MethodNotAllowed, "GET"), (answer.StatusCode, Assert.Single(answer.Content.Headers.Allow)));
+        Assert.Equal(0, host.Store.Count);
     }
 
     [Fact]

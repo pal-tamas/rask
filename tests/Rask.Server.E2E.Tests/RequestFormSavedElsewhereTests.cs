@@ -178,6 +178,39 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
         });
     }
 
+    // The page is opened again for a form the browser sends by itself, and would know only what is stored by then.
+    [Fact]
+    public async Task Without_script_what_somebody_else_saved_is_not_overwritten_either_and_the_second_press_saves()
+    {
+        var tug = await Moored();
+        await using var session = await HookSession.OpenAsync<TugPage>(
+            playwright, new() { JavaScriptEnabled = false }, services: services => services.AddSingleton(new TugShown(tug.Id)), journey: nameof(RequestFormSavedElsewhereTests) + ".NoScript");
+        var page = session.Page;
+
+        await session.StepAsync("typed, saved by somebody else, pressed: refused, and both are there", async () =>
+        {
+            await page.Locator("#name").FillAsync("Mine");
+            var theirs = await Tug.RenameRequest.Of(tug.Id, Token);
+            theirs.Name = "Theirs";
+            await Tug.Rename(tug.Id, theirs, cancellationToken: Token);
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("[role=alert]").First).ToContainTextAsync(Refused);
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Mine");
+            await Expect(page.Locator("#version")).ToHaveTextAsync("2");
+            Assert.Equal("Theirs", (await Tug.Find(tug.Id, Token)).Name);
+        });
+
+        await session.StepAsync("pressed again: saved", async () =>
+        {
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#version")).ToHaveTextAsync("3");
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Mine");
+            Assert.Equal("Mine", (await Tug.Find(tug.Id, Token)).Name);
+        });
+    }
+
     // One press told and refused, the next saved, on the page whose reader typed "Mine" while "Theirs" was saved.
     private static async Task PressTwiceAsync(IPage mine, int id)
     {

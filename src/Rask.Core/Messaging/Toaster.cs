@@ -43,6 +43,27 @@ public sealed class Toaster : IToaster, IToastQueue
 
     internal void AppOutletUnmounted() => Interlocked.Decrement(ref _appOutlets);
 
+    /// <summary>The number the next message gets: what is said from here on is <see cref="SaidSince" /> it.</summary>
+    internal int Next
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _nextId;
+            }
+        }
+    }
+
+    /// <summary>The messages numbered <paramref name="first" /> and on, in order, drawn meanwhile or not.</summary>
+    internal List<ToastMessage> SaidSince(int first)
+    {
+        lock (_gate)
+        {
+            return [.. _recent.Values.Where(said => said.Id >= first).OrderBy(static said => said.Id)];
+        }
+    }
+
     public event EventHandler? Changed;
 
     /// <summary>Whether anything is listening for a toast to draw: the app's outlet, or the host's own.</summary>

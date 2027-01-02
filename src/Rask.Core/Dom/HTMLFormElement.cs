@@ -86,6 +86,20 @@ namespace Rask.Core;
 ///         <c>ConfirmLeave</c> asks before the reader walks away from what they typed.
 ///         <c>.Context(…)</c> hands the form an <see cref="Rask.Core.Forms.EditContext" /> of your own.
 ///     </para>
+///     <para><b>Without script</b></para>
+///     <para>
+///         On a server host a form also works in a browser that runs no script. The browser posts it, the page is opened again for the reader, the same rules run and the
+///         same handler. You write nothing for it. Saved, the reader is sent to where the handler went, or to the same page; refused, the page comes back with the
+///         messages and what was typed, but never a password.
+///     </para>
+///     <para>
+///         A form with a file, one in a row of a table or a list, and one whose button asks first need the script: nothing of them runs without it, and the reader is
+///         told so. A handler that asks the browser something ends there.
+///     </para>
+///     <para>
+///         A form is taken once by one running app, however often it is sent. Two servers behind one address, or a restart between two presses, can take it twice. What
+///         must never happen twice, an order or a payment, needs a rule in the database, such as a unique index.
+///     </para>
 ///     <para><b>To try</b></para>
 ///     <code source="FormSubmitStateDemo.cs">https://rask.sh/docs/forms/</code>
 ///     <code source="BindingTypedDemo.cs">https://rask.sh/docs/forms/</code>
@@ -165,7 +179,7 @@ namespace Rask.Core;
 /// <page address="forms" title="Forms" group="Forms" order="1" search="Forms in C#: binding, validation and submit"
 ///       description="Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit." />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
-    : HTMLFormElement, IGuardedForm
+    : HTMLFormElement, IGuardedForm, IPostedForm
 {
     // Its submitting state is its own and re-renders it (StateHasChanged), unlike a plain tag.
     private protected override bool OwnsRenderHandle => true;
@@ -614,7 +628,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         if (validated)
         {
             ctx = ResolveContext();
-            submit = BuildSubmitBridge(ctx);
+            submit = new SubmitBridge(this, BuildSubmitBridge(ctx)).Run;
             ctx.SubmitHandler = submit;
         }
         else
@@ -666,6 +680,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             }
         }
     }
+
+    Type IPostedForm.Over => typeof(TModel);
+
+    System.Reflection.MethodInfo? IPostedForm.Takes => AppHandler.MethodOf(OnSubmit.HasValue ? OnSubmit.Handler : OnAnySubmit.Handler);
+
+    int IPostedForm.Taken => _acceptedSubmits;
 
     // In flight from here. Answers how many of the reader's picks the submit found as it began: those are
     // saved with it (Accept), and one made while its handler was still awaiting is not.
