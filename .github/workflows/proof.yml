@@ -1,0 +1,35 @@
+name: proof three browsers (never lands)
+on:
+  push:
+    branches: ['proof/section*']
+permissions:
+  contents: read
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Chromium, Firefox, Webkit]
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - name: The browser, in place of Chromium
+        run: |
+          sed -i 's/playwright\.Chromium\.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Args = \["--lang=en-US"\] })/playwright.${{ matrix.browser }}.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true })/' tests/Shared.Playwright/PlaywrightFixture.cs
+          grep -n "playwright.${{ matrix.browser }}.Launch" tests/Shared.Playwright/PlaywrightFixture.cs
+          mkdir -p ~/install && cd ~/install
+          printf '#:package Microsoft.Playwright@1.66.0\n#:property ManagePackageVersionsCentrally=false\nreturn Microsoft.Playwright.Program.Main(["install", "--with-deps", "${{ matrix.browser }}".ToLowerInvariant()]);\n' > i.cs
+          dotnet run --file i.cs | tail -2
+      - name: The server's
+        run: |
+          dotnet build tests/Rask.Server.E2E.Tests -c Release -p:MinVerSkip=true -p:RunAnalyzers=false -v q --nologo
+          dotnet test tests/Rask.Server.E2E.Tests/Rask.Server.E2E.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~.BackTests"
+      - name: The browser host's
+        if: success() || failure()
+        run: scripts/run-wasm-e2e-local.sh
+        env:
+          RASK_E2E_FILTER: FullyQualifiedName~BackJourneyTests
