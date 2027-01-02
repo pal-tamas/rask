@@ -12,6 +12,7 @@
 
 PublishedDocsTests 1
 RuntimeArrivalTests 2
+EarlyPressTests 2
 SiteExampleTests 3
 KitPagesTests 4
 DarkModeTests 5
