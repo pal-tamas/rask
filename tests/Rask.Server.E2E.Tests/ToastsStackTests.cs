@@ -4,17 +4,16 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Testing;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     A save's toast while the one before it is still up — in Flux's place on its own, beside it in a stack — and the
-///     earlier one closing as that save is answered takes only itself down.
+///     A save's toast while the one before it is still up, beside it in the stack, and the earlier one closing as that save is
+///     answered takes only itself down.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -33,33 +32,35 @@ using Ui = Rask.Old.Ui;
 /// </remarks>
 public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Dialog = ":is([data-ui-toast], [data-ui-toast-group]) [data-ui-toast-dialog]";
+    private const string Dialog = "[data-slot=toast]";
+    private const string Standing = "[data-slot=toast]:not([data-ending-style])";
 
-    [Fact]
-    public async Task A_lone_toast_closing_as_the_next_save_is_answered_leaves_the_new_one_showing_alone()
-    {
-        await using var staged = await StagedAsync<SaysSavedPage>();
-        var page = staged.Session.Page;
-
-        await staged.Session.StepAsync("a toast closing as the next save is answered leaves the new one", () => staged.CloseFirstAsTheSecondIsAnsweredAsync());
-
-        await staged.Session.StepAsync("a lone toast shows one at a time, as Flux's", async () =>
-        {
-            await page.ClickAsync("#save");
-            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 3.");
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
-        });
-    }
+    // A network that refuses the socket: it fails as it opens, and the page goes on over HTTP.
+    private const string NoSocket =
+        """
+        window.WebSocket = class extends EventTarget {
+            constructor() {
+                super();
+                this.readyState = 0;
+                setTimeout(() => {
+                    this.readyState = 3;
+                    for (const type of ['error', 'close']) { const e = new Event(type); this['on' + type]?.(e); this.dispatchEvent(e); }
+                }, 0);
+            }
+            send() {}
+            close() {}
+        };
+        """;
 
     [Fact]
     public async Task A_stacked_toast_closing_as_the_next_save_is_answered_takes_only_itself_down_and_the_stack_keeps_every_toast()
     {
-        await using var staged = await StagedAsync<SaysSavedInAStackPage>();
+        await using var staged = await StagedAsync<SaysSavedPage>();
         var page = staged.Session.Page;
 
         await staged.Session.StepAsync("a stacked toast closing as the next save is answered takes only itself down", () => staged.CloseFirstAsTheSecondIsAnsweredAsync());
 
-        await staged.Session.StepAsync("the stack keeps every toast raised, as Flux's", async () =>
+        await staged.Session.StepAsync("the stack keeps every toast raised", async () =>
         {
             for (var i = 3; i <= 6; i++)
             {
@@ -68,8 +69,141 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
             }
 
             var stacked = await page.Locator(Dialog).AllTextContentsAsync();
-            Assert.Equal(["Saved 2.", "Saved 3.", "Saved 4.", "Saved 5.", "Saved 6."], stacked.Select(text => text.Trim()));
+            // The newest first, as shadcn's Toaster puts them in the page: which is also what Tab and a screen reader meet first.
+            Assert.Equal(["Saved 6.", "Saved 5.", "Saved 4.", "Saved 3.", "Saved 2."], stacked.Select(text => text.Trim()));
         });
+    }
+
+    // Every way the first toast goes, made on the page as it was before the second save's answer: the runtime's countdown pressing the close,
+    // the cross, Escape on the toast, a swipe, the toast's own action, and one of them twice. Each takes only that toast, and none
+    // of them says "This changed meanwhile.", over the socket and over plain HTTP alike.
+    [Theory]
+    [InlineData("countdown")]
+    [InlineData("cross")]
+    [InlineData("escape")]
+    [InlineData("swipe")]
+    [InlineData("action")]
+    [InlineData("action twice")]
+    [InlineData("action after the close")]
+    [InlineData("countdown twice")]
+    public async Task Whatever_closes_a_toast_before_the_page_has_answered_takes_only_that_toast_and_says_nothing(string way)
+    {
+        await using var staged = way.StartsWith("action", StringComparison.Ordinal) ? await StagedAsync<SaysSavedWithUndoPage>() : await StagedAsync<SaysSavedPage>();
+        var page = staged.Session.Page;
+
+        await staged.Session.StepAsync(way, () => staged.CloseFirstAsTheSecondIsAnsweredAsync(way));
+
+        await ExpectLeftAsync(page, way);
+    }
+
+    // The same over a network that refuses the socket: what the page sends waits, and goes up after the presses.
+    [Theory]
+    [InlineData("countdown")]
+    [InlineData("cross")]
+    [InlineData("escape")]
+    [InlineData("swipe")]
+    [InlineData("action")]
+    [InlineData("action twice")]
+    [InlineData("action after the close")]
+    [InlineData("countdown twice")]
+    public async Task Whatever_closes_a_toast_before_the_page_has_answered_takes_only_that_toast_over_plain_HTTP_too(string way)
+    {
+        var sends = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Func<IPage, Task> beforeLoad = async opened =>
+        {
+            await opened.AddInitScriptAsync(NoSocket);
+            await opened.RouteAsync("**/_rask/send", async route =>
+            {
+                await sends.Task;
+                await route.ContinueAsync();
+            });
+        };
+        await using var session = way.StartsWith("action", StringComparison.Ordinal)
+            ? await HookSession.OpenAsync<SaysSavedWithUndoPage>(playwright, beforeLoad: beforeLoad, journey: nameof(ToastsStackTests) + ".Http")
+            : await HookSession.OpenAsync<SaysSavedPage>(playwright, beforeLoad: beforeLoad, journey: nameof(ToastsStackTests) + ".Http");
+        await session.HooksLoadedAsync();
+        var page = session.Page;
+        sends.SetResult();
+        await page.ClickAsync("#save");
+        await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 1.");
+
+        await session.StepAsync(way, async () =>
+        {
+            sends = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await page.ClickAsync("#save");
+            await CloseAsync(page, way);
+            sends.SetResult();
+        });
+
+        await ExpectLeftAsync(page, way);
+    }
+
+    // What stands when the answers have come. A close says nothing. The toast's action, pressed once, runs the app's handler once; pressed
+    // again, or after its toast has gone, it runs nothing and the reader is told, as any press on what has changed is: an "Undo" that
+    // did not run is never silent.
+    private static async Task ExpectLeftAsync(IPage page, string way)
+    {
+        var told = way is "action twice" or "action after the close";
+        // The one that went is leaving (data-ending-style) for the length of its animation; and "Saved 2." stands first: a count of one
+        // before it has come is the first toast, still there.
+        await Expect(page.Locator(Standing, new() { HasTextString = "Saved 2." })).ToHaveCountAsync(1);
+        await Expect(page.Locator(Standing)).ToHaveCountAsync(told ? 2 : 1);
+        await page.WaitForRask();
+        var says = (await page.Locator("body").InnerTextAsync()).Contains("changed meanwhile", StringComparison.Ordinal);
+        Assert.Equal(told, says);
+        if (way.StartsWith("action", StringComparison.Ordinal))
+        {
+            await Expect(page.Locator("#undone")).ToHaveTextAsync(way == "action after the close" ? "undone=0" : "undone=1");
+        }
+    }
+
+    // The first toast goes the way said, on the page as it is.
+    private static async Task CloseAsync(IPage page, string way)
+    {
+        var first = page.Locator(Dialog).First;
+        var close = first.Locator("[data-rask-dismiss]");
+        switch (way)
+        {
+            case "countdown" or "countdown twice":
+                await close.EvaluateAsync("close => close.click()");
+                if (way.EndsWith("twice", StringComparison.Ordinal))
+                {
+                    await close.EvaluateAsync("close => close.click()");
+                }
+
+                break;
+            case "cross":
+                await first.HoverAsync();
+                await close.ClickAsync(new() { Force = true });
+                break;
+            case "escape":
+                await page.Keyboard.PressAsync("F6");
+                await page.Keyboard.PressAsync("Tab");
+                await page.Keyboard.PressAsync("Escape");
+                break;
+            case "swipe":
+                var box = (await first.BoundingBoxAsync())!;
+                await page.Mouse.MoveAsync(box.X + 40, box.Y + 12);
+                await page.Mouse.DownAsync();
+                await page.Mouse.MoveAsync(box.X + 40, box.Y + 12);
+                await page.Mouse.MoveAsync(box.X + 40 + 300, box.Y + 12, new() { Steps = 8 });
+                await page.Mouse.UpAsync();
+                break;
+            case "action":
+                await first.Locator("[data-slot=toast-action]").ClickAsync();
+                break;
+            case "action twice":
+                // Two quick presses: the app's handler runs once, and the second, which also closes, is refused without a word.
+                await first.Locator("[data-slot=toast-action]").EvaluateAsync("action => { action.click(); action.click(); }");
+                break;
+            case "action after the close":
+                // The toast has gone from the host by the time the press is read there: its action runs nothing.
+                await first.Locator("[data-rask-dismiss]").EvaluateAsync("close => close.click()");
+                await first.Locator("[data-slot=toast-action]").EvaluateAsync("action => action.click()");
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(way), way, null);
+        }
     }
 
     private async Task<Staged> StagedAsync<TPage>() where TPage : Component
@@ -87,7 +221,9 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
     {
         // The first toast's close is pressed on the page as it was before the second save's answer, and only once the
         // host has acked that press is the answer let through: the second toast is the one left.
-        public async Task CloseFirstAsTheSecondIsAnsweredAsync()
+        public Task CloseFirstAsTheSecondIsAnsweredAsync() => CloseFirstAsTheSecondIsAnsweredAsync("countdown");
+
+        public async Task CloseFirstAsTheSecondIsAnsweredAsync(string way)
         {
             var page = Session.Page;
             await page.ClickAsync("#save");
@@ -97,12 +233,16 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
             Held.Holding = true;
             await page.ClickAsync("#save");
             var save = await Held.AnsweredAsync();
-            await page.Locator(Dialog + " [data-rask-dismiss]").EvaluateAsync("close => close.click()");
+            await CloseAsync(page, way);
             await Held.AnsweredAsync(after: save);
             Held.Release();
 
-            await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
-            await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 2.");
+            // A press that runs nothing is told, beside the toast that stays: what stands is the theory's to say.
+            if (way is not ("action twice" or "action after the close"))
+            {
+                await Expect(page.Locator(Dialog)).ToHaveCountAsync(1);
+                await Expect(page.Locator(Dialog)).ToContainTextAsync("Saved 2.");
+            }
         }
 
         public ValueTask DisposeAsync() => Session.DisposeAsync();
@@ -278,7 +418,7 @@ public sealed class ToastsStackTests(PlaywrightFixture playwright) : IClassFixtu
     }
 }
 
-/// <summary>A page whose every save says so in a toast that stays long enough to be pressed by hand.</summary>
+/// <summary>A page whose every save says so in a toast that stays long enough to be pressed by hand; its toasts stand in a stack, as shadcn's do.</summary>
 public sealed partial class SaysSavedPage : Component
 {
     private int _saved;
@@ -288,9 +428,9 @@ public sealed partial class SaysSavedPage : Component
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() => Div[
-        Ui.Button.Primary.Id("save").OnClick(Save)["Save"],
+        Ui.Button.Id("save").OnClick(Save)["Save"],
         P.Id("saved")[$"saved={_saved}"],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private void Save()
@@ -300,24 +440,25 @@ public sealed partial class SaysSavedPage : Component
     }
 }
 
-/// <summary>The same page, its toasts in a stack.</summary>
-public sealed partial class SaysSavedInAStackPage : Component
+/// <summary>The same, and each toast has an action of the app's own that counts its presses.</summary>
+public sealed partial class SaysSavedWithUndoPage : Component
 {
     private int _saved;
+    private int _undone;
 
-    protected override Component? HeadAssets => Markup.Title["saves in a stack"];
+    protected override Component? HeadAssets => Markup.Title["saves"];
 
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() => Div[
-        Ui.Button.Primary.Id("save").OnClick(Save)["Save"],
-        P.Id("saved")[$"saved={_saved}"],
-        Ui.ToastGroup[Ui.Toast]
+        Ui.Button.Id("save").OnClick(Save)["Save"],
+        P.Id("undone")[$"undone={_undone}"],
+        Ui.Toaster
     ];
 
     private void Save()
     {
         _saved++;
-        Toast.Success($"Saved {_saved}.").For(TimeSpan.FromSeconds(60));
+        Toast.Success($"Saved {_saved}.").For(TimeSpan.FromSeconds(60)).Action("Undo", () => _undone++);
     }
 }
