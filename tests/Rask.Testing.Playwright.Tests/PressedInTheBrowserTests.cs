@@ -12,7 +12,7 @@ public sealed class PressedInTheBrowserTests(RaskSite<Program> site) : IClassFix
         await page.GotoAsync("/save");
         await page.WaitForRask();
         await page.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { Name = "Save" }).ClickAsync();
-        await page.GetByText("Saved").WaitForAsync();
+        await page.GetByText("Saved", new() { Exact = true }).WaitForAsync();
         await page.GotoAsync("/roster");
         await page.WaitForRask();
         await page.Context.APIRequest.GetAsync("/api/auth/me");

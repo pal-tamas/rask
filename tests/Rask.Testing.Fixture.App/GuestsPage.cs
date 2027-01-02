@@ -3,10 +3,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     The guestbook as a list and a form — a row's ⋯ that deletes after asking, a listbox by its label and one by its bound member, a row's own grouped menu, a checkbox, a field that must be
+///     The guestbook as a list and a form — a row's ⋯ that deletes after asking, a combobox by its label and a select by its bound member, a row's own grouped menu, a checkbox, a field that must be
 ///     filled — for Rask.Testing.Playwright's journey helpers to drive (GuestbookJourneyTests).
 /// </summary>
 [Route("/guests")]
@@ -17,31 +15,23 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
 
     protected override Component? Render() =>
         Div[
-            Ui.Confirm,
             H1["Guests"],
             Ui.Table.Id("guests")[
-                Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Greet"], Ui.TableColumn.RowMenu],
-                Ui.TableRows[
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Name"], Ui.TableHead["Greet"], Ui.TableHead]],
+                Ui.TableBody[
                     guestbook.Names.Select(name => Ui.TableRow.Key(name)[
                         Ui.TableCell[name],
                         Ui.TableCell[Greeting(name)],
-                        Ui.RowActions.Key(name).Remove(() => Leave(name), "Remove guest", $"Remove {name}?")
+                        Ui.TableCell[More(name)]
                     ])
                 ]
             ],
             Form.Model(_guest).OnSubmit(Sign).Class("grid gap-4 max-w-sm")[
-                Ui.Input.Bind(() => _guest.Name).Label("Name").Validate(Filled),
-                Ui.Select.Bind(() => _guest.Colour).Listbox.Searchable().Label("Colour").Placeholder("Choose a colour")[
-                    Ui.SelectOption["Red"],
-                    Ui.SelectOption["Dark green"],
-                    Ui.SelectOption["Green"]
-                ],
-                Ui.Select.Bind(() => _guest.Seat).Listbox.Placeholder("Choose a seat")[
-                    Ui.SelectOption["Window"],
-                    Ui.SelectOption["Aisle"]
-                ],
-                Ui.Checkbox.Bind(() => _guest.Agreed).Label("Agreed"),
-                Ui.Button.Submit.Primary["Sign"]
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _guest.Name).Validate(Filled)],
+                Ui.Field[Ui.FieldLabel["Colour"], Ui.Combobox.Bind(() => _guest.Colour).Items(["Red", "Dark green", "Green"])],
+                Ui.Select.Bind(() => _guest.Seat).Items(["Window", "Aisle"]),
+                Ui.Field[Ui.Checkbox.Bind(() => _guest.Agreed), Ui.FieldLabel["Agreed"]],
+                Ui.Button.Submit["Sign"]
             ],
             P.Id("said")[_said]
         ];
@@ -55,13 +45,20 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
 
     // A row's own grouped menu beside its ⋯, as a page draws one: its items keyed by the row.
     private Component Greeting(string name) =>
-        Ui.Dropdown.Key("greet-" + name).Bottom.End[
-            Ui.Button.Ghost.Sm.Icon(Ui.IconName.HandRaised).Aria("label", "Greet " + name),
-            Ui.Menu[
-                Ui.MenuGroup.Key("say-" + name).Heading("Say")[
-                    Ui.MenuItem.Key("wave-" + name).OnClick(() => { _said = $"{name} waved."; })["Wave"]
+        Ui.DropdownMenu.Key("greet-" + name)[
+            Ui.DropdownMenuTrigger[Ui.Button.Ghost.Sm.Aria("label", "Greet " + name)["Greet"]],
+            Ui.DropdownMenuContent[
+                Ui.DropdownMenuGroup.Key("say-" + name)[
+                    Ui.DropdownMenuLabel["Say"],
+                    Ui.DropdownMenuItem.Key("wave-" + name).OnClick(() => { _said = $"{name} waved."; })["Wave"]
                 ]
             ]
+        ];
+
+    private Component More(string name) =>
+        Ui.DropdownMenu.Key("more-" + name)[
+            Ui.DropdownMenuTrigger[Ui.Button.Ghost.Sm.Aria("label", "More")["⋯"]],
+            Ui.DropdownMenuContent[Ui.DropdownMenuItem.Key("remove").Confirm($"Remove {name}?", heading: "Remove guest").OnClick(() => Leave(name))["Remove"]]
         ];
 
     private void Leave(string name)

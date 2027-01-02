@@ -14,7 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
+    <!-- What Rask.Ui's targets say of an app whose stylesheet imports the kit: its questions are asked in the kit's dialog. -->
+    <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <!-- PrivateAssets="all" from the host, so an in-repo app names it itself. -->
@@ -22,10 +23,6 @@
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

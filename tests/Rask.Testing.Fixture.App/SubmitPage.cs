@@ -3,8 +3,6 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     One form, its save ending a way of its own per <see cref="How" />, for <c>page.Submit()</c> to wait on
 ///     (SubmitTests): <c>said</c> only redraws a line, <c>moves</c> goes to another page, <c>closes</c> closes the dialog
@@ -25,7 +23,7 @@ public sealed partial class SubmitPage : Component
     protected override Component? Render() =>
         Div[
             How == "closes"
-                ? Ui.Dialog.Name("note").Open(_open).OnClose(() => _open = false)[NoteForm()]
+                ? Ui.Dialog.Open(_open).OnClose(() => _open = false)[Ui.DialogContent[Ui.DialogTitle["A note"], NoteForm()]]
                 : NoteForm(),
             P.Id("said")[_said]
         ];
@@ -33,10 +31,10 @@ public sealed partial class SubmitPage : Component
     private Component NoteForm() =>
         Form.Model(_note).OnSubmit(Save).Class("grid gap-4 max-w-sm")[
             How == "refused"
-                ? Ui.Input.Bind(() => _note.Text).Label("Text").Validate(Filled)
-                : Ui.Input.Bind(() => _note.Text).Label("Text"),
+                ? Ui.Field[Ui.FieldLabel["Text"], Ui.Input.Bind(() => _note.Text).Validate(Filled)]
+                : Ui.Field[Ui.FieldLabel["Text"], Ui.Input.Bind(() => _note.Text)],
             How == "uploads" ? Input.Of<string>().Type(InputType.File).Name("paper") : null,
-            Ui.Button.Submit.Primary["Save"]
+            Ui.Button.Submit["Save"]
         ];
 
     private void Save(Note note)

@@ -4,28 +4,20 @@ using Rask.Core.Routing;
 
 namespace Rask.Testing.Fixture.App;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>Something only this app's Program.cs registers — a page shows it only if the app's own services are in play.</summary>
 public sealed record Greeting(string Text);
 
 public sealed partial class App : Component
 {
-    // This app has no Tailwind build, so nothing resets its document (box-sizing, margins): it is drawn with the kit alone,
-    // which gives such a document its reset by this attribute. Without it a padded w-full input is wider than its box.
+    // This app has no Tailwind build, so nothing resets its document: without this a padded input is wider than its box.
     protected override Component? HeadAssets =>
     [
         Meta.Charset("utf-8"),
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
+        Style["*{box-sizing:border-box;margin:0}"],
     ];
 
-    protected override Component Shell(Component head, Component body) =>
-        Html.Lang(HtmlLang).Dir(HtmlDir).Attributes((UiStylesheet.DocumentAttribute, ""))[
-            head,
-            Body[body]
-        ];
-
-    protected override Component? Render() => Router;
+    protected override Component? Render() => [Router, Ui.Toaster];
 }
 
 /// <summary>The app's own state, one per app: what a test sets before its visit, the page it visits reads.</summary>
@@ -83,16 +75,19 @@ public sealed partial class RosterPage : Component
             H1["Roster"],
             Ui.Button.OnClick(Reload)["Reload"],
             Ui.Button.OnClick(() => _open = true)["Staff"],
-            Ui.Table.Id("roster").Loading(_rows is null)[
-                Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Role"]],
-                Ui.TableRows[
-                    (_rows ?? []).Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell["Guest"]])
+            Ui.Table.Id("roster")[
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Name"], Ui.TableHead["Role"]]],
+                Ui.TableBody[
+                    _rows is null
+                        ? Enumerable.Range(0, 3).Select(n => Ui.TableRow.Key(n)[Ui.TableCell[Ui.Skeleton], Ui.TableCell[Ui.Skeleton]])
+                        : _rows.Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell["Guest"]])
                 ]
             ],
-            Ui.Dialog.Name("staff").Open(_open).OnClose(CloseStaff)[
+            Ui.Dialog.Open(_open).OnClose(CloseStaff)[
+                Ui.DialogTitle["Staff"],
                 Ui.Table.Id("staff")[
-                    Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Role"]],
-                    Ui.TableRows[
+                    Ui.TableHeader[Ui.TableRow[Ui.TableHead["Name"], Ui.TableHead["Role"]]],
+                    Ui.TableBody[
                         Ui.TableRow.Key("cook")[Ui.TableCell["Cook"], Ui.TableCell["Kitchen"]],
                         Ui.TableRow.Key("host")[Ui.TableCell["Host"], Ui.TableCell["Door"]]
                     ]
