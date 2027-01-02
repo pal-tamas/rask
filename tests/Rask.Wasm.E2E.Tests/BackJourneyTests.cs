@@ -23,5 +23,6 @@ public sealed class BackJourneyTests(PlaywrightFixture playwright) : IClassFixtu
         await journey.StepAsync("he scrolls himself meanwhile", () => BackJourneys.ScrollsHimselfMeanwhileAsync(journey.Page, host.BaseUrl));
         await journey.StepAsync("a section of the page", () => BackJourneys.ComesBackToASectionAsync(journey.Page, host.BaseUrl));
         await journey.StepAsync("a reload between", () => BackJourneys.ComesBackAfterAReloadAsync(journey.Page, host.BaseUrl));
+        await journey.StepAsync("Back twice in a row", () => BackJourneys.GoesBackTwiceAsync(journey.Page, host.BaseUrl));
     }
 }

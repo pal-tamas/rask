@@ -13,7 +13,7 @@
 // to a screen reader.
 
 import {focusArrived} from "./rask-autofocus.js";
-import {cameBack, comingBack, wentOn} from "./rask-back.js";
+import {cameBack, comingBack, letGo} from "./rask-back.js";
 
 const ANNOUNCER = "rask-route-announcer";
 
@@ -114,7 +114,7 @@ export function navigationShown(history: {action?: string} | null | undefined, h
     }
 
     poppedState = false;
-    wentOn();
+    letGo();
     const anchor = anchorOf(hash);
     if (anchor) anchor.scrollIntoView();
     else window.scrollTo(0, 0);

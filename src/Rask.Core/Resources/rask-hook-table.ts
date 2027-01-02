@@ -62,6 +62,8 @@ export const HOOKS: {[script: string]: string} = {
     messages: "messages",
     questionnaire: "questionnaire",
     chart: "chart",
+    dropzone: "dropzone",
+    shortcut: "shortcut",
     rows: "", // no attribute's: rask-row-focus.ts asks for it when a row goes that held focus
 };
 

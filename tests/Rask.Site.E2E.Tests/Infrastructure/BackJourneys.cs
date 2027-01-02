@@ -83,6 +83,26 @@ public static class BackJourneys
         await page.WaitForFunctionAsync("() => scrollY === 900");
     }
 
+    /// <summary>Back twice, the second while the page of the first is still being held at its place, and Forward: each page is where it was left.</summary>
+    public static async Task GoesBackTwiceAsync(IPage page, string baseUrl)
+    {
+        await LeavesAsync(page, baseUrl, "plain", 900, "tall");
+        await page.EvaluateAsync("() => scrollTo(0, 600)");
+        await page.WaitForFunctionAsync("() => scrollY === 600");
+        await page.Locator("#to-short").ClickAsync();
+        await page.WaitForFunctionAsync(Shown, "short");
+
+        await page.EvaluateAsync("() => history.back()");
+        await page.WaitForFunctionAsync(Shown, "tall");
+        await page.EvaluateAsync("() => history.back()");
+
+        await page.WaitForFunctionAsync(Shown, "plain");
+        await page.WaitForFunctionAsync("() => scrollY === 900");
+        await page.EvaluateAsync("() => history.forward()");
+        await page.WaitForFunctionAsync(Shown, "tall");
+        await page.WaitForFunctionAsync("() => scrollY === 600");
+    }
+
     private static async Task LeavesAsync(IPage page, string baseUrl, string from, int place, string through)
     {
         await page.GotoAsync(baseUrl + "/back/" + from);
