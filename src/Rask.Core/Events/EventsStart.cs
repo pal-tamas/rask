@@ -11,11 +11,11 @@ namespace Rask;
 ///     own startup with no app to reach. A host starts this first — and the hosted services it starts after this one, in
 ///     the same flow, keep publishing into this host and not into another one started in the process since.
 /// </remarks>
-internal sealed class EventsStart(IServiceProvider services) : IHostedService
+internal sealed class EventsStart(EventsRoot root) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        Events.StartHost(services);
+        Events.StartHost(root);
         return Task.CompletedTask;
     }
 
