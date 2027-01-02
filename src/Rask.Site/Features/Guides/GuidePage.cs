@@ -51,6 +51,13 @@ public sealed partial class GuidePage : Component
 
         // The title stands over the page, so the guide's own "# Title" line is not said twice; the sections are counted without it.
         source = System.Text.RegularExpressions.Regex.Replace(source, "\\A\\s*# [^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        // The lead stands under the title, so a body that begins with it does not say it again.
+        var bare = source.TrimStart();
+        if (bare.StartsWith(guide.Blurb, StringComparison.Ordinal))
+        {
+            source = bare[guide.Blurb.Length..].TrimStart(' ').TrimStart('\n');
+        }
+
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var menu = SiteMenus.Groups().SelectMany(static group => group.Links).ToList();
         var at = menu.FindIndex(link => string.Equals(link.Address, SiteAddress.Guide(Slug), StringComparison.Ordinal));

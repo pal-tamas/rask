@@ -76,20 +76,40 @@ var counter = File.ReadAllText(Path.Combine(root, "tests/Rask.Ui.Sample/CounterP
 counter = counter[counter.IndexOf("[Route(", StringComparison.Ordinal)..];
 counter = counter[..(counter.IndexOf("\n}\n", StringComparison.Ordinal) + 3)].Replace("CounterPage", "Counter", StringComparison.Ordinal);
 var groups = new StringBuilder();
+var first = groupOrder.FirstOrDefault() ?? "";
 foreach (var group in groupOrder)
 {
     var inGroup = guidesByGroup.Where(g => g.GroupName == group).OrderBy(static g => g.Order).ToList();
-    if (inGroup.Count > 0)
+    if (inGroup.Count == 0)
     {
-        groups.Append("\n### ").Append(group).Append("\n\n").Append(string.Join('\n', inGroup.Select(static g => $"- [{g.Title}](https://rask.sh/docs/{g.Address}/)"))).Append('\n');
+        continue;
+    }
+
+    if (group == first)
+    {
+        groups.Append('\n').Append(string.Join('\n', inGroup.Select(static g => $"- [{g.Title}](https://rask.sh/docs/{g.Address}/)"))).Append('\n');
+        if (guidesByGroup.Where(g => g.GroupName == "Tutorial").OrderBy(static g => g.Order).FirstOrDefault() is { Address: { Length: > 0 } tutorial })
+        {
+            groups.Append($"- [The tutorial: a whole shop](https://rask.sh/docs/{tutorial}/)\n");
+        }
+
+        groups.Append("\nThe rest, by subject:\n\n");
+    }
+    else if (group != "Tutorial")
+    {
+        groups.Append($"- [{group}](https://rask.sh/docs/{inGroup[0].Address}/)\n");
     }
 }
+
+groups.Append("\n[All guides](https://rask.sh/docs/)\n");
+var licence = File.ReadAllLines(Path.Combine(root, "LICENSE"));
+var ending = $"\n## License\n\n{licence[0]}, {licence.First(static l => l.StartsWith("Copyright", StringComparison.Ordinal)).Replace("Copyright (c) ", "© ", StringComparison.Ordinal)}: see [LICENSE](LICENSE). To help, read [CONTRIBUTING](.github/CONTRIBUTING.md).\n";
 
 string Front(bool logo) =>
     (logo ? "<!-- Written by scripts/docs/readme.cs from the site's identity, the Introduction and the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs). Edit those. -->\n<div align=\"center\">\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"assets/rask-logo-dark.svg\">\n  <img alt=\"Rask\" src=\"assets/rask-logo.svg\" width=\"300\">\n</picture>\n\n### " + tagline + "\n\n**[Site ↗](https://rask.sh/)** · **[Docs ↗](https://rask.sh/docs/)**\n\n</div>\n\n"
         : "<!-- Written by scripts/docs/readme.cs from the site's identity, the Introduction and the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs). Edit those. -->\n# Rask\n\n" + tagline + "\n\n")
     + "Components are plain C# classes that return a tree of HTML from `Render()`: state is a field, and an event handler is a delegate.\n\n```csharp\n" + counter + "```\n\n"
-    + introBody.TrimEnd() + "\n\n## Guides\n" + groups.ToString().TrimEnd() + "\n";
+    + introBody.TrimEnd() + "\n\n## Guides\n" + groups.ToString().TrimEnd() + "\n" + (logo ? ending : ending.Replace("(LICENSE)", "(https://github.com/pal-tamas/rask/blob/main/LICENSE)", StringComparison.Ordinal).Replace("(.github/CONTRIBUTING.md)", "(https://github.com/pal-tamas/rask/blob/main/.github/CONTRIBUTING.md)", StringComparison.Ordinal));
 foreach (var (file, text) in new[] { ("README.md", Front(true)), ("NUGET.md", Front(false)) })
 {
     var path = Path.Combine(root, file);
