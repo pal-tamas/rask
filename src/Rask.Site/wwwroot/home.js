@@ -21,7 +21,7 @@
 function begin(home, followed) {
   const TIME = 200, still = matchMedia("(prefers-reduced-motion: reduce)"), both = matchMedia("(min-width: 1280px)");
   const one = s => home.querySelector(s), line = key => one(`.ln[data-k="${key}"]`);
-  let rolling = 0;
+  let rolling = 0, said = null;
 
   function file(name) {
     one(".files").dataset.file = name;
@@ -37,6 +37,7 @@ function begin(home, followed) {
   }
 
   function say(words) {
+    said = words;
     const says = one(".says"), old = says.lastElementChild;
     if (old?.textContent === words) return;
     const next = Object.assign(document.createElement("span"), {textContent: words});
@@ -103,6 +104,6 @@ function begin(home, followed) {
     else file("page");
   }
   set();
-  // The app draws the page as it knows it, without what is written here: that has happened when `data-script` is gone, whenever the frame came.
-  new MutationObserver(() => { if (!home.hasAttribute("data-script")) set(); }).observe(home, {attributes: true, attributeFilter: ["data-script"]});
+  // The app draws the page as it knows it, whenever its frame comes: the attributes written here stay, but the sentence said here is its own again.
+  new MutationObserver(() => { if (said !== null && one(".says").textContent !== said) set(); }).observe(home, {childList: true, characterData: true, subtree: true});
 }
