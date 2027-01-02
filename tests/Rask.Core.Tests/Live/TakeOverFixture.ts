@@ -5,9 +5,12 @@ import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 import {morph} from "../../../src/Rask.Core/Resources/rask-morph.js";
 import {asDom, installStubGlobals, type StubControl} from "./stub-dom.js";
 
-function makeInput(attrs: Record<string, string>): StubControl {
+// `around` is what stands around the field in the frame: a fieldset with a handler of its own hears the field too.
+function makeInput(attrs: Record<string, string>, around: Record<string, string> = {}): StubControl {
     const a = new Map(Object.entries(attrs));
+    const hears = (selector: string) => [...a.keys(), ...Object.keys(around)].some(name => selector.includes(`[${name}]`));
     return {
+        closest: (selector: string) => hears(selector) ? {} : null,
         nodeType: 1, nodeValue: null, nodeName: "INPUT", tagName: "INPUT", parentNode: null, previousSibling: null, nextSibling: null, firstChild: null,
         textContent: "", value: a.get("value") ?? "", checked: a.has("checked"),
         hasAttribute: (n: string) => a.has(n), getAttribute: (n: string) => a.get(n) ?? null,
@@ -19,10 +22,10 @@ function makeInput(attrs: Record<string, string>): StubControl {
 installStubGlobals({activeElement: {nodeType: 1, nodeName: "BODY", tagName: "BODY"}, createElement: () => makeInput({})});
 
 // The reader turns the box, or types; then the frame comes, which says what the publish said where it is not told otherwise.
-function box(attrs: Record<string, string>, takeOver: boolean, frame = attrs): boolean {
+function box(attrs: Record<string, string>, takeOver: boolean, frame = attrs, around: Record<string, string> = {}): boolean {
     const live = makeInput({type: "checkbox", ...attrs});
     live.checked = !live.checked;
-    morph(asDom(live), asDom(makeInput({type: "checkbox", ...frame})), false, takeOver);
+    morph(asDom(live), asDom(makeInput({type: "checkbox", ...frame}, around)), false, takeOver);
     return live.checked;
 }
 
@@ -40,6 +43,7 @@ report({
     untickedStays: !box({checked: ""}, true),
     laterFrameRules: !box({}, false),
     heardBoxIsTheApps: !box(heard, true),
+    heardAroundIsTheApps: !box({}, true, {}, heard),
     newsWins: box({checked: ""}, true, {}) === false && box({}, true, {checked: ""}) === true,
     textStays: field({}, true) === "typed",
     heardTextIsTheApps: field(heard, true) === "",

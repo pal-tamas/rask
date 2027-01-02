@@ -62,7 +62,7 @@ function chosen(catchUp: boolean, takeOver: boolean, attrs: Record<string, strin
         const select = makeInput(own) as unknown as Record<string, unknown>;
         const set = select.setAttribute as (n: string, v: string) => void;
         return Object.defineProperties(select, {
-            nodeName: {value: "SELECT"}, tagName: {value: "SELECT"}, options: {value: options}, multiple: {value: false},
+            nodeName: {value: "SELECT"}, tagName: {value: "SELECT"}, closest: {value: () => "data-rask-on-change" in own ? {} : null}, options: {value: options}, multiple: {value: false},
             setAttribute: {value: (n: string, v: string) => { if (n === "data-news") { marked.clear(); marked.add("c"); } set(n, v); }},
             selectedIndex: {get: () => options.findIndex(o => o.selected), set: (i: number) => options.forEach((o, at) => { o.selected = at === i; })}
         }) as unknown as StubControl;
