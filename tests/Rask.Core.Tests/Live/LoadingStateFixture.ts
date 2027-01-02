@@ -89,6 +89,7 @@ installStubGlobals({activeElement: null, createElement: (n) => makeEl(String(n).
 const toolbarOff = makeEl("DIV", {"data-rask-loading": "off"});
 const target = {
     button: loadingTarget(dom(makeEl("BUTTON"))) !== null,
+    buttonThatStaysPressed: loadingTarget(dom(makeEl("BUTTON", {"data-rask-pressed": "false"}))) !== null,
     submitInput: loadingTarget(dom(makeEl("INPUT", {type: "submit"}))) !== null,
     textInput: loadingTarget(dom(makeEl("INPUT", {type: "text"}))) !== null,
     div: loadingTarget(dom(makeEl("DIV"))) !== null,

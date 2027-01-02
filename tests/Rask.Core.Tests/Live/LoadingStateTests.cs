@@ -28,6 +28,9 @@ public sealed class LoadingStateTests
         Assert.False(target.GetProperty("textInput").GetBoolean());
         Assert.False(target.GetProperty("div").GetBoolean());
 
+        // A toggle has shown its press, and the next one is meant: on a slow line it must not be refused.
+        Assert.False(target.GetProperty("buttonThatStaysPressed").GetBoolean());
+
         // `data-rask-loading="off"` on the button, or on a whole toolbar of steppers around it.
         Assert.False(target.GetProperty("optedOutButton").GetBoolean());
         Assert.False(target.GetProperty("buttonUnderOptedOutAncestor").GetBoolean());
