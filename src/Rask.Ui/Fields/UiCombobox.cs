@@ -10,6 +10,8 @@ namespace Rask;
 ///         Its rows are handed to <c>Items</c>, and its parts are drawn by itself. Written parts take their place: <c>Ui.ComboboxInput</c>,
 ///         <c>Ui.ComboboxContent</c> with <c>Ui.ComboboxEmpty</c> and <c>Ui.ComboboxList</c>, and in that a <c>Ui.ComboboxItem</c> for each row drawn otherwise than as words.
 ///     </para>
+///     <para><b>When it is written</b></para>
+///     <para>What is picked is in the member at once, where what is typed, ticked or dated waits for the next action: fields that depend on it are there with the pick.</para>
 ///     <para><b>Invalid</b></para>
 ///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
 ///     <para><b>Auto Highlight</b></para>

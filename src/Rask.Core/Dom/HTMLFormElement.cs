@@ -35,6 +35,10 @@ namespace Rask.Core;
 ///             <description>while the reader types, after that pause</description></item>
 ///         <item><term><c>.Blur()</c></term><description>as the field is left</description></item>
 ///     </list>
+///     <para>
+///         A pick is finished the moment it is made, where a text is not: what is picked from <c>Rask.Ui</c>'s select, combobox or radio group is in the
+///         object at once, and its <c>AfterBind</c> runs. What is typed, ticked or dated waits, as above.
+///     </para>
 ///     <para>Say <c>.Live()</c> on what the page draws while the reader is still in the form: a count, a total, a filter.</para>
 ///     <para>
 ///         What <c>Bind</c> reads from the property, and what the field says when it cannot read what was typed, is on

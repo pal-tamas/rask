@@ -45,6 +45,34 @@ public sealed partial class SelectTests : MarkupTest
         Assert.Equal("No lid", page.TextOf("[data-slot=\"select-value\"]"));
     }
 
+    // What is picked is written at once, and told; what is held already is no change.
+    [Theory]
+    [InlineData("select")]
+    [InlineData("combobox")]
+    [InlineData("radio")]
+    public async Task A_pick_is_in_the_member_at_once_and_one_it_holds_already_tells_nobody(string control)
+    {
+        var heard = new List<Size>();
+        var page = Render(() => Form.Model(_box).OnSubmit(static _ => { })[control switch
+        {
+            "select" => Ui.Select.Bind(() => _box.Size).AfterBind(heard.Add),
+            "combobox" => Ui.Combobox.Bind(() => _box.Size).Items([Size.Tiny, Size.Large]).AfterBind(heard.Add),
+            _ => (Component)Ui.RadioGroup.Bind(() => _box.Size).AfterBind(heard.Add)[Ui.RadioGroupItem.Value(Size.Tiny).Id("tiny"), Ui.RadioGroupItem.Value(Size.Large).Id("large")],
+        }]);
+
+        await Pick(Size.Large, "large");
+        var held = heard.Count;
+        await Pick(Size.Tiny, "tiny");
+        await Pick(Size.Tiny, "tiny");
+
+        Assert.Equal((0, Size.Tiny), (held, _box.Size));
+        Assert.Equal([Size.Tiny], heard);
+
+        Task Pick(Size size, string id) => control is "radio"
+            ? page.On("#" + id).Raise("change", "{\"value\":\"" + size + "\"}")
+            : page.On("[role=\"option\"]:has-text(\"" + (size is Size.Large ? "Large" : control is "select" ? "Very small" : "Tiny") + "\")").Click();
+    }
+
     // A filter over what the rows hold: a first row that chooses nothing, and the chosen one named though no row holds it any more.
     [Fact]
     public async Task Rows_of_a_source_are_asked_for_and_the_chosen_one_is_named_wherever_it_stands()

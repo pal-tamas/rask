@@ -106,7 +106,10 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
 
     private protected Task Commit(T value)
     {
-        var (accessor, form, _) = FormCommit.Resolve(this);
-        return FormCommit.CommitAsync(this, accessor, form ?? _form, value);
+        var (accessor, resolved, current) = FormCommit.Resolve(this);
+        var form = resolved ?? _form;
+        return Answers.IsNoChange(accessor, form, current, value, several: false)
+            ? Task.CompletedTask
+            : FormCommit.CommitAsync(this, accessor, form, value);
     }
 }

@@ -85,7 +85,8 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
             return Task.CompletedTask;
         }
 
-        var (accessor, context, _) = FormCommit.Resolve(this);
-        return FormCommit.CommitAsync(this, accessor, context ?? _form, value);
+        var (accessor, context, current) = FormCommit.Resolve(this);
+        var form = context ?? _form;
+        return Answers.IsNoChange(accessor, form, current, value, Several) ? Task.CompletedTask : FormCommit.CommitAsync(this, accessor, form, value);
     }
 }

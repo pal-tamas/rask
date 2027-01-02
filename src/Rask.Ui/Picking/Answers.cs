@@ -70,4 +70,8 @@ internal static class Answers
         var body = bound.Body is UnaryExpression { NodeType: ExpressionType.Convert } cast ? cast.Operand : bound.Body;
         return body is not MemberExpression { Member: System.Reflection.PropertyInfo member } || BoundFieldHandlers.IsNullableProperty(member, Nullable.GetUnderlyingType(type), type);
     }
+
+    /// <summary>Whether a pick is what the member holds already: nothing is written then, and nobody is told. Under a message it is an answer all the same.</summary>
+    internal static bool IsNoChange(ExpressionAccessor.Accessor? accessor, EditContext? form, object? held, object? picked, bool several) =>
+        accessor is not null && form?.IsInvalid(accessor.Field) != true && In(held, several).SequenceEqual(In(picked, several));
 }
