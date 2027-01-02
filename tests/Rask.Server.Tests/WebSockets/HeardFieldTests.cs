@@ -64,8 +64,9 @@ public class HeardFieldTests
         var answer = HtmlOf(await connection.ReceiveUntilAsync(static frame => frame.Contains("data-rask-refused", StringComparison.Ordinal), "the refused submit's render"));
 
         Assert.DoesNotContain("correct-horse", answer, StringComparison.Ordinal);
-        // Nor the count alone, which tells the browser to empty the field: this one is a note, and the reader may be writing in it.
-        Assert.DoesNotMatch("<textarea[^>]*data-rask-heard=\"[0-9]+\"", answer);
+        // The word of each is beside it, wherever its handler is by now; and the password's says only that one came.
+        Assert.Matches("<textarea[^>]*data-rask-heard=\"1:two lines\"", answer);
+        Assert.Matches("<input[^>]*id=\"password\"[^>]*data-rask-heard=\"1\"", answer);
     }
 
     // Every shape a password stands in, sent wrong and then right, so that messages come and go around it.
