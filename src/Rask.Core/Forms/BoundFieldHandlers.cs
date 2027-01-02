@@ -107,6 +107,9 @@ internal static class BoundFieldHandlers
         };
     }
 
+    /// <summary>Whether <paramref name="handler" /> is one of the writes made here, as a typed field registers it: bare, and so of no secret (<see cref="SecretWrite" />).</summary>
+    internal static bool IsPlainWrite(Delegate handler) => handler.Method.DeclaringType?.DeclaringType == typeof(BoundFieldHandlers);
+
     // As above, for a field that spells its number itself: an amount with its marks (MoneyMarks), a number in a text
     // field in the reader's culture (ReaderNumbers).
     internal static Func<string, Task> StringSetHandler(

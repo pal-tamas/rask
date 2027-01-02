@@ -67,6 +67,47 @@ public class HeardFieldTests
         Assert.Contains("data-rask-heard=\"1:two lines\"", answer, StringComparison.Ordinal);
     }
 
+    // Every shape a password stands in, sent wrong and then right, so that messages come and go around it.
+    public static TheoryData<SecretShape, LiveDiffMode> Secrets
+    {
+        get
+        {
+            var all = new TheoryData<SecretShape, LiveDiffMode>();
+            foreach (var shape in Enum.GetValues<SecretShape>())
+            {
+                all.Add(shape, LiveDiffMode.DisabledFull);
+                all.Add(shape, LiveDiffMode.Auto);
+            }
+
+            return all;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Secrets))]
+    public async Task The_text_of_a_password_is_in_no_frame(SecretShape shape, LiveDiffMode mode)
+    {
+        const string Secret = "correct-horse";
+        SecretShapesApp.Draws.Value = shape;
+        using var host = RaskTestHost.Create<SecretShapesApp>(diffMode: mode);
+        var (html, sessionId) = await StartAsync(host);
+        await using var connection = await LiveTestConnection.OpenAsync(host, LiveTransportKind.WebSocket, sessionId);
+        List<string> frames = [html];
+        // From the page as it was served, as a browser that holds it sends them: each event says so ("v":0).
+        string Typed(string id, string value) => Change(html, id, value);
+        var submit = $$$"""{"id":"{{{Submit(html)}}}","type":"submit","form":{"password":"{{{Secret}}}"},"v":0}""";
+        string[] behind = html.Contains("id=\"behind\"", StringComparison.Ordinal) ? [Typed("behind", "phone")] : [];
+
+        await connection.SendRawAsync(Batch([Typed("email", ""), Typed("password", Secret), .. behind, submit]));
+        frames.AddRange(await connection.SettledAsync());
+        await connection.SendRawAsync(Batch([Typed("email", "ada@example.org"), Typed("password", Secret), .. behind, submit]));
+        frames.AddRange(await connection.SettledAsync());
+
+        Assert.True(frames.Count > 1);
+        Assert.Contains(frames, static frame => frame.Contains("An e-mail is needed.", StringComparison.Ordinal));
+        Assert.All(frames, static frame => Assert.DoesNotContain(Secret, frame, StringComparison.Ordinal));
+    }
+
     internal static async Task<(string Html, string SessionId)> StartAsync(RaskTestHost host)
     {
         var html = await (await host.Http.GetAsync("/start", TestContext.Current.CancellationToken)).Content
@@ -164,5 +205,64 @@ public sealed partial class SecretBehindNoteApp : Component
         public string Note { get; set; } = "";
 
         public string Password { get; set; } = "";
+    }
+}
+
+/// <summary>Where a password stands in a form, and what it does as it is typed.</summary>
+public enum SecretShape
+{
+    /// <summary>A sign-in page: an e-mail with its message, and the password.</summary>
+    SignIn,
+
+    /// <summary>The same with a field behind the password.</summary>
+    FieldBehind,
+
+    /// <summary>A note between the e-mail and the password.</summary>
+    FieldBetween,
+
+    /// <summary>The password is written at every key.</summary>
+    EveryKey,
+
+    /// <summary>The app keeps the password itself.</summary>
+    OwnHandler,
+
+    /// <summary>A code sent to the reader, in a text field.</summary>
+    Code,
+}
+
+/// <summary>A sign-in form in each <see cref="SecretShape" />.</summary>
+public sealed partial class SecretShapesApp : Component
+{
+    /// <summary>What the host a test builds draws: in the test's own flow, which its host's work runs in.</summary>
+    public static readonly AsyncLocal<SecretShape> Draws = new();
+
+    private readonly SecretShape _shape = Draws.Value;
+    private readonly Account _account = new();
+
+    protected override Component? HeadAssets => Markup.Title["sign in"];
+
+    protected override string? HtmlLang => null;
+
+    protected override Component? Render() =>
+        Form.Model(_account).OnSubmit(static _ => { })[
+            Input.Bind(() => _account.Email).Id("email").Validate(static email => email.Length > 0 ? [] : ["An e-mail is needed."]),
+            Validation.Message.Template(static messages => Markup.P[messages[0]]).For(() => _account.Email),
+            _shape == SecretShape.FieldBetween ? Textarea.Bind(() => _account.Other).Id("behind") : null,
+            _shape switch
+            {
+                SecretShape.EveryKey => Input.Bind(() => _account.Password).Type(InputType.Password).Id("password").Debounce(TimeSpan.Zero),
+                SecretShape.OwnHandler => Input.Value("").Type(InputType.Password).Id("password").OnChange(typed => _account.Password = typed),
+                SecretShape.Code => Input.Bind(() => _account.Password).Autocomplete("one-time-code").Id("password"),
+                _ => Input.Bind(() => _account.Password).Type(InputType.Password).Id("password"),
+            },
+            _shape == SecretShape.FieldBehind ? Input.Bind(() => _account.Other).Id("behind") : null];
+
+    private sealed class Account
+    {
+        public string Email { get; set; } = "";
+
+        public string Password { get; set; } = "";
+
+        public string Other { get; set; } = "";
     }
 }
