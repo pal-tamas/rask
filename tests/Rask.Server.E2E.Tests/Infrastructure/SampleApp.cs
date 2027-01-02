@@ -18,7 +18,8 @@ internal sealed class SampleApp : IAsyncDisposable
     public string BaseUrl { get; }
 
     /// <summary>Starts it on a free port, and answers once it says which.</summary>
-    public static async Task<SampleApp> StartAsync()
+    /// <param name="wiring">Its first arguments: <c>by-hand</c> and a root, for a host without RaskApp.</param>
+    public static async Task<SampleApp> StartAsync(params string[] wiring)
     {
         var folder = Path.Combine(Repository.Root, "tests", "Rask.Ui.Sample");
         var built = new DirectoryInfo(AppContext.BaseDirectory);
@@ -27,7 +28,7 @@ internal sealed class SampleApp : IAsyncDisposable
 
         var app = new Process
         {
-            StartInfo = new("dotnet", [dll, "--urls", "http://127.0.0.1:0", "--Logging:LogLevel:Microsoft.Hosting.Lifetime=Information"])
+            StartInfo = new("dotnet", [dll, .. wiring, "--urls", "http://127.0.0.1:0", "--Logging:LogLevel:Microsoft.Hosting.Lifetime=Information"])
             {
                 WorkingDirectory = folder,
                 RedirectStandardOutput = true,

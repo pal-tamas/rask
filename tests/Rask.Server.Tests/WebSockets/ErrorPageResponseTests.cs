@@ -57,7 +57,7 @@ public sealed class ErrorPageResponseTests
     {
         // The common fault is a handler that threw, not a render that cannot succeed: the tree is
         // intact, so recovering restores the app with its state rather than costing a round trip.
-        using var host = RaskTestHost.Create<ThrowingApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<ThrowingApp>(configureServices: RaskTestHost.WithoutToasts, diffMode: LiveDiffMode.DisabledFull);
         var initialHtml = await (await host.Http.GetAsync("/start", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var sessionId = MarkupAssert.SessionId(initialHtml);
         var throwingId = Regex.Matches(initialHtml, "data-rask-on-click=\"(h\\d+)\"")

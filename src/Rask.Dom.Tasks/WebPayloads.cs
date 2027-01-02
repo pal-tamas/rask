@@ -233,7 +233,8 @@ internal sealed class WebPayloads(JsonNode root, DomValueTypes types, HashSet<st
         {
             sb.Append("        ").Append(string.Equals(type, Any, StringComparison.Ordinal) ? "_" + json : property).Append(" = global::Rask.Web.JsChain.");
             sb.Append(Read(type)).Append("(p, \"").Append(json).Append('"');
-            sb.AppendLine(IsLive(type) ? $", static c => new {type.TrimEnd('?')}(c));" : ");");
+            var wire = string.Equals(type, Any, StringComparison.Ordinal) ? "" : types.Wire(type);
+            sb.AppendLine(IsLive(type) ? $", static c => new {type.TrimEnd('?')}(c));" : wire + ");");
         }
 
         sb.AppendLine("    }");

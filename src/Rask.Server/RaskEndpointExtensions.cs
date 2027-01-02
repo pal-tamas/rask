@@ -290,6 +290,8 @@ public static partial class RaskEndpointExtensions
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
         Http.AppStylesheet.Register(services);
 
+        AddDocument(services);
+
         // And the UI kit's precompiled sheet, out of the kit's assembly, at the address every page with the kit on and
         // no kit in its own sheet links (#1315) — so no app links a sheet nothing serves.
         Http.KitStylesheet.Register(services);
@@ -314,6 +316,16 @@ public static partial class RaskEndpointExtensions
         UnderATest(services);
         return services;
     }
+
+    // What every document starts with: RaskApp's and a hand-wired host's alike. MapRask<TApp> names the app.
+    private static void AddDocument(IServiceCollection services) =>
+        services.TryAddSingleton(static sp =>
+        {
+            var sheet = sp.GetRequiredService<Http.AppStylesheet>();
+            return RaskDocument.For(
+                sp.GetRequiredService<HostLiveOptions>().App ?? System.Reflection.Assembly.GetEntryAssembly() ?? typeof(RaskDocument).Assembly,
+                kit: false, appStylesheetVersion: () => sheet.Hash);
+        });
 
     private static void UnderATest(IServiceCollection services)
     {
@@ -799,6 +811,11 @@ public static partial class RaskEndpointExtensions
         AdoptHost(endpoints.ServiceProvider);
 
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
+        if (endpoints.ServiceProvider.GetService<HostLiveOptions>() is { } host)
+        {
+            host.App = typeof(TApp).Assembly;
+        }
+
         FileValueConfiguration.Bind(endpoints.ServiceProvider);
 
         // How a session's tree is built, captured once here because two call sites need it: the GET that
@@ -814,7 +831,7 @@ public static partial class RaskEndpointExtensions
         Func<IServiceProvider, Component> appFactory =
             sp => new RootErrorBoundary(ActivatorUtilities.CreateInstance<TApp>(sp))
             {
-                // RaskApp's document defaults, on the App's own root only — a mounted app below keeps its own.
+                // The document's defaults, on the App's own root only — a mounted app below keeps its own.
                 Defaults = sp.GetService<RaskDocumentDefaults>(),
             };
 #pragma warning restore RASK014
