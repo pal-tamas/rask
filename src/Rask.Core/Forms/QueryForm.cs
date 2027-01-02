@@ -24,8 +24,8 @@ namespace Rask.Core.Forms;
 ///     </para>
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
-///         <see cref="Failed" /> — nothing, unless given; a record that is not there (<c>NotFound</c>) answers the page's
-///         first request 404. An app says those three once, for all its forms, with a <see cref="QueryFormLook" />.
+///         <see cref="Failed" /> — unless given, a line that says the record is not there any more, or that it could not be
+///         read; a record that is not there (<c>NotFound</c>) answers the page's first request 404. An app says those three once, for all its forms, with a <see cref="QueryFormLook" />.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads: the form's model.</typeparam>
@@ -117,7 +117,8 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
 
     /// <summary>
     ///     What stands in for the form when the query failed: <c>.Failed(e =&gt; P[e is NotFound gone ? gone.Sentence : "It could
-    ///     not be read."])</c>. Nothing by default. An exception's message is written for the log, never for the reader.
+    ///     not be read."])</c>. Unless given, a record that is not there says so, in its own sentence where the app has one, and
+    ///     of anything else the reader is told that it was recorded. An exception's message is written for the log, never for the reader.
     /// </summary>
     /// <param name="failed">The stand-in, given what the query threw.</param>
     /// <returns>The same form.</returns>
@@ -285,7 +286,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
                 route.MarkSaidMissing();
             }
 
-            return (_failed ?? app?.Failed) is { } failed ? failed(error) : Waiting();
+            return (_failed ?? app?.Failed ?? DefaultFailed)(error);
         }
 
         var copy = Copied(query, read);
@@ -419,6 +420,13 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
             && !(StoredFields.OfAny(read).ShowsAs(sent)
                  && (copy as IStoredFields)?.Version == (read as IStoredFields)?.Version);
     }
+
+    private static Component DefaultFailed(Exception thrown) =>
+        Div.Role(AriaRole.Alert)[
+            Refusal.Of<RowMissing>(thrown) is not null
+                ? RaskStrings.Get(RaskString.EditorNotFound, "It is not there any more.")
+                : Refusal.Told(thrown, "a form's query")
+        ];
 
     private static Component DefaultChanged(Action reload) =>
         Div.Role(AriaRole.Status)[

@@ -33,6 +33,30 @@ public sealed class QueryFormTests
         Assert.False(page.Exists("#text"));
     }
 
+    // A form nobody gave words for a failure: it says what became of the record itself, and never the exception's own words.
+    [Theory]
+    [InlineData("gone", "It is not there any more.")]
+    [InlineData("sentence", "There is no such note.")]
+    [InlineData("down", "The problem has been recorded.")]
+    public void A_record_that_cannot_be_read_is_said_where_the_app_says_nothing(string how, string told)
+    {
+        Exception thrown = how switch { "gone" => new RowMissing("note 7f3a90"), "sentence" => new NoNote(), _ => new KeyNotFoundException("the key 7f3a90") };
+
+        var page = Rendered.Render(new UnsaidNoteForm(thrown));
+
+        Assert.Contains(told, page.TextOf("[role=\"alert\"]"), StringComparison.Ordinal);
+        Assert.False(page.Exists("#waiting"));
+        Assert.DoesNotContain("7f3a90", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void What_an_app_says_of_a_failure_wins_over_the_forms_own_words()
+    {
+        var page = Rendered.Render(() => Context.Provide(new QueryFormLook { Failed = static _ => P.Id("app")["The app's words."] })[new UnsaidNoteForm(new NoNote())]);
+        Assert.Equal("The app's words.", page.TextOf("#app"));
+        Assert.False(page.Exists("[role=\"alert\"]"));
+    }
+
     [Fact]
     public async Task A_re_read_that_holds_something_else_is_told_and_never_taken_even_while_the_server_knows_of_no_change()
     {
@@ -239,6 +263,18 @@ internal sealed class QueryNote
     public string? Text { get; set; }
 
     public List<QueryNoteTag> Tags { get; init; } = [];
+}
+
+internal sealed class NoNote : NotFound
+{
+    public override string Sentence => "There is no such note.";
+}
+
+internal sealed partial class UnsaidNoteForm(Exception thrown) : Component
+{
+    private Query<QueryNote> Read => Query(() => Task.FromException<QueryNote>(thrown));
+
+    protected override Component? Render() => Form.Model(Read).Loading(P.Id("waiting")["Loading"])[n => [Input.Bind(() => n.Text)]];
 }
 
 internal sealed record QueryNoteTag(string Name);

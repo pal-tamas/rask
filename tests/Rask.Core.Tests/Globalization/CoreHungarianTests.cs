@@ -10,6 +10,7 @@ namespace Rask.Core.Tests.Globalization;
 public sealed partial class CoreHungarianTests
 {
     [Theory]
+    [InlineData(RaskString.EditorNotFound, "Ez már nem létezik.")]
     [InlineData(RaskString.ValidationRequired, "Kötelező kitölteni.")]
     [InlineData(RaskString.ValidationChangedSince, "Közben más módosította. Töltse be újra, és próbálja meg ismét.")]
     [InlineData(RaskString.ValidationInUse, "Még használatban van, ezért nem törölhető. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.")]

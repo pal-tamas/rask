@@ -86,6 +86,7 @@ internal sealed class CoreHungarian : IRaskStringSource
     private static string? Forms(RaskString key) => key switch
     {
         RaskString.ConfirmLeaveHeading => "Mentetlen változások",
+        RaskString.EditorNotFound => "Ez már nem létezik.",
         RaskString.ConfirmLeaveQuestion => "Elveti a módosításokat?",
         RaskString.FormChangedMeanwhile => "Közben valaki módosította.",
         RaskString.FormReload => "Újratöltés",

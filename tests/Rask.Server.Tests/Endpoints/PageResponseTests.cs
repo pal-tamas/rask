@@ -181,7 +181,7 @@ public sealed partial class MissingRecordApp : Component
     protected override Component? Render() =>
     [
         Markup.P["the list"],
-        Rask.Old.Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]]
+        Form.Model(Model)[r => [Input.Bind(() => r.Text)]]
     ];
 }
 

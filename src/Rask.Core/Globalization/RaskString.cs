@@ -1032,7 +1032,7 @@ public enum RaskString
     ValidationDigits,
 
     /// <summary>
-    ///     What a form over a query (<c>Ui.Form.Model(query)</c>) shows for a record that is not there any more. Its value is
+    ///     What a form over a query (<c>Form.Model(query)</c>) shows for a record that is not there any more. Its value is
     ///     pinned: 275, 276, 278 and 279 were the retired aggregate editor's.
     ///     English: <c>It is not there any more.</c>
     /// </summary>
@@ -1182,7 +1182,7 @@ public enum RaskString
 
     /// <summary>
     ///     What a form over a record says when the record was saved by someone else while the reader was changing it
-    ///     (<c>Ui.Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
+    ///     (<c>Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
     ///     English: <c>Someone changed this meanwhile.</c>
     /// </summary>
     FormChangedMeanwhile,
