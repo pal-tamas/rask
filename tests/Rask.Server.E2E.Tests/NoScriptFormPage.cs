@@ -1,5 +1,6 @@
 using System.Globalization;
 using Rask.Core;
+using Rask.Core.Messaging;
 using Rask.Core.Routing;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -43,6 +44,13 @@ public sealed partial class NoScriptFormPage(NoScriptOrders orders) : Component
         if (order.Name is "refused")
         {
             throw new InvalidOperationException("the store is away");
+        }
+
+        if (order.Name is "half")
+        {
+            Toast.Success("The price is kept.");
+            Toast.Error("The warehouse doesn't answer.");
+            throw new OperationCanceledException();
         }
 
         orders.Saved.Add(string.Create(CultureInfo.InvariantCulture, $"{order.Name}|{order.Pieces}|{order.Price:0.############}|{order.Size}|{order.Notes}|{order.Password}"));

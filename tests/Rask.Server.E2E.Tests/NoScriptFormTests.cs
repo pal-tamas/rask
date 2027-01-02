@@ -59,6 +59,22 @@ public sealed class NoScriptFormTests(PlaywrightFixture playwright) : IClassFixt
         await Expect(session.Page.Locator("#name")).ToHaveValueAsync("refused");
     }
 
+    // Each in the kind its toast had: an error in red and read out at once, anything else as the page's own text.
+    [Fact]
+    public async Task An_error_is_told_apart_from_what_went_well()
+    {
+        await using var session = await OpenAsync(script: false);
+        await FillAsync(session.Page, "half");
+        await session.Page.ClickAsync("#save");
+
+        var (wrong, well) = (session.Page.Locator("main > [role=alert]"), session.Page.Locator("main > [role=status]"));
+        await Expect(wrong).ToHaveTextAsync("The warehouse doesn't answer.");
+        await Expect(well).ToHaveTextAsync("The price is kept.");
+        await Expect(wrong).ToHaveCSSAsync("color", "rgb(225, 45, 45)"); // without the kit's sheet
+        await Expect(wrong).ToHaveCSSAsync("border-top-color", "rgb(225, 45, 45)");
+        await Expect(well).ToHaveCSSAsync("color", "rgb(0, 0, 0)");
+    }
+
     // Without the script an amount arrives as it was typed: it is read as one that was pasted, whole or not at all, and never as another number.
     [Theory]
     [InlineData("1234.5")]

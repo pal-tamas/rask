@@ -310,7 +310,7 @@ public static partial class RaskEndpointExtensions
         }
 
         var typed = form is null ? [] : Retyped.Of(form, posted, static _ => true);
-        await AnswerPostAsync(context, session, render, StatusCodes.Status409Conflict, new FormAnswer([said], form, typed, RowsFor(render))).ConfigureAwait(false);
+        await AnswerPostAsync(context, session, render, StatusCodes.Status409Conflict, new FormAnswer([new PageSentence(said, IsError: true)], form, typed, RowsFor(render))).ConfigureAwait(false);
     }
 
     // The handler or a rule said no: the page as the submit left it, with its messages.
@@ -334,17 +334,17 @@ public static partial class RaskEndpointExtensions
 
     // The messages that wait for a toast: an app's own toaster is opened by a script. The host's plain ones are in the page already. Where neither they nor a field
     // says anything, the page says itself that it did not work: a form that is not taken is never without a word.
-    private static IReadOnlyList<string> SaidTo(LiveSession session, int first, bool aFieldSaysIt)
+    private static IReadOnlyList<PageSentence> SaidTo(LiveSession session, int first, bool aFieldSaysIt)
     {
         var toaster = session.Services.GetService<IToaster>() as Toaster;
         var said = toaster?.SaidSince(first) ?? [];
         if (said.Count == 0 && !aFieldSaysIt)
         {
             using var culture = RaskCultureScope.PushFrom(session.Services);
-            return [RaskStrings.Get(RaskString.HandlerFailed, HandlerFault.English)];
+            return [new PageSentence(RaskStrings.Get(RaskString.HandlerFailed, HandlerFault.English), IsError: true)];
         }
 
-        return toaster is { HasAppOutlet: true } ? [.. said.Select(static one => one.Title is { } title ? title + ": " + one.Message : one.Message)] : [];
+        return toaster is { HasAppOutlet: true } ? [.. said.Select(static one => new PageSentence(one.Title is { } title ? title + ": " + one.Message : one.Message, one.Level == ToastLevel.Error))] : [];
     }
 
     private static IReadOnlyDictionary<ulong, int>? RowsFor(PageRenderResult render) =>
