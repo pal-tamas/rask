@@ -52,17 +52,17 @@ public sealed partial class DashboardChromeTests : ComponentTest
         await using var h = Harness(Batteries.All);
 
         // Elsewhere the crumb would assert a scope the page below it does not have.
-        Assert.False(RenderChrome(h, "/_rask").Exists("header [data-ui-breadcrumbs]"));
+        Assert.False(RenderChrome(h, "/_rask").Exists("header [data-slot=\"breadcrumb\"]"));
 
         var onQueue = RenderChrome(h, "/_rask/queues/jobs");
 
         // The trail's last step is a dropdown: the queues beside this one.
-        Assert.True(onQueue.Exists("header [data-ui-breadcrumbs]"));
+        Assert.True(onQueue.Exists("header [data-slot=\"breadcrumb\"]"));
 
-        await onQueue.On("header [data-ui-breadcrumbs] [popovertarget]").Click();
+        await onQueue.On("header [aria-haspopup=\"menu\"]").Click();
 
         // Ordered by title, and only the batteries actually available.
-        var options = onQueue.FindAll("header [data-ui-breadcrumbs] [data-ui-navmenu-item]").Select(o => o.TextContent.Trim()).ToList();
+        var options = onQueue.FindAll("header [role=\"menuitem\"]").Select(o => o.TextContent.Trim()).ToList();
         Assert.Equal(["Jobs", "Mail", "Outbox"], options);
     }
 
@@ -89,14 +89,13 @@ public sealed partial class DashboardChromeTests : ComponentTest
     private static DashboardHarness Harness(Batteries batteries) =>
         new(batteries, environment: Environments.Development);
 
-    // The sidebar only: a queue page has a navbar of its own. The brand is not in a <nav>, and the Docs link leaves
-    // the console (no data-rask-nav): neither is a section.
+    // What the sidebar lists: the console's name above it is a link too, and no section.
     private List<string> Sections(DashboardHarness h, string path) =>
-        RenderChrome(h, path).FindAll("[data-ui-sidebar] nav a[data-rask-nav]").Select(a => a.TextContent.Trim()).ToList();
+        RenderChrome(h, path).FindAll("[data-slot=\"sidebar-content\"] a[data-rask-nav]").Select(a => a.TextContent.Trim()).ToList();
 
     private List<string> Current(DashboardHarness h, string path) =>
         RenderChrome(h, path)
-            .FindAll("[data-ui-sidebar] nav a[data-rask-nav][aria-current=\"page\"]")
+            .FindAll("[data-slot=\"sidebar-content\"] a[data-rask-nav][aria-current=\"page\"]")
             .Select(a => a.TextContent.Trim())
             .ToList();
 

@@ -25,9 +25,9 @@ public sealed class DashboardKitMarkupTests
         page.Shows("dead letter");
 
         Assert.Single(page.FindAll("tbody tr"));
-        var badge = Assert.Single(page.FindAll("tbody tr [data-ui-badge]"));
+        var badge = Assert.Single(page.FindAll("tbody tr [data-slot=\"badge\"]"));
         Assert.Equal("dead letter", badge.TextContent.Trim());
-        Assert.Contains("bg-red-400/20", badge.Attribute("class") ?? "", StringComparison.Ordinal);
+        Assert.Equal("destructive", badge.Attribute("data-variant"));
     }
 
     [Fact]
@@ -47,24 +47,25 @@ public sealed class DashboardKitMarkupTests
     }
 
     [Fact]
-    public async Task Queue_row_buttons_are_keyed_siblings_with_no_text_between_them()
+    public async Task A_rows_actions_stand_behind_one_button_and_as_buttons_in_its_details()
     {
-        // Unkeyed text among keyed buttons forces the diff to match by position, so a focused Retry could be
-        // patched into Delete. The cell's flex row spaces the buttons instead.
         await using var h = new DashboardHarness(
             Batteries.Jobs,
             configure: o => o.Actions = RaskDashboardActions.Safe | RaskDashboardActions.Destructive);
         var now = h.Clock.GetUtcNow().UtcDateTime;
         await SaveAsync(h, QueueRowBuilder.DeadLetter(now.AddHours(-1), h.Get<JobsOptions>().MaxAttempts));
-
         var component = ActivatorUtilities.CreateInstance<QueuePage>(h.Services);
         component.Queue = "jobs";
         component.Show = "failed";
         var page = Rendered.Render(component, h.Services);
         page.Shows("dead letter");
 
-        Assert.Contains("</button><button", page.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("</button> <button", page.Html, StringComparison.Ordinal);
+        var items = await QueueRow.OfferedAsync(page);
+        await page.Click("Details");
+
+        Assert.Single(page.FindAll("tbody tr button"));
+        Assert.Equal(["Details", "Retry", "Stop", "Delete"], items);
+        Assert.Equal(["Retry", "Stop", "Delete", "Close"], page.FindAll("[data-slot=\"dialog-footer\"] button").Select(b => b.TextContent.Trim()));
     }
 
     [Fact]
