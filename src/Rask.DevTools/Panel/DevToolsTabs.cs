@@ -86,12 +86,14 @@ internal sealed partial class DevToolsTabs : Component
         var unseen = Unseen(page, _seenPage) + Unseen(app, _seenApp);
 
         return Div.Class("flex items-center gap-1")[
-            Ui.Tabs.Segmented.Size(Ui.TabsSize.Sm).Value(Current).OnChange(id => OnSelect.Invoke(id).AsTask())[
-                Tab(Wire, "Wire", 0),
-                Tab(Tree, "Tree", 0),
-                Tab(Renders, "Renders", 0),
-                Tab(Perf, "Perf", 0),
-                Tab(Errors, "Errors", unseen)
+            Ui.Tabs.Value(Current).OnChange(id => OnSelect.Invoke(id).AsTask())[
+                Ui.TabsList[
+                    Tab(Wire, "Wire", 0),
+                    Tab(Tree, "Tree", 0),
+                    Tab(Renders, "Renders", 0),
+                    Tab(Perf, "Perf", 0),
+                    Tab(Errors, "Errors", unseen)
+                ]
             ],
             // For the panel's script: the count, for the pill's dot, and the page's request to show the errors.
             Span.Hidden(true)
@@ -110,9 +112,9 @@ internal sealed partial class DevToolsTabs : Component
         string.Equals(key, DevToolsTabIds.ShowErrorsKey, StringComparison.Ordinal) ? OnSelect.Invoke(Errors).AsTask() : Task.CompletedTask;
 
     private static Component Tab(string id, string label, int count) =>
-        Ui.Tab.Key(id).Name(id)[
+        Ui.TabsTrigger.Key(id).Value(id)[
             label,
-            count > 0 ? Ui.Badge.Sm.Solid.Color(Ui.Color.Red)[count.ToString(CultureInfo.InvariantCulture)] : null
+            count > 0 ? Ui.Badge.Destructive.Class("tabular-nums")[count.ToString(CultureInfo.InvariantCulture)] : null
         ];
 
     // Only errors: a warning is listed, but does not call for attention.

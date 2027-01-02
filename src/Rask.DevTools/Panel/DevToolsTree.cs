@@ -12,8 +12,7 @@ namespace Rask.DevTools.Panel;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Flux has no tree, so this is the panel's own, drawn with Flux's icons and Flux's navigation-list colours. It
-///         is the WAI-ARIA tree: one focusable element, a cursor inside it named by <c>aria-activedescendant</c> (which the
+///         shadcn has no tree, so this is the panel's own, in the colours of its menus. It is the WAI-ARIA tree: one focusable element, a cursor inside it named by <c>aria-activedescendant</c> (which the
 ///         runtime scrolls into view, and whose arrow keys it keeps from scrolling the panel), and type-ahead on the
 ///         component names.
 ///     </para>
@@ -144,14 +143,14 @@ internal sealed partial class DevToolsTree : Component
         return aria;
     }
 
-    // Flux's navigation-list colours: the selected row lifted, the others quiet until the pointer is on them. The cursor
-    // is ringed only while the tree has the keyboard.
+    // The selected row stands on the accent, the others take it under the pointer. The cursor is ringed only while the
+    // tree has the keyboard.
     private static string RowClass(bool selected, bool isCursor) =>
         "rask-devtools-row flex h-full min-w-0 items-center gap-1 rounded-md pe-2 text-sm "
         + (selected
-            ? "bg-zinc-800/5 text-zinc-800 dark:bg-white/7 dark:text-white"
-            : "text-zinc-500 hover:bg-zinc-800/[4%] hover:text-zinc-800 dark:text-white/80 dark:hover:bg-white/[7%] dark:hover:text-white")
-        + (isCursor ? " group-focus:outline-2 group-focus:-outline-offset-2 group-focus:outline-zinc-800 dark:group-focus:outline-white" : "");
+            ? "bg-accent text-accent-foreground"
+            : "hover:bg-accent/50")
+        + (isCursor ? " group-focus:ring-2 group-focus:ring-ring group-focus:ring-inset" : "");
 
     // A leaf keeps the same box, so its name lines up with its siblings' names rather than with their chevrons.
     private Component Twisty(DevToolsTreeRow row)
@@ -162,25 +161,25 @@ internal sealed partial class DevToolsTree : Component
             return box;
         }
 
-        var chevron = row.IsExpanded ? Ui.IconName.ChevronDown : Ui.IconName.ChevronRight;
-        return box.OnClick(() => SetExpanded([row.Node.Id], !row.IsExpanded))[Ui.Icon.Name(chevron).Micro.Class("size-3")];
+        return box.OnClick(() => SetExpanded([row.Node.Id], !row.IsExpanded))[
+            row.IsExpanded ? Lucide.ChevronDown.Class("size-3.5") : Lucide.ChevronRight.Class("size-3.5")];
     }
 
     private static Component Item(DevToolsComponentNode node)
     {
         if (node.IsTag)
         {
-            return Span.Class("truncate font-mono text-xs opacity-60").Data(Place(node))[Label(node)];
+            return Span.Class("truncate font-mono text-xs text-muted-foreground").Data(Place(node))[Label(node)];
         }
 
         // An empty span holds each optional part's place, so a row keeps its shape as a key or a badge comes and goes.
         return Span.Class("flex items-center gap-2 truncate").Data(Place(node))[
             // The name never gives way: it is what a row is read by, and the props after it are the part that truncates.
             Span.Class("shrink-0")[node.Type],
-            node.Key is { Length: > 0 } key ? Ui.Badge.Sm[key] : Span,
+            node.Key is { Length: > 0 } key ? Ui.Badge.Outline.Class("h-4 px-1.5 font-mono")[key] : Span,
             // What the component was given, on the row itself: a tree whose rows say only their type names makes a
             // developer click every one of them to find the value they came for.
-            node.Props.Count == 0 ? Span : Span.Class("truncate text-xs opacity-60")[string.Join("  ", node.Props.Select(Described))]
+            node.Props.Count == 0 ? Span : Span.Class("truncate text-xs text-muted-foreground")[string.Join("  ", node.Props.Select(Described))]
         ];
     }
 

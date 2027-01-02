@@ -60,7 +60,7 @@ internal sealed partial class DevToolsWireTab : Component
         var events = Feed.WireSnapshot();
         if (events.Length == 0)
         {
-            return Ui.Callout.Secondary.Heading("No traffic yet.").Text("Use the page, and every frame it exchanges with the app is listed here.");
+            return DevToolsNothing.Title("No traffic yet.").Text("Use the page, and every frame it exchanges with the app is listed here.");
         }
 
         int sent = 0, received = 0;
@@ -94,14 +94,14 @@ internal sealed partial class DevToolsWireTab : Component
                 DevToolsFigure.Label("Bytes sent").Value(Size(bytesSent)),
                 DevToolsFigure.Label("Bytes received").Value(Size(bytesReceived))
             ],
-            P.Class("text-xs opacity-60")[
+            P.Class("text-xs text-muted-foreground")[
                 shown == events.Length
                     ? $"{Count(events.Length)} frames, newest first."
                     : $"The newest {Count(shown)} of {Count(events.Length)} frames."
             ],
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["#"], Ui.TableColumn["Direction"], Ui.TableColumn["Type"], Ui.TableColumn["Size"], Ui.TableColumn["Diff"], Ui.TableColumn["Gap"]],
-                Ui.TableRows[rows]
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["#"], Ui.TableHead["Direction"], Ui.TableHead["Type"], Ui.TableHead["Size"], Ui.TableHead["Diff"], Ui.TableHead["Gap"]]],
+                Ui.TableBody[rows]
             ]
         ];
     }
@@ -110,13 +110,13 @@ internal sealed partial class DevToolsWireTab : Component
 
     private static Component Row(DevToolsWireEvent e, DevToolsWireEvent? previous) =>
         Ui.TableRow.Key(e.Sequence)[
-            Ui.TableCell.Class("tabular-nums opacity-60")[e.Sequence.ToString(CultureInfo.InvariantCulture)],
-            Ui.TableCell[e.Direction == DevToolsWireDirection.Out ? Ui.Badge.Color(Ui.Color.Blue)["sent"] : Ui.Badge["received"]],
+            Ui.TableCell.Class("tabular-nums text-muted-foreground")[e.Sequence.ToString(CultureInfo.InvariantCulture)],
+            Ui.TableCell[e.Direction == DevToolsWireDirection.Out ? Ui.Badge["sent"] : Ui.Badge.Secondary["received"]],
             Ui.TableCell.Class("font-mono")[e.Kind],
             Ui.TableCell.Class("tabular-nums whitespace-nowrap")[Size(e.Bytes)],
             Ui.TableCell.Class("tabular-nums whitespace-nowrap")[e.DiffOps is { } ops ? Ops(ops) : ""],
             // Time since the frame before it, which is what a round trip or a chatty handler looks like in a list.
-            Ui.TableCell.Class("tabular-nums whitespace-nowrap opacity-60")[previous is { } p ? Gap(p.Timestamp, e.Timestamp) : ""]
+            Ui.TableCell.Class("tabular-nums whitespace-nowrap text-muted-foreground")[previous is { } p ? Gap(p.Timestamp, e.Timestamp) : ""]
         ];
 
     private static string Ops(int ops) => Count(ops) + (ops == 1 ? " op" : " ops");
