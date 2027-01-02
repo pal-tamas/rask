@@ -77,6 +77,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 - A chain of a generic component of your own opens with any step: `EditorSheet.Heading("Change").Model(order)`. One that takes a service in its constructor has a chain too, and one no step of which names its type is opened by `Tally.Of<Order>()`.
 
 ### Changed
+- A browser app no longer downloads every country, currency and culture, `System.Runtime.Numerics`, and the JSON metadata of every browser type: each comes with the page that uses it. An app of one page is about 180 KB smaller, compressed.
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
 - A browser app downloads the JSON metadata of the web types it uses, not of every one there is: an app with one call through `Navigator` or `Window` downloads 21 KB (compressed) for it, where it was 885.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
@@ -146,6 +147,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 
 ### Fixed
 - An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
+- A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
 - On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.
 - A prerendered page that shows the app's version said `1.0.0` until the app took over. The pages are now built with the version of the app they belong to.
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.

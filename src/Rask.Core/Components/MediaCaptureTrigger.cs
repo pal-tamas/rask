@@ -50,7 +50,7 @@ public sealed class MediaCaptureTrigger : Component
     {
         var constraints = JsonSerializer.Serialize(
             new GestureMediaConstraints(Video, Audio, FacingMode),
-            RaskBrowserJsonContext.Default.GestureMediaConstraints);
+            BrowserJson.GestureMediaConstraintsJson.Default.GestureMediaConstraints);
         // Stay fire-and-forget when the app wants no result: passing a non-null sink would register a
         // callback id on every render for nobody to consume.
         var js = AmbientServices.Current?.GetService<IJSRuntime>();

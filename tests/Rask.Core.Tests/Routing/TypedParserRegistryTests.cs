@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Numerics;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
 
@@ -70,6 +72,16 @@ public sealed class TypedParserRegistryTests
         // Nullable wrapper unwraps to the same registered parser.
         Assert.True(RouteValueParser.TryParse(typeof(Isbn?), "C-300", out var nullableValue));
         Assert.Equal(new Isbn("C-300"), nullableValue);
+    }
+
+    // Registered by nobody but a page or a form that has one: a browser app that has none downloads no System.Runtime.Numerics.
+    [Fact]
+    public void A_BigInteger_is_read_all_the_same()
+    {
+        Assert.True(RouteValueParser.TryParse(typeof(BigInteger), "123456789012345678901234567890", out var value));
+        Assert.Equal(BigInteger.Parse("123456789012345678901234567890", CultureInfo.InvariantCulture), value);
+
+        Assert.False(RouteValueParser.TryParse(typeof(BigInteger?), "many", out _));
     }
 
     // The registry is process-wide and has no unregister, so each test registers a type of its own: sharing Sku

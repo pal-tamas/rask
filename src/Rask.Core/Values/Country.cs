@@ -19,10 +19,10 @@ namespace Rask.Values;
 [System.Text.Json.Serialization.JsonConverter(typeof(CountryJson))]
 public sealed partial record Country : IParsable<Country>
 {
-    // The currencies it has paid in, the newest first, each from its first day to its last (none: still).
-    private readonly (Currency Currency, DateOnly? From, DateOnly? To)[] _paid;
+    // The currencies it has paid in, the newest first, each from its first day to its last (none: still), as the table writes them: HRK19940530-20230114.
+    private readonly string _paid;
 
-    private Country(string code, (Currency Currency, DateOnly? From, DateOnly? To)[] paid)
+    private Country(string code, string paid)
     {
         Code = code;
         _paid = paid;
@@ -113,11 +113,13 @@ public sealed partial record Country : IParsable<Country>
     /// <returns>The currency, or null on a day it paid in none (before the first CLDR knows, or a region with none).</returns>
     public Currency? CurrencyOn(DateOnly day)
     {
-        foreach (var (currency, from, to) in _paid)
+        var on = day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        foreach (var paid in _paid.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if ((from is null || from <= day) && (to is null || day <= to))
+            var ends = paid[3..].Split('-');
+            if (string.CompareOrdinal(ends[0], on) <= 0 && (ends[1].Length == 0 || string.CompareOrdinal(ends[1], on) >= 0))
             {
-                return currency;
+                return Currency.Of(paid[..3]);
             }
         }
 

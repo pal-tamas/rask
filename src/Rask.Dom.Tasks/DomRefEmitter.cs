@@ -71,6 +71,7 @@ internal static class DomRefEmitter
 
         files.Add(new KeyValuePair<string, string>("ElementRefMembers.g.cs", core.AppendLine("}").ToString()));
         files.Add(new KeyValuePair<string, string>("DomValues.g.cs", types.Declarations("Rask.Core", "RaskDomJsonContext")));
+        files.Add(new KeyValuePair<string, string>("DomValuesJson.g.cs", types.CoreWires()));
         wasm?.Add(new KeyValuePair<string, string>("WasmElementRefMembers.g.cs", wasmOnly.AppendLine("}").ToString()));
     }
 

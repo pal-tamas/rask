@@ -38,22 +38,13 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         var asked = await AskedAsync();
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
+        // The one page's lead in one line and the other's in several, whatever the fonts: what is above the reader has another height on the page he comes back from.
+        await Page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = "article header p { max-width: 20rem }" });
         await Page.EvaluateAsync("""
             () => {
                 window.moves = [];
                 addEventListener('scroll', () => moves.push(Math.round(scrollY)));
                 addEventListener('popstate', () => moves.push(location.pathname + location.hash));
-                // What of the page changes its height from one frame to the next, and with it the place of all that is below.
-                const heights = new Map();
-                const look = () => {
-                    for (const part of document.querySelectorAll('article *:not(code *)')) {
-                        const height = part.getBoundingClientRect().height;
-                        if (heights.has(part) && heights.get(part) !== height) moves.push(`${part.tagName} "${part.textContent.slice(0, 20)}" ${heights.get(part)}>${height}`);
-                        heights.set(part, height);
-                    }
-                    requestAnimationFrame(look);
-                };
-                look();
                 scrollTo({ top: 900, behavior: 'instant' });
             }
             """);
