@@ -1,0 +1,29 @@
+name: proof what a publish carries (never lands)
+on:
+  push:
+    branches: ['proof/size*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    name: ${{ matrix.way }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { way: "as pages does", more: "" }
+          - { way: "property by hand", more: "-p:RaskSiteTextsAreFetched=true" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerSkip=true ${{ matrix.more }} -bl:/tmp/p.binlog | tail -3
+      - run: |
+          cd src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot/_framework
+          for a in Markdig ColorCode.Core Rask.Site.Kit Rask.Site Rask.Core Rask.Ui; do for f in $a.*.wasm; do [ -f "$f" ] && case "$f" in Rask.Site.Kit*) [ "$a" = Rask.Site ] && continue;; esac; [ -f "$f" ] && echo "$a raw $(stat -c %s $f) gz $(gzip -6 -c $f | wc -c)"; done; done
+          cd - >/dev/null; find src -name "Rask.Site.Kit.dll" -path "*Release*" -printf '%TT %s %p\n' | sort
+      - uses: actions/upload-artifact@v4
+        with: { name: "binlog-${{ strategy.job-index }}", path: /tmp/p.binlog, retention-days: 2 }
