@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A submit the page refused takes the reader to what is wrong, on a live server page: focus moves to the first
 ///     invalid field and it is scrolled into view — for the form's rules, for a save that refused with a field

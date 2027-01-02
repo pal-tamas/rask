@@ -27,6 +27,9 @@ internal sealed record PickerAsk
     /// <summary>Whether it is a select: a button over a list with nothing to type into.</summary>
     internal bool Select { get; init; }
 
+    /// <summary>Whether what is picked is the browser's to keep, for nothing here asks what it is (rask-hooks/own-pick.ts).</summary>
+    internal bool Own { get; init; }
+
     /// <summary>Shown while nothing is chosen.</summary>
     internal string? Placeholder { get; init; }
 

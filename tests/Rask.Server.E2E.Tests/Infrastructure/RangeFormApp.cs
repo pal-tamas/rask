@@ -5,6 +5,8 @@ using Rask.Core.Routing;
 
 namespace Rask.Server.E2E.Tests.Infrastructure;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The form an app reported, as that app writes it: a routed page under a layout that places the toasts and
 ///     the leave dialog, a multiple listbox bound to a list of ids between other bound fields, a native select

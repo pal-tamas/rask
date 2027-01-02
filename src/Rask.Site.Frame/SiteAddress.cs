@@ -30,6 +30,9 @@ public static class SiteAddress
     /// <summary>A component's page of the kit.</summary>
     public static string Component(string name) => Components + "/" + name;
 
+    /// <summary>shadcn's blocks.</summary>
+    public const string Blocks = "/blocks";
+
     /// <summary>A guide.</summary>
     public static string Guide(string slug) => Docs + "/" + slug;
 

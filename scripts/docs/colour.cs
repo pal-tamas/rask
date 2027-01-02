@@ -8,6 +8,7 @@
 // src/Rask.Site.Kit/Code/colours.txt: a line for each block, its key (CodeKey) and its colours as runs of a kind and a length,
 // `k6_1s8`: a keyword of six characters, one not coloured, a string of eight. C# is classified by Roslyn's own classifier; shell, JSON, XML, CSS
 // and JavaScript by the small lexers below. The page looks the runs up (Coloured); a block with no line is shown plain, and a test says which.
+// The home page shows two whole files of its own: their runs go into src/Rask.Site.Frame/Home/colours.txt, each after its file's name and key.
 //   --check   writes nothing and fails when the file is not what the pages say now (the follower runs it after it has written).
 using System.Text;
 using System.Text.RegularExpressions;
@@ -25,6 +26,7 @@ while (!File.Exists(Path.Combine(root, "Rask.slnx")))
 
 var check = args.Contains("--check");
 var output = Path.Combine(root, "src/Rask.Site.Kit/Code/colours.txt");
+var homeOutput = Path.Combine(root, "src/Rask.Site.Frame/Home/colours.txt");
 var fence = new Regex("^(?<indent>[ \\t]*)```(?<language>[\\w#+.-]*)[^\\n]*\\n(?<code>.*?)\\n\\k<indent>```[ \\t]*$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(2));
 var quoted = "\"(\\\\.|[^\"\\\\\\n])*\"";
 (Regex, char)[] ShellRules = [(R("(?<=^|\\s)#[^\\n]*"), 'c'), (R(quoted), 's'), (R("'[^'\\n]*'"), 's'), (R("\\b(if|then|else|elif|fi|for|while|do|done|case|esac|function|in|export)\\b"), 'k'), (R("\\$\\{?\\w+\\}?"), 'a'), (R("(?<=\\n|^|\\|\\s|&&\\s|;\\s)[A-Za-z][\\w.-]*"), 'k'), (R("(?<=\\s)--?[A-Za-z][\\w-]*"), 'a')];
@@ -69,19 +71,28 @@ foreach (var (key, (language, code)) in blocks)
     text.Append(key).Append(' ').Append(Runs(kinds)).Append('\n');
 }
 
-var written = File.Exists(output) ? File.ReadAllText(output) : "";
-if (check)
+var home = new StringBuilder();
+foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "tests/Rask.Site.Todo.Tests/Todos"), "*.cs").Order(StringComparer.Ordinal))
 {
-    if (!string.Equals(written, text.ToString(), StringComparison.Ordinal))
+    var code = CodeKey.Text(File.ReadAllText(file));
+    home.Append(Path.GetFileName(file)).Append(' ').Append(CodeKey.Of("cs", code)).Append(' ').Append(Runs(await Roslyn(code))).Append('\n');
+}
+
+foreach (var (to, now) in new[] { (output, text.ToString()), (homeOutput, home.ToString()) })
+{
+    if (File.Exists(to) && string.Equals(File.ReadAllText(to), now, StringComparison.Ordinal))
     {
-        Console.Error.WriteLine("colours.txt is not what the pages say now: dotnet run scripts/docs/pages.cs -- artifacts/docs && dotnet run scripts/docs/colour.cs");
+        continue;
+    }
+
+    if (check)
+    {
+        Console.Error.WriteLine($"{Path.GetRelativePath(root, to)} is not what the code says now: dotnet run scripts/docs/pages.cs -- artifacts/docs && dotnet run scripts/docs/colour.cs");
         return 1;
     }
-}
-else if (!string.Equals(written, text.ToString(), StringComparison.Ordinal))
-{
-    Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-    File.WriteAllText(output, text.ToString());
+
+    Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+    File.WriteAllText(to, now);
 }
 
 Console.WriteLine($"{blocks.Count} block(s) coloured.");

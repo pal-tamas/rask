@@ -10,6 +10,7 @@ internal static class SiteRoutes
         SiteAddress.Home => Routes.HomePage(),
         SiteAddress.Docs => Routes.GuidesIndexPage(),
         SiteAddress.Components => Routes.KitIndexPage(),
+        SiteAddress.Blocks => Routes.BlocksPage(),
         _ => address,
     });
 }

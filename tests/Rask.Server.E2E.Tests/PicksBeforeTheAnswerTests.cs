@@ -22,7 +22,7 @@ public sealed class PicksBeforeTheAnswerTests(PlaywrightFixture playwright) : IC
     public async Task A_list_opened_again_starts_on_what_was_just_picked()
     {
         await using var app = await SampleApp.StartAsync();
-        await using var journey = await Open(app, "/view/select-demo");
+        await using var journey = await Open(app, "/picks/fruit");
         var page = journey.Page;
 
         await journey.StepAsync("picked and opened again: no answer has come", async () =>
@@ -46,7 +46,7 @@ public sealed class PicksBeforeTheAnswerTests(PlaywrightFixture playwright) : IC
     public async Task The_answer_to_an_earlier_pick_does_not_put_its_words_over_the_later_one()
     {
         await using var app = await SampleApp.StartAsync();
-        await using var journey = await Open(app, "/view/select-demo");
+        await using var journey = await Open(app, "/picks/fruit");
         var page = journey.Page;
         var select = page.GetByRole(AriaRole.Combobox);
 

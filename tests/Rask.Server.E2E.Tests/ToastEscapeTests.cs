@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Escape with a toast showing, as on Flux (measured on fluxui.dev 2026-10-29): it takes the toast down, and a
 ///     modal under the toast closes on the same press — with focus on the page, on a button in the modal or in a

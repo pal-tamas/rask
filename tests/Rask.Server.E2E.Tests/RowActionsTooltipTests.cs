@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     An app's list on the Server host: the ⋯ of <c>Ui.RowActions</c> wears the tooltip "Actions", and its menu hands focus
 ///     back to it when it closes. That focus is no keyboard navigation, so the tooltip stays shut; a Tab onto the ⋯ shows

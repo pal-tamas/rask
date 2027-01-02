@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A <c>.Confirm("…")</c> delete inside a <c>Ui.Dialog</c> flyout holding a guarded form, the shape of an edit
 ///     sheet: yes runs the handler exactly once and no runs nothing, asked in <c>Ui.Confirm</c> or in the browser's

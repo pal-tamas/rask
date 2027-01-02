@@ -15,7 +15,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A form of the page's own over an entry's request (<c>Ui.Form.Model(query).OnSubmit(r =&gt; Tug.Rename(id, r))</c>) in
+///     A form of the page's own over an entry's request (<c>Form.Model(query).OnSubmit(r =&gt; Tug.Rename(id, r))</c>) in
 ///     two browser sessions over one real database: what somebody else saves is never written into what this reader is
 ///     typing, nor saved over unseen, and the reader's second press goes through.
 /// </summary>
@@ -27,7 +27,7 @@ namespace Rask.Server.E2E.Tests;
 [Collection(OneDatabaseCollection.Name)]
 public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>, IAsyncLifetime
 {
-    private const string ToastDialog = "[data-ui-toast] [data-ui-toast-dialog]";
+    private const string ToastDialog = "[data-slot=toast]";
     private const string Refused = "Someone changed this meanwhile. We reloaded it — review it and try again.";
 
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"rask-e2e-tugs-{Guid.NewGuid():N}.db");
@@ -95,7 +95,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
             await page.ClickAsync("#save");
 
             await Expect(page.Locator("#saves")).ToHaveTextAsync("1");
-            await Expect(page.Locator("#name-error")).ToBeEmptyAsync();
+            await Expect(page.Locator("#name-error")).ToHaveCountAsync(0);
             Assert.Equal("Mine", (await Tug.Find(tug.Id, Token)).Name);
         });
     }
@@ -200,7 +200,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
         await Expect(page.Locator("#saves")).ToHaveTextAsync("1");
     }
 
-    private static ILocator Notice(IPage page) => page.GetByText("Someone changed this meanwhile.", new() { Exact = true });
+    private static ILocator Notice(IPage page) => page.Locator("form [role=status]").Filter(new() { HasText = "Someone changed this meanwhile." });
 
     // The focused element's id and its selection.
     private static Task<string> CaretAsync(IPage page) => page.EvaluateAsync<string>(
@@ -301,11 +301,11 @@ public sealed partial class TugPage(TugShown shown) : Component
         Button.Id("ready").OnClick(() => _ready = true)["ready"],
         P.Id("saves")[_saves.ToString(CultureInfo.InvariantCulture)],
         P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
-        Ui.Form.Model(Model).OnSubmit(Save)[r => [
-            Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
+        Form.Model(Model).OnSubmit(Save)[r => [
+            Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => r.Name).Id("name")],
             Button.Type(ButtonType.Submit).Id("save")["save"]
         ]],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private async Task Save(Tug.RenameRequest request)

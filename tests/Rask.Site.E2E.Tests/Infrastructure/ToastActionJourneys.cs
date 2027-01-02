@@ -16,10 +16,12 @@ internal static class ToastActionJourneys
 
     internal static async Task ShowsWhatAnAwaitingHandlerChangesAsItGoesAsync(IPage page)
     {
+        await page.EvaluateAsync("() => { const until = new Promise(done => window.store = done); window.stored = () => until; }");
         await page.ClickAsync("#say-slow");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save slowly" }).ClickAsync();
 
         await Expect(page.Locator("#saved")).ToHaveTextAsync("saved 1, saving");
+        await page.EvaluateAsync("() => window.store()");
         await Expect(page.Locator("#saved")).ToHaveTextAsync("saved 2, idle");
     }
 

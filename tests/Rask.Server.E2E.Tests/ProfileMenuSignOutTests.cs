@@ -17,6 +17,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Signing out from a layout laid out of Flux's parts: the profile's dropdown, its "Kijelentkezés" item, one press —
 ///     no question, no page between — and the reader lands on the sign-in page with the cookie gone, so the page they

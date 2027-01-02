@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A select whose search the page answers, in a list's filters over rows a query reads, opened without typing on a
 ///     server page: it offers what an empty search finds. A vehicle filter opened on "No results found"

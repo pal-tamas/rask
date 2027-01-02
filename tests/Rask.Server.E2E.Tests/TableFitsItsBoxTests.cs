@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A table that fits its box scrolls nothing: a heading said to a screen reader only, at
 ///     the end of a column that keeps to its end, sat a pixel past the table's edge, and every list drew a scrollbar

@@ -95,21 +95,19 @@ public sealed partial class KindFormPage : Component
     protected override Component? Render() =>
         Main[
             Form.Model(_model).OnSubmit(Save)[
-                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []).ShowValidation(false), Ui.Error.Id("name-error")],
-                Ui.RadioGroup.Bind(() => _model.Kind).Live().Label("Kind")[
-                    Enum.GetValues<Kinds>().Select(kind => Ui.Radio.Key(kind.ToString()).Value((Kinds?)kind).Label(kind.ToString()))
-                ],
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []), Ui.FieldError.Id("name-error")],
+                Ui.Field[Ui.FieldLabel["Kind"], Ui.RadioGroup.Bind(() => _model.Kind)],
                 Fields(),
-                Ui.Button.Primary.Submit.Id("save")["Save"]
+                Ui.Button.Submit.Id("save")["Save"]
             ]
         ];
 
     private Component Fields() => _model.Kind == Kinds.Periodic
-        ? Div.Key("days")[Ui.Field.Key("from")[Ui.Label["From"], Ui.DatePicker.Bind(() => _model.From).Type(Ui.DatePickerType.Button), Ui.Error]]
+        ? Div.Key("days")[Ui.Field.Key("from")[Ui.FieldLabel["From"], Ui.Calendar.Bind(() => _model.From), Ui.FieldError]]
         : Div.Key("calendar")[
-            Ui.Field.Key("year")[Ui.Label["Year"], Ui.Input.Bind(() => _model.Year).ShowValidation(false), Ui.Error],
+            Ui.Field.Key("year")[Ui.FieldLabel["Year"], Ui.Input.Bind(() => _model.Year), Ui.FieldError],
             _model.Kind == Kinds.Quarterly
-                ? Ui.Field.Key("quarter")[Ui.Label["Quarter"], Ui.Input.Bind(() => _model.Quarter).ShowValidation(false), Ui.Error]
+                ? Ui.Field.Key("quarter")[Ui.FieldLabel["Quarter"], Ui.Input.Bind(() => _model.Quarter), Ui.FieldError]
                 : null
         ];
 

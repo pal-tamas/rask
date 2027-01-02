@@ -53,22 +53,6 @@ internal static partial class PublishedPage
         }
     }
 
-    /// <summary>Scrolls to the section the address names, if it names one.</summary>
-    internal static void GoToSection()
-    {
-        using var location = JSHost.GlobalThis.GetPropertyAsJSObject("location");
-        if (location?.GetPropertyAsString("hash") is not { Length: > 1 } hash)
-        {
-            return;
-        }
-
-        using var section = Find(Uri.UnescapeDataString(hash[1..]));
-        if (section is not null)
-        {
-            ScrollTo(section);
-        }
-    }
-
     [JSImport("globalThis.document.getElementById")]
     private static partial JSObject? Find(string id);
 
@@ -80,7 +64,4 @@ internal static partial class PublishedPage
 
     [JSImport("globalThis.Response.prototype.text.call")]
     private static partial Task<string> Text(JSObject answer);
-
-    [JSImport("globalThis.Element.prototype.scrollIntoView.call")]
-    private static partial void ScrollTo(JSObject section);
 }

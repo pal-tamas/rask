@@ -82,12 +82,12 @@ public sealed partial class FormRowRemovePage : Component
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() => Main[
-        Ui.Form.Model(_fleet)[f => [
+        Form.Model(_fleet)[f => [
             P.Id("said")[string.Join(',', f.Trucks.Select(static t => t.Plate))],
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["Plate"], Ui.TableColumn[""]],
-                Ui.TableRows[f.Trucks.Select((row, i) => Ui.TableRow.Key(Keyed == "place" ? i.ToString(System.Globalization.CultureInfo.InvariantCulture) : row.Id)[
-                    Ui.TableCell[Ui.Input.Bind(() => row.Plate).Id("plate-" + i).InputClass("plate")],
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Plate"], Ui.TableHead[""]]],
+                Ui.TableBody[f.Trucks.Select((row, i) => Ui.TableRow.Key(Keyed == "place" ? i.ToString(System.Globalization.CultureInfo.InvariantCulture) : row.Id)[
+                    Ui.TableCell[Ui.Field[Ui.Input.Bind(() => row.Plate).Id("plate-" + i).Class("plate")]],
                     Ui.TableCell[Ui.Button.Ghost.Sm.Data("remove", "").OnClick(() => f.Trucks.Remove(row))["Remove"]]
                 ])]
             ],

@@ -58,8 +58,8 @@ public sealed class ModalClosedAfterSlowSubmitTests(PlaywrightFixture playwright
                     SlowSubmitModalPage.JobMilliseconds = 300 + random.Next(900);
                     await page.ClickAsync("#open");
                     await Expect(page.Locator(Modal)).ToBeVisibleAsync();
-                    await page.ClickAsync("#company [data-ui-select-button]");
-                    await page.Locator("#company [data-ui-option]").Nth(random.Next(3)).ClickAsync();
+                    await page.ClickAsync("#company [data-slot=select-trigger]");
+                    await page.Locator("#company [role=option]").Nth(random.Next(3)).ClickAsync();
                     await page.WaitForTimeoutAsync(random.Next(200));
 
                     await page.ClickAsync("#run");
@@ -107,29 +107,30 @@ public sealed partial class SlowSubmitModalPage : Component
         Main[
             P.Id("runs")[_runs.ToString(CultureInfo.InvariantCulture)],
             Ui.Button.Id("open").OnClick(() => { _model = new(); _open = true; })["Distribute"],
-            Ui.Dialog.Key("distribution").Class("min-w-[22rem] md:w-[28rem]").Open(_open).OnClose(() => _open = false)[
+            Ui.Dialog.Key("distribution").Open(_open).OnClose(() => _open = false)[
                 Form.Model(_model).OnSubmit(Distribute).Class("space-y-6")[(_, submit) =>
                 [
-                    Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Distribute"], Ui.Text.Class("mt-2")["Recomputes the prices."]],
+                    Div[Ui.DialogTitle["Distribute"], Ui.DialogDescription["Recomputes the prices."]],
                     Div.Id("company")[Ui.Field[
-                        Ui.Label.Badge("Required")["Company"],
-                        Ui.Select.Bind(() => _model.Company).Listbox.Searchable(true).Placeholder("Choose").ShowValidation(false)
+                        Ui.FieldLabel["Company"],
+                        Ui.Select.Bind(() => _model.Company)
                             .Validate(id => id is null ? ["Required"] : [])[
-                            Ui.SelectOption.Key("c:1").Value((int?)1)["One"],
-                            Ui.SelectOption.Key("c:2").Value((int?)2)["Two"],
-                            Ui.SelectOption.Key("c:3").Value((int?)3)["Three"]
+                            Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose")],
+                            Ui.SelectContent[
+                                Ui.SelectItem.Key("c:1").Value((int?)1)["One"],
+                                Ui.SelectItem.Key("c:2").Value((int?)2)["Two"],
+                                Ui.SelectItem.Key("c:3").Value((int?)3)["Three"]]
                         ],
-                        Ui.Error
+                        Ui.FieldError
                     ]],
                     Div.Class("flex gap-2")[
-                        Ui.Spacer,
                         Ui.DialogClose[Ui.Button.Key("cancel").Ghost.Disabled(submit.Submitting)["Cancel"]],
-                        Ui.Button.Key("run").Primary.Submit.Id("run")["Run"]
+                        Ui.Button.Key("run").Submit.Id("run")["Run"]
                     ]
                 ]]
             ]
         ],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private async Task Distribute(Distribution model)

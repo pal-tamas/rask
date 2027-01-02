@@ -40,7 +40,7 @@ public sealed class ForbiddenHandlerToastTests(PlaywrightFixture playwright) : I
 
                 await page.ClickAsync(button);
 
-                await Expect(page.GetByText("You do not have permission to do that.")).ToBeVisibleAsync();
+                await Expect(page.Locator("[data-slot=toast]").Filter(new() { HasText = "You do not have permission to do that." })).ToBeVisibleAsync();
                 await Expect(page.Locator("li")).ToHaveCountAsync(1);
                 await Expect(page.Locator(".rask-error-boundary")).ToHaveCountAsync(0);
                 await page.ClickAsync("#count");
@@ -60,11 +60,11 @@ public sealed partial class GuardedTrailersPage : Component
 
     protected override Component? Render() => Div[Main[
         Ul[_plates.Select(static plate => (Component)Li.Key(plate)[plate])],
-        Ui.Button.Danger.Id("by-method-group").OnClick(Remove)["Remove"],
-        Ui.Button.Danger.Id("by-lambda").OnClick(() => Remove())["Remove"],
+        Ui.Button.Destructive.Id("by-method-group").OnClick(Remove)["Remove"],
+        Ui.Button.Destructive.Id("by-lambda").OnClick(() => Remove())["Remove"],
         Ui.Button.Id("count").OnClick(() => _counted++)["Count"],
         Span.Id("counted")[$"{_counted}"]
-    ], Ui.Toast
+    ], Ui.Toaster
     ];
 
     [Authorize(Roles = "admin")]

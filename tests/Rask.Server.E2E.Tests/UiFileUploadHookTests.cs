@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.FileUpload</c> on a live SERVER page: the upload is a real request, and the dropzone's bar is as
 ///     wide as the part of it that has gone.

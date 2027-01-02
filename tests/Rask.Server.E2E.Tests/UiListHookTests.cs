@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's lists of options on a live SERVER page — <c>Ui.Select</c>'s listbox, its searchable listbox and
 ///     its combobox, <c>Ui.Pillbox</c> and <c>Ui.Autocomplete</c> — under a pointer and a keyboard, with the

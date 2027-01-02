@@ -7,6 +7,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Dialog</c> on a live SERVER page: what the component writes, the runtime's hooks act on, and the
 ///     page's own handlers hear over the socket.

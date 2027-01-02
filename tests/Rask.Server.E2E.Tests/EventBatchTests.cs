@@ -82,12 +82,7 @@ public sealed partial class SixtyChartsPage : Component
     private static readonly Reading[][] Series =
         [.. Enumerable.Range(0, 60).Select(chart => Enumerable.Range(0, 50).Select(at => new Reading(at, Math.Sin((at + chart) / 5d) * 40)).ToArray())];
 
-    // The handful of the kit's utilities the chart's own box needs; the page has no stylesheet.
-    private const string Layout =
-        "body{margin:0}.grid{display:grid;grid-template-columns:repeat(6,150px)}.relative{position:relative}"
-        + ".absolute{position:absolute}.block{display:block}.inset-0{inset:0}.size-full{width:100%;height:100%}"
-        + ".hidden{display:none}.wide{aspect-ratio:3/1}.pointer-events-none{pointer-events:none}"
-        + ".sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}";
+    private const string Layout = "body{margin:0}.grid{display:grid;grid-template-columns:repeat(6,150px)}.wide{height:50px}svg{display:block}";
 
     protected override Component? HeadAssets => [Markup.Title["sixty charts"], Markup.Style[Raw.Value(Layout)]];
 
@@ -100,7 +95,7 @@ public sealed partial class SixtyChartsPage : Component
         var charts = new List<Component>();
         for (var i = 0; i < Series.Length; i++)
         {
-            charts.Add(Ui.Chart.Value(Series[i]).Class("wide").Key(i)[Ui.ChartSvg[Ui.ChartLine.Field((Reading r) => r.Value)]]);
+            charts.Add(Div.Class("wide").Key(i)[Chart.ResponsiveContainer[Chart.LineChart.Data(Series[i])[Chart.Line.DataKey((Reading r) => r.Value)]]]);
         }
 
         return [.. charts.ToArray()];

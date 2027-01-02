@@ -73,7 +73,7 @@ public sealed class RuntimeRunsOnceTests(PlaywrightFixture playwright) : IClassF
 
             await page.HoverAsync("#row-3 [data-testid=edit]");
 
-            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#row-3 [data-testid=edit]').closest('[data-rask-tooltip]').querySelector('[popover]').matches(':popover-open')"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById(document.querySelector('#row-3 [data-testid=edit]').closest('[data-rask-tooltip]').dataset.raskTooltip).matches(':popover-open')"));
             Assert.Equal(1, await page.EvaluateAsync<int>(Runs));
             Assert.Empty(session.PageErrors);
         });
@@ -90,7 +90,7 @@ public sealed class RuntimeRunsOnceTests(PlaywrightFixture playwright) : IClassF
                 await page.HoverAsync($"#row-{row} [data-testid=delete]");
             }
 
-            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#row-3 [data-testid=delete]').closest('[data-rask-tooltip]').querySelector('[popover]').matches(':popover-open')"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById(document.querySelector('#row-3 [data-testid=delete]').closest('[data-rask-tooltip]').dataset.raskTooltip).matches(':popover-open')"));
             Assert.Empty(session.PageErrors);
             await cdp.SendAsync("Emulation.setCPUThrottlingRate", new Dictionary<string, object> { ["rate"] = 1 });
             await cdp.DetachAsync();
@@ -110,7 +110,7 @@ public sealed class RuntimeRunsOnceTests(PlaywrightFixture playwright) : IClassF
             await page.HoverAsync("#row-0 [data-testid=edit]");
             await session.HooksLoadedAsync();
 
-            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#row-0 [data-testid=edit]').closest('[data-rask-tooltip]').querySelector('[popover]').matches(':popover-open')"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById(document.querySelector('#row-0 [data-testid=edit]').closest('[data-rask-tooltip]').dataset.raskTooltip).matches(':popover-open')"));
             await Expect(page.Locator("#typed")).ToHaveTextAsync("typed=a inputs=1");
             Assert.Equal(1, await page.EvaluateAsync<int>(Runs));
             Assert.Equal(1, await session.HookBundleRequestsAsync());
@@ -138,7 +138,7 @@ public sealed class RuntimeRunsOnceTests(PlaywrightFixture playwright) : IClassF
             await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted=1");
             await Expect(page.Locator("#typed")).ToHaveTextAsync("typed=ab inputs=1");
             Assert.Equal(2, await page.EvaluateAsync<int>(Runs));
-            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#row-1 [data-testid=edit]').closest('[data-rask-tooltip]').querySelector('[popover]').matches(':popover-open')"));
+            Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById(document.querySelector('#row-1 [data-testid=edit]').closest('[data-rask-tooltip]').dataset.raskTooltip).matches(':popover-open')"));
             Assert.Empty(session.PageErrors);
         });
     }
@@ -192,10 +192,12 @@ public sealed partial class ListRowsPage(RouteState route) : Component
     private Component Row(int row) =>
         Li.Key(row).Id($"row-{row}")[
             Span[$"row {row}"],
-            Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Pencil).Tooltip("Edit")
-                .Href(new RouteUrl("/edit", PageType: typeof(ListRowsPage))).Data("testid", "edit"),
-            Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Trash).Tooltip("Delete")
-                .OnClick(() => Delete(row)).Data("testid", "delete")
+            Ui.Tooltip[
+                Ui.TooltipTrigger[Ui.Button.Ghost.IconSm.Aria("label", "Edit").Href(new RouteUrl("/edit", PageType: typeof(ListRowsPage))).Data("testid", "edit")[Lucide.Pencil]],
+                Ui.TooltipContent["Edit"]],
+            Ui.Tooltip[
+                Ui.TooltipTrigger[Ui.Button.Ghost.IconSm.Aria("label", "Delete").OnClick(() => Delete(row)).Data("testid", "delete")[Lucide.Trash]],
+                Ui.TooltipContent["Delete"]]
         ];
 
     private void Delete(int row)

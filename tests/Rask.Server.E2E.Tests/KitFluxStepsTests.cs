@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     Four of Flux's steps in a real browser: an amount grouped as it is typed and read back as a number
 ///     (<c>.Money()</c>), the OTP form's message centred with no icon, a code that sends its form once it is whole

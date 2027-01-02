@@ -180,9 +180,9 @@ public sealed partial class ChatKitPage : Component
         Button.Id("later").OnClick(TickLater)["later"],
         Button.Id("peek").OnClick(() => _peeked = _draft.Message)["peek"],
         Form.Model(_draft).OnSubmit(Send).NoValidate(true)[
-            Ui.Input.Bind(() => _draft.Message).Id("message"),
-            Ui.Textarea.Bind(() => _draft.Notes).Id("notes"),
-            Ui.Input.Bind(() => _draft.Secret).Type(InputType.Password).Id("secret"),
+            Ui.Field[Ui.Input.Bind(() => _draft.Message).Id("message")],
+            Ui.Field[Ui.Textarea.Bind(() => _draft.Notes).Id("notes")],
+            Ui.Field[Ui.Input.Bind(() => _draft.Secret).Type(InputType.Password).Id("secret")],
             Ui.Button.Submit.Id("send")["send"]
         ]
     ];

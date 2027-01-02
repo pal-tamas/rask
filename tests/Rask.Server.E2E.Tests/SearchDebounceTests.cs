@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The <c>Debounce</c> step of the fields that ask a store beside <c>Ui.SelectSearch</c> — the combobox's
 ///     <c>Ui.SelectInput</c>, <c>Ui.PillboxSearch</c>, <c>Ui.PillboxInput</c>, <c>Ui.Autocomplete</c> — in a real

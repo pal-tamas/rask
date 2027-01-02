@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.SelectSearch.Debounce(…)</c> in a real browser over the real socket: a search that asks a store
 ///     hears one text once typing has paused, and a pick made during the pause is the row that was pressed.

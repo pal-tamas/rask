@@ -4,6 +4,8 @@ using Rask.Core;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A page of kit components for <see cref="KitDrawsWithoutAskingTests" />: each under <c>[data-c=name]</c>,
 ///     with the kit's own sheet, and given NO callback but the ones that keep a value.
@@ -211,7 +213,7 @@ public sealed partial class KitOverlayFramePage : KitFramePage
 // Commands none of which the page heard: what a reader does to them is the palette's alone to draw.
 internal static class KitCommands
 {
-    internal static Component Of(UiCommand command, UiCommandInput input) =>
+    internal static Component Of(Rask.Old.UiCommand command, Rask.Old.UiCommandInput input) =>
         command[
             input,
             Ui.CommandItems[

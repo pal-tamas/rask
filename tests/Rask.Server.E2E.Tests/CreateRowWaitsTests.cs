@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A search that asks the page, and its create row, on a Server page — as Flux's backend search behaves, measured on
 ///     fluxui.dev (2026-11-10): the field says it waits the moment the question leaves; while it is out the create row is

@@ -83,13 +83,13 @@ public sealed partial class TransfersPage : Component
     [
         Div.Key("actions")[
             Ui.Button.Key("move").Disabled(_chosen.Count == 0)[$"Áthelyezés ({_chosen.Count})"],
-            _chosen.Count > 0 ? Ui.Text.Key("count")[$"{_chosen.Count} sor kijelölve"] : null,
+            _chosen.Count > 0 ? P.Key("count")[$"{_chosen.Count} sor kijelölve"] : null,
             Ui.Button.Key("none").Ghost.Sm.Disabled(_chosen.Count == 0).OnClick(_chosen.Clear)["Kijelölés törlése"]
         ],
         Ui.Table[
-            Ui.TableColumns[Ui.TableColumn["Dátum"], Ui.TableColumn["Mennyiség"], Ui.TableColumn["Sofőr"]],
-            Ui.TableRows[new[] { 11, 12, 13 }.Select(id => Ui.TableRow.Key(id)[
-                Ui.TableCell[Ui.Checkbox.Checked(_chosen.Contains(id)).OnChange(on => Choose(id, on))],
+            Ui.TableHeader[Ui.TableRow[Ui.TableHead["Dátum"], Ui.TableHead["Mennyiség"], Ui.TableHead["Sofőr"]]],
+            Ui.TableBody[new[] { 11, 12, 13 }.Select(id => Ui.TableRow.Key(id)[
+                Ui.TableCell[Ui.Checkbox.Checked(_chosen.Contains(id)).OnCheckedChange(on => Choose(id, on))],
                 Ui.TableCell["2026-10-0" + (id - 10)],
                 Ui.TableCell[(id * 10) + " l"],
                 Ui.TableCell["Sofőr " + id]

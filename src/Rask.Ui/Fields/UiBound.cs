@@ -54,6 +54,9 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
     /// <summary>Whether nobody may change it here: disabled at the call site, or not this reader's to change.</summary>
     private protected bool IsLocked => Disabled == true || (Bind is not null && RaskValidation.IsReadOnly(ExpressionAccessor.Parse(Bind)));
 
+    /// <summary>Whether anything asks what the reader chooses. Where nothing does, the browser keeps it and a form reads it there: the page is sent nothing.</summary>
+    private protected bool IsHeard => Bind is not null || OnChange.HasValue || AfterBind.HasValue;
+
     /// <summary>The names assistive tech reads for a control that is not one of the browser's own.</summary>
     private protected Dictionary<string, string?> Names()
     {

@@ -22,7 +22,7 @@ namespace Rask.Server.E2E.Tests;
 /// </remarks>
 public sealed class OverlaysCloseOnNavigateTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Popover = "[data-ui-popover]";
+    private const string Popover = "[data-slot=popover-content]";
     private const string Flyout = "#bell-flyout";
 
     [Fact]
@@ -195,9 +195,9 @@ public sealed partial class ShutLayout : Component
 
     protected override Component? Render() => Div[
         Header[
-            Ui.Dropdown[
-                Button.Id("pop-open")["Filters"],
-                Ui.Popover[
+            Ui.Popover[
+                Ui.PopoverTrigger[Button.Id("pop-open")["Filters"]],
+                Ui.PopoverContent[
                     NavLink.Href(Routes.ShutTwoPage()).Id("pop-to-two")["Two"],
                     NavLink.Href(Routes.ShutOnePage()).Id("pop-to-one")["One again"],
                     Button.Id("pop-filter").OnClick(() => { Go.With("q", "1"); })["Filter"]
@@ -205,7 +205,7 @@ public sealed partial class ShutLayout : Component
             ],
             Button.Id("bell").OnClick(() => { _open = true; })["Bell"],
             P.Id("flyout-state")[$"open={_open}"],
-            Ui.Dialog.Name("bell-flyout").Flyout().Open(_open).OnClose(() => { _open = false; })[
+            Ui.Sheet.Id("bell-flyout").Open(_open).OnClose(() => { _open = false; })[
                 NavLink.Href(Routes.ShutTwoPage()).Id("flyout-to-two")["Two"]
             ],
             Nav[NavLink.Href(Routes.ShutTwoPage()).Id("to-two")["Two"]]

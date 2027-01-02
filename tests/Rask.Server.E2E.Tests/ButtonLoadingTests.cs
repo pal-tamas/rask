@@ -33,6 +33,7 @@ public sealed class ButtonLoadingTests(PlaywrightFixture playwright) : IClassFix
     [Fact]
     public async Task A_slow_handler_marks_its_button_an_opted_out_one_never_and_a_fast_one_never_flashes_the_mark()
     {
+        SlowSavePage.Stored = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var host = await LiveServerHost.StartAsync<SlowSavePage>(blockWebSockets: false);
         await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ButtonLoadingTests));
         var page = journey.Page;
@@ -46,13 +47,14 @@ public sealed class ButtonLoadingTests(PlaywrightFixture playwright) : IClassFix
             await save.FocusAsync();
             await page.Keyboard.PressAsync("Enter");
 
-            // Past the 200 ms delay and still inside the 1.2 s handler: marked, busy, and still focused.
+            // Past the 200 ms delay and still inside the handler, which waits for this test: marked, busy, and still focused.
             await Expect(save).ToHaveAttributeAsync("data-loading", "", new() { Timeout = 5_000 });
             await Expect(save).ToHaveAttributeAsync("aria-busy", "true");
             Assert.True(await save.EvaluateAsync<bool>("el => document.activeElement === el"), "the press threw focus off the button");
 
             // A second press by keyboard while it visibly waits is the double submit this exists to stop.
             await page.Keyboard.PressAsync("Enter");
+            SlowSavePage.Stored.SetResult();
 
             await Expect(page.Locator("#saves")).ToHaveTextAsync("saves=1", Settled);
             await Expect(save).Not.ToHaveAttributeAsync("data-loading", "", new() { Timeout = 5_000 });
@@ -123,6 +125,9 @@ public sealed class ButtonLoadingTests(PlaywrightFixture playwright) : IClassFix
 /// <summary>A save that takes a while, a counter that does not, and a stepper that opts out.</summary>
 public sealed partial class SlowSavePage : Component
 {
+    /// <summary>What a save waits for: the test says when, no clock.</summary>
+    internal static TaskCompletionSource Stored { get; set; } = new();
+
     private int _saves;
     private int _bumps;
     private int _steps;
@@ -135,7 +140,7 @@ public sealed partial class SlowSavePage : Component
         P.Id("saves")[$"saves={_saves}"],
         Button.Id("save").OnClick(async () =>
         {
-            await Task.Delay(1_200);
+            await Stored.Task;
             _saves++;
         })["save"],
         P.Id("bumps")[$"bumps={_bumps}"],

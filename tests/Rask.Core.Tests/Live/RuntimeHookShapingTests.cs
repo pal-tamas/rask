@@ -75,6 +75,10 @@ public sealed class RuntimeHookShapingTests
         Assert.Equal(
             ["10 000,50", "10 000,00", "10 000,00", "-3,456", "7", "", "-", "10 000,5", "10 000", "0,05", "1.50"],
             money.GetProperty("settled").EnumerateArray().Select(static t => t.GetString()));
+        Assert.Equal(
+            ["True", "False", "True", "False"],
+            money.GetProperty("reads").EnumerateArray().Select(static texts => string.Join(' ', texts.EnumerateArray().Select(static reads => reads.GetBoolean()).Distinct())));
+        Assert.Equal(["12,345", "12,5 Ft"], money.GetProperty("unsettled").EnumerateArray().Select(static t => t.GetString()));
     }
 
     [Fact]

@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A row's checkbox in a kit table takes a real click: with every cell made
 ///     <c>relative</c>, the cell after a narrow checkbox column painted over the box and took the click instead.

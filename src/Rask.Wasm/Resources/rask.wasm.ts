@@ -430,10 +430,12 @@ function handle(reply: RaskFrameReply | null): void {
     // Diff-mode payload: apply ops directly against the live DOM. Both paths chain
     // through _renderQueue so a diff that defers its body for a CSS load can't be
     // overtaken by the next payload (see _renderQueue).
+    const isTakeOver = isPublished;
+    isPublished = false;
     if (reply.kind === "diff" && Array.isArray(reply.ops)) {
         enqueueRender(() => applyDiffReply(reply));
     } else {
-        enqueueRender(() => applyFullReply(reply));
+        enqueueRender(() => applyFullReply(reply, isTakeOver));
     }
     // The first frame is in line, and holds the page busy until it is on it: the boot is over.
     if (booting) {
@@ -510,7 +512,10 @@ function applyDiffReply(reply: RaskFrameReply): unknown {
     return window.__raskVt.run(applyBody);
 }
 
-function applyFullReply(reply: RaskFrameReply): unknown {
+// Whether the page is still the one the publish wrote: until the app's first frame.
+let isPublished = document.documentElement?.hasAttribute("data-rask-prerendered") === true;
+
+function applyFullReply(reply: RaskFrameReply, isTakeOver: boolean): unknown {
     let freshHtml = null;
     if (typeof reply.html === "string" && reply.html.length > 0) {
         const doc = new DOMParser().parseFromString(reply.html, "text/html");
@@ -533,7 +538,7 @@ function applyFullReply(reply: RaskFrameReply): unknown {
             const devtools = window.__raskDevtoolsHook;
             const startedAt = devtools ? performance.now() : 0;
             pageApplied(reply);
-            morph(document.documentElement, freshHtml);
+            morph(document.documentElement, freshHtml, false, isTakeOver);
             if (devtools) devtools.commit(reply, startedAt);
             root = document.querySelector("[data-rask-root]") || document.body;
             // Pick up any newly-inserted Head-declared external assets so

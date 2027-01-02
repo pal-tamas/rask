@@ -10,6 +10,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's date picker at a phone's width, in a real browser over the live socket: under 640 px the popup is
 ///     Flux UI's sheet in the middle of the screen, a pick marks a day and writes nothing, and the button at its

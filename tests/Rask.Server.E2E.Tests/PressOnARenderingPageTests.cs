@@ -206,7 +206,7 @@ public sealed partial class PrinterLayoutPage(IEvents dispatcher) : Component
     {
         var printer = new LivePrinter(ticks);
         return Ui.Table[
-            Ui.TableRows[
+            Ui.TableBody[
                 Ui.TableRow.Key("printer-1")[
                     Ui.TableCell[P.Id("ticks")[$"ticks={ticks}"]],
                     Ui.TableCell[Div.Style($"width:{ticks % 100}%")["sending"]],
@@ -268,15 +268,17 @@ public sealed partial class PrinterNotices : Component, IEventHandler<PrinterHea
     protected override Component? Render() =>
     [
         P.Id("opened")[$"opened={_opened}"],
-        Ui.Button.Key("notices").Ghost.Square(true).Icon(Ui.IconName.Bell).Tooltip("Értesítés központ")
-            .OnClick(() =>
-            {
-                _open = true;
-                _opened++;
-            }),
-        Ui.Dialog.Key("notice-centre").Flyout(true).Open(_open).OnClose(() => { _open = false; })[
+        Ui.Tooltip.Key("notices")[
+            Ui.TooltipTrigger[Ui.Button.Ghost.Icon.Aria("label", "Értesítés központ")
+                .OnClick(() =>
+                {
+                    _open = true;
+                    _opened++;
+                })[Lucide.Bell]],
+            Ui.TooltipContent["Értesítés központ"]],
+        Ui.Dialog.Key("notice-centre").Open(_open).OnClose(() => { _open = false; })[
             Div.Id("notices-body").Class("min-w-[22rem] space-y-6")[
-                Ui.Heading.Level(2).Lg["Értesítés központ"],
+                Ui.DialogTitle["Értesítés központ"],
                 Div.Key("list")[
                     Enumerable.Range(0, 3).Select(printer =>
                         Div.Key($"printer-{printer}").Class("py-3")[$"printer {printer}: {_heard + printer} chips sent"])

@@ -48,6 +48,7 @@
     <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile"/>
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\Rask.Web\Rask.Web.csproj"/>
+    <ProjectReference Include="..\Rask.Site.Frame\Rask.Site.Frame.csproj"/>
     <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
   </ItemGroup>

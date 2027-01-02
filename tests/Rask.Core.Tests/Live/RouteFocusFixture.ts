@@ -16,7 +16,7 @@ interface El {
     tagName: string;
     textContent: string;
     className: string;
-    style: {cssText: string};
+    style: {cssText: string; overflowAnchor: string};
     attributes: Map<string, string>;
     isConnected: boolean;
     autofocus: boolean;
@@ -62,11 +62,12 @@ Object.assign(globalThis, {
     history: {state: null, replaceState(this: {state: unknown}, state: unknown) { this.state = state; }},
     scrollX: 0, scrollY: 0,
     addEventListener: () => {}, removeEventListener: () => {},
+    ResizeObserver: class { observe() {} disconnect() {} },
 });
 
 function el(id: string, tagName: string): El {
     const e: El = {
-        id, tagName, textContent: "", className: "", style: {cssText: ""}, attributes: new Map(), isConnected: true,
+        id, tagName, textContent: "", className: "", style: {cssText: "", overflowAnchor: ""}, attributes: new Map(), isConnected: true,
         autofocus: false, disabled: false, scrolledTo: false, blurred: [],
         setAttribute: (name, value) => { e.attributes.set(name, value); },
         getAttribute: (name) => e.attributes.get(name) ?? null,
@@ -98,6 +99,7 @@ installClock();
 
 const {navigationShown, backOrForward, installRouteAnnouncer} =
     await import("../../../src/Rask.Core/Resources/rask-route-focus.js");
+const {letGo} = await import("../../../src/Rask.Core/Resources/rask-back.js");
 const region = installRouteAnnouncer() as unknown as El;
 const regionAttrs = {
     live: region.getAttribute("aria-live"),
@@ -171,6 +173,24 @@ show("Orders | Shop", el("main", "MAIN"));
 navigationShown({action: "push"}, "#gone");
 const missing = {focus: focus(), scrolledTop};
 
+// ---- At a #fragment a later frame brings ----
+function comesLater(meanwhile: () => void, brings = true) {
+    const main = el("main", "MAIN"), late = el("late", "SECTION"), field = el("field", "INPUT");
+    show("Orders | Shop", main, field);
+    navigationShown({action: "push"}, "#late");
+    navigationShown(null, "");
+    const before = {focus: focus(), scrolledTop};
+    meanwhile();
+    if (brings) page.push(late);
+    navigationShown(null, "");
+    return {before, focus: focus(), scrolledTo: late.scrolledTo, scrolledTop};
+}
+const late = comesLater(() => {});
+const lateInField = comesLater(() => page.find(e => e.id === "field")!.focus());
+const lateAfterAct = comesLater(letGo);
+const lateAfterBack = comesLater(() => { backOrForward(); navigationShown({action: "replace"}, ""); });
+const neverThere = comesLater(() => {}, false);
+
 // A fragment that is no selector at all.
 show("Orders | Shop", el("1", "SECTION"), el("main", "MAIN"));
 navigationShown({action: "push"}, "#1");
@@ -229,6 +249,7 @@ report({
     bare,
     untitled,
     fragment, missing, digits,
+    late, lateInField, lateAfterAct, lateAfterBack, neverThere,
     autofocused,
     samePage,
     quick,

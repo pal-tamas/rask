@@ -79,12 +79,12 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
     {
         await Page.GotoAsync("/docs/forms/");
         await WaitForInteractiveAsync(60_000);
-        // Held in the page: the service worker asks for it, past any route of the page's.
+        // Held in the page: the service worker asks for it, past any route of the page's. One hold for every text: texts.js may be fetching another beside it.
         await Page.EvaluateAsync("""
             () => {
-                const fetched = window.fetch;
+                const fetched = window.fetch, arrives = new Promise(arrive => window.arrive = arrive);
                 window.fetch = async (...asked) => {
-                    if (String(asked[0]?.url ?? asked[0]).endsWith('/article.html')) await new Promise(arrives => window.arrive = arrives);
+                    if (String(asked[0]?.url ?? asked[0]).endsWith('/article.html')) await arrives;
                     return fetched(...asked);
                 };
             }
@@ -97,6 +97,7 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         await Page.EvaluateAsync("() => window.arrive()");
 
         await Expect(Page.Locator($"[id='{id}']")).ToBeInViewportAsync();
+        await Expect(Page.Locator($"[id='{id}']")).ToBeFocusedAsync();
     });
 
     [Fact]

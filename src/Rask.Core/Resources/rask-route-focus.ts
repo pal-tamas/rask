@@ -4,7 +4,8 @@
 //   * FORWARD (a pushed entry: a link, `Go()`): the page scrolls to the top, or to the `#fragment` the link
 //     carried; focus goes to that fragment's element, else to the page's own `autofocus` field
 //     (rask-autofocus.ts), else into its `<main>` (or `[role=main]`, or its first `<h1>`) — so a keyboard user
-//     goes on from the new page rather than from the link at the top of the document that is gone.
+//     goes on from the new page rather than from the link at the top of the document that is gone. A fragment whose
+//     element comes with a later frame is gone to then, unless the reader has done something himself meanwhile.
 //   * BACK AND FORWARD (popstate): the reader is where he was on that page (rask-back.ts) and focus is moved only
 //     to an `autofocus` field that arrived; the page is still announced.
 //   * Any other replaced address (a query the page set, a redirect) is the same page, and says nothing.
@@ -13,7 +14,7 @@
 // to a screen reader.
 
 import {focusArrived} from "./rask-autofocus.js";
-import {cameBack, comingBack, letGo} from "./rask-back.js";
+import {cameBack, comingBack, frameShown, holdAt, letGo, lookWithEachFrame} from "./rask-back.js";
 
 const ANNOUNCER = "rask-route-announcer";
 
@@ -97,6 +98,13 @@ function focusInto(target: HTMLElement): void {
     }
 }
 
+// Scrolls to what `hash` names and holds it there; null while the page has no such element.
+function goTo(hash: string): HTMLElement | null {
+    const anchor = anchorOf(hash);
+    if (anchor) holdAt(() => anchorOf(hash)?.scrollIntoView());
+    return anchor;
+}
+
 /**
  * A frame is on the page. `history` is the frame's own (none for a render of the page that is open); `hash` is
  * the `#fragment` the link that asked for it carried, which never leaves the browser.
@@ -109,17 +117,26 @@ export function navigationShown(history: {action?: string} | null | undefined, h
         if (popped) {
             cameBack();
             announce();
+        } else {
+            frameShown();
         }
         return;
     }
 
     poppedState = false;
     letGo();
-    const anchor = anchorOf(hash);
-    if (anchor) anchor.scrollIntoView();
-    else window.scrollTo(0, 0);
+    const anchor = goTo(hash);
+    if (!anchor) window.scrollTo(0, 0);
     announce();
-    if (focusArrived(history, !!anchor)) return;
+    const isInField = focusArrived(history, !!anchor);
     const target = anchor || routeFocusTarget();
-    if (target) focusInto(target);
+    if (target && !isInField) focusInto(target);
+    if (anchor || !hash) return;
+    // Focus goes along from where it was put just now, or from nowhere; never out of a field.
+    const put = isInField ? null : document.activeElement;
+    lookWithEachFrame(() => {
+        const late = goTo(hash);
+        const at = document.activeElement;
+        if (late && (!at || at === put || at === document.body)) focusInto(late);
+    });
 }

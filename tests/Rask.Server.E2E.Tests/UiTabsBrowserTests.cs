@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.Tabs</c> on a live SERVER page: a tab is selected, and its panel shown, in the browser — as Flux's
 ///     script does it — and the server hears only the row's value, when its binding says, or a callback the page
@@ -282,7 +284,7 @@ public sealed partial class TabsBrowserPage : Component
             Ui.ConfirmLeave.Stay("Stay").Leave("Leave")
         ];
 
-    private static Component Views(UiTabs row) =>
+    private static Component Views(Rask.Old.UiTabs row) =>
         row[Ui.Tab.Name("list")["List"], Ui.Tab.Name("board")["Board"], Ui.Tab.Name("timeline")["Timeline"]];
 
     // The page's own rule: the timeline is not to be had.

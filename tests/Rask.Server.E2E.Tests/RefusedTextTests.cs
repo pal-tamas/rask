@@ -40,8 +40,8 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
     private static readonly (string Field, string Refused, string Taken, string? Said)[] Typed =
     [
         ("litres", "1.12345678901", "1.5", "Enter at most 9 decimal places."),
-        ("litres-kit", "1.12345678901", "1.5", "Enter at most 9 decimal places."),
         ("litres", "-3", "2.5", "Enter 0 or more."),
+        ("litres-kit", "-3", "2.5", "Enter 0 or more."), // it takes no tenth decimal at all: AmountTests (Rask.Ui.Tests)
         ("litres-text", "twelve", "12.5", "Enter a number."),
         ("crew", "1.5", "4", "Enter a whole number."),
         ("crew", "400", "5", "Enter 99 or less."),
@@ -127,7 +127,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                     // A tax number is kept as its value object writes it, not as it was typed.
                     if (after.Saves != "1" || (id is not "tax" && after.Shown != taken))
                     {
-                        wrong.Add($"{form} {id} corrected to \"{taken}\" after {how}: shows \"{after.Shown}\", saves={after.Saves}, says {string.Join('|', await page.Locator("[data-ui-error]").AllInnerTextsAsync())}");
+                        wrong.Add($"{form} {id} corrected to \"{taken}\" after {how}: shows \"{after.Shown}\", saves={after.Saves}, says {string.Join('|', await page.Locator("[data-slot=field-error]").AllInnerTextsAsync())}");
                     }
                 });
             }
@@ -369,21 +369,21 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
 
     private Component Asked() => shown.Form switch
     {
-        "query" => Ui.Form.Model(Model).OnSubmit(async r =>
+        "query" => Form.Model(Model).OnSubmit(async r =>
         {
             await Barge.Load(shown.Id, r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)],
-        "new" => Ui.Form.Model(_new).OnSubmit(async r =>
+        })[r => [Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)]],
+        "new" => Form.Model(_new).OnSubmit(async r =>
         {
             await Barge.Launch(r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)],
-        _ => Ui.Form.Model(_own).OnSubmit(_ =>
+        })[r => [Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At, () => r.Note, () => r.Remark)]],
+        _ => Form.Model(_own).OnSubmit(_ =>
         {
             _saves++;
             return Task.CompletedTask;
-        })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At, () => m.Note, () => m.Remark)],
+        })[m => [Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At, () => m.Note, () => m.Remark)]],
     };
 
     private static Component Fields<TLitres, TFee, TCrew, TCode, TTax, TNote>(
@@ -394,18 +394,18 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         System.Linq.Expressions.Expression<Func<TimeOnly?>> at,
         System.Linq.Expressions.Expression<Func<TNote>> note, System.Linq.Expressions.Expression<Func<TNote>> remark) =>
     Div[
-        // As an app writes a number of its own label and message.
-        Ui.Field[Ui.Label["Litres"], Ui.Input.Bind(litres).Id("litres").Step("any").ShowValidation(false), Ui.Error],
-        Ui.Input.Bind(spare).Id("litres-kit").Label("Spare"),
-        Ui.Input.Bind(hold).Id("litres-text").Type(InputType.Text).Label("Hold"),
-        Ui.Input.Bind(fee).Id("fee").Label("Fee"),
-        Ui.Input.Bind(crew).Id("crew").Label("Crew"),
-        Ui.Input.Bind(code).Id("code").Label("Code"),
-        Ui.Input.Bind(tax).Id("tax").Label("Tax number"),
-        Ui.Input.Bind(sailed).Id("sailed").Label("Sailed"),
-        Ui.Input.Bind(at).Id("at").Label("At"),
-        Ui.Input.Bind(note).Id("note").Label("Note"),
-        Ui.Textarea.Bind(remark).Id("remark").Label("Remark"),
+        // The browser's own input, in the kit's field with a message the app places.
+        Ui.Field[Ui.FieldLabel["Litres"], Input.Bind(litres).Id("litres").Step("any"), Ui.FieldError],
+        Ui.Field[Ui.FieldLabel["Spare"], Ui.Input.Bind(spare).Id("litres-kit")],
+        Ui.Field[Ui.FieldLabel["Hold"], Ui.Input.Bind(hold).Id("litres-text").Type(InputType.Text)],
+        Ui.Field[Ui.FieldLabel["Fee"], Input.Bind(fee).Id("fee")],
+        Ui.Field[Ui.FieldLabel["Crew"], Ui.Input.Bind(crew).Id("crew")],
+        Ui.Field[Ui.FieldLabel["Code"], Ui.Input.Bind(code).Id("code")],
+        Ui.Field[Ui.FieldLabel["Tax number"], Ui.Input.Bind(tax).Id("tax")],
+        Ui.Field[Ui.FieldLabel["Sailed"], Ui.Input.Bind(sailed).Id("sailed")],
+        Ui.Field[Ui.FieldLabel["At"], Ui.Input.Bind(at).Id("at")],
+        Ui.Field[Ui.FieldLabel["Note"], Ui.Input.Bind(note).Id("note")],
+        Ui.Field[Ui.FieldLabel["Remark"], Ui.Textarea.Bind(remark).Id("remark")],
         Button.Type(ButtonType.Submit).Id("save")["save"]
     ];
 

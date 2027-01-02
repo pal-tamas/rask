@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The kit's table and chart on a page a session drives (the Server host), in a real browser, at a desktop's width
 ///     in the light and a phone's in the dark: the sorted heading's <c>aria-sort</c> follows a sort pressed from the

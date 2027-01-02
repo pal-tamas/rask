@@ -9,6 +9,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     <c>Ui.ConfirmLeave</c> in a real browser: with it on the page, a guarded form asks in that dialog and not
 ///     in the browser's <c>confirm</c>, every way of closing it but one keeps the reader where they were, and

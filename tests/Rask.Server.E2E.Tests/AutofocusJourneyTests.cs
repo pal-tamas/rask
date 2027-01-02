@@ -170,10 +170,10 @@ public sealed class AutofocusJourneyTests(PlaywrightFixture playwright) : IClass
 
             await page.ClickAsync("#open-modal");
             await Expect(page.Locator("#modal-first")).ToBeVisibleAsync();
-            var opened = await page.EvaluateAsync<string>("() => document.activeElement.hasAttribute('data-ui-focus-placeholder') ? 'placeholder' : document.activeElement.id || document.activeElement.tagName");
+            var opened = await page.EvaluateAsync<string>("() => document.activeElement.id || document.activeElement.tagName");
             await page.ClickAsync("#modal-more");
 
-            Assert.Equal("placeholder", opened);
+            Assert.Equal("modal-first", opened);
             await Expect(page.Locator("#modal-extra")).ToBeFocusedAsync();
         });
 

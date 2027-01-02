@@ -8,6 +8,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     A wide list of twelve columns whose headings are long labels: every heading's words stay inside its own column,
 ///     short of the next heading, on a desk and on a phone, with the columns sized by the kit's widths or left to the

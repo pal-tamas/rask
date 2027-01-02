@@ -861,8 +861,17 @@ bundle,bytes
 rask-hooks.js,57778
 rask-hooks/mask.js,2841
 #
+# 2027-01-01, a select nobody listens to (rask-hooks/own-pick.ts, `data-rask-list-own`): what the reader picks in it is the browser's. A script of its own, only
+# on a page with such a select; rask.js and rask.wasm.js carry its one line of the hook table.
+rask-hooks/own-pick.js,1404
 # 2027-01-02, a drop area's mark and the keyboard shortcuts have a script of their own each, so a page without one no longer downloads it.
 # The rows of the runtimes stand as they were.
 bundle,bytes
 rask-hooks/dropzone.js,652
 rask-hooks/shortcut.js,929
+#
+# 2027-01-02, an amount has a script of its own, apart from a pattern (mask.js, smaller by it). It is 120 bytes more than the two were together: what is pasted is
+# read whole or left as it came, where 12,34 on an English page was saved as 1234.
+bundle,bytes
+rask-hooks/mask.js,1744
+rask-hooks/money.js,2961

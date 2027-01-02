@@ -71,9 +71,9 @@ public sealed partial class CorrectionFormPage : Component
         P.Id("is-ready")[_ready ? "ready" : "not yet"],
         P.Id("saves")[$"saves={_saves}"],
         Form.Model(_model).OnSubmit(_ => _saves++)[
-            Ui.Input.Bind(() => _model.Name).Label("Destination").Id("name").Validate(NameIsFree),
-            Ui.Input.Bind(() => _model.Travellers).Label("Travellers").Id("travellers"),
-            Ui.Button.Primary.Submit.Id("save")["Save"]
+            Ui.Field[Ui.FieldLabel["Destination"], Ui.Input.Bind(() => _model.Name).Id("name").Validate(NameIsFree)],
+            Ui.Field[Ui.FieldLabel["Travellers"], Ui.Input.Bind(() => _model.Travellers).Id("travellers")],
+            Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 
