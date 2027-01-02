@@ -54,8 +54,11 @@ internal sealed class SignInHost : IAsyncDisposable
     public ConcurrentQueue<string> Requests { get; } = new();
 
     /// <summary>The folder the fixture is published into.</summary>
-    internal static string Published => Path.Combine(
-        Repository.Root, "tests", "Rask.Wasm.Fixture.Wasm", "bin", Configuration, "net11.0-browser", "publish", "wwwroot");
+    internal static string Published => PublishOf("Rask.Wasm.Fixture.Wasm");
+
+    /// <summary>The folder a browser app of the tests is published into.</summary>
+    internal static string PublishOf(string project) => Path.Combine(
+        Repository.Root, "tests", project, "bin", Configuration, "net11.0-browser", "publish", "wwwroot");
 
     /// <param name="mountPath">The sub-path the app is served under, such as <c>/app</c>; empty serves it at the root.</param>
     public static async Task<SignInHost> StartAsync(string mountPath = "")

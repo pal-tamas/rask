@@ -58,6 +58,7 @@
   <!-- The fixture's publish, which the host serves. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\Rask.Wasm.Fixture.Wasm\**\*"/>
+    <RaskTestReads Include="..\Rask.Wasm.Fixture.OnePage\**\*"/>
     <!-- Compiled into the fixture: its measured virtual lists. -->
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs"/>
     <RaskTestReads Include="..\Rask.Server.E2E.Tests\AddressListPage.cs"/>
