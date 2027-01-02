@@ -275,6 +275,40 @@ public class PrerenderCompanionGenerationTests : IDisposable
     }
 
     [Fact]
+    public async Task The_apps_own_version_reaches_the_companion()
+    {
+        // An app that shows its version reads it off its assembly. The companion is another assembly, and one
+        // without a version of its own is 1.0.0: the page said that until the booted app corrected it.
+        var csproj = Path.Combine(_dir, "App.csproj");
+        File.WriteAllText(csproj, File.ReadAllText(csproj).Replace(
+            "<RaskPrerender>true</RaskPrerender>",
+            "<RaskPrerender>true</RaskPrerender><Version>2.3.0-beta.1</Version><AssemblyVersion>2.0.0.0</AssemblyVersion>",
+            StringComparison.Ordinal));
+
+        var project = await Generate();
+
+        Assert.Contains("<Version>2.3.0-beta.1</Version>", project, StringComparison.Ordinal);
+        Assert.Contains("<AssemblyVersion>2.0.0.0</AssemblyVersion>", project, StringComparison.Ordinal);
+        Assert.Contains("<InformationalVersion>2.3.0-beta.1</InformationalVersion>", project, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_commit_in_the_version_is_left_to_the_companions_own_build()
+    {
+        // By the time the companion is written the SDK has put the commit behind the version. Carried along, the
+        // companion's build would put it there a second time.
+        var csproj = Path.Combine(_dir, "App.csproj");
+        File.WriteAllText(csproj, File.ReadAllText(csproj).Replace(
+            "<RaskPrerender>true</RaskPrerender>",
+            "<RaskPrerender>true</RaskPrerender><InformationalVersion>2.3.0+build.7</InformationalVersion><SourceRevisionId>0a1b2c3</SourceRevisionId>",
+            StringComparison.Ordinal));
+
+        var project = await Generate();
+
+        Assert.Contains("<InformationalVersion>2.3.0+build.7</InformationalVersion>", project, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Each_resource_is_emitted_exactly_once()
     {
         // Two emission lines partition the set on whether the item names itself. A condition wrong the
