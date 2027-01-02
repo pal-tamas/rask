@@ -23,8 +23,14 @@ namespace Rask.Core.Forms;
 ///         At most <see cref="Most" /> fields are kept.
 ///     </para>
 ///     <para>
+///         The word is for the input on the screen, and not for the object it writes: "if you still hold what I heard, take the new value". With rows keyed by their
+///         place, the input of a row that was removed goes on for the next one. It still holds the first row's text, and lets go of it only when the word says that
+///         text. Kept by the row's object, or forgotten, the word would leave one row's text standing over another row's value.
+///     </para>
+///     <para>
 ///         A secret field gets the count alone (<c>data-rask-heard="3"</c>), and the browser then only ever CLEARS it,
-///         when the page renders it empty: no text of a password goes into a page, a frame or an answer here.
+///         when the page renders it empty. Its text is never kept here, so no slip can write it into a page, a frame or an answer. An id can be another
+///         field's by the time the answer is drawn (a message that appears takes one): the word of a secret is then nobody's, and no secret takes another field's.
 ///     </para>
 /// </remarks>
 internal sealed class HeardValues
@@ -32,13 +38,20 @@ internal sealed class HeardValues
     private const int Most = 64;
 
     private readonly Lock _gate = new();
-    private Dictionary<string, (int Count, string Text)>? _heard;
+    private Dictionary<string, (int Count, string? Text)>? _heard;
 
-    /// <summary>An event is dispatched: the value a <c>change</c> carries is kept for its field.</summary>
+    /// <summary>An event is dispatched: the value a <c>change</c> carries is kept for its field; of a secret, that one came, and of a control that is not bound, nothing.</summary>
     /// <param name="handlerId">The handler the event is for.</param>
+    /// <param name="handler">That handler.</param>
     /// <param name="payload">The event.</param>
-    public void Hear(string handlerId, JsonElement payload)
+    public void Hear(string handlerId, Delegate handler, JsonElement payload)
     {
+        var isSecret = handler.Target is SecretWrite;
+        if (!isSecret && !BoundFieldHandlers.IsPlainWrite(handler))
+        {
+            return;
+        }
+
         if (payload.ValueKind != JsonValueKind.Object
             || !payload.TryGetProperty("type", out var type) || !type.ValueEquals("change"u8)
             || !payload.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.String)
@@ -48,13 +61,13 @@ internal sealed class HeardValues
 
         lock (_gate)
         {
-            _heard ??= new Dictionary<string, (int, string)>(StringComparer.Ordinal);
+            _heard ??= new Dictionary<string, (int, string?)>(StringComparer.Ordinal);
             if (_heard.Count >= Most && !_heard.ContainsKey(handlerId))
             {
                 _heard.Clear();
             }
 
-            _heard[handlerId] = (_heard.TryGetValue(handlerId, out var before) ? before.Count + 1 : 1, value.GetString()!);
+            _heard[handlerId] = (_heard.TryGetValue(handlerId, out var before) ? before.Count + 1 : 1, isSecret ? null : value.GetString());
         }
     }
 
@@ -65,7 +78,7 @@ internal sealed class HeardValues
     {
         lock (_gate)
         {
-            if (_heard is not { Count: > 0 } heard || !heard.TryGetValue(handlerId, out var told))
+            if (_heard is not { Count: > 0 } heard || !heard.TryGetValue(handlerId, out var told) || told.Text is null != secret)
             {
                 return null;
             }
