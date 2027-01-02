@@ -14,6 +14,7 @@ internal sealed partial class PublishedArticle : Component
     private bool _stands;
     private bool _failed;
     private bool _arrived;
+    private readonly ElementRef<HTMLDivElement> _whole = new();
 
     // How far down the reader was when he came: Back puts him there before the text has come, so the page keeps its height until then.
     private double _from;
@@ -102,6 +103,16 @@ internal sealed partial class PublishedArticle : Component
         if (PageTexts.AreFetched && _arrived)
         {
             _arrived = false;
+            // An answer through a reference comes once the frame it was asked in is in the page; the text is not there before.
+            try
+            {
+                await _whole.CheckVisibility().ConfigureAwait(true);
+            }
+            catch (Microsoft.JSInterop.JSException)
+            {
+                return; // The reader has gone on to another page, and this one's element with him.
+            }
+
             if (PublishedPage.ScrolledTo == 0)
             {
                 PublishedPage.GoToSection();
@@ -112,7 +123,7 @@ internal sealed partial class PublishedArticle : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         DocArticle.Title(Title).Lead(Lead).Address(Address).Link(SiteRoutes.Of).Before(Before).After(After).Plain(Plain).Sections(Sections())[
-            Text(),
+            _stands || !PageTexts.AreFetched ? Text() : Div.Key("fetched").Class("contents").Ref(_whole)[Text()],
             Under];
 
     private Component? Sections() =>

@@ -43,11 +43,22 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
                 window.moves = [];
                 addEventListener('scroll', () => moves.push(Math.round(scrollY)));
                 addEventListener('popstate', () => moves.push(location.pathname + location.hash));
+                // What of the page changes its height from one frame to the next, and with it the place of all that is below.
+                const heights = new Map();
+                const look = () => {
+                    for (const part of document.querySelectorAll('article *:not(code *)')) {
+                        const height = part.getBoundingClientRect().height;
+                        if (heights.has(part) && heights.get(part) !== height) moves.push(`${part.tagName} "${part.textContent.slice(0, 20)}" ${heights.get(part)}>${height}`);
+                        heights.set(part, height);
+                    }
+                    requestAnimationFrame(look);
+                };
+                look();
                 scrollTo({ top: 900, behavior: 'instant' });
             }
             """);
         // The page has said so itself before he goes on: what Back returns to is the place the browser knew as he left.
-        await EventuallyAsync("() => moves.at(-1) === 900 && scrollY === 900", "() => `never at 900: ${scrollY}, ${moves.join(' ')}`");
+        await EventuallyAsync("() => moves.includes(900) && scrollY === 900", "() => `never at 900: ${scrollY}, ${moves.join(' ')}`");
 
         await MenuLink("routing").ClickAsync();
         await Expect(Page.Locator("h1")).ToHaveTextAsync("Routing");
@@ -87,7 +98,7 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
                 };
             }
             """);
-        var id = Regex.Matches(await (await Page.APIRequest.GetAsync("/docs/routing/")).TextAsync(), "<h2 id=\"([^\"]+)\"").Last().Groups[1].Value;
+        var id = Regex.Matches(await (await Page.APIRequest.GetAsync("/docs/routing/article.html")).TextAsync(), "<h2 id=\"([^\"]+)\"").Last().Groups[1].Value;
         await MenuLink("routing").EvaluateAsync("(link, id) => { link.href += '#' + id; link.click(); }", id);
 
         await Expect(Page.Locator("h1")).ToHaveTextAsync("Routing");
