@@ -16,6 +16,18 @@ public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : ICla
     private static readonly LocatorAssertionsToHaveTextOptions Boot = new() { Timeout = 90_000 };
     private static readonly LocatorAssertionsToHaveCountOptions Count = new() { Timeout = 30_000 };
 
+    // What the publish left out (SchemaTableUseTask) throws for the one caller it can't see, a name put together as it runs, and takes nothing else with it.
+    [Fact]
+    public async Task The_schema_table_left_out_of_the_bundle_throws_and_the_reader_beside_it_reads_on()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(playwright.Browser, "wasm", nameof(TrimmedDataJourneyTests) + "-schema");
+
+        await journey.Page.GotoAsync(host.BaseUrl + "/schema-table");
+
+        await Expect(journey.Page.Locator("#schema-table")).ToHaveTextAsync("NotSupportedException: Linked away | 7", Boot);
+    }
+
     // The converter of a typed id is made by EF Core from its type alone; so is the value object a column is read into.
     [Fact]
     public async Task An_aggregate_with_a_typed_id_and_a_value_object_is_stored_read_and_changed_in_the_trimmed_bundle()
