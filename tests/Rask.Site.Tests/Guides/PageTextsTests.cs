@@ -13,10 +13,9 @@ public sealed class PageTextsTests
     {
         foreach (var address in Addresses)
         {
-            var parts = PageTexts.Cut(await SiteDocument.At(address));
+            var parts = PageTexts.Cut(address, await SiteDocument.At(address));
 
-            Assert.True(parts is { Text.Length: > 50 }, address);
-            Assert.DoesNotContain("<!--text", parts.Text, StringComparison.Ordinal);
+            Assert.True(parts.Text.Length > 50, address);
         }
     }
 
@@ -33,8 +32,8 @@ public sealed class PageTextsTests
             Assert.Equal(1, PageTexts.WriteAll(root, ["/docs/forms"]));
 
             var beside = await File.ReadAllTextAsync(Path.Combine(root, "docs", "forms", "article.html"), TestContext.Current.CancellationToken);
-            var parts = PageTexts.Cut(page)!;
-            Assert.Equal($"{parts.Text}<!--then-->{parts.Sections}", beside);
+            var parts = PageTexts.Cut("/docs/forms", page);
+            Assert.Equal($"{parts.Text}<!--sections-->{parts.Sections}", beside);
             Assert.Contains("aria-label=\"On This Page\"", parts.Sections, StringComparison.Ordinal);
             Assert.Contains("data-rask-nav", parts.Sections, StringComparison.Ordinal);
             Assert.Matches("^\\{\"/docs/forms/article\\.html\":\"[0-9a-f]{12}\"\\}$", await File.ReadAllTextAsync(Path.Combine(root, PageTexts.List), TestContext.Current.CancellationToken));
@@ -45,9 +44,89 @@ public sealed class PageTextsTests
         }
     }
 
+    [Theory]
+    [InlineData("<div id=\"text-docs-x\"><button data-rask-on-click=\"h1\">x</button></div><div id=\"sections-text-docs-x\"></div>")]
+    [InlineData("<div id=\"text-docs-x\">a</div>")]
+    [InlineData("<p>nothing</p>")]
+    public void A_text_that_asks_for_the_app_or_is_not_there_fails_the_publish(string page) =>
+        Assert.Throws<InvalidOperationException>(() => PageTexts.Cut("/docs/x", page));
+
+    private const string Drawn = "/docs/components/drawn";
+
+    // Two pieces and the code of the example between them, whose live part has a handler, which is the app's to draw.
+    private static string PageInPieces(string first = "<p>first</p>") => $"""
+        <main><div data-rask-opaque="" id="{Drawn}~0">{first}</div><div class="box"><button data-rask-on-click="h1">live</button><div id="{Drawn}~c0"><div>code</div></div></div><div id="{Drawn}~1"><p>second</p></div></main>
+        <aside><div id="{PageTexts.SectionsId(Drawn)}"><p>sections</p></div></aside>
+        """;
+
+    private static readonly KeyValuePair<string, string>[] Pieces = [new("0", "<p>first</p>"), new("c0", "<div>code</div>"), new("1", "<p>second</p>")];
+
     [Fact]
-    public void A_text_with_something_in_it_that_only_the_app_answers_fails_the_publish() =>
-        Assert.Throws<InvalidOperationException>(() => PageTexts.Cut("<!--text--><button data-rask-on-click=\"h1\">x</button><!--/text--><!--sections--><!--/sections-->"));
+    public void A_page_in_pieces_is_cut_into_them_in_reading_order_without_what_is_live_between_them()
+    {
+        var cut = PageTexts.CutPieces(Drawn, PageInPieces())!;
+
+        Assert.Equal(Pieces, cut.Pieces);
+        Assert.Equal("<p>sections</p>", cut.Sections);
+    }
+
+    [Fact]
+    public async Task Its_pieces_are_written_beside_it_and_come_back_as_they_were()
+    {
+        var root = Directory.CreateTempSubdirectory("rask-pieces").FullName;
+        try
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(root, "docs", "components", "drawn")).FullName;
+            await File.WriteAllTextAsync(Path.Combine(folder, "index.html"), PageInPieces(), TestContext.Current.CancellationToken);
+            PageTexts.WriteAll(root, [Drawn]);
+            var file = await File.ReadAllTextAsync(Path.Combine(folder, "pieces.html"), TestContext.Current.CancellationToken);
+            var asked = "";
+
+            var fetched = await PageTexts.FetchPieces(address => Task.FromResult((asked = address, file).file), Drawn);
+
+            Assert.Equal($"{Drawn}/pieces.html", asked);
+            Assert.Equal(Pieces, fetched.Pieces);
+            Assert.Equal("<p>sections</p>", fetched.Sections);
+            Assert.Same(fetched, PageTexts.FindPieces(Drawn));
+            Assert.Contains($"\"{Drawn}/pieces.html\":", await File.ReadAllTextAsync(Path.Combine(root, PageTexts.List), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("<div id=\"/docs/components/drawn~9\">in another</div>")]
+    [InlineData("<div>never closed")]
+    [InlineData("<b data-rask-on-click=\"h1\">a</b>")]
+    [InlineData("a</div><div id=\"/docs/components/drawn~0\">twice")]
+    public void A_piece_in_another_never_closed_with_a_handler_or_twice_fails_the_publish(string first) =>
+        Assert.Throws<InvalidOperationException>(() => PageTexts.CutPieces(Drawn, PageInPieces(first)));
+
+    // Drawn by the app itself, as the publish does.
+    [Fact]
+    public void A_page_with_live_examples_says_where_its_pieces_stand()
+    {
+        var html = Rendered.Render(new LiveExamplePage(), TestServices.Default()).Html;
+
+        var cut = PageTexts.CutPieces(Drawn, html)!;
+        Assert.Equal(Pieces, cut.Pieces);
+        Assert.Contains($"href=\"{Drawn}/#usage\"", cut.Sections, StringComparison.Ordinal);
+        Assert.DoesNotContain("<!--", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_guide_is_in_no_pieces() => Assert.Null(PageTexts.CutPieces("/docs/forms", await SiteDocument.At("/docs/forms")));
+
+    // A host's page for an address it does not know, or an app that got another version's file.
+    [Fact]
+    public async Task A_file_that_is_no_text_of_a_page_is_refused()
+    {
+        await Assert.ThrowsAsync<IOException>(() => PageTexts.Fetch(static _ => Task.FromResult("<html>"), "/docs/none"));
+        await Assert.ThrowsAsync<IOException>(() => PageTexts.FetchPieces(static _ => Task.FromResult("<html>"), "/docs/none"));
+        Assert.Null(PageTexts.Find("/docs/none"));
+    }
 
     // The script leaves a cache of another name alone without a word, so a new name is noticed here.
     [Fact]

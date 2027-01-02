@@ -7,9 +7,10 @@ namespace Rask.Site;
 ///     A page of the docs whose text the publish has written. Where the app starts, the text stands in the page already and is left as it is, with whatever the reader
 ///     has marked in it; on a move from another page it is fetched (<see cref="PageTexts" />). Keyed by its address, for a text that stands is never drawn into.
 /// </summary>
-internal sealed partial class PublishedArticle(HttpClient http) : Component
+internal sealed partial class PublishedArticle : Component
 {
-    private PageTextParts? _parts;
+    private string? _text;
+    private string? _sections;
     private bool _stands;
     private bool _failed;
     private bool _arrived;
@@ -35,12 +36,24 @@ internal sealed partial class PublishedArticle(HttpClient http) : Component
     /// <summary>The text and its sections where the app draws them itself; unset where they are fetched.</summary>
     public (Component Text, IReadOnlyList<SiteHeading> Headings)? Written { get; set; }
 
+    /// <summary>
+    ///     A page with live examples between its text: what it is made of, its text in <see cref="PagePiece" />s. Drawn once the pieces are there, so that the
+    ///     page comes whole. Unset for a text in one.
+    /// </summary>
+    public Component? Layout { get; set; }
+
+    /// <summary>The sections of a page with a <see cref="Layout" />, where the app draws its text itself; unset where it is fetched.</summary>
+    public IReadOnlyList<SiteHeading>? Headings { get; set; }
+
+    /// <summary>Whether the page sets its text itself, and it is not styled here.</summary>
+    public bool? Plain { get; set; }
+
     /// <summary>What stands under the text and is the app's own, if anything.</summary>
     public Component? Under { get; set; }
 
-    private string TextId => "text-" + Address.Trim('/').Replace('/', '-');
+    private string TextId => PageTexts.TextId(Address);
 
-    private string SectionsId => "sections-" + TextId;
+    private string SectionsId => PageTexts.SectionsId(Address);
 
     /// <inheritdoc />
     protected override async Task OnMount()
@@ -50,20 +63,33 @@ internal sealed partial class PublishedArticle(HttpClient http) : Component
             return;
         }
 
-        _parts = PageTexts.Find(Address);
-        _stands = _parts is null && PublishedPage.Has(TextId);
-        if (_parts is null && !_stands)
+        Take();
+        _stands = _sections is null && PublishedPage.Has(SectionsId);
+        if (_sections is null && !_stands)
         {
             _from = PublishedPage.ScrolledTo;
             await Fetch().ConfigureAwait(true);
         }
     }
 
+    // What is known of the page already.
+    private void Take() =>
+        (_text, _sections) = Layout is null ? (PageTexts.Find(Address)?.Text, PageTexts.Find(Address)?.Sections) : (null, PageTexts.FindPieces(Address)?.Sections);
+
     // What the publish wrote is kept as the reader starts: Back to this page then has it at once, and scrolls to where he was.
     /// <inheritdoc />
     protected override async Task OnFirstRender()
     {
-        if (PageTexts.AreFetched && _stands && PublishedPage.Inside(TextId) is { } text && PublishedPage.Inside(SectionsId) is { } sections)
+        if (!PageTexts.AreFetched || !_stands || PublishedPage.Inside(SectionsId) is not { } sections)
+        {
+            return;
+        }
+
+        if (Layout is not null)
+        {
+            PageTexts.KeepPieces(Address, new PagePieces(PublishedPage.InsideAll(PageTexts.PieceId(Address, "")), sections));
+        }
+        else if (PublishedPage.Inside(TextId) is { } text)
         {
             PageTexts.Keep(Address, new PageTextParts(text, sections));
         }
@@ -85,12 +111,14 @@ internal sealed partial class PublishedArticle(HttpClient http) : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        DocArticle.Title(Title).Lead(Lead).Address(Address).Link(SiteRoutes.Of).Before(Before).After(After)
-            .Sections(Written is { } drawn
-                ? Part(SectionsId, PageTexts.Sections(DocSections.Headings(drawn.Headings).Address(Address).Link(SiteRoutes.Of)))
-                : Part(SectionsId, _parts?.Sections))[
+        DocArticle.Title(Title).Lead(Lead).Address(Address).Link(SiteRoutes.Of).Before(Before).After(After).Plain(Plain).Sections(Sections())[
             Text(),
             Under];
+
+    private Component? Sections() =>
+        (Written?.Headings ?? Headings) is { } headings
+            ? Part(SectionsId, DocSections.Headings(headings).Address(Address).Link(SiteRoutes.Of))
+            : Part(SectionsId, _sections);
 
     // Opaque: the app's frames leave what is in it alone.
     private static Component Part(string id, Component? inside) => Div.Key(id).Id(id).Data("rask-opaque", "")[inside];
@@ -109,10 +137,20 @@ internal sealed partial class PublishedArticle(HttpClient http) : Component
     {
         if (Written is { } written)
         {
-            return Part(TextId, PageTexts.Text(written.Text));
+            return Part(TextId, written.Text);
         }
 
-        return _failed ? NotCome() : Part(TextId, _parts?.Text) ?? Coming();
+        if (_failed)
+        {
+            return NotCome();
+        }
+
+        if (Layout is { } layout)
+        {
+            return !PageTexts.AreFetched || _stands || _sections is not null ? Div.Key("pieces").Class("contents")[layout] : Coming();
+        }
+
+        return Part(TextId, _text) ?? Coming();
     }
 
     private HTMLDivElement Coming() =>
@@ -125,13 +163,19 @@ internal sealed partial class PublishedArticle(HttpClient http) : Component
 
     private async Task Fetch()
     {
+        if (!PageTexts.AreFetched)
+        {
+            return;
+        }
+
         _failed = false;
         try
         {
-            _parts = await PageTexts.Fetch(http, Address).ConfigureAwait(true);
+            _ = Layout is null ? (object)await PageTexts.Fetch(PublishedPage.Get, Address).ConfigureAwait(true) : await PageTexts.FetchPieces(PublishedPage.Get, Address).ConfigureAwait(true);
+            Take();
             _arrived = true;
         }
-        catch (Exception refused) when (refused is HttpRequestException or TaskCanceledException)
+        catch (IOException)
         {
             _failed = true;
         }
