@@ -147,7 +147,6 @@ The lines below are written by hand, for the commits up to the one named above. 
 
 ### Fixed
 - An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
-- An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
 - A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
 - On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.
 - A prerendered page that shows the app's version said `1.0.0` until the app took over. The pages are now built with the version of the app they belong to.
