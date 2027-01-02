@@ -116,6 +116,32 @@ public sealed class PageTextsTests
         Assert.DoesNotContain("<!--", html, StringComparison.Ordinal);
     }
 
+    // The page writes its pieces and hands them on, and they are mounted then; what draws them waits for their text.
+    [Fact]
+    public async Task A_piece_written_before_its_text_has_come_says_it_once_it_is_drawn()
+    {
+        const string address = "/docs/components/late";
+        var page = Rendered.Render(new HeldPiecePage { Address = address }, TestServices.Default());
+        Assert.DoesNotContain($"{address}~0", page.Html, StringComparison.Ordinal);
+
+        await page.Click("come");
+
+        Assert.Contains("<p>come</p>", page.Html, StringComparison.Ordinal);
+    }
+
+    // Its text is in the page already, where the app's frames leave it alone.
+    [Fact]
+    public async Task A_piece_that_stands_in_the_page_is_empty_in_every_frame_though_its_text_is_known_later()
+    {
+        const string address = "/docs/components/stands";
+        var page = Rendered.Render(new HeldPiecePage { Address = address, Stands = true }, TestServices.Default());
+
+        await page.Click("come");
+
+        Assert.Contains($"{address}~0", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<p>come</p>", page.Html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_guide_is_in_no_pieces() => Assert.Null(PageTexts.CutPieces("/docs/forms", await SiteDocument.At("/docs/forms")));
 
