@@ -63,6 +63,9 @@ public sealed class FrontCardsTests(WasmExampleAppFixture app, PlaywrightFixture
             await Page.Keyboard.PressAsync("ArrowUp");
             await Page.Keyboard.PressAsync("Enter");
             await Expect(box).ToContainTextAsync("Main Checking");
+            await Page.Keyboard.PressAsync("Enter");
+            await Page.GetByRole(AriaRole.Option).Filter(new() { HasText = "Business" }).ClickAsync();
+            await Expect(box).ToContainTextAsync("Business");
         });
 
         await StepAsync("the radio, the box and the switch turn", async () =>
@@ -83,6 +86,7 @@ public sealed class FrontCardsTests(WasmExampleAppFixture app, PlaywrightFixture
             await WaitForInteractiveAsync(60_000);
             await Expect(Page.Locator("html[data-rask-busy]")).ToHaveCountAsync(0);
 
+            await Expect(Page.GetByRole(AriaRole.Combobox).Filter(new() { HasText = "Business", Visible = true })).ToHaveCountAsync(1);
             await Expect(Page.GetByRole(AriaRole.Radio, new() { Name = "Banana" })).ToBeCheckedAsync();
             await Expect(Page.GetByRole(AriaRole.Checkbox, new() { Name = "Enable email alerts" })).Not.ToBeCheckedAsync();
             await Expect(Page.GetByRole(AriaRole.Switch, new() { Name = "Enable compact notifications" })).Not.ToBeCheckedAsync();

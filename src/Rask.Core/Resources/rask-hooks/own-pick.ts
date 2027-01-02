@@ -7,7 +7,7 @@
 // The attribute is the page's word. A render that says the same one again leaves the pick alone, and is put right where it drew over it; one that says another
 // value has chosen for the reader, and wins.
 
-import {converges, listen, near, page} from "../rask-owned.js";
+import {listen, near, page} from "../rask-owned.js";
 
 const OWN = "data-rask-list-own";
 const VALUE = "data-rask-list-value";
@@ -21,7 +21,7 @@ function draw(root: Element, pick: Pick): void {
     root.querySelectorAll("[" + VALUE + "]").forEach(function (row) {
         const on = row.getAttribute(VALUE) === pick.row;
         if (row.getAttribute("aria-selected") !== String(on)) row.setAttribute("aria-selected", String(on));
-        if (row.hasAttribute("data-selected") !== on) row.toggleAttribute("data-selected", on);
+        row.toggleAttribute("data-selected", on);
     });
     const holder = root.querySelector("[" + WORDS + "]");
     if (holder) {
@@ -50,6 +50,9 @@ function keep(): void {
 }
 
 if (page) {
+    // Put right in the task that drew over it, and not a frame later: a form sent before the app was up is sent right after the app's first frame, if it holds
+    // what it held (EarlySubmit.cs). Its words never change without its rows' marks, which are attributes.
+    const watch = new MutationObserver(keep);
     listen("click", function (e) {
         const row = near(e.target, "[" + OWN + "] [" + VALUE + "]");
         const root = row && row.closest("[" + OWN + "]");
@@ -57,6 +60,6 @@ if (page) {
         const pick = {over: root.getAttribute(OWN)!, row: row.getAttribute(VALUE)!, words: row.getAttribute("data-rask-list-text") || ""};
         picks.set(root, pick);
         draw(root, pick);
+        watch.observe(root, {attributes: true, subtree: true});
     });
-    converges(keep);
 }
