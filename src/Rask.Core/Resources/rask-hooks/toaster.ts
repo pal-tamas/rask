@@ -74,7 +74,7 @@ function toasts(corner: Element): HTMLElement[] {
 }
 
 function copies(corner: Element): Element[] {
-    return Array.from(corner.children).filter(function (child) { return child.hasAttribute(COPY); });
+    return Array.from(corner.children).filter(child => child.hasAttribute(COPY));
 }
 
 function say(corner: Element, type: "rask-hold" | "rask-release"): void {
@@ -209,7 +209,7 @@ seam.lent = {
 function promote(corner: HTMLElement, state: Corner): void {
     stage(corner);
     const dialogs = document.querySelectorAll("dialog:modal");
-    const under = Array.from(dialogs).some(function (dialog) { return !state.over.has(dialog); });
+    const under = Array.from(dialogs).some(dialog => !state.over.has(dialog));
     if (isShown(corner) && under) {
         still(corner, function () {
             setShown(corner, false);
@@ -219,6 +219,8 @@ function promote(corner: HTMLElement, state: Corner): void {
         setShown(corner, true);
     }
     dialogs.forEach(function (dialog) { state.over.add(dialog); });
+    // A browser that is busy, or in the middle of something, returns from the call and has shown nothing.
+    if ("popover" in corner && !isShown(corner)) requestAnimationFrame(() => { if (corner.isConnected) arrange(corner); });
 }
 
 function shut(corner: HTMLElement, state: Corner): void {
@@ -283,7 +285,7 @@ function handOn(corner: HTMLElement, toast: HTMLElement): void {
     if (!toast.contains(document.activeElement)) return;
     const all = toasts(corner);
     const at = all.indexOf(toast);
-    const next = all.slice(at + 1).concat(all.slice(0, Math.max(at, 0)).reverse()).find(function (one) { return one !== toast && !one.inert; });
+    const next = all.slice(at + 1).concat(all.slice(0, Math.max(at, 0)).reverse()).find(one => one !== toast && !one.inert);
     const back = of(corner).from;
     const to = of(corner).focused && next || (back && back.isConnected ? back : null);
     if (to) to.focus({preventScroll: true}); else (document.activeElement as HTMLElement).blur();
@@ -476,7 +478,7 @@ listen("keydown", function (e) {
         return;
     }
     if (e.key !== "F6" || corner || e.defaultPrevented) return;
-    const to = Array.from(document.querySelectorAll<HTMLElement>(TOASTER)).find(function (one) { return toasts(one).length > 0; });
+    const to = Array.from(document.querySelectorAll<HTMLElement>(TOASTER)).find(one => toasts(one).length > 0);
     if (to) {
         e.preventDefault();
         of(to).from = document.activeElement instanceof HTMLElement ? document.activeElement : null;

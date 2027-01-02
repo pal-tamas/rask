@@ -9,11 +9,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Dialog</c>, a controlled
-///     <c>Ui.Dropdown</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
+///     <c>Ui.DropdownMenu</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
 ///     out the one change the runtime was handed (<see cref="BrowserRefuses" />), on a slow processor and a slow line.
 /// </summary>
 /// <remarks>
@@ -31,7 +29,7 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
 
     private const string Menu = "#menu [data-rask-popover-open]";
 
-    private const string Toast = "[data-ui-toast-dialog]";
+    private const string Toast = "[data-slot=toast]";
 
     [Fact]
     public async Task What_the_server_says_last_is_what_the_browser_shows_on_a_desk_and_on_a_phone()
@@ -179,7 +177,7 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
     }
 }
 
-/// <summary>A modal, a controlled dropdown and the toasts, each opened and closed by the server.</summary>
+/// <summary>A modal, a controlled popover and the toasts, each opened and closed by the server.</summary>
 public sealed partial class ServerOpenStatePage : Component
 {
     /// <summary>What the server waits for before it closes the menu: the test says when, no clock.</summary>
@@ -198,20 +196,20 @@ public sealed partial class ServerOpenStatePage : Component
             P.Id("modal-closes")[$"{_closes}"],
             Ui.Button.Id("open-modal").OnClick(() => { _modal = true; })["Open the modal"],
             Ui.Dialog.Key("server-modal").Open(_modal).OnClose(() => { _modal = false; })[
-                Ui.Heading["Server modal"],
+                Ui.DialogTitle["Server modal"],
                 Ui.Button.Id("close-modal").OnClick(CloseModalLaterAsync)["Close"]
             ],
             Ui.Button.Id("open-menu").OnClick(() => { _menu = true; })["Open the menu"],
             Ui.Button.Id("menu-briefly").OnClick(MenuBriefly)["Show the menu briefly"],
             Div.Id("menu")[
-                Ui.Dropdown.Open(_menu).OnToggle(open => { _menu = open; })[
-                    Ui.Button["Options"],
-                    Ui.Menu[Ui.MenuItem["Edit"], Ui.MenuItem["Copy"]]
+                Ui.Popover.Open(_menu).OnOpenChange(open => { _menu = open; })[
+                    Ui.PopoverTrigger[Ui.Button["Options"]],
+                    Ui.PopoverContent[Button["Edit"], Button["Copy"]]
                 ]
             ],
             Ui.Button.Id("toast").OnClick(() => Toast.Success("Saved."))["Toast"]
         ],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     // A job that takes a moment, then closes the modal: what the reported dialog's submit did.
