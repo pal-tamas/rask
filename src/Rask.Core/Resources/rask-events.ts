@@ -60,7 +60,7 @@ domEvents.forEach(function (row) {
     var readers = raskReadersInterface.test(row[1]) || raskReadersPlain.has(name);
     if (raskOwnListener.has(name)) { return; }
     document.addEventListener(name, function (e) {
-        var target = closestFrom(e.target, "[" + attr + "]");
+        var target = closestFrom(e, "[" + attr + "]");
         if (!target || !inRoot(target)) { return; }
         if (!bubbles && target !== e.target) { return; }
         // Open and shut: a toggle the runtime made to match a render is not sent back to the page that rendered
@@ -97,7 +97,7 @@ document.addEventListener("toggle", function (e) {
 function raskEnterLeave(sourceEvent: string, name: string): void {
     var attr = "data-rask-on-" + name;
     document.addEventListener(sourceEvent, function (e) {
-        var target = closestFrom(e.target, "[" + attr + "]");
+        var target = closestFrom(e, "[" + attr + "]");
         if (!target || !inRoot(target)) { return; }
         var related = (e as MouseEvent).relatedTarget;
         if (related instanceof Node && target.contains(related)) { return; }
@@ -124,7 +124,7 @@ raskEnterLeave("pointerout", "pointerleave");
 var lastDragOverEl: Element | null = null;
 
 document.addEventListener("dragstart", function (e) {
-    var t = closestFrom(e.target, "[data-rask-on-dragstart]");
+    var t = closestFrom(e, "[data-rask-on-dragstart]");
     if (!t || !inRoot(t)) { return; }
     if (e.dataTransfer) {
         try {
@@ -137,7 +137,7 @@ document.addEventListener("dragstart", function (e) {
 });
 
 document.addEventListener("dragover", function (e) {
-    var t = closestFrom(e.target, "[data-rask-on-drop], [data-rask-on-dragover]");
+    var t = closestFrom(e, "[data-rask-on-drop], [data-rask-on-dragover]");
     if (!t || !inRoot(t)) { return; }
     // preventDefault is what marks this element as a valid drop target.
     e.preventDefault();
@@ -149,7 +149,7 @@ document.addEventListener("dragover", function (e) {
 });
 
 document.addEventListener("drop", function (e) {
-    var t = closestFrom(e.target, "[data-rask-on-drop]");
+    var t = closestFrom(e, "[data-rask-on-drop]");
     if (!t || !inRoot(t)) { return; }
     e.preventDefault();
     lastDragOverEl = null;
@@ -158,7 +158,7 @@ document.addEventListener("drop", function (e) {
 
 document.addEventListener("dragend", function (e) {
     lastDragOverEl = null;
-    var t = closestFrom(e.target, "[data-rask-on-dragend]");
+    var t = closestFrom(e, "[data-rask-on-dragend]");
     if (!t || !inRoot(t)) { return; }
     send(Object.assign(raskDomPayload(e, "dragend"), {id: t.getAttribute("data-rask-on-dragend"), type: "dragend"}));
 });
@@ -169,7 +169,7 @@ document.addEventListener("dragend", function (e) {
 // means. What the reader typed goes ahead of the key (the hosts' send, rask-input.ts), so an Enter-to-submit
 // handler reads it. The KeyboardEvent's MDN fields ride along (key, code, repeat, the modifier keys, …).
 function raskSendKey(e: KeyboardEvent, attr: string, type: string): void {
-    var t = closestFrom(e.target, "[" + attr + "]");
+    var t = closestFrom(e, "[" + attr + "]");
     if (!t || !inRoot(t)) { return; }
     // data-rask-keys="ArrowDown ArrowUp Enter Escape Tab": the only keys this element's handler hears, by
     // KeyboardEvent.key. A combobox acts on five; every letter typed into it was otherwise a round trip and a
@@ -195,7 +195,7 @@ document.addEventListener("keyup", function (e) { raskSendKey(e, "data-rask-on-k
 // why this is handled on the client and not dispatched to C#.
 // Unsupported browsers (e.g. desktop Firefox) simply no-op.
 document.addEventListener("click", function (e) {
-    var t = closestFrom(e.target, "[data-rask-share]");
+    var t = closestFrom(e, "[data-rask-share]");
     if (!t || !inRoot(t)) { return; }
     var raw = t.getAttribute("data-rask-share");
     if (!raw) { return; }
@@ -256,7 +256,7 @@ function raskPostGestureResult(rid: string | number | null | undefined, value: u
     }
 }
 document.addEventListener("click", function (e) {
-    var t = closestFrom(e.target, "[data-rask-gesture]");
+    var t = closestFrom(e, "[data-rask-gesture]");
     if (!t || !inRoot(t)) { return; }
     var raw = t.getAttribute("data-rask-gesture");
     if (!raw) { return; }

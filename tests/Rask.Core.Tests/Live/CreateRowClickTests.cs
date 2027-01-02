@@ -59,4 +59,16 @@ public sealed class CreateRowClickTests
         Assert.False(pressed.GetProperty("second").GetBoolean());
         Assert.True(pressed.GetProperty("third").GetBoolean());
     }
+
+    [Fact]
+    public void A_press_on_what_a_listener_took_off_the_page_is_the_rows_and_one_on_a_row_taken_off_is_nobodys()
+    {
+        var root = Run();
+
+        var takenOff = root.GetProperty("takenOff");
+
+        Assert.True(takenOff.GetProperty("itsTick").GetBoolean());
+        Assert.False(takenOff.GetProperty("itself").GetBoolean());
+        Assert.False(takenOff.GetProperty("aControlInIt").GetBoolean());
+    }
 }

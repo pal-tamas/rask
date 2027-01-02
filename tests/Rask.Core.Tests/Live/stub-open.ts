@@ -56,7 +56,7 @@ export class StubPopover extends StubField {
     }
 
     matches(selector: string): boolean {
-        return selector === ":popover-open" && this.shown;
+        return selector === ":popover-open" ? this.shown : super.matches(selector);
     }
 
     setAttribute(name: string, value: string): void {

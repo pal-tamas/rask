@@ -753,7 +753,7 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("change", (e) => {
-    const t = closestFrom(e.target, "[data-rask-on-change], [data-rask-on-files]");
+    const t = closestFrom(e, "[data-rask-on-change], [data-rask-on-files]");
     if (!t || !inRoot(t)) return;
     const asInput = t.tagName === "INPUT" ? t as HTMLInputElement : null;
     if (asInput && asInput.type === "file" && asInput.hasAttribute("data-rask-on-files")) {
@@ -777,7 +777,7 @@ document.addEventListener("change", (e) => {
 watchGestures(document);
 watchPresses(document);
 document.addEventListener("submit", (e) => {
-    const t = closestFrom(e.target, "[data-rask-on-submit]");
+    const t = closestFrom(e, "[data-rask-on-submit]");
     if (!t || !inRoot(t)) return;
     e.preventDefault();
     // A form or a button that asks first (`.Confirm`, rask-confirm.ts), before anything is held or sent; a

@@ -99,14 +99,19 @@ export {ignoresFormattingText, isElement, isFormattingText};
 // teardown on element removal, install a MutationObserver inside the hook or
 // expose an explicit "removed" method and call it from OnUnmount.
 /**
- * The nearest ancestor of an event's target matching `selector`, or null.
+ * The nearest element matching `selector` an event was raised on or in, or null.
  *
- * Replaces the `(e.target && e.target.closest) ? … : null` dance the runtime repeated at every
- * listener: `target` is an EventTarget, only an Element has closest(), and a composed event from
- * inside a shadow root can retarget to something that is neither.
+ * By the event's path, which is as it was at the press: a listener before this one may have taken the element pressed
+ * off the page — the tick a list draws until the page has answered (rask-hooks/lib/list-sent.ts) — and from there up
+ * there is nothing any more. What was taken off itself is for the caller to refuse (`inRoot`). The path starts at the
+ * target as the page sees it: what a web component draws inside itself is its own.
  */
-export function closestFrom(target: EventTarget | null, selector: string): HTMLElement | null {
-    return target instanceof Element ? target.closest<HTMLElement>(selector) : null;
+export function closestFrom(e: Event, selector: string): HTMLElement | null {
+    const path = e.composedPath();
+    for (const at of path.slice(path.indexOf(e.target!))) {
+        if (at instanceof Element && at.matches(selector)) return at as HTMLElement;
+    }
+    return null;
 }
 
 function _raskInsertBefore(parent: Node, dst: Node, anchor: Node | null): void {
