@@ -41,7 +41,7 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
         await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ProfileMenuSignOutTests));
         var page = journey.Page;
 
-        await journey.StepAsync("signed in, the layout names the reader at the sidebar's foot", async () =>
+        await journey.StepAsync("signed in, the page names the reader on the profile button", async () =>
         {
             await page.GotoAsync(host.BaseUrl + "/token?user=Mara");
 
@@ -89,36 +89,26 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
 
 public sealed partial class SignOutApp : Component
 {
-    // The page carries no kit stylesheet, and the sidebar's container is a popover that only that sheet shows: this is all of it the journey needs.
-    protected override Component? HeadAssets => [Title["sign out"], Markup.Style[Raw.Value("[data-slot=sidebar-container]:not(:popover-open) { display: block; }")]];
+    protected override Component? HeadAssets => Title["sign out"];
 
     protected override string? HtmlLang => "hu";
 
     protected override Component? Render() => Router;
 }
 
-/// <summary>The layout of the recipe, cut to what signing out needs: the sidebar's profile and its menu.</summary>
+/// <summary>The profile of a layout, cut to what signing out needs: the reader's name on a button that opens a menu, at the foot of the page.</summary>
 [Route("/profile-desk")]
 [Authorize]
 public sealed partial class SignOutDeskPage(IUserProvider users) : Component
 {
     protected override Component? Render() =>
-        Ui.SidebarProvider[
-            Ui.Sidebar[
-                Ui.SidebarContent[Ui.SidebarGroup[Ui.SidebarMenu[Ui.SidebarMenuItem.Key("desk")[Ui.SidebarMenuButton.Href(Routes.SignOutDeskPage())["Desk"]]]]],
-                Ui.SidebarFooter[
-                    Ui.SidebarMenu[
-                        Ui.SidebarMenuItem[
-                            Ui.DropdownMenu[
-                                Ui.DropdownMenuTrigger[Ui.SidebarMenuButton.Id("profile")[Span[users.Current.Identity?.Name ?? ""]]],
-                                Ui.DropdownMenuContent.Side(Ui.Side.Top).Align(Ui.Align.Start)[
-                                    Ui.DropdownMenuItem.Key("sign-out").OnClick(() => Rask.Core.Auth.SignOut("/login"))["Kijelentkezés"]
-                                ]
-                            ]
-                        ]
-                    ]
+        Div.Class("min-h-screen")[
+            P.Id("desk")[$"desk of {users.Current.Identity?.Name}"],
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.Button.Id("profile").Outline[Span[users.Current.Identity?.Name ?? ""]]],
+                Ui.DropdownMenuContent.Side(Ui.Side.Top).Align(Ui.Align.Start)[
+                    Ui.DropdownMenuItem.Key("sign-out").OnClick(() => Rask.Core.Auth.SignOut("/login"))["Kijelentkezés"]
                 ]
-            ],
-            Ui.SidebarInset[P.Id("desk")[$"desk of {users.Current.Identity?.Name}"]]
+            ]
         ];
 }
