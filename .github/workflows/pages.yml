@@ -108,15 +108,7 @@ jobs:
           SHA: ${{ needs.pick.outputs.sha }}
 
       - name: Publish the site (src/Rask.Site → /)
-        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
-
-      # What writes the pages is the publish's, not the reader's: the trimmer leaves it out only when it is told that the texts are fetched, and that got lost
-      # once without a word (DocPages.targets), at 200 KB for every first visit.
-      - name: The app carries nothing that only writes its pages
-        run: |
-          if ls src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot/_framework/Markdig.*.wasm; then
-            echo "::error::Markdig is in the published app: the trimmer was not told that the texts are fetched (src/Rask.Site/DocPages.targets)"; exit 1
-          fi
+        run: scripts/lib/publish_site.sh -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
 
       # Expected, harmless: with DevTools open each WASM app logs a 404 for _framework/dotnet.runtime.js.map.
       # The Release publish strips all .map files, but the fingerprinted dotnet.runtime.*.js keeps its

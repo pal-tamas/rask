@@ -19,5 +19,5 @@ public sealed class WasmExampleAppFixture : StaticWwwrootHostFixture
 
     protected override string MissingBundleMessage(string wwwroot) =>
         $"Published src/Rask.Site not found at '{wwwroot}'. Publish it first — e.g. "
-        + $"`dotnet publish src/Rask.Site -c {Configuration} -p:WasmBuildNative=false`.";
+        + $"`scripts/lib/publish_site.sh`.";
 }
