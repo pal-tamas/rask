@@ -9,14 +9,14 @@ namespace Rask.Wasm.E2E.Tests;
 public sealed class NumberJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
-    public async Task A_page_with_big_numbers_reads_them_from_its_address_and_its_form()
+    public async Task A_form_reads_a_big_number_and_an_element_answers()
     {
         await using var host = await SignInHost.StartAsync();
         await using var journey = await Journey.StartAsync(playwright.Browser, "wasm", nameof(NumberJourneyTests), new());
         var page = journey.Page;
-        await page.GotoAsync(host.BaseUrl + "/number/123456789012345678901234567890");
+        await page.GotoAsync(host.BaseUrl + "/number");
 
-        await journey.StepAsync("from the address", () => Expect(page.Locator("#value")).ToHaveTextAsync("value=123456789012345678901234567891", new() { Timeout = 60_000 }));
+        await Expect(page.Locator("#amount-read")).ToHaveTextAsync("amount=1", new() { Timeout = 60_000 });
         // A field's value goes with the reader's next press.
         await journey.StepAsync("from the form, and an element answers", async () =>
         {

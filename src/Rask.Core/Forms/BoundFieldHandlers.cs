@@ -56,6 +56,27 @@ internal static class BoundFieldHandlers
         inputType is not ("checkbox" or "radio" or "file" or "range" or "color" or "hidden"
             or "button" or "submit" or "reset" or "image");
 
+    // A field nobody can read the text of took what was typed and kept the old value without a word. Said as the field is drawn, and only where it is written:
+    // one drawn read-only shows such a value all the same.
+    private static void RefuseUnreadable(ExpressionAccessor.Accessor acc) =>
+        RefuseUnreadable(ValueFields.Of(acc.PropertyType)?.Held ?? acc.PropertyType, $"The field of {acc.Target.GetType().Name}.{acc.Property.Name}");
+
+    /// <summary>Throws where text cannot be read as <paramref name="type" />, naming <paramref name="field" /> and the line to write.</summary>
+    /// <exception cref="InvalidOperationException">Text cannot be read as <paramref name="type" />.</exception>
+    internal static void RefuseUnreadable(Type type, string field)
+    {
+        if (RouteValueParser.CanParse(type))
+        {
+            return;
+        }
+
+        var name = (Nullable.GetUnderlyingType(type) ?? type).Name;
+        throw new InvalidOperationException(
+            $"{field} holds a {name}, and nothing can read a {name} from the text a reader types. If {name} is an IParsable<{name}>, write this line once as "
+            + $"the app starts: RaskBinding.RegisterParsable<{name}>(); (a browser app compiled ahead of time cannot find it by itself). If it is not, give it that "
+            + "interface, or bind a string and convert it.");
+    }
+
     // Collapses a bound control's typed AfterBind callback into a
     // single non-generic Func<Task>? closure. Returns null when none is supplied so the
     // handler builders can stay on the cheap no-callback path. The closure reads the now-set
@@ -81,8 +102,10 @@ internal static class BoundFieldHandlers
     // field in the reader's culture (ReaderNumbers).
     internal static Func<string, Task> StringSetHandler(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, bool validateOnSet,
-        Func<Task>? afterBind, IFieldNumbers? money) =>
-        async raw =>
+        Func<Task>? afterBind, IFieldNumbers? money)
+    {
+        RefuseUnreadable(acc);
+        return async raw =>
         {
             if (!TryBind(acc, ctx, fid, raw, money))
             {
@@ -113,6 +136,7 @@ internal static class BoundFieldHandlers
                 ctx?.TypingDone();
             }
         };
+    }
 
     internal static Func<string, Task> TouchAndValidateHandler(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, bool setOnChange,
@@ -123,8 +147,10 @@ internal static class BoundFieldHandlers
     // field in the reader's culture (ReaderNumbers).
     internal static Func<string, Task> TouchAndValidateHandler(
         ExpressionAccessor.Accessor acc, EditContext? ctx, FieldIdentifier fid, bool setOnChange,
-        Func<Task>? afterBind, IFieldNumbers? money) =>
-        async raw =>
+        Func<Task>? afterBind, IFieldNumbers? money)
+    {
+        RefuseUnreadable(acc);
+        return async raw =>
         {
             var didBind = setOnChange && TryBind(acc, ctx, fid, raw, money);
             if (KeepTidied(acc))
@@ -143,6 +169,7 @@ internal static class BoundFieldHandlers
                 await ctx.ValidateField(fid).ConfigureAwait(false);
             }
         };
+    }
 
     // A text field whose value object tidies its text (FieldShape.Normalize, a record that overrides Normalize) holds the
     // text as that value object keeps it once the reader leaves it — on the change, never at a keystroke, so nothing is

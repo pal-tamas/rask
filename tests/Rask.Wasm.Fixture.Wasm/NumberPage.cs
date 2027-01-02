@@ -5,21 +5,19 @@ using Rask.Core.Routing;
 namespace Rask.Wasm.Fixture.Wasm;
 
 /// <summary>
-///     What a trimmed publish keeps because a page uses it: a <see cref="BigInteger" /> in an address and in a form, and an element's rectangle and options,
+///     What a trimmed publish keeps because a page uses it: a <see cref="BigInteger" /> in a form (registered by nobody: no address has one), and an element's rectangle and options,
 ///     whose JSON each comes with its own type.
 /// </summary>
-[Route("/number/{Value}")]
+[Route("/number")]
 public sealed partial class NumberPage : Component
 {
     private readonly ElementRef<HTMLParagraphElement> _told = new();
     private readonly Amount _amount = new();
     private string _wide = "not asked";
 
-    public required BigInteger Value { get; set; }
-
     protected override Component? Render() =>
     [
-        P.Id("value").Ref(_told)[$"value={Value + 1}"],
+        P.Id("told").Ref(_told)["How many?"],
         Form.Model(_amount)[Input.Bind(() => _amount.Value).Id("amount")],
         P.Id("amount-read")[$"amount={_amount.Value + 1}"],
         Button.Id("ask").OnClick(Ask)["How wide?"],
