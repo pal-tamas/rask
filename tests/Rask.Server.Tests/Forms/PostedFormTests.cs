@@ -290,6 +290,42 @@ public sealed class PostedFormTests : IDisposable
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, answer.StatusCode);
     }
 
+    // A sign-in is slowed down by the address it comes from, as the session knows it.
+    [Fact]
+    public async Task The_handler_knows_the_address_it_was_sent_from()
+    {
+        var from = IPAddress.Parse("203.0.113.7");
+        IPAddress? known = null;
+        using var host = Host(middleware: app => app.Use((context, next) =>
+        {
+            context.Connection.RemoteIpAddress = HttpMethods.IsPost(context.Request.Method) ? from : IPAddress.Loopback;
+            return next(context);
+        }));
+        _store.Then = _ =>
+        {
+            known = Current.Service<Reader>().Address;
+            return Task.CompletedTask;
+        };
+
+        using var answer = await PostAsync("/", (await PageAsync("/", host))["order"], host);
+
+        Assert.Equal((HttpStatusCode.SeeOther, from), (answer.StatusCode, known));
+    }
+
+    [Fact]
+    public async Task A_host_that_is_full_refuses_it_as_it_refuses_a_page()
+    {
+        var form = (await PageAsync("/"))["order"];
+        _host.Store.MaxSessions = 1;
+
+        using var refused = await PostAsync("/", form);
+        _host.Store.MaxSessions = 2;
+        using var taken = await PostAsync("/", form); // the refusal did not use its stamp up
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.SeeOther), (refused.StatusCode, taken.StatusCode));
+        Assert.Single(_store.Saved);
+    }
+
     // --- What changed meanwhile ----------------------------------------------------------------------------------------------------
 
     [Fact]
