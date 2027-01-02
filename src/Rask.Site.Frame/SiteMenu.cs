@@ -18,7 +18,7 @@ public sealed partial class SiteMenu : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Nav.Id(SiteAddress.MenuElement).Aria("label", "Documentation").Class(
-            "fixed inset-x-0 top-14 bottom-0 z-40 hidden overflow-auto bg-background px-4 pt-2 pb-10 data-[open]:block "
+            "fixed inset-x-0 top-14 bottom-0 z-40 hidden overflow-auto bg-background px-4 pt-2 pb-10 in-data-menu-open:block "
             + "lg:sticky lg:z-auto lg:block lg:h-[calc(100svh-3.5rem)] lg:w-64 lg:shrink-0 lg:bg-transparent lg:px-0 lg:pt-6 lg:pr-4 lg:pb-8")[
             Groups.Select((group, i) => Div.Key(group.Title)[
                 P.Class(i == 0 ? "px-2 pt-1 pb-1 text-xs text-muted-foreground" : "px-2 pt-6 pb-1 text-xs text-muted-foreground")[group.Title],

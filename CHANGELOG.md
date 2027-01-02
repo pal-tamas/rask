@@ -148,6 +148,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 ### Fixed
 - An app that calls JavaScript with `[JSImport]` could not be prerendered: the build of its pages failed with CS0227.
 - A form field of a type nothing can read from text kept its old value and said nothing. It now throws as it is first drawn, and names the member, the type and the line to write: `RaskBinding.RegisterParsable<Sku>()`. A field drawn read-only still shows such a value.
+- On a prerendered page, what a script of the page had written on an element before Rask's own scripts were there was taken away as the app took over: a menu opened at once closed again.
 - A prerendered page that shows the app's version said `1.0.0` until the app took over. The pages are now built with the version of the app they belong to.
 - A browser app wrote a language as English where the visitor's browser spoke another: an app in English and Hungarian, opened in an English browser, wrote `3/14/2026` for Hungarian. It now ships and loads the one file of culture data that holds all of its languages, by `Rask:Cultures`. Languages named in code only bring all the data (1.6 MB before compression); `<BlazorIcuDataFileName>icudt_no_CJK.dat</BlazorIcuDataFileName>` in the project names a smaller file.
 - Offline on a prerendered site, an address opened for the first time draws itself, not the home page.
