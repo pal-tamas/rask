@@ -1,0 +1,17 @@
+name: proof reader binding (never lands)
+on:
+  push:
+    branches: ['proof/reader*']
+permissions:
+  contents: read
+jobs:
+  gates:
+    uses: ./.github/workflows/gates.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      set: push
+      scope: full
+      only: 'unit|server E2E|analyzers|format'
+      parallel: 6
