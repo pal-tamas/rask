@@ -51,8 +51,10 @@ public abstract partial class UiBound<T> : Component, IFieldControl, IFormContro
 
     Component IFieldControl.Over<TOther>(Expression<Func<TOther>> bind) => this;
 
-    /// <summary>Whether nobody may change it here: disabled at the call site, or not this reader's to change.</summary>
-    private protected bool IsLocked => Disabled == true || (Bind is not null && RaskValidation.IsReadOnly(ExpressionAccessor.Parse(Bind)));
+    /// <summary>Whether nobody may change it here: disabled at the call site, not this reader's to change, or a member that is only shown, <c>[Editable(false)]</c>.</summary>
+    private protected bool IsLocked => Disabled == true || (Bind is not null && IsKept(ExpressionAccessor.Parse(Bind)));
+
+    private static bool IsKept(ExpressionAccessor.Accessor bound) => RaskValidation.IsReadOnly(bound) || RaskValidation.ShapeOf(bound) is { ReadOnly: true };
 
     /// <summary>Whether anything asks what the reader chooses. Where nothing does, the browser keeps it and a form reads it there: the page is sent nothing.</summary>
     private protected bool IsHeard => Bind is not null || OnChange.HasValue || AfterBind.HasValue;
