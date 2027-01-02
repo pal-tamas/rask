@@ -28,14 +28,17 @@ public sealed partial class ChangelogPage : Component
     protected override Component? HeadAssets =>
         PageMeta.For("Changelog — Rask", "What changed in Rask since the hand-written changelog ended: every feature, fix and breaking change, written from the commits of the repository.", Routes.ChangelogPage());
 
-    protected override Component? Render()
-    {
-        var source = Source();
-        var title = System.Text.RegularExpressions.Regex.Match(source, "\\A# (?<title>[^\\n]*)\\n\\n(?<lead>[^\\n]*)\\n", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Groups;
-        var body = source[title[0].Length..];
-        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        return DocArticle.Title(title["title"].Value).Address(Address).Link(SiteRoutes.Of)
-            .Headings([.. global::Rask.Site.Markdown.Headings(body).Select(static h => new SiteHeading(h.Level, h.Id, h.Text))]).Lead(title["lead"].Value)[
-            DocBody.Markdown(body).Prose(text => global::Rask.Site.Markdown.RenderProse(text, null, ids))];
-    }
+    // As scripts/changelog.cs begins its page.
+    private const string Title = "Changelog";
+    private const string Lead = "What changed, written from the commits since the hand-written lines of CHANGELOG.md ended. A line that breaks a call site starts with BREAKING and says what to write instead.";
+
+    protected override Component? Render() =>
+        PublishedArticle.Title(Title).Lead(Lead).Address(Address).Written(PageTexts.AreFetched ? null : Written());
+
+    private static (Component Text, IReadOnlyList<SiteHeading> Headings) Written() =>
+        global::Rask.Site.Markdown.Article(Body(Source()), null, level: 3);
+
+    // Without the title and the sentence, which stand over the page.
+    private static string Body(string source) =>
+        System.Text.RegularExpressions.Regex.Replace(source, "\\A# [^\\n]*\\n\\n[^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
 }

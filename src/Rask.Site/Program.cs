@@ -42,7 +42,7 @@ host.Services.AddSingleton<Rask.Core.Live.IPrerenderPaths, Rask.Site.Features.Co
 // The docs' plain-text face for AI assistants: /llms.txt, /llms-full.txt and a .md twin beside every guide.
 // Only the prerender publish sets this variable, and it is the one run with a publish directory to write
 // into — a browser boot never takes this branch.
-if (Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length: > 0 } publishRoot)
+if (Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length: > 0 } publishRoot && !PageTexts.AreFetched)
 {
     // The publish's path base first, seeded the way the prerender pass seeds it — and only when nothing set
     // one explicitly, which is the pass's rule too. The pass applies it inside RunAsync, AFTER this line, so
@@ -59,3 +59,9 @@ if (Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length
 }
 
 await host.Run<App>();
+
+// The pages are written: each text is cut out of its page, to be fetched by a reader who moves to it inside the app.
+if (!PageTexts.AreFetched && Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length: > 0 } published)
+{
+    Console.WriteLine($"[Rask.Site] wrote the texts of {PageTexts.WriteAll(published, [.. Rask.Site.Features.GuideCatalog.All.Select(static guide => SiteAddress.Guide(guide.Slug)), SiteAddress.Docs, Rask.Site.Features.ChangelogPage.Address])} page(s)");
+}

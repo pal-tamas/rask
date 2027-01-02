@@ -48,19 +48,21 @@ public sealed partial class GuidesIndexPage : Component
         return text.ToString();
     }
 
-    protected override Component? Render()
-    {
-        var source = Source();
-        var title = System.Text.RegularExpressions.Regex.Match(source, "\\A# (?<title>[^\\n]*)\\n\\n(?<lead>[^\\n]*)\\n", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Groups;
-        var body = source[title[0].Length..];
-        var headings = global::Rask.Site.Markdown.Headings(body).Select(static h => new SiteHeading(h.Level, h.Id, h.Text)).Append(new SiteHeading(2, "guides", "Guides")).ToList();
-        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
-        return DocArticle.Title(title["title"].Value).Address(SiteAddress.Docs).Link(SiteRoutes.Of).Headings(headings).Lead(title["lead"].Value)[
-            DocBody.Markdown(body).Prose(text => global::Rask.Site.Markdown.RenderProse(text, null, ids)),
+    // The comment above, which the page's Markdown is written from.
+    private const string Lead = "Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.";
+
+    protected override Component? Render() =>
+        PublishedArticle.Title("Introduction").Lead(Lead).Address(SiteAddress.Docs).Written(PageTexts.AreFetched ? null : Written()).Under([
             H2.Id("guides")["Guides"],
-            Guides().Select(group => Div.Key(group.Title)[
+            .. Guides().Select(group => Div.Key(group.Title)[
                 H3[group.Title],
-                Ul[group.Links.Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])];
+                Ul[group.Links.Select(link => Li.Key(link.Address)[NavLink.Href(SiteRoutes.Of(link.Address))[link.Name]])]])]);
+
+    private static (Component Text, IReadOnlyList<SiteHeading> Headings) Written()
+    {
+        var body = System.Text.RegularExpressions.Regex.Replace(Source(), "\\A# [^\\n]*\\n\\n[^\\n]*\\n", "", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
+        var (text, headings) = global::Rask.Site.Markdown.Article(body, null, level: 3);
+        return (text, [.. headings, new SiteHeading(2, "guides", "Guides")]);
     }
 
     // What pages.cs wrote of the comment above.

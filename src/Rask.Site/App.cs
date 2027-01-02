@@ -65,7 +65,9 @@ public partial class App : Component
         // `dark:bg-white/4` and a Flux card stayed white in dark mode. The build refuses that pairing now.
         Link
             .Rel("stylesheet")
-            .Href(LiveOptions.PathBase + "/css/app.css")
+            .Href(LiveOptions.PathBase + "/css/app.css"),
+        // The docs' texts are fetched as a reader moves to them: this keeps them for when there is no connection.
+        Script.Src($"{LiveOptions.PathBase}/texts.js").Data("base", LiveOptions.PathBase).Defer(true)
     ];
 
     // `antialiased`: text smoothed as a native app smooths it, as the templates' app.css does (NATIVE FEEL).

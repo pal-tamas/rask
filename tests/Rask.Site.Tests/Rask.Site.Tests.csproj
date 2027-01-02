@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>
+    <!-- A [JSImport] of the site's sources, compiled here too, writes unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
