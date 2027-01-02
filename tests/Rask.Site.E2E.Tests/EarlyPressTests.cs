@@ -14,6 +14,8 @@ public sealed class EarlyPressTests(WasmExampleAppFixture app, PlaywrightFixture
         {
             const find = document.getElementById.bind(document);
             document.getElementById = id => (id === 'site-menu' || id === 'site-search') && performance.now() < 1500 ? null : find(id);
+            // What the page's own arrival of them is: a node added to it.
+            setTimeout(() => document.body.append(document.createComment('')), 1600);
         }
         """;
 

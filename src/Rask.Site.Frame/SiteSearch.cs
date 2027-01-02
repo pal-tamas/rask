@@ -46,10 +46,10 @@ public sealed partial class SiteSearch : Component
           document.documentElement.toggleAttribute('data-menu-open',on);document.body.classList.toggle('overflow-hidden',on);
           var b=document.querySelector('[data-menu-toggle]');if(b)b.setAttribute('aria-expanded',on);
         }
-        // A press before the window is parsed opens it as soon as it is there.
-        function later(){if(dlg()){wanted=false;open();}else setTimeout(later,50);}
+        // The button says what the page says: the app's first frame draws it as it was rendered, and the menu may have been opened since.
+        function sync(){var b=document.querySelector('[data-menu-toggle]'),on=String(document.documentElement.hasAttribute('data-menu-open'));if(b&&b.getAttribute('aria-expanded')!==on)b.setAttribute('aria-expanded',on);}
         function open(){
-          var d=dlg();if(!d){if(!wanted){wanted=true;later();}return;}if(d.open)return;
+          var d=dlg();if(!d){wanted=true;return;}if(d.open)return;
           box=d;input=d.querySelector('input');list=d.querySelector('[data-results]');
           d.showModal();load();input.value='';draw();input.focus();
         }
@@ -83,7 +83,8 @@ public sealed partial class SiteSearch : Component
           revealed=cur.getAttribute('href');
           if(nav.scrollHeight>nav.clientHeight)nav.scrollTop=Math.max(0,cur.offsetTop-nav.clientHeight/2);
         }
-        new MutationObserver(function(){if(!queued){queued=true;requestAnimationFrame(reveal);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
+        // A press before the window is parsed opens it as soon as the page has it.
+        new MutationObserver(function(){if(wanted&&dlg()){wanted=false;open();}sync();if(!queued){queued=true;requestAnimationFrame(reveal);}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-expanded']});
         document.addEventListener('DOMContentLoaded',reveal);if(document.readyState!=='loading')reveal();
         document.addEventListener('close',function(e){
           if(e.target!==box)return;
