@@ -1,9 +1,7 @@
 using Microsoft.Playwright;
-using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
-
-#pragma warning disable RASK019 // a small test page; its <head> is not what is under test
+using Journey = Rask.Tests.Playwright.Journey;
 
 namespace Rask.Server.E2E.Tests;
 
@@ -20,9 +18,10 @@ public sealed class UiMenuRenderBrowserTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task A_render_the_server_sends_while_a_menu_is_open_leaves_it_and_its_lit_row_and_a_press_reaches_the_row_it_is_of()
     {
-        await using var session = await HookSession.OpenAsync<MenuRowsPage>(playwright, journey: nameof(UiMenuRenderBrowserTests));
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(UiMenuRenderBrowserTests), new() { ViewportSize = new() { Width = 1280, Height = 800 } });
         var page = session.Page;
-        await session.HooksLoadedAsync();
+        await page.GotoAsync(app.BaseUrl + "/menu-rows");
 
         await session.StepAsync("a render meanwhile leaves the menu open and the row the pointer lit lit", async () =>
         {
@@ -51,35 +50,4 @@ public sealed class UiMenuRenderBrowserTests(PlaywrightFixture playwright) : ICl
             await Expect(page.Locator("#picked")).ToHaveTextAsync("picked rename Gamma");
         });
     }
-}
-
-/// <summary>Four rows, each with a menu of its own, a press that renders the page, and a press that deletes the first row.</summary>
-public sealed partial class MenuRowsPage : Component
-{
-    private readonly List<string> _rows = ["Alpha", "Beta", "Gamma", "Delta"];
-    private int _ticks;
-    private int _dropped;
-    private string _picked = "nothing";
-
-    protected override Component? HeadAssets => Markup.Title["menus in rows"];
-
-    protected override string? HtmlLang => "en";
-
-    protected override Component? Render() =>
-    [
-        Ui.Button.Id("tick").OnClick(() => _ticks++)[$"Ticked {_ticks}"],
-        Ui.Button.Id("drop").OnClick(() => { _rows.RemoveAt(0); _dropped++; })[$"Dropped {_dropped}"],
-        P.Id("picked")[$"picked {_picked}"],
-        Div[_rows.Select(row => Div.Key(row).Class("flex items-center gap-4 p-2")[
-            Span[row],
-            Ui.DropdownMenu[
-                Ui.DropdownMenuTrigger[Ui.Button.Outline.Id("menu-" + row)["Actions " + row]],
-                Ui.DropdownMenuContent[
-                    Ui.DropdownMenuItem.OnClick(() => _picked = "open " + row)["Open"],
-                    Ui.DropdownMenuItem.OnClick(() => _picked = "rename " + row)["Rename"],
-                    Ui.DropdownMenuItem["Copy"]
-                ]
-            ]
-        ])]
-    ];
 }

@@ -51,6 +51,19 @@ public sealed class PagedChoicesScrollTests(PlaywrightFixture playwright) : ICla
                     var box = await FreshListAsync(width);
 
                     await ToTheRowAsync(page, box, 500, how);
+
+                    // At the end: the last product is in view with at most the list's padding under it, and every row drawn is as tall as the
+                    // window counts it, so that the scrollbar and the rows agree.
+                    var (gap, heights, counted) = await box.EvaluateAsync<double[]>(
+                        """
+                        box => {
+                            const rows = [...box.querySelectorAll('[role=option]')];
+                            const last = rows.at(-1).getBoundingClientRect(), b = box.getBoundingClientRect();
+                            return [Math.round(b.top + box.clientTop + box.clientHeight - last.bottom), new Set(rows.map(r => Math.round(r.getBoundingClientRect().height))).size === 1 ? Math.round(rows[0].getBoundingClientRect().height) : -1, parseFloat(box.getAttribute('data-rask-list-window').split(' ')[0])];
+                        }
+                        """) is [var a, var h, var c] ? (a, h, c) : default;
+                    Assert.InRange(gap, 0, 6);
+                    Assert.Equal(counted, heights);
                     await Row(box, 500).ClickAsync();
 
                     await Expect(page.Locator("#picked")).ToHaveTextAsync("500");
