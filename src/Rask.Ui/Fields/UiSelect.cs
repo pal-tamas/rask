@@ -30,7 +30,7 @@ public sealed partial class UiSelect : Component, IFieldControl
     /// <summary>Whether it can't be opened.</summary>
     public bool? Disabled { get; set; }
 
-    /// <summary>Whether it takes several answers. Bound to a member, a collection does.</summary>
+    /// <summary>Whether it takes several answers, held and posted in the order they were picked. Bound to a member, a collection does.</summary>
     public bool? Multiple { get; set; }
 
     /// <summary>The name its answer is posted under by a plain HTML form, a field for each of several.</summary>

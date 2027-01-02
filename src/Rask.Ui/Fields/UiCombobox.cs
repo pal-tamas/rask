@@ -32,7 +32,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
     /// <summary>Whether what is chosen can be cleared with a button. Unset, it can where the member may be left empty.</summary>
     public bool? ShowClear { get; set; }
 
-    /// <summary>Whether it takes several answers. Bound to a member, a collection does.</summary>
+    /// <summary>Whether it takes several answers, held and posted in the order they were picked. Bound to a member, a collection does.</summary>
     public bool? Multiple { get; set; }
 
     /// <summary>The name its answer is posted under by a plain HTML form, a field for each of several.</summary>
