@@ -10,7 +10,7 @@ namespace Rask.Server.Forms;
 /// <param name="Rows">The rows the page shows, for that form's next stamp; null when they are too many.</param>
 internal sealed record FormAnswer(IReadOnlyList<string> Said, PageForm? Form, IReadOnlyList<Retyped> Typed, IReadOnlyDictionary<ulong, int>? Rows)
 {
-    private const string Style = "margin:1rem;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.5rem";
+    private const string Style = "margin:0 0 1rem;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.5rem";
 
     /// <summary>What has to be written into <paramref name="html" /> for it.</summary>
     internal IEnumerable<PageEdit> Edits(string html)
