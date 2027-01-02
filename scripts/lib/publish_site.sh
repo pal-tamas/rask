@@ -21,7 +21,6 @@ if [ -z "$manifest" ] || [ ! -f "$site/$manifest" ]; then
   exit 1
 fi
 
-if grep -q '"Markdig\.' "$site/$manifest"; then
-  echo "::error::Markdig is in the published app: the trimmer was not told that the texts are fetched (src/Rask.Site/DocPages.targets)" >&2
-  exit 1
-fi
+# What the app carries is held to a list (scripts/site-assemblies.txt): a library that came back, one that went, and a kit that holds the Markdown of its pages
+# are red here, and not found by a reader's download.
+dotnet run scripts/site-assemblies.cs -- "$site"
