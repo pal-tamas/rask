@@ -10,7 +10,7 @@ public sealed class EarlySubmitTests
     {
         var page = EarlySubmit.AddTo("<html><head><title>t</title></head><body><form data-rask-on-submit=\"h0\"></form></body></html>");
 
-        Assert.StartsWith("<html><head><title>t</title><script data-rask-managed>(function(){", page, StringComparison.Ordinal);
+        Assert.StartsWith("<html><head><title>t</title><script data-rask-managed data-said=\"The page wasn&#39;t ready to take what you sent, so nothing was changed.\">(function(){", page, StringComparison.Ordinal);
         Assert.EndsWith("})();</script></head><body><form data-rask-on-submit=\"h0\"></form></body></html>", page, StringComparison.Ordinal);
     }
 

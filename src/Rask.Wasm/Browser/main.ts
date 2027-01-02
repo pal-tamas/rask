@@ -116,6 +116,7 @@ function reportBootFailure(message: string, detail?: string): void {
     // follows it, then the never-painted check below), and the first one is the cause.
     if (bootFailureReported) return;
     bootFailureReported = true;
+    window.__raskNever?.();
 
     try {
         const style = document.createElement("style");
