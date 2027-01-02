@@ -67,7 +67,7 @@
     <ItemGroup>
       <_RaskKitPage Include="$(_RaskKitPages)/*.md"/>
       <!-- Not in the published site's app, which fetches what its pages say: it carries the pages' Markdown with its other texts where it draws them (Rask.Site's DocPages.targets, KitPagesSource). -->
-      <EmbeddedResource Include="@(_RaskKitPage)" LogicalName="kit/%(Filename)%(Extension)" Condition=" '$(RaskSiteTextsAreFetched)' != 'true' and !('$(RaskSiteTextsAreFetched)' == '' and '$(_IsPublishing)' == 'true') "/>
+      <EmbeddedResource Include="@(_RaskKitPage)" LogicalName="kit/%(Filename)%(Extension)" Condition=" '$(RaskSiteTextsAreFetched)' != 'true' and !('$(RaskSiteTextsAreFetched)' == '' and ('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true')) "/>
       <!-- There already in every build but the first. -->
       <Compile Remove="KitPages.g.cs"/>
       <Compile Include="KitPages.g.cs"/>

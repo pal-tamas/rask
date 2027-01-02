@@ -45,9 +45,10 @@
   <!--
     The published app fetches each page's text from beside the page (PageTexts), so its Markdown is not in the bundle: only what draws the pages, the prerender
     companion, has it. Run from source and in the tests, the app has it too. The constant says which build it is, or a publish after a build would keep the
-    assembly of the other.
+    assembly of the other. Where the runtime is linked anew for the app, the SDK trims in a publish of its own, in which _IsPublishing is empty and
+    _WasmIsPublishing says what it was: without it the trimmer never heard of the switch, and the app carried all it was to leave out.
   -->
-  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == '' and '$(_IsPublishing)' == 'true' ">
+  <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == '' and ('$(_IsPublishing)' == 'true' or '$(_WasmIsPublishing)' == 'true') ">
     <RaskSiteTextsAreFetched>true</RaskSiteTextsAreFetched>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(RaskSiteTextsAreFetched)' == 'true' ">

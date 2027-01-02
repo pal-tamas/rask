@@ -812,7 +812,7 @@ rask-hooks/confirm-dialog.js,2956
 rask-hooks/disclosure.js,1527
 rask-hooks/drawer.js,12275
 rask-hooks/indeterminate.js,492
-rask-hooks/leave.js,4857
+rask-hooks/leave.js,4726
 rask-hooks/list.js,24180
 rask-hooks/nav-spy.js,1548
 rask-hooks/navigation.js,6893
@@ -872,6 +872,7 @@ rask-hooks/shortcut.js,929
 #
 # 2027-01-02, an amount has a script of its own, apart from a pattern (mask.js, smaller by it). It is 120 bytes more than the two were together: what is pasted is
 # read whole or left as it came, where 12,34 on an English page was saved as 1234.
+# 2027-01-02, leave.js 4,857 -> 4,726 (-131): the hook of a form that asks before it is left was made smaller by 5d0d7c941 (every way out of an unsaved form asks); the row follows the measure, and only lowered.
 bundle,bytes
 rask-hooks/mask.js,1744
 rask-hooks/money.js,2961
