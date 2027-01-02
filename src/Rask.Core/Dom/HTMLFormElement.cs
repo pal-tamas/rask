@@ -86,6 +86,20 @@ namespace Rask.Core;
 ///         <c>ConfirmLeave</c> asks before the reader walks away from what they typed.
 ///         <c>.Context(…)</c> hands the form an <see cref="Rask.Core.Forms.EditContext" /> of your own.
 ///     </para>
+///     <para><b>Without script</b></para>
+///     <para>
+///         On a server host a form also works in a browser that runs no script. The browser posts it, the page is opened again for the reader, the same rules run and the
+///         same handler. You write nothing for it. Saved, the reader is sent to where the handler went, or to the same page; refused, the page comes back with the
+///         messages and what was typed, but never a password.
+///     </para>
+///     <para>
+///         A form with a file, one in a row of a table or a list, and one whose button asks first need the script: nothing of them runs without it, and the reader is
+///         told so. A handler that asks the browser something ends there.
+///     </para>
+///     <para>
+///         A form is taken once by one running app, however often it is sent. Two servers behind one address, or a restart between two presses, can take it twice. What
+///         must never happen twice, an order or a payment, needs a rule in the database, such as a unique index.
+///     </para>
 ///     <para><b>To try</b></para>
 ///     <code source="FormSubmitStateDemo.cs">https://rask.sh/docs/forms/</code>
 ///     <code source="BindingTypedDemo.cs">https://rask.sh/docs/forms/</code>

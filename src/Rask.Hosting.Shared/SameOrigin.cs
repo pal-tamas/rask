@@ -13,6 +13,10 @@ namespace Rask.Hosting.Shared;
 ///         The session is a cookie no script can read. A live connection and a sign-in are taken only from a page of the app's own address,
 ///         and a page answers only to whom it was drawn for. A way back after signing in stays within the app.
 ///     </para>
+///     <para>
+///         A form sent by a browser without script is taken only from a page of the app's own address, and only with the sealed field that page was given: for that reader,
+///         that page and that tenant, for an hour, once in one running app. What must never happen twice needs a rule in the database.
+///     </para>
 ///     <para><b>Behind a proxy</b></para>
 ///     <para>
 ///         The app compares its address with the one the browser names. When a proxy stands in front, tell it which that is, or every
