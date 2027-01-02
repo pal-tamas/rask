@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -63,12 +64,20 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
         }
     }
 
-    [Fact]
-    public async Task The_phones_menu_is_open_and_where_it_was_scrolled_when_the_runtime_arrives()
+    // Opened before any script of Rask's is there too: what opens it is in the page, and a quick hand is before them.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_phones_menu_is_open_and_where_it_was_scrolled_when_the_runtime_arrives(bool isBeforeTheScripts)
     {
-        var (context, page, release) = await OpenHeldAsync(new ViewportSize { Width = 390, Height = 844 }, "/docs/forms/");
+        var (context, page, release) = await OpenHeldAsync(new ViewportSize { Width = 390, Height = 844 }, "/docs/forms/", isBeforeTheScripts);
         try
         {
+            if (!isBeforeTheScripts)
+            {
+                await page.WaitForFunctionAsync("() => window.__raskHost !== undefined");
+            }
+
             await page.Locator("[data-menu-toggle]").ClickAsync();
             var menu = page.Locator("#site-menu");
             await Expect(menu).ToBeVisibleAsync();
@@ -102,7 +111,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
             await page.Locator("#site-menu a[href=\"/docs/components/\"], #site-menu a[href=\"/docs/components/dialog/\"]").First.ScrollIntoViewIfNeededAsync();
             await page.Locator("#site-menu a[href=\"/docs/components/dialog/\"]").ClickAsync();
-            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/docs/components/dialog/?$"));
+            await Expect(page).ToHaveURLAsync(new Regex("/docs/components/dialog/?$"));
             await Expect(page.Locator("#site-menu a[aria-current='page']")).ToHaveAttributeAsync("href", "/docs/components/dialog/");
             Assert.True(await page.EvaluateAsync<bool>("(() => { const a = document.querySelector('#site-menu a[aria-current=page]').getBoundingClientRect(), m = document.getElementById('site-menu').getBoundingClientRect(); return a.top >= m.top && a.bottom <= m.bottom; })()"),
                 "the current page is not in view in the menu");
@@ -114,7 +123,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
     }
 
     // The page with the runtime's files held back until <c>release</c>: what is on screen is what the prerender wrote.
-    private async Task<(IBrowserContext Context, IPage Page, Action Release)> OpenHeldAsync(ViewportSize size, string path)
+    private async Task<(IBrowserContext Context, IPage Page, Action Release)> OpenHeldAsync(ViewportSize size, string path, bool areScriptsHeld = false)
     {
         var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ViewportSize = size });
         await context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
@@ -125,6 +134,15 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await gate.Task;
             await route.ContinueAsync();
         });
+        if (areScriptsHeld)
+        {
+            await page.RouteAsync(new Regex("/(main|rask-hooks)[^/]*[.]js"), async route =>
+            {
+                await gate.Task;
+                await route.ContinueAsync();
+            });
+        }
+
         await page.GotoAsync(path, new PageGotoOptions { WaitUntil = WaitUntilState.Commit });
         return (context, page, () => gate.TrySetResult());
     }
