@@ -1,12 +1,10 @@
-using System.Text.RegularExpressions;
+using System.Globalization;
 
 namespace Rask.Site.Frame;
 
-/// <summary>The file itself, as it was compiled, cut into lines.</summary>
-internal sealed partial class SourceFile
+/// <summary>The file itself, as it was compiled, cut into lines, with the colours the docs' code has: made with theirs (scripts/docs/colour.cs), not here.</summary>
+internal sealed class SourceFile
 {
-    private static readonly string[] Kinds = ["str", "key", "typ", "nam"];
-
     public required string Name { get; init; }
 
     public required IReadOnlyList<SourceLine> Lines { get; init; }
@@ -45,27 +43,57 @@ internal sealed partial class SourceFile
 
     private static SourceFile Read(string name, Lesson[] lessons)
     {
-        using var stream = typeof(SourceFile).Assembly.GetManifestResourceStream("raksrc/" + name)!;
-        using var reader = new StreamReader(stream);
-        var text = reader.ReadToEnd().TrimEnd().Split('\n');
+        var text = Resource("raksrc/" + name).TrimEnd();
+        var colours = Resource("home/colours.txt").Split('\n').First(line => line.StartsWith(name + " ", StringComparison.Ordinal)).Split(' ')[2];
+        var words = Coloured(text, colours);
+        var starts = text.Split('\n');
         var lines = new List<SourceLine>();
-        for (var at = 0; at < text.Length; at++)
+        for (var at = 0; at < starts.Length; at++)
         {
-            var here = lessons.FirstOrDefault(l => Enumerable.Range(0, l.Lines).Any(back => at - back >= 0 && text[at - back].TrimStart().StartsWith(l.Starts, StringComparison.Ordinal)));
-            lines.Add(new SourceLine(at + 1, [.. Cut(text[at])], here));
+            var here = lessons.FirstOrDefault(l => Enumerable.Range(0, l.Lines).Any(back => at - back >= 0 && starts[at - back].TrimStart().StartsWith(l.Starts, StringComparison.Ordinal)));
+            lines.Add(new SourceLine(at + 1, words[at], here));
         }
 
         return new SourceFile { Name = name, Lines = lines, Lessons = lessons };
     }
 
-    private static IEnumerable<(string Kind, string Text)> Cut(string line)
+    // The runs over the file, `k6_1t4`, line by line: a kind and how many characters it has.
+    private static List<List<(char Kind, string Text)>> Coloured(string text, string runs)
     {
-        foreach (Match word in Words().Matches(line))
+        var lines = new List<List<(char Kind, string Text)>> { new() };
+        var from = 0;
+        for (var at = 0; at < runs.Length;)
         {
-            yield return (Kinds.FirstOrDefault(kind => word.Groups[kind].Success) ?? "pun", word.Value);
+            var kind = runs[at++];
+            var digits = at;
+            while (at < runs.Length && char.IsAsciiDigit(runs[at]))
+            {
+                at++;
+            }
+
+            var length = int.Parse(runs.AsSpan(digits, at - digits), CultureInfo.InvariantCulture);
+            var parts = text.Substring(from, length).Split('\n');
+            from += length;
+            for (var part = 0; part < parts.Length; part++)
+            {
+                if (part > 0)
+                {
+                    lines.Add([]);
+                }
+
+                if (parts[part].Length > 0)
+                {
+                    lines[^1].Add((kind, parts[part]));
+                }
+            }
         }
+
+        return lines;
     }
 
-    [GeneratedRegex("""(?<str>\$?"[^"]*")|(?<key>\b(?:namespace|public|sealed|partial|record|class|static|void|bool|string|new|get|set|private|protected|override|return|async|await|var|is|base)\b)|(?<typ>\b[A-Z]\w*)|(?<nam>\b\w+)|(?<rest>\s+|.)""", RegexOptions.None, 1000)]
-    private static partial Regex Words();
+    private static string Resource(string name)
+    {
+        using var reader = new StreamReader(typeof(SourceFile).Assembly.GetManifestResourceStream(name)!);
+        return reader.ReadToEnd().ReplaceLineEndings("\n");
+    }
 }

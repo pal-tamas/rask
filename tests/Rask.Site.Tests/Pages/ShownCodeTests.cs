@@ -1,4 +1,5 @@
 using Rask.Site.Frame;
+using Rask.Site.Kit;
 
 namespace Rask.Site.Tests.Pages;
 
@@ -59,5 +60,17 @@ public sealed class ShownCodeTests
         var shown = string.Join('\n', File(name).Lines.Select(Text));
 
         Assert.Equal(reader.ReadToEnd().ReplaceLineEndings("\n").TrimEnd(), shown);
+    }
+
+    /// <summary>Made with the docs' colours by scripts/docs.cs, from the file as it is now.</summary>
+    [Theory]
+    [MemberData(nameof(Files))]
+    public void Its_colours_are_made_from_it(string name)
+    {
+        using var reader = new StreamReader(typeof(SourceFile).Assembly.GetManifestResourceStream("home/colours.txt")!);
+        var made = reader.ReadToEnd().Split('\n').Select(static line => line.Split(' ')).Single(line => string.Equals(line[0], name, StringComparison.Ordinal))[1];
+
+        Assert.Equal(CodeKey.Of("cs", string.Join('\n', File(name).Lines.Select(Text))), made);
+        Assert.Contains(('k', "namespace"), File(name).Lines[0].Words);
     }
 }
