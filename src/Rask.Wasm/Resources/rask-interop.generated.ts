@@ -23,7 +23,6 @@ export type RaskOffthreadModule = Implements<RaskOffthreadModuleImports, typeof 
 type Functions<TFunctions extends ((...args: never[]) => unknown)[]> = TFunctions;
 
 export type BrowserFunctions = Functions<[
-    typeof globalThis.Element.prototype.scrollIntoView.call,
     typeof globalThis.Response.prototype.text.call,
     typeof globalThis.document.getElementById,
     typeof globalThis.document.querySelectorAll,
