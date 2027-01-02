@@ -15,7 +15,7 @@ public sealed class DeletedRowTests(PlaywrightFixture playwright) : IClassFixtur
     public async Task A_deleted_row_hands_its_focus_to_the_one_beside_it(bool overHttp)
     {
         await using var session = await HookSession.OpenAsync<DeletedRowPage>(
-            playwright, blockWebSockets: overHttp, journey: nameof(DeletedRowTests) + (overHttp ? "-http" : ""));
+            playwright, blockWebSockets: overHttp, services: KitQuestions.Drawn, journey: nameof(DeletedRowTests) + (overHttp ? "-http" : ""));
 
         await DeletedRowJourneys.AllAsync(session.Page, session.StepAsync, async () =>
         {

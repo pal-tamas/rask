@@ -5,8 +5,6 @@ using Rask.Values;
 
 namespace Rask.Wasm.Fixture.Wasm;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     An aggregate as an app writes one, a typed id and a value object, in a trimmed browser publish: what is generated for the two is
 ///     reached by EF Core through reflection alone, so the trimmer keeps it only when the generated code says so.
@@ -25,8 +23,8 @@ public sealed partial class ParcelsPage(NotesReady ready) : Component
     protected override Component? Render() => Section[
         Parcels.State is Failed { Error: var failed } ? P.Id("parcels-error")[failed.ToString()] : null,
         P.Id("parcel-count")[$"parcels={Parcels.Data?.Count.ToString() ?? "loading"}"],
-        Ui.Form.Model(_parcel).OnSubmit(r => Parcel.Create(r))[r => [
-            Ui.Field.Bind(() => r.Label).Label("Label"),
+        Form.Model(_parcel).OnSubmit(r => Parcel.Create(r))[r => [
+            Ui.Field[Ui.FieldLabel["Label"], Ui.Input.Bind(() => r.Label)],
             Ui.Button.Id("add-parcel").Submit["Add parcel"]
         ]],
         Ul.Id("parcels")[(Parcels.Data ?? []).Select(p => Li.Key(p.Id)[p.Label, Button.OnClick(() => Parcel.Relabel(p.Id, ParcelLabel.Create(p.Label + "!")))["Relabel"]])]

@@ -6,8 +6,6 @@ using Rask.Core.Virtualization;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Three lists whose rows a reader deletes with the keyboard: at once, from the row's menu with a question, and from a dialog the page opens and
 ///     closes with the render that takes the row. The browser host draws it too.
@@ -43,9 +41,9 @@ public sealed partial class DeletedRowPage : Component
             ],
             Ul.Id("menus")[_menus.Select(id => Li.Key(id)[
                 id,
-                Ui.Dropdown[
-                    Ui.Button.Id($"menus-more-{id}")["…"],
-                    Ui.Menu[Ui.MenuItem.OnClick(() => _menus.Remove(id)).Confirm($"Delete {id}?")["Delete"]]]])],
+                Ui.DropdownMenu[
+                    Ui.DropdownMenuTrigger[Ui.Button.Id($"menus-more-{id}")["…"]],
+                    Ui.DropdownMenuContent[Ui.DropdownMenuItem.OnClick(() => _menus.Remove(id)).Confirm($"Delete {id}?")["Delete"]]]])],
             Ul.Id("dialogs")[_dialogs.Select(id => Li.Key(id)[
                 id,
                 Button.Id($"dialogs-delete-{id}").OnClick(() => _asked = id)["Delete"]])],
@@ -65,8 +63,7 @@ public sealed partial class DeletedRowPage : Component
                 {
                     _dialogs.Remove(_asked!);
                     _asked = null;
-                })["Yes"]],
-            Ui.Confirm.Heading("Sure?").No("No").Yes("Yes")
+                })["Yes"]]
         ];
 
     private IEnumerable<Component> ManyRows(VirtualizationContext<string> ctx)

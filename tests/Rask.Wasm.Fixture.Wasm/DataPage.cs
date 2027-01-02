@@ -7,8 +7,6 @@ using Rask.Values;
 
 namespace Rask.Wasm.Fixture.Wasm;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     The smallest Rask.Data use in a trimmed browser publish: an aggregate, a write through its generated
 ///     <c>Note.Create</c> and a read of it back, on a SQLite database in the tab's in-memory file system. What it proves
@@ -33,9 +31,9 @@ public sealed partial class DataPage(NotesReady ready) : Component
         return Section[
             notes.State is Failed { Error: var failed } ? P.Id("data-error")[failed.ToString()] : null,
             P.Id("db-status")[$"db={ready.Task.Status} {ready.Task.Exception?.GetBaseException()}"],
-            Ui.Form.Model(_note).OnSubmit(Add)[f => [
-                Ui.Field.Bind(() => f.Title).Label("Title"),
-                Ui.Button.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
+            Form.Model(_note).OnSubmit(Add)[f => [
+                Ui.Field[Ui.FieldLabel["Title"], Ui.Input.Bind(() => f.Title)],
+                Ui.Button.Id("add-note").Submit["Add note"]
             ]],
             P.Id("note-count")[$"notes={notes.Data?.Count.ToString() ?? "loading"}"],
             Ul.Id("notes")[(notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Title])],
@@ -58,8 +56,8 @@ public sealed partial class NoteRetitle : Component
     private Query<Note.RetitleRequest> Model => Query(() => Note.RetitleRequest.Of(NoteId));
 
     protected override Component? Render() =>
-        Ui.Form.Model(Model).OnSubmit(r => Note.Retitle(NoteId, r))[r => [
-            Ui.Field[Ui.Label["New title"], Ui.Input.Bind(() => r.Title).Id("retitle"), Ui.Error],
+        Form.Model(Model).OnSubmit(r => Note.Retitle(NoteId, r))[r => [
+            Ui.Field[Ui.FieldLabel["New title"], Ui.Input.Bind(() => r.Title).Id("retitle"), Ui.FieldError],
             Ui.Button.Id("retitle-note").Submit["Retitle"]
         ]];
 }

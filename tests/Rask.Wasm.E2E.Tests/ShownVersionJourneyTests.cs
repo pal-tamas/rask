@@ -25,7 +25,7 @@ public sealed class ShownVersionJourneyTests(PlaywrightFixture playwright) : ICl
             playwright.Browser, "wasm", nameof(ShownVersionJourneyTests), new() { ViewportSize = new() { Width = 1280, Height = 800 } });
         var page = journey.Page;
         var title = page.Locator("#shown-title");
-        var toast = page.Locator("[data-ui-toast-dialog]");
+        var toast = page.Locator("[data-slot=toast]");
 
         await journey.StepAsync("the page loads its note by hand", async () =>
         {

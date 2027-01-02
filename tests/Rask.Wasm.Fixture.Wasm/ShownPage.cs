@@ -4,8 +4,6 @@ using Rask.Data;
 
 namespace Rask.Wasm.Fixture.Wasm;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A browser page checks what it showed, as a server page does: it loads a note by hand into a field of its own, the
 ///     note is changed elsewhere, and the page's version-less <c>Note.Retitle(id, …)</c> is refused with Rask's sentence —
@@ -36,7 +34,7 @@ public sealed partial class ShownPage(NotesReady ready, Elsewhere elsewhere) : C
         P.Id("elsewhere-done")[_elsewhere],
         Button.Id("elsewhere").OnClick(ChangeElsewhere)["Change it elsewhere"],
         Button.Id("save").OnClick(Save)["Save"],
-        Ui.Toast
+        Ui.Toaster
     ];
 
     private async Task ChangeElsewhere()
