@@ -375,8 +375,20 @@
     someone moves the scoped-TS compile earlier this would fail with MSB4062 and no hint why (#878).
     Stating the dependency makes the ordering a fact of the target rather than of its caller.
   -->
+  <!--
+    In this repository the task DLL is made by building Rask.TypeScript.Tasks, which copies it into src/Rask.Core/build/. Rask.Core has an ordering edge to that project,
+    but a project that only reaches Rask.Core by way of others (the site's prerender companion is generated from Rask.Site's own evaluation, before any reference is built) can
+    get here first on a clean tree: MSB4062. So the target builds the task project itself when the file is not there yet. A consumer of the package has the DLL in its package
+    and no such project, and this does nothing.
+  -->
+  <Target Name="_RaskBuildTypeScriptTasks"
+          Condition=" !Exists('$(MSBuildThisFileDirectory)Rask.TypeScript.Tasks.dll') AND Exists('$(MSBuildThisFileDirectory)../../Rask.TypeScript.Tasks/Rask.TypeScript.Tasks.csproj') ">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../Rask.TypeScript.Tasks/Rask.TypeScript.Tasks.csproj" Targets="Build"
+             Properties="Configuration=$(Configuration)" RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform;SelfContained;OutputPath;OutDir"/>
+  </Target>
+
   <Target Name="_RaskResolveTsgo"
-          DependsOnTargets="ResolveProjectReferences"
+          DependsOnTargets="ResolveProjectReferences;_RaskBuildTypeScriptTasks"
           Condition=" '$(_RaskScopedTsDoBuild)' == 'true' AND '@(_RaskScopedTs)' != '' ">
     <ResolveTypeScriptToolTask Tool="tsgo"
                                Version="$(RaskTsgoVersion)"
