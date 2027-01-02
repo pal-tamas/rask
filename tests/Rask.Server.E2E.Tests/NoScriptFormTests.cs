@@ -45,6 +45,30 @@ public sealed class NoScriptFormTests(PlaywrightFixture playwright) : IClassFixt
         Assert.StartsWith("Chair|12|", Assert.Single(_orders.Saved), StringComparison.Ordinal);
     }
 
+    // The browser drops the first answer and shows the second.
+    [Theory]
+    [InlineData("")] // a rule says no
+    [InlineData("refused")] // the handler throws
+    [InlineData("Lamp")]
+    public async Task Pressed_twice_in_one_click_it_says_the_same_and_saves_once(string name)
+    {
+        await using var session = await OpenAsync(script: false);
+        await FillAsync(session.Page, name);
+        await session.Page.DblClickAsync("#save");
+
+        if (name is "Lamp")
+        {
+            await Expect(session.Page.Locator("#count")).ToHaveTextAsync("1");
+            await Expect(session.Page.Locator("[role=alert]")).ToHaveCountAsync(0);
+            Assert.Single(_orders.Saved);
+            return;
+        }
+
+        await Expect(session.Page.GetByText(name.Length == 0 ? "A name is needed." : "The save failed.").First).ToBeVisibleAsync();
+        await Expect(session.Page.Locator("#pieces")).ToHaveValueAsync("12");
+        Assert.Empty(_orders.Saved);
+    }
+
     // The kit's toast is opened by a script: what it would say stands at the top of the page.
     [Fact]
     public async Task What_a_toast_would_say_can_be_read()
