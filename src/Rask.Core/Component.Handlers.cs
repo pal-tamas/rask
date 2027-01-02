@@ -511,6 +511,11 @@ public abstract partial class Component
     // OperationCanceledException is not this: that one goes to the host, which tells a timeout from a close.
     private static bool IsCancellationOfALeftComponent(Component owner, Exception ex)
     {
+        if (PageGone.Ended(ex))
+        {
+            return true;
+        }
+
         if (ex is OperationCanceledException || !owner.IsTornDown)
         {
             return false;
